@@ -1,15 +1,19 @@
 import type { Answered, GuardExchange } from "../domain/guard-answers.js";
 import type { HostKey, ServerAnswer, ServerPlace } from "../domain/server.js";
+import type { KeyOf } from "./server-keys.js";
 
 /** Whom The Office signs in as on a Server: one Installed app, by its own account and key. */
 export interface GuardTarget extends ServerPlace {
   readonly installedAppId: string;
   readonly account: string;
+  readonly keyOf: KeyOf;
   /** The Server's confirmed host key; another one is never talked to. */
   readonly hostKey: HostKey;
 }
 
 export interface AskOptions {
+  /** A line sent to the guard once connected, kept out of this machine's process list. */
+  readonly inputLine?: string | undefined;
   /** Ends the connection; what runs apart from it on the Server goes on. */
   readonly signal?: AbortSignal | undefined;
   /** Told as something comes, with what came so far for whoever wants to read it. */

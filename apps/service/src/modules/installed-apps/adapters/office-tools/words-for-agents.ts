@@ -1,7 +1,9 @@
+import type { OfficeToolApprovalFact } from "../../../engine/index.js";
 import type { AppOnServer } from "../../application/installed-apps.js";
 import { reasonForAgents, textForAgents } from "../../domain/agents-text.js";
+import { fullAccessStateOf } from "../../domain/full-access.js";
 import { MARK_LABELS } from "../../domain/installed-app.js";
-import { commandWords, OPERATION_LABELS, OPERATIONS } from "../../domain/operations.js";
+import { commandWords, OPERATION_LABELS, OPERATIONS, RUN_LABELS } from "../../domain/operations.js";
 import { newestPart } from "../../domain/output-masking.js";
 import { permissionFor } from "../../domain/permissions.js";
 import type { ListedEntry, OperationEntry, RunEnding } from "../../domain/record.js";
@@ -30,6 +32,18 @@ const OUTPUT_NOTICE =
 export const NOTES_ALLOW_NOTHING =
   "Notes inform and never allow anything: only the app's permissions and your Authority decide what runs.";
 
+export const FULL_ACCESS_WAITS =
+  "Full access waits for the Server. Nothing runs until the user turns it on there too.";
+
+/** The user reads the value whole; a consulted person's Agent, as Agents may read it. */
+export function commandFact(
+  label: string,
+  value: string,
+  { app, server }: AppOnServer,
+): OfficeToolApprovalFact {
+  return { label, value, valueForAgents: textForAgents(value, app, server) };
+}
+
 export function placeWords({ app, server }: AppOnServer): string {
   return `${app.name} on ${server.name} (${MARK_LABELS[app.mark]})`;
 }
@@ -45,17 +59,23 @@ export function statusWords({ app, server }: AppOnServer): string {
   return `${read}; not read ${at.toISOString()}: ${reasonForAgents(reason, app, server)}`;
 }
 
-/** The commands of the operations Agents may ask for; one that is Off is never told of. */
+/** The commands Agents may ask for; an operation that is Off, or any command, is never told of. */
 export function commandsWords({ app, server }: AppOnServer): string {
-  return OPERATIONS.filter((operation) => permissionFor(app.permissions, operation) !== "off")
-    .map((operation) => {
-      const command = app.commands[operation];
-      const words = command
-        ? textForAgents(commandWords(command), app, server)
-        : "no command yet; the user sets it on the Installed app";
-      return `- ${OPERATION_LABELS[operation]}: ${words}`;
-    })
-    .join("\n");
+  const operations = OPERATIONS.filter(
+    (operation) => permissionFor(app.permissions, operation) !== "off",
+  ).map((operation) => {
+    const command = app.commands[operation];
+    const words = command
+      ? textForAgents(commandWords(command), app, server)
+      : "no command yet; the user sets it on the Installed app";
+    return `- ${OPERATION_LABELS[operation]}: ${words}`;
+  });
+  if (permissionFor(app.permissions, "any-command") === "off") return operations.join("\n");
+  const anyCommand =
+    fullAccessStateOf(app) === "on"
+      ? "with run_command_on_server, as root on the whole Server"
+      : FULL_ACCESS_WAITS;
+  return [...operations, `- ${RUN_LABELS["any-command"]}: ${anyCommand}`].join("\n");
 }
 
 export function notesWords({ app, server }: AppOnServer): string {
@@ -68,12 +88,16 @@ export function entryWords(entry: ListedEntry, found: AppOnServer): string | und
   // The settings name what is Off, and the key's fingerprints.
   if (entry.kind !== "operation") return undefined;
   if (permissionFor(found.app.permissions, entry.operation) === "off") return undefined;
-  return `- ${entry.at.toISOString()} ${OPERATION_LABELS[entry.operation]}, by ${authorWords(entry)}: ${endingWords(entry, found)}`;
+  const command =
+    entry.operation === "any-command"
+      ? ` (${textForAgents(entry.commandLine, found.app, found.server)})`
+      : "";
+  return `- ${entry.at.toISOString()} ${RUN_LABELS[entry.operation]}${command}, by ${authorWords(entry)}: ${endingWords(entry, found)}`;
 }
 
 /** How a run ended, with what it printed. */
 export function runWords(entry: OperationEntry, found: AppOnServer): string {
-  const head = `${OPERATION_LABELS[entry.operation]} of ${placeWords(found)}: ${endingWords(entry, found)}`;
+  const head = `${RUN_LABELS[entry.operation]} of ${placeWords(found)}: ${endingWords(entry, found)}`;
   if (entry.output === null || entry.output.trim() === "") return `${head}\nIt printed nothing.`;
   const { output, cutBytes } = newestPart(
     textForAgents(entry.output, found.app, found.server),

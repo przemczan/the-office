@@ -62,6 +62,8 @@ class OpenConnection {
       this.settle = resolve;
     });
     options.signal?.addEventListener("abort", () => this.drop());
+    // As ssh does: one opened while The Office stops already ends at once.
+    if (options.signal?.aborted) this.drop();
   }
 
   get runId(): string {

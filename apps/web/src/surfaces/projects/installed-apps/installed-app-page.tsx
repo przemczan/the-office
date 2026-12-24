@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../../../api/api-client.ts";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
 import {
+  FullAccessBadge,
   InstalledAppHealthMark,
   InstalledAppMarkBadge,
 } from "../../../shell/installed-apps/installed-app-parts.tsx";
@@ -26,7 +27,7 @@ import {
   RemoveInstalledAppDialog,
 } from "./change-installed-app-dialogs.tsx";
 import { ChangeButtons } from "./change-buttons.tsx";
-import { InstalledAppNote } from "./installed-app-note.tsx";
+import { InstalledAppNote, ReachedNotes } from "./installed-app-note.tsx";
 import { OpenInstalledAppContext } from "./installed-app-context.ts";
 import { RunWindow } from "./run-window.tsx";
 import { installedAppsOf, needsSetup } from "./installed-app-words.ts";
@@ -102,6 +103,7 @@ function OpenInstalledApp({
     <OpenInstalledAppContext value={app}>
       <InstalledAppHead project={project} app={app} />
       <InstalledAppNote app={app} />
+      <ReachedNotes app={app} />
       <InstalledAppTabs app={app} />
       <Outlet />
       <OpenRun app={app} />
@@ -126,6 +128,7 @@ function InstalledAppHead({
           <div className="installed-app-head-title">
             <h3>{app.name}</h3>
             <InstalledAppMarkBadge mark={app.mark} />
+            <FullAccessBadge app={app} />
             {setup.state === "out-of-date" && (
               <Badge size="sm" tone="warning">
                 Setup out of date
@@ -191,8 +194,12 @@ function InstalledAppTabs({ app }: { readonly app: InstalledApp }): ReactNode {
   const open = TABS.find(({ to }) => matchRoute({ to, params }) !== false) ?? TABS[0];
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const tab = row.current?.querySelectorAll('[role="tab"]').item(TABS.indexOf(open));
-    tab?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const list = row.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const tab = list?.querySelectorAll<HTMLElement>('[role="tab"]')[TABS.indexOf(open)];
+    if (!list || !tab) return;
+    // Only the row moves: scrollIntoView would scroll the page too.
+    const before = tab.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    list.scrollLeft += before - (list.clientWidth - tab.offsetWidth) / 2;
   }, [open]);
   return (
     <div ref={row} className="installed-app-tabs" role="group" aria-label={app.name}>

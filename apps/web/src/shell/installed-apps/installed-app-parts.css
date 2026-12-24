@@ -11,6 +11,19 @@
   color: var(--surface) !important;
 }
 
+.installed-app-full-access {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.installed-app-reached {
+  display: block;
+  font: var(--type-caption);
+  color: var(--warning-fg);
+  overflow-wrap: anywhere;
+}
+
 .installed-app-health {
   display: inline-flex;
   align-items: center;

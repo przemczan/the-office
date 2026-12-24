@@ -127,6 +127,7 @@ export function keepLook(
     at: look.startedAt,
     by: look.by,
     operation,
+    why: null,
     commandLine: command.line,
     runAs: command.runAs,
     endedAt,

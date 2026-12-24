@@ -17,7 +17,7 @@ import {
   type InstalledAppChange,
   type InstalledAppCommandChange,
   type InstalledAppOperation,
-  type InstalledAppPermissions,
+  type InstalledAppPermissionsChange,
   type InstalledAppWebEvent,
   type LookOperation,
   type NewestReading,
@@ -116,9 +116,19 @@ export function changeInstalledAppCommand(
 /** What Agents may do on the app, every operation's setting at once. */
 export function changeInstalledAppPermissions(
   id: string,
-  permissions: InstalledAppPermissions,
+  change: InstalledAppPermissionsChange,
 ): Promise<InstalledApp> {
-  return sendToApi("PUT", `${appPath(id)}/permissions`, permissions, installedAppSchema);
+  return sendToApi("PUT", `${appPath(id)}/permissions`, change, installedAppSchema);
+}
+
+/** Check it: asks the Server whether Full access is on there too. */
+export function checkFullAccess(id: string): Promise<InstalledApp> {
+  return sendToApi("POST", `${appPath(id)}/full-access/check`, {}, installedAppSchema);
+}
+
+/** Turn it off: at once in The Office; its account stays on the Server until its command runs. */
+export function turnOffFullAccess(id: string): Promise<InstalledApp> {
+  return deleteFromApiReturning(`${appPath(id)}/full-access`, installedAppSchema);
 }
 
 /** Saves the Notes, or holds them once, naming the line that looks like a secret. */

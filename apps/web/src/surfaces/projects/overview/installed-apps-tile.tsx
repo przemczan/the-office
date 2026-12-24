@@ -4,8 +4,10 @@ import type { Project } from "@the-office/contracts";
 import type { ReactNode } from "react";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
 import {
+  FullAccessBadge,
   InstalledAppHealthNow,
   InstalledAppMarkBadge,
+  ReachedWithFullAccess,
 } from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { readingWords } from "../../../shell/installed-apps/installed-app-words.ts";
 import { OverviewTile, TileEmpty } from "./overview-tile.tsx";
@@ -52,9 +54,11 @@ export function InstalledAppsTile({ project }: { readonly project: Project }): R
                     {app.name}
                   </Link>
                   <InstalledAppMarkBadge mark={app.mark} />
+                  <FullAccessBadge app={app} />
                   <InstalledAppHealthNow app={app} />
                 </span>
                 <span className="project-overview-age">{readingWords(app)}</span>
+                <ReachedWithFullAccess app={app} />
               </li>
             ))}
           </ul>

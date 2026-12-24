@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
-import { projectSchema, type Project } from "@the-office/contracts";
+import { installedAppSchema, projectSchema, type Project } from "@the-office/contracts";
 import { addInstalledApp, addInstalledAppRead, setChangeCommands } from "./installed-apps.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
@@ -285,4 +285,58 @@ test("a change whose connection is lost says so, holds the others, and is follow
   await page.getByRole("link", { name: "Follow it" }).click();
   await expect(run.getByText("Succeeded", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(run.getByRole("group", { name: "Output" })).toContainText("Checking it");
+});
+
+test("Full access is confirmed, waits for the Server, marks every app there, and is turned off", async ({
+  page,
+}) => {
+  const project = await addProject(page.request);
+  const other = await addProject(page.request);
+  const app = await addInstalledApp(page.request, project.id, newName("bench"), "set-up.lan");
+  const neighbour = await page.request.post(`/api/projects/${other.id}/installed-apps`, {
+    data: { serverId: app.server.id, name: "till", mark: "test" },
+  });
+  expect(neighbour.ok(), await neighbour.text()).toBe(true);
+  const till = installedAppSchema.parse(await neighbour.json());
+
+  await page.goto(`/projects/${project.id}/installed-apps/${app.id}/permissions`);
+  await page.locator(".installed-app-levels").getByText("Full access", { exact: true }).click();
+  await button(page, "Save").click();
+  const confirmation = page.getByRole("dialog", {
+    name: `Turn on Full access to ${app.server.name}?`,
+  });
+  await expect(confirmation.getByRole("list", { name: "Also reached" })).toContainText(
+    `${other.name}, till`,
+  );
+  const turnOn = confirmation.getByRole("button", { name: "Turn on Full access", exact: true });
+  await expect(turnOn).toBeDisabled();
+  await confirmation.getByRole("textbox", { name: "Type the Server's name" }).fill(app.server.name);
+  await turnOn.click();
+
+  const card = page.locator(".installed-app");
+  await expect(page).toHaveURL(/\/server-setup#full-access$/);
+  await expect(
+    card.getByText("Full access waits for the Server", { exact: true }).last(),
+  ).toBeInViewport();
+  await expect(page.getByRole("group", { name: "Full access setup command" })).toContainText(
+    `${app.account}-full`,
+  );
+  await button(page, "Check it").click();
+  await expect(card.getByText("On, here and on the Server", { exact: true })).toBeVisible();
+  await expect(page.locator(".installed-app-head")).toContainText("Full access");
+
+  await page.goto(`/projects/${other.id}/installed-apps/${till.id}`);
+  await expect(
+    card.getByText(`${project.name}, ${app.name} has Full access to this Server`),
+  ).toBeVisible();
+  await page.goto(`/settings/servers/${app.server.id}`);
+  await expect(page.locator(".server-head")).toContainText("Full access");
+
+  await page.goto(`/projects/${project.id}/installed-apps/${app.id}/server-setup`);
+  await button(page, "Turn it off").click();
+  const off = page.getByRole("dialog", { name: "Full access is off" });
+  await expect(off.getByRole("group", { name: "Full access removal command" })).toContainText(
+    `${app.account}-full`,
+  );
+  await expect(page.locator(".installed-app-head")).not.toContainText("Full access");
 });

@@ -23,6 +23,15 @@ export const OPERATION_LABELS: Readonly<Record<Operation, string>> = {
   update: "Update",
 };
 
+/** What runs on the Server: an operation, or any command with Full access. */
+export const RUN_KINDS = [...OPERATIONS, "any-command"] as const;
+export type RunKind = (typeof RUN_KINDS)[number];
+
+export const RUN_LABELS: Readonly<Record<RunKind, string>> = {
+  ...OPERATION_LABELS,
+  "any-command": "Any command",
+};
+
 export type RunAs = "account" | "root";
 
 /** What an operation runs: one line of bash, exactly as set. */

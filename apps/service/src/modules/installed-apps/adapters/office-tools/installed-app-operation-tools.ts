@@ -3,14 +3,12 @@ import { z } from "zod";
 import {
   OfficeToolRegistry,
   type OfficeToolApproval,
-  type OfficeToolApprovalFact,
   type OfficeToolCall,
   type OfficeToolResult,
 } from "../../../engine/index.js";
 import { InstalledAppChanges } from "../../application/installed-app-changes.js";
 import { InstalledAppReadings } from "../../application/installed-app-readings.js";
 import { InstalledApps, type AppOnServer } from "../../application/installed-apps.js";
-import { NotesRead } from "../../application/notes-read.js";
 import { ServerQuestions } from "../../application/server-questions.js";
 import {
   backsUpFirstForAgents,
@@ -20,7 +18,7 @@ import {
   type AgentCall,
   type RunAsked,
 } from "../../domain/agent-calls.js";
-import { reasonForAgents, textForAgents } from "../../domain/agents-text.js";
+import { reasonForAgents } from "../../domain/agents-text.js";
 import { InstalledAppNotFound } from "../../domain/installed-app-refused.js";
 import { MARK_LABELS } from "../../domain/installed-app.js";
 import {
@@ -30,12 +28,12 @@ import {
   type OperationCommand,
 } from "../../domain/operations.js";
 import { isSeenByAgents, permissionFor } from "../../domain/permissions.js";
-import type { Approver, OperationEntry } from "../../domain/record.js";
+import type { OperationEntry } from "../../domain/record.js";
 import { busyWords } from "../../domain/running-change.js";
-import { AgentSessions } from "../../ports/agent-sessions.js";
 import { groupOf } from "./apps-for-agents.js";
+import { CallsOnApps } from "./calls-on-apps.js";
 import { answer, isRefusal, refusal, wordsOfRefusal } from "./tool-answers.js";
-import { notesWords, placeWords, runWords } from "./words-for-agents.js";
+import { commandFact, placeWords, runWords } from "./words-for-agents.js";
 
 const BEFORE_IT_RUNS =
   "Read the app's Notes with read_installed_app and the Project's docs first. It runs the app's own command exactly as the user set it, as far as the app's permissions and your Authority allow; it may wait for an approval first.";
@@ -125,8 +123,7 @@ export class InstalledAppOperationTools implements OnModuleInit {
     private readonly questions: ServerQuestions,
     private readonly readings: InstalledAppReadings,
     private readonly changes: InstalledAppChanges,
-    private readonly sessions: AgentSessions,
-    private readonly notesRead: NotesRead,
+    private readonly calls: CallsOnApps,
   ) {}
 
   onModuleInit(): void {
@@ -157,7 +154,7 @@ export class InstalledAppOperationTools implements OnModuleInit {
     { installedAppId }: Given,
     call: OfficeToolCall,
   ): Promise<string | undefined> {
-    const found = await this.foundOrRefusal(installedAppId);
+    const found = await this.calls.foundOrRefusal(installedAppId);
     if (typeof found === "string") return found;
     const { app, server } = found;
     const { operation } = agentCall;
@@ -172,11 +169,7 @@ export class InstalledAppOperationTools implements OnModuleInit {
       return `${placeWords(found)} has no Back up command, so nothing backs it up first. Ask the user to set one, or call again with skipBackup, which waits for the user's own approval.`;
     }
     if (isChange(operation) && app.runningChange !== null) return busyWords(app.runningChange);
-    if (this.notesRead.mustRead(call.sessionId, app)) {
-      this.notesRead.markRead(call.sessionId, app);
-      return `Nothing ran yet: read the Notes of ${placeWords(found)} first, then make the same call again if it still holds.\n\n${notesWords(found)}`;
-    }
-    return undefined;
+    return this.calls.notesFirst(found, call);
   }
 
   private async refusedByCard(
@@ -184,12 +177,17 @@ export class InstalledAppOperationTools implements OnModuleInit {
     { installedAppId }: Given,
     call: OfficeToolCall,
   ): Promise<string> {
-    const found = await this.foundOrRefusal(installedAppId);
+    const found = await this.calls.foundOrRefusal(installedAppId);
     if (typeof found === "string") return found;
     const byApp = await this.refusedByApp(found, operation, call);
     if (byApp !== undefined) return byApp;
     const label = OPERATION_LABELS[operation];
-    await this.recordRefused(found, operation, call, "Refused by the Role card, which says Never.");
+    await this.calls.recordRefused(
+      found,
+      operation,
+      call,
+      "Refused by the Role card, which says Never.",
+    );
     return `Your Role card refuses ${label} on Installed apps. Tell the user if the work needs it.`;
   }
 
@@ -202,20 +200,10 @@ export class InstalledAppOperationTools implements OnModuleInit {
     const { app } = found;
     if (permissionFor(app.permissions, operation) !== "off") return undefined;
     const label = OPERATION_LABELS[operation];
-    await this.recordRefused(found, operation, call, `${label} is Off for Agents.`);
+    await this.calls.recordRefused(found, operation, call, `${label} is Off for Agents.`);
     return isSeenByAgents(app.permissions)
       ? `${placeWords(found)} has no ${label}.`
       : new InstalledAppNotFound(app.id).message;
-  }
-
-  private async recordRefused(
-    { app }: AppOnServer,
-    operation: Operation,
-    { sessionId }: OfficeToolCall,
-    reason: string,
-  ): Promise<void> {
-    const by = await this.sessions.authorIn(sessionId);
-    if (by !== undefined) await this.apps.recordRefused(app.id, operation, by, reason);
   }
 
   private async approvalOf(tool: OperationTool, given: Given): Promise<OfficeToolApproval> {
@@ -271,11 +259,10 @@ export class InstalledAppOperationTools implements OnModuleInit {
     { installedAppId }: Given,
     call: OfficeToolCall,
   ): Promise<OfficeToolResult> {
-    const found = await this.foundOrRefusal(installedAppId);
+    const found = await this.calls.foundOrRefusal(installedAppId);
     if (typeof found === "string") return refusal(found);
-    const by = await this.sessions.authorIn(call.sessionId);
-    if (by === undefined) return refusal("The Office doesn't know this session's Thread.");
-    const asked: RunAsked = { by, approvedBy: await this.approverOf(call), ruledOn: call.ruledOn };
+    const asked = await this.calls.askedIn(call);
+    if (asked === undefined) return refusal("The Office doesn't know this session's Thread.");
     try {
       const entry = await this.runToItsEnd(installedAppId, agentCall, asked);
       if (entry === undefined || entry.ending === null) {
@@ -300,24 +287,6 @@ export class InstalledAppOperationTools implements OnModuleInit {
       ? this.changes.runToItsEnd(id, { operation, skipBackup, backUpFirst: false }, asked)
       : this.readings.readForAgent(id, operation, asked);
   }
-
-  private async approverOf({
-    allowedBy,
-    allowedByConsultant: roleKey,
-  }: OfficeToolCall): Promise<Approver | null> {
-    if (allowedBy !== undefined) return { kind: "user", ...allowedBy };
-    if (roleKey === undefined) return null;
-    return { kind: "person", roleKey, name: await this.sessions.nameOf(roleKey) };
-  }
-
-  private async foundOrRefusal(id: string): Promise<AppOnServer | string> {
-    try {
-      return await this.apps.get(id);
-    } catch (error) {
-      if (error instanceof InstalledAppNotFound) return error.message;
-      throw error;
-    }
-  }
 }
 
 function callOf({ operation }: OperationTool, given: unknown): AgentCall {
@@ -331,15 +300,6 @@ function whyAsked(isAskedFirst: boolean, skipsBackup: boolean, label: string): s
   return isAskedFirst
     ? `${label} is Asked first on this Installed app.`
     : "The Role card has this approved for each call.";
-}
-
-/** The user reads the command whole; a consulted person's Agent, as Agents may read it. */
-function commandFact(
-  label: string,
-  value: string,
-  { app, server }: AppOnServer,
-): OfficeToolApprovalFact {
-  return { label, value, valueForAgents: textForAgents(value, app, server) };
 }
 
 function runAsWords({ runAs }: OperationCommand): string {

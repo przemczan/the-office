@@ -1,26 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { Server, ServerInstalledApp } from "@the-office/contracts";
+import type { Server } from "@the-office/contracts";
 import { Card } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
 import { projectQueries } from "../../../api/projects.ts";
 import {
+  FullAccessBadge,
   InstalledAppHealthNow,
   InstalledAppMarkBadge,
+  ReachedWithFullAccess,
 } from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { readingWords } from "../../../shell/installed-apps/installed-app-words.ts";
+import { useAppsOnServer } from "../../../shell/installed-apps/use-apps-on-server.ts";
 import { ProjectMark } from "../../../shell/project-mark.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { SettingsCardTitle } from "../settings-card-parts.tsx";
 import { NO_INSTALLED_APP_HERE } from "./server-words.ts";
-
-/** Every Project's apps on the Server; undefined until they are read. */
-export function useAppsOnServer(serverId: string): readonly ServerInstalledApp[] | undefined {
-  return useQuery(installedAppQueries.everywhere()).data?.filter(
-    ({ server }) => server.id === serverId,
-  );
-}
 
 /** "Installed apps here": the apps on an open Server, each opening on its Project's page. */
 export function InstalledAppsHereCard({ server }: { readonly server: Server }): ReactNode {
@@ -46,9 +42,11 @@ export function InstalledAppsHereCard({ server }: { readonly server: Server }): 
                     {app.projectName}, {app.name}
                   </Link>
                   <InstalledAppMarkBadge mark={app.mark} />
+                  <FullAccessBadge app={app} />
                 </span>
                 <InstalledAppHealthNow app={app} />
                 <small>{readingWords(app)}</small>
+                <ReachedWithFullAccess app={app} />
               </li>
             );
           })}

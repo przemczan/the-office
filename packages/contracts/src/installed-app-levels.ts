@@ -1,9 +1,9 @@
 import type { AuthorityValue } from "./authority.js";
 import {
-  installedAppOperationSchema,
+  runKindSchema,
   type AgentPermission,
-  type InstalledAppOperation,
   type InstalledAppPermissions,
+  type RunKind,
 } from "./installed-apps.js";
 
 export const AGENT_PERMISSION_LABELS: Readonly<Record<AgentPermission, string>> = {
@@ -12,7 +12,7 @@ export const AGENT_PERMISSION_LABELS: Readonly<Record<AgentPermission, string>> 
   allowed: "Allowed",
 };
 
-/** What a level gives one operation: the setting picking it writes, and those it may take. */
+/** What a level gives one operation, or any command: the setting picking it writes, and those it may take. */
 interface LevelSetting {
   readonly first: AgentPermission;
   readonly mayBe: readonly AgentPermission[];
@@ -23,12 +23,13 @@ export interface InstalledAppLevel {
   readonly key: string;
   readonly name: string;
   readonly explanation: string;
-  readonly settings: Readonly<Record<InstalledAppOperation, LevelSetting>>;
+  readonly settings: Readonly<Record<RunKind, LevelSetting>>;
 }
 
 const OFF: LevelSetting = { first: "off", mayBe: ["off"] };
 const ALLOWED: LevelSetting = { first: "allowed", mayBe: ["allowed"] };
 const APPROVED: LevelSetting = { first: "asked-first", mayBe: ["asked-first", "allowed"] };
+const TRUSTED: LevelSetting = { first: "allowed", mayBe: ["allowed", "asked-first"] };
 
 /**
  * Every level, in the page's order. Nothing stores or checks one, so renaming, adding or dropping a
@@ -39,13 +40,27 @@ export const INSTALLED_APP_LEVELS: readonly InstalledAppLevel[] = [
     key: "nothing",
     name: "Nothing",
     explanation: "Agents don't see it.",
-    settings: { status: OFF, logs: OFF, restart: OFF, "back-up": OFF, update: OFF },
+    settings: {
+      status: OFF,
+      logs: OFF,
+      restart: OFF,
+      "back-up": OFF,
+      update: OFF,
+      "any-command": OFF,
+    },
   },
   {
     key: "look-only",
     name: "Look only",
     explanation: "Agents read its Notes, status and logs, and change nothing.",
-    settings: { status: ALLOWED, logs: ALLOWED, restart: OFF, "back-up": OFF, update: OFF },
+    settings: {
+      status: ALLOWED,
+      logs: ALLOWED,
+      restart: OFF,
+      "back-up": OFF,
+      update: OFF,
+      "any-command": OFF,
+    },
   },
   {
     key: "look-and-approved-operations",
@@ -58,6 +73,21 @@ export const INSTALLED_APP_LEVELS: readonly InstalledAppLevel[] = [
       restart: APPROVED,
       "back-up": APPROVED,
       update: APPROVED,
+      "any-command": OFF,
+    },
+  },
+  {
+    key: "full-access",
+    name: "Full access",
+    explanation:
+      "Agents also run any command on the whole Server, as root, its other apps included. Meant for Test apps.",
+    settings: {
+      status: ALLOWED,
+      logs: ALLOWED,
+      restart: TRUSTED,
+      "back-up": TRUSTED,
+      update: TRUSTED,
+      "any-command": APPROVED,
     },
   },
 ];
@@ -65,7 +95,7 @@ export const INSTALLED_APP_LEVELS: readonly InstalledAppLevel[] = [
 /** The settings picking the level writes. */
 export function permissionsOfLevel({ settings }: InstalledAppLevel): InstalledAppPermissions {
   return Object.fromEntries(
-    installedAppOperationSchema.options.map((operation) => [operation, settings[operation].first]),
+    runKindSchema.options.map((kind) => [kind, settings[kind].first]),
   ) as InstalledAppPermissions;
 }
 
@@ -75,13 +105,11 @@ export function levelOf(
   levels: readonly InstalledAppLevel[] = INSTALLED_APP_LEVELS,
 ): InstalledAppLevel | undefined {
   return levels.find(({ settings }) =>
-    installedAppOperationSchema.options.every((operation) =>
-      settings[operation].mayBe.includes(permissions[operation]),
-    ),
+    runKindSchema.options.every((kind) => settings[kind].mayBe.includes(permissions[kind])),
   );
 }
 
-/** What becomes of a person's call of one operation. */
+/** What becomes of a person's call of one operation, or of any command. */
 export type AgentCallOutcome =
   | { readonly kind: "runs" }
   | { readonly kind: "asks-the-user" }

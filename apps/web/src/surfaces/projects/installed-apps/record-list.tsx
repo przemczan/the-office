@@ -51,6 +51,7 @@ export function RecordNarrowing({
 const NOTHING_SHOWN: Readonly<Record<RecordShows, string>> = {
   all: "Nothing here yet.",
   changes: "No Restart, Back up or Update ran here yet.",
+  "any-command": "No command ran here with Full access yet.",
   "status-and-logs": "Status and Logs weren't read yet.",
   settings: "Nothing here yet.",
 };
@@ -136,7 +137,14 @@ function RunLine({
         {label}
       </Badge>
       <span className="installed-app-record-words">
-        <b>{runTitle(entry)}</b>
+        {entry.operation === "any-command" ? (
+          <>
+            <code className="installed-app-record-command">{entry.commandLine}</code>
+            <small>{runTitle(entry)}</small>
+          </>
+        ) : (
+          <b>{runTitle(entry)}</b>
+        )}
         <small>{byWords(entry, userName)}</small>
         {entry.reason !== null && <small>{entry.reason}</small>}
       </span>

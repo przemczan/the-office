@@ -254,6 +254,7 @@ function Run({
   const runningChange = app?.runningChange ?? null;
   const { tone, label } = resultBadge(run, runningChange);
   const runs = run.ending === null;
+  const isAnyCommand = run.operation === "any-command";
   const versions = versionChangeWords(run);
   const lost = runs && runningChange?.runId === run.id ? runningChange.connectionLost : null;
   return (
@@ -280,9 +281,10 @@ function Run({
           </span>
           {runs && <span>Closing this window stops nothing</span>}
         </div>
-        {runs && lost === null && <StreamingTools following={following} />}
+        {runs && lost === null && !isAnyCommand && <StreamingTools following={following} />}
       </div>
       <code className="installed-app-line">{run.commandLine}</code>
+      {run.why !== null && <p className="installed-app-prose">Why: {run.why}</p>}
       {app && lost !== null && runningChange && (
         <ConnectionLostAlert serverName={app.server.name} change={runningChange} lost={lost} />
       )}
@@ -296,7 +298,9 @@ function Run({
           </Alert>
         )
       )}
-      {runs ? (
+      {runs && isAnyCommand ? (
+        <p className="installed-app-quiet">Its output shows once it ends.</p>
+      ) : runs ? (
         <MaskedOutput
           run={{ ...run, output: run.output ?? "" }}
           label="Output"
@@ -367,7 +371,8 @@ function RunningFor({
   readonly app: InstalledApp | undefined;
 }): ReactNode {
   const now = useClock(1000);
-  const command = app?.commands[run.operation];
+  // Any command has no saved command, and so no limit kept here.
+  const command = run.operation === "any-command" ? undefined : app?.commands[run.operation];
   const goes = tookWords(Math.max(0, now.getTime() - Date.parse(run.at)));
   // A command changed since it started has another limit than this run.
   return (

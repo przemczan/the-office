@@ -47,6 +47,8 @@ class ServerWithGuard extends ServerConnections {
   output = "";
   exitCode = 0;
   failure: GuardExchange | undefined;
+  /** Whether the second account, Full access's, is on the Server. */
+  hasFullAccess = false;
   private held: Promise<void> | undefined;
   private letGo: (() => void) | undefined;
 
@@ -65,11 +67,16 @@ class ServerWithGuard extends ServerConnections {
     this.letGo?.();
   }
 
-  async ask({ account }: GuardTarget, request: string): Promise<GuardExchange> {
+  async ask({ account, keyOf }: GuardTarget, request: string): Promise<GuardExchange> {
     this.requests.push(request);
     this.accounts.add(account);
     await this.held;
     if (this.failure) return this.failure;
+    if (keyOf === "full-access") {
+      return this.hasFullAccess && request === "check"
+        ? answered("check", "")
+        : { kind: "not-let-in" };
+    }
     if (this.setUp === undefined) return { kind: "not-let-in" };
     if (request === "check") {
       const lines = Object.entries(this.setUp).map(
@@ -407,11 +414,12 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
       restart: "off",
       "back-up": "off",
       update: "off",
+      "any-command": "off",
     };
     expect(permissions).toEqual(nothing);
 
     const set = { ...nothing, status: "allowed", restart: "asked-first" };
-    await send("PUT", `/installed-apps/${id}/permissions`, set);
+    await send("PUT", `/installed-apps/${id}/permissions`, { permissions: set });
 
     expect((await read(id)).permissions).toEqual(set);
     const entries = await record(id, "?show=settings");
@@ -422,6 +430,56 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
       ]),
     );
     expect(entries).toHaveLength(3);
+  });
+
+  it("turns Full access on only once confirmed, and on in both places, and off alone", async () => {
+    const { id } = await add();
+    const neighbour = await add("next-door");
+    const permissions = { ...(await read(id)).permissions, "any-command": "asked-first" };
+    const turnOn = (fullAccessConfirmation?: object) =>
+      send("PUT", `/installed-apps/${id}/permissions`, { permissions, fullAccessConfirmation });
+
+    await expect(turnOn()).rejects.toThrow("Confirm Full access first");
+    // Both are Production.
+    await expect(turnOn({})).rejects.toThrow("Type the Server's name");
+    await expect(turnOn({ serverName: "other" })).rejects.toThrow("Type the Server's name");
+    expect(keys.fullAccess.has(id)).toBe(false);
+    expect((await read(id)).fullAccess).toBe("off");
+
+    const { server: on } = await read(id);
+    const waiting = installedAppSchema.parse(await turnOn({ serverName: on.name }));
+    expect(waiting.fullAccess).toBe("waiting-for-the-server");
+    expect(waiting.fullAccessTurnedOn?.setupCommand).toContain(`${waiting.account}-full`);
+    expect(keys.fullAccess.has(id)).toBe(true);
+    const check = () => send("POST", `/installed-apps/${id}/full-access/check`);
+    await check();
+    expect((await read(id)).fullAccess).toBe("waiting-for-the-server");
+    expect((await read(neighbour.id)).reachedWithFullAccessBy).toEqual([]);
+
+    server.hasFullAccess = true;
+    await check();
+    expect(await read(id)).toMatchObject({ fullAccess: "on", reachedWithFullAccessBy: [] });
+    expect((await read(neighbour.id)).reachedWithFullAccessBy).toEqual([
+      { id, projectId: "the-office", projectName: "The Office", name: waiting.name },
+    ]);
+
+    const off = installedAppSchema.parse(await send("DELETE", `/installed-apps/${id}/full-access`));
+    expect(off).toMatchObject({ fullAccess: "off", fullAccessTurnedOn: null });
+    expect(off.permissions["any-command"]).toBe("off");
+    expect(off.fullAccessRemovalCommand).toContain(`${waiting.account}-full`);
+    expect(keys.fullAccess.has(id)).toBe(false);
+    expect((await read(neighbour.id)).reachedWithFullAccessBy).toEqual([]);
+    await expect(check()).rejects.toThrow("Full access is off");
+    const settings = (await record(id, "?show=settings")).filter(
+      (entry) => entry.kind === "setting" && entry.what === "Full access",
+    );
+    expect(settings).toHaveLength(3);
+
+    await send("DELETE", `/installed-apps/${id}`);
+    const { removed } = projectInstalledAppsSchema.parse(
+      await send("GET", "/projects/the-office/installed-apps"),
+    );
+    expect(removed[0]?.fullAccessRemovalCommand).toContain(`${waiting.account}-full`);
   });
 
   it("makes a new key, which the Server needs the setup for again", async () => {

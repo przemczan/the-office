@@ -1,4 +1,4 @@
-import { openingLines, pasteableBlock, type ServerPlaces } from "./shell-text.js";
+import { openingLines, pasteableBlock, runsLine, type ServerPlaces } from "./shell-text.js";
 
 /** Takes away all that `setupBlock` makes, and nothing of the app's (spec §2.18, "Removing the setup"). */
 export function removalBlock(account: string, places: ServerPlaces): string {
@@ -6,6 +6,8 @@ export function removalBlock(account: string, places: ServerPlaces): string {
     `# Takes The Office's account ${account} off this Server, with its key, its files and its`,
     "# right to run commands as root. It touches nothing of the app's, and can run twice.",
     ...openingLines(account, places),
+    runsLine(account, places),
+    "",
     "take_away() {",
     "  set -eu",
     "  stop_without id getent pkill userdel rm rmdir",

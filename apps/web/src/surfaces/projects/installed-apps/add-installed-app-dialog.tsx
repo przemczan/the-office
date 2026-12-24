@@ -6,10 +6,12 @@ import {
   type NewInstalledApp,
   type Project,
 } from "@the-office/contracts";
-import { Button, Dialog, Input, RadioList, Select } from "@the-office/ui";
+import { Alert, Button, Dialog, Input, RadioList, Select } from "@the-office/ui";
 import { useId, useState, type ReactNode } from "react";
 import { addInstalledApp, useTakeAnsweredInstalledApp } from "../../../api/installed-apps.ts";
 import { serverQueries } from "../../../api/servers.ts";
+import { appOfProjectWords } from "../../../shell/installed-apps/installed-app-words.ts";
+import { useAppsOnServer } from "../../../shell/installed-apps/use-apps-on-server.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { ADD_AN_INSTALLED_APP } from "./installed-app-words.ts";
 
@@ -29,6 +31,7 @@ export function AddInstalledAppDialog({
   const takeAnswered = useTakeAnsweredInstalledApp();
   const navigate = useNavigate();
   const server = servers.data?.find(({ id }) => id === pickedId) ?? servers.data?.[0];
+  const reachedBy = useAppsOnServer(server?.id)?.filter(({ fullAccess }) => fullAccess === "on");
   const name = typedName ?? server?.name ?? "";
   const adding = useMutation({
     mutationFn: (given: NewInstalledApp) => addInstalledApp(project.id, given),
@@ -83,6 +86,15 @@ export function AddInstalledAppDialog({
           )}
           <Link to="/settings/servers/new">Add a Server</Link>
         </div>
+        {reachedBy?.map((app) => (
+          <Alert
+            key={app.id}
+            tone="warning"
+            title={`${appOfProjectWords(app)} has Full access to this Server`}
+          >
+            Its Agents will reach this app too, whatever its own permissions say.
+          </Alert>
+        ))}
         <Input
           label="Name"
           hint={`At first the Server's name. Unique in ${project.name}.`}

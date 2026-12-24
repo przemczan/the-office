@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { SessionThreads } from "../../../conversations/index.js";
+import { SessionStops, SessionThreads } from "../../../conversations/index.js";
 import { RoleCards } from "../../../people/index.js";
 import { AgentSessions, type PersonAuthor } from "../../ports/agent-sessions.js";
 
@@ -8,6 +8,7 @@ import { AgentSessions, type PersonAuthor } from "../../ports/agent-sessions.js"
 export class ConversationsAgentSessions extends AgentSessions {
   constructor(
     private readonly sessions: SessionThreads,
+    private readonly stops: SessionStops,
     private readonly roleCards: RoleCards,
   ) {
     super();
@@ -30,6 +31,10 @@ export class ConversationsAgentSessions extends AgentSessions {
       taskId: taskId ?? null,
       askedBy: askedBy ?? null,
     };
+  }
+
+  stopOf(sessionId: string): AbortSignal {
+    return this.stops.signalOf(sessionId);
   }
 
   async nameOf(roleKey: string): Promise<string> {

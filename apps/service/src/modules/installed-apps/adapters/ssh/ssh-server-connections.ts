@@ -49,7 +49,7 @@ export class SshServerConnections extends ServerConnections {
     timeLimitSeconds: number,
     options?: AskOptions,
   ): Promise<GuardExchange> {
-    const files = serverKeyFiles(this.officeData, target.installedAppId);
+    const files = serverKeyFiles(this.officeData, target.installedAppId, target.keyOf);
     return askGuard(this.ssh, target, files, request, timeLimitSeconds, options);
   }
 

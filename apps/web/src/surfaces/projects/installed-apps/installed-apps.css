@@ -580,6 +580,44 @@ button.installed-app-record-line:hover {
   font-weight: 600;
 }
 
+.installed-app-record-command {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-1);
+}
+
+.installed-app-also-reached {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.installed-app-also-reached > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 12px;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.installed-app-also-reached > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.installed-app-also-reached small {
+  margin-left: auto;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
 .installed-app-record-change {
   display: flex;
   flex-wrap: wrap;

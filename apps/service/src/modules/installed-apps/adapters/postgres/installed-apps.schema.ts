@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -12,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { InstalledAppMark, SetupCheck } from "../../domain/installed-app.js";
-import type { Commands, Operation, RunAs } from "../../domain/operations.js";
+import type { Commands, RunAs, RunKind } from "../../domain/operations.js";
 import type { TextToHide } from "../../domain/output-masking.js";
 import type { Permissions } from "../../domain/permissions.js";
 import type { Approver, RecordAuthor, RunEnding } from "../../domain/record.js";
@@ -65,6 +66,8 @@ export type StoredRunningChange = Omit<
   readonly connectionLost: { readonly since: string; readonly triedAt: string } | null;
 };
 
+type StoredFullAccess = { readonly key: StoredKey; readonly check: StoredSetupCheck | null };
+
 /**
  * The Installed apps (spec §2.18, "Installed app"), one removed kept for its record: it is on no
  * Server then, and its commands, Notes and Texts to hide are cleared. A key's private half is a
@@ -85,6 +88,8 @@ export const installedApps = pgTable(
     notesChangedBy: jsonb("notes_changed_by").$type<UserMention>(),
     /** What Agents may do, by operation; one missing is Off. */
     permissions: jsonb("permissions").$type<Permissions>().notNull().default({}),
+    fullAccess: jsonb("full_access").$type<StoredFullAccess>(),
+    hadFullAccess: boolean("had_full_access").notNull().default(false),
     /** With their values, which nothing sends back. */
     textsToHide: jsonb("texts_to_hide").$type<readonly TextToHide[]>().notNull(),
     account: text("account").notNull(),
@@ -124,7 +129,8 @@ export const installedAppRecordEntries = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull(),
     by: jsonb("by").$type<RecordAuthor>().notNull(),
     // A run's.
-    operation: text("operation").$type<Operation>(),
+    operation: text("operation").$type<RunKind>(),
+    why: text("why"),
     commandLine: text("command_line"),
     runAs: text("run_as").$type<RunAs>(),
     endedAt: timestamp("ended_at", { withTimezone: true }),

@@ -6,7 +6,7 @@ import type {
 import { Badge, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { SERVER_STATE_BADGES } from "../server-words.ts";
-import { HEALTH_WORDS, MARK_WORDS } from "./installed-app-words.ts";
+import { appOfProjectWords, HEALTH_WORDS, MARK_WORDS } from "./installed-app-words.ts";
 import "./installed-app-parts.css";
 
 /** Production, solid as people rely on it, or Test. */
@@ -18,6 +18,36 @@ export function InstalledAppMarkBadge({ mark }: { readonly mark: InstalledAppMar
       </Badge>
     </span>
   );
+}
+
+/** Full access, once it is on here and on the Server, or waiting for the Server's side. */
+export function FullAccessBadge({
+  app: { fullAccess },
+}: {
+  readonly app: Pick<InstalledAppSummary, "fullAccess">;
+}): ReactNode {
+  if (fullAccess === "off") return null;
+  return (
+    <Badge size="sm" tone={fullAccess === "on" ? "danger" : "warning"}>
+      <span className="installed-app-full-access">
+        <Icon name="lock-open" size={11} />
+        {fullAccess === "on" ? "Full access" : "Full access waits for the Server"}
+      </span>
+    </Badge>
+  );
+}
+
+/** The other apps whose Full access reaches this one too, a line each. */
+export function ReachedWithFullAccess({
+  app,
+}: {
+  readonly app: Pick<InstalledAppSummary, "reachedWithFullAccessBy">;
+}): ReactNode {
+  return app.reachedWithFullAccessBy.map((neighbour) => (
+    <span key={neighbour.id} className="installed-app-reached">
+      {appOfProjectWords(neighbour)} has Full access to this Server
+    </span>
+  ));
 }
 
 /** Healthy, Unhealthy or Not known: its mark and its word. */

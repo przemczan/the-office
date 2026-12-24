@@ -2,6 +2,7 @@ import type { ProviderOverride } from "../../../test/test-application.js";
 import { ANOTHER_ED25519_KEY, ED25519_KEY } from "./domain/server.fixtures.js";
 import type { HostKey } from "./domain/server.js";
 import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
+import { CommandOnServerTool } from "./adapters/office-tools/command-on-server-tool.js";
 import { InstalledAppNotesTool } from "./adapters/office-tools/installed-app-notes-tool.js";
 import { InstalledAppOfficeTools } from "./adapters/office-tools/installed-app-office-tools.js";
 import { InstalledAppOperationTools } from "./adapters/office-tools/installed-app-operation-tools.js";
@@ -11,7 +12,7 @@ import { AgentSessions, type PersonAuthor } from "./ports/agent-sessions.js";
 import { CommandChatThreads } from "./ports/command-chats.js";
 import { InstalledAppProjects } from "./ports/installed-app-projects.js";
 import { OfficeFireAlarm } from "./ports/office-fire-alarm.js";
-import { ServerKeys } from "./ports/server-keys.js";
+import { ServerKeys, type KeyOf } from "./ports/server-keys.js";
 
 /** One Project, "the-office", whose Secret variable's value is "project-secret-value". */
 export class OneProject extends InstalledAppProjects {
@@ -31,23 +32,44 @@ export class OneProject extends InstalledAppProjects {
 
 export class SwitchedAlarm extends OfficeFireAlarm {
   on = false;
+  private readonly listeners: (() => void)[] = [];
 
   isOn(): Promise<boolean> {
     return Promise.resolve(this.on);
+  }
+
+  onSoundedAsap(listener: () => void): void {
+    this.listeners.push(listener);
+  }
+
+  soundAsap(): void {
+    this.on = true;
+    for (const listener of this.listeners) listener();
   }
 }
 
 /** Keeps the ids of the apps that have a key; a second key of an app is another one. */
 export class KeysInMemory extends ServerKeys {
   readonly held = new Map<string, HostKey>();
+  readonly fullAccess = new Set<string>();
 
-  make(installedAppId: string): Promise<HostKey> {
+  make(installedAppId: string, keyOf: KeyOf = "operations"): Promise<HostKey> {
+    if (keyOf === "full-access") {
+      this.fullAccess.add(installedAppId);
+      return Promise.resolve(ANOTHER_ED25519_KEY);
+    }
     const key = this.held.has(installedAppId) ? ANOTHER_ED25519_KEY : ED25519_KEY;
     this.held.set(installedAppId, key);
     return Promise.resolve(key);
   }
 
+  removeFullAccess(installedAppId: string): Promise<void> {
+    this.fullAccess.delete(installedAppId);
+    return Promise.resolve();
+  }
+
   remove(installedAppId: string): Promise<void> {
+    this.fullAccess.delete(installedAppId);
     this.held.delete(installedAppId);
     return Promise.resolve();
   }
@@ -71,6 +93,18 @@ export class ChatsWithDevops extends CommandChatThreads {
 
 /** Every session is Dwight's, of the Role "devops", on Ann's word; a session's id is its Thread's. */
 export class DwightsSessions extends AgentSessions {
+  private readonly stops = new Map<string, AbortController>();
+
+  stopOf(sessionId: string): AbortSignal {
+    const stop = this.stops.get(sessionId) ?? new AbortController();
+    this.stops.set(sessionId, stop);
+    return stop.signal;
+  }
+
+  stop(sessionId: string): void {
+    this.stops.get(sessionId)?.abort();
+  }
+
   authorIn(sessionId: string): Promise<PersonAuthor | undefined> {
     return Promise.resolve({
       kind: "person",
@@ -106,6 +140,7 @@ export function installedAppStandIns({
     // Their own tests make them, with the Engine's registry and People's cards.
     ...[
       AppsForAgents,
+      CommandOnServerTool,
       InstalledAppNotesTool,
       InstalledAppOfficeTools,
       InstalledAppOperationTools,

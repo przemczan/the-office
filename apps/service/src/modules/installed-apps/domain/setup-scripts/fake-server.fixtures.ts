@@ -82,7 +82,8 @@ export class FakeServer {
     return { status, stdout, stderr };
   }
 
-  connect(account: string, request: string): Connection {
+  /** `input` is what the connection sends as it opens. */
+  connect(account: string, request: string, input = ""): Connection {
     const guard = spawn(join(this.places.programs, account, "guard"), [], {
       env: {
         SSH_ORIGINAL_COMMAND: request,
@@ -93,6 +94,7 @@ export class FakeServer {
     });
     let output = "";
     guard.stdin.on("error", () => undefined);
+    guard.stdin.write(input);
     guard.stdout.setEncoding("utf8");
     guard.stdout.on("data", (text: string) => (output += text));
     const answer = new Promise<Answered>((resolve, reject) => {
@@ -111,8 +113,8 @@ export class FakeServer {
     return { answer, close: () => guard.stdin.end() };
   }
 
-  ask(account: string, request: string): Promise<Answered> {
-    return this.connect(account, request).answer;
+  ask(account: string, request: string, input?: string): Promise<Answered> {
+    return this.connect(account, request, input).answer;
   }
 
   /** The commands that would have changed the Server, or logged to it, one line each. */

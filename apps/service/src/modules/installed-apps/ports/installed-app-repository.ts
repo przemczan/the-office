@@ -57,6 +57,12 @@ export abstract class InstalledAppRepository {
 
   abstract countEntries(id: string, shows: RecordShows): Promise<number>;
 
+  /** Ends a run's entry once its app is removed; `update` ends one of an app still there. */
+  abstract endRunOfRemoved(run: OperationEntry): Promise<void>;
+
+  /** Ends every command with Full access the record still has running, as Not known. */
+  abstract endCommandsLeft(endedAt: Date, reason: string): Promise<void>;
+
   abstract run(id: string, entryId: string): Promise<OperationEntry | undefined>;
 
   /** The newest run of the operation that ended by itself, its output kept. */

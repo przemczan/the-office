@@ -2,12 +2,21 @@ import { Injectable, Optional } from "@nestjs/common";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import type { GuardExchange } from "../domain/guard-answers.js";
+import { fullAccessStateOf, withFullAccessCheck } from "../domain/full-access.js";
 import { InstalledAppRefused } from "../domain/installed-app-refused.js";
-import { withSetupCheck, type SetupCheck } from "../domain/installed-app.js";
+import {
+  fullAccessChecked,
+  withSetupCheck,
+  type InstalledApp,
+  type InstalledAppChange,
+  type SetupCheck,
+} from "../domain/installed-app.js";
 import { exchangeFailure, setupCheckIn } from "../domain/look.js";
-import { serverState, type HostKey } from "../domain/server.js";
+import { serverState, type HostKey, type UserMention } from "../domain/server.js";
+import { fullAccessAccountFor } from "../domain/server-setup.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
 import { ServerConnections, type AskOptions } from "../ports/server-connections.js";
+import type { KeyOf } from "../ports/server-keys.js";
 import { InstalledApps, type AppOnServer } from "./installed-apps.js";
 import { Servers, TEST_INSTANCE_CONNECTS_NOWHERE } from "./servers.js";
 
@@ -17,6 +26,11 @@ const CHECK_TIME_LIMIT_SECONDS = 20;
 /** An app on a Server whose host key the user confirmed, so it may be talked to. */
 export interface TrustedApp extends AppOnServer {
   readonly hostKey: HostKey;
+}
+
+/** How to ask, and by which of the app's accounts; the operations' unless told. */
+export interface QuestionOptions extends AskOptions {
+  readonly keyOf?: KeyOf;
 }
 
 export type SetupChecked = { readonly check: SetupCheck } | { readonly failure: string };
@@ -56,8 +70,46 @@ export class ServerQuestions {
 
   /** Asks the guard what the Server has, and keeps the answer with the app. */
   async checkSetup(trusted: TrustedApp, signal?: AbortSignal): Promise<SetupChecked> {
+    const { app } = trusted;
+    return this.checked(trusted, "operations", signal, (held, check) => ({
+      app: withSetupCheck(held, check, app.key.publicKey),
+      entries: [],
+    }));
+  }
+
+  /**
+   * Asks the second account whether Full access is on on the Server, and keeps the answer with the
+   * app; for the user who asked, a change of it is an entry of the record.
+   */
+  async checkFullAccess(
+    trusted: TrustedApp,
+    user?: UserMention,
+    signal?: AbortSignal,
+  ): Promise<SetupChecked> {
+    const { app } = trusted;
+    const askedWith = app.fullAccess?.key.publicKey;
+    if (askedWith === undefined) throw new InstalledAppRefused(["Full access is off."]);
+    let isOtherwise = false;
+    const checked = await this.checked(trusted, "full-access", signal, (held, check) => {
+      const after = withFullAccessCheck(held, check, askedWith);
+      isOtherwise = fullAccessStateOf(after) !== fullAccessStateOf(held);
+      return user === undefined
+        ? { app: after, entries: [] }
+        : fullAccessChecked(held, after, this.apps.madeBy(user));
+    });
+    if (isOtherwise) await this.apps.tellReachedBy(app);
+    return checked;
+  }
+
+  private async checked(
+    trusted: TrustedApp,
+    keyOf: KeyOf,
+    signal: AbortSignal | undefined,
+    keep: (held: InstalledApp, check: SetupCheck) => InstalledAppChange,
+  ): Promise<SetupChecked> {
     const { app, server } = trusted;
-    const exchange = await this.ask(trusted, "check", CHECK_TIME_LIMIT_SECONDS, { signal });
+    const options = { signal, keyOf };
+    const exchange = await this.ask(trusted, "check", CHECK_TIME_LIMIT_SECONDS, options);
     const check = setupCheckIn(exchange, this.schedule.now());
     if (check === undefined) {
       // Only an exchange without an answer leaves no check.
@@ -68,10 +120,7 @@ export class ServerQuestions {
             : exchangeFailure(exchange, server.name),
       };
     }
-    await this.apps.changed(app.id, (held) => ({
-      app: withSetupCheck(held, check, app.key.publicKey),
-      entries: [],
-    }));
+    await this.apps.changed(app.id, (held) => keep(held, check));
     return { check };
   }
 
@@ -79,7 +128,7 @@ export class ServerQuestions {
     trusted: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    options?: AskOptions,
+    options?: QuestionOptions,
   ): Promise<GuardExchange> {
     const exchange = await this.askOnly(trusted, request, timeLimitSeconds, options);
     const isUnreachable = serverState(trusted.server) === "unreachable";
@@ -92,7 +141,7 @@ export class ServerQuestions {
     trusted: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    options?: AskOptions,
+    options?: QuestionOptions,
   ): Promise<GuardExchange> {
     const exchange = await this.askOnly(trusted, request, timeLimitSeconds, options);
     const isUnreachable = serverState(trusted.server) === "unreachable";
@@ -104,14 +153,15 @@ export class ServerQuestions {
     { app, server, hostKey }: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    options?: AskOptions,
+    { keyOf = "operations", ...options }: QuestionOptions = {},
   ): Promise<GuardExchange> {
     if (this.testInstance.on) {
       return { kind: "unreachable", reason: TEST_INSTANCE_CONNECTS_NOWHERE };
     }
-    const { id: installedAppId, account } = app;
+    const { id: installedAppId } = app;
+    const account = keyOf === "full-access" ? fullAccessAccountFor(app.account) : app.account;
     const { address, port } = server;
-    const target = { installedAppId, account, address, port, hostKey };
+    const target = { installedAppId, account, keyOf, address, port, hostKey };
     return this.connections.ask(target, request, timeLimitSeconds, options);
   }
 }

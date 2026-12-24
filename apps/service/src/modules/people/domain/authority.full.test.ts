@@ -58,6 +58,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   writeFiles: ["N|N", "A|Q", "N|N", "A|Q", "A|Q", "Q|Q", "Q|Q"],
   lookAtApps: ["A", "A", "A", "A", "A", "N", "Q"],
   operateApps: ["N", "Q", "N", "Q", "A", "N", "Q"],
+  anyCommand: ["N", "Q", "N", "N", "A", "N", "Q"],
   proposeCommandsAndNotes: ["N", "P", "N", "P", "P", "N", "P"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],

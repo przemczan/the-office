@@ -373,6 +373,7 @@ function entryOf(app: InstalledApp, change: RunningChange): OperationEntry {
     at: change.startedAt,
     by: change.by,
     operation: change.operation,
+    why: null,
     commandLine: change.command.line,
     runAs: change.command.runAs,
     endedAt: null,

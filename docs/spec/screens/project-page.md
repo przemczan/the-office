@@ -212,7 +212,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### Installed apps tile
 
 - Card **Installed apps** (server icon) with the link **All Installed apps** at its end, to the [Installed apps](#installed-apps) section.
-- One row per app: its name, linked, its Production or Test mark and its Full access mark, its health (its Server's state instead, unless Reachable), and under it its version and when it was read.
+- One row per app: its name, linked, its Production or Test mark and its Full access mark, its health (its Server's state instead, unless Reachable), and under it its version and when it was read, then "<Project>, <app> has Full access to this Server" when another app reaches it.
 - It shows the last reading and reads nothing itself, so opening a Project never signs in to a Server.
 - With none: "No Installed app yet." with a link "Add one under Installed apps".
 - Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows).
@@ -664,10 +664,10 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 - A card "<Project>'s Installed apps" with a count, **Read again** (reads every app's status) and **Add an Installed app** at its head; note: "Where <Project> runs. Each app has its own commands, Notes and permissions."
 - One row per app in the order added, the whole row opening it:
-  - its name, with its marks: **Production** (a solid badge) or **Test** (neutral), and **Full access** (danger, open lock);
+  - its name, with its marks: **Production** (a solid badge) or **Test** (neutral), and **Full access** (danger, open lock), or **Full access waits for the Server** (warning);
   - its Server's name, and under it the [Server's state](../2.18-installed-apps.md#server-states), in danger unless Reachable;
   - its health (**Healthy**, **Unhealthy** or **Not known**, each a mark and its word; Not known unless the Server is Reachable), and under it its version and when it was read, and in danger why a newer reading gave none, while the Server is Reachable;
-  - "Agents: <level>", and under it what matters most: what is asked first, else what is Allowed, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key".
+  - "Agents: <level>", and under it what matters most: what is asked first, else what is Allowed, "Agents don't see it", "Reaches the whole Server", or "Held until you confirm the key"; then "<Project>, <app> has Full access to this Server" when another app reaches it.
 - At a pane width of 664px and under, a row's parts stack.
 - With none: "No Installed app yet. Add the Server <Project> runs on to see its version, health and logs here, and to restart, back up and update it." with **Add an Installed app**.
 - Foot, once an app was removed: "<n> removed app(s)", a link that lists each with when and by whom, its record and its removal command.
@@ -679,7 +679,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Test**: "Nobody does. An update backs up only when you ask."
 - In its bar: "Agents may do Nothing on it until you say so.", **Close** and **Add it**, which opens the new app on its [first steps](#an-installed-app).
 - A Server where an app has Full access shows a warning: "<Project>, <app> has Full access to this Server. Its Agents will reach this app too, whatever its own permissions say."
-- The trash opens "Remove <app>?": "The Office forgets its commands, Notes and permissions, and deletes its key at once. <Project> itself keeps running on the Server. The record stays.", the [removal command](../2.18-installed-apps.md#removing-the-setup) with **Copy the removal command**, **Close** and **Remove** (red).
+- The trash opens "Remove <app>?": "The Office forgets its commands, Notes and permissions, and deletes its key at once. <Project> itself keeps running on the Server. The record stays.", the [removal command](../2.18-installed-apps.md#removing-the-setup) with **Copy the removal command**, the one for its Full access account once that was ever turned on (the removed apps list shows it too), **Close** and **Remove** (red).
 
 ### An Installed app
 
@@ -694,8 +694,8 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - the Server Unreachable (danger) with **Test the connection**, or its host key waiting, with a link to the Server;
   - a change running (info) with **Follow it**;
   - "The setup is out of date: <operations>" (warning) with **Show the setup command**;
-  - Unhealthy (danger), with why and **Read the logs**;
-  - "<Project>, <app> has Full access to this Server" (warning) on every other app there.
+  - Unhealthy (danger), with why and **Read the logs**.
+- Under that note, always: "<Project>, <app> has Full access to this Server" (warning) on every other app there.
 - **Overview**, two columns, one at a pane width of 860px and under:
   - **Status**: the version and the health, each with the line it was read from, over the masked output with those texts marked and the exit code; when it was read and **Read again**;
   - **Last runs**: the newest three changes, with **The whole record**;
@@ -703,7 +703,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Notes**: their first lines, with **All Notes**.
 - **A new app** shows **Get it running** in its place: Set its commands, Run the setup on the Server, Choose what Agents may do, Write Notes for Agents (optional), each with its button and marked done once it is; Choose what Agents may do is done once a setting isn't Off; the list goes once the setup is checked and the first status is read.
 - **Logs**: the masked output, newest last, with when it was read, **Copy** and **Read again**; foot: "What the Logs command prints, newest last. Known secrets and what looks like one are hidden; Texts to hide adds more."
-- **Record**: every entry, newest first, narrowed by **All**, **Changes**, **Status and logs**, **Settings**; each its result badge, what it was, who did it and who approved it, when and how long; a run opens [its window](#a-run-of-an-installed-app). Foot: how long entries are kept, and "Nobody can edit or delete an entry."
+- **Record**: every entry, newest first, narrowed by **All**, **Changes**, **Any command**, **Status and logs**, **Settings**; each its result badge, what it was (the command itself for one run with Full access), who did it and who approved it, when and how long; a run opens [its window](#a-run-of-an-installed-app). Foot: how long entries are kept, and "Nobody can edit or delete an entry."
 - Rules: [2.18](../2.18-installed-apps.md#what-an-installed-app-shows), [The record](../2.18-installed-apps.md#the-record).
 
 ### An Installed app's commands and Notes
@@ -724,14 +724,16 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Logs says "They can hold personal data, and go to the Agent's engine"; Any command says "Anything on the whole Server, as root. Also turned on on the Server".
 - Beside the buttons: "Only you can change these. No Agent can, or propose to."
 - Card **What each person ends up with**: a table of the people by the six settings, each **Runs**, **Asks you**, **Asks <person>** or **Refused**: the stricter of the app's setting and the person's Authority on their Role card, following the rows as they are changed. On a phone it scrolls sideways, its first column held in place.
-- Saving Any command other than Off opens "Turn on Full access to <Server>?": what it means, every other app on that Server with its Project and level, that it also needs the Server's own command; **Type the Server's name** when a Production app is there; **Turn on Full access** (red).
+- Saving Any command as it leaves Off opens "Turn on Full access to <Server>?": what it means, whether each command waits for the user's approval, every other app on that Server with its Project and level, that it also needs the Server's own command; **Type the Server's name** when a Production app is there; **Turn on Full access** (red), which opens Server setup with the Server's command.
+- While a Production app is there, the window opens with a warning (danger): "<Server> runs a Production app".
+- Saving Any command back to Off turns Full access off and shows the same window as **Turn it off** under [Server setup](#server-setup).
 - Rules: [2.18](../2.18-installed-apps.md#permissions), [Full access](../2.18-installed-apps.md#full-access).
 
 ### Server setup
 
 - Card "The setup on <Server>": its state (**Not set up**, **Set up**, **Out of date: <operations>**, **Not known**) and when it was checked, what it does, the whole setup command, **Copy the setup command** and **Check the setup**. The tab carries a dot while the setup is missing or out of date.
 - Card **Key**: the account, the key's fingerprint, when it was made and by whom, **Make a new key**, which asks once.
-- Card **Full access**: off, with a link to Permissions; "Full access waits for the Server" (warning) with its command, **Copy the command**, **Check it** and **Turn it off**; or "On, here and on the Server" (danger) with **Turn it off** and the last commands run. Turned off, a window shows the command that removes its account from the Server.
+- Card **Full access**: off, with a link to Permissions; "Full access waits for the Server" (warning) with its command, **Copy the command**, **Check it** and **Turn it off**; or "On, here and on the Server" (danger) with **Check it**, **Turn it off** and the last commands run. Turned off, a window shows the command that removes its account from the Server, which the card keeps showing.
 - Rules: [2.18](../2.18-installed-apps.md#on-the-server).
 
 ### A run of an Installed app
@@ -743,6 +745,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - An update shows **Back up** and **Update** as two phases, each with its mark, over the output of the chosen one.
 - **Connection lost** (warning) says the command goes on, until when The Office tries again and when it last tried; **Didn't start** (neutral) says why; **Not known** (warning) says the command may still be running there and what Status read since, with **Read again**.
 - **Refused** (neutral) says why.
+- A command run with Full access also shows why the Agent ran it, and its output once it ends.
 - A run by a person links to where they called it: **Open the Task**, **Open the chat** or **Open the Thread**.
 - The same window opens later from the record.
 - Rules: [2.18](../2.18-installed-apps.md#changing-an-app).

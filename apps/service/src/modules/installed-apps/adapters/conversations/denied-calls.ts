@@ -3,14 +3,15 @@ import { z } from "zod";
 import { EventBus } from "../../../../platform/events/event-bus.js";
 import { APPROVAL_OPTIONS, DecisionAnswered } from "../../../conversations/index.js";
 import { InstalledApps } from "../../application/installed-apps.js";
+import type { RefusedCall } from "../../domain/agent-calls.js";
 import { InstalledAppNotFound } from "../../domain/installed-app-refused.js";
-import type { Operation } from "../../domain/operations.js";
 import { AgentSessions } from "../../ports/agent-sessions.js";
+import { commandIn, RUN_COMMAND_ON_SERVER_TOOL } from "../office-tools/command-on-server-tool.js";
 import { operationOfTool } from "../office-tools/installed-app-operation-tools.js";
 
-const callAsSentSchema = z.object({ action: z.string() });
+const callAsSentSchema = z.object({ action: z.string(), input: z.unknown() });
 
-/** Keeps a denied call of an Installed app's operation in its record (spec §2.18, "The record"). */
+/** Keeps a denied call that would have run something on an Installed app in its record (spec §2.18, "The record"). */
 @Injectable()
 export class DeniedCalls implements OnModuleInit {
   constructor(
@@ -24,7 +25,7 @@ export class DeniedCalls implements OnModuleInit {
   }
 
   private async record({ thread, decision }: DecisionAnswered): Promise<void> {
-    const denied = deniedOperation(decision);
+    const denied = deniedCall(decision);
     if (denied === undefined || decision.roleKey === undefined) return;
     const { answer, roleKey, taskId } = decision;
     const consultant = answer?.answeredBy;
@@ -41,8 +42,8 @@ export class DeniedCalls implements OnModuleInit {
       askedBy: null,
     } as const;
     try {
-      const { installedAppId, operation } = denied;
-      await this.apps.recordRefused(installedAppId, operation, by, `Denied by ${denier}.`);
+      const { installedAppId, call } = denied;
+      await this.apps.recordRefused(installedAppId, call, by, `Denied by ${denier}.`);
     } catch (error) {
       // Removed while the call waited: nothing is left to refuse.
       if (!(error instanceof InstalledAppNotFound)) throw error;
@@ -50,11 +51,11 @@ export class DeniedCalls implements OnModuleInit {
   }
 }
 
-function deniedOperation({
+function deniedCall({
   questions,
   answer,
 }: DecisionAnswered["decision"]):
-  { readonly installedAppId: string; readonly operation: Operation } | undefined {
+  { readonly installedAppId: string; readonly call: RefusedCall } | undefined {
   const [question] = questions;
   if (question?.kind !== "choice" || answer?.kind !== "submitted") return undefined;
   const [given] = answer.answers;
@@ -62,6 +63,13 @@ function deniedOperation({
   const { heldCall } = question;
   if (chosen !== APPROVAL_OPTIONS[1] || heldCall?.subject === undefined) return undefined;
   const sent = callAsSentSchema.safeParse(heldCall.callAsSent);
-  const operation = sent.success ? operationOfTool(sent.data.action) : undefined;
-  return operation && { installedAppId: heldCall.subject.id, operation };
+  const call = sent.success ? callThatWouldRun(sent.data) : undefined;
+  return call && { installedAppId: heldCall.subject.id, call };
+}
+
+function callThatWouldRun({
+  action,
+  input,
+}: z.infer<typeof callAsSentSchema>): RefusedCall | undefined {
+  return action === RUN_COMMAND_ON_SERVER_TOOL ? commandIn(input) : operationOfTool(action);
 }

@@ -122,7 +122,7 @@ import { StageRunners } from "./stage-runners.js";
  * doesn't repeat a failed approach, and proposes a Bug Task for an issue outside its Task
  * (`propose_bug_task`, Conversations'), never creating a Task itself, and reads and writes the Files
  * spaces (Files') and uses the Installed apps (Installed apps', but `propose_installed_app_commands`,
- * which works only in its own chat), both narrowed by the person's Authority in Conversations. Never
+ * which works only in its own chat, and `run_command_on_server`), both narrowed by the person's Authority in Conversations. Never
  * `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
  * tools' own, which the modules they belong to register. A session's person gets each only as their
  * Authority rules it, and a call on another Task than the Stage's is refused (spec 5.4.1).

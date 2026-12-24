@@ -57,7 +57,12 @@ export const APP: InstalledApp = {
     restart: "off",
     "back-up": "off",
     update: "off",
+    "any-command": "off",
   },
+  fullAccess: "off",
+  reachedWithFullAccessBy: [],
+  fullAccessTurnedOn: null,
+  fullAccessRemovalCommand: null,
   addedAt: "2026-12-20T14:00:00.000Z",
   addedBy: ADA,
   commands: {
@@ -79,6 +84,7 @@ export const APP: InstalledApp = {
 export function summaryOf(app: InstalledApp): InstalledAppSummary {
   const { id, projectId, name, mark, server, setup, status, statusFailure } = app;
   const { operationsWithCommand, permissions, runningChange } = app;
+  const { fullAccess, reachedWithFullAccessBy } = app;
   return {
     id,
     projectId,
@@ -91,6 +97,8 @@ export function summaryOf(app: InstalledApp): InstalledAppSummary {
     runningChange,
     operationsWithCommand,
     permissions,
+    fullAccess,
+    reachedWithFullAccessBy,
   };
 }
 
@@ -107,6 +115,7 @@ export function aStatusRun(minute: number, fields: Partial<OperationEntry> = {})
     endedAt: at,
     ending: "succeeded",
     reason: null,
+    why: null,
     exitCode: 0,
     approvedBy: null,
     backupSkippedBy: null,

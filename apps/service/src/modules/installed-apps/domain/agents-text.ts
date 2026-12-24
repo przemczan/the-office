@@ -2,6 +2,7 @@ import { isIPv6 } from "node:net";
 import type { InstalledApp } from "./installed-app.js";
 import { hideTexts } from "./output-masking.js";
 import type { Server } from "./server.js";
+import { fullAccessAccountFor } from "./server-setup.js";
 
 const HIDDEN = "[hidden]";
 const IPV4_ADDRESS = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
@@ -9,13 +10,14 @@ const IPV4_ADDRESS = /\b\d{1,3}(?:\.\d{1,3}){3}\b/g;
 const COLON_GROUPS = /[\da-f]*:[\da-f:.]*[\da-f:]/gi;
 
 /**
- * A text about an Installed app as Agents may read it: without its Server's address, its account
+ * A text about an Installed app as Agents may read it: without its Server's address, its accounts
  * there and its Texts to hide, of which they learn nothing (spec §2.18, "Office tools").
  */
 export function textForAgents(text: string, app: InstalledApp, server: Server): string {
   // An address that is also the Server's name tells no more than the name does.
   const isItsName = server.address.toLowerCase() === server.name.toLowerCase();
-  const hidden = isItsName ? [app.account] : [server.address, app.account];
+  const accounts = [fullAccessAccountFor(app.account), app.account];
+  const hidden = isItsName ? accounts : [server.address, ...accounts];
   return hidden.reduce(
     (shown, word) => shown.replaceAll(asWholeWord(word), HIDDEN),
     hideTexts(text, app.textsToHide),

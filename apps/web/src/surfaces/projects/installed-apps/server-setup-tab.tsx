@@ -14,6 +14,7 @@ import { useToast } from "../../../shell/toasts.tsx";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { ProjectBlock } from "../project-block.tsx";
 import { CommandBox } from "./command-box.tsx";
+import { FullAccessCards } from "./full-access-cards.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
 import { isNew, needsSetup, setupBadge } from "./installed-app-words.ts";
 import { useHeldConnection } from "./use-readings.ts";
@@ -25,6 +26,7 @@ export function InstalledAppServerSetupTab(): ReactNode {
     <>
       <SetupCard app={app} />
       <KeyCard app={app} />
+      <FullAccessCards app={app} />
     </>
   );
 }

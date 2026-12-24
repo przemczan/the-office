@@ -6,7 +6,7 @@ import { ownerOnlyFolder } from "../../../../platform/files/owner-only-files.js"
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { hostKeyOf, type HostKey } from "../../../office-identity/index.domain.js";
-import { ServerKeys } from "../../ports/server-keys.js";
+import { ServerKeys, type KeyOf } from "../../ports/server-keys.js";
 import { serverKeyFiles } from "./server-key-files.js";
 
 const KEYGEN_TIMEOUT_MS = 30_000;
@@ -22,8 +22,8 @@ export class SshKeygenServerKeys extends ServerKeys {
   }
 
   /** Made beside the key it replaces and moved over it, so a failure keeps the one there. */
-  async make(installedAppId: string): Promise<HostKey> {
-    const { folder, privateKey } = serverKeyFiles(this.officeData, installedAppId);
+  async make(installedAppId: string, keyOf: KeyOf = "operations"): Promise<HostKey> {
+    const { folder, privateKey } = serverKeyFiles(this.officeData, installedAppId, keyOf);
     await ownerOnlyFolder(this.officeData.folder("server-keys"));
     await ownerOnlyFolder(folder);
     const made = `${privateKey}.new`;
@@ -37,6 +37,11 @@ export class SshKeygenServerKeys extends ServerKeys {
     await rm(`${made}.pub`);
     await rename(made, privateKey);
     return publicKey;
+  }
+
+  async removeFullAccess(installedAppId: string): Promise<void> {
+    const { privateKey } = serverKeyFiles(this.officeData, installedAppId, "full-access");
+    await rm(privateKey, { force: true });
   }
 
   async remove(installedAppId: string): Promise<void> {

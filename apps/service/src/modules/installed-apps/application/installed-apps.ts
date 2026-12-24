@@ -3,7 +3,8 @@ import { Injectable, type OnApplicationBootstrap } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { pageOf, type Page, type PageRequest } from "../../../platform/paging/page.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
-import { refusedCall } from "../domain/agent-calls.js";
+import { refusedCall, type RefusedCall } from "../domain/agent-calls.js";
+import { fullAccessStateOf } from "../domain/full-access.js";
 import { InstalledAppChanged } from "../domain/installed-app-events.js";
 import {
   appNameTaken,
@@ -28,7 +29,7 @@ import {
   type RemovedInstalledApp,
 } from "../domain/installed-app.js";
 import { DID_NOT_FINISH } from "../domain/look.js";
-import type { LookOperation, Operation } from "../domain/operations.js";
+import type { LookOperation } from "../domain/operations.js";
 import { lineWithSecret } from "../domain/output-masking.js";
 import type { Permissions } from "../domain/permissions.js";
 import {
@@ -41,7 +42,7 @@ import {
   type RecordShows,
 } from "../domain/record.js";
 import { endOnRemoval } from "../domain/running-change.js";
-import { nameKey, type Server, type UserMention } from "../domain/server.js";
+import { nameKey, type HostKey, type Server, type UserMention } from "../domain/server.js";
 import { accountFor } from "../domain/server-setup.js";
 import { readStatus, type StatusFields, type StatusReading } from "../domain/status-reading.js";
 import { InstalledAppProjects } from "../ports/installed-app-projects.js";
@@ -59,6 +60,14 @@ const SUFFIX_LENGTH = 4;
 export interface AppOnServer {
   readonly app: InstalledApp;
   readonly server: Server;
+}
+
+/** An app whose Agents reach every other app on its Server. */
+export interface FullAccessNeighbour {
+  readonly id: string;
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly name: string;
 }
 
 /** Notes held once: this line, counted from 1, looks like a secret. */
@@ -115,6 +124,21 @@ export class InstalledApps implements OnApplicationBootstrap {
       const projectName = nameById.get(each.app.projectId);
       return projectName === undefined ? [] : [{ ...each, projectName }];
     });
+  }
+
+  /** Tells of an app which others on its Server have Full access, on in both places. */
+  async reachedWithFullAccessBy(): Promise<(app: InstalledApp) => readonly FullAccessNeighbour[]> {
+    const on = (await this.repository.list()).filter((app) => fullAccessStateOf(app) === "on");
+    const named = await Promise.all(
+      on.map(async ({ id, projectId, serverId, name }) => {
+        const projectName = (await this.projects.nameOf(projectId)) ?? projectId;
+        return { serverId, neighbour: { id, projectId, projectName, name } };
+      }),
+    );
+    return (app) =>
+      named
+        .filter(({ serverId, neighbour }) => serverId === app.serverId && neighbour.id !== app.id)
+        .map(({ neighbour }) => neighbour);
   }
 
   removed(projectId: string): Promise<readonly RemovedInstalledApp[]> {
@@ -181,7 +205,9 @@ export class InstalledApps implements OnApplicationBootstrap {
       ],
     });
     await this.keys.remove(id);
-    if (removed) await this.publishChanged(app);
+    if (!removed) return;
+    await this.publishChanged(app);
+    if (app.fullAccess !== null) await this.tellReachedBy(app);
   }
 
   /** Sets, changes or clears commands all at once; `proposedBy` names whose Proposal it was. */
@@ -219,9 +245,31 @@ export class InstalledApps implements OnApplicationBootstrap {
     return this.changed(id, (app) => changeNotes(app, text, this.madeBy(user), proposedBy));
   }
 
-  /** Sets what Agents may do on the app: the user's alone, so no Office tool calls it. */
-  changePermissions(id: string, permissions: Permissions, user: UserMention): Promise<AppOnServer> {
-    return this.changed(id, (app) => changePermissions(app, permissions, this.madeBy(user)));
+  /**
+   * Sets what Agents may do on the app: the user's alone, so no Office tool calls it. Users reach
+   * it through `FullAccessSwitch`, which gives the key once turning Full access on is confirmed.
+   */
+  async changePermissions(
+    id: string,
+    permissions: Permissions,
+    user: UserMention,
+    fullAccessKey?: HostKey,
+  ): Promise<AppOnServer> {
+    let wasOn = false;
+    const found = await this.changed(id, (app) => {
+      wasOn = fullAccessStateOf(app) === "on";
+      return changePermissions(app, permissions, this.madeBy(user), fullAccessKey);
+    });
+    if (wasOn && fullAccessStateOf(found.app) !== "on") await this.tellReachedBy(found.app);
+    return found;
+  }
+
+  /** Tells who watches the other apps on its Server, which show whether it has Full access. */
+  async tellReachedBy({ id, serverId }: InstalledApp): Promise<void> {
+    const others = (await this.repository.list()).filter(
+      (other) => other.serverId === serverId && other.id !== id,
+    );
+    for (const other of others) await this.publishChanged(other);
   }
 
   /** Hides a value from now on, in the outputs kept from before as well. */
@@ -265,12 +313,12 @@ export class InstalledApps implements OnApplicationBootstrap {
   /** Keeps an Agent's call that was refused before anything ran, with why. */
   async recordRefused(
     id: string,
-    operation: Operation,
+    call: RefusedCall,
     by: RecordAuthor,
     reason: string,
   ): Promise<void> {
     const refused = { id: randomUUID(), by, at: this.schedule.now(), reason };
-    await this.changed(id, (app) => ({ app, entries: [refusedCall(app, operation, refused)] }));
+    await this.changed(id, (app) => ({ app, entries: [refusedCall(app, call, refused)] }));
   }
 
   /** The record of an app, one removed since among them. */
@@ -325,7 +373,7 @@ export class InstalledApps implements OnApplicationBootstrap {
     if (taken) throw appNameTaken(name);
   }
 
-  private madeBy(user: UserMention): ChangeMade {
+  madeBy(user: UserMention): ChangeMade {
     return { user, at: this.schedule.now(), newId: randomUUID };
   }
 

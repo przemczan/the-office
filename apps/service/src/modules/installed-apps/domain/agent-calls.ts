@@ -69,10 +69,13 @@ export function refuseIfRuledOtherwise(app: InstalledApp, call: AgentCall, asked
   ]);
 }
 
+/** What a refused call asked for: an operation, or any command. */
+export type RefusedCall = Operation | { readonly command: string; readonly why: string };
+
 /** The entry of an Agent's call that was refused before anything ran. */
 export function refusedCall(
   app: InstalledApp,
-  operation: Operation,
+  call: RefusedCall,
   refused: {
     readonly id: string;
     readonly by: RecordAuthor;
@@ -80,16 +83,13 @@ export function refusedCall(
     readonly reason: string;
   },
 ): OperationEntry {
-  const command = app.commands[operation];
   return {
+    ...askedFor(app, call),
     kind: "operation",
     id: refused.id,
     installedAppId: app.id,
     at: refused.at,
     by: refused.by,
-    operation,
-    commandLine: command?.line ?? "No command yet",
-    runAs: command?.runAs ?? "account",
     endedAt: refused.at,
     ending: "refused",
     reason: refused.reason,
@@ -102,5 +102,22 @@ export function refusedCall(
     updateRunId: null,
     output: null,
     cutBytes: 0,
+  };
+}
+
+function askedFor(
+  app: InstalledApp,
+  call: RefusedCall,
+): Pick<OperationEntry, "operation" | "why" | "commandLine" | "runAs"> {
+  if (typeof call !== "string") {
+    const { command, why } = call;
+    return { operation: "any-command", why, commandLine: command, runAs: "root" };
+  }
+  const command = app.commands[call];
+  return {
+    operation: call,
+    why: null,
+    commandLine: command?.line ?? "No command yet",
+    runAs: command?.runAs ?? "account",
   };
 }

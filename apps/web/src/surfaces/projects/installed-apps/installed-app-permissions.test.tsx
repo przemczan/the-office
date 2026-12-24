@@ -34,6 +34,7 @@ const LOOK_AND_APPROVED: InstalledAppPermissions = {
   restart: "asked-first",
   "back-up": "asked-first",
   update: "asked-first",
+  "any-command": "off",
 };
 
 function levelTile(page: HTMLElement, name: string): HTMLInputElement {
@@ -63,7 +64,7 @@ function pick(page: HTMLElement, operation: string, setting: string): void {
 }
 
 const settings = (page: HTMLElement): (string | null | undefined)[] =>
-  ["Status", "Logs", "Restart", "Back up", "Update"].map(
+  ["Status", "Logs", "Restart", "Back up", "Update", "Any command"].map(
     (operation) => row(page, operation).querySelector('[aria-selected="true"]')?.textContent,
   );
 
@@ -80,6 +81,7 @@ describe("An Installed app's permissions", () => {
       "Asked first",
       "Asked first",
       "Asked first",
+      "Off",
     ]);
 
     pick(page, "Restart", "Allowed");
@@ -90,7 +92,7 @@ describe("An Installed app's permissions", () => {
 
     press(page, "Discard");
     expect(levelPicked(page)).toBe("Nothing");
-    expect(settings(page)).toEqual(["Off", "Off", "Off", "Off", "Off"]);
+    expect(settings(page)).toEqual(["Off", "Off", "Off", "Off", "Off", "Off"]);
   });
 
   it("saves every row at once", async () => {
@@ -103,7 +105,7 @@ describe("An Installed app's permissions", () => {
     pick(page, "Update", "Off");
     press(page, "Save");
 
-    expect(await bodySent(sent, change)).toEqual(saved);
+    expect(await bodySent(sent, change)).toEqual({ permissions: saved });
     await until(() => expect(document.body.textContent).toContain("Permissions saved."));
   });
 
@@ -177,17 +179,17 @@ describe("What each person ends up with", () => {
       ]);
     await until(() => expect(shown()).toHaveLength(3));
     expect(shown()).toEqual([
-      ["Dwight", "Runs", "Runs", "Asks you", "Asks you", "Asks you"],
-      ["Jim", "Runs", "Runs", "Asks you", "Asks you", "Asks you"],
-      ["Angela", "Asks you", "Asks you", "Refused", "Refused", "Refused"],
+      ["Dwight", "Runs", "Runs", "Asks you", "Asks you", "Asks you", "Refused"],
+      ["Jim", "Runs", "Runs", "Asks you", "Asks you", "Asks you", "Refused"],
+      ["Angela", "Asks you", "Asks you", "Refused", "Refused", "Refused", "Refused"],
     ]);
 
     pick(page, "Restart", "Allowed");
     pick(page, "Logs", "Off");
     expect(shown()).toEqual([
-      ["Dwight", "Runs", "Refused", "Runs", "Asks you", "Asks you"],
-      ["Jim", "Runs", "Refused", "Asks Dwight", "Asks you", "Asks you"],
-      ["Angela", "Asks you", "Refused", "Refused", "Refused", "Refused"],
+      ["Dwight", "Runs", "Refused", "Runs", "Asks you", "Asks you", "Refused"],
+      ["Jim", "Runs", "Refused", "Asks Dwight", "Asks you", "Asks you", "Refused"],
+      ["Angela", "Asks you", "Refused", "Refused", "Refused", "Refused", "Refused"],
     ]);
   });
 });

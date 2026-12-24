@@ -26,6 +26,7 @@ export const INSTALLED_APP_TOOL_GROUPS: Readonly<Record<string, AuthorityGroup>>
 /**
  * The Installed app tools an Agent Stage's list holds (spec 2.3.1 › An Agent Stage's Office tools),
  * each offered only where its person's Authority isn't Never. `propose_installed_app_commands` isn't
- * one: it works only in the chat the user opened for the app.
+ * one, as it works only in the chat the user opened for the app, nor is `run_command_on_server`: any
+ * command runs only from a Thread the user talks in.
  */
 export const INSTALLED_APP_STAGE_TOOLS: readonly string[] = Object.keys(INSTALLED_APP_TOOL_GROUPS);

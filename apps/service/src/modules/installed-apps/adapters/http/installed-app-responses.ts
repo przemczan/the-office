@@ -8,12 +8,13 @@ import type {
   RunWithOutput,
   StatusReading,
 } from "@the-office/contracts";
-import type { AppOnServer } from "../../application/installed-apps.js";
+import type { AppOnServer, FullAccessNeighbour } from "../../application/installed-apps.js";
 import {
   setupStateOf,
   type InstalledApp as InstalledAppRecord,
   type RemovedInstalledApp as RemovedRecord,
 } from "../../domain/installed-app.js";
+import { fullAccessStateOf } from "../../domain/full-access.js";
 import { OPERATIONS } from "../../domain/operations.js";
 import { permissionFor } from "../../domain/permissions.js";
 import type {
@@ -26,10 +27,21 @@ import {
   type RunningChange as RunningChangeRecord,
 } from "../../domain/running-change.js";
 import { serverState } from "../../domain/server.js";
-import { removalCommandFor, setupCommandFor } from "../../domain/server-setup.js";
+import {
+  fullAccessAccountFor,
+  fullAccessCommandFor,
+  removalCommandFor,
+  setupCommandFor,
+} from "../../domain/server-setup.js";
 import type { StatusReading as StatusReadingRecord } from "../../domain/status-reading.js";
 
-export function toInstalledAppSummary({ app, server }: AppOnServer): InstalledAppSummary {
+/** An app's neighbours with Full access, told of any app. */
+export type ReachedBy = (app: InstalledAppRecord) => readonly FullAccessNeighbour[];
+
+export function toInstalledAppSummary(
+  { app, server }: AppOnServer,
+  reachedBy: ReachedBy,
+): InstalledAppSummary {
   const { id, projectId, name, mark, commands, status, statusFailure, setupCheck } = app;
   const { state, outOfDate, earlierVersion } = setupStateOf(app, server);
   return {
@@ -54,14 +66,16 @@ export function toInstalledAppSummary({ app, server }: AppOnServer): InstalledAp
     runningChange: app.runningChange && toRunningChange(app.runningChange),
     operationsWithCommand: OPERATIONS.filter((operation) => commands[operation] !== undefined),
     permissions: toPermissions(app),
+    fullAccess: fullAccessStateOf(app),
+    reachedWithFullAccessBy: [...reachedBy(app)],
   };
 }
 
-export function toInstalledApp(found: AppOnServer): InstalledApp {
+export function toInstalledApp(found: AppOnServer, reachedBy: ReachedBy): InstalledApp {
   const { app, server } = found;
   const { account, commands, key, notes, statusFields } = app;
   return {
-    ...toInstalledAppSummary(found),
+    ...toInstalledAppSummary(found, reachedBy),
     addedAt: app.addedAt.toISOString(),
     addedBy: app.addedBy,
     commands: toCommands(app),
@@ -86,7 +100,32 @@ export function toInstalledApp(found: AppOnServer): InstalledApp {
       commands,
     }),
     removalCommand: removalCommandFor(account),
+    fullAccessTurnedOn: toFullAccessTurnedOn(found),
+    fullAccessRemovalCommand: toFullAccessRemovalCommand(app),
   };
+}
+
+function toFullAccessTurnedOn({ app, server }: AppOnServer): InstalledApp["fullAccessTurnedOn"] {
+  if (app.fullAccess === null) return null;
+  const { key, check } = app.fullAccess;
+  return {
+    at: key.madeAt.toISOString(),
+    by: key.madeBy,
+    checkedAt: check?.checkedAt.toISOString() ?? null,
+    setupCommand: fullAccessCommandFor({
+      account: fullAccessAccountFor(app.account),
+      appName: app.name,
+      serverName: server.name,
+      publicKey: key.publicKey,
+    }),
+  };
+}
+
+function toFullAccessRemovalCommand({
+  account,
+  hadFullAccess,
+}: Pick<InstalledAppRecord, "account" | "hadFullAccess">): string | null {
+  return hadFullAccess ? removalCommandFor(fullAccessAccountFor(account)) : null;
 }
 
 export function toRemovedInstalledApp(removed: RemovedRecord): RemovedInstalledApp {
@@ -98,6 +137,7 @@ export function toRemovedInstalledApp(removed: RemovedRecord): RemovedInstalledA
     removedAt: removedAt.toISOString(),
     removedBy,
     removalCommand: removalCommandFor(account),
+    fullAccessRemovalCommand: toFullAccessRemovalCommand(removed),
   };
 }
 
@@ -133,6 +173,7 @@ function toOperationEntry(
     at: entry.at.toISOString(),
     by: entry.by,
     operation: entry.operation,
+    why: entry.why,
     commandLine: entry.commandLine,
     runAs: entry.runAs,
     endedAt: entry.endedAt?.toISOString() ?? null,
@@ -172,6 +213,7 @@ function toPermissions({ permissions }: InstalledAppRecord): InstalledAppSummary
     restart: permissionFor(permissions, "restart"),
     "back-up": permissionFor(permissions, "back-up"),
     update: permissionFor(permissions, "update"),
+    "any-command": permissionFor(permissions, "any-command"),
   };
 }
 

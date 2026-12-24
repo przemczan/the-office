@@ -55,6 +55,7 @@ export const AUTHORITY_GROUPS = [
   "writeFiles",
   "lookAtApps",
   "operateApps",
+  "anyCommand",
   "proposeCommandsAndNotes",
   "fireAlarm",
   "checks",
@@ -421,6 +422,11 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
           "Restarting, backing up and updating an Installed app, as far as the app's own permissions allow.",
         onlyValues: NO_PROPOSAL,
       }),
+      row("anyCommand", "Any command", {
+        description:
+          "Running any command on an Installed app's Server, as root, where you turned Full access on for the app.",
+        onlyValues: NO_PROPOSAL,
+      }),
       row("proposeCommandsAndNotes", "Propose commands and Notes", {
         description:
           "Drafting an Installed app's Notes, and its commands in a chat you opened for that app (propose_installed_app_notes, propose_installed_app_commands). You apply them.",
@@ -612,6 +618,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     operateApps: ASK_ME,
+    anyCommand: ASK_ME,
     writeFiles: WRITES_ITS_WORKS_PLACES,
     proposeCommandsAndNotes: PROPOSAL,
     runInstalls: consult(DEVOPS),
@@ -662,6 +669,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     operateApps: ALLOWED,
+    anyCommand: ALLOWED,
     writeFiles: WRITES_ITS_WORKS_PLACES,
     proposeCommandsAndNotes: PROPOSAL,
     fireAlarm: ALLOWED,

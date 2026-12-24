@@ -1,4 +1,4 @@
-import type { Operation, RunAs } from "./operations.js";
+import type { RunAs, RunKind } from "./operations.js";
 import type { UserMention } from "./server.js";
 
 /** Who did what an entry says: a user, a person (their Agent), or The Office's own reading. */
@@ -32,7 +32,9 @@ interface EntryBase {
 
 export interface OperationEntry extends EntryBase {
   readonly kind: "operation";
-  readonly operation: Operation;
+  readonly operation: RunKind;
+  /** Why the Agent ran any command, in its own words; null for an operation. */
+  readonly why: string | null;
   readonly commandLine: string;
   readonly runAs: RunAs;
   /** Null while it runs, as `ending` is. */
@@ -72,7 +74,7 @@ export interface NewestReading {
 }
 
 /** What the record is narrowed by. */
-export type RecordShows = "all" | "changes" | "status-and-logs" | "settings";
+export type RecordShows = "all" | "changes" | "any-command" | "status-and-logs" | "settings";
 
 /** An entry as a list shows it: whether its output is kept, not the output. */
 export type ListedEntry =

@@ -4,6 +4,8 @@ import type { Server } from "@the-office/contracts";
 import { Badge, Card, Icon, PickList, PickListItem } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { serverQueries, testStaleServerConnections } from "../../../api/servers.ts";
+import { FullAccessBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
+import { useHasFullAccess } from "../../../shell/installed-apps/use-apps-on-server.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { SERVER_STATE_BADGES } from "../../../shell/server-words.ts";
 import { sshHostName } from "../../../shell/ssh-host-name.ts";
@@ -104,9 +106,12 @@ function ServerPickList({
   );
 }
 
-/** A row's badge while its Server needs the user; a Reachable one has none. */
+/** A row's badge: what its Server needs of the user, else that an app there has Full access. */
 function ServerStateBadge({ server }: { readonly server: Server }): ReactNode {
-  if (server.state === "reachable") return null;
+  const hasFullAccess = useHasFullAccess(server.id);
+  if (server.state === "reachable") {
+    return hasFullAccess && <FullAccessBadge app={{ fullAccess: "on" }} />;
+  }
   const { tone, label, rowLabel = label } = SERVER_STATE_BADGES[server.state];
   return (
     <Badge size="sm" tone={tone}>

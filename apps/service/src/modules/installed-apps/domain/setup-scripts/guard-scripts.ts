@@ -10,6 +10,9 @@ import { placesOf, type ServerPlaces } from "./shell-text.js";
 /** The version of the setup this release writes; the guard answers its own. */
 export const SETUP_VERSION = 2;
 
+/** The version of the setup that makes Full access's account. */
+export const FULL_ACCESS_SETUP_VERSION = 1;
+
 /** The operations the guard starts inside the connection. */
 const LOOKS: readonly LookOperation[] = ["status", "logs"];
 const CHANGES = CHANGE_OPERATIONS.join("|");
@@ -32,20 +35,7 @@ export function guardScript(account: string, places: ServerPlaces): string[] {
     `export LC_ALL=C PATH="${places.searchPath}"`,
     `folder="${folder}"`,
     `runs="${runs}"`,
-    `request="\${SSH_ORIGINAL_COMMAND-}"`,
-    "cd / || exit 1",
-    "",
-    "note() {",
-    `  env -i PATH="$PATH" logger -t ${GUARD_WORD} -p auth.notice -- "${account}: $1" </dev/null >/dev/null 2>&1`,
-    "}",
-    "",
-    "refuse() {",
-    `  local asked="\${request:0:80}"`,
-    `  note "refused, $1: \${asked//[^A-Za-z0-9 -]/?}"`,
-    `  printf "%s\\n" "${GUARD_WORD} ${SETUP_VERSION} refused $1"`,
-    "  exit 1",
-    "}",
-    "",
+    ...guardFunctions(account, SETUP_VERSION),
     "# Worked out from the files each time, so it is always of what would run.",
     "fingerprint_of() {",
     "  local run_as line sum",
@@ -147,6 +137,73 @@ export function guardScript(account: string, places: ServerPlaces): string[] {
   ];
 }
 
+/** What a guard reads its request into, and how it logs and refuses one. */
+function guardFunctions(account: string, version: number): string[] {
+  return [
+    `request="\${SSH_ORIGINAL_COMMAND-}"`,
+    "cd / || exit 1",
+    "",
+    "note() {",
+    `  env -i PATH="$PATH" logger -t ${GUARD_WORD} -p auth.notice -- "${account}: $1" </dev/null >/dev/null 2>&1`,
+    "}",
+    "",
+    "refuse() {",
+    `  local asked="\${request:0:80}"`,
+    `  note "refused, $1: \${asked//[^A-Za-z0-9 -]/?}"`,
+    `  printf "%s\\n" "${GUARD_WORD} ${version} refused $1"`,
+    "  exit 1",
+    "}",
+    "",
+  ];
+}
+
+/**
+ * What the key of Full access's account runs: `check`, or `run` with the command on the input's
+ * first line, which keeps it out of the process list of the machine The Office runs on.
+ */
+export function fullAccessGuardScript(account: string, places: ServerPlaces): string[] {
+  const { folder } = placesOf(account, places);
+  return [
+    "#!/bin/bash -p",
+    `# The Office's guard of Full access: the key of ${account} runs any command here as root,`,
+    "# through this file alone. Each command ends with the connection it came by.",
+    `export LC_ALL=C PATH="${places.searchPath}"`,
+    ...guardFunctions(account, FULL_ACCESS_SETUP_VERSION),
+    `case "$request" in`,
+    "  check)",
+    `    note "check"`,
+    `    printf "%s\\n" "${GUARD_WORD} ${FULL_ACCESS_SETUP_VERSION} check"`,
+    "    ;;",
+    "  run)",
+    `    note "run"`,
+    `    printf "%s\\n" "${GUARD_WORD} ${FULL_ACCESS_SETUP_VERSION} started"`,
+    `    env -i PATH="$PATH" sudo -n -- "${folder}/run" 2>&1`,
+    `    printf "\\n%s\\n" "${GUARD_WORD} ended $?"`,
+    "    ;;",
+    "  *) refuse unknown-request ;;",
+    "esac",
+    "exit 0",
+  ];
+}
+
+/** Runs the line its input begins with, as root, and ends all of it once the connection closes. */
+export function fullAccessRunScript(account: string, places: ServerPlaces): string[] {
+  return [
+    "#!/bin/bash -p",
+    `# Runs one command The Office sends to ${account}, whatever it is: with no terminal,`,
+    "# nothing on its input and none of the caller's variables. It ends with the connection.",
+    `export LC_ALL=C PATH="${places.searchPath}"`,
+    "umask 022",
+    "cd / || exit 1",
+    "[[ $# == 0 ]] || exit 2",
+    "# A line cut short by a lost connection has no end, and never runs.",
+    "IFS= read -r -t 10 line || exit 2",
+    RUNNER,
+    "",
+    ...LINE_IN_CONNECTION,
+  ];
+}
+
 /**
  * Runs the line of Status or Logs, and ends all of it once the connection closes. For a command
  * run as root this runs as root too, or it couldn't end it.
@@ -163,44 +220,16 @@ export function runScript(account: string, places: ServerPlaces): string[] {
     `[[ $# == 1 && "$1" =~ ^(${LOOKS.join("|")})$ ]] || exit 2`,
     ...readCommand(folder),
     "",
-    "command=",
-    `end_all() { kill -s "$1" -- "-$command" 2>/dev/null; }`,
-    `trap "end_all KILL; exit 129" HUP INT TERM`,
-    "",
-    "# Its input is the connection, kept from the command and watched below.",
-    "exec 3<&0 </dev/null",
-    ...COMMAND_IN_BASH,
-    "  3<&- &",
-    "command=$!",
-    "# From here on only the command holds the output.",
-    "exec >/dev/null 2>&1",
-    "",
-    "(",
-    "  while read -r -N 1024 _; do :; done <&3",
-    "  # Asked again until setsid has given the command a group of its own.",
-    `  until end_all TERM; do kill -0 "$command" || exit; done`,
-    "  # Two seconds to end by itself, waited for without starting a program.",
-    "  read -r -t 2 _ <> <(:)",
-    "  end_all KILL",
-    ") &",
-    "watcher=$!",
-    "",
-    `wait "$command"`,
-    "code=$?",
-    `kill "$watcher"`,
-    "# What it left in the background would keep the connection open.",
-    "end_all KILL",
-    `exit "$code"`,
+    ...LINE_IN_CONNECTION,
   ];
 }
 
 /** Reads `$line` to run, and whose name and home it runs with. */
 function readCommand(folder: string): string[] {
-  return [
-    `IFS= read -r line <"${folder}/$1.command" || exit 2`,
-    `IFS=: read -r user _ _ _ _ home _ < <(getent passwd "$EUID")`,
-  ];
+  return [`IFS= read -r line <"${folder}/$1.command" || exit 2`, RUNNER];
 }
+
+const RUNNER = `IFS=: read -r user _ _ _ _ home _ < <(getent passwd "$EUID")`;
 
 /** `$line` in a bash and a process group of its own; what follows says where its files go. */
 const COMMAND_IN_BASH = [
@@ -208,6 +237,38 @@ const COMMAND_IN_BASH = [
   `  PATH="$PATH" HOME="\${home:-/}" USER="$user" LOGNAME="$user" SHELL=/bin/bash \\`,
   "  LANG=C.UTF-8 TERM=dumb NO_COLOR=1 PAGER=cat GIT_PAGER=cat SYSTEMD_PAGER=cat SYSTEMD_COLORS=0 \\",
   `  /bin/bash -o pipefail -c -- "$line" \\`,
+];
+
+/** Runs `$line` inside the connection, which is this script's input, and ends all of it with that. */
+const LINE_IN_CONNECTION = [
+  "command=",
+  `end_all() { kill -s "$1" -- "-$command" 2>/dev/null; }`,
+  `trap "end_all KILL; exit 129" HUP INT TERM`,
+  "",
+  "# Its input is the connection, kept from the command and watched below.",
+  "exec 3<&0 </dev/null",
+  ...COMMAND_IN_BASH,
+  "  3<&- &",
+  "command=$!",
+  "# From here on only the command holds the output.",
+  "exec >/dev/null 2>&1",
+  "",
+  "(",
+  "  while read -r -N 1024 _; do :; done <&3",
+  "  # Asked again until setsid has given the command a group of its own.",
+  `  until end_all TERM; do kill -0 "$command" || exit; done`,
+  "  # Two seconds to end by itself, waited for without starting a program.",
+  "  read -r -t 2 _ <> <(:)",
+  "  end_all KILL",
+  ") &",
+  "watcher=$!",
+  "",
+  `wait "$command"`,
+  "code=$?",
+  `kill "$watcher"`,
+  "# What it left in the background would keep the connection open.",
+  "end_all KILL",
+  `exit "$code"`,
 ];
 
 /**

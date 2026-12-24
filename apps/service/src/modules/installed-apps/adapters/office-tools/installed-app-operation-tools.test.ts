@@ -32,6 +32,7 @@ import {
 import { InstalledAppsModule } from "../../installed-apps.module.js";
 import { ServerConnections, type GuardTarget } from "../../ports/server-connections.js";
 import { AppsForAgents, groupOf } from "./apps-for-agents.js";
+import { CallsOnApps } from "./calls-on-apps.js";
 import { InstalledAppNotesTool } from "./installed-app-notes-tool.js";
 import { InstalledAppOperationTools } from "./installed-app-operation-tools.js";
 import { InstalledAppReadingTools } from "./installed-app-reading-tools.js";
@@ -133,8 +134,7 @@ beforeAll(async () => {
     application.get(ServerQuestions),
     application.get(InstalledAppReadings),
     application.get(InstalledAppChanges),
-    sessions,
-    notesRead,
+    new CallsOnApps(apps, sessions, notesRead),
   ).onModuleInit();
   new InstalledAppReadingTools(
     registry,
@@ -203,7 +203,7 @@ describe("an Installed app's operations for Agents", { timeout: 30_000 }, () => 
     for (const operation of OPERATIONS) {
       const permission = level.settings[operation].first;
       it(`${level.name}: ${operation} is ${permission}`, async () => {
-        await apps.changePermissions(id, permissionsOfLevel(level), ANN);
+        await apps.changePermissions(id, permissionsOfLevel(level), ANN, ED25519_KEY);
 
         const refused = await check(TOOL_OF[operation]);
         const { usersAlone } = await approval(operation);

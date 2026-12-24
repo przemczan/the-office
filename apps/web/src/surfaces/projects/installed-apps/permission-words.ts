@@ -3,13 +3,14 @@ import {
   levelOf,
   type AgentPermission,
   type AuthorityValue,
-  type InstalledAppOperation,
   type InstalledAppPermissions,
+  type InstalledAppSummary,
   type Role,
+  type RunKind,
 } from "@the-office/contracts";
 import { roleFirstName } from "../../../shell/person-name.ts";
 import { authorityInEffect, ownAndOthersOf } from "../../../shell/role-card-words.ts";
-import { inWords, OPERATIONS } from "./installed-app-words.ts";
+import { inWords, RUN_KINDS } from "./installed-app-words.ts";
 
 // What Agents may do on an Installed app, in words (spec §2.18, "Permissions").
 
@@ -22,16 +23,16 @@ export function samePermissions(
   one: InstalledAppPermissions,
   other: InstalledAppPermissions,
 ): boolean {
-  return OPERATIONS.every(({ key }) => one[key] === other[key]);
+  return RUN_KINDS.every(({ key }) => one[key] === other[key]);
 }
 
 /** Whether Agents see the app at all: one with every setting Off isn't shown to them. */
 export function isSeenByAgents(permissions: InstalledAppPermissions): boolean {
-  return OPERATIONS.some(({ key }) => permissions[key] !== "off");
+  return RUN_KINDS.some(({ key }) => permissions[key] !== "off");
 }
 
 function labelsWith(permissions: InstalledAppPermissions, setting: AgentPermission): string[] {
-  return OPERATIONS.filter(({ key }) => permissions[key] === setting).map(({ label }) => label);
+  return RUN_KINDS.filter(({ key }) => permissions[key] === setting).map(({ label }) => label);
 }
 
 /** What matters most of the settings, in a few words: what is asked first, before what runs. */
@@ -40,6 +41,14 @@ export function mattersMostWords(permissions: InstalledAppPermissions): string {
   if (asked.length > 0) return `${inWords(asked)} asked first`;
   const allowed = labelsWith(permissions, "allowed");
   return allowed.length > 0 ? `${inWords(allowed)} allowed` : "Agents don't see it";
+}
+
+/** What matters most of an app in the list; one with Full access reaches the whole Server. */
+export function agentsReachWords({
+  permissions,
+  fullAccess,
+}: Pick<InstalledAppSummary, "permissions" | "fullAccess">): string {
+  return fullAccess === "on" ? "Reaches the whole Server" : mattersMostWords(permissions);
 }
 
 /** What the settings come to: "Status and Logs run. Update waits for your approval." */
@@ -67,7 +76,7 @@ export interface CallOutcomeShown {
 /** The stricter of the app's setting and the person's Authority on their Role card. */
 export function callOutcomeOf(
   person: Role,
-  operation: InstalledAppOperation,
+  operation: RunKind,
   permissions: InstalledAppPermissions,
   people: readonly Role[],
 ): CallOutcomeShown {
@@ -84,13 +93,14 @@ export function callOutcomeOf(
   }
 }
 
-function authorityOver(
-  { presetAuthority, card }: Role,
-  operation: InstalledAppOperation,
-): AuthorityValue {
-  const looks = operation === "status" || operation === "logs";
+function authorityGroupOf(operation: RunKind): "lookAtApps" | "operateApps" | "anyCommand" {
+  if (operation === "any-command") return "anyCommand";
+  return operation === "status" || operation === "logs" ? "lookAtApps" : "operateApps";
+}
+
+function authorityOver({ presetAuthority, card }: Role, operation: RunKind): AuthorityValue {
   const inEffect = authorityInEffect(presetAuthority, card.authority);
   // These rows hold one value, so both sides of the pair are it.
-  const [value] = ownAndOthersOf(inEffect[looks ? "lookAtApps" : "operateApps"]);
+  const [value] = ownAndOthersOf(inEffect[authorityGroupOf(operation)]);
   return value;
 }

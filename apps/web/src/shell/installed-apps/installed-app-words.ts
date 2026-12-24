@@ -1,4 +1,5 @@
 import type {
+  FullAccessNeighbour,
   InstalledAppHealth,
   InstalledAppMark,
   InstalledAppSummary,
@@ -19,6 +20,14 @@ export const HEALTH_WORDS: Readonly<
   unhealthy: { label: "Unhealthy", icon: "circle-alert" },
   "not-known": { label: "Not known", icon: "circle-help" },
 };
+
+/** "NotHomeAlone, test-bench": an app named beside those of other Projects. */
+export function appOfProjectWords({
+  projectName,
+  name,
+}: Pick<FullAccessNeighbour, "projectName" | "name">): string {
+  return `${projectName}, ${name}`;
+}
 
 /** "1.14.2 · read 14:31", from the last status that ran. */
 export function readingWords({ status }: Pick<InstalledAppSummary, "status">): string {

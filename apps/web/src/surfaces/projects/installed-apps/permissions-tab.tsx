@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   AGENT_PERMISSION_LABELS,
   agentPermissionSchema,
@@ -6,9 +7,10 @@ import {
   levelOf,
   permissionsOfLevel,
   type InstalledApp,
-  type InstalledAppOperation,
   type InstalledAppPermissions,
+  type InstalledAppPermissionsChange,
   type Role,
+  type RunKind,
 } from "@the-office/contracts";
 import {
   Alert,
@@ -29,8 +31,10 @@ import { roleQueries } from "../../../api/people.ts";
 import { PersonAvatar } from "../../../shell/person-avatar.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
+import { FULL_ACCESS_ANCHOR } from "./full-access-cards.tsx";
+import { FullAccessOffDialog, TurnOnFullAccessDialog } from "./full-access-dialogs.tsx";
 import { useOpenInstalledApp } from "./installed-app-context.ts";
-import { OPERATIONS } from "./installed-app-words.ts";
+import { RUN_KINDS } from "./installed-app-words.ts";
 import { callOutcomeOf, samePermissions, type CallOutcomeShown } from "./permission-words.ts";
 import { SavedMeanwhileNote } from "./saved-meanwhile-note.tsx";
 
@@ -39,13 +43,16 @@ const SETTINGS = agentPermissionSchema.options.map((value) => ({
   label: AGENT_PERMISSION_LABELS[value],
 }));
 
-const OPERATION_LINES: Readonly<Record<InstalledAppOperation, string>> = {
+const OPERATION_LINES: Readonly<Record<RunKind, string>> = {
   status: "Version and health",
   logs: "They can hold personal data, and go to the Agent's engine",
   restart: "The app is away for a moment",
   "back-up": "Adds a backup on the Server",
   update: "Backs up first on Production; skipping that always asks you",
+  "any-command": "Anything on the whole Server, as root. Also turned on on the Server",
 };
+
+type FullAccessConfirmation = NonNullable<InstalledAppPermissionsChange["fullAccessConfirmation"]>;
 
 /** Settings not saved yet, and what was saved when the first of them was changed. */
 interface Draft {
@@ -57,6 +64,8 @@ interface Draft {
 export function InstalledAppPermissionsTab(): ReactNode {
   const app = useOpenInstalledApp();
   const [draft, setDraft] = useState<Draft>();
+  // Full access's removal command, once a save turned it off.
+  const [turnedOff, setTurnedOff] = useState<string>();
   // Changed back, saved, or saved the same by someone else: the rows follow what is saved again.
   if (draft !== undefined && samePermissions(draft.permissions, app.permissions)) {
     setDraft(undefined);
@@ -71,8 +80,16 @@ export function InstalledAppPermissionsTab(): ReactNode {
           setDraft({ savedAtFirst: draft?.savedAtFirst ?? app.permissions, permissions: next })
         }
         discard={() => setDraft(undefined)}
+        onFullAccessOff={setTurnedOff}
       />
       <EndsUpWithCard permissions={permissions} />
+      {turnedOff !== undefined && (
+        <FullAccessOffDialog
+          serverName={app.server.name}
+          removalCommand={turnedOff}
+          onClose={() => setTurnedOff(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -82,23 +99,42 @@ function PermissionsCard({
   draft,
   change,
   discard,
+  onFullAccessOff,
 }: {
   readonly app: InstalledApp;
   readonly draft: Draft | undefined;
   readonly change: (permissions: InstalledAppPermissions) => void;
   readonly discard: () => void;
+  readonly onFullAccessOff: (removalCommand: string) => void;
 }): ReactNode {
   const permissions = draft?.permissions ?? app.permissions;
   const levels = useId();
   const takeAnswered = useTakeAnsweredInstalledApp();
   const showToast = useToast();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
   const saving = useMutation({
-    mutationFn: () => changeInstalledAppPermissions(app.id, permissions),
-    onSuccess: async (saved) => {
+    mutationFn: (fullAccessConfirmation?: FullAccessConfirmation) =>
+      changeInstalledAppPermissions(app.id, { permissions, fullAccessConfirmation }),
+    onSuccess: async (saved, confirmation) => {
+      setConfirming(false);
       showToast("Permissions saved.");
+      const turnedOff = app.fullAccess !== "off" && saved.fullAccess === "off";
+      if (turnedOff && saved.fullAccessRemovalCommand !== null) {
+        onFullAccessOff(saved.fullAccessRemovalCommand);
+      }
       await takeAnswered(saved);
+      // Its other half: the command to run on the Server.
+      if (confirmation !== undefined) {
+        await navigate({
+          to: "/projects/$projectId/installed-apps/$installedAppId/server-setup",
+          params: { projectId: app.projectId, installedAppId: app.id },
+          hash: FULL_ACCESS_ANCHOR,
+        });
+      }
     },
   });
+  const turnsFullAccessOn = app.fullAccess === "off" && permissions["any-command"] !== "off";
   const level = levelOf(permissions);
   const unsaved = draft !== undefined;
   return (
@@ -137,7 +173,7 @@ function PermissionsCard({
           )}
         </div>
         <ul className="installed-app-settings" aria-label="Settings">
-          {OPERATIONS.map(({ key, label, icon }) => (
+          {RUN_KINDS.map(({ key, label, icon }) => (
             <li key={key}>
               <span className="installed-app-setting-name">
                 <Icon name={icon} size={15} strokeWidth={1.6} />
@@ -163,7 +199,7 @@ function PermissionsCard({
         {unsaved && !samePermissions(draft.savedAtFirst, app.permissions) && (
           <SavedMeanwhileNote what="Permissions" />
         )}
-        {saving.error && (
+        {saving.error && !confirming && (
           <RefusalAlert title="The permissions weren't saved" error={saving.error} />
         )}
         <div className="installed-app-buttons">
@@ -171,7 +207,12 @@ function PermissionsCard({
             loading={saving.isPending}
             disabled={!unsaved}
             title={unsaved ? undefined : "No changes to save"}
-            onClick={() => saving.mutate()}
+            onClick={() => {
+              if (turnsFullAccessOn) {
+                saving.reset();
+                setConfirming(true);
+              } else saving.mutate(undefined);
+            }}
           >
             Save
           </Button>
@@ -189,6 +230,19 @@ function PermissionsCard({
           <small>Only you can change these. No Agent can, or propose to.</small>
         </div>
       </div>
+      {confirming && (
+        <TurnOnFullAccessDialog
+          app={app}
+          anyCommand={permissions["any-command"]}
+          turningOn={saving.isPending}
+          error={saving.error}
+          onTurnOn={(serverName) => saving.mutate({ serverName })}
+          onClose={() => {
+            saving.reset();
+            setConfirming(false);
+          }}
+        />
+      )}
     </Card>
   );
 }
@@ -199,7 +253,7 @@ const OUTCOME_ICONS: Readonly<Record<CallOutcomeShown["kind"], string>> = {
   refused: "minus",
 };
 
-/** Each person by the five operations: the app's setting and their Role card taken together. */
+/** Each person by the six settings: the app's setting and their Role card taken together. */
 function EndsUpWithCard({
   permissions,
 }: {
@@ -240,7 +294,7 @@ function EndsUpWithCard({
                   </span>
                 ),
               },
-              ...OPERATIONS.map(({ key: operation, label }) => ({
+              ...RUN_KINDS.map(({ key: operation, label }) => ({
                 key: operation,
                 header: label,
                 render: (person: Role) => (

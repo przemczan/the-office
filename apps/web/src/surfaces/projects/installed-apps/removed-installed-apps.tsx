@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { momentWords } from "../../../shell/time.ts";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { CommandBox } from "./command-box.tsx";
+import { FullAccessRemoval } from "./full-access-dialogs.tsx";
 import { RecordList, RecordNarrowing } from "./record-list.tsx";
 import { RunDetails } from "./run-window.tsx";
 
@@ -44,6 +45,15 @@ export function RemovedInstalledApps({
                   Its record
                 </Button>
               </CommandBox>
+              {app.fullAccessRemovalCommand !== null && (
+                <>
+                  <span>Its Full access has an account of its own there. This removes it:</span>
+                  <FullAccessRemoval
+                    serverName={app.serverName}
+                    command={app.fullAccessRemovalCommand}
+                  />
+                </>
+              )}
             </li>
           ))}
         </ul>

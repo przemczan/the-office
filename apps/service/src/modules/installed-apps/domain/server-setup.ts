@@ -1,9 +1,10 @@
+import { fullAccessBlock, type FullAccessSetup } from "./setup-scripts/full-access-block.js";
 import { removalBlock } from "./setup-scripts/removal-block.js";
 import { setupBlock, type ServerSetup } from "./setup-scripts/setup-block.js";
 import { SERVER_PLACES, type ServerPlaces } from "./setup-scripts/shell-text.js";
 
-export { SETUP_VERSION } from "./setup-scripts/guard-scripts.js";
-export type { ServerSetup };
+export { FULL_ACCESS_SETUP_VERSION, SETUP_VERSION } from "./setup-scripts/guard-scripts.js";
+export type { FullAccessSetup, ServerSetup };
 
 const SLUG_LENGTH = 14;
 
@@ -24,7 +25,20 @@ export function setupCommandFor(setup: ServerSetup, places: ServerPlaces = SERVE
   return setupBlock(setup, places);
 }
 
-/** The block that takes the app's setup off the Server. */
+/** The account Full access runs any command by, beside the app's restricted one. */
+export function fullAccessAccountFor(account: string): string {
+  return `${account}-full`;
+}
+
+/** The second block, which the user pastes to turn Full access on on the Server. */
+export function fullAccessCommandFor(
+  setup: FullAccessSetup,
+  places: ServerPlaces = SERVER_PLACES,
+): string {
+  return fullAccessBlock(setup, places);
+}
+
+/** The block that takes an account of the app's, either one, with all its files off the Server. */
 export function removalCommandFor(account: string, places: ServerPlaces = SERVER_PLACES): string {
   return removalBlock(account, places);
 }

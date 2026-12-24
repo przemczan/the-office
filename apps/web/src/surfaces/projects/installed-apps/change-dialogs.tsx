@@ -11,7 +11,10 @@ import {
   type DialogStep,
 } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { InstalledAppMarkBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
+import {
+  FullAccessBadge,
+  InstalledAppMarkBadge,
+} from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useOpenProject } from "../project-page.tsx";
 import { operationIcon, operationLabel } from "./installed-app-words.ts";
@@ -208,6 +211,7 @@ function WhatRuns({
           value: (
             <span className="installed-app-what">
               {project.name}, {app.name} <InstalledAppMarkBadge mark={app.mark} />
+              <FullAccessBadge app={app} />
             </span>
           ),
         },

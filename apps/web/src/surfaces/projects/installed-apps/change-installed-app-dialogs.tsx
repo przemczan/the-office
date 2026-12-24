@@ -18,6 +18,7 @@ import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { MarkField } from "./add-installed-app-dialog.tsx";
 import { CommandBox } from "./command-box.tsx";
+import { FullAccessRemoval } from "./full-access-dialogs.tsx";
 
 /** "Change <app>": its name, and Production or Test. */
 export function ChangeInstalledAppDialog({
@@ -124,6 +125,15 @@ export function RemoveInstalledAppDialog({
           copyLabel="Copy the removal command"
           copied={`Copied. Paste it on ${app.server.name}.`}
         />
+        {app.fullAccessRemovalCommand !== null && (
+          <>
+            <p className="dialog-text">And this clears the account of its Full access:</p>
+            <FullAccessRemoval
+              serverName={app.server.name}
+              command={app.fullAccessRemovalCommand}
+            />
+          </>
+        )}
       </div>
     </Dialog>
   );

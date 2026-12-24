@@ -1,14 +1,24 @@
 import type { HostKey } from "../../office-identity/index.domain.js";
+import {
+  allowsAnyCommand,
+  FULL_ACCESS_STATE_LABELS,
+  fullAccessStateOf,
+  type FullAccess,
+} from "./full-access.js";
 import type { SetupAnswer } from "./guard-answers.js";
+import { InstalledAppRefused } from "./installed-app-refused.js";
 import {
   commandWords,
   fingerprintOf,
   OPERATION_LABELS,
   OPERATIONS,
+  RUN_KINDS,
+  RUN_LABELS,
   sameCommand,
   type Commands,
   type Operation,
   type OperationCommand,
+  type RunKind,
 } from "./operations.js";
 import { hideTexts, type TextToHide } from "./output-masking.js";
 import { AGENT_PERMISSION_LABELS, permissionFor, type Permissions } from "./permissions.js";
@@ -57,6 +67,10 @@ export interface InstalledApp {
   readonly notes: Notes;
   /** What Agents may do on it; the user alone changes them. */
   readonly permissions: Permissions;
+  /** Null while it is off in The Office, as it is exactly while Any command is Off. */
+  readonly fullAccess: FullAccess | null;
+  /** Whether it was ever turned on, so its account may still be on the Server. */
+  readonly hadFullAccess: boolean;
   readonly textsToHide: readonly TextToHide[];
   /** Its restricted account on the Server. */
   readonly account: string;
@@ -80,6 +94,7 @@ export interface RemovedInstalledApp {
   readonly name: string;
   readonly serverName: string;
   readonly account: string;
+  readonly hadFullAccess: boolean;
   readonly removedAt: Date;
   readonly removedBy: UserMention;
 }
@@ -131,6 +146,8 @@ export function addInstalledApp(
     statusFields: FIRST_STATUS_FIELDS,
     notes: { text: "", changedAt: null, changedBy: null },
     permissions: {},
+    fullAccess: null,
+    hadFullAccess: false,
     textsToHide: [],
     key: { publicKey, madeAt: made.at, madeBy: made.user },
     setupCheck: null,
@@ -227,21 +244,60 @@ export function changeNotes(
   );
 }
 
-/** What Agents may do from now on; an entry for each operation whose setting changes. */
+/**
+ * What Agents may do from now on, with an entry for each setting that changes. Any command leaving
+ * Off turns Full access on in The Office, by the key made for it; going back to Off turns it off.
+ */
 export function changePermissions(
   app: InstalledApp,
   permissions: Permissions,
   made: ChangeMade,
+  fullAccessKey?: HostKey,
 ): InstalledAppChange {
+  const fullAccess = allowsAnyCommand(permissions)
+    ? (app.fullAccess ?? newFullAccess(fullAccessKey, made))
+    : null;
+  const changed: InstalledApp = {
+    ...app,
+    permissions,
+    fullAccess,
+    hadFullAccess: app.hadFullAccess || fullAccess !== null,
+  };
   return withSettings(
-    { ...app, permissions },
-    OPERATIONS.map((operation): Setting => [
-      `${OPERATION_LABELS[operation]} · Agents`,
-      permissionWords(app.permissions, operation),
-      permissionWords(permissions, operation),
-    ]),
+    changed,
+    [
+      ...RUN_KINDS.map((kind): Setting => [
+        `${RUN_LABELS[kind]} · Agents`,
+        permissionWords(app.permissions, kind),
+        permissionWords(permissions, kind),
+      ]),
+      fullAccessSetting(app, changed),
+    ],
     made,
   );
+}
+
+/** What a user's check of the Server's side changes of Full access, as the record says it. */
+export function fullAccessChecked(
+  before: InstalledApp,
+  app: InstalledApp,
+  made: ChangeMade,
+): InstalledAppChange {
+  return withSettings(app, [fullAccessSetting(before, app)], made);
+}
+
+function newFullAccess(publicKey: HostKey | undefined, { at, user }: ChangeMade): FullAccess {
+  if (publicKey === undefined) {
+    throw new InstalledAppRefused(["Full access was turned off meanwhile. Turn it on again."]);
+  }
+  return { key: { publicKey, madeAt: at, madeBy: user }, check: null };
+}
+
+function fullAccessSetting(before: InstalledApp, after: InstalledApp): Setting {
+  const [from, to] = [before, after].map(
+    (app) => FULL_ACCESS_STATE_LABELS[fullAccessStateOf(app)],
+  ) as [string, string];
+  return ["Full access", from, to];
 }
 
 export function addTextToHide(
@@ -380,8 +436,8 @@ function wordsOf(command: OperationCommand | undefined): string | null {
   return command === undefined ? null : commandWords(command);
 }
 
-function permissionWords(permissions: Permissions, operation: Operation): string {
-  return AGENT_PERMISSION_LABELS[permissionFor(permissions, operation)];
+function permissionWords(permissions: Permissions, kind: RunKind): string {
+  return AGENT_PERMISSION_LABELS[permissionFor(permissions, kind)];
 }
 
 function listWords(texts: readonly string[]): string | null {

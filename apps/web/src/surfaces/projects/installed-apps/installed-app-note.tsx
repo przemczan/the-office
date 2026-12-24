@@ -5,6 +5,7 @@ import { Alert, Button, Icon, type AlertProps } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { nowQueries } from "../../../api/notifications.ts";
 import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
+import { appOfProjectWords } from "../../../shell/installed-apps/installed-app-words.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { testedWords } from "../../../shell/server-words.ts";
 import { durationWords, momentWords } from "../../../shell/time.ts";
@@ -118,6 +119,19 @@ export function InstalledAppNote({ app }: { readonly app: InstalledApp }): React
     );
   }
   return null;
+}
+
+/** Whose Agents reach this app as well: always shown, whatever else holds it. */
+export function ReachedNotes({ app }: { readonly app: InstalledApp }): ReactNode {
+  return app.reachedWithFullAccessBy.map((neighbour) => (
+    <Note
+      key={neighbour.id}
+      tone="warning"
+      title={`${appOfProjectWords(neighbour)} has Full access to this Server`}
+    >
+      Its Agents can reach this app too, whatever its own permissions say.
+    </Note>
+  ));
 }
 
 function RunningNote({ change }: { readonly change: RunningChange }): ReactNode {

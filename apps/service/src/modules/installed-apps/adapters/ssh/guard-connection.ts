@@ -67,7 +67,7 @@ export async function askGuard(
   files: ServerKeyFiles,
   request: string,
   timeLimitSeconds: number,
-  { signal, onOutput }: AskOptions = {},
+  { inputLine, signal, onOutput }: AskOptions = {},
 ): Promise<GuardExchange> {
   await writeKnownHost(target, files);
   return new Promise((resolve, reject) => {
@@ -94,6 +94,8 @@ export async function askGuard(
       signal?.removeEventListener("abort", stop);
     };
     child.stdin.on("error", () => undefined);
+    // Never ended here: the guard takes the input's end for the connection's.
+    if (inputLine !== undefined) child.stdin.write(`${inputLine}\n`);
     child.stdout.on("data", (bytes: Buffer) => {
       answer.take(bytes);
       onOutput?.(() => answer.exchange(false));

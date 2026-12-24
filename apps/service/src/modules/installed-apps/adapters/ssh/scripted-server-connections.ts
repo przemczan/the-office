@@ -23,8 +23,8 @@ const CHANGE_LINES = ["Stopping it", "Starting it", "Checking it"];
 
 /**
  * The Servers of the end-to-end tests, by how their address starts: "unreachable" never answers,
- * "set-up" has the setup of each app's commands as they are now, and any other has none.
- * A change prints a few lines over about a second; one whose command line holds "fail" exits with
+ * "set-up" has the setup of each app's commands as they are now and Full access's account, and any other has none.
+ * A change, or any command, prints a few lines over about a second; one whose command line holds "fail" exits with
  * 1, and one that holds "drop" loses the connection after its first line, until it is followed.
  */
 export class ScriptedServerConnections extends ServerConnections {
@@ -44,13 +44,17 @@ export class ScriptedServerConnections extends ServerConnections {
   }
 
   async ask(
-    { address, port, installedAppId }: GuardTarget,
+    { address, port, installedAppId, keyOf }: GuardTarget,
     request: string,
     _timeLimitSeconds: number,
-    { signal, onOutput }: AskOptions = {},
+    { inputLine = "", signal, onOutput }: AskOptions = {},
   ): Promise<GuardExchange> {
     if (isUnreachable(address)) return { kind: "unreachable", reason: nothingAnswers(port) };
     if (!address.startsWith("set-up")) return { kind: "not-let-in" };
+    if (keyOf === "full-access") {
+      if (request === "check") return answered("check", "");
+      return change(inputLine, false, signal, onOutput);
+    }
     if (request === "check") return answered("check", await this.fingerprints(installedAppId));
     const [word = "", ...rest] = request.split(" ");
     const isFollowing = word === "follow";

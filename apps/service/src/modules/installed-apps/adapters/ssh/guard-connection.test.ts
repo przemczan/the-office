@@ -3,13 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ED25519_KEY, RSA_KEY } from "../../domain/server.fixtures.js";
-import type { GuardTarget } from "../../ports/server-connections.js";
+import type { AskOptions, GuardTarget } from "../../ports/server-connections.js";
 import { askGuard, failureIn, GuardAnswer, sshArguments } from "./guard-connection.js";
 import type { ServerKeyFiles } from "./server-key-files.js";
 
 const TARGET: GuardTarget = {
   installedAppId: "app-1",
   account: "office-shop-a1b2",
+  keyOf: "operations",
   address: "nas.local",
   port: 2222,
   hostKey: ED25519_KEY,
@@ -104,11 +105,11 @@ describe("askGuard", () => {
   afterEach(() => rm(folder, { recursive: true, force: true }));
 
   /** A program in ssh's place that does `body`. */
-  async function ask(body: string, timeLimitSeconds = 30) {
+  async function ask(body: string, timeLimitSeconds = 30, options?: AskOptions) {
     const ssh = join(folder, "ssh");
     await writeFile(ssh, `#!/bin/bash\n${body}\n`);
     await chmod(ssh, 0o755);
-    return askGuard(ssh, TARGET, files, "check", timeLimitSeconds);
+    return askGuard(ssh, TARGET, files, "check", timeLimitSeconds, options);
   }
 
   it("answers what the Server printed, its input open and its host key the one known", async () => {
@@ -127,6 +128,17 @@ describe("askGuard", () => {
       `app-1 ${ED25519_KEY.type} ${ED25519_KEY.key}\n`,
     );
     expect((await readdir(folder)).toSorted()).toEqual(["known_hosts", "ssh"]);
+  });
+
+  it("sends a line on the input alone, and leaves the input open after it", async () => {
+    const exchange = await ask(
+      'echo first; read -r line; echo "$line"; read -t 0.2; echo "input $?"; echo "asked $*"',
+      30,
+      { inputLine: "df -h # 'all'" },
+    );
+
+    expect(exchange).toMatchObject({ rest: expect.stringMatching(/^df -h # 'all'\ninput 142\n/) });
+    expect(exchange).not.toMatchObject({ rest: expect.stringMatching(/asked .*df -h/) });
   });
 
   it("tells ssh's own failure from a Server that ended without a word", async () => {

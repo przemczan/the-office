@@ -14,6 +14,7 @@ const NOTHING = {
   restart: "off",
   "back-up": "off",
   update: "off",
+  "any-command": "off",
 } as const;
 const LOOK_ONLY = { ...NOTHING, status: "allowed", logs: "allowed" } as const;
 const APPROVED = {
@@ -22,6 +23,13 @@ const APPROVED = {
   "back-up": "asked-first",
   update: "asked-first",
 } as const;
+const FULL_ACCESS = {
+  ...LOOK_ONLY,
+  restart: "allowed",
+  "back-up": "allowed",
+  update: "allowed",
+  "any-command": "asked-first",
+} as const;
 
 describe("the levels", () => {
   it("write their first settings, and are read back from them", () => {
@@ -29,6 +37,7 @@ describe("the levels", () => {
       ["Nothing", NOTHING],
       ["Look only", LOOK_ONLY],
       ["Look and approved operations", APPROVED],
+      ["Full access", FULL_ACCESS],
     ]);
     for (const level of INSTALLED_APP_LEVELS) {
       expect(levelOf(permissionsOfLevel(level))).toBe(level);
@@ -37,6 +46,9 @@ describe("the levels", () => {
 
   it("keep an approved operation that is Allowed, and call what fits none Custom", () => {
     expect(levelOf({ ...APPROVED, restart: "allowed" })?.name).toBe("Look and approved operations");
+    expect(levelOf({ ...FULL_ACCESS, "any-command": "allowed" })?.name).toBe("Full access");
+    expect(levelOf({ ...FULL_ACCESS, update: "asked-first" })?.name).toBe("Full access");
+    expect(levelOf({ ...LOOK_ONLY, "any-command": "asked-first" })).toBeUndefined();
     expect(levelOf({ ...LOOK_ONLY, logs: "off" })).toBeUndefined();
     expect(levelOf({ ...LOOK_ONLY, restart: "allowed" })).toBeUndefined();
   });

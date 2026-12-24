@@ -4,7 +4,8 @@
 
 - The Servers (`Servers` on `servers`): the Office-wide list, each one's confirmed host key, the host key that waits for the user, and its connection test.
 - `domain/server.ts` judges every answer: the state is derived (`serverState`), never stored.
-- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs; `InstalledAppChanges` runs Restart, Back up and Update. Full access is a later Task.
+- The Installed apps (`InstalledApps`): settings, Notes, Texts to hide, key and record; `InstalledAppReadings` runs the setup check, Status and Logs; `InstalledAppChanges` runs Restart, Back up and Update.
+- Full access: `FullAccessSwitch` turns it on, off and checks it (the user's alone); `AnyCommands` runs one command for `run_command_on_server`.
 - What goes on a Server: `domain/server-setup.ts` writes the setup and removal commands, `domain/setup-scripts/` the guard and what runs a command there.
 - The chats that propose an app's commands (`CommandChats` on `installed_app_command_chats`) and the Office tool `propose_installed_app_commands`.
 - What Agents may do: each app's settings (`domain/permissions.ts`), what a call is ruled on (`domain/agent-calls.ts`), and the Office tools in `adapters/office-tools/`. The levels are the contracts' (`installed-app-levels.ts`), never stored.
@@ -13,8 +14,8 @@
 
 - `ServerConnections`, the one port that touches a Server; `SshServerConnections` alone connects: a connection test signs in nowhere, and `ask` signs in as an app's account to its guard.
 - From Office-identity only `hostKeyOf` and its type, of the domain entry: never its keys, folder, port or known hosts.
-- Projects (a Project's name, its Secret variables' mask) and Work (the fire alarm).
-- Conversations (the chat Thread, which Thread a session is in), People (who onboards Projects, a person's name) and the Engine's `OfficeToolRegistry`.
+- Projects (a Project's name, its Secret variables' mask) and Work (the fire alarm, and its ASAP).
+- Conversations (the chat Thread, which Thread a session is in, its stop), People (who onboards Projects, a person's name) and the Engine's `OfficeToolRegistry`.
 
 ## Traps
 
@@ -32,6 +33,7 @@
 - A change's run on the Server is found by its id (`<runs>/<operation>/<id>.output`, then `.exit`). Root writes only in folders of root's there; keep it so, or the account could have root write through a link.
 - The change running now is kept with the app (`running_change`), its entry in the record from the click on. One loop per app follows it (`goOn`): only the start sends the operation, every later try sends `follow`, and only `startOnServer` before `askedAt` may say nothing ran.
 - An entry is written over only while its `ending` is null. While a change runs only whole lines of its output are kept, and no event tells of them: the page polls the open run.
+- A command with Full access runs inside its connection, so whatever ends that leaves it Not known: `AnyCommands` holds the running ones in memory, and a start ends those the record still has running.
 - An output is masked whole before it is cut or kept; a look cut off never replaces the last that ended.
 
 ## Spec
@@ -62,6 +64,8 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `POST /installed-apps/:id/status-field-trials`: InstalledAppsController.tryStatusFields
 - `PUT /installed-apps/:id/notes`: InstalledAppsController.changeNotes
 - `PUT /installed-apps/:id/permissions`: InstalledAppsController.changePermissions
+- `POST /installed-apps/:id/full-access/check`: InstalledAppsController.checkFullAccess
+- `DELETE /installed-apps/:id/full-access`: InstalledAppsController.turnOffFullAccess
 - `POST /installed-apps/:id/texts-to-hide`: InstalledAppsController.addTextToHide
 - `DELETE /installed-apps/:id/texts-to-hide/:textId`: InstalledAppsController.removeTextToHide
 - `POST /installed-apps/:id/key`: InstalledAppsController.replaceKey
@@ -99,7 +103,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 ### adapters/http/
 
 - `installed-app-refusals.filter.ts`: InstalledAppRefusalsFilter
-- `installed-app-responses.ts`: toInstalledAppSummary, toInstalledApp, toRemovedInstalledApp, toStatusReading, toRecordEntry, toRunWithOutput, toNewestReading
+- `installed-app-responses.ts`: ReachedBy, toInstalledAppSummary, toInstalledApp, toRemovedInstalledApp, toStatusReading, toRecordEntry, toRunWithOutput, toNewestReading
 - `installed-apps.controller.ts`: InstalledAppsController
 - `server-refusals.filter.ts`: ServerRefusalsFilter
 - `server-responses.ts`: toServerResponse
@@ -109,13 +113,15 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 ### adapters/office-tools/
 
 - `apps-for-agents.ts`: SeenApp, AppForPerson, AppsForAgents, groupOf
+- `calls-on-apps.ts`: CallsOnApps
+- `command-on-server-tool.ts`: RUN_COMMAND_ON_SERVER_TOOL, commandIn, CommandOnServerTool
 - `installed-app-notes-tool.ts`: InstalledAppNotesTool
 - `installed-app-office-tools.ts`: InstalledAppOfficeTools
 - `installed-app-operation-tools.ts`: operationOfTool, InstalledAppOperationTools
 - `installed-app-reading-tools.ts`: InstalledAppReadingTools
 - `tool-answers.ts`: answer, refusal, isRefusal, wordsOfRefusal
-- `words-for-agents.ts`: NOTES_ALLOW_NOTHING, placeWords, statusWords, commandsWords, notesWords, entryWords, runWords
-- Tests: installed-app-office-tools.test.ts, installed-app-operation-tools.test.ts
+- `words-for-agents.ts`: NOTES_ALLOW_NOTHING, FULL_ACCESS_WAITS, commandFact, placeWords, statusWords, commandsWords, notesWords, entryWords, runWords
+- Tests: command-on-server-tool.test.ts, installed-app-office-tools.test.ts, installed-app-operation-tools.test.ts
 
 ### adapters/postgres/
 
@@ -149,26 +155,30 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### application/
 
+- `any-commands.ts`: AnyCommands
 - `command-chats.ts`: CommandsChat, CommandChats
+- `full-access-switch.ts`: FullAccessSwitch
 - `installed-app-changes.ts`: InstalledAppChanges
 - `installed-app-readings.ts`: InstalledAppReadings
-- `installed-apps.ts`: AppOnServer, NotesHeld, InstalledApps
+- `installed-apps.ts`: AppOnServer, FullAccessNeighbour, NotesHeld, InstalledApps
 - `latest-at-most.ts`: LatestAtMost
 - `notes-read.ts`: NotesRead
-- `server-questions.ts`: TrustedApp, SetupChecked, ServerQuestions
+- `server-questions.ts`: TrustedApp, QuestionOptions, SetupChecked, ServerQuestions
 - `servers.ts`: TEST_INSTANCE_CONNECTS_NOWHERE, Servers
 
 ### domain/
 
-- `agent-calls.ts`: AgentCall, RunAsked, askedByUser, skipsProductionBackup, needsTheUser, ruledOn, backsUpFirstForAgents, refuseIfRuledOtherwise, refusedCall
+- `agent-calls.ts`: AgentCall, RunAsked, askedByUser, skipsProductionBackup, needsTheUser, ruledOn, backsUpFirstForAgents, refuseIfRuledOtherwise, RefusedCall, refusedCall
 - `agents-text.ts`: textForAgents, reasonForAgents
+- `any-command.ts`: CommandAsked, MAY_STILL_RUN, FULL_ACCESS_NOT_ON_SERVER, isOneVisibleLine, commandRuledOn, startCommand, commandCheckFailure, commandResultOf, endCommand
 - `commands-chat.ts`: PROPOSE_COMMANDS_TOOL, commandsChatTitle, commandsChatDraft
+- `full-access.ts`: FullAccess, FullAccessState, FULL_ACCESS_STATE_LABELS, fullAccessStateOf, allowsAnyCommand, FullAccessConfirmation, refuseUnconfirmed, withFullAccessCheck
 - `guard-answers.ts`: GuardExchange, Answered, GUARD_WORD, SetupAnswer, setupAnswerIn, RunAnswer, runAnswerIn, hasStarted
 - `installed-app-events.ts`: InstalledAppChanged
 - `installed-app-refused.ts`: InstalledAppRefused, InstalledAppNotFound, ProjectNotFound, appNameTaken
-- `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, changePermissions, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
+- `installed-app.ts`: InstalledAppMark, MARK_LABELS, AppKey, SetupCheck, Notes, InstalledApp, RemovedInstalledApp, SetupState, InstalledAppChange, ChangeMade, CommandChanges, NewInstalledApp, addInstalledApp, renameOrMark, changeCommands, commandSettings, commandSettingLabel, changeNotes, changePermissions, fullAccessChecked, addTextToHide, removeTextToHide, replaceKey, removalEntries, withSetupCheck, setupStateOf, isOnServer, Setting
 - `look.ts`: Look, KeptLook, DID_NOT_FINISH, setupCheckIn, exchangeFailure, setupFailure, lookResultOf, keepLook
-- `operations.ts`: OPERATIONS, Operation, LookOperation, CHANGE_OPERATIONS, ChangeOperation, isChange, OPERATION_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
+- `operations.ts`: OPERATIONS, Operation, LookOperation, CHANGE_OPERATIONS, ChangeOperation, isChange, OPERATION_LABELS, RUN_KINDS, RunKind, RUN_LABELS, RunAs, OperationCommand, Commands, fingerprintOf, sameCommand, commandWords, timeLimitWords
 - `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, withoutStartOfText, hideSecretLookalikes, lineWithSecret, newestPart
 - `permissions.ts`: AgentPermission, AGENT_PERMISSION_LABELS, Permissions, permissionFor, isSeenByAgents
 - `proposed-commands.ts`: ProposedCommand, ProposedCommands, ProposedSetting, changesOf, proposedSettings, replacedBy
@@ -177,19 +187,21 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `running-change.ts`: RunningChange, ConnectionLost, UpdateAfter, ChangeAsked, startChange, busyWords, followedUntil, askingServer, withOutputSoFar, withConnectionLost, ChangeOutcome, outcomeOfStart, outcomeOfFollowing, lostForGood, endChange, endOnRemoval
 - `server-events.ts`: ServerAdded, ServerChanged, ServerRemoved
 - `server-refused.ts`: ServerRefused, ServerNotFound, nameTaken, appsOnServer
-- `server-setup.ts`: accountFor, setupCommandFor, removalCommandFor, SETUP_VERSION, ServerSetup
+- `server-setup.ts`: accountFor, setupCommandFor, fullAccessAccountFor, fullAccessCommandFor, removalCommandFor, FULL_ACCESS_SETUP_VERSION, SETUP_VERSION, FullAccessSetup, ServerSetup
 - `server.fixtures.ts`: ED25519_KEY, ANOTHER_ED25519_KEY, RSA_KEY
 - `server.ts`: UserMention, ServerPlace, ConfirmedHostKey, Server, ServerGiven, ServerState, ServerAnswer, TestedServer, ServerChange, serverState, isAt, nameKey, addServer, changeServer, testServer, confirmHostKey, removeServer, HostKey
 - `status-reading.ts`: StatusFields, FIRST_STATUS_FIELDS, Health, StatusReading, readStatus
-- Tests: agent-calls.test.ts, guard-answers.test.ts, output-masking.test.ts, server-setup.test.ts, server.test.ts, status-reading.test.ts
+- Tests: agent-calls.test.ts, full-access-setup.test.ts, guard-answers.test.ts, output-masking.test.ts, server-setup.test.ts, server.test.ts, status-reading.test.ts
 
 ### domain/setup-scripts/
 
 - `fake-server.fixtures.ts`: Ran, Answered, Connection, scriptOf, FakeServer
-- `guard-scripts.ts`: SETUP_VERSION, guardScript, runScript, changeScript, keepScript, operationScript
+- `full-access-block.ts`: FullAccessSetup, fullAccessBlock
+- `guard-scripts.ts`: SETUP_VERSION, FULL_ACCESS_SETUP_VERSION, guardScript, fullAccessGuardScript, fullAccessRunScript, runScript, changeScript, keepScript, operationScript
 - `removal-block.ts`: removalBlock
 - `setup-block.ts`: ServerSetup, setupBlock
-- `shell-text.ts`: quoted, nameInComment, pasteableBlock, ServerPlaces, SERVER_PLACES, placesOf, ACCOUNT_COMMENT, openingLines
+- `setup-parts.ts`: BANG_LINES, FILE_FUNCTIONS, writeScript, sudoersFunction, accountFunctions, SSH_SERVER_FUNCTIONS, setUpFunction
+- `shell-text.ts`: quoted, nameInComment, pasteableBlock, ServerPlaces, SERVER_PLACES, placesOf, ACCOUNT_COMMENT, openingLines, runsLine
 
 ### ports/
 
@@ -199,5 +211,5 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `installed-app-repository.ts`: InstalledAppRemoval, InstalledAppRepository
 - `office-fire-alarm.ts`: OfficeFireAlarm
 - `server-connections.ts`: GuardTarget, AskOptions, ServerConnections
-- `server-keys.ts`: ServerKeys
+- `server-keys.ts`: KeyOf, ServerKeys
 - `server-repository.ts`: ServerRepository

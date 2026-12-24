@@ -2,8 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { agentCallOutcome, type AuthorityGroup } from "@the-office/contracts";
 import { heldToCap, RoleCards, type AuthorityInEffect } from "../../../people/index.js";
 import { InstalledApps, type AppOnServer } from "../../application/installed-apps.js";
+import { fullAccessStateOf } from "../../domain/full-access.js";
 import { MARK_LABELS, type InstalledApp } from "../../domain/installed-app.js";
-import { isChange, OPERATION_LABELS, OPERATIONS, type Operation } from "../../domain/operations.js";
+import { isChange, RUN_KINDS, RUN_LABELS, type RunKind } from "../../domain/operations.js";
 import { isSeenByAgents, permissionFor } from "../../domain/permissions.js";
 
 /** An Installed app an Agent may see, with its Project's name. */
@@ -68,11 +69,12 @@ export class AppsForAgents {
   }
 }
 
-/** The Authority group that rules an Agent's call of the operation. */
+/** The Authority group that rules an Agent's call of the operation, or of any command. */
 export function groupOf(
-  operation: Operation,
-): Extract<AuthorityGroup, "lookAtApps" | "operateApps"> {
-  return isChange(operation) ? "operateApps" : "lookAtApps";
+  kind: RunKind,
+): Extract<AuthorityGroup, "lookAtApps" | "operateApps" | "anyCommand"> {
+  if (kind === "any-command") return "anyCommand";
+  return isChange(kind) ? "operateApps" : "lookAtApps";
 }
 
 function mayDoWords(
@@ -81,29 +83,36 @@ function mayDoWords(
   authority: AuthorityInEffect,
   names: ReadonlyMap<string, string>,
 ): string {
-  const words = OPERATIONS.flatMap((operation) => {
-    const permission = permissionFor(app.permissions, operation);
-    // An operation that is Off is never told of.
+  const words = RUN_KINDS.flatMap((kind) => {
+    const permission = permissionFor(app.permissions, kind);
+    // What is Off is never told of.
     if (permission === "off") return [];
-    const outcome = outcomeWords(permission, roleKey, authority, operation, names);
-    const command = app.commands[operation] === undefined ? ", but it has no command yet" : "";
-    return [`${OPERATION_LABELS[operation]}: ${outcome}${command}`];
+    const outcome = outcomeWords(permission, roleKey, authority, kind, names);
+    return [`${RUN_LABELS[kind]}: ${outcome}${missingWords(app, kind)}`];
   });
   return words.join("; ");
+}
+
+/** What the user still has to do before it can run at all; empty when nothing. */
+function missingWords(app: InstalledApp, kind: RunKind): string {
+  if (kind === "any-command") {
+    return fullAccessStateOf(app) === "on" ? "" : ", but Full access waits for the Server";
+  }
+  return app.commands[kind] === undefined ? ", but it has no command yet" : "";
 }
 
 function outcomeWords(
   permission: Parameters<typeof agentCallOutcome>[0],
   roleKey: string,
   authority: AuthorityInEffect,
-  operation: Operation,
+  kind: RunKind,
   names: ReadonlyMap<string, string>,
 ): string {
-  const setting = authority[groupOf(operation)];
+  const setting = authority[groupOf(kind)];
   if (setting.kind === "own-and-others" || setting.kind === "places-and-elsewhere") {
-    throw new Error(`The Authority row ${groupOf(operation)} holds a pair of values.`);
+    throw new Error(`The Authority row ${groupOf(kind)} holds a pair of values.`);
   }
-  const outcome = agentCallOutcome(permission, heldToCap(roleKey, groupOf(operation), setting));
+  const outcome = agentCallOutcome(permission, heldToCap(roleKey, groupOf(kind), setting));
   switch (outcome.kind) {
     case "runs":
       return "runs";

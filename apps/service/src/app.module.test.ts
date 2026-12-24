@@ -450,6 +450,7 @@ describe("the whole app, signed out", () => {
         "read_installed_app_logs",
         "read_installed_app_status",
         "restart_installed_app",
+        "run_command_on_server",
         "update_installed_app",
       ],
       officeSettings: ["post_link_card", "propose_office_setup", "show_office_status"],

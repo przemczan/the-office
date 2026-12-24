@@ -92,12 +92,13 @@ export class InstalledAppReadingTools implements OnModuleInit {
     if (mayDo === undefined) return refusal(NO_THREAD);
     const found = (await this.appsForAgents.seen()).find(({ app }) => app.id === id);
     if (found === undefined) return refusal(new InstalledAppNotFound(id).message);
-    const [changes, looks] = await Promise.all(
-      (["changes", "status-and-logs"] as const).map((shows) =>
+    const newest = await Promise.all(
+      (["changes", "any-command", "status-and-logs"] as const).map((shows) =>
         this.apps.record(id, shows, { after: undefined, size: ENTRIES_SHOWN }),
       ),
     );
-    const runs = [...(changes?.rows ?? []), ...(looks?.rows ?? [])]
+    const runs = newest
+      .flatMap(({ rows }) => rows)
       .toSorted((one, other) => other.at.getTime() - one.at.getTime())
       .flatMap((entry) => entryWords(entry, found) ?? [])
       .slice(0, ENTRIES_SHOWN);

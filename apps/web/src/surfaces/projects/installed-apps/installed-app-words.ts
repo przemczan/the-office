@@ -3,6 +3,7 @@ import type {
   InstalledAppSetup,
   InstalledAppSummary,
   RunAs,
+  RunKind,
 } from "@the-office/contracts";
 import type { BadgeProps } from "@the-office/ui";
 
@@ -26,14 +27,21 @@ export const OPERATIONS: readonly {
   { key: "update", label: "Update", icon: "circle-arrow-up" },
 ];
 
-const LABELS = new Map(OPERATIONS.map(({ key, label }) => [key, label]));
-const ICONS = new Map(OPERATIONS.map(({ key, icon }) => [key, icon]));
+/** What Agents have a setting for: the operations, then any command. */
+export const RUN_KINDS: readonly {
+  readonly key: RunKind;
+  readonly label: string;
+  readonly icon: string;
+}[] = [...OPERATIONS, { key: "any-command", label: "Any command", icon: "terminal" }];
 
-export function operationLabel(operation: InstalledAppOperation): string {
+const LABELS = new Map(RUN_KINDS.map(({ key, label }) => [key, label]));
+const ICONS = new Map(RUN_KINDS.map(({ key, icon }) => [key, icon]));
+
+export function operationLabel(operation: RunKind): string {
   return LABELS.get(operation) ?? operation;
 }
 
-export function operationIcon(operation: InstalledAppOperation): string {
+export function operationIcon(operation: RunKind): string {
   return ICONS.get(operation) ?? "terminal";
 }
 

@@ -20,7 +20,7 @@ import {
   installedAppCommandChangeSchema,
   installedAppIdSchema,
   installedAppOperationOfSchema,
-  installedAppPermissionsSchema,
+  installedAppPermissionsChangeSchema,
   installedAppProjectSchema,
   lookOperationOfSchema,
   newInstalledAppSchema,
@@ -39,7 +39,7 @@ import {
   type InstalledAppCommandChange,
   type InstalledAppId,
   type InstalledAppOperationOf,
-  type InstalledAppPermissions,
+  type InstalledAppPermissionsChange,
   type InstalledAppProject,
   type LookOperationOf,
   type NewestReading,
@@ -62,9 +62,10 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { pageRequested, toPageResponse } from "../../../../platform/http/page-cursors.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { CommandChats } from "../../application/command-chats.js";
+import { FullAccessSwitch } from "../../application/full-access-switch.js";
 import { InstalledAppChanges } from "../../application/installed-app-changes.js";
 import { InstalledAppReadings } from "../../application/installed-app-readings.js";
-import { InstalledApps } from "../../application/installed-apps.js";
+import { InstalledApps, type AppOnServer } from "../../application/installed-apps.js";
 import { askedByUser } from "../../domain/agent-calls.js";
 import { InstalledAppRefusalsFilter } from "./installed-app-refusals.filter.js";
 import {
@@ -85,13 +86,18 @@ export class InstalledAppsController {
     private readonly apps: InstalledApps,
     private readonly readings: InstalledAppReadings,
     private readonly changes: InstalledAppChanges,
+    private readonly fullAccess: FullAccessSwitch,
     private readonly commandChats: CommandChats,
   ) {}
 
   @Get("installed-apps")
   async listEverywhere(): Promise<ServerInstalledApp[]> {
-    return (await this.apps.listEverywhere()).map(({ projectName, ...found }) => ({
-      ...toInstalledAppSummary(found),
+    const [everywhere, reachedBy] = await Promise.all([
+      this.apps.listEverywhere(),
+      this.apps.reachedWithFullAccessBy(),
+    ]);
+    return everywhere.map(({ projectName, ...found }) => ({
+      ...toInstalledAppSummary(found, reachedBy),
       projectName,
     }));
   }
@@ -100,11 +106,15 @@ export class InstalledAppsController {
   async list(
     @Param(new ContractPipe(installedAppProjectSchema)) { projectId }: InstalledAppProject,
   ): Promise<ProjectInstalledApps> {
-    const [apps, removed] = await Promise.all([
+    const [apps, removed, reachedBy] = await Promise.all([
       this.apps.list(projectId),
       this.apps.removed(projectId),
+      this.apps.reachedWithFullAccessBy(),
     ]);
-    return { apps: apps.map(toInstalledAppSummary), removed: removed.map(toRemovedInstalledApp) };
+    return {
+      apps: apps.map((found) => toInstalledAppSummary(found, reachedBy)),
+      removed: removed.map(toRemovedInstalledApp),
+    };
   }
 
   @Post("projects/:projectId/installed-apps")
@@ -114,14 +124,14 @@ export class InstalledAppsController {
     @Body(new ContractPipe(newInstalledAppSchema)) given: NewInstalledApp,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.add(projectId, given, userOf(signedIn)));
+    return this.answer(await this.apps.add(projectId, given, userOf(signedIn)));
   }
 
   @Get("installed-apps/:id")
   async read(
     @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.get(id));
+    return this.answer(await this.apps.get(id));
   }
 
   @Put("installed-apps/:id")
@@ -130,7 +140,7 @@ export class InstalledAppsController {
     @Body(new ContractPipe(installedAppChangeSchema)) given: InstalledAppChange,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.change(id, given, userOf(signedIn)));
+    return this.answer(await this.apps.change(id, given, userOf(signedIn)));
   }
 
   @Delete("installed-apps/:id")
@@ -159,7 +169,7 @@ export class InstalledAppsController {
       statusFields,
       userOf(signedIn),
     );
-    return toInstalledApp(changed);
+    return this.answer(changed);
   }
 
   /** Ask <Devops> to propose commands: a chat that may propose this app's, with its first message. */
@@ -191,16 +201,40 @@ export class InstalledAppsController {
     const answer = await this.apps.changeNotes(id, given, userOf(signedIn));
     return "secretOnLine" in answer
       ? { saved: false, secretOnLine: answer.secretOnLine }
-      : { saved: true, app: toInstalledApp(answer) };
+      : { saved: true, app: await this.answer(answer) };
   }
 
   @Put("installed-apps/:id/permissions")
   async changePermissions(
     @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
-    @Body(new ContractPipe(installedAppPermissionsSchema)) permissions: InstalledAppPermissions,
+    @Body(new ContractPipe(installedAppPermissionsChangeSchema))
+    given: InstalledAppPermissionsChange,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.changePermissions(id, permissions, userOf(signedIn)));
+    const { permissions, fullAccessConfirmation } = given;
+    const user = userOf(signedIn);
+    return this.answer(
+      await this.fullAccess.changePermissions(id, permissions, fullAccessConfirmation, user),
+    );
+  }
+
+  /** Check it: whether Full access is on on the Server too. */
+  @Post("installed-apps/:id/full-access/check")
+  @HttpCode(HttpStatus.OK)
+  async checkFullAccess(
+    @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<InstalledApp> {
+    return this.answer(await this.fullAccess.check(id, userOf(signedIn)));
+  }
+
+  /** Turn it off, in The Office at once. */
+  @Delete("installed-apps/:id/full-access")
+  async turnOffFullAccess(
+    @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<InstalledApp> {
+    return this.answer(await this.fullAccess.turnOff(id, userOf(signedIn)));
   }
 
   @Post("installed-apps/:id/texts-to-hide")
@@ -210,7 +244,7 @@ export class InstalledAppsController {
     @Body(new ContractPipe(newTextToHideSchema)) given: NewTextToHide,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.addTextToHide(id, given, userOf(signedIn)));
+    return this.answer(await this.apps.addTextToHide(id, given, userOf(signedIn)));
   }
 
   @Delete("installed-apps/:id/texts-to-hide/:textId")
@@ -218,7 +252,7 @@ export class InstalledAppsController {
     @Param(new ContractPipe(textToHideOfSchema)) { id, textId }: TextToHideOf,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.removeTextToHide(id, textId, userOf(signedIn)));
+    return this.answer(await this.apps.removeTextToHide(id, textId, userOf(signedIn)));
   }
 
   /** Make a new key. */
@@ -228,7 +262,7 @@ export class InstalledAppsController {
     @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.apps.replaceKey(id, userOf(signedIn)));
+    return this.answer(await this.apps.replaceKey(id, userOf(signedIn)));
   }
 
   /** Check the setup. */
@@ -237,7 +271,7 @@ export class InstalledAppsController {
   async checkSetup(
     @Param(new ContractPipe(installedAppIdSchema)) { id }: InstalledAppId,
   ): Promise<InstalledApp> {
-    return toInstalledApp(await this.readings.checkSetup(id));
+    return this.answer(await this.readings.checkSetup(id));
   }
 
   @Get("installed-apps/:id/readings/:operation")
@@ -270,7 +304,7 @@ export class InstalledAppsController {
     @Body(new ContractPipe(changeRequestSchema)) request: ChangeRequest,
     @SignedIn() signedIn: SignedIn,
   ): Promise<InstalledApp> {
-    return toInstalledApp(
+    return this.answer(
       await this.changes.start(id, { operation, ...request }, askedByUser(userOf(signedIn))),
     );
   }
@@ -290,5 +324,9 @@ export class InstalledAppsController {
     const run = await this.apps.run(id, entryId);
     if (run === undefined) throw new NotFoundException(`There is no run "${entryId}".`);
     return toRunWithOutput(run);
+  }
+
+  private async answer(found: AppOnServer): Promise<InstalledApp> {
+    return toInstalledApp(found, await this.apps.reachedWithFullAccessBy());
   }
 }

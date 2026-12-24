@@ -3,13 +3,18 @@ import type { Server } from "@the-office/contracts";
 import { Alert, Badge, Button, Card, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
+import { FullAccessBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
+import {
+  useAppsOnServer,
+  useHasFullAccess,
+} from "../../../shell/installed-apps/use-apps-on-server.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { SERVER_STATE_BADGES, testedWords } from "../../../shell/server-words.ts";
 import { momentWords } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
 import { ConnectionCard } from "./connection-card.tsx";
 import { ConfirmHostKeyCard, HostKeyChangedCard } from "./host-key-cards.tsx";
-import { InstalledAppsHereCard, useAppsOnServer } from "./installed-apps-here-card.tsx";
+import { InstalledAppsHereCard } from "./installed-apps-here-card.tsx";
 import { RemoveServerDialog } from "./remove-server-dialog.tsx";
 import { appsOnItWords } from "./server-words.ts";
 
@@ -48,6 +53,7 @@ function ServerHead({
     },
   });
   const apps = useAppsOnServer(server.id) ?? [];
+  const hasFullAccess = useHasFullAccess(server.id);
   const appsOnIt = appsOnItWords(apps.map(({ projectName }) => projectName));
   const { tone, label } = SERVER_STATE_BADGES[server.state];
   return (
@@ -59,6 +65,7 @@ function ServerHead({
             <Badge size="sm" tone={tone}>
               {label}
             </Badge>
+            {hasFullAccess && <FullAccessBadge app={{ fullAccess: "on" }} />}
           </div>
           <div className="server-head-facts">
             <code>

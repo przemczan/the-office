@@ -22,7 +22,7 @@ const NOTES = "propose_installed_app_notes";
 describe("an Agent Stage's Installed app tools", () => {
   const stageList = ["read_task", ...INSTALLED_APP_STAGE_TOOLS];
 
-  it("are all but the one that works only in an app's own chat", () => {
+  it("are all but any command, and the one that works only in an app's own chat", () => {
     expect(INSTALLED_APP_STAGE_TOOLS).toEqual([...LOOKING, ...OPERATING, NOTES]);
   });
 

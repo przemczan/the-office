@@ -6,6 +6,8 @@ import { DeniedCalls } from "./adapters/conversations/denied-calls.js";
 import { InstalledAppsController } from "./adapters/http/installed-apps.controller.js";
 import { ServersController } from "./adapters/http/servers.controller.js";
 import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
+import { CallsOnApps } from "./adapters/office-tools/calls-on-apps.js";
+import { CommandOnServerTool } from "./adapters/office-tools/command-on-server-tool.js";
 import { InstalledAppNotesTool } from "./adapters/office-tools/installed-app-notes-tool.js";
 import { InstalledAppOfficeTools } from "./adapters/office-tools/installed-app-office-tools.js";
 import { InstalledAppOperationTools } from "./adapters/office-tools/installed-app-operation-tools.js";
@@ -19,7 +21,9 @@ import { SshServerConnections } from "./adapters/ssh/ssh-server-connections.js";
 import { InstalledAppWebEvents } from "./adapters/websocket/installed-app-web-events.js";
 import { ServerWebEvents } from "./adapters/websocket/server-web-events.js";
 import { WorkFireAlarm } from "./adapters/work/work-fire-alarm.js";
+import { AnyCommands } from "./application/any-commands.js";
 import { CommandChats } from "./application/command-chats.js";
+import { FullAccessSwitch } from "./application/full-access-switch.js";
 import { InstalledAppChanges } from "./application/installed-app-changes.js";
 import { InstalledAppReadings } from "./application/installed-app-readings.js";
 import { InstalledApps } from "./application/installed-apps.js";
@@ -38,7 +42,7 @@ import { ServerRepository } from "./ports/server-repository.js";
 export interface InstalledAppsModuleOptions {
   /**
    * Projects' `ProjectService`, Work's `FireAlarmService`, Conversations' `ThreadService` and
-   * `SessionThreads`, People's `Duties` and `RoleCards`, and the Engine's `OfficeToolRegistry`.
+   * `SessionThreads` and `SessionStops`, People's `Duties` and `RoleCards`, and the Engine's `OfficeToolRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
 }
@@ -60,9 +64,13 @@ export class InstalledAppsModule {
         { provide: CommandChatRepository, useClass: PostgresCommandChatRepository },
         { provide: CommandChatThreads, useClass: ConversationsCommandChatThreads },
         { provide: AgentSessions, useClass: ConversationsAgentSessions },
+        AnyCommands,
         AppsForAgents,
+        CallsOnApps,
         CommandChats,
+        CommandOnServerTool,
         DeniedCalls,
+        FullAccessSwitch,
         InstalledAppNotesTool,
         InstalledAppOfficeTools,
         InstalledAppOperationTools,

@@ -14,6 +14,7 @@ import { operationLabel } from "./installed-app-words.ts";
 export const RECORD_SHOWS: readonly { readonly value: RecordShows; readonly label: string }[] = [
   { value: "all", label: "All" },
   { value: "changes", label: "Changes" },
+  { value: "any-command", label: "Any command" },
   { value: "status-and-logs", label: "Status and logs" },
   { value: "settings", label: "Settings" },
 ];

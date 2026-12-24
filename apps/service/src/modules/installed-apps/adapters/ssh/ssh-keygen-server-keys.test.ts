@@ -32,6 +32,15 @@ describe("SshKeygenServerKeys", () => {
     expect(await modeOf(folder)).toBe(0o700);
     expect(await modeOf(officeData.folder("server-keys"))).toBe(0o700);
 
+    const operationsKey = await readFile(privateKey, "utf8");
+    const fullAccess = await keys.make("app-1", "full-access");
+    expect(fullAccess.key).not.toBe(second.key);
+    expect(await modeOf(serverKeyFiles(officeData, "app-1", "full-access").privateKey)).toBe(0o600);
+    expect(await readFile(privateKey, "utf8")).toBe(operationsKey);
+    await keys.removeFullAccess("app-1");
+    await keys.removeFullAccess("app-1");
+    expect(await readdir(folder)).toEqual(["key"]);
+
     await keys.remove("app-1");
     await keys.remove("app-1");
     expect(await readdir(officeData.folder("server-keys"))).toEqual([]);

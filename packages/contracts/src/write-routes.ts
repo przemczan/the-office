@@ -170,6 +170,8 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "DELETE /installed-apps/:id/texts-to-hide/:textId", specHeading: SERVERS },
   { route: "POST /installed-apps/:id/key", specHeading: SERVERS },
   { route: "POST /installed-apps/:id/setup-check", specHeading: SERVERS },
+  { route: "POST /installed-apps/:id/full-access/check", specHeading: SERVERS },
+  { route: "DELETE /installed-apps/:id/full-access", specHeading: SERVERS },
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [

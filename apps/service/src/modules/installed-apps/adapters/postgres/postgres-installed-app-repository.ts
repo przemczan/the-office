@@ -19,11 +19,18 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import { afterCursor, newestFirst } from "../../../../platform/database/page-sql.js";
 import { appNameTaken } from "../../domain/installed-app-refused.js";
 import type {
+  AppKey,
   InstalledApp,
   InstalledAppChange,
   RemovedInstalledApp,
+  SetupCheck,
 } from "../../domain/installed-app.js";
-import type { LookOperation, Operation } from "../../domain/operations.js";
+import {
+  CHANGE_OPERATIONS,
+  type LookOperation,
+  type Operation,
+  type RunKind,
+} from "../../domain/operations.js";
 import type {
   ListedEntry,
   OperationEntry,
@@ -39,7 +46,9 @@ import {
 import {
   installedAppRecordEntries,
   installedApps,
+  type StoredKey,
   type StoredRunningChange,
+  type StoredSetupCheck,
 } from "./installed-apps.schema.js";
 import { isUniqueViolation } from "./postgres-errors.js";
 
@@ -155,6 +164,7 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
           commands: {},
           notes: "",
           permissions: {},
+          fullAccess: null,
           textsToHide: [],
           runningChange: null,
         })
@@ -162,6 +172,18 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
       await addEntries(transaction, entriesOf(appOf(row)));
       return true;
     });
+  }
+
+  endRunOfRemoved(run: OperationEntry): Promise<void> {
+    return this.database.transaction((transaction) => addRun(transaction, run));
+  }
+
+  async endCommandsLeft(endedAt: Date, reason: string): Promise<void> {
+    const { operation, ending } = installedAppRecordEntries;
+    await this.database
+      .update(installedAppRecordEntries)
+      .set({ endedAt, ending: "not-known", reason })
+      .where(and(eq(operation, "any-command"), isNull(ending)));
   }
 
   async entries(
@@ -368,7 +390,7 @@ function stillThere(id: string): SQL | undefined {
   return and(eq(installedApps.id, id), isNull(installedApps.removedAt));
 }
 
-function ofOperation(installedAppId: string, operation: Operation): SQL | undefined {
+function ofOperation(installedAppId: string, operation: RunKind): SQL | undefined {
   return and(
     eq(installedAppRecordEntries.installedAppId, installedAppId),
     eq(installedAppRecordEntries.operation, operation),
@@ -379,7 +401,8 @@ function shown(installedAppId: string, shows: RecordShows): SQL | undefined {
   const { kind, operation } = installedAppRecordEntries;
   const narrowed: Readonly<Record<RecordShows, SQL | undefined>> = {
     all: undefined,
-    changes: notInArray(operation, [...LOOKS]),
+    changes: inArray(operation, [...CHANGE_OPERATIONS]),
+    "any-command": eq(operation, "any-command"),
     "status-and-logs": inArray(operation, [...LOOKS]),
     settings: eq(kind, "setting"),
   };
@@ -387,14 +410,28 @@ function shown(installedAppId: string, shows: RecordShows): SQL | undefined {
 }
 
 function columnsOf(app: InstalledApp): Omit<typeof installedApps.$inferInsert, "id"> {
-  const { id: _id, notes, key, setupCheck, status, statusFailure, runningChange, ...columns } = app;
+  const {
+    id: _id,
+    notes,
+    key,
+    fullAccess,
+    setupCheck,
+    status,
+    statusFailure,
+    runningChange,
+    ...columns
+  } = app;
   return {
     ...columns,
     notes: notes.text,
     notesChangedAt: notes.changedAt,
     notesChangedBy: notes.changedBy,
-    key: { ...key, madeAt: key.madeAt.toISOString() },
-    setupCheck: setupCheck && { ...setupCheck, checkedAt: setupCheck.checkedAt.toISOString() },
+    key: storedKeyOf(key),
+    fullAccess: fullAccess && {
+      key: storedKeyOf(fullAccess.key),
+      check: fullAccess.check && storedCheckOf(fullAccess.check),
+    },
+    setupCheck: setupCheck && storedCheckOf(setupCheck),
     status: status && { ...status, readAt: status.readAt.toISOString() },
     statusFailure: statusFailure && { ...statusFailure, at: statusFailure.at.toISOString() },
     runningChange: runningChange && storedChangeOf(runningChange),
@@ -402,7 +439,7 @@ function columnsOf(app: InstalledApp): Omit<typeof installedApps.$inferInsert, "
 }
 
 function appOf(row: AppRow): InstalledApp {
-  const { key, setupCheck, status, statusFailure, runningChange } = row;
+  const { key, fullAccess, setupCheck, status, statusFailure, runningChange } = row;
   return {
     id: row.id,
     projectId: row.projectId,
@@ -415,14 +452,35 @@ function appOf(row: AppRow): InstalledApp {
     permissions: row.permissions,
     textsToHide: row.textsToHide,
     account: row.account,
-    key: { ...key, madeAt: new Date(key.madeAt) },
-    setupCheck: setupCheck && { ...setupCheck, checkedAt: new Date(setupCheck.checkedAt) },
+    key: keyOf(key),
+    fullAccess: fullAccess && {
+      key: keyOf(fullAccess.key),
+      check: fullAccess.check && checkOf(fullAccess.check),
+    },
+    hadFullAccess: row.hadFullAccess,
+    setupCheck: setupCheck && checkOf(setupCheck),
     status: status && { ...status, readAt: new Date(status.readAt) },
     statusFailure: statusFailure && { ...statusFailure, at: new Date(statusFailure.at) },
     runningChange: runningChange && changeOf(runningChange),
     addedAt: row.addedAt,
     addedBy: row.addedBy,
   };
+}
+
+function storedKeyOf(key: AppKey): StoredKey {
+  return { ...key, madeAt: key.madeAt.toISOString() };
+}
+
+function keyOf(stored: StoredKey): AppKey {
+  return { ...stored, madeAt: new Date(stored.madeAt) };
+}
+
+function storedCheckOf(check: SetupCheck): StoredSetupCheck {
+  return { ...check, checkedAt: check.checkedAt.toISOString() };
+}
+
+function checkOf(stored: StoredSetupCheck): SetupCheck {
+  return { ...stored, checkedAt: new Date(stored.checkedAt) };
 }
 
 function storedChangeOf(change: RunningChange): StoredRunningChange {
@@ -460,6 +518,7 @@ function removedAppOf(row: AppRow): RemovedInstalledApp {
     name: row.name,
     serverName: required(row.serverName, "server_name"),
     account: row.account,
+    hadFullAccess: row.hadFullAccess,
     removedAt: required(row.removedAt, "removed_at"),
     removedBy: required(row.removedBy, "removed_by"),
   };
@@ -476,6 +535,7 @@ function entryOf(row: EntryRow): RecordEntry {
     ...base,
     kind,
     operation: required(row.operation, "operation"),
+    why: row.why,
     commandLine: required(row.commandLine, "command_line"),
     runAs: required(row.runAs, "run_as"),
     endedAt: row.endedAt,

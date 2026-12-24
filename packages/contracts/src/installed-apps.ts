@@ -24,15 +24,19 @@ export const installedAppOperationSchema = z.enum([
 ]);
 export type InstalledAppOperation = z.infer<typeof installedAppOperationSchema>;
 
-/** What Agents may do with one operation of an Installed app (spec §2.18, "Permissions"). */
+/** What runs on an Installed app's Server: an operation, or any command with Full access. */
+export const runKindSchema = z.enum([...installedAppOperationSchema.options, "any-command"]);
+export type RunKind = z.infer<typeof runKindSchema>;
+
+/** The time limit of a command with Full access, as its call asks, in seconds. */
+export const ANY_COMMAND_TIME_LIMIT_SECONDS = { min: 10, max: 60 * 60, first: 10 * 60 } as const;
+
+/** What Agents may do with one operation, or with any command (spec §2.18, "Permissions"). */
 export const agentPermissionSchema = z.enum(["off", "asked-first", "allowed"]);
 export type AgentPermission = z.infer<typeof agentPermissionSchema>;
 
-/** An Installed app's permissions: one setting per operation, never the level they fit. */
-export const installedAppPermissionsSchema = z.record(
-  installedAppOperationSchema,
-  agentPermissionSchema,
-);
+/** An app's permissions: a setting per operation and one for any command, never the level. */
+export const installedAppPermissionsSchema = z.record(runKindSchema, agentPermissionSchema);
 export type InstalledAppPermissions = z.infer<typeof installedAppPermissionsSchema>;
 
 /** The operations that look and change nothing. */
@@ -151,6 +155,22 @@ export const runningChangeSchema = z.object({
 });
 export type RunningChange = z.infer<typeof runningChangeSchema>;
 
+/**
+ * Full access (spec §2.18, "Full access"): off in The Office, on there and waiting for the Server's
+ * second setup command, or on in both places.
+ */
+export const fullAccessStateSchema = z.enum(["off", "waiting-for-the-server", "on"]);
+export type FullAccessState = z.infer<typeof fullAccessStateSchema>;
+
+/** Another Installed app on the same Server whose Full access is on in both places. */
+export const fullAccessNeighbourSchema = z.object({
+  id: z.uuid(),
+  projectId: z.string().min(1),
+  projectName: z.string().min(1),
+  name: z.string().min(1),
+});
+export type FullAccessNeighbour = z.infer<typeof fullAccessNeighbourSchema>;
+
 /** One Project's app on one Server (spec §2.18, "Installed app"), as a list shows it. */
 export const installedAppSummarySchema = z.object({
   id: z.uuid(),
@@ -166,6 +186,9 @@ export const installedAppSummarySchema = z.object({
   /** The operations that have a command; the others are off. */
   operationsWithCommand: z.array(installedAppOperationSchema),
   permissions: installedAppPermissionsSchema,
+  fullAccess: fullAccessStateSchema,
+  /** The other apps whose Agents reach this one too, whatever its own permissions say. */
+  reachedWithFullAccessBy: z.array(fullAccessNeighbourSchema),
   runningChange: runningChangeSchema.nullable(),
 });
 export type InstalledAppSummary = z.infer<typeof installedAppSummarySchema>;
@@ -194,6 +217,19 @@ export const installedAppSchema = installedAppSummarySchema.extend({
   /** What the user pastes on the Server to set the app up there, and to clear it away. */
   setupCommand: z.string().min(1),
   removalCommand: z.string().min(1),
+  /** Full access as it was turned on in The Office; null while it is off there. */
+  fullAccessTurnedOn: z
+    .object({
+      at: z.iso.datetime(),
+      by: userMentionSchema,
+      /** When the Server last answered for it; null before the first check. */
+      checkedAt: z.iso.datetime().nullable(),
+      /** What the user pastes on the Server to turn it on there too. */
+      setupCommand: z.string().min(1),
+    })
+    .nullable(),
+  /** Takes Full access's own account off the Server; null when it was never turned on. */
+  fullAccessRemovalCommand: z.string().min(1).nullable(),
 });
 export type InstalledApp = z.infer<typeof installedAppSchema>;
 
@@ -204,6 +240,8 @@ export const removedInstalledAppSchema = z.object({
   removedAt: z.iso.datetime(),
   removedBy: userMentionSchema,
   removalCommand: z.string().min(1),
+  /** Takes Full access's own account off the Server; null when it was never turned on. */
+  fullAccessRemovalCommand: z.string().min(1).nullable(),
 });
 export type RemovedInstalledApp = z.infer<typeof removedInstalledAppSchema>;
 
@@ -257,6 +295,16 @@ export const installedAppCommandChangeSchema = z.object({
   statusFields: statusFieldsSchema.optional(),
 });
 export type InstalledAppCommandChange = z.infer<typeof installedAppCommandChangeSchema>;
+
+/**
+ * `PUT /installed-apps/:id/permissions`. Any command leaving Off turns Full access on, which takes
+ * the user's confirmation, and the Server's name typed while a Production app is on that Server.
+ */
+export const installedAppPermissionsChangeSchema = z.object({
+  permissions: installedAppPermissionsSchema,
+  fullAccessConfirmation: z.object({ serverName: z.string().trim().optional() }).optional(),
+});
+export type InstalledAppPermissionsChange = z.infer<typeof installedAppPermissionsChangeSchema>;
 
 /** `PUT /installed-apps/:id/notes`. */
 export const notesChangeSchema = z.object({
@@ -332,7 +380,9 @@ const recordEntryBase = z.object({
 
 export const operationEntrySchema = recordEntryBase.extend({
   kind: z.literal("operation"),
-  operation: installedAppOperationSchema,
+  operation: runKindSchema,
+  /** Why the Agent ran any command, in its own words; null for an operation. */
+  why: z.string().min(1).nullable(),
   commandLine: z.string().min(1),
   runAs: runAsSchema,
   /** Null while it runs, as `ending` is. */
@@ -372,7 +422,13 @@ export const recordEntrySchema = z.discriminatedUnion("kind", [
 ]);
 export type RecordEntry = z.infer<typeof recordEntrySchema>;
 
-export const recordShowsSchema = z.enum(["all", "changes", "status-and-logs", "settings"]);
+export const recordShowsSchema = z.enum([
+  "all",
+  "changes",
+  "any-command",
+  "status-and-logs",
+  "settings",
+]);
 export type RecordShows = z.infer<typeof recordShowsSchema>;
 
 /** `GET /installed-apps/:id/record?show=&after=`: newest first. */

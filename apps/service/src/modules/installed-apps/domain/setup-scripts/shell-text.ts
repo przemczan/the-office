@@ -73,12 +73,11 @@ export const ACCOUNT_COMMENT = "The Office Installed app";
  * `stop_unless_ours` answers whether the account exists, in `$entry`.
  */
 export function openingLines(account: string, places: ServerPlaces): string[] {
-  const { home, folder, runs, sudoers } = placesOf(account, places);
+  const { home, folder, sudoers } = placesOf(account, places);
   return [
     `account=${quoted(account)}`,
     `home=${quoted(home)}`,
     `folder=${quoted(folder)}`,
-    `runs=${quoted(runs)}`,
     `sudoers=${quoted(sudoers)}`,
     `PATH=${quoted(places.searchPath)}`,
     "export PATH LC_ALL=C",
@@ -109,4 +108,9 @@ export function openingLines(account: string, places: ServerPlaces): string[] {
     "}",
     "",
   ];
+}
+
+/** Sets `$runs`, for the blocks of an account whose changes leave files there. */
+export function runsLine(account: string, places: ServerPlaces): string {
+  return `runs=${quoted(placesOf(account, places).runs)}`;
 }

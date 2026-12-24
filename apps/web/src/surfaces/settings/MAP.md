@@ -176,7 +176,7 @@
 
 - `connection-card.tsx`: ConnectionCard
 - `host-key-cards.tsx`: ConfirmHostKeyCard, HostKeyChangedCard, useConfirmedWords
-- `installed-apps-here-card.tsx`: useAppsOnServer, InstalledAppsHereCard
+- `installed-apps-here-card.tsx`: InstalledAppsHereCard
 - `new-server-form.tsx`: NewServerForm
 - `remove-server-dialog.tsx`: RemoveServerDialog
 - `server-detail.tsx`: ServerDetail

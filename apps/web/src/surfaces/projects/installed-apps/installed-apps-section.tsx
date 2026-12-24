@@ -9,8 +9,10 @@ import {
   readInstalledApp,
 } from "../../../api/installed-apps.ts";
 import {
+  FullAccessBadge,
   InstalledAppHealthMark,
   InstalledAppMarkBadge,
+  ReachedWithFullAccess,
 } from "../../../shell/installed-apps/installed-app-parts.tsx";
 import { readingWords } from "../../../shell/installed-apps/installed-app-words.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
@@ -18,7 +20,7 @@ import { SERVER_STATE_BADGES } from "../../../shell/server-words.ts";
 import { useOpenProject } from "../project-page.tsx";
 import { AddInstalledAppDialog } from "./add-installed-app-dialog.tsx";
 import { ADD_AN_INSTALLED_APP, installedAppsOf, READ_AGAIN } from "./installed-app-words.ts";
-import { levelName, mattersMostWords } from "./permission-words.ts";
+import { agentsReachWords, levelName } from "./permission-words.ts";
 import { RemovedInstalledApps } from "./removed-installed-apps.tsx";
 import { useHeldByFireAlarm, useReadIfOld } from "./use-readings.ts";
 import "./installed-apps.css";
@@ -160,6 +162,7 @@ function InstalledAppRow({
         <span className="installed-apps-name">
           {app.name}
           <InstalledAppMarkBadge mark={app.mark} />
+          <FullAccessBadge app={app} />
         </span>
         <span className="installed-apps-cell">
           {server.name}
@@ -180,9 +183,8 @@ function InstalledAppRow({
         </span>
         <span className="installed-apps-cell">
           Agents: {levelName(app.permissions)}
-          <small>
-            {keyWaits ? "Held until you confirm the key" : mattersMostWords(app.permissions)}
-          </small>
+          <small>{keyWaits ? "Held until you confirm the key" : agentsReachWords(app)}</small>
+          <ReachedWithFullAccess app={app} />
         </span>
         <Icon name="chevron-right" size={16} />
       </Link>
