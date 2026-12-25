@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { projectSchema, roleSchema, serverSchema, type Project } from "@the-office/contracts";
+import { projectSchema, roleSchema, type Project } from "@the-office/contracts";
 import { E2E_USER } from "./e2e-user.ts";
 import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
@@ -255,28 +255,6 @@ test.describe("Settings", () => {
     await page.getByRole("link", { name: "All Files spaces" }).click();
     await expect(page).toHaveURL(/\/settings\/files-spaces$/);
     await expect(list).toBeVisible();
-  });
-
-  test("a Server's host key to confirm has buttons 44 high", async ({ page }) => {
-    const added = await page.request.post("/api/servers", {
-      data: {
-        name: `phone-server-${crypto.randomUUID().slice(0, 8)}`,
-        address: "phone-server.lan",
-        port: 22,
-      },
-    });
-    expect(added.ok(), await added.text()).toBe(true);
-    const { id } = serverSchema.parse(await added.json());
-    await page.goto(`/settings/servers/${id}`);
-    const button = (name: string) => page.getByRole("button", { name, exact: true });
-    await expect(button("They differ")).toBeVisible();
-
-    for (const name of ["Copy the command", "They are the same", "They differ"]) {
-      expect(await heightOf(button(name)), name).toBeGreaterThanOrEqual(44);
-    }
-    await button("They differ").click();
-    await expect(button("Compare again")).toBeVisible();
-    expect(await heightOf(button("Compare again"))).toBeGreaterThanOrEqual(44);
   });
 
   test("Users stacks its rows, hides the header and labels each value", async ({ page }) => {

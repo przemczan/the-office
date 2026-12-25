@@ -196,7 +196,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Mark**: [4 Project mark](4-ux-direction.md#project-mark); [4.1 Marks and their words](4.1-ui-rules.md#marks-and-their-words); screen: [Work board › Marks](screens/work-board.md#marks)
 - **MCP server**: [5.4.1 MCP servers for Agents](5.4.1-engine-kinds.md#mcp-servers-for-agents); [5.3 MCP servers is its own module](5.3-modules.md#mcp-servers-is-its-own-module); screen: [Settings › MCP servers](screens/settings.md#mcp-servers)
 - **Memory, Memory note**: [2.2 Shared memory](2.2-people.md#shared-memory); screen: [People › Memory tab](screens/people.md#memory-tab)
-- **Mention**: [2.4.4 Mentions](2.4.4-messages.md#mentions); screen: [Thread › Mentions](screens/thread.md#mentions)
+- **Mention, of a Server or an Installed app too**: [2.4.4 Mentions](2.4.4-messages.md#mentions); screen: [Thread › Mentions](screens/thread.md#mentions)
 - **Menu drawn over the page, menu items, focus in a menu**: [4.1 Menus drawn over the page](4.1-ui-rules.md#menus-drawn-over-the-page)
 - **Merge method**: [2.3.4 Publish](2.3.4-publish.md#publish); screen: [Pull requests › Merge window](screens/pull-requests.md#merge-window)
 - **Merge the base first**: [2.3.1 An Agent Stage may merge the base first](2.3.1-stages.md#an-agent-stage-may-merge-the-base-first)
@@ -298,7 +298,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 - **Saved view**: [2.1.6 Saved views and the Project filter](2.1.6-board-and-search.md#saved-views-and-the-project-filter); screen: [Work board › Saved views](screens/work-board.md#saved-views)
 - **Secret variable, Server value**: [5.5 Secret variables](5.5-git-and-isolation.md#secret-variables); [6 Secret variables](6-permissions-and-safety.md#secret-variables); screen: [Project page › Server values](screens/project-page.md#server-values)
-- **Server, its host key and states, the setup command, the guard, the restricted account, Server keys** (never an MCP server's Server values): [2.18 Server](2.18-installed-apps.md#server); [2.18 On the Server](2.18-installed-apps.md#on-the-server); [2.18 Keys](2.18-installed-apps.md#keys); screen: [Settings › Servers](screens/settings.md#servers); [Project page › Server setup](screens/project-page.md#server-setup)
+- **Servers page, asking about a Server or an Installed app, Looks after Servers and Installed apps**: [2.18 Asking about a Server or an Installed app](2.18-installed-apps.md#asking-about-a-server-or-an-installed-app); [2.2 Duties](2.2-people.md#duties); screen: [Servers › Chat buttons](screens/servers.md#chat-buttons)
+- **Server, its host key and states, the setup command, the guard, the restricted account, Server keys** (never an MCP server's Server values): [2.18 Server](2.18-installed-apps.md#server); [2.18 On the Server](2.18-installed-apps.md#on-the-server); [2.18 Keys](2.18-installed-apps.md#keys); screen: [Servers](screens/servers.md); [Project page › Server setup](screens/project-page.md#server-setup)
 - **Setting a Project up (who does it, in a Stage, a Consultation or a chat)**: [2.2 Setting a Project up](2.2-people.md#setting-a-project-up); [2.3.1 Stage kinds](2.3.1-stages.md#stage-kinds)
 - **Setup token**: [2.10 The setup token](2.10-users-and-signing-in.md#the-setup-token)
 - **Shaping**: [2.1.4 Shaping without a CTO](2.1.4-initiatives.md#shaping-without-a-cto); [2.1.4 Initiative states](2.1.4-initiatives.md#initiative-states); screen: [Initiatives section › Shaping card](screens/initiatives-tab.md#shaping-card)
@@ -481,6 +482,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Initiative page](screens/initiative-page.md)
 - [Thread](screens/thread.md) and [Decision card](screens/decision-card.md): shared by the chat drawer, the Task page and the Initiative page.
 - [Projects](screens/projects.md) and [Project page](screens/project-page.md)
+- [Servers](screens/servers.md): the Servers list, an open Server, its host key and the Installed apps on it.
 - [Pipeline flow editor](screens/pipeline-flow-editor.md): shared by Settings › Pipelines, Project Pipelines and a Task's Stages.
 - [Files spaces](screens/files-spaces.md): one folder at a time, a file's page, the Bin and History tabs; and the [Files space picker](screens/files-space-picker.md), the window other screens pick files and folders with.
 - [People](screens/people.md)

@@ -12,12 +12,13 @@ import { ThreadFilesSpaceMentions, type MentionReader } from "../ports/files-spa
 import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { FilesSpaceMentionRegistry } from "./files-space-mention-registry.js";
+import { ServerMentionRegistry } from "./server-mention-registry.js";
 import { WorkRecords } from "./work-records.js";
 
 /**
  * Reads the records the user mentions in a message, and the Open page's (spec §2.4): Decisions
- * from this module's own, Tasks, Initiatives and Ideas, people and Projects from the modules keeping
- * them.
+ * from this module's own, Tasks, Initiatives and Ideas, people, Projects, Servers and Installed apps
+ * from the modules keeping them.
  */
 @Injectable()
 export class MentionedRecords {
@@ -29,11 +30,19 @@ export class MentionedRecords {
     // Left out by test apps that give no files or folders with a message.
     @Optional() private readonly filesSpaces?: FilesSpaceMentionRegistry,
     @Optional() private readonly filesSpaceMentions?: ThreadFilesSpaceMentions,
+    // Left out by test apps without Installed apps.
+    @Optional() private readonly servers?: ServerMentionRegistry,
   ) {}
 
-  /** Each mentioned record as it stands now, in the order mentioned. */
-  async read(mentions: readonly Mention[]): Promise<MentionedRecord[]> {
-    return readEach(mentions, async (mention) => ({ mention, text: await this.textOf(mention) }));
+  /**
+   * Each mentioned record as it stands now, in the order mentioned, as the person answering, in the
+   * Role keyed `roleKey`, may read it.
+   */
+  async read(roleKey: string, mentions: readonly Mention[]): Promise<MentionedRecord[]> {
+    return readEach(mentions, async (mention) => ({
+      mention,
+      text: await this.textOf(roleKey, mention),
+    }));
   }
 
   /**
@@ -97,7 +106,7 @@ export class MentionedRecords {
     }
   }
 
-  private async textOf(mention: Mention): Promise<string | undefined> {
+  private async textOf(roleKey: string, mention: Mention): Promise<string | undefined> {
     switch (mention.kind) {
       case "task":
         return this.work.taskRecord(mention.taskId);
@@ -112,6 +121,9 @@ export class MentionedRecords {
           decision.taskId === undefined ? undefined : await this.work.taskRecord(decision.taskId);
         return decisionRecordText(decision, taskRecord);
       }
+      case "server":
+      case "installed-app":
+        return this.servers?.recordFor(roleKey, mention);
     }
   }
 }

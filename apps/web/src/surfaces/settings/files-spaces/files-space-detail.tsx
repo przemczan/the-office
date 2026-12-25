@@ -15,7 +15,7 @@ import { STORAGE_KIND_ICONS } from "../../../shell/files-spaces/files-space-word
 import { ProjectMark } from "../../../shell/project-mark.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 import { CopyCard } from "./copy-card.tsx";
 import { ChangeStorageDialog, RemoveFilesSpaceDialog } from "./files-space-dialogs.tsx";
 import {
@@ -218,7 +218,7 @@ function StorageCard({
     if (steps !== undefined) saving.mutate(steps);
   };
   return (
-    <Card title={<SettingsCardTitle icon="hard-drive">Storage</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="hard-drive">Storage</CardTitle>}>
       <div className="files-space-storage">
         <StorageFields
           key={generation}
@@ -281,9 +281,9 @@ function ProjectSpacesCard({ filesSpace }: { readonly filesSpace: FilesSpace }):
     one.projectName.localeCompare(other.projectName),
   );
   return (
-    <Card title={<SettingsCardTitle icon="folder-git-2">Project spaces here</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="folder-git-2">Project spaces here</CardTitle>}>
       {rows.length === 0 ? (
-        <p className="settings-note">{NO_PROJECT_SPACE_HERE}</p>
+        <p className="card-note">{NO_PROJECT_SPACE_HERE}</p>
       ) : (
         <ul className="files-space-project-spaces">
           {rows.map((row) => {

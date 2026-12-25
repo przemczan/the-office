@@ -15,7 +15,7 @@ import {
 } from "../../../api/run-environments.ts";
 import { testInstanceQueries } from "../../../api/test-instances.ts";
 import { changeOfficeWideLimit, officeWideLimitQuery } from "../../../api/work.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { InUsePanel, NowLine } from "./in-use-panel.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 import { TestInstanceProblems } from "./services-tab.tsx";
@@ -88,23 +88,23 @@ export function AtOnceCard(): ReactNode {
       title="At once"
       problems={
         <>
-          <SettingsProblem title="The limit can't be read" error={desks.error} />
-          <SettingsProblem title="The limit can't be saved" error={savingDesks.error} />
-          <SettingsProblem
+          <CardProblem title="The limit can't be read" error={desks.error} />
+          <CardProblem title="The limit can't be saved" error={savingDesks.error} />
+          <CardProblem
             title="The run environments' limits can't be read"
             error={runEnvironments.error}
           />
-          <SettingsProblem
+          <CardProblem
             title="The run environments' limits can't be saved"
             error={runEnvironmentSave.saving.error}
           />
-          <SettingsProblem
+          <CardProblem
             title="The test instances' limits can't be read"
             error={testInstances.error}
           />
           <TestInstanceProblems problems={testInstanceProblems} />
-          <SettingsProblem title="Actions at once can't be read" error={actions.error} />
-          <SettingsProblem title="Actions at once can't be saved" error={savingActions.error} />
+          <CardProblem title="Actions at once can't be read" error={actions.error} />
+          <CardProblem title="Actions at once can't be saved" error={savingActions.error} />
         </>
       }
     >

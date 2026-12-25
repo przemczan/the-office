@@ -549,7 +549,7 @@ A consult asking a person to do something the asker can't, such as "ask Devops t
 _Avoid_: Task (for this), delegation, ticket
 
 **Mention**:
-A Task, Initiative, Idea or Decision named in a chat message, in a Task's Description, in an Idea's notes or in an Initiative's outcome, picked with `@` or pasted as the link to its page; in a chat message the Agent there is given its record with the message, and in a Description, notes or outcome the link carries its id for an Agent to read it.
+A Task, Initiative, Idea or Decision named in a chat message, in a Task's Description, in an Idea's notes or in an Initiative's outcome, picked with `@` or pasted as the link to its page, or a Server or an Installed app, by its chat button or its link; in a chat message the Agent there is given its record with the message, and in a Description, notes or outcome the link carries its id for an Agent to read it.
 _Avoid_: Reference, tag, attachment (an image is attached to a message, but a record is mentioned in it, never attached)
 
 **Open page**:
@@ -817,7 +817,7 @@ The amber "Test instance" banner every page of a test instance of The Office (`O
 _Avoid_: staging banner, sandbox warning
 
 **Server**:
-A machine The Office can reach over ssh, in one Office-wide list, Settings › Servers, with its address, its port and the host key the user confirmed. It has no account and no key of its own: The Office signs in to it only as an Installed app. Never an MCP server. See [2.18](docs/spec/2.18-installed-apps.md#server).
+A machine The Office can reach over ssh, in one Office-wide list, Servers in the rail, with its address, its port and the host key the user confirmed. It has no account and no key of its own: The Office signs in to it only as an Installed app. Never an MCP server. See [2.18](docs/spec/2.18-installed-apps.md#server).
 _Avoid_: host, node, remote machine, Server for an MCP server
 
 **Installed app**:
@@ -927,7 +927,7 @@ Everything that defines a Role: its person's name and title, responsibilities, i
 _Avoid_: Role config, definition, settings
 
 **Duty**:
-A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
+A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Looks after Servers and Installed apps, Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
 _Avoid_: Responsibility (the Role card has responsibilities), assignment, function
 
 **Office action**:

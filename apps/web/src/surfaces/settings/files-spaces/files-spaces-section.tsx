@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { filesSpaceQueries } from "../../../api/files.ts";
 import { STORAGE_KIND_ICONS } from "../../../shell/files-spaces/files-space-words.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { FilesSpaceDetail } from "./files-space-detail.tsx";
 import { rootFolderWords, STORAGE_KIND_WORDS } from "./files-space-storage-draft.ts";
 import {
@@ -30,7 +30,7 @@ export function FilesSpacesSection({ making = false }: { readonly making?: boole
   const { filesSpaceId } = useParams({ strict: false });
   const list = useQuery(filesSpaceQueries.list());
   if (!list.data) {
-    return <SettingsProblem title="The Files spaces can't be read" error={list.error} />;
+    return <CardProblem title="The Files spaces can't be read" error={list.error} />;
   }
   const filesSpaces = list.data.toSorted((one, other) => one.name.localeCompare(other.name));
   const open =
@@ -58,7 +58,7 @@ export function FilesSpacesSection({ making = false }: { readonly making?: boole
             <FilesSpaceDetail key={open.id} filesSpace={open} />
           ) : (
             <Card>
-              <p className="settings-note">This Files space isn't here any more.</p>
+              <p className="card-note">This Files space isn't here any more.</p>
             </Card>
           )}
         </div>

@@ -95,9 +95,9 @@ function WhoHasItForm({
             ))}
           </div>
         ) : (
-          <p className="settings-note">Nobody is hired yet. Hire people on People.</p>
+          <p className="card-note">Nobody is hired yet. Hire people on People.</p>
         )}
-        <p className="settings-note">
+        <p className="card-note">
           The same choice as the Skills on each Role card. Running sessions keep the skills they
           started with.
         </p>

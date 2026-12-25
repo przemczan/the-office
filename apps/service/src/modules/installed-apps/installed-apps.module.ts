@@ -5,6 +5,7 @@ import { ConversationsAgentSessions } from "./adapters/conversations/conversatio
 import { ConversationsCommandChatThreads } from "./adapters/conversations/conversations-command-chat-threads.js";
 import { DeniedCalls } from "./adapters/conversations/denied-calls.js";
 import { InstalledAppDatabaseAnswerMask } from "./adapters/conversations/installed-app-database-answer-mask.js";
+import { InstalledAppMentions } from "./adapters/conversations/installed-app-mentions.js";
 import { InstalledAppsController } from "./adapters/http/installed-apps.controller.js";
 import { ServersController } from "./adapters/http/servers.controller.js";
 import { AppsForAgents } from "./adapters/office-tools/apps-for-agents.js";
@@ -44,7 +45,7 @@ import { ServerRepository } from "./ports/server-repository.js";
 export interface InstalledAppsModuleOptions {
   /**
    * Projects' `ProjectService`, Work's `FireAlarmService`, Conversations' `ThreadService` and
-   * `SessionThreads`, `SessionStops` and `DatabaseAnswerMaskRegistry`, People's `Duties` and `RoleCards`, and the Engine's `OfficeToolRegistry`.
+   * `SessionThreads`, `SessionStops`, `DatabaseAnswerMaskRegistry` and `ServerMentionRegistry`, People's `Duties` and `RoleCards`, and the Engine's `OfficeToolRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
 }
@@ -74,6 +75,7 @@ export class InstalledAppsModule {
         DeniedCalls,
         FullAccessSwitch,
         InstalledAppDatabaseAnswerMask,
+        InstalledAppMentions,
         InstalledAppNotesTool,
         InstalledAppOfficeTools,
         InstalledAppOperationTools,

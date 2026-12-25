@@ -50,6 +50,12 @@ export function MessageField({
     textarea.style.height = "auto";
     textarea.style.height = `${textarea.scrollHeight}px`;
   });
+  // A field that opens with words in it is written on from their end.
+  useLayoutEffect(() => {
+    const textarea = field.current?.querySelector("textarea");
+    if (autoFocus && textarea)
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+  }, [autoFocus]);
   const [triedWhileBusy, setTriedWhileBusy] = useState(false);
   // Once it can send again the explanation has done its job; the next busy spell starts quiet.
   if (busyReason === undefined && triedWhileBusy) setTriedWhileBusy(false);

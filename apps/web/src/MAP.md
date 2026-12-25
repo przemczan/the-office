@@ -141,10 +141,13 @@
 
 - `account-appearance.tsx`: adoptAccountAppearance, AccountAppearance
 - `action-words.ts`: ACTION_KIND_LABELS, ACTION_FIELD_LABELS, ACTION_FIELDS, minutesWords, actionSettingsWords, actionFieldWords, leavesTheWorkstationWords
+- `ask-about-server.fixtures.ts`: serversLookedAfterBy
+- `ask-about-server.tsx`: mentionOfServer, mentionOfInstalledApp, AskAboutServerButton
 - `ask-devops.tsx`: AskDevopsButton, useDevops, useAskDevops
 - `authority.fixtures.ts`: NEVER_EVERYWHERE, AUTHORITY_AREAS
 - `block-loader.tsx`: BlockLoaderShape, BlockLoaderProps, BlockLoader, BlockRead, BlockLoaderOrProblem
 - `brand-tone.ts`: useBrandTone
+- `card-parts.tsx`: CardTitle, CardProblem
 - `ci-run-status-words.ts`: CI_RUN_STATUS_WORDS
 - `code-answer-field.tsx`: CodeAnswerDraft, NO_CODE_ANSWER, codeAnswerOf, CodeAnswerField, CodeRefusal, useCodeRefusal, CodeRefusalAlert
 - `code-host-words.ts`: ciRunName, shortCommit, ciRunProblemWords, CHECKS_WORDS, MERGEABLE_WORDS, pullRequestName, pullRequestProblemWords, checkedWords
@@ -383,14 +386,14 @@
 - `stop-button.tsx`: mayStopThread, Stopping, useStopping, StopButton
 - `stopped-messages.ts`: UserMessage, stoppedMessages
 - `thread-composer.tsx`: ThreadComposer, ReadOnlyNote
-- `thread-drafts.tsx`: ThreadDrafts, ThreadDraftsProvider, useThreadDrafts
+- `thread-drafts.tsx`: MessageDraft, draftMentioning, ThreadDrafts, ThreadDraftsProvider, useThreadDrafts
 - `thread-link.tsx`: ThreadLink
 - `thread-sessions.ts`: ContextLineMessage, ThreadSession, SessionPieces, threadSessions, piecesBySession
 - `thread-title.ts`: threadTitle
 - `thread-view.tsx`: PhoneMore, ThreadView, ThreadLog, ThreadLoader, ThreadTitle
 - `thread-writing.ts`: takesMessages, writingPlaceholder
 - `use-answering.ts`: ProposalAnswering, useAnswering
-- Tests: allow-changes.test.tsx, bug-task-card.test.tsx, composer-images.full.test.tsx, composer-images.test.tsx, context-reading-words.full.test.ts, context-reading.full.test.tsx, context-words.full.test.ts, decision-card.full.test.tsx, decision-drafts.full.test.tsx, decision-form-words.full.test.ts, decision-on-task.full.test.tsx, decision-words.full.test.ts, details-store.full.test.ts, devops-proposal-changes.full.test.tsx, held-call-input.test.ts, link-card-words.full.test.ts, message-field.full.test.tsx, message-groups.full.test.ts, message-list-images.full.test.tsx, message-list-kinds.full.test.tsx, message-list.full.test.tsx, message-visibility.full.test.ts, office-status-words.full.test.ts, proposal-card.full.test.tsx, proposal-on-flow.full.test.tsx, stop-button.test.tsx, stopped-messages.test.ts, thread-drafts.test.tsx, thread-sessions.full.test.ts, thread-title.full.test.ts, thread-writing.full.test.ts
+- Tests: allow-changes.test.tsx, bug-task-card.test.tsx, composer-images.full.test.tsx, composer-images.test.tsx, composer-mention.test.tsx, context-reading-words.full.test.ts, context-reading.full.test.tsx, context-words.full.test.ts, decision-card.full.test.tsx, decision-drafts.full.test.tsx, decision-form-words.full.test.ts, decision-on-task.full.test.tsx, decision-words.full.test.ts, details-store.full.test.ts, devops-proposal-changes.full.test.tsx, held-call-input.test.ts, link-card-words.full.test.ts, message-field.full.test.tsx, message-groups.full.test.ts, message-list-images.full.test.tsx, message-list-kinds.full.test.tsx, message-list.full.test.tsx, message-visibility.full.test.ts, office-status-words.full.test.ts, proposal-card.full.test.tsx, proposal-on-flow.full.test.tsx, stop-button.test.tsx, stopped-messages.test.ts, thread-drafts.test.tsx, thread-sessions.full.test.ts, thread-title.full.test.ts, thread-writing.full.test.ts
 
 ### shell/devices/
 
@@ -456,7 +459,7 @@
 
 - `mention-field.tsx`: MentionField
 - `mention-picker.tsx`: Mentions, MentionsOptions, useMentions, useWorkProjectIds
-- `mention-words.ts`: MENTION_KINDS, MentionKind, Mentionable, MENTION_PICKER_NAME, FILES_GROUP, FileMentionable, OPEN_PAGE_MENTION, offersOpenPage, mentionsOpenPage, MentionQuery, MENTIONS_SHOWN, mentionQueryAt, mentionables, matchingMentionables, FILES_SHOWN, fileMentionables, withMentionLinks
+- `mention-words.ts`: MENTION_KINDS, MentionKind, Mentionable, PickedMention, MENTION_PICKER_NAME, FILES_GROUP, FileMentionable, OPEN_PAGE_MENTION, offersOpenPage, mentionsOpenPage, MentionQuery, MENTIONS_SHOWN, mentionQueryAt, mentionables, matchingMentionables, FILES_SHOWN, fileMentionables, withMentionLinks
 - Tests: mention-words.full.test.ts
 
 ### shell/notifications/

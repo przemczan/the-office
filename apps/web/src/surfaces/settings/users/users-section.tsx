@@ -6,7 +6,7 @@ import { userQueries } from "../../../api/users.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { momentWords } from "../../../shell/time.ts";
 import { useClock } from "../../../shell/use-clock.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { AddUserDialog } from "./add-user-dialog.tsx";
 import { NewOneTimePasswordDialog } from "./new-one-time-password-dialog.tsx";
 import { RemoveUserDialog } from "./remove-user-dialog.tsx";
@@ -33,7 +33,7 @@ export function UsersSection(): ReactNode {
       <Card
         padding="none"
         title={
-          <span className="settings-block-title">
+          <span className="card-title">
             <Icon name="users" size={15} strokeWidth={1.6} />
             Users <span className="settings-count">{listed.length}</span>
           </span>
@@ -50,7 +50,7 @@ export function UsersSection(): ReactNode {
           </Button>
         }
       >
-        <SettingsProblem title="The users can't be read" error={users.error} />
+        <CardProblem title="The users can't be read" error={users.error} />
         <DataTable
           narrow="stacked-rows"
           rows={listed}

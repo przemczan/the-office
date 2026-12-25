@@ -1,26 +1,9 @@
 /* Settings (prototypes/app/settings.js): the Pipeline and skill libraries; its menu is the shell's
    section layout. Colours are aliases only. */
 
-.settings-block-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .settings-count {
   font-weight: 400;
   color: var(--fg-3);
-}
-
-.settings-note {
-  margin: 0;
-  font: var(--type-caption);
-  line-height: 1.5;
-  color: var(--fg-3);
-}
-
-.settings-note + .settings-banner {
-  margin-top: 12px;
 }
 
 .office-instructions {
@@ -293,8 +276,8 @@
   color: var(--fg-3);
 }
 
-.limit-card-foot + .settings-banner,
-.limit-rows + .settings-banner {
+.limit-card-foot + .card-problem,
+.limit-rows + .card-problem {
   margin-top: 12px;
 }
 
@@ -754,7 +737,7 @@
   min-width: 0;
 }
 
-.duty-row-words .settings-note {
+.duty-row-words .card-note {
   margin-top: 4px;
 }
 
@@ -766,7 +749,7 @@
   margin-top: 6px;
 }
 
-.duty-row .settings-banner {
+.duty-row .card-problem {
   margin-top: 8px;
 }
 

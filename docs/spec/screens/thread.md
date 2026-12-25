@@ -100,7 +100,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - On a phone a press on the log hides the keyboard.
 - While the person answers, a message lands at the next safe point (barge-in); a Stage Thread takes the user's messages only while the Stage's person is answering ([2.4.4](../2.4.4-messages.md#barge-in)). A refusal shows "The message wasn't sent".
 - While the person answers, a **Stop** button (square icon, "Stop <name>", "Stopping <name>…" while it ends the turn) shows before Send at the strip's end, and Send stays for a message that redirects them, in every Thread but a Stage Thread and a Consultation; one click stops, with no confirmation ([2.4.5](../2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)). A refusal shows "<name> wasn't stopped".
-- A draft is kept while the Thread is out of sight where the place says so (the chat drawer), and goes once sent.
+- A draft is kept with its Mentions while the Thread is out of sight where the place says so (the chat drawer), and goes once sent.
 - The box stays editable while a message is sent; words written or images pasted meanwhile stay for the next message.
 - A Task's first message to a person is written before its Thread exists and offers no commands.
 
@@ -112,6 +112,8 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - The text shows `@<name>`; on send, each record, file or folder still in the text becomes a Markdown link to its page, which The Office reads as a Mention.
 - Picks sharing a name link its places in the text in the order they were picked, the last one again for any more; a name already a link stays as it is.
 - Empty: "Reading The Office's records…" while the records, or the first files found, are read, then "Nothing matches “<query>”."
+- The picker offers no Server and no Installed app: their [chat buttons](servers.md#chat-buttons) write the Mention, and a pasted link to the page of one reads as one ([2.4.4](../2.4.4-messages.md#mentions)).
+- A Server's chip shows the server icon and an Installed app's the grid icon, each with its name as it is now, leading to its page.
 - A Mention of a waiting Decision in a chat opens its window.
 - A Task's Description in New Task and on the Task page, an Idea's notes (Capture an Idea, Edit the Idea) and an Initiative's outcome use the same picker ([2.4.4](../2.4.4-messages.md#mentions)).
 - After the records comes a group "Files" of up to 5 files and folders whose name holds the query, those in the work's Project spaces first ([2.4.4 Mentioning a file or folder](../2.4.4-messages.md#mentioning-a-file-or-folder)).

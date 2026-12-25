@@ -54,7 +54,7 @@ export function SkillsSection(): ReactNode {
     <>
       <Card
         title={
-          <span className="settings-block-title">
+          <span className="card-title">
             <Icon name="sparkles" size={15} strokeWidth={1.6} />
             The skill library <span className="settings-count">{library.length}</span>
           </span>
@@ -69,18 +69,18 @@ export function SkillsSection(): ReactNode {
           </Button>
         }
       >
-        <p className="settings-note">
+        <p className="card-note">
           One folder holds every skill once. A session gets its Role&apos;s skills, the skills for
           everyone, and the Project&apos;s own skills when the Project allows them, and nothing
           else. Until a skill is used only its name and description sit in the context.
         </p>
         {waiting && (
-          <div className="settings-banner">
+          <div className="card-problem">
             <Alert tone="info">{waiting}</Alert>
           </div>
         )}
         {skills.error && (
-          <div className="settings-banner">
+          <div className="card-problem">
             <Alert tone="danger" title="The library can't be read">
               {skills.error.message}
             </Alert>

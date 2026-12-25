@@ -1,10 +1,11 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Servers, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 
 - Routes: `/settings/<section>`; `/settings` opens Pipelines; on a phone it shows the menu alone. `/settings/appearance` goes to `/account/appearance`, and for one release `/settings/notifications` goes to `/account/notifications` ([account.md](account.md#notifications)): notification settings are each user's own.
+- `/settings/servers` and the addresses under it go to the same under `/servers` ([servers.md](servers.md#where-it-is)).
 - Open it from the Settings item in the rail ([shell.md](shell.md)).
 - The page title is "Settings"; its crumb is the open section's name.
 - The Project filter in the top bar doesn't narrow Settings: it holds Office-wide settings.
@@ -14,8 +15,8 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - A left-hand menu named "Settings", a [side column](../4.1-ui-rules.md#list-and-details) with items 200px wide, beside the open section, 1100px at most wide.
 - At a page width of 924px and under, the menu is a row above the open section, scrolling sideways.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
-- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces**, **Servers**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
-- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces`, `/settings/servers`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
+- Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
+- Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
 - A section that can't read its data shows a problem alert named "The <thing> can't be read".
 
@@ -56,7 +57,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - Notes under a row: the fallback while nobody holds it ("The Caretaker is the one to talk to.", "You do it yourself.", "Pipelines whose Stages name it are flagged, and Start is refused."), a holder let go named ("<name> held it and was let go; it goes back to them if they are hired back."), and a holder whose Consultant is off ("<name>'s Consultant is off, so they are passed over and you are asked.").
 - After a pick, the row lists the job's settings that differ on the new holder's card, "This job needs: <group> <value>, …", with **Give <name> these settings** (secondary) beside them; the previous holder's note reads "<name> keeps the authority on their card" ([2.2 Duty](../2.2-people.md#duty)).
 - A refusal shows under its row as "<duty> wasn't changed".
-- The duties: **Default person to talk to**, **Shapes Initiatives**, **Plans**, **Implements**, **Reviews**, **Answers for the user in Auto mode**, **Asked first when a Stage runs out of tries**, **Onboards and repairs Projects**, **Default Consultant for MCP tool hard switches**.
+- The duties: **Default person to talk to**, **Shapes Initiatives**, **Plans**, **Implements**, **Reviews**, **Answers for the user in Auto mode**, **Asked first when a Stage runs out of tries**, **Onboards and repairs Projects**, **Looks after Servers and Installed apps**, **Default Consultant for MCP tool hard switches**.
 - Facts: [2.2](../2.2-people.md#duties-on-screen).
 
 ## Skills
@@ -121,27 +122,6 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
   - Once it ends, the card says "Copied. The old storage still holds the files; removing them is up to you."; a failed or cancelled copy says "The copy didn't finish, so <Files space> stays on its old storage" with the error.
 - With no Files space yet, the list reads "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share." and the new form is open.
 - Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
-
-## Servers
-
-- The machines The Office can reach over ssh, as [2.18 Server](../2.18-installed-apps.md#server) says; an app on one is set up on its Project's page ([Installed apps](project-page.md#installed-apps)).
-- Routes: `/settings/servers`, the first Server open, which stays open when a rename or another Server changes the order; `/settings/servers/$serverId`; `/settings/servers/new`, the new form.
-- A `PickList` "Servers" with its count and **Add a Server** in its head, beside the open Server ([4.1 List and details](../4.1-ui-rules.md#list-and-details)).
-- Each row: a server icon, its name, and its address under it, with the port when it isn't 22; a badge for **Unreachable**, **Not confirmed** (its host key), **Host key changed** or, when it needs nothing, **Full access** (an app there has it).
-- Under 1224px, the list or the open Server shows, with "‹ All Servers" to go back; on a phone the list shows alone as rows 48px high.
-- The open Server's head: its name, its [state](../2.18-installed-apps.md#server-states) as a badge, **Full access** when an app there has it, its address and port, when it was tested, **Test the connection**, and **Remove** last, disabled while an Installed app is on it, naming each with its Project: "2 Installed apps are on it: NotHomeAlone, home-server; NotUnreachable, home-server. Remove them first."
-- A card **Connection**: **Name** (hint "How The Office and Agents call it."), **Address** (hint "A host name or an IP address. Agents never see it."), **Port**, the confirmed host key's fingerprint, when it was confirmed and by whom; **Save** and **Discard**; foot: "A new address or port asks you to confirm the host key again."
-  - A Server changed meanwhile shows everywhere the user hasn't changed, and Save sends it so; the user's own changes stay in the draft, also while a host key to confirm takes the card's place.
-- A card **Installed apps here**: a row per app, with its Project's mark, a link to it, its Production or Test mark and its Full access mark, its health (the Server's state instead, unless Reachable) and version, and the other apps there that reach it with Full access; empty: "No Installed app is on it. Add one on its Project's page."
-- **Add a Server** opens the form in the item's place: Name, Address, Port, and **Add and read its host key**; foot: "Adding a Server lets nothing in: The Office signs in only as an Installed app, once you run its setup."
-- **Host key not confirmed** shows a card "Is this your Server?" in Connection's place: the fingerprint it answered with, the command that prints it on the Server, **They are the same** and **They differ**; foot: "Nothing signs in to it until you confirm."
-  - **They differ** confirms nothing: it shows the alert "Don't confirm this host key", with **Compare again**, over the **Connection** card, whose address or port may be the mistake.
-- **Host key changed** shows a card "Its host key changed": the confirmed and the new fingerprint side by side, the same command, **Confirm the new host key** (red outline) and "Not sure? Leave it: every app on it stays held.", above the **Connection** card.
-- **Unreachable** shows an alert with which step failed and why, in plain words, above the cards; a host key that still waits keeps its card.
-- **Remove** opens a small window "Remove <Server>?": "The Office forgets its address and its host key. Nothing changes on the machine itself.", **Remove** (red) and **Close**.
-- Adding, saving and testing wait for the [connection test](../2.18-installed-apps.md#connection-test) to end, the form saying "Connecting to it…".
-- With no Server yet, the list reads "No Server yet. Add a machine The Office can reach over ssh, then add it to a Project." and the form is open.
-- All of it is the users' alone, never an Office action ([2.18 Who may do what](../2.18-installed-apps.md#who-may-do-what)).
 
 ## Users
 

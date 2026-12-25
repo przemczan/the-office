@@ -11,6 +11,7 @@ export const DUTY_LABELS: Readonly<Record<DutyKey, string>> = {
   "asked-first-when-out-of-tries": "Asked first when a Stage runs out of tries",
   "answers-in-auto-mode": "Answers for the user in Auto mode",
   "onboards-projects": "Onboards and repairs Projects",
+  "looks-after-servers": "Looks after Servers and Installed apps",
   "mcp-tool-consultant": "Default Consultant for MCP tool hard switches",
   plans: "Plans",
   implements: "Implements",
@@ -58,6 +59,11 @@ const DUTY_WORDS: Readonly<
   "onboards-projects": {
     description:
       "Onboards and repairs Projects, and owns the Pipeline library, Project commands and Skill installs.",
+    fallback: "user",
+  },
+  "looks-after-servers": {
+    description:
+      "The chat button on a Server or an Installed app opens a chat with them, with it already mentioned.",
     fallback: "user",
   },
   "mcp-tool-consultant": {

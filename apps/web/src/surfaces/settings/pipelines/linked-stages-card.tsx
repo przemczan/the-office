@@ -24,7 +24,7 @@ export function LinkedStagesCard({ template }: { readonly template: StageTemplat
   return (
     <Card
       title={
-        <span className="settings-block-title">
+        <span className="card-title">
           <Icon name="link" size={15} strokeWidth={1.6} />
           Linked Stages
           {linked.data && <span className="settings-count">· {stages.length}</span>}
@@ -34,14 +34,14 @@ export function LinkedStagesCard({ template }: { readonly template: StageTemplat
       {linked.error ? (
         <RefusalAlert title="The linked Stages can't be read" error={linked.error} />
       ) : linked.data && stages.length === 0 ? (
-        <p className="settings-note">No Stage is linked to it.</p>
+        <p className="card-note">No Stage is linked to it.</p>
       ) : (
         <ul className="linked-stages">
           {stages.map((each) => (
             <li key={`${each.pipelineId}/${each.stage.key}`} className="linked-stage">
               <LinkToStage linked={each}>
                 <span className="linked-stage-name">{each.stage.name}</span>
-                <span className="settings-note">
+                <span className="card-note">
                   {linkedPipelineWords(
                     each.pipelineName,
                     each.projectId === null
@@ -53,7 +53,7 @@ export function LinkedStagesCard({ template }: { readonly template: StageTemplat
                   )}
                 </span>
               </LinkToStage>
-              <span className="settings-note">
+              <span className="card-note">
                 {differenceWords(fieldsDiffering(each.stage, template.stage))}
               </span>
             </li>

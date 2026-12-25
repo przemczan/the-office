@@ -19,7 +19,7 @@ import { MarkdownDocument } from "../../../shell/markdown-text.tsx";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { dayOf, momentWords } from "../../../shell/time.ts";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 import { useRestartScheduling } from "./restart-scheduling.ts";
 import { installNote, installWords, lastResultWords, waitingWords } from "./updates-words.ts";
 import "./updates.css";
@@ -36,14 +36,12 @@ export function UpdatesSection(): ReactNode {
   const officeUpdate = useQuery(officeUpdateQueries.officeUpdate());
   return (
     <>
-      {officeUpdate.data && (
-        <p className="settings-note">{installNote(officeUpdate.data.install)}</p>
-      )}
+      {officeUpdate.data && <p className="card-note">{installNote(officeUpdate.data.install)}</p>}
       {officeUpdate.data && <VersionCard officeUpdate={officeUpdate.data} />}
       {officeUpdate.data && <RestartCard officeUpdate={officeUpdate.data} />}
       {officeUpdate.data?.scheduled && <ScheduledCard officeUpdate={officeUpdate.data} />}
       {officeUpdate.data?.lastResult && <LastResultCard officeUpdate={officeUpdate.data} />}
-      <SettingsProblem title="The Office's version can't be read" error={officeUpdate.error} />
+      <CardProblem title="The Office's version can't be read" error={officeUpdate.error} />
     </>
   );
 }
@@ -76,7 +74,7 @@ function VersionCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }):
     </Button>
   );
   return (
-    <Card title={<SettingsCardTitle icon="refresh-cw">Version</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="refresh-cw">Version</CardTitle>}>
       <div className="updates-card-body">
         <div className="updates-row">
           <span className="updates-version" aria-label="Current version">
@@ -87,7 +85,7 @@ function VersionCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }):
             )}
             <CommitWords commit={current} />
           </span>
-          <span className="settings-note" aria-label="How The Office was installed">
+          <span className="card-note" aria-label="How The Office was installed">
             {installWords(install)}
           </span>
           <Button
@@ -101,7 +99,7 @@ function VersionCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }):
           </Button>
         </div>
         {check && (
-          <p className="settings-note">
+          <p className="card-note">
             Checked {momentWords(check.checkedAt)}.
             {behind.length === 0 &&
               releases.length === 0 &&
@@ -118,7 +116,7 @@ function VersionCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }):
           <section className="updates-available" aria-label="Update available">
             <div className="updates-row">
               <strong>Update available</strong>
-              <span className="settings-note">
+              <span className="card-note">
                 {behind.length === 1 ? "1 commit" : `${behind.length} commits`}
               </span>
               {updateButton}
@@ -152,10 +150,10 @@ function RestartCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }):
   const scheduling = useRestartScheduling();
   const { restart, scheduled } = officeUpdate;
   return (
-    <Card title={<SettingsCardTitle icon="rotate-cw">Restart</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="rotate-cw">Restart</CardTitle>}>
       <div className="updates-card-body">
         <div className="updates-row">
-          <span className="settings-note">Waits for the work going on, as an update does.</span>
+          <span className="card-note">Waits for the work going on, as an update does.</span>
           <Button
             variant="secondary"
             size="sm"
@@ -195,9 +193,7 @@ function ScheduledCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }
   return (
     <Card
       title={
-        <SettingsCardTitle icon="clock">
-          {restart ? "Restart scheduled" : "Update scheduled"}
-        </SettingsCardTitle>
+        <CardTitle icon="clock">{restart ? "Restart scheduled" : "Update scheduled"}</CardTitle>
       }
     >
       <div className="updates-card-body">
@@ -226,7 +222,7 @@ function ScheduledCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate }
             ))}
           </ul>
         )}
-        <p className="settings-note">
+        <p className="card-note">
           Meanwhile, new Starts join the queue and each Task waits before its next Stage.
         </p>
         {cancelling.error && (
@@ -244,7 +240,7 @@ function LastResultCard({ officeUpdate }: { readonly officeUpdate: OfficeUpdate 
   const result = officeUpdate.lastResult;
   if (!result) return null;
   return (
-    <Card title={<SettingsCardTitle icon="history">Last update</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="history">Last update</CardTitle>}>
       <div className="updates-card-body">
         <Alert
           tone={result.outcome === "updated" ? "success" : "danger"}
@@ -281,9 +277,7 @@ function ReleasesAvailable({
     <section className="updates-available" aria-label="Update available">
       <div className="updates-row">
         <strong>Version {newest.version} available</strong>
-        {releases.length > 1 && (
-          <span className="settings-note">{releases.length} newer versions</span>
-        )}
+        {releases.length > 1 && <span className="card-note">{releases.length} newer versions</span>}
         {action}
       </div>
       <ul className="updates-releases" aria-label="Newer versions">
@@ -296,13 +290,13 @@ function ReleasesAvailable({
                 </span>
                 <strong>{release.version}</strong>
                 {release.name !== release.version && <span>{release.name}</span>}
-                <span className="settings-note">{dayOf(release.publishedAt)}</span>
+                <span className="card-note">{dayOf(release.publishedAt)}</span>
               </summary>
               <div className="updates-release-notes">
                 {release.notes.trim() ? (
                   <MarkdownDocument text={release.notes} />
                 ) : (
-                  <p className="settings-note">This release has no notes.</p>
+                  <p className="card-note">This release has no notes.</p>
                 )}
                 <a className="updates-link" href={release.url} target="_blank" rel="noreferrer">
                   Release notes

@@ -50,6 +50,7 @@ describe("Duties", () => {
       "asked-first-when-out-of-tries",
       "answers-in-auto-mode",
       "onboards-projects",
+      "looks-after-servers",
       "mcp-tool-consultant",
       "plans",
       "implements",
@@ -72,7 +73,11 @@ describe("Duties", () => {
 
     expect(await duties.holderOf("plans")).toBe("planner");
     expect(await duties.holderOf("shapes-initiatives")).toBeUndefined();
-    expect(await duties.heldBy("devops")).toEqual(["onboards-projects", "mcp-tool-consultant"]);
+    expect(await duties.heldBy("devops")).toEqual([
+      "onboards-projects",
+      "looks-after-servers",
+      "mcp-tool-consultant",
+    ]);
     expect(await duties.heldBy("lead")).toEqual(["reviews"]);
   });
 

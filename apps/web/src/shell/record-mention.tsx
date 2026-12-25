@@ -4,6 +4,8 @@ import { recordPath, type Decision, type RecordLink } from "@the-office/contract
 import { Icon } from "@the-office/ui";
 import { createContext, useContext, type ReactNode } from "react";
 import { decisionQueries } from "../api/conversations.ts";
+import { installedAppQueries } from "../api/installed-apps.ts";
+import { serverQueries } from "../api/servers.ts";
 import { ideaQueries, initiativeQueries, taskQueries } from "../api/work.ts";
 import { MENTION_KINDS } from "./mentions/mention-words.ts";
 import "./record-mention.css";
@@ -17,10 +19,10 @@ export const OpenMentionedDecisionContext = createContext<
 >(undefined);
 
 /**
- * A Task, Initiative, Decision or Idea mentioned in a message (spec §2.4), shown as a chip linking to it in the
- * app, named as the record is now. Until it is read, or once it is gone, the words written stand.
- * Its `data-markdown-href` is the link it was written as, which copying it from the message writes
- * back.
+ * A Task, Initiative, Decision, Idea, Server or Installed app mentioned in a message (spec §2.4),
+ * shown as a chip linking to it in the app, named as the record is now. Until it is read, or once it
+ * is gone, the words written stand. Its `data-markdown-href` is the link it was written as, which
+ * copying it from the message writes back.
  */
 export function RecordMention({
   link,
@@ -50,6 +52,17 @@ export function RecordMention({
       );
     case "idea":
       return <IdeaMention ideaId={link.ideaId} written={written} source={source} />;
+    case "server":
+      return <ServerMention serverId={link.serverId} written={written} source={source} />;
+    case "installed-app":
+      return (
+        <InstalledAppMention
+          projectId={link.projectId}
+          installedAppId={link.installedAppId}
+          written={written}
+          source={source}
+        />
+      );
   }
 }
 
@@ -161,6 +174,57 @@ function InitiativeMention({
     >
       <Icon name={MENTION_KINDS.initiative.icon} size={12} />
       {name ?? shownWords(written, "initiative")}
+    </Link>
+  );
+}
+
+function ServerMention({
+  serverId,
+  written,
+  source,
+}: {
+  readonly serverId: string;
+  readonly written: ReactNode;
+  readonly source: string;
+}): ReactNode {
+  const servers = useQuery(serverQueries.list()).data;
+  const name = servers?.find(({ id }) => id === serverId)?.name;
+  return (
+    <Link
+      data-markdown-href={source}
+      className="record-mention"
+      to="/servers/$serverId"
+      params={{ serverId }}
+      title="Server"
+    >
+      <Icon name={MENTION_KINDS.server.icon} size={12} />
+      {name ?? shownWords(written, "server")}
+    </Link>
+  );
+}
+
+function InstalledAppMention({
+  projectId,
+  installedAppId,
+  written,
+  source,
+}: {
+  readonly projectId: string;
+  readonly installedAppId: string;
+  readonly written: ReactNode;
+  readonly source: string;
+}): ReactNode {
+  const name = useQuery(installedAppQueries.one(installedAppId)).data?.name;
+  return (
+    <Link
+      data-markdown-href={source}
+      className="record-mention"
+      to="/projects/$projectId/installed-apps/$installedAppId"
+      params={{ projectId, installedAppId }}
+      title="Installed app"
+    >
+      <Icon name={MENTION_KINDS["installed-app"].icon} size={12} />
+      {name ?? shownWords(written, "installed-app")}
     </Link>
   );
 }

@@ -18,7 +18,7 @@ export interface PriceFields {
 
 function PricesNote(): ReactNode {
   return (
-    <p className="settings-note">
+    <p className="card-note">
       What each model costs, in dollars per million tokens. Every cost in The Office is priced by
       them. A model left without one has no cost, which never holds a Start.
     </p>
@@ -82,7 +82,7 @@ export function PerEngineModelPrices({
     <div className="engine-tab">
       <PricesNote />
       {models.length === 0 && (
-        <p className="settings-note">Give the engine a name under Settings to price its models.</p>
+        <p className="card-note">Give the engine a name under Settings to price its models.</p>
       )}
       <div className="engine-prices" role="group" aria-label={`Models of ${called}`}>
         {models.map((model) => (
@@ -111,7 +111,7 @@ function SharedModelPrices({
   return (
     <div className="engine-tab">
       <PricesNote />
-      <p className="settings-note">{shared}</p>
+      <p className="card-note">{shared}</p>
       <div className="engine-prices">
         {models.map((model) => (
           <ModelPriceFields
@@ -149,14 +149,12 @@ export function ApiEndpointModels({
   return (
     <div className="engine-tab">
       <PricesNote />
-      <p className="settings-note">
+      <p className="card-note">
         Each model by its id on the server. Tick Sees images for a model that reads pictures: the
         images pasted into a message reach it; any other is told of each image in words.
       </p>
       {engineId === "" && (
-        <p className="settings-note">
-          Give the endpoint a name under Settings to price its models.
-        </p>
+        <p className="card-note">Give the endpoint a name under Settings to price its models.</p>
       )}
       <div className="api-endpoint-models" role="group" aria-label={`Models of ${called}`}>
         {edit.models.map((model, index) => {

@@ -76,6 +76,8 @@ function isMentioned(page: OpenPage, mention: Mention): boolean {
     case "idea":
       return page.kind === "idea" && page.ideaId === mention.ideaId;
     case "decision":
+    case "server":
+    case "installed-app":
       return false;
   }
 }

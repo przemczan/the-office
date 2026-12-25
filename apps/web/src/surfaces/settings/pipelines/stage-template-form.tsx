@@ -149,7 +149,7 @@ export function StageTemplateForm({
     <>
       <Card
         title={
-          <span className="settings-block-title">
+          <span className="card-title">
             <Icon name={STAGE_KIND_ICONS[draft.kind]} size={15} strokeWidth={1.6} />
             {name}
           </span>
@@ -163,7 +163,7 @@ export function StageTemplateForm({
           )
         }
       >
-        <p className="settings-note">
+        <p className="card-note">
           {STAGE_KIND_NAMES[draft.kind]} template. A Stage added from it to a Pipeline stays linked
           to it, and an edit applies to the linked Stages you choose; added to a Task's own Stages,
           it is a copy.

@@ -33,7 +33,6 @@ const SETTINGS_SECTIONS = [
   "mcp-servers",
   "engines",
   "files-spaces",
-  "servers",
   "users",
   "signing-in",
   "office-identity",
@@ -96,6 +95,7 @@ export const pageShots = (live: LiveSessions): readonly PageShot[] => [
     path: (office) => `/projects/${office.projects.infinity.id}`,
     ready: (page) => page.getByRole("list", { name: "Dunder Mifflin Infinity's Actions" }),
   },
+  { name: "servers", path: () => "/servers", ready: main },
   {
     name: "files-spaces",
     path: (office) => `/files-spaces/${office.filesSpaces.sharedDrive.id}`,

@@ -12,7 +12,7 @@ import { CodexEngineAccount } from "../engines/codex-engine-account.tsx";
 import { CopilotCliEngineAccount } from "../engines/copilot-cli-engine-account.tsx";
 import { GeminiCliEngineAccount } from "../engines/gemini-cli-engine-account.tsx";
 import { GitHubCard } from "../office-identity/github-card.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 import { TelemetryCard } from "../telemetry/telemetry-card.tsx";
 import {
   FIRST_RUN_SETUP_STEP_NAMES,
@@ -128,11 +128,11 @@ function EngineStep(): ReactNode {
   const settings = useQuery(engineSettingsQuery());
   const engine = settings.data && officeDefaultEngineOf(settings.data);
   return (
-    <Card title={<SettingsCardTitle icon="cpu">Office default engine</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="cpu">Office default engine</CardTitle>}>
       <div className="first-run-setup-card-body">
-        {settings.isPending && <p className="settings-note">Reading the engines…</p>}
+        {settings.isPending && <p className="card-note">Reading the engines…</p>}
         {settings.data && engine === undefined && (
-          <p className="settings-note">
+          <p className="card-note">
             No engine is the Office default yet, so no session starts. Add one in{" "}
             <Link className="first-run-setup-link" to="/settings/engines">
               Settings › Engines
@@ -142,7 +142,7 @@ function EngineStep(): ReactNode {
         )}
         {engine?.kind === "claude-code" && (
           <>
-            <p className="settings-note">
+            <p className="card-note">
               {engine.name}, a Claude Code engine. Sign it in with a Claude account, or paste a
               token made with <code>claude setup-token</code>.
             </p>
@@ -151,7 +151,7 @@ function EngineStep(): ReactNode {
         )}
         {engine?.kind === "codex" && (
           <>
-            <p className="settings-note">
+            <p className="card-note">
               {engine.name}, a Codex engine. Sign it in with ChatGPT, or with an OpenAI API key.
             </p>
             <CodexEngineAccount engineId={engine.id} />
@@ -159,7 +159,7 @@ function EngineStep(): ReactNode {
         )}
         {engine?.kind === "copilot-cli" && (
           <>
-            <p className="settings-note">
+            <p className="card-note">
               {engine.name}, a Copilot CLI engine. Sign it in with GitHub, or paste a fine-grained
               personal access token with the Copilot Requests permission.
             </p>
@@ -168,7 +168,7 @@ function EngineStep(): ReactNode {
         )}
         {engine?.kind === "gemini-cli" && (
           <>
-            <p className="settings-note">
+            <p className="card-note">
               {engine.name}, a Gemini CLI engine. Sign it in with a Gemini API key from Google AI
               Studio.
             </p>
@@ -176,7 +176,7 @@ function EngineStep(): ReactNode {
           </>
         )}
         {engine?.kind === "openai-compatible-api" && (
-          <p className="settings-note">
+          <p className="card-note">
             {engine.name}, an API endpoint of the OpenAI-compatible API. Its address, key and models
             are set in{" "}
             <Link className="first-run-setup-link" to="/settings/engines">
@@ -185,7 +185,7 @@ function EngineStep(): ReactNode {
             .
           </p>
         )}
-        <SettingsProblem title="The engines' settings can't be read" error={settings.error} />
+        <CardProblem title="The engines' settings can't be read" error={settings.error} />
       </div>
     </Card>
   );

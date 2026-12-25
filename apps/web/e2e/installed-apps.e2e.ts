@@ -62,7 +62,7 @@ test(
   async ({ page }) => {
     const project = await addProject(page.request);
     const server = newName("home-server");
-    await page.goto("/settings/servers/new");
+    await page.goto("/servers/new");
     await page.getByRole("textbox", { name: "Name", exact: true }).fill(server);
     await page.getByRole("textbox", { name: "Address", exact: true }).fill("set-up.lan");
     await button(page, "Add and read its host key").click();
@@ -128,7 +128,7 @@ test("a Server that isn't set up or never answers says so, and an app is removed
   await expect(page.getByText(`${down.server.name} is Unreachable`)).toBeVisible();
   await expect(page.getByText("Nothing answers on port 22.")).toBeVisible();
 
-  await page.goto(`/settings/servers/${bare.server.id}`);
+  await page.goto(`/servers/${bare.server.id}`);
   await expect(page.getByRole("list", { name: "Installed apps here" })).toContainText(bare.name);
   await expect(button(page, "Remove")).toBeDisabled();
 
@@ -329,7 +329,7 @@ test("Full access is confirmed, waits for the Server, marks every app there, and
   await expect(
     card.getByText(`${project.name}, ${app.name} has Full access to this Server`),
   ).toBeVisible();
-  await page.goto(`/settings/servers/${app.server.id}`);
+  await page.goto(`/servers/${app.server.id}`);
   await expect(page.locator(".server-head")).toContainText("Full access");
 
   await page.goto(`/projects/${project.id}/installed-apps/${app.id}/server-setup`);

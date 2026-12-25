@@ -156,7 +156,7 @@ export function EngineCapsCard({
         {row("dailyTokens")}
         {row("dailyDollars")}
         {saving.error && (
-          <div className="settings-banner">
+          <div className="card-problem">
             <RefusalAlert title={`${name}'s caps weren't saved`} error={saving.error} />
           </div>
         )}

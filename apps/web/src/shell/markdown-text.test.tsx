@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { FilesSpaceLinkState } from "@the-office/contracts";
+import type { FilesSpaceLinkState, Server } from "@the-office/contracts";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -10,6 +10,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
 import { filesSpaceQueries } from "../api/files.ts";
+import { serverQueries } from "../api/servers.ts";
 import { documentOf, rendered } from "./markdown-text.fixtures.tsx";
 import { MarkdownDocument, MarkdownText } from "./markdown-text.tsx";
 import { ToastProvider } from "./toasts.tsx";
@@ -30,10 +31,12 @@ async function mounted(
   text: string,
   as: "message" | "document" = "message",
   link?: FilesSpaceLinkState,
+  read: (queryClient: QueryClient) => void = () => undefined,
 ): Promise<{ readonly page: HTMLElement; readonly pathname: () => string }> {
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
   if (link)
     queryClient.setQueryData(filesSpaceQueries.linkState(FILES_SPACE_ID, ENTRY_ID).queryKey, link);
+  read(queryClient);
   const rootRoute = createRootRoute({
     component: () =>
       as === "message" ? <MarkdownText text={text} /> : <MarkdownDocument text={text} />,
@@ -216,6 +219,36 @@ describe("MarkdownText", () => {
     await act(async () => appLink?.click());
 
     expect(pathname()).toBe("/projects/the-office");
+  });
+});
+
+describe("a Server or an Installed app mentioned", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  it.each([
+    ["server", "home-server", `/servers/${ENTRY_ID}`],
+    ["installed-app", "home", `/projects/shop/installed-apps/${ENTRY_ID}`],
+  ])("shows a %s as a chip linking to its page", async (_kind, name, path) => {
+    const { page } = await mounted(`[@${name}](${path}) is slow.`);
+
+    const chip = chipOf(page);
+    expect(chip.getAttribute("href")).toBe(path);
+    expect(chip.textContent).toBe(name);
+    expect(chip.querySelector("svg")).not.toBeNull();
+  });
+
+  it("shows a Server by its name now", async () => {
+    const { page } = await mounted(
+      `[@home-server](/servers/${ENTRY_ID})`,
+      "message",
+      undefined,
+      (queryClient) =>
+        queryClient.setQueryData(serverQueries.list().queryKey, [
+          { id: ENTRY_ID, name: "attic" } as Server,
+        ]),
+    );
+
+    expect(chipOf(page).textContent).toBe("attic");
   });
 });
 

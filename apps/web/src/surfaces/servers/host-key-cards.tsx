@@ -2,13 +2,13 @@ import { useMutation } from "@tanstack/react-query";
 import type { ConfirmedServerHostKey, Server, ServerHostKey } from "@the-office/contracts";
 import { Button, Card, Icon, IconButton } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { confirmServerHostKey, useTakeAnsweredServer } from "../../../api/servers.ts";
-import { useCopyText } from "../../../shell/copy-text.ts";
-import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
-import { dayOf } from "../../../shell/time.ts";
-import { useToast } from "../../../shell/toasts.tsx";
-import { useUserName } from "../../../shell/use-user-name.ts";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { confirmServerHostKey, useTakeAnsweredServer } from "../../api/servers.ts";
+import { useCopyText } from "../../shell/copy-text.ts";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { dayOf } from "../../shell/time.ts";
+import { useToast } from "../../shell/toasts.tsx";
+import { useUserName } from "../../shell/use-user-name.ts";
+import { CardTitle } from "../../shell/card-parts.tsx";
 
 /** Confirms exactly the fingerprint shown: the service refuses it once another key has come. */
 function useConfirmHostKey(server: Server, hostKey: ServerHostKey) {
@@ -36,11 +36,11 @@ export function ConfirmHostKeyCard({
   const confirming = useConfirmHostKey(server, hostKey);
   return (
     <Card
-      title={<SettingsCardTitle icon="key-round">Is this your Server?</SettingsCardTitle>}
+      title={<CardTitle icon="key-round">Is this your Server?</CardTitle>}
       footer="Nothing signs in to it until you confirm."
     >
       <div className="server-card-body">
-        <p className="settings-note">
+        <p className="card-note">
           It answered with this host key. Compare it with what the Server itself says, so nobody
           stands in between.
         </p>
@@ -75,9 +75,9 @@ export function HostKeyChangedCard({
   const confirming = useConfirmHostKey(server, hostKey);
   const confirmedWords = useConfirmedWords();
   return (
-    <Card title={<SettingsCardTitle icon="triangle-alert">Its host key changed</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="triangle-alert">Its host key changed</CardTitle>}>
       <div className="server-card-body">
-        <p className="settings-note">
+        <p className="card-note">
           Nothing connects to {server.name} until you decide. A reinstalled system gets a new host
           key; so does another machine answering in its place.
         </p>
@@ -98,7 +98,7 @@ export function HostKeyChangedCard({
           >
             Confirm the new host key
           </Button>
-          <span className="settings-note">Not sure? Leave it: every app on it stays held.</span>
+          <span className="card-note">Not sure? Leave it: every app on it stays held.</span>
         </div>
       </div>
     </Card>

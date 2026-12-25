@@ -160,7 +160,15 @@ test.describe("the More sheet", () => {
     await expect(sheet(page)).toBeVisible();
     await expect(more(page)).toHaveAttribute("aria-expanded", "true");
     const links = sheet(page).getByRole("navigation", { name: "More" }).getByRole("link");
-    await expect(links).toHaveText(["Projects", "People", "Stats", "Live view", "Settings"]);
+    await expect(links).toHaveText([
+      "Projects",
+      "Servers",
+      "Files spaces",
+      "People",
+      "Stats",
+      "Live view",
+      "Settings",
+    ]);
     await expect(sheet(page).getByText("Palette", { exact: true })).toBeVisible();
     await expect(sheet(page).getByText("Density", { exact: true })).toBeVisible();
     await expect(sheet(page).getByRole("button", { name: "Account", exact: true })).toBeVisible();
@@ -170,6 +178,7 @@ test.describe("the More sheet", () => {
 
   for (const [name, path] of [
     ["Projects", /\/projects$/],
+    ["Servers", /:\d+\/servers$/],
     ["People", /\/people$/],
     ["Stats", /\/stats$/],
     ["Live view", /\/live-view$/],

@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Thread } from "@the-office/contracts";
-import { act } from "react";
+import { act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
 import { roleQueries } from "../../api/people.ts";
 import { HandoverNotesProvider } from "./handover-notes.tsx";
 import { ThreadComposer } from "./thread-composer.tsx";
-import { ThreadDraftsProvider } from "./thread-drafts.tsx";
+import { ThreadDraftsProvider, useThreadDrafts, type MessageDraft } from "./thread-drafts.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -61,10 +61,28 @@ export interface ShownComposer {
   readonly sendButton: () => HTMLButtonElement;
   readonly thumbnails: () => string[];
   readonly problems: () => string[];
+  /** Closes the chat the composer is in and opens it again. */
+  readonly reopen: () => void;
   readonly unmount: () => void;
 }
 
-export function showComposer(thread: Thread = aThread()): ShownComposer {
+/** Leaves `draft` waiting in the Thread before its composer shows, as a page's ask does. */
+function WithDraft({
+  threadId,
+  draft,
+  children,
+}: {
+  readonly threadId: string;
+  readonly draft: MessageDraft | undefined;
+  readonly children: ReactNode;
+}): ReactNode {
+  const drafts = useThreadDrafts();
+  useState(() => draft && drafts.leave(threadId, draft));
+  return children;
+}
+
+/** The Thread's composer as the chat drawer has it, with `draft` waiting in it when one is given. */
+export function showComposer(thread: Thread = aThread(), draft?: MessageDraft): ShownComposer {
   const page = document.createElement("div");
   document.body.append(page);
   const root: Root = createRoot(page);
@@ -72,17 +90,19 @@ export function showComposer(thread: Thread = aThread()): ShownComposer {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   queryClient.setQueryData(roleQueries.list().queryKey, []);
-  act(() =>
+  const render = (open: boolean): void =>
     root.render(
       <QueryClientProvider client={queryClient}>
         <HandoverNotesProvider>
           <ThreadDraftsProvider>
-            <ThreadComposer thread={thread} personName="Jan" />
+            <WithDraft threadId={thread.id} draft={draft}>
+              {open && <ThreadComposer thread={thread} personName="Jan" keepsDraft />}
+            </WithDraft>
           </ThreadDraftsProvider>
         </HandoverNotesProvider>
       </QueryClientProvider>,
-    ),
-  );
+    );
+  act(() => render(true));
   const field = (): HTMLTextAreaElement => {
     const found = page.querySelector("textarea");
     if (!found) throw new Error("No message box.");
@@ -125,6 +145,10 @@ export function showComposer(thread: Thread = aThread()): ShownComposer {
       [...page.querySelectorAll(".pending-message-image-problems li")].map(
         (problem) => problem.textContent ?? "",
       ),
+    reopen: () => {
+      act(() => render(false));
+      act(() => render(true));
+    },
     unmount: () => {
       act(() => root.unmount());
       page.remove();

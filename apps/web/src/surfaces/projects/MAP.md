@@ -163,7 +163,7 @@
 - `texts-to-hide-card.tsx`: TextsToHideCard
 - `use-changes.ts`: NO_COMMAND_YET, heldByItsCommand, useHeldChanges, ChangeToStart, useStartChange
 - `use-readings.ts`: useReadIfOld, useHeldByFireAlarm, useHeldConnection, NewestReadingShown, useNewestReading
-- Tests: installed-app-changes.test.tsx, installed-app-full-access.test.tsx, installed-app-overview.full.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx
+- Tests: installed-app-changes.test.tsx, installed-app-full-access.test.tsx, installed-app-overview.full.test.tsx, installed-app-page.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx
 
 ### issues/
 

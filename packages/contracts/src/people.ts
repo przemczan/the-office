@@ -183,6 +183,7 @@ export const dutyKeySchema = z.enum([
   "asked-first-when-out-of-tries",
   "answers-in-auto-mode",
   "onboards-projects",
+  "looks-after-servers",
   "mcp-tool-consultant",
   "plans",
   "implements",

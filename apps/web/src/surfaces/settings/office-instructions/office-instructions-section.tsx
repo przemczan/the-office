@@ -6,7 +6,7 @@ import { changeOfficeInstructions, officeInstructionsQuery } from "../../../api/
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 
 const LIMIT_WORDS = `${OFFICE_INSTRUCTIONS_MAX_CHARACTERS.toLocaleString("en-US")} characters`;
 
@@ -17,7 +17,7 @@ export function OfficeInstructionsSection(): ReactNode {
   return (
     <>
       {saved.data && <OfficeInstructionsForm saved={saved.data.officeInstructions} />}
-      <SettingsProblem title="The Office instructions can't be read" error={saved.error} />
+      <CardProblem title="The Office instructions can't be read" error={saved.error} />
     </>
   );
 }
@@ -52,9 +52,9 @@ function OfficeInstructionsForm({ saved }: { readonly saved: string }): ReactNod
     saving.reset();
   };
   return (
-    <Card title={<SettingsCardTitle icon="scroll-text">Office instructions</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="scroll-text">Office instructions</CardTitle>}>
       <div className="office-instructions">
-        <p className="settings-note">
+        <p className="card-note">
           General guidelines every person gets with their Role&apos;s instructions. A Role&apos;s
           instructions and a Project&apos;s CLAUDE.md win where they disagree. A change reaches
           sessions that start after it; a session already going keeps what it started with. Left

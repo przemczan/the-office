@@ -21,7 +21,7 @@ import { ContextReading, SessionRow } from "./context-reading.tsx";
 import { threadReadingLook } from "./context-reading-words.ts";
 import { useHandoverNotes } from "./handover-notes.tsx";
 import type { UploadMessageImages } from "./message-images.ts";
-import { useThreadDrafts } from "./thread-drafts.tsx";
+import { useThreadDrafts, type MessageDraft } from "./thread-drafts.tsx";
 import { mayStopThread, StopButton, useStopping, type Stopping } from "./stop-button.tsx";
 import { takesMessages, writingPlaceholder } from "./thread-writing.ts";
 
@@ -77,7 +77,7 @@ export function ThreadComposer({
   const threadDrafts = useThreadDrafts();
   const [startingDraft] = useState(() => threadDrafts.waitingIn(threadId));
   const leaveDraft = useCallback(
-    (draft: string) => threadDrafts.leave(threadId, draft),
+    (draft: MessageDraft) => threadDrafts.leave(threadId, draft),
     [threadDrafts, threadId],
   );
   const queryClient = useQueryClient();

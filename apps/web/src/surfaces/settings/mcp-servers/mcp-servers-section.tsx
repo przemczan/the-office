@@ -27,7 +27,7 @@ export function McpServersSection(): ReactNode {
     <>
       <Card
         title={
-          <span className="settings-block-title">
+          <span className="card-title">
             <Icon name="plug" size={15} strokeWidth={1.6} />
             The MCP server library <span className="settings-count">{library.length}</span>
           </span>
@@ -42,13 +42,13 @@ export function McpServersSection(): ReactNode {
           </Button>
         }
       >
-        <p className="settings-note">
+        <p className="card-note">
           A local command or a remote URL whose tools a person may use when their Role card assigns
           it. A server is off until you review it: the review connects to it and lists its tools.
           Each tool starts at Consult Devops in the Role card&apos;s permission profile.
         </p>
         {servers.error && (
-          <div className="settings-banner">
+          <div className="card-problem">
             <Alert tone="danger" title="The library can't be read">
               {servers.error.message}
             </Alert>

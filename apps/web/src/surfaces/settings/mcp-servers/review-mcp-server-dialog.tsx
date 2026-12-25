@@ -99,7 +99,7 @@ export function ReviewMcpServerDialog({
     >
       <div className="dialog-stack">
         {failure && <RefusalAlert title="That didn't work" error={failure} />}
-        {review.isPending && <p className="settings-note">Connecting to {name}…</p>}
+        {review.isPending && <p className="card-note">Connecting to {name}…</p>}
         {reviewed && <Review review={reviewed} />}
       </div>
     </Dialog>
@@ -129,7 +129,7 @@ function ToolList({
   readonly tools: readonly McpServerTool[];
   readonly toolsTooLong: readonly string[];
 }): ReactNode {
-  if (tools.length === 0) return <p className="settings-note">It lists no tools.</p>;
+  if (tools.length === 0) return <p className="card-note">It lists no tools.</p>;
   const tooLong = new Set(toolsTooLong);
   return (
     <section className="mcp-server-tools" aria-label="Tools it lists">
@@ -153,7 +153,7 @@ function ToolList({
           </li>
         ))}
       </ul>
-      <p className="settings-note">
+      <p className="card-note">
         Each tool starts at Consult Devops in a Role card&apos;s permission profile.
       </p>
     </section>

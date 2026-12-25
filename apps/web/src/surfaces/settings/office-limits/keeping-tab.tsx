@@ -3,7 +3,7 @@ import { ARCHIVE_PERIOD_MAX } from "@the-office/contracts";
 import { Stepper } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { archivePeriodQuery, changeArchivePeriod } from "../../../api/work.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { daysWords, FilesSpacesCard } from "./files-spaces-card.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 
@@ -33,8 +33,8 @@ function ArchiveCard(): ReactNode {
       foot="A change applies from the next daily run."
       problems={
         <>
-          <SettingsProblem title="The Archive period can't be read" error={period.error} />
-          <SettingsProblem title="The Archive period can't be saved" error={saving.error} />
+          <CardProblem title="The Archive period can't be read" error={period.error} />
+          <CardProblem title="The Archive period can't be saved" error={saving.error} />
         </>
       }
     >

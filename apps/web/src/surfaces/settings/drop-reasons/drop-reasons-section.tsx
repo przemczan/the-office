@@ -15,7 +15,7 @@ import {
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { dayOf } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 import "./drop-reasons.css";
 
 /** What is being edited: a new reason at the top of the list, or one reason by its id. */
@@ -77,7 +77,7 @@ export function DropReasonsSection(): ReactNode {
   return (
     <>
       <Card
-        title={<SettingsCardTitle icon="tag">Drop reasons</SettingsCardTitle>}
+        title={<CardTitle icon="tag">Drop reasons</CardTitle>}
         subtitle="The reasons the Drop window offers under Reason, the last used first. A reason added there with + is saved here too. Renaming or removing one changes only what is offered: Tasks already dropped keep the words they were dropped with."
         actions={
           <Button
@@ -134,10 +134,10 @@ export function DropReasonsSection(): ReactNode {
               ))}
             </ul>
           ))}
-        <SettingsProblem title="The Drop reasons can't be read" error={list.error} />
-        <SettingsProblem title="The Drop reason wasn't removed" error={removing.error} />
+        <CardProblem title="The Drop reasons can't be read" error={list.error} />
+        <CardProblem title="The Drop reason wasn't removed" error={removing.error} />
       </Card>
-      <p className="settings-note">
+      <p className="card-note">
         {list.data
           ? `${reasons.length} of ${SAVED_DROP_REASONS_MAX} reasons saved`
           : `Up to ${SAVED_DROP_REASONS_MAX} reasons`}

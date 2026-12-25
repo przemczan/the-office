@@ -44,6 +44,7 @@ const SURFACES = [
   { name: "Work", path: "/work" },
   { name: "People", path: "/people" },
   { name: "Projects", path: "/projects" },
+  { name: "Servers", path: "/servers" },
   { name: "Stats", path: "/stats" },
   { name: "Live view", path: "/live-view" },
   // Settings opens at its first section.
@@ -274,8 +275,8 @@ asOwnUser.describe("the palette", () => {
         .evaluateAll((swatches) =>
           swatches.map((swatch) => getComputedStyle(swatch).backgroundColor),
         );
-      expect(new Set(swatchColours).size).toBe(16);
-      // Sixteen palettes and three densities still fit on a window 900 high.
+      expect(new Set(swatchColours).size).toBe(12);
+      // Twelve palettes and three densities still fit on a window 900 high.
       const menuBox = await menu.boundingBox();
       expect(menuBox?.y).toBeGreaterThanOrEqual(0);
       expect((menuBox?.y ?? 0) + (menuBox?.height ?? 0)).toBeLessThanOrEqual(900);
@@ -388,7 +389,17 @@ test.describe("the rail's toggle", () => {
   }) => {
     await page.goto("/now");
     const rail = page.getByRole("navigation", { name: "Surfaces" });
-    const labels = ["Now", "Work", "Projects", "People", "Stats", "Live view", "Settings", "Theme"];
+    const labels = [
+      "Now",
+      "Work",
+      "Projects",
+      "Servers",
+      "People",
+      "Stats",
+      "Live view",
+      "Settings",
+      "Theme",
+    ];
     const expand = rail.getByRole("button", { name: "Expand sidebar" });
     await expect(expand).toHaveAttribute("aria-expanded", "false");
     for (const label of labels) await expect(rail.getByText(label, { exact: true })).toHaveCount(0);
@@ -397,7 +408,10 @@ test.describe("the rail's toggle", () => {
 
     const collapse = rail.getByRole("button", { name: "Collapse sidebar" });
     await expect(collapse).toHaveAttribute("aria-expanded", "true");
-    for (const label of labels) await expect(rail.getByText(label, { exact: true })).toBeVisible();
+    // The first: a surface's section may share its name, as People's does.
+    for (const label of labels) {
+      await expect(rail.getByText(label, { exact: true }).first()).toBeVisible();
+    }
     // The label is shown, so no tooltip repeats it.
     await rail.getByRole("link", { name: "Work", exact: true }).hover();
     await expect(page.getByRole("tooltip")).toHaveCount(0);

@@ -58,6 +58,14 @@ export interface ServerChange {
   readonly event: ServerChanged;
 }
 
+/** Each state in the UI's words, as Agents are told it. */
+export const SERVER_STATE_LABELS: Readonly<Record<ServerState, string>> = {
+  reachable: "Reachable",
+  unreachable: "Unreachable",
+  "host-key-not-confirmed": "Host key not confirmed",
+  "host-key-changed": "Host key changed",
+};
+
 export function serverState(server: Server): ServerState {
   if (server.unreachableReason !== null) return "unreachable";
   if (server.confirmedHostKey === null) return "host-key-not-confirmed";

@@ -1,7 +1,7 @@
 import type { Server, ServerState } from "@the-office/contracts";
 import type { BadgeProps } from "@the-office/ui";
 
-// How a Server stands, in Settings › Servers and on the Installed apps on it (spec §2.18).
+// How a Server stands, in Servers and on the Installed apps on it (spec §2.18).
 
 interface ServerStateBadgeWords {
   readonly tone: NonNullable<BadgeProps["tone"]>;

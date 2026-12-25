@@ -70,9 +70,9 @@ function copiedAsMarkdown(event: ClipboardEvent<HTMLElement>): void {
 }
 
 /**
- * A link to a Task, Initiative, Decision or Idea, or to a file or folder of a Files space, shows as
- * its chip; in a repository's file, one to another of its files opens that file; one to another
- * page of the app opens it here; any other opens in a new tab.
+ * A link to a Task, Initiative, Decision, Idea, Server or Installed app, or to a file or folder of
+ * a Files space, shows as its chip; in a repository's file, one to another of its files opens that
+ * file; one to another page of the app opens it here; any other opens in a new tab.
  */
 function MarkdownLink({
   href,

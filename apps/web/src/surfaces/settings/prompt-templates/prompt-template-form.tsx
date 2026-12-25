@@ -15,7 +15,7 @@ import {
 import { namedTimeWords } from "../../../shell/time.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import {
   PROMPT_TEMPLATE_LIMIT_WORDS,
   VARIABLE_KIND_LABELS,
@@ -30,7 +30,7 @@ import {
 export function PromptTemplateForm({ templateKey }: { readonly templateKey: string }): ReactNode {
   const read = useQuery(promptTemplateQueries.read(templateKey));
   if (!read.data) {
-    return <SettingsProblem title="The Prompt template can't be read" error={read.error} />;
+    return <CardProblem title="The Prompt template can't be read" error={read.error} />;
   }
   return <TemplateCard template={read.data} />;
 }
@@ -78,7 +78,7 @@ function TemplateCard({ template }: { readonly template: PromptTemplate }): Reac
   return (
     <Card
       title={
-        <span className="settings-block-title">
+        <span className="card-title">
           <Icon name="file-text" size={15} strokeWidth={1.6} />
           {name}
           {customised ? (
@@ -92,8 +92,8 @@ function TemplateCard({ template }: { readonly template: PromptTemplate }): Reac
       }
     >
       <div className="prompt-template">
-        <p className="settings-note">{description}</p>
-        <p className="settings-note">{savedLine(template, namedTimeWords)}</p>
+        <p className="card-note">{description}</p>
+        <p className="card-note">{savedLine(template, namedTimeWords)}</p>
         {problems.length > 0 && (
           <Alert
             tone="warning"
@@ -207,7 +207,7 @@ function ProblemList({ lines }: { readonly lines: readonly string[] }): ReactNod
 /** What the template can use, each as it is written, with what it holds. */
 function Variables({ variables }: { readonly variables: readonly PromptVariable[] }): ReactNode {
   if (variables.length === 0) {
-    return <p className="settings-note">This template uses no variables.</p>;
+    return <p className="card-note">This template uses no variables.</p>;
   }
   return (
     <section className="prompt-template-variables" aria-label="Variables">
@@ -219,13 +219,13 @@ function Variables({ variables }: { readonly variables: readonly PromptVariable[
               <code>{variableUsage(variable)}</code>
               <Badge size="sm">{VARIABLE_KIND_LABELS[variable.kind]}</Badge>
             </div>
-            <p className="settings-note">{variable.description}</p>
+            <p className="card-note">{variable.description}</p>
             {variable.fields && variable.fields.length > 0 && (
               <ul className="prompt-template-fields">
                 {variable.fields.map((field) => (
                   <li key={field.name}>
                     <code>{fieldUsage(field.name)}</code>
-                    <span className="settings-note">{field.description}</span>
+                    <span className="card-note">{field.description}</span>
                   </li>
                 ))}
               </ul>

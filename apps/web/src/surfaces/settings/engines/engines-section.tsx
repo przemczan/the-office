@@ -16,7 +16,7 @@ import { usageSettingsQuery } from "../../../api/work.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { DefaultsCard } from "./defaults-card.tsx";
 import { EngineDetail } from "./engine-detail.tsx";
 import { EngineList } from "./engine-list.tsx";
@@ -77,7 +77,7 @@ export function EnginesSection(): ReactNode {
   return (
     <>
       {settings.data && <EngineSettingsForm saved={settings.data} />}
-      <SettingsProblem title="The engines' settings can't be read" error={settings.error} />
+      <CardProblem title="The engines' settings can't be read" error={settings.error} />
     </>
   );
 }
@@ -261,7 +261,7 @@ function EngineSettingsForm({ saved }: { readonly saved: EngineSettings }): Reac
             />
           ) : (
             <Card>
-              <p className="settings-note">
+              <p className="card-note">
                 No engine is listed, so no session starts. Add one with "Add an engine".
               </p>
             </Card>

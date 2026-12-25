@@ -44,7 +44,7 @@
   gap: 8px;
 }
 
-.prompt-template-variable-head + .settings-note {
+.prompt-template-variable-head + .card-note {
   margin-top: 2px;
 }
 

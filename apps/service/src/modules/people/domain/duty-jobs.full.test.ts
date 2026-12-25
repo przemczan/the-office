@@ -130,6 +130,15 @@ describe("the duties' job settings", () => {
     ).toMatchObject({ changeProjectSettings: PROPOSAL });
   });
 
+  it("let the holder of Looks after Servers and Installed apps look, operate and propose, never naming Any command", () => {
+    expect(jobSettingsOf(["looks-after-servers"])).toEqual({
+      lookAtApps: ALLOWED,
+      operateApps: ASK_ME,
+      proposeCommandsAndNotes: PROPOSAL,
+    });
+    expect(jobSettingsMissingOn("devops", {}, "looks-after-servers")).toEqual({});
+  });
+
   it("put a capped row at Proposal, never Allowed", () => {
     expect(jobSettingsOf(["default-person-to-talk-to"]).changeRoles).toEqual(PROPOSAL);
     expect(jobSettingsOf(["onboards-projects"]).publishingSettings).toEqual(PROPOSAL);

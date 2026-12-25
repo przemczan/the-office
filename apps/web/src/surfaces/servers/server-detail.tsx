@@ -2,29 +2,32 @@ import { useMutation } from "@tanstack/react-query";
 import type { Server } from "@the-office/contracts";
 import { Alert, Badge, Button, Card, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { testServerConnection, useTakeAnsweredServer } from "../../../api/servers.ts";
-import { FullAccessBadge } from "../../../shell/installed-apps/installed-app-parts.tsx";
-import { appOfProjectWords } from "../../../shell/installed-apps/installed-app-words.ts";
+import { testServerConnection, useTakeAnsweredServer } from "../../api/servers.ts";
+import { FullAccessBadge } from "../../shell/installed-apps/installed-app-parts.tsx";
+import { appOfProjectWords } from "../../shell/installed-apps/installed-app-words.ts";
 import {
   useAppsOnServer,
   useHasFullAccess,
-} from "../../../shell/installed-apps/use-apps-on-server.ts";
-import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
-import { SERVER_STATE_BADGES, testedWords } from "../../../shell/server-words.ts";
-import { momentWords } from "../../../shell/time.ts";
-import { useToast } from "../../../shell/toasts.tsx";
+} from "../../shell/installed-apps/use-apps-on-server.ts";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { AskAboutServerButton, mentionOfServer } from "../../shell/ask-about-server.tsx";
+import { DutyUnheldNote } from "../../shell/duty-unheld-note.tsx";
+import { SERVER_STATE_BADGES, testedWords } from "../../shell/server-words.ts";
+import { momentWords } from "../../shell/time.ts";
+import { useToast } from "../../shell/toasts.tsx";
 import { ConnectionCard } from "./connection-card.tsx";
 import { ConfirmHostKeyCard, HostKeyChangedCard } from "./host-key-cards.tsx";
 import { InstalledAppsHereCard } from "./installed-apps-here-card.tsx";
 import { RemoveServerDialog } from "./remove-server-dialog.tsx";
 import { appsOnItWords } from "./server-words.ts";
 
-/** An open Server in Settings (spec screens/settings.md, "Servers"). */
+/** An open Server (spec screens/servers.md). */
 export function ServerDetail({ server }: { readonly server: Server }): ReactNode {
   const [removing, setRemoving] = useState(false);
   return (
     <>
       <ServerHead server={server} remove={() => setRemoving(true)} />
+      <DutyUnheldNote duty="looks-after-servers" />
       {server.unreachableReason !== null && (
         <Alert tone="danger" title="Unreachable">
           {server.unreachableReason}
@@ -76,6 +79,7 @@ function ServerHead({
           </div>
         </div>
         <div className="server-head-actions">
+          <AskAboutServerButton about={mentionOfServer(server)} />
           <Button
             variant="secondary"
             iconLeft={<Icon name="refresh-cw" size={15} />}

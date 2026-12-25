@@ -94,7 +94,7 @@ async function reasonsOf(response: Response): Promise<string[]> {
 }
 
 describe("GET /api/settings/duties", () => {
-  it("lists all nine duties, each at its default Role key while never set", async () => {
+  it("lists all ten duties, each at its default Role key while never set", async () => {
     const duties = dutyListSchema.parse(await get("/settings/duties"));
 
     expect(
@@ -105,6 +105,7 @@ describe("GET /api/settings/duties", () => {
       ["asked-first-when-out-of-tries", "cto", false, "cto"],
       ["answers-in-auto-mode", "cto", false, "cto"],
       ["onboards-projects", "devops", false, "devops"],
+      ["looks-after-servers", "devops", false, "devops"],
       ["mcp-tool-consultant", "devops", false, "devops"],
       ["plans", "planner", false, "planner"],
       ["implements", "developer", false, "developer"],

@@ -10,23 +10,23 @@ import {
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { sshHostName } from "../../../shell/ssh-host-name.ts";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 
 /** The hosts The Office's ssh trusts, and those refused until the user confirms a fingerprint. */
 export function HostsCards(): ReactNode {
   const knownHosts = useQuery(officeIdentityQueries.knownHosts());
   return (
     <>
-      <Card title={<SettingsCardTitle icon="shield-alert">Unconfirmed hosts</SettingsCardTitle>}>
+      <Card title={<CardTitle icon="shield-alert">Unconfirmed hosts</CardTitle>}>
         <div className="office-identity-card-body">
-          <p className="settings-note">
+          <p className="card-note">
             ssh hosts an Office git command was refused for because their key isn&apos;t confirmed
             yet. Scan one, compare a fingerprint with the one its owner publishes, and confirm it
             only when they match.
           </p>
           {knownHosts.data &&
             (knownHosts.data.unconfirmed.length === 0 ? (
-              <p className="settings-note">No Unconfirmed host.</p>
+              <p className="card-note">No Unconfirmed host.</p>
             ) : (
               <ul className="known-hosts">
                 {knownHosts.data.unconfirmed.map((host) => (
@@ -36,15 +36,15 @@ export function HostsCards(): ReactNode {
             ))}
         </div>
       </Card>
-      <Card title={<SettingsCardTitle icon="shield-check">Trusted hosts</SettingsCardTitle>}>
+      <Card title={<CardTitle icon="shield-check">Trusted hosts</CardTitle>}>
         <div className="office-identity-card-body">
-          <p className="settings-note">
+          <p className="card-note">
             The Office&apos;s ssh accepts only these keys. GitHub&apos;s come from GitHub&apos;s
             published list the first time an ssh remote on GitHub is reached.
           </p>
           {knownHosts.data &&
             (knownHosts.data.trusted.length === 0 ? (
-              <p className="settings-note">No Trusted host yet.</p>
+              <p className="card-note">No Trusted host yet.</p>
             ) : (
               <ul className="known-hosts">
                 {knownHosts.data.trusted.map((host) => (
@@ -52,7 +52,7 @@ export function HostsCards(): ReactNode {
                 ))}
               </ul>
             ))}
-          <SettingsProblem title="The hosts can't be read" error={knownHosts.error} />
+          <CardProblem title="The hosts can't be read" error={knownHosts.error} />
         </div>
       </Card>
     </>
@@ -106,7 +106,7 @@ function UnconfirmedHostItem({ host }: { readonly host: UnconfirmedHost }): Reac
         </Button>
       </div>
       {keys?.length === 0 && (
-        <p className="settings-note">Nothing answered on its ssh port, so it shows no key.</p>
+        <p className="card-note">Nothing answered on its ssh port, so it shows no key.</p>
       )}
       {keys && keys.length > 0 && (
         <ul className="known-host-keys" aria-label={`Keys of ${name}`}>

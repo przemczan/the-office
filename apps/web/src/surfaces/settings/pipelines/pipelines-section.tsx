@@ -427,7 +427,7 @@ function PipelineHead({ pipeline }: { readonly pipeline: OfficeWidePipeline }): 
   return (
     <Card
       title={
-        <span className="settings-block-title">
+        <span className="card-title">
           <Icon name="route" size={15} strokeWidth={1.6} />
           {pipeline.name}
           <Badge size="sm">Office-wide</Badge>
@@ -441,7 +441,7 @@ function PipelineHead({ pipeline }: { readonly pipeline: OfficeWidePipeline }): 
       }
     >
       {pipeline.description !== "" && <p>{pipeline.description}</p>}
-      {use.data && <p className="settings-note">{pipelineUseLine(use.data)}</p>}
+      {use.data && <p className="card-note">{pipelineUseLine(use.data)}</p>}
     </Card>
   );
 }

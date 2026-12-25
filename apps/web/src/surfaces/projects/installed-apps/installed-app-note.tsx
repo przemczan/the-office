@@ -54,11 +54,7 @@ export function InstalledAppNote({ app }: { readonly app: InstalledApp }): React
             : `The host key of ${server.name} waits for you`
         }
         action={
-          <Link
-            className="link-button"
-            to="/settings/servers/$serverId"
-            params={{ serverId: server.id }}
-          >
+          <Link className="link-button" to="/servers/$serverId" params={{ serverId: server.id }}>
             Open {server.name}
           </Link>
         }

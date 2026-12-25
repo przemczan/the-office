@@ -9,7 +9,7 @@ import { Badge, Icon, PickList, PickListItem, Tabs } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { promptTemplateQueries } from "../../../api/prompt-templates.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { PromptTemplateForm } from "./prompt-template-form.tsx";
 import { DOMAIN_LABELS, domainsOf } from "./prompt-template-words.ts";
 import "./prompt-templates.css";
@@ -29,11 +29,11 @@ export function PromptTemplatesSection(): ReactNode {
   const navigate = useNavigate();
   const list = useQuery(promptTemplateQueries.list());
   if (!list.data) {
-    return <SettingsProblem title="The Prompt templates can't be read" error={list.error} />;
+    return <CardProblem title="The Prompt templates can't be read" error={list.error} />;
   }
   const domains = domainsOf(list.data);
   const domain = search.domain && domains.includes(search.domain) ? search.domain : domains[0];
-  if (!domain) return <p className="settings-note">No Prompt template yet.</p>;
+  if (!domain) return <p className="card-note">No Prompt template yet.</p>;
   const inDomain = list.data.filter((summary) => summary.domain === domain);
   const open = inDomain.find(({ key }) => key === search.template) ?? inDomain[0];
   const showingDetail = search.template !== undefined;

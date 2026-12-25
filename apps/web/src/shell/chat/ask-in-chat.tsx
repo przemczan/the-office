@@ -3,7 +3,7 @@ import type { Role } from "@the-office/contracts";
 import { Button, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { startChatThread, threadQueries } from "../../api/conversations.ts";
-import { useThreadDrafts } from "../conversation/thread-drafts.tsx";
+import { useThreadDrafts, type MessageDraft } from "../conversation/thread-drafts.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { useHired } from "../use-hired.ts";
 import { useChat } from "./use-chat.tsx";
@@ -13,7 +13,7 @@ export interface AskInChat {
   /** Whoever fills the Role with a chat; undefined while nobody does. */
   readonly person: Role | undefined;
   /** Opens the new Thread with `draft` in its composer for the user to finish and send. */
-  readonly ask: (draft: string) => void;
+  readonly ask: (draft: string | MessageDraft) => void;
   readonly asking: boolean;
   readonly error: Error | null;
 }
@@ -31,14 +31,14 @@ export interface ChatThreadToOpen {
  */
 export function useOpenWithDraft(): (
   thread: ChatThreadToOpen,
-  draft: string,
+  draft: string | MessageDraft,
   onAsked?: () => void,
 ) => Promise<void> {
   const chat = useChat();
   const drafts = useThreadDrafts();
   const queryClient = useQueryClient();
   return async (thread, draft, onAsked) => {
-    drafts.leave(thread.id, draft);
+    drafts.leave(thread.id, typeof draft === "string" ? { text: draft, picked: [] } : draft);
     await queryClient.invalidateQueries(threadQueries.inChat(thread.roleKey));
     onAsked?.();
     chat.open(thread.roleKey, thread.id);
@@ -52,7 +52,7 @@ export function useAskInChat(roleKey: string | undefined, onAsked?: () => void):
   const openWithDraft = useOpenWithDraft();
   const queryClient = useQueryClient();
   const opening = useMutation({
-    mutationFn: (_draft: string) => startChatThread(asked(person)),
+    mutationFn: (_draft: string | MessageDraft) => startChatThread(asked(person)),
     onSuccess: async (thread, draft) => {
       queryClient.setQueryData(threadQueries.one(thread.id).queryKey, thread);
       await openWithDraft(thread, draft, onAsked);

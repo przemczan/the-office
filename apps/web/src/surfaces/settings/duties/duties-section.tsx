@@ -23,7 +23,7 @@ import {
 import { jobSettingsWords, roleTitlesOf, type RoleTitles } from "../../../shell/role-card-words.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 
 /** The Select's value for a duty held by nobody; no Role key is empty. */
 const NOBODY_VALUE = "";
@@ -34,8 +34,8 @@ export function DutiesSection(): ReactNode {
   const duties = useQuery(dutyQueries.list());
   const roles = useQuery(roleQueries.list());
   return (
-    <Card title={<SettingsCardTitle icon="briefcase">Duties</SettingsCardTitle>}>
-      <p className="settings-note">
+    <Card title={<CardTitle icon="briefcase">Duties</CardTitle>}>
+      <p className="card-note">
         Each duty is done by the person holding it. Duties follow the Role, so renaming a Role
         changes nothing; letting someone go leaves their duties to what happens while nobody holds
         them. A change reaches only what starts after it.
@@ -47,7 +47,7 @@ export function DutiesSection(): ReactNode {
           ))}
         </ul>
       )}
-      <SettingsProblem title="The duties can't be read" error={duties.error ?? roles.error} />
+      <CardProblem title="The duties can't be read" error={duties.error ?? roles.error} />
     </Card>
   );
 }
@@ -86,7 +86,7 @@ function DutyRow({
       <div className="duty-row-choice">
         <div className="duty-row-words">
           <b>{duty.label}</b>
-          <p className="settings-note">{dutyDescription(duty.key)}</p>
+          <p className="card-note">{dutyDescription(duty.key)}</p>
         </div>
         <Select
           aria-label={duty.label}
@@ -97,7 +97,7 @@ function DutyRow({
         />
       </div>
       {notes.map((note) => (
-        <p key={note} className="settings-note duty-row-note">
+        <p key={note} className="card-note duty-row-note">
           {note}
         </p>
       ))}
@@ -110,7 +110,7 @@ function DutyRow({
           titles={roleTitlesOf(options.data)}
         />
       )}
-      <SettingsProblem title={`${duty.label} wasn't changed`} error={saving.error} />
+      <CardProblem title={`${duty.label} wasn't changed`} error={saving.error} />
     </li>
   );
 }
@@ -151,11 +151,11 @@ function JobNeeds({
   if (needs.length === 0 || !role) return null;
   return (
     <div className="duty-row-needs">
-      <p className="settings-note duty-row-note">This job needs: {needs.join(", ")}</p>
+      <p className="card-note duty-row-note">This job needs: {needs.join(", ")}</p>
       <Button variant="secondary" loading={giving.isPending} onClick={() => giving.mutate()}>
         Give {holder.name} these settings
       </Button>
-      <SettingsProblem title={`${holder.name}'s card wasn't changed`} error={giving.error} />
+      <CardProblem title={`${holder.name}'s card wasn't changed`} error={giving.error} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import {
   EngineTypeAccountFields,
   type EngineTypeChoice,
 } from "../../../shell/engine-type-account-fields.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 import { searchEndpointOf } from "./engine-settings-draft.ts";
 
 /** What the Office default is for, under its two fields. */
@@ -33,7 +33,7 @@ export function DefaultsCard({
   readonly changeSearchEndpoint: (searchEndpoint: SearchEndpoint | null) => void;
 }): ReactNode {
   return (
-    <Card title={<SettingsCardTitle icon="sliders-horizontal">Defaults</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="sliders-horizontal">Defaults</CardTitle>}>
       <div className="engine-defaults">
         <section className="engine-default" aria-labelledby="engine-defaults-office">
           <h3 id="engine-defaults-office" className="engine-default-title">
@@ -52,7 +52,7 @@ export function DefaultsCard({
               }
             />
           ) : (
-            <p className="settings-note">
+            <p className="card-note">
               No engine is listed, so no session starts. The first engine saved becomes the Office
               default.
             </p>

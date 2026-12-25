@@ -12,7 +12,7 @@ export function SigningInSection(): ReactNode {
   usePageHeading({ title: "Settings", crumb: "Signing in" });
   return (
     <>
-      <p className="settings-note">
+      <p className="card-note">
         Each user signs in with a password, a passkey, or Continue with GitHub, Google or your own
         OpenID Connect provider once they have linked that account from their own Account page.
         Continue with GitHub is set up with the GitHub App in Office identity.

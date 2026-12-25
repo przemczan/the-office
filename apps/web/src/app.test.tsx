@@ -319,6 +319,24 @@ function stubPhone(): void {
   }));
 }
 
+describe("Servers' old addresses under Settings", () => {
+  it.each([
+    ["/settings/servers", "/servers"],
+    ["/settings/servers/new", "/servers/new"],
+    [
+      "/settings/servers/5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11",
+      "/servers/5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11",
+    ],
+  ])("leads from %s to %s, as Servers is a section of its own", async (oldPath, newPath) => {
+    stubService();
+    answer({ "GET /api/account": () => ({ status: 200, body: ADA }) });
+
+    const { router } = await opened(oldPath);
+
+    await until(() => expect(where(router).pathname).toBe(newPath));
+  });
+});
+
 describe("the account", () => {
   it("is where Settings › Appearance went, since palette and density are each user's own", async () => {
     stubService();

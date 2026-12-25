@@ -87,6 +87,18 @@ export const DUTIES = [
     },
   },
   {
+    key: "looks-after-servers",
+    label: "Looks after Servers and Installed apps",
+    defaultRoleKey: DEVOPS,
+    fallback: "user",
+    // Any command is root on the whole Server and stays the person's own: the job never names it.
+    jobSettings: {
+      lookAtApps: ALLOWED,
+      operateApps: ASK_ME,
+      proposeCommandsAndNotes: PROPOSAL,
+    },
+  },
+  {
     key: "mcp-tool-consultant",
     label: "Default Consultant for MCP tool hard switches",
     defaultRoleKey: DEVOPS,

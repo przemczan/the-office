@@ -198,13 +198,14 @@ describe("People's and Stats' sections", () => {
 });
 
 describe("the rail's surfaces", () => {
-  it("lists Files spaces after Projects and lights it on a Files space's pages", async () => {
+  it("lists Servers and Files spaces after Projects and lights it on a Files space's pages", async () => {
     const page = await openRail("/files-spaces/abc");
     const labels = [...page.querySelectorAll(".shell-rail-list a[aria-label]")].map(
       (link) => link.getAttribute("aria-label") ?? "",
     );
 
-    expect(labels.indexOf("Files spaces")).toBe(labels.indexOf("Projects") + 1);
+    const projects = labels.indexOf("Projects");
+    expect(labels.slice(projects, projects + 3)).toEqual(["Projects", "Servers", "Files spaces"]);
     expect(litLabels(page)).toEqual(["Files spaces"]);
   });
 });

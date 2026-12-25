@@ -17,6 +17,8 @@ export const MENTION_KINDS = {
   initiative: { word: "Initiative", icon: "flag" },
   decision: { word: "Decision", icon: "circle-help" },
   idea: { word: "Idea", icon: "lightbulb" },
+  server: { word: "Server", icon: "server" },
+  "installed-app": { word: "Installed app", icon: "layout-grid" },
 } as const;
 
 export type MentionKind = keyof typeof MENTION_KINDS;
@@ -27,6 +29,9 @@ export interface Mentionable {
   readonly label: string;
   readonly path: string;
 }
+
+/** A record, file or folder a draft mentions: the words after its `@`, and the page they link to. */
+export type PickedMention = Pick<Mentionable | FileMentionable, "label" | "path">;
 
 /** The picker's name, and the composer's `@` button's (spec screens/thread.md, "Mentions"). */
 export const MENTION_PICKER_NAME = "Mention a record or file";
@@ -184,10 +189,7 @@ export function fileMentionables(
  * README.md in different folders, link the label's places in the text in the order they were
  * picked, the last one again for any place after; a label already a link's words stays as it is.
  */
-export function withMentionLinks(
-  draft: string,
-  picked: readonly Pick<Mentionable | FileMentionable, "label" | "path">[],
-): string {
+export function withMentionLinks(draft: string, picked: readonly PickedMention[]): string {
   if (picked.length === 0) return draft;
   const pathsOf = new Map<string, string[]>();
   for (const { label, path } of picked) pathsOf.set(label, [...(pathsOf.get(label) ?? []), path]);

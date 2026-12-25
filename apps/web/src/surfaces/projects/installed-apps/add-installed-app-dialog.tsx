@@ -84,7 +84,7 @@ export function AddInstalledAppDialog({
               onChange={setPickedId}
             />
           )}
-          <Link to="/settings/servers/new">Add a Server</Link>
+          <Link to="/servers/new">Add a Server</Link>
         </div>
         {reachedBy?.map((app) => (
           <Alert

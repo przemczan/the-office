@@ -450,7 +450,7 @@ export class ThreadRunner implements OnModuleDestroy {
     const dismissals = await this.waitingDismissals(thread);
     const dismissed = dismissals.map(({ lineId }) => lineId);
     const given: GivenRecords = {
-      mentioned: await this.mentionedRecords.read(mentions),
+      mentioned: await this.mentionedRecords.read(current.roleKey, mentions),
       filesMentioned: await this.mentionedRecords.filesSpaceEntries(
         { threadId, roleKey: current.roleKey, sessionId: thread.session?.id },
         filesSpaceMentions,

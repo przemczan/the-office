@@ -15,7 +15,7 @@ import {
 import { useCopyText } from "../../../shell/copy-text.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 
 /** An issuer URL as compared: trimmed, without a trailing slash. */
 function bare(url: string): string {
@@ -37,7 +37,7 @@ export function OpenIdConnectProviderCard(): ReactNode {
   return (
     <Card
       title={
-        <span className="settings-block-title">
+        <span className="card-title">
           <Icon name="key" size={15} />
           OpenID Connect
         </span>
@@ -45,7 +45,7 @@ export function OpenIdConnectProviderCard(): ReactNode {
       subtitle="Continue with your own identity provider (Zitadel, Authentik, Keycloak and others) signs users in through an OpenID Connect client you register there, one for every user."
     >
       <div className="signing-in-card-body">
-        <SettingsProblem title="The OpenID Connect provider can't be read" error={setting.error} />
+        <CardProblem title="The OpenID Connect provider can't be read" error={setting.error} />
         {setting.data && (
           // Keyed by the saved provider, so the form starts again from it once saved or removed.
           <ProviderForm
@@ -218,7 +218,7 @@ function RedirectUris(): ReactNode {
   return (
     <section className="signing-in-part" aria-label="Redirect URIs at the provider">
       <h3 className="signing-in-subtitle">Redirect URIs</h3>
-      <p className="settings-note">
+      <p className="card-note">
         At the provider, register a web application client and add each redirect URI below. Zitadel
         accepts a plain HTTP redirect URI only while its application&apos;s Development mode is on.
         Each user then links their account from Account › Linked identities.
@@ -230,7 +230,7 @@ function RedirectUris(): ReactNode {
           ))}
         </ul>
       )}
-      <SettingsProblem title="The redirect URIs can't be read" error={urls.error} />
+      <CardProblem title="The redirect URIs can't be read" error={urls.error} />
     </section>
   );
 }

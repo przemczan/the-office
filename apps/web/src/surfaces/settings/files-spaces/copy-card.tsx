@@ -48,7 +48,7 @@ export function CopyCard({ filesSpace }: { readonly filesSpace: FilesSpace }): R
             size="sm"
             label={COPY_PROGRESS}
           />
-          <p className="settings-note">{copiedOfWords(copy)}</p>
+          <p className="card-note">{copiedOfWords(copy)}</p>
           {cancelling.error && (
             <RefusalAlert title="The copy wasn't cancelled" error={cancelling.error} />
           )}

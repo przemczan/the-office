@@ -12,6 +12,8 @@ import { Badge, Card, EmptyState, Icon, IconButton, Tabs } from "@the-office/ui"
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError } from "../../../api/api-client.ts";
 import { installedAppQueries } from "../../../api/installed-apps.ts";
+import { AskAboutServerButton, mentionOfInstalledApp } from "../../../shell/ask-about-server.tsx";
+import { DutyUnheldNote } from "../../../shell/duty-unheld-note.tsx";
 import {
   FullAccessBadge,
   InstalledAppHealthMark,
@@ -102,6 +104,7 @@ function OpenInstalledApp({
   return (
     <OpenInstalledAppContext value={app}>
       <InstalledAppHead project={project} app={app} />
+      <DutyUnheldNote duty="looks-after-servers" />
       <InstalledAppNote app={app} />
       <ReachedNotes app={app} />
       <InstalledAppTabs app={app} />
@@ -138,7 +141,7 @@ function InstalledAppHead({
           <div className="installed-app-facts">
             <span>
               On{" "}
-              <Link to="/settings/servers/$serverId" params={{ serverId: server.id }}>
+              <Link to="/servers/$serverId" params={{ serverId: server.id }}>
                 {server.name}
               </Link>
             </span>
@@ -161,6 +164,9 @@ function InstalledAppHead({
               </>
             )}
           </div>
+        </div>
+        <div className="installed-app-ask">
+          <AskAboutServerButton about={mentionOfInstalledApp(app)} />
         </div>
         <ChangeButtons app={app} />
         <div className="installed-app-head-tools">

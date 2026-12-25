@@ -42,6 +42,7 @@ import {
   threadListSchema,
   decisionListSchema,
   dutyListSchema,
+  serverSchema,
   threadSchema,
   type Duty,
   type Thread,
@@ -239,7 +240,7 @@ test(
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("Suits: Plans.");
     await expect(dialog).toContainText(
-      "Suits: Onboards and repairs Projects, Default Consultant for MCP tool hard switches.",
+      "Suits: Onboards and repairs Projects, Looks after Servers and Installed apps, Default Consultant for MCP tool hard switches.",
     );
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
@@ -1522,6 +1523,38 @@ test("the user hires Devops from the preset, who installs alone and consults the
   // Every preset is filled, so only hiring from scratch is left.
   await page.goto("/people");
   await expect(page.getByRole("button", { name: "Hire a Role" })).toHaveCount(0);
+});
+
+// It opens no session: the button leaves the Mention in the message box and sends nothing.
+test("a Server's chat button asks Devops, with the Server mentioned and nothing sent", async ({
+  page,
+}) => {
+  const name = `asked-about-${crypto.randomUUID().slice(0, 8)}`;
+  const added = await page.request.post("/api/servers", {
+    data: { name, address: "asked-about.lan", port: 22 },
+  });
+  expect(added.ok(), await added.text()).toBe(true);
+  const { id } = serverSchema.parse(await added.json());
+  let threadId = "";
+  try {
+    await page.goto(`/servers/${id}`);
+    await page.getByRole("button", { name: "Ask Nina", exact: true }).click();
+    await expect(
+      chatWith(page, "Nina").getByRole("textbox", { name: "Message", exact: true }),
+    ).toHaveValue(`@${name} `);
+    threadId = await chatThreadShown(page);
+    const sent = await queryOfficeDatabase("select id from thread_messages where thread_id = $1", [
+      threadId,
+    ]);
+    expect(sent).toHaveLength(0);
+  } finally {
+    if (threadId !== "") {
+      await page.request.post("/api/chats/devops/threads/delete", {
+        data: { threadIds: [threadId] },
+      });
+    }
+    await page.request.delete(`/api/servers/${id}`);
+  }
 });
 
 /** The chat drawer, open beside the page. */

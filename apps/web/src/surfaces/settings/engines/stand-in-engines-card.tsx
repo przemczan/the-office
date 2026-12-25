@@ -2,7 +2,7 @@ import type { EngineId } from "@the-office/contracts";
 import { Card, Input } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { AddStandIn, StandInEngineRows } from "../../../shell/stand-in-engine-rows.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 import { switchSizeProblem, type StandInChoice } from "./engine-settings-draft.ts";
 
 /** The card's note on stand-ins of another engine type (screens/settings.md "Engines"). */
@@ -32,9 +32,9 @@ export function StandInEnginesCard({
 }): ReactNode {
   const ids = listed.map(({ id }) => id);
   return (
-    <Card title={<SettingsCardTitle icon="replace">Stand-in Engines</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="replace">Stand-in Engines</CardTitle>}>
       <div className="stand-in-engines">
-        <p className="settings-note">{STAND_IN_ENGINES_NOTE}</p>
+        <p className="card-note">{STAND_IN_ENGINES_NOTE}</p>
         <StandInEngineRows
           rows={listed}
           empty={NO_STAND_IN_ENGINE_YET}

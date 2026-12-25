@@ -89,7 +89,12 @@ import { McpServersSection } from "./surfaces/settings/mcp-servers/mcp-servers-s
 import { OfficeIdentitySection } from "./surfaces/settings/office-identity/office-identity-section.tsx";
 import { UpdatesSection } from "./surfaces/settings/updates/updates-section.tsx";
 import { DutiesSection } from "./surfaces/settings/duties/duties-section.tsx";
-import { ServersSection } from "./surfaces/settings/servers/servers-section.tsx";
+import {
+  NewServerPage,
+  NoServerOpen,
+  ServerPage,
+  ServersPage,
+} from "./surfaces/servers/servers-page.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
@@ -581,6 +586,36 @@ const projectsHomeRoute = createRoute({
   staticData: { title: "Projects" },
 });
 
+// The Servers list beside the open Server or the new form, which are its children.
+const serversRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "servers",
+  component: ServersPage,
+  staticData: { title: "Servers" },
+});
+
+const serversHomeRoute = createRoute({
+  getParentRoute: () => serversRoute,
+  path: "/",
+  component: NoServerOpen,
+  staticData: { title: "Servers" },
+});
+
+// Its own static segment, so "new" never reads as a Server's id.
+const newServerRoute = createRoute({
+  getParentRoute: () => serversRoute,
+  path: "new",
+  component: NewServerPage,
+  staticData: { title: "Servers" },
+});
+
+const serverRoute = createRoute({
+  getParentRoute: () => serversRoute,
+  path: "$serverId",
+  component: ServerPage,
+  staticData: { title: "Servers" },
+});
+
 /** Stats' Tokens and cost, its full stats over the range named, 7 d when none is (spec 2.11). */
 export interface StatsSearch {
   readonly range?: FullStatsRange;
@@ -1012,29 +1047,6 @@ const settingsFilesSpaceRoute = createRoute({
   staticData: { title: "Settings" },
 });
 
-// Opens at its first Server, or at the new form while there is none.
-const settingsServersRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: "servers",
-  component: () => <ServersSection />,
-  staticData: { title: "Settings" },
-});
-
-// Its own static segment, so "new" never reads as a Server's id.
-const settingsNewServerRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: "servers/new",
-  component: () => <ServersSection making />,
-  staticData: { title: "Settings" },
-});
-
-const settingsServerRoute = createRoute({
-  getParentRoute: () => settingsRoute,
-  path: "servers/$serverId",
-  component: () => <ServersSection />,
-  staticData: { title: "Settings" },
-});
-
 /** Where GitHub's return lands Settings › Office identity, with why registering or signing in failed. */
 export interface OfficeIdentitySearch {
   readonly [GITHUB_APP_REGISTRATION_FAILED_PARAMETER]?: string;
@@ -1172,6 +1184,31 @@ const settingsNotificationsRoute = createRoute({
   },
 });
 
+// Servers left Settings for a surface of their own: old links lead there.
+const settingsServersRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers",
+  beforeLoad: () => {
+    throw redirect({ to: "/servers", replace: true });
+  },
+});
+
+const settingsNewServerRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers/new",
+  beforeLoad: () => {
+    throw redirect({ to: "/servers/new", replace: true });
+  },
+});
+
+const settingsServerRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "servers/$serverId",
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: "/servers/$serverId", params, replace: true });
+  },
+});
+
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     signInRoute,
@@ -1213,6 +1250,7 @@ export const router = createRouter({
     ]),
     hireFromScratchRoute,
     authorityRoute,
+    serversRoute.addChildren([serversHomeRoute, newServerRoute, serverRoute]),
     projectsRoute.addChildren([
       projectsHomeRoute,
       projectRoute.addChildren([

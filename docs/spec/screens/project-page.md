@@ -674,7 +674,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ### Adding and removing an Installed app
 
-- **Add an Installed app** opens a window: **Server**, a select of the Servers with a link "Add a Server" to [Settings › Servers](settings.md#servers); **Name** (hint "At first the Server's name. Unique in <Project>."); **It is**, radios:
+- **Add an Installed app** opens a window: **Server**, a select of the Servers with a link "Add a Server" to [Servers](servers.md); **Name** (hint "At first the Server's name. Unique in <Project>."); **It is**, radios:
   - **Production**: "People rely on it. An update backs up first.";
   - **Test**: "Nobody does. An update backs up only when you ask."
 - In its bar: "Agents may do Nothing on it until you say so.", **Close** and **Add it**, which opens the new app on its [first steps](#an-installed-app).
@@ -684,11 +684,12 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ### An Installed app
 
 - **‹ <Project>'s Installed apps** above it; on a phone the top bar's back.
-- A head card: its name and marks, **Setup out of date** (warning) when it is; "On <Server>" linked to [Settings › Servers](settings.md#servers), the Server's state, the version, the health, and when they were read; then **Back up**, **Restart** and **Update**, a pencil ("Change <app>": its name, Production or Test) and a trash ("Remove <app>").
-- None of the three is primary: The Office doesn't know whether a newer version exists.
+- A head card: its name and marks, **Setup out of date** (warning) when it is; "On <Server>" linked to its [Servers page](servers.md#an-open-server), the Server's state, the version, the health, and when they were read; then **Ask <name>**, **Back up**, **Restart** and **Update**, a pencil ("Change <app>": its name, Production or Test) and a trash ("Remove <app>").
+- **Ask <name>** (message icon) opens a new Thread with the holder of Looks after Servers and Installed apps, the app mentioned, as the Servers page's [chat buttons](servers.md#chat-buttons) do; while nobody holds the duty, the same note shows under the head in its place.
+- None of Back up, Restart and Update is primary: The Office doesn't know whether a newer version exists.
 - One that can't run is disabled, saying why: "No command yet", "Run the setup on the Server first.", "<Server> can't be reached.", "Update is running, started by you 2 min ago.", "The Server still has the earlier command. Run the setup again.", "The setup on the Server is from an earlier version of The Office. Run the setup again.", "The fire alarm is on."
 - **Read again** and **Check the setup** are disabled the same way while the fire alarm is on, the Server's host key waits, or the operation has no command.
-- On a phone the three fill a row, 40px high, with the pencil and trash beside the name.
+- On a phone those three fill a row, 40px high, and Ask a row of its own, with the pencil and trash beside the name.
 - Under the head, one note at most, the first that holds:
   - the fire alarm (danger), saying that a change already running on the Server goes on;
   - the Server Unreachable (danger) with **Test the connection**, or its host key waiting, with a link to the Server;

@@ -14,7 +14,7 @@ import {
   stageContextLimitsQuery,
 } from "../../../api/conversations.ts";
 import { tokensShort } from "../../../shell/conversation/context-words.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { InUsePanel } from "./in-use-panel.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 
@@ -57,13 +57,13 @@ export function ContextPolicyTab(): ReactNode {
           title="Context policy"
           problems={
             <>
-              <SettingsProblem title="The size threshold can't be read" error={threshold.error} />
-              <SettingsProblem
+              <CardProblem title="The size threshold can't be read" error={threshold.error} />
+              <CardProblem
                 title="The size threshold can't be saved"
                 error={savingThreshold.error}
               />
-              <SettingsProblem title="The context limits can't be read" error={limits.error} />
-              <SettingsProblem
+              <CardProblem title="The context limits can't be read" error={limits.error} />
+              <CardProblem
                 title="The context limits can't be saved"
                 error={refusal ?? savingLimits.error}
               />

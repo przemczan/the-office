@@ -131,6 +131,7 @@ export const SURFACES: readonly Surface[] = [
     sections: WORK_SECTIONS,
   },
   { to: "/projects", label: "Projects", icon: "folder-git-2", phone: "more" },
+  { to: "/servers", label: "Servers", icon: "server", phone: "more" },
   { to: "/files-spaces", label: "Files spaces", icon: "folder", phone: "more" },
   {
     to: "/people",

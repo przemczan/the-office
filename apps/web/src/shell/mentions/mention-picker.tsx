@@ -21,6 +21,7 @@ import {
   type FileMentionable,
   type Mentionable,
   type MentionQuery,
+  type PickedMention,
 } from "./mention-words.ts";
 import "./mentions.css";
 
@@ -32,6 +33,8 @@ export interface Mentions {
   readonly start: () => void;
   /** The draft as sent: each record picked still in it, linked to its page. */
   readonly linked: (draft: string) => string;
+  /** What was picked so far, for a draft kept to go on with later. */
+  readonly picked: readonly PickedMention[];
   /** Forgets the records picked, once the message is sent. */
   readonly clear: () => void;
   readonly picker: ReactNode;
@@ -47,6 +50,8 @@ export interface MentionsOptions {
   readonly openPage?: OpenPage | undefined;
   /** The Projects of the work it is written in, whose Project spaces' files come first. */
   readonly projectIds?: readonly string[] | undefined;
+  /** What the text it starts with already mentions. */
+  readonly startingPicked?: readonly PickedMention[] | undefined;
 }
 
 /**
@@ -60,12 +65,12 @@ export interface MentionsOptions {
 export function useMentions(
   draft: string,
   setDraft: (draft: string) => void,
-  { openPage, projectIds = [] }: MentionsOptions = {},
+  { openPage, projectIds = [], startingPicked = [] }: MentionsOptions = {},
 ): Mentions {
   const field = useRef<HTMLTextAreaElement>(null);
   const [query, setQuery] = useState<MentionQuery>();
   const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<readonly (Mentionable | FileMentionable)[]>([]);
+  const [picked, setPicked] = useState(startingPicked);
   const { records, loading: readingRecords } = useMentionables(query !== undefined);
   const { files, searching } = useFileMentionables(query?.query, projectIds);
   const loading = readingRecords || searching;
@@ -119,7 +124,10 @@ export function useMentions(
       `${before}${name}${draft.slice(element.selectionStart)}`,
       before.length + name.length,
     );
-    if (entry.kind !== "open-page") setPicked((earlier) => [...earlier, entry]);
+    if (entry.kind !== "open-page") {
+      const { label, path } = entry;
+      setPicked((earlier) => [...earlier, { label, path }]);
+    }
     setQuery(undefined);
   };
 
@@ -161,6 +169,7 @@ export function useMentions(
         text,
         picked.filter(({ label }) => text.includes(`@${label}`)),
       ),
+    picked,
     clear: () => setPicked([]),
     picker: query !== undefined && (
       <MentionPicker

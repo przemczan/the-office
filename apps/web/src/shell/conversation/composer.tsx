@@ -21,6 +21,7 @@ import { MENTION_PICKER_NAME } from "../mentions/mention-words.ts";
 import { useKeptInViewOnFocus } from "../on-screen-keyboard.ts";
 import { MessageField } from "./message-field.tsx";
 import { useMessageImages, type UploadMessageImages } from "./message-images.ts";
+import type { MessageDraft } from "./thread-drafts.tsx";
 import { PendingMessageImages } from "./pending-message-images.tsx";
 
 /** A Handover note a Link card prefilled, and its writer as every surface names a person. */
@@ -67,7 +68,7 @@ export function Composer({
    * A draft the user starts from, such as a question a page asks for them, or their own left here
    * earlier, which stands over `prefilledNote` as it may be that note edited.
    */
-  readonly startingDraft?: string;
+  readonly startingDraft?: MessageDraft | undefined;
   readonly autoFocus?: boolean;
   /** The page open beside the chat drawer, which the `@` picker offers first (spec §2.4). */
   readonly openPage?: OpenPage | undefined;
@@ -87,8 +88,8 @@ export function Composer({
   readonly onLeaveNoteOut?: () => void;
   /** Hears whether anything is written, as a draft mustn't change hands unseen. */
   readonly onDrafting?: (drafting: boolean) => void;
-  /** Hears the draft itself, for a composer that may go and come back. */
-  readonly onDraftChange?: ((draft: string) => void) | undefined;
+  /** Hears the draft itself, what it mentions included, for a composer that may go and come back. */
+  readonly onDraftChange?: ((draft: MessageDraft) => void) | undefined;
   /** The Thread's skill commands, listed after the Office commands. */
   readonly skillCommands?: readonly SkillCommand[];
   /**
@@ -105,11 +106,16 @@ export function Composer({
   readonly extraActions?: ReactNode;
 }): ReactNode {
   const keptInView = useKeptInViewOnFocus();
-  const [draft, setDraft] = useState(startingDraft ?? prefilledNote?.text ?? "");
+  const [draft, setDraft] = useState(startingDraft?.text ?? prefilledNote?.text ?? "");
   const [noteKept, setNoteKept] = useState(prefilledNote !== undefined);
   const note = noteKept ? prefilledNote : undefined;
   const [sending, setSending] = useState(false);
-  const mentions = useMentions(draft, setDraft, { openPage, projectIds: mentionProjectIds });
+  const mentions = useMentions(draft, setDraft, {
+    openPage,
+    projectIds: mentionProjectIds,
+    startingPicked: startingDraft?.picked,
+  });
+  const { picked } = mentions;
   const commands = useCommands(
     draft,
     setDraft,
@@ -129,12 +135,12 @@ export function Composer({
   const hasMessage = drafting || images.pending.length > 0;
   // Images waiting are as much a draft as words: the box mustn't go while they wait.
   useEffect(() => onDrafting?.(hasMessage), [hasMessage, onDrafting]);
-  useEffect(() => onDraftChange?.(draft), [draft, onDraftChange]);
+  useEffect(() => onDraftChange?.({ text: draft, picked }), [draft, picked, onDraftChange]);
   // A send ends after the box may have changed: it reads the draft shown then, not the one it sent.
-  const shownDraft = useRef(draft);
+  const shownDraft = useRef<MessageDraft>({ text: draft, picked });
   useEffect(() => {
-    shownDraft.current = draft;
-  }, [draft]);
+    shownDraft.current = { text: draft, picked };
+  }, [draft, picked]);
   // An Office command never reaches the person, so nothing they are doing holds it back.
   const runsOfficeCommand = officeCommand?.kind === "office";
   const imagesKept = images.problems.length === 0;
@@ -153,8 +159,9 @@ export function Composer({
     const sentImages = images.pending.map(({ key }) => key);
     try {
       await onSend(mentions.linked(sentDraft), note !== undefined, images.upload);
-      const left = shownDraft.current === sentDraft ? "" : shownDraft.current;
-      if (left === "") {
+      const left: MessageDraft =
+        shownDraft.current.text === sentDraft ? { text: "", picked: [] } : shownDraft.current;
+      if (left.text === "") {
         setDraft("");
         mentions.clear();
       }

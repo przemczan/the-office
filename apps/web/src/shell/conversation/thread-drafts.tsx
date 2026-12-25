@@ -1,4 +1,16 @@
 import { createContext, useContext, useMemo, useRef, type ReactNode } from "react";
+import type { PickedMention } from "../mentions/mention-words.ts";
+
+/** A message not sent yet: its text as the composer shows it, and what its `@` names link to. */
+export interface MessageDraft {
+  readonly text: string;
+  readonly picked: readonly PickedMention[];
+}
+
+/** A draft that mentions one record, for the user to type after. */
+export function draftMentioning(mention: PickedMention): MessageDraft {
+  return { text: `@${mention.label} `, picked: [mention] };
+}
 
 /**
  * The drafts waiting in Threads' composers, by Thread id: asking someone from a page, such as Devops
@@ -7,8 +19,8 @@ import { createContext, useContext, useMemo, useRef, type ReactNode } from "reac
  * edits and sends the message themselves.
  */
 export interface ThreadDrafts {
-  leave(threadId: string, text: string): void;
-  waitingIn(threadId: string): string | undefined;
+  leave(threadId: string, draft: MessageDraft): void;
+  waitingIn(threadId: string): MessageDraft | undefined;
   /** The message was sent. */
   clear(threadId: string): void;
   /**
@@ -21,16 +33,17 @@ export interface ThreadDrafts {
 const ThreadDraftsContext = createContext<ThreadDrafts | undefined>(undefined);
 
 export function ThreadDraftsProvider({ children }: { readonly children: ReactNode }): ReactNode {
-  const drafts = useRef(new Map<string, string>());
+  const drafts = useRef(new Map<string, MessageDraft>());
   const value = useMemo<ThreadDrafts>(
     () => ({
-      leave: (threadId, text) => void drafts.current.set(threadId, text),
+      leave: (threadId, draft) => void drafts.current.set(threadId, draft),
       waitingIn: (threadId) => drafts.current.get(threadId),
       clear: (threadId) => void drafts.current.delete(threadId),
       handOver: (from, threadId) => {
         const handed = drafts.current.get(from);
         drafts.current.delete(from);
-        if (handed && !drafts.current.get(threadId)) drafts.current.set(threadId, handed);
+        if (handed?.text && !drafts.current.get(threadId)?.text)
+          drafts.current.set(threadId, handed);
       },
     }),
     [],

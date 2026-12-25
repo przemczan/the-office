@@ -18,7 +18,7 @@ import { linkedIdentityQueries } from "../../../api/linked-identities.ts";
 import { useCopyText } from "../../../shell/copy-text.ts";
 import { GitHubPermissionsPrompt } from "../../../shell/github-permissions-prompt.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 
 type ReturnFailureParameter =
   typeof GITHUB_APP_REGISTRATION_FAILED_PARAMETER | typeof GITHUB_SIGN_IN_FAILED_PARAMETER;
@@ -27,11 +27,11 @@ type ReturnFailureParameter =
 export function GitHubCard(): ReactNode {
   const state = useQuery(gitHubQueries.state());
   return (
-    <Card title={<SettingsCardTitle icon="github">Sign in with GitHub</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="github">Sign in with GitHub</CardTitle>}>
       <div className="office-identity-card-body">
         <ReturnFailures />
         {state.data && <GitHubStateView state={state.data} />}
-        <SettingsProblem title="Sign in with GitHub can't be read" error={state.error} />
+        <CardProblem title="Sign in with GitHub can't be read" error={state.error} />
       </div>
     </Card>
   );
@@ -88,7 +88,7 @@ function GitHubStateView({ state }: { readonly state: GitHubState }): ReactNode 
     case "signed-out":
       return (
         <>
-          <p className="settings-note">
+          <p className="card-note">
             The GitHub App {state.app.slug} is registered on {state.app.owner}. Signing in lets The
             Office clone, fetch and push GitHub repositories over https and open pull requests, only
             on the repositories the App is installed on.
@@ -118,7 +118,7 @@ function GitHubStateView({ state }: { readonly state: GitHubState }): ReactNode 
             <SignOutButton />
           </div>
           <GitHubPermissionsPrompt />
-          <p className="settings-note">
+          <p className="card-note">
             Through the GitHub App {state.app.slug}, registered on {state.app.owner}. The Office
             reaches only the repositories it is installed on.
           </p>
@@ -144,7 +144,7 @@ function RegisterApp(): ReactNode {
   }, [form]);
   return (
     <>
-      <p className="settings-note">
+      <p className="card-note">
         The Office signs in to GitHub through a GitHub App you register on your account. GitHub
         shows what it asks for and lets you name it, then sends you back here. It asks for:
       </p>
@@ -153,7 +153,7 @@ function RegisterApp(): ReactNode {
         <li>Contents, Pull requests, Workflows and Actions: read and write</li>
         <li>Checks and Commit statuses: read</li>
       </ul>
-      <p className="settings-note">
+      <p className="card-note">
         It has no webhook, and its tokens expire. Next, install it on the repositories The Office
         may reach, then sign in.
       </p>
@@ -236,7 +236,7 @@ function ContinueWithGitHubSetup({ app }: { readonly app: RegisteredApp }): Reac
   return (
     <section className="office-identity-continue" aria-label="Continue with GitHub">
       <h3 className="office-identity-subtitle">Continue with GitHub</h3>
-      <p className="settings-note">
+      <p className="card-note">
         Users sign in to The Office with their linked GitHub account through this App. GitHub sends
         them back only to a callback URL the App lists: in the App&apos;s settings on GitHub, under
         General › Identifying and authorizing users, add each of these with Add Callback URL. An App
@@ -249,7 +249,7 @@ function ContinueWithGitHubSetup({ app }: { readonly app: RegisteredApp }): Reac
           ))}
         </ul>
       )}
-      <SettingsProblem title="The callback URLs can't be read" error={urls.error} />
+      <CardProblem title="The callback URLs can't be read" error={urls.error} />
       <Alert tone="info" title="Only the App's owner can continue with GitHub until it is public">
         The App is private, so GitHub lets only {app.owner} (or the members of that organization)
         authorize it. For others to continue with GitHub, make it public in the App&apos;s settings

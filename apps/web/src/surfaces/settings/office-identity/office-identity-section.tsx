@@ -6,7 +6,7 @@ import { officeIdentityQueries } from "../../../api/office-identity.ts";
 import { useCopyText } from "../../../shell/copy-text.ts";
 import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle, SettingsProblem } from "../settings-card-parts.tsx";
+import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
 import { GitHubCard } from "./github-card.tsx";
 import { HostsCards } from "./hosts-cards.tsx";
 import { RegenerateSshKeyDialog } from "./regenerate-ssh-key-dialog.tsx";
@@ -21,7 +21,7 @@ export function OfficeIdentitySection(): ReactNode {
   usePageHeading({ title: "Settings", crumb: "Office identity" });
   return (
     <>
-      <p className="settings-note">
+      <p className="card-note">
         Every git command The Office runs uses only these, never your own credentials: Sign in with
         GitHub for GitHub over https, the Office ssh key for ssh remotes on any host. Other hosts
         over https are reached anonymously, so public repositories only.
@@ -56,9 +56,9 @@ function SshKeyCard(): ReactNode {
     );
   };
   return (
-    <Card title={<SettingsCardTitle icon="key-round">Office ssh key</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="key-round">Office ssh key</CardTitle>}>
       <div className="office-identity-card-body">
-        <p className="settings-note">
+        <p className="card-note">
           The Office reaches ssh remotes with this key alone. Add its public half to each host that
           needs it: on GitHub, under your account's Settings › SSH and GPG keys; elsewhere, wherever
           the host takes ssh keys.
@@ -100,7 +100,7 @@ function SshKeyCard(): ReactNode {
             </div>
           </>
         )}
-        <SettingsProblem title="The Office ssh key can't be read" error={sshKey.error} />
+        <CardProblem title="The Office ssh key can't be read" error={sshKey.error} />
       </div>
       {regenerating && (
         <RegenerateSshKeyDialog

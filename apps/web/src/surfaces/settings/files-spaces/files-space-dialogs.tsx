@@ -65,7 +65,7 @@ export function ChangeStorageDialog({
           ]}
         />
         {changing && (
-          <p className="settings-note" role="status">
+          <p className="card-note" role="status">
             {CHECKING_THE_STORAGE}
           </p>
         )}

@@ -13,7 +13,7 @@ import { useCopyText } from "../../../shell/copy-text.ts";
 import { GoogleMark } from "../../../shell/google-mark.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 
 /**
  * The Google OAuth client Continue with Google signs in through: its client ID and secret, saved,
@@ -25,7 +25,7 @@ export function GoogleClientCard(): ReactNode {
   return (
     <Card
       title={
-        <span className="settings-block-title">
+        <span className="card-title">
           <GoogleMark size={15} />
           Google
         </span>
@@ -33,7 +33,7 @@ export function GoogleClientCard(): ReactNode {
       subtitle="Continue with Google signs users in through a Google OAuth client you register, one for every user."
     >
       <div className="signing-in-card-body">
-        <SettingsProblem title="The Google OAuth client can't be read" error={setting.error} />
+        <CardProblem title="The Google OAuth client can't be read" error={setting.error} />
         {setting.data && (
           // Keyed by the saved client, so the form starts again from it once saved or removed.
           <ClientForm
@@ -170,7 +170,7 @@ function RedirectUris(): ReactNode {
   return (
     <section className="signing-in-part" aria-label="Redirect URIs">
       <h3 className="signing-in-subtitle">Redirect URIs</h3>
-      <p className="settings-note">
+      <p className="card-note">
         Google sends users back only to a redirect URI the client lists, and never to an IP address:
         list The Office at localhost and at its public address over HTTPS.
         {urls.data?.thisAddress === null &&
@@ -183,7 +183,7 @@ function RedirectUris(): ReactNode {
           ))}
         </ul>
       )}
-      <SettingsProblem title="The redirect URIs can't be read" error={urls.error} />
+      <CardProblem title="The redirect URIs can't be read" error={urls.error} />
     </section>
   );
 }

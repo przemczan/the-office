@@ -9,7 +9,7 @@ import { ContextBar } from "../../shell/conversation/context-bar.tsx";
 import { startsASessionWords } from "../../shell/conversation/context-words.ts";
 import type { UploadMessageImages } from "../../shell/conversation/message-images.ts";
 import { ReadOnlyNote, ThreadComposer } from "../../shell/conversation/thread-composer.tsx";
-import { useThreadDrafts } from "../../shell/conversation/thread-drafts.tsx";
+import { useThreadDrafts, type MessageDraft } from "../../shell/conversation/thread-drafts.tsx";
 import { writingPlaceholder } from "../../shell/conversation/thread-writing.ts";
 import { ThreadLoader, ThreadLog } from "../../shell/conversation/thread-view.tsx";
 import { EmptyCard } from "../../shell/item-card.tsx";
@@ -302,7 +302,7 @@ function FirstMessage({
   const firstBrief = useQuery(threadQueries.firstBrief(task.id, roleKey)).data;
   const [startingDraft] = useState(() => threadDrafts.waitingIn(draftKey));
   const leaveDraft = useCallback(
-    (draft: string) => threadDrafts.leave(draftKey, draft),
+    (draft: MessageDraft) => threadDrafts.leave(draftKey, draft),
     [threadDrafts, draftKey],
   );
   return (

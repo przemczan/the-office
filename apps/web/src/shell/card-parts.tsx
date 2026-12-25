@@ -1,9 +1,9 @@
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { RefusalAlert } from "./refusal-alert.tsx";
 
-/** A settings card's title: its icon, then its name. */
-export function SettingsCardTitle({
+/** A card's title: its icon, then its name. */
+export function CardTitle({
   icon,
   children,
 }: {
@@ -11,15 +11,15 @@ export function SettingsCardTitle({
   readonly children: string;
 }): ReactNode {
   return (
-    <span className="settings-block-title">
+    <span className="card-title">
       <Icon name={icon} size={15} strokeWidth={1.6} />
       {children}
     </span>
   );
 }
 
-/** What went wrong reading or saving a setting, in the card it belongs to. */
-export function SettingsProblem({
+/** What went wrong reading or saving what a card shows, in that card. */
+export function CardProblem({
   title,
   error,
 }: {
@@ -28,7 +28,7 @@ export function SettingsProblem({
 }): ReactNode {
   return (
     error && (
-      <div className="settings-banner">
+      <div className="card-problem">
         <RefusalAlert title={title} error={error} />
       </div>
     )

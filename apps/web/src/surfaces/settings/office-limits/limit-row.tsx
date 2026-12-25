@@ -1,6 +1,6 @@
 import { Card, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 
 /** In a card's head: the card saves each change as it is made, with no Save. */
 export function SavesCaption(): ReactNode {
@@ -29,10 +29,7 @@ export function LimitCard({
   readonly children: ReactNode;
 }): ReactNode {
   return (
-    <Card
-      title={<SettingsCardTitle icon={icon}>{title}</SettingsCardTitle>}
-      actions={<SavesCaption />}
-    >
+    <Card title={<CardTitle icon={icon}>{title}</CardTitle>} actions={<SavesCaption />}>
       <div className="limit-rows">{children}</div>
       {foot !== undefined && <p className="limit-card-foot">{foot}</p>}
       {problems}

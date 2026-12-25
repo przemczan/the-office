@@ -11,7 +11,7 @@ import { timeMarkWords } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
 import { useEngineName } from "../../../shell/use-engine-name.ts";
 import { MEASURE_LABELS, MEASURES } from "../../../shell/work/usage-estimate-words.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { EngineCapsCard } from "./engine-caps-card.tsx";
 import type { EngineCapsDrafts } from "./engine-caps-drafts.ts";
 import { LimitCard } from "./limit-row.tsx";
@@ -32,7 +32,7 @@ export function UsageTab({ caps }: { readonly caps: EngineCapsDrafts }): ReactNo
     <div className="limits-body" data-single="">
       <div className="limits-cards">
         {caps.saved && <MeasuresCard saved={caps.saved} />}
-        <SettingsProblem title="The usage settings can't be read" error={read.error} />
+        <CardProblem title="The usage settings can't be read" error={read.error} />
         <WaitingForCaps />
         {caps.saved && <EngineCaps caps={caps} saved={caps.saved} />}
       </div>
@@ -61,7 +61,7 @@ function MeasuresCard({ saved }: { readonly saved: UsageSettings }): ReactNode {
     <LimitCard
       icon="battery-medium"
       title="Usage estimates in"
-      problems={<SettingsProblem title="The measures weren't saved" error={saving.error} />}
+      problems={<CardProblem title="The measures weren't saved" error={saving.error} />}
     >
       <p className="limit-row-note">
         A Ready Task shows what its Pipeline is expected to use in each ticked measure, and only a

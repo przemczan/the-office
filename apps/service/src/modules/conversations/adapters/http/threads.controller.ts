@@ -357,5 +357,9 @@ function toMention(link: RecordLink): Mention {
       return { kind: "idea", ideaId: link.ideaId };
     case "decision":
       return { kind: "decision", decisionId: link.decisionId };
+    case "server":
+      return { kind: "server", serverId: link.serverId };
+    case "installed-app":
+      return { kind: "installed-app", installedAppId: link.installedAppId };
   }
 }

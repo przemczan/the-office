@@ -11,7 +11,7 @@ import { Alert, Input, SegmentedControl, Stepper } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { runEnvironmentOfficeLimitsQuery } from "../../../api/run-environments.ts";
 import { testInstanceQueries } from "../../../api/test-instances.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { InUsePanel, NowFigure } from "./in-use-panel.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 import {
@@ -61,11 +61,8 @@ function RunEnvironmentsCard(): ReactNode {
       foot="A change applies from each run environment's next start; running ones keep their limits."
       problems={
         <>
-          <SettingsProblem title="The run environments' limits can't be read" error={read.error} />
-          <SettingsProblem
-            title="The run environments' limits can't be saved"
-            error={saving.error}
-          />
+          <CardProblem title="The run environments' limits can't be read" error={read.error} />
+          <CardProblem title="The run environments' limits can't be saved" error={saving.error} />
         </>
       }
     >
@@ -192,7 +189,7 @@ function TestInstancesCard(): ReactNode {
       problems={
         <>
           <TestInstanceProblems problems={problems} />
-          <SettingsProblem title="The test instances' limits can't be read" error={read.error} />
+          <CardProblem title="The test instances' limits can't be read" error={read.error} />
         </>
       }
     >
@@ -254,7 +251,7 @@ export function TestInstanceProblems({
 }): ReactNode {
   return (
     problems.length > 0 && (
-      <div className="settings-banner">
+      <div className="card-problem">
         <Alert tone="danger" title="The test instances' limits can't be saved">
           {problems.map(({ words }) => (
             <p key={words}>{words}</p>

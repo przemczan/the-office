@@ -183,6 +183,16 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
       `/files-spaces/${filesSpaceId}/history?file=${filesFileId}`,
     ready: (page) => page.getByRole("region", { name: "Changes" }),
   },
+  { path: () => "/servers" },
+  { path: () => "/servers/new" },
+  {
+    path: ({ serverId }) => `/servers/${serverId}`,
+    ready: (page) => page.locator(".server-apps"),
+  },
+  {
+    path: ({ unconfirmedServerId }) => `/servers/${unconfirmedServerId}`,
+    ready: (page) => page.locator(".server-command-line"),
+  },
   { path: () => "/stats", ready: (page) => page.locator(".stats-chart") },
   { path: () => "/stats/system-health" },
   { path: () => "/live-view", ready: (page) => page.locator(".live-floor canvas") },
@@ -201,16 +211,6 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   {
     path: ({ filesSpaceId }) => `/settings/files-spaces/${filesSpaceId}`,
     ready: (page) => page.getByRole("textbox", { name: "Absolute path" }),
-  },
-  { path: () => "/settings/servers" },
-  { path: () => "/settings/servers/new" },
-  {
-    path: ({ serverId }) => `/settings/servers/${serverId}`,
-    ready: (page) => page.locator(".server-apps"),
-  },
-  {
-    path: ({ unconfirmedServerId }) => `/settings/servers/${unconfirmedServerId}`,
-    ready: (page) => page.locator(".server-command-line"),
   },
   { path: () => "/settings/office-identity" },
   { path: () => "/settings/office-limits" },

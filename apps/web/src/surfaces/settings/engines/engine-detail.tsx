@@ -2,7 +2,7 @@ import type { ApiEngine, EngineEdit, EngineId, EngineSettings } from "@the-offic
 import { Button, Card, Tabs } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { ENGINE_KIND_ICONS, ENGINE_KIND_LABELS } from "../../../shell/engine-words.ts";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 import { ApiEndpointFields } from "./api-endpoint-fields.tsx";
 import { ClaudeCodeEngineAccount } from "./claude-code-engine-account.tsx";
 import { ClaudeCodeEngineFields } from "./claude-code-engine-fields.tsx";
@@ -67,7 +67,7 @@ export function EngineDetail({
   const modelList = modelListOf(saved, engine.id);
   return (
     <Card
-      title={<SettingsCardTitle icon={ENGINE_KIND_ICONS[engine.kind]}>{called}</SettingsCardTitle>}
+      title={<CardTitle icon={ENGINE_KIND_ICONS[engine.kind]}>{called}</CardTitle>}
       subtitle={ENGINE_KIND_LABELS[engine.kind]}
       actions={
         <Button variant="danger-ghost" size="sm" onClick={remove}>
@@ -91,7 +91,7 @@ export function EngineDetail({
             <ClaudeCodeEngineFields edit={engine} saved={saved} change={change} />
           ) : tab === "account" ? (
             engine.id === undefined ? (
-              <p className="settings-note">
+              <p className="card-note">
                 It has no folder to sign in yet: Save, then sign it in to its Claude account here.
               </p>
             ) : (
@@ -105,7 +105,7 @@ export function EngineDetail({
             <CodexEngineFields edit={engine} saved={saved} change={change} />
           ) : tab === "account" ? (
             engine.id === undefined ? (
-              <p className="settings-note">
+              <p className="card-note">
                 It has no folder to sign in yet: Save, then sign it in here, with ChatGPT or an
                 OpenAI API key.
               </p>
@@ -120,7 +120,7 @@ export function EngineDetail({
             <CopilotCliEngineFields edit={engine} saved={saved} change={change} />
           ) : tab === "account" ? (
             engine.id === undefined ? (
-              <p className="settings-note">
+              <p className="card-note">
                 It has no account to sign in yet: Save, then sign it in here, with GitHub or a
                 token.
               </p>
@@ -135,7 +135,7 @@ export function EngineDetail({
             <GeminiCliEngineFields edit={engine} saved={saved} change={change} />
           ) : tab === "account" ? (
             engine.id === undefined ? (
-              <p className="settings-note">
+              <p className="card-note">
                 It has no key yet: Save, then paste a Gemini API key from Google AI Studio here.
               </p>
             ) : (

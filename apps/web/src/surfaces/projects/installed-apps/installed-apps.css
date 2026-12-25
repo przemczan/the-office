@@ -265,6 +265,18 @@
   gap: 4px;
 }
 
+.installed-app-ask {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* No button, no gap: nobody with a chat holds the duty. */
+.installed-app-ask:empty {
+  display: none;
+}
+
 .installed-app-changes {
   display: flex;
   flex: none;
@@ -936,6 +948,7 @@ button.installed-app-record-line:hover {
     flex-basis: 60%;
   }
 
+  .installed-app-ask,
   .installed-app-changes {
     flex: 1 1 100%;
     order: 2;
@@ -972,6 +985,8 @@ button.installed-app-record-line:hover {
   .installed-app .card-actions,
   .installed-apps .card-actions {
     flex-wrap: wrap;
+    /* No wider than the card, so the record's filter scrolls in its own box. */
+    min-width: 0;
     margin: 0;
   }
 
@@ -1012,6 +1027,10 @@ button.installed-app-record-line:hover {
 
   .installed-app-phase {
     height: 44px;
+  }
+
+  .installed-app-ask > button {
+    min-height: 44px;
   }
 
   .installed-app-head-tools button,

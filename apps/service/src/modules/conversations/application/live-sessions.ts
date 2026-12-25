@@ -320,7 +320,7 @@ export class LiveSessions {
         thread.stageThread ? STAGE_ENDING : finishedFirst(thread, personName),
       ]);
     }
-    const mentioned = await this.mentionedRecords.read(mentions);
+    const mentioned = await this.mentionedRecords.read(thread.roleKey, mentions);
     const filesMentioned = await this.mentionedRecords.filesSpaceEntries(
       { threadId: thread.id, roleKey: thread.roleKey, sessionId: thread.session?.id },
       filesSpaceMentions,

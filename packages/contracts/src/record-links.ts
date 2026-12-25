@@ -14,6 +14,12 @@ export type RecordLink =
       /** The Thread the Decision was asked in, which the Task page shows first. */
       readonly threadId: string | undefined;
       readonly decisionId: string;
+    }
+  | { readonly kind: "server"; readonly serverId: string }
+  | {
+      readonly kind: "installed-app";
+      readonly projectId: string;
+      readonly installedAppId: string;
     };
 
 /** The path of the record's page in the web app. */
@@ -29,6 +35,10 @@ export function recordPath(link: RecordLink): string {
       const thread = link.threadId === undefined ? "" : `taskThread=${link.threadId}&`;
       return `/tasks/${link.taskId}?${thread}decision=${link.decisionId}`;
     }
+    case "server":
+      return `/servers/${link.serverId}`;
+    case "installed-app":
+      return `/projects/${link.projectId}/installed-apps/${link.installedAppId}`;
   }
 }
 
@@ -60,6 +70,12 @@ export function recordLinkOf(href: string): RecordLink | undefined {
   if (IDEAS_PATH.test(url.pathname) && ideaId !== null && isUuid(ideaId)) {
     return { kind: "idea", ideaId };
   }
+  const serverId = SERVER_PATH.exec(url.pathname)?.[1];
+  if (serverId !== undefined && isUuid(serverId)) return { kind: "server", serverId };
+  const [, projectId, installedAppId] = INSTALLED_APP_PATH.exec(url.pathname) ?? [];
+  if (projectId !== undefined && installedAppId !== undefined && isUuid(installedAppId)) {
+    return { kind: "installed-app", projectId, installedAppId };
+  }
   return undefined;
 }
 
@@ -87,6 +103,10 @@ function recordKey(link: RecordLink): string {
       return `idea:${link.ideaId}`;
     case "decision":
       return `decision:${link.decisionId}`;
+    case "server":
+      return `server:${link.serverId}`;
+    case "installed-app":
+      return `installed-app:${link.installedAppId}`;
   }
 }
 
@@ -140,10 +160,14 @@ const BASE = "http://the-office.invalid";
 const TASK_PATH = /^\/tasks\/([^/]+)\/?$/;
 const INITIATIVE_PATH = /^\/work\/initiatives\/([^/]+)\/?$/;
 const IDEAS_PATH = /^\/work\/ideas\/?$/;
+/** A Server's page, also at its address from when Servers was a section of Settings. */
+const SERVER_PATH = /^(?:\/settings)?\/servers\/([^/]+)\/?$/;
+/** An Installed app's page, on any of its tabs. */
+const INSTALLED_APP_PATH = /^\/projects\/([^/]+)\/installed-apps\/([^/]+)(?:\/[^/]+)?\/?$/;
 const FILES_SPACE_ENTRY_PATH = /^\/files-spaces\/([^/]+)\/(files|folders)\/([^/]+)\/?$/;
 /** A path or URL up to the next space, bracket or quote, where Markdown and prose end a link. */
 const LINK_CANDIDATE =
-  /(?:https?:\/\/[^\s/()<>[\]"']+)?\/(?:tasks|work\/(?:ideas|initiatives))[^\s()<>[\]"']*/g;
+  /(?:https?:\/\/[^\s/()<>[\]"']+)?\/(?:tasks|work\/(?:ideas|initiatives)|(?:settings\/)?servers|projects\/[^\s/()<>[\]"']+\/installed-apps)[^\s()<>[\]"']*/g;
 
 const FILES_SPACE_LINK_CANDIDATE =
   /(?:https?:\/\/[^\s/()<>[\]"']+)?\/files-spaces\/[^\s()<>[\]"']*/g;

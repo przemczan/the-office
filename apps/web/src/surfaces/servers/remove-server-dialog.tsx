@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import type { Server } from "@the-office/contracts";
 import { Button, Dialog } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { removeServer, serverQueries } from "../../../api/servers.ts";
-import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
-import { useToast } from "../../../shell/toasts.tsx";
+import { removeServer, serverQueries } from "../../api/servers.ts";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { useToast } from "../../shell/toasts.tsx";
 
 /** "Remove <Server>?": The Office forgets it; the machine itself isn't touched. */
 export function RemoveServerDialog({
@@ -23,7 +23,7 @@ export function RemoveServerDialog({
     onSuccess: async () => {
       // Left first, so the page never says the Server isn't here any more.
       onClose();
-      await navigate({ to: "/settings/servers" });
+      await navigate({ to: "/servers" });
       await queryClient.invalidateQueries({ queryKey: serverQueries.list().queryKey });
       showToast(`${server.name} was removed.`);
     },

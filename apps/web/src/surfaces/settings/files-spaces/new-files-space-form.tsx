@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { addFilesSpace, filesSpaceQueries } from "../../../api/files.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { CardTitle } from "../../../shell/card-parts.tsx";
 import { STORAGE_CHECK_FAILED } from "./files-space-save.ts";
 import {
   draftProblems,
@@ -41,7 +41,7 @@ export function NewFilesSpaceForm({ listed }: { readonly listed: boolean }): Rea
   const problems = draftProblems(draft, undefined);
   const touched = draft !== NEW_FILES_SPACE_DRAFT;
   return (
-    <Card title={<SettingsCardTitle icon="plus">{ADD_A_FILES_SPACE}</SettingsCardTitle>}>
+    <Card title={<CardTitle icon="plus">{ADD_A_FILES_SPACE}</CardTitle>}>
       <div className="files-space-storage">
         <StorageFields
           draft={draft}

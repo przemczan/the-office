@@ -2261,6 +2261,24 @@ a.person-tag:hover .person-tag-name {
   }
 }
 
+/* ---- What a card holds (card-parts.tsx): its title, a note, a problem */
+.card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-note {
+  margin: 0;
+  font: var(--type-caption);
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+
+.card-note + .card-problem {
+  margin-top: 12px;
+}
+
 .duty-unheld-note {
   margin: 0;
   font: var(--type-caption);

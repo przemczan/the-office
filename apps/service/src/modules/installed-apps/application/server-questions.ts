@@ -57,12 +57,12 @@ export class ServerQuestions {
   withHostKey({ app, server }: AppOnServer): TrustedApp {
     if (server.confirmedHostKey === null) {
       throw new InstalledAppRefused([
-        `Confirm the host key of ${server.name} first, under Settings › Servers.`,
+        `Confirm the host key of ${server.name} first, on its page under Servers.`,
       ]);
     }
     if (server.hostKeyToConfirm !== null) {
       throw new InstalledAppRefused([
-        `${server.name} answers with another host key than the confirmed one. Look at it under Settings › Servers.`,
+        `${server.name} answers with another host key than the confirmed one. Look at it on its page under Servers.`,
       ]);
     }
     return { app, server, hostKey: server.confirmedHostKey };

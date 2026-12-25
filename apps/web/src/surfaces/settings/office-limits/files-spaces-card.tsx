@@ -7,7 +7,7 @@ import {
 import { Input, Stepper } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { filesSpaceQueries, setFilesSpaceSettings } from "../../../api/files.ts";
-import { SettingsProblem } from "../settings-card-parts.tsx";
+import { CardProblem } from "../../../shell/card-parts.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 
 /** The Upload size limit is typed in decimal GB, as the spec states it (2.17 Defaults). */
@@ -87,8 +87,8 @@ export function FilesSpacesCard(): ReactNode {
       foot={FILES_SPACES_FOOT}
       problems={
         <>
-          <SettingsProblem title="The Files space settings can't be read" error={read.error} />
-          <SettingsProblem title="The Files space settings can't be saved" error={refusal} />
+          <CardProblem title="The Files space settings can't be read" error={read.error} />
+          <CardProblem title="The Files space settings can't be saved" error={refusal} />
         </>
       }
     >

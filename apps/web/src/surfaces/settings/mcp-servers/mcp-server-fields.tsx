@@ -113,7 +113,7 @@ export function McpServerFields({
             Add a Server value
           </Button>
         </div>
-        <p className="settings-note">
+        <p className="card-note">
           Set Office-wide here; a Project&apos;s page can set its own. A secret&apos;s value is
           never shown again once saved.
         </p>

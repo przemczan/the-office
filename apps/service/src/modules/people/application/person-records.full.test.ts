@@ -63,7 +63,7 @@ describe("PersonRecords.everyone", () => {
     expect(records).toContain("Jan · Planner (Role planner)");
     expect(records).toMatch(/\nHolds: Plans\.\n\nNina · Devops/);
     expect(records).toContain(
-      "Holds: Onboards and repairs Projects, Default Consultant for MCP tool hard switches.",
+      "Holds: Onboards and repairs Projects, Looks after Servers and Installed apps, Default Consultant for MCP tool hard switches.",
     );
     expect(records.split("\n\n").at(-1)).toBe(
       [
@@ -83,7 +83,7 @@ describe("PersonRecords.everyone", () => {
     const record = await recordsOver([{ role: nina, skills: [], mcpServers: [] }]).of("devops");
 
     expect(record).toMatch(
-      /\nHolds: Onboards and repairs Projects, Default Consultant for MCP tool hard switches\.$/,
+      /\nHolds: Onboards and repairs Projects, Looks after Servers and Installed apps, Default Consultant for MCP tool hard switches\.$/,
     );
   });
 });

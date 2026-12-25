@@ -2,10 +2,10 @@ import { useMutation } from "@tanstack/react-query";
 import type { Server, ServerGiven } from "@the-office/contracts";
 import { Button, Card } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { changeServer, useTakeAnsweredServer } from "../../../api/servers.ts";
-import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
-import { useToast } from "../../../shell/toasts.tsx";
-import { SettingsCardTitle } from "../settings-card-parts.tsx";
+import { changeServer, useTakeAnsweredServer } from "../../api/servers.ts";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { useToast } from "../../shell/toasts.tsx";
+import { CardTitle } from "../../shell/card-parts.tsx";
 import { useConfirmedWords } from "./host-key-cards.tsx";
 import { draftChanged, draftOf, editsOf, givenOf, type ServerEdits } from "./server-draft.ts";
 import { ServerFields } from "./server-fields.tsx";
@@ -42,7 +42,7 @@ export function ConnectionCard({
   const { confirmedHostKey } = server;
   return (
     <Card
-      title={<SettingsCardTitle icon="server">Connection</SettingsCardTitle>}
+      title={<CardTitle icon="server">Connection</CardTitle>}
       footer="A new address or port asks you to confirm the host key again."
     >
       <div className="server-card-body">
@@ -64,8 +64,8 @@ export function ConnectionCard({
         {saving.error && (
           <RefusalAlert title={`${server.name} wasn't saved`} error={saving.error} />
         )}
-        <div className="settings-actions">
-          <span className="settings-actions-state" role="status">
+        <div className="server-form-actions">
+          <span className="server-form-actions-state" role="status">
             {saving.isPending ? CONNECTING : changed ? (problem ?? "Unsaved changes") : ""}
           </span>
           <Button

@@ -159,7 +159,7 @@ describe("dutiesSuitedTo", () => {
       developer: ["implements"],
       reviewer: ["reviews"],
       cto: ["shapes-initiatives", "asked-first-when-out-of-tries", "answers-in-auto-mode"],
-      devops: ["onboards-projects", "mcp-tool-consultant"],
+      devops: ["onboards-projects", "looks-after-servers", "mcp-tool-consultant"],
       "office-manager": ["default-person-to-talk-to"],
     });
   });
