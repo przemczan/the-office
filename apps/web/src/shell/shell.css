@@ -135,30 +135,14 @@ body,
 
 .shell-rail-mark {
   display: flex;
-  align-items: center;
-  gap: 12px;
   margin-bottom: 14px;
-  color: var(--fg-1);
-  text-decoration: none;
 }
 
 /* Clipped while the rail widens, so the name doesn't spill over the top bar. The padding centres the
-   mark on the icons' column below it. */
+   building on the icons' column below it. */
 .shell-rail[data-expanded="true"] .shell-rail-mark {
   overflow: hidden;
   padding-left: 6px;
-}
-
-/* The wordmark: "the" light and muted, "office" bold, as in the official Logo. */
-.shell-rail-name {
-  font: 700 19px/1 var(--font-sans);
-  letter-spacing: var(--tracking-tight);
-  white-space: nowrap;
-}
-
-.shell-rail-name-the {
-  font-weight: 300;
-  color: var(--fg-3);
 }
 
 .shell-rail-item {

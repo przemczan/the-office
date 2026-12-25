@@ -11,7 +11,7 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
 /**
  * Needs you, where a tab in the background shows it: counted in the tab's title and as a badge on
- * the favicon, across every Project, since the Project filter never silences it (spec §2.7). A new
+ * the favicons, across every Project, since the Project filter never silences it (spec §2.7). A new
  * item arriving while the tab is hidden makes the tab blink until the user looks.
  */
 export function useNeedsYouTab(): void {
@@ -23,13 +23,11 @@ export function useNeedsYouTab(): void {
   useEffect(() => {
     document.title = showsCount ? tabTitle(count) : blinkingTabTitle(count);
     let current = true;
-    const link = iconLink();
-    const showBadge = async (): Promise<void> => {
-      const favicon = link.dataset["favicon"] ?? link.href;
+    const showBadge = async ({ link, favicon }: IconLink): Promise<void> => {
       const href = showsCount ? await badgedFavicon(favicon, count) : favicon;
       if (current) link.href = href;
     };
-    void showBadge();
+    for (const iconLink of iconLinks()) void showBadge(iconLink);
     return () => {
       current = false;
     };
@@ -90,19 +88,22 @@ function reducedMotion(): boolean {
   return window.matchMedia(REDUCED_MOTION).matches;
 }
 
+interface IconLink {
+  readonly link: HTMLLinkElement;
+  /** The plain favicon's own address, whatever the link shows now. */
+  readonly favicon: string;
+}
+
 /**
- * The favicon the design system's Vite plugin links, keeping its own address beside the one shown,
- * so each badge is drawn over the plain favicon.
+ * The favicons the design system's Vite plugin links, one for the system's light setting and one
+ * for its dark. Each link keeps its own address beside the one shown, so each badge is drawn over
+ * its plain favicon.
  */
-function iconLink(): HTMLLinkElement {
-  const link =
-    document.querySelector<HTMLLinkElement>("link[rel='icon']") ?? document.createElement("link");
-  if (!link.isConnected) {
-    link.rel = "icon";
-    document.head.append(link);
-  }
-  link.dataset["favicon"] ??= link.href;
-  return link;
+function iconLinks(): readonly IconLink[] {
+  return [...document.querySelectorAll<HTMLLinkElement>("link[rel='icon']")].map((link) => ({
+    link,
+    favicon: (link.dataset["favicon"] ??= link.href),
+  }));
 }
 
 /**
@@ -143,7 +144,7 @@ async function faviconWith(favicon: string, count: number): Promise<string> {
   canvas.height = SIZE;
   const context = canvas.getContext("2d");
   if (!context) return favicon;
-  context.drawImage(image, 0, 0, SIZE, SIZE);
+  drawWhole(context, image);
   const radius = SIZE * 0.3;
   context.beginPath();
   context.arc(SIZE - radius, radius, radius, 0, Math.PI * 2);
@@ -155,6 +156,14 @@ async function faviconWith(favicon: string, count: number): Promise<string> {
   context.textBaseline = "middle";
   context.fillText(badgeText(count), SIZE - radius, radius + 1);
   return canvas.toDataURL("image/png");
+}
+
+/** The image as large as the square canvas holds it whole, centred at its own proportions. */
+function drawWhole(context: CanvasRenderingContext2D, image: HTMLImageElement): void {
+  const scale = SIZE / Math.max(image.naturalWidth, image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(image, (SIZE - width) / 2, (SIZE - height) / 2, width, height);
 }
 
 function badgeText(count: number): string {

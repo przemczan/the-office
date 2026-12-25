@@ -1,6 +1,14 @@
+import { OFFICE_ICON_FILES, OFFICE_LOGO_FILES } from "@the-office/ui";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buttonNamed, closePage, openPage, stubService, until } from "./page.fixtures.tsx";
+import {
+  buttonNamed,
+  choosePalette,
+  closePage,
+  openPage,
+  stubService,
+  until,
+} from "./page.fixtures.tsx";
 import { Rail } from "./rail.tsx";
 import { RAIL_SECTIONS_STORAGE_KEY, railSectionsStorageKey } from "./rail-store.ts";
 import { sectionsName, SURFACES } from "./surfaces.ts";
@@ -198,5 +206,38 @@ describe("the rail's surfaces", () => {
 
     expect(labels.indexOf("Files spaces")).toBe(labels.indexOf("Projects") + 1);
     expect(litLabels(page)).toEqual(["Files spaces"]);
+  });
+});
+
+function logo(page: HTMLElement): HTMLImageElement | null {
+  return page.querySelector<HTMLImageElement>('a[aria-label="The Office"] img');
+}
+
+describe("the rail's logo", () => {
+  afterEach(() => choosePalette("light"));
+
+  it("is the icon while collapsed and the full logo while expanded, in a link named The Office", async () => {
+    const page = await openRail("/now");
+    choosePalette("light");
+
+    expect(logo(page)?.getAttribute("src")).toBe(OFFICE_ICON_FILES.light);
+
+    expand(page);
+
+    expect(logo(page)?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.light);
+    expect(logo(page)?.alt).toBe("");
+  });
+
+  it("swaps to the dark versions as a dark palette is chosen, and back", async () => {
+    const page = await openRail("/now");
+
+    choosePalette("midnight");
+    expect(logo(page)?.getAttribute("src")).toBe(OFFICE_ICON_FILES.dark);
+
+    expand(page);
+    expect(logo(page)?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.dark);
+
+    choosePalette("paper");
+    expect(logo(page)?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.light);
   });
 });

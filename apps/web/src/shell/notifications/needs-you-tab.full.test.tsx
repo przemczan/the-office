@@ -2,7 +2,7 @@ import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react
 import type { NeedsYouItem, Now, WaitingForYouItem } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nowQueries } from "../../api/notifications.ts";
 import { useNeedsYouTab } from "./needs-you-tab.ts";
 
@@ -12,7 +12,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 // The queries tell the page of each change at once, not on a later tick, so each step renders.
 notifyManager.setScheduler((notify) => notify());
-// jsdom draws no images, so the favicon stays plain here and the title is what these tests read.
+// jsdom draws no images, so the favicons stay plain but where a test draws them itself.
 HTMLImageElement.prototype.decode = () => Promise.reject(new Error("jsdom draws no images"));
 
 const TASK_ID = "6820f3e0-132c-414a-9d26-ed497c7ea9bf";
@@ -247,4 +247,77 @@ it("counts only Needs you in the title, never what is Waiting for you", () => {
   });
 
   expect(titlesOver(1)).toEqual([STEADY, BLINK]);
+});
+
+describe("the count on the favicons", () => {
+  const LIGHT = "http://localhost/icon-light.svg";
+  const DARK = "http://localhost/icon-dark.svg";
+  const drawImage = vi.fn<(image: HTMLImageElement, ...box: number[]) => void>();
+  let links: HTMLLinkElement[];
+
+  beforeEach(() => {
+    drawImage.mockClear();
+    links = [LIGHT, DARK].map((href) => {
+      const link = document.createElement("link");
+      link.rel = "icon";
+      link.href = href;
+      document.head.append(link);
+      return link;
+    });
+    vi.spyOn(HTMLImageElement.prototype, "decode").mockResolvedValue();
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(640);
+    vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(698);
+    let drawn = "";
+    const context = {
+      drawImage: (image: HTMLImageElement, ...box: number[]) => {
+        drawn = image.src;
+        drawImage(image, ...box);
+      },
+      beginPath: () => undefined,
+      arc: () => undefined,
+      fill: () => undefined,
+      fillText: (text: string) => {
+        drawn += `#${text}`;
+      },
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      (() => context) as unknown as HTMLCanvasElement["getContext"],
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(
+      () => `data:image/png,${drawn}`,
+    );
+  });
+
+  afterEach(() => {
+    for (const link of links) link.remove();
+  });
+
+  async function shownIcons(): Promise<string[]> {
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    return links.map((link) => link.href);
+  }
+
+  it("badges both, each over its own file, and puts both back when nothing waits", async () => {
+    needsYou([FIRST, SECOND]);
+    expect(await shownIcons()).toEqual([`data:image/png,${LIGHT}#2`, `data:image/png,${DARK}#2`]);
+
+    needsYou([FIRST]);
+    expect(await shownIcons()).toEqual([`data:image/png,${LIGHT}#1`, `data:image/png,${DARK}#1`]);
+
+    needsYou([]);
+    expect(await shownIcons()).toEqual([LIGHT, DARK]);
+  });
+
+  it("draws the building whole and centred at its own proportions", async () => {
+    needsYou([FIRST, SECOND, decision("5a0b9e6d-bfaa-4b6b-8ca6-7e5caf6bcd65")]);
+    await shownIcons();
+
+    expect(drawImage).toHaveBeenCalledTimes(2);
+    for (const [, x, y, width, height] of drawImage.mock.calls) {
+      expect(height).toBe(64);
+      expect(y).toBe(0);
+      expect(width).toBeCloseTo((64 * 640) / 698);
+      expect(x).toBeCloseTo((64 - (64 * 640) / 698) / 2);
+    }
+  });
 });

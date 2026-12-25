@@ -1,8 +1,9 @@
 import { act } from "react";
 import type { Activity, ActivityItem, SubjectActivity } from "@the-office/contracts";
+import { OFFICE_ICON_FILES } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { closePage, openPage, stubService, until } from "../page.fixtures.tsx";
+import { choosePalette, closePage, openPage, stubService, until } from "../page.fixtures.tsx";
 import { ChatProvider, useChat } from "../chat/use-chat.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../project-filter/project-filter-store.ts";
 import {
@@ -96,6 +97,26 @@ describe("the Activity feed", () => {
     );
     expect(task?.textContent).toContain("Implement");
     expect(task?.textContent).toMatch(/Working for /);
+  });
+
+  it("shows The Office by its icon, in the version for the palette shown", async () => {
+    stubService({
+      "GET /api/activity": () => ({
+        status: 200,
+        body: activityOf(
+          [],
+          [subjectActivity({ sessions: [sessionOf({ person: { kind: "the-office" } })] })],
+        ),
+      }),
+    });
+
+    const { page } = await openPage("/now", { now: ActivityWithChat });
+    await until(() => expect(page.querySelector("img")).not.toBeNull());
+
+    choosePalette("dark");
+    expect(page.querySelector("img")?.getAttribute("src")).toBe(OFFICE_ICON_FILES.dark);
+    choosePalette("light");
+    expect(page.querySelector("img")?.getAttribute("src")).toBe(OFFICE_ICON_FILES.light);
   });
 
   it("groups by person by default, each person with their activities, and By subject lists the people on each", async () => {

@@ -7,12 +7,13 @@ import type {
   GitHubState,
   TelemetrySettings,
 } from "@the-office/contracts";
+import { OFFICE_LOGO_FILES } from "@the-office/ui";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app.tsx";
 import { router as officeRouter, type OfficeRouter } from "./router.tsx";
-import { buttonNamed, until } from "./shell/page.fixtures.tsx";
+import { buttonNamed, choosePalette, until } from "./shell/page.fixtures.tsx";
 
 // The shell itself is the shell's tests'; here it only says it is shown.
 vi.mock("./shell/shell.tsx", () => ({ Shell: () => <p>The shell</p> }));
@@ -179,6 +180,19 @@ describe("First-run setup", () => {
     expect(page.textContent).not.toContain("The shell");
     expect(page.textContent).toContain("Step 1 of 3");
     expect(page.querySelector('[aria-current="step"]')?.textContent).toContain("Engine");
+  });
+
+  it("shows the full logo, read as The Office, in the version for the palette shown", async () => {
+    stubService("open");
+
+    const { page } = await opened("/setup");
+
+    await until(() => expect(page.querySelector('img[alt="The Office"]')).not.toBeNull());
+    const logo = page.querySelector('img[alt="The Office"]');
+    choosePalette("dark");
+    expect(logo?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.dark);
+    choosePalette("light");
+    expect(logo?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.light);
   });
 
   it("signs the Office default Claude Code engine in on its engine step", async () => {

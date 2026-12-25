@@ -1,6 +1,8 @@
 import type { Account, SignInPage } from "@the-office/contracts";
+import { OFFICE_LOGO_FILES } from "@the-office/ui";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  choosePalette,
   closeSignInPage,
   formNamed,
   openSignInPage,
@@ -147,5 +149,24 @@ describe("the sign-in page", () => {
     // Read before leaving, so the shell's first paint is already the user's own.
     expect(document.documentElement.dataset.palette).toBe("mocha");
     expect(document.documentElement.dataset.density).toBe("compact");
+  });
+});
+
+describe("the logo above the sign-in pages", () => {
+  afterEach(() => choosePalette("light"));
+
+  it("is the full logo read as The Office, in the version for the palette shown", async () => {
+    stubService({ "GET /api/sign-in": signInPage({ firstRun: false, ways: [], unavailable: [] }) });
+    choosePalette("light");
+    const { page } = await openSignInPage("/sign-in");
+    await until(() => expect(page.querySelector("img")).not.toBeNull());
+    const logo = page.querySelector("img");
+
+    expect(logo?.alt).toBe("The Office");
+    expect(logo?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.light);
+
+    choosePalette("dark");
+
+    expect(logo?.getAttribute("src")).toBe(OFFICE_LOGO_FILES.dark);
   });
 });

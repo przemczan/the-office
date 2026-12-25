@@ -30,7 +30,7 @@ export class DesktopChannel implements NotificationChannel {
     const notification = new Notification(person?.name ?? OFFICE_TITLE, {
       body: about ? `${line}\n${about}` : line,
       tag: id,
-      icon: "/favicon.svg",
+      icon: "/icons/icon-192.png",
     });
     notification.addEventListener("click", () => {
       window.focus();

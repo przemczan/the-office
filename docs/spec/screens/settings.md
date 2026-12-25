@@ -289,6 +289,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 ## First-run setup
 
 - Route: `/setup?step=engine|github|telemetry`, drawn outside the shell (no rail). It opens on the first run; **Skip the rest** and **Finish** close it (`POST /first-run-setup/close`) and go to `/now`.
+- The Office's full logo above the heading, light or dark by the palette shown and read as "The Office".
 - Heading "First-run setup": "A few basics before work starts. Each one can be skipped and set up later in Settings." A numbered list "Steps" and "Step N of 3".
 - Steps: **Engine** ("The engine runs the sessions of The Office's people. Sign the Office default engine in now, or later in Settings › Engines."; card "Office default engine", its account sign-in, or a link to Settings › Engines for an API engine), **Sign in with GitHub** ("The Office's own git identity for GitHub over https …; Settings › Office identity has it later."), **Telemetry** ("Where The Office sends its traces, metrics and logs. Saving the choice finishes the setup; Settings › Telemetry changes it later.").
 - Each step has **Skip** and **Next**; a refusal to close shows "First-run setup wasn't closed".

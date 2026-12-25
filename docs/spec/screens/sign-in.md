@@ -11,7 +11,7 @@ Covers: the sign-in page, the first-user form (setup token), the ways to sign in
 
 ## Layout
 
-- One centred column: the Office name (the mark and "The Office"), the heading, a lead line, alerts, and a card holding the form.
+- One centred column: The Office's full logo, light or dark by the palette shown and read as "The Office", the heading, a lead line, alerts, and a card holding the form.
 - The code page adds a **‹ Back to sign in** link under its card.
 - On a phone the buttons and fields fill the card's width, and the buttons are 44px high.
 - In a test instance of The Office the [Test instance banner](shell.md#test-instance-banner) shows above it.

@@ -8,6 +8,7 @@ import {
   RouterProvider,
   type AnyRouter,
 } from "@tanstack/react-router";
+import { useAppearance, type Palette } from "@the-office/ui";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
@@ -100,6 +101,22 @@ export function closePage(): void {
   root = undefined;
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+}
+
+/** Chooses this browser's palette, as the Theme menu does; every page open then shows it. */
+export function choosePalette(palette: Palette): void {
+  const host = document.createElement("div");
+  const choiceRoot = createRoot(host);
+  document.body.append(host);
+  act(() => choiceRoot.render(<PaletteChoice palette={palette} />));
+  act(() => host.querySelector("button")?.click());
+  act(() => choiceRoot.unmount());
+  host.remove();
+}
+
+function PaletteChoice({ palette }: { readonly palette: Palette }): ReactNode {
+  const { choosePalette: choose } = useAppearance();
+  return <button onClick={() => choose(palette)}>{palette}</button>;
 }
 
 /** Lets the page answer until `check` holds. */

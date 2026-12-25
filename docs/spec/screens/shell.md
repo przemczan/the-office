@@ -32,17 +32,18 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ## Rail
 
-- A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head the Office mark, a link to `/now` named "The Office".
+- A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head The Office's logo, a link to `/now` named "The Office".
 - Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go.
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
-- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, the Office wordmark shown beside the mark ("the" light and muted, "office" bold, as in the official Logo), and no tooltips.
+- Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, and no tooltips.
+- The logo at its head is the icon, the building alone, in the icon-only rail, and the full logo, the building and "the office", in the expanded one; the building keeps its size and place as the rail opens. Each shows its light version in a light palette and its dark version in a dark one.
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.
 - The Needs you count is never a rail badge; the only counts the rail shows are Work's section counts ([A surface's sections](#a-surfaces-sections)).
-- Between the mark and Settings the rail's list scrolls by itself in a short window, with a fade at its foot; Settings, Theme and the toggle stay put.
+- Between the logo and Settings the rail's list scrolls by itself in a short window, with a fade at its foot; Settings, Theme and the toggle stay put.
 
 ### A surface's sections
 
@@ -166,7 +167,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ### Home Screen
 
-- Add to Home Screen opens `/now` standalone, named "The Office", with the Office mark as its icon.
+- Add to Home Screen opens `/now` standalone, named "The Office", with The Office's icon, its light version on the Light background, as its icon.
 - The status bar is translucent over the top bar's safe area.
 - The browser's theme colour follows Light or Dark by the system setting.
 - Nothing works offline.
@@ -345,6 +346,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - In-app: a toast (below). Desktop: the browser's own notification, left out for a Notification quiet hours hold (the toast still shows). Phone: the service pushes it; the web ignores it. Notifications open when the page loads, or raised while the page was out of touch and read as it reconnects, aren't toasted or sent to the desktop; only those raised after are.
 - A raised Notification takes the place of those it `replaces` (collapsed Outcomes).
 - The tab's title is "(N) The Office" while Needs you holds N items across every Project, else "The Office"; while the tab is hidden an item new to it blinks the title between "(N) The Office" and "N need(s) you" and the favicon each second, never under reduced motion. Outcomes, Office kinds and Waiting for you aren't counted.
+- The favicon is The Office's icon, light or dark by the system's colour setting and not the palette, as the browser's tab bar follows the system; the count is drawn over either. A desktop notification shows the app icon.
 - The web raises its own "service down" while the service is out of reach: the line "I lost touch with the service and am reconnecting." (the speaker is the holder of Default person to talk to, else the Caretaker) or, with no speaker, "The Office lost its service and is reconnecting.", to the browser's channels the user's routing gives it.
 - Opening a Notification goes to its Task, its Initiative (an Initiative Decision at its card), Now for the Office's own state or a Stand-in choice (with the speaker's chat open for an Office kind that has a speaker), or Settings › Updates for an Office update.
 - While the tab is focused, the user is reported active once a minute, which holds phone pushes.

@@ -22,7 +22,7 @@
 ## Traps
 
 - The router's `Link` sets `aria-current` on every page under its path; lists of sections use `CurrentLink`.
-- `public/` goes to `dist/` as is, served signed out; `npm run app-icons` draws its icons.
+- `public/` is served signed out; `npm run app-icons` draws its icons. Favicons follow the OS.
 - Text with a time mark (queue reasons, start check waits, refusals, a run's `outcome.error`, `standInFor.reason`, stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing one must too.
 - A new action on a record is called with `callOfficeAction` from its contracts declaration.
 - Signed out is learned only from a 401 (`SignedOut`, `sendToSignIn`); the event stream starts only once `GET /account` answered (`useConnectedEventStream`), and close code 4401 stops it.
@@ -179,11 +179,11 @@
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
 - `more-sheet.tsx`: MoreSheet
 - `motion-when-seen.ts`: useMotionWhenSeen
-- `office-mark.tsx`: OfficeMark
+- `office-mark.tsx`: OfficeMark, OfficeLogo
 - `on-screen-keyboard.ts`: KEYBOARD_ATTRIBUTE, useOnScreenKeyboard, useKeptInViewOnFocus, hideKeyboardOnPress
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, PageBack, usePageHeadingState, PageHeadingProvider, usePageHeading
-- `page.fixtures.tsx`: Answer, Answers, Sent, stubService, openPage, closePage, until, typed, buttonNamed, shownText
+- `page.fixtures.tsx`: Answer, Answers, Sent, stubService, openPage, closePage, choosePalette, until, typed, buttonNamed, shownText
 - `passkey-words.ts`: passkeysUnavailableWords, elsewhereWords, elsewhereHref, passkeyAtWords
 - `person-avatar.tsx`: PersonAvatar
 - `person-name.ts`: personName, roleName, roleFirstName

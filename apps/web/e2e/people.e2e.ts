@@ -3339,7 +3339,12 @@ test(
       const now = nowSchema.parse(await (await page.request.get("/api/now")).json());
       expect(now.needsYou).toContainEqual(expect.objectContaining({ kind: "gate", taskId }));
       await expect(page).toHaveTitle(`(${now.needsYou.length}) The Office`);
-      await expect(page.locator("link[rel='icon']")).toHaveAttribute("href", /^data:image\/png/);
+      // Both favicons, the light system setting's and the dark one's.
+      const favicons = page.locator("link[rel='icon']");
+      await expect(favicons).toHaveCount(2);
+      for (const favicon of await favicons.all()) {
+        await expect(favicon).toHaveAttribute("href", /^data:image\/png/);
+      }
       expect(await desktopShown(page)).toEqual([]);
 
       const gate = page.getByRole("region", { name: "Gate · UI acceptance" });

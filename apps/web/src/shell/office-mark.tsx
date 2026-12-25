@@ -1,76 +1,60 @@
-import type { PaletteBase } from "@the-office/ui";
+import { OFFICE_ICON_FILES, OFFICE_LOGO_FILES, type PaletteBase } from "@the-office/ui";
 import type { ReactNode } from "react";
 
-/** The building's box, traced from the mark's 1200 × 1276 artboard with the artboard cropped off. */
-const WIDTH = 798;
-const HEIGHT = 874;
-const WINDOW = { width: 152, height: 114, radius: 28 } as const;
-const COLUMNS = [114, 323, 532] as const;
-const ROWS = [114, 285, 456] as const;
+/** The icon files' artboard. The building's box is 48 units tall over its whole height. */
+const ICON = { width: 640, height: 698 } as const;
 
-/** The windows as a 3/2/1 staircase, by column and row; the ember one is the middle top. */
-const WINDOWS = [
-  [COLUMNS[0], ROWS[0]],
-  [COLUMNS[2], ROWS[0]],
-  [COLUMNS[0], ROWS[1]],
-  [COLUMNS[1], ROWS[1]],
-  [COLUMNS[0], ROWS[2]],
-] as const;
-const EMBER_WINDOW = [COLUMNS[1], ROWS[0]] as const;
-const DOOR = { x: COLUMNS[1], y: 664, height: 210 } as const;
+/** The logo files' artboard, and the building's same box in it, inside the file's own margin. */
+const LOGO = {
+  width: 640,
+  height: 145,
+  buildingBox: { x: 6.58, y: 6.73, height: 131.54 },
+} as const;
 
-/** The body and the openings swap so the building stays visible against a dark palette. */
-const INKS: Readonly<Record<PaletteBase, { readonly body: string; readonly openings: string }>> = {
-  light: { body: "var(--gray-950)", openings: "var(--gray-50)" },
-  dark: { body: "var(--gray-50)", openings: "var(--gray-950)" },
-};
-const EMBER = "var(--ember-500)";
-
-/** The Office's own mark: a building with six windows, the middle top one lit in ember, and a door. */
-export function OfficeMark({
-  size,
-  tone,
-}: {
-  /** The height in pixels; the width follows the building's proportions. */
+interface OfficeBrandProps {
+  /** The building's height in pixels, the same in the icon and in the logo. */
   readonly size: number;
+  /** The base of the palette shown, which chooses the light or the dark file. */
   readonly tone: PaletteBase;
-}): ReactNode {
-  const { body, openings } = INKS[tone];
+}
+
+/** The Office's icon, the building alone. Decorative: what holds it names it. */
+export function OfficeMark({ size, tone }: OfficeBrandProps): ReactNode {
   return (
-    <svg
-      width={(size * WIDTH) / HEIGHT}
+    <img
+      src={OFFICE_ICON_FILES[tone]}
+      alt=""
+      width={(size * ICON.width) / ICON.height}
       height={size}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       style={{ display: "block", flex: "none" }}
-      aria-hidden="true"
-    >
-      <rect width={WIDTH} height={HEIGHT} rx={95} fill={body} />
-      {WINDOWS.map(([x, y]) => (
-        <Window key={`${x}-${y}`} x={x} y={y} fill={openings} />
-      ))}
-      <Window x={EMBER_WINDOW[0]} y={EMBER_WINDOW[1]} fill={EMBER} />
-      <rect
-        x={DOOR.x}
-        y={DOOR.y}
-        width={WINDOW.width}
-        height={DOOR.height}
-        rx={WINDOW.radius}
-        fill={openings}
-      />
-    </svg>
+    />
   );
 }
 
-function Window({
-  x,
-  y,
-  fill,
-}: {
-  readonly x: number;
-  readonly y: number;
-  readonly fill: string;
+/**
+ * The Office's full logo, the building and the name. The file's own margin hangs outside the
+ * layout, so the building stands exactly where an `OfficeMark` of the same size would.
+ */
+export function OfficeLogo({
+  size,
+  tone,
+  name = "",
+}: OfficeBrandProps & {
+  /** What a screen reader calls it; decorative without one, where what holds it is named. */
+  readonly name?: string;
 }): ReactNode {
+  const scale = size / LOGO.buildingBox.height;
   return (
-    <rect x={x} y={y} width={WINDOW.width} height={WINDOW.height} rx={WINDOW.radius} fill={fill} />
+    <img
+      src={OFFICE_LOGO_FILES[tone]}
+      alt={name}
+      width={LOGO.width * scale}
+      height={LOGO.height * scale}
+      style={{
+        display: "block",
+        flex: "none",
+        margin: `${-LOGO.buildingBox.y * scale}px ${-LOGO.buildingBox.x * scale}px`,
+      }}
+    />
   );
 }

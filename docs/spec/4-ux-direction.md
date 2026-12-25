@@ -80,7 +80,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - Lagoon and Cobalt tint their surfaces and sidebar more strongly and colour their primary buttons, while the text, accent and status rules still hold.
 - Three layers: the design system's tokens (ramps, type, motion) are never changed; a **palette** remaps the colour aliases (backgrounds, surfaces, text, borders, status); a **density** remaps the spacing, control and text-size aliases.
 - Components use aliases only, so a palette or a density changes colours and air, never layout.
-- Brand marks use the design system's ramp colours directly, so no palette mutes them.
+- Brand marks keep their own colours, so no palette mutes them; The Office's logo has them in its files, a light and a dark version, shown by the palette's base.
 - The status colours (badges, edges, dots) and the accent are aliases too, but every palette keeps the design system's values.
 - Palettes are picked in Account › Appearance or from the rail's Theme menu: **Light** (the default, muted), **Dark** (dark gray, not black), **Graphite** (dark, cool), **Paper** (light and warm, a soft beige), **Midnight** (dark, a deep blue-tinted navy, not black), **Mist** (light, a cool soft blue-grey), **Mocha** (dark, a warm brown-grey), **Sage** (light, a soft muted green-grey), **Lagoon** (dark, a deep teal with sea-green buttons), **Cobalt** (light, crisp white on a clearly blue page with cobalt buttons), **Contrast light** (light, off-white surfaces with dark text and strong borders) and **Contrast dark** (dark gray surfaces with light text and strong borders); or following the system, which shows Light or Dark.
 - Dark palettes: Dark, Graphite, Midnight, Mocha, Lagoon, Contrast dark.
@@ -222,7 +222,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 ## Brand
 
-- The Office's own mark is in the rail; Ember is the accent.
+- The Office's own logo is at the head of the rail, above the sign-in pages and on First-run setup; its icon, the building alone, stands for it where space is short ([shell.md](screens/shell.md#rail)). Ember is the accent.
 - The design system ([design-system/readme.md](../../design-system/readme.md)) is The Office's own component library and tokens, with no brand of its own; The Office's mark is the brand.
 - Its components stay as they are and are wrapped in `packages/ui` rather than edited; it is no longer an export from claude.ai.
 - Its Sidebar's layout is not used.

@@ -37,6 +37,7 @@ export { DensityPreview } from "./appearance/density-preview.tsx";
 export { PalettePreview } from "./appearance/palette-preview.tsx";
 export { PaletteSwatch } from "./appearance/palette-swatch.tsx";
 export { adoptAppearance, onAppearanceChosen, useAppearance } from "./appearance/use-appearance.ts";
+export { OFFICE_ICON_FILES, OFFICE_LOGO_FILES } from "./office-logo-files.ts";
 
 export {
   BarChart,

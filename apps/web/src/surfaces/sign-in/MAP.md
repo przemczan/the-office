@@ -8,7 +8,7 @@
 
 ## Talks to
 
-- `api/users.ts` (`sendToApiRefusedAs`), `api/passkeys.ts`, `api/linked-identities.ts` (`continueWith`); the shell only for `OfficeMark`, `RefusalAlert`, `CodeAnswerField`, `useTryAgainWords` and time words. See [the web app's map](../../MAP.md).
+- `api/users.ts` (`sendToApiRefusedAs`), `api/passkeys.ts`, `api/linked-identities.ts` (`continueWith`); the shell only for `OfficeLogo`, `RefusalAlert`, `CodeAnswerField`, `useTryAgainWords` and time words. See [the web app's map](../../MAP.md).
 
 ## Traps
 
@@ -39,7 +39,7 @@
 - `openid-connect-way.tsx`: OpenIdConnectWay
 - `passkey-way.tsx`: PasskeyWay
 - `password-way.tsx`: PasswordWay
-- `sign-in-page.fixtures.tsx`: openSignInPage, formNamed, submitted, closeSignInPage, stubService, typed, until
+- `sign-in-page.fixtures.tsx`: openSignInPage, formNamed, submitted, choosePalette, closeSignInPage, stubService, typed, until
 - `sign-in-page.tsx`: SignInPage
 - `sign-in-ways.tsx`: SignInWayView, SIGN_IN_WAYS, SignInWays
 - `use-signed-in.ts`: SignedInOutcome, useSignedIn

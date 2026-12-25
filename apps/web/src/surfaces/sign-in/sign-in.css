@@ -23,14 +23,6 @@
   color: var(--fg-1);
 }
 
-.sign-in-office {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: var(--type-section-title);
-  color: var(--fg-1);
-}
-
 .sign-in-lead {
   margin: 0;
   font: var(--type-body);

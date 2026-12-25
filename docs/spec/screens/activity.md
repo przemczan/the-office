@@ -16,7 +16,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
 
 - The first section, headed "Sessions" with its count of activities; left out while none is listed.
 - A switch in its header, **By person** | **By subject**; the choice is kept in this browser (`the-office.activity-grouping`) and never sent to the service. By person is the default.
-- **By person**: one entry per person, headed by their Avatar and name, The Office last (its own mark); people are ordered by their latest session's start. Under each, a card per activity they are in, newest first, with only their sessions on it.
+- **By person**: one entry per person, headed by their Avatar and name, The Office last (its own icon, light or dark by the palette shown); people are ordered by their latest session's start. Under each, a card per activity they are in, newest first, with only their sessions on it.
 - **By subject**: one card per activity (a Task, an Initiative or a chat), in the order `GET /activity` answers, with a row per session: the person, then the session.
 - A card names its subject: its title links to the subject, and a Task's card has its Project chip.
   - A Task: its page.

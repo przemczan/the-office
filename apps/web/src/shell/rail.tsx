@@ -3,7 +3,7 @@ import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { useBrandTone } from "./brand-tone.ts";
 import { CurrentLink } from "./current-link.tsx";
-import { OfficeMark } from "./office-mark.tsx";
+import { OfficeLogo, OfficeMark } from "./office-mark.tsx";
 import { ThemeMenu } from "./theme-menu.tsx";
 import { RailItemFace, RailItemTooltip } from "./rail-item.tsx";
 import { useRailExpansion, useRailSectionsFold } from "./rail-store.ts";
@@ -20,21 +20,17 @@ import { sectionCountWords, useWorkSectionCounts } from "./work/use-work-section
 const RAIL_ID = "shell-rail";
 
 /**
- * The rail: the mark, the surfaces, then Settings, the palette and the toggle at its foot. Icons
+ * The rail: the logo, the surfaces, then Settings, the palette and the toggle at its foot. Icons
  * only until the user expands it to show the labels too. The surfaces scroll by themselves in a short
  * window; the foot stays put.
  */
 export function Rail(): ReactNode {
   const { expanded } = useRailExpansion();
+  const tone = useBrandTone();
   return (
     <nav id={RAIL_ID} className="shell-rail" aria-label="Surfaces" data-expanded={expanded}>
       <Link to="/now" className="shell-rail-mark" aria-label="The Office">
-        <OfficeMark size={30} tone={useBrandTone()} />
-        {expanded && (
-          <span className="shell-rail-name" aria-hidden="true">
-            <span className="shell-rail-name-the">the</span> office
-          </span>
-        )}
+        {expanded ? <OfficeLogo size={30} tone={tone} /> : <OfficeMark size={30} tone={tone} />}
       </Link>
       <div className="shell-rail-list">
         {SURFACES.map((surface) =>

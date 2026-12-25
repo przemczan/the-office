@@ -5,7 +5,7 @@ import { Button, Card, useAppearance } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { engineSettingsQuery } from "../../../api/engine.ts";
 import { closeFirstRunSetup, FIRST_RUN_SETUP } from "../../../api/users.ts";
-import { OfficeMark } from "../../../shell/office-mark.tsx";
+import { OfficeLogo } from "../../../shell/office-mark.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { ClaudeCodeEngineAccount } from "../engines/claude-code-engine-account.tsx";
 import { CodexEngineAccount } from "../engines/codex-engine-account.tsx";
@@ -67,10 +67,7 @@ export function FirstRunSetupPage(): ReactNode {
   return (
     <main className="first-run-setup-page">
       <div className="first-run-setup-column">
-        <div className="first-run-setup-office">
-          <OfficeMark size={28} tone={base} />
-          <span>The Office</span>
-        </div>
+        <OfficeLogo size={28} tone={base} name="The Office" />
         <h1>First-run setup</h1>
         <p className="first-run-setup-lead">
           A few basics before work starts. Each one can be skipped and set up later in Settings.

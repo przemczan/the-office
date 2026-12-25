@@ -4,6 +4,7 @@ import { openPage } from "../../shell/page.fixtures.tsx";
 import { SignInPage } from "./sign-in-page.tsx";
 
 export {
+  choosePalette,
   closePage as closeSignInPage,
   stubService,
   typed,
