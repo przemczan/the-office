@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { engineIdSchema } from "./engines.js";
+import { fetchQuerySchema } from "./fetch-query.js";
 import {
   filesSpaceChangeSchema,
   filesSpaceCopyOriginSchema,
@@ -717,9 +718,13 @@ export const priorityChangeSchema = z.object({ priority: prioritySchema });
 export type PriorityChange = z.infer<typeof priorityChangeSchema>;
 
 /**
- * GET /tasks/:id/target-branches: the branches the Task can pick as its Target branch, its
- * Project's remote fetched first, one entry per name.
+ * GET /tasks/:id/target-branches: `fetch` "1" fetches the Project's remote first; without it only
+ * what is known here is read, as the Task page does.
  */
+export const targetBranchChoicesQuerySchema = fetchQuerySchema;
+export type TargetBranchChoicesQuery = z.infer<typeof targetBranchChoicesQuerySchema>;
+
+/** The branches the Task can pick as its Target branch, one entry per name. */
 export const targetBranchChoicesSchema = z.object({
   baseBranch: z.string(),
   /** The Initiative decides the Task's Target branch, so none can be picked. */
@@ -733,7 +738,7 @@ export const targetBranchChoicesSchema = z.object({
       isInitiativeBranch: z.boolean(),
     }),
   ),
-  /** Why the remote couldn't be fetched, so the list may be out of date; null when it could. */
+  /** Why the remote couldn't be fetched, so the list may be out of date; null otherwise. */
   fetchProblem: z.string().nullable(),
 });
 export type TargetBranchChoices = z.infer<typeof targetBranchChoicesSchema>;
@@ -1919,14 +1924,12 @@ export type PublishBranchChoicesQuery = z.infer<typeof publishBranchChoicesQuery
 
 /**
  * GET /projects/:projectId/publish-a-branch?source=&target=&action=: what the Publish a branch
- * window offers, the Project's remote fetched first. The fields for a chosen pair are null while
- * source or target is left out.
+ * window offers, as known here: the window fetches the remote itself, by the Project's branches with
+ * `fetch`. The fields for a chosen pair are null while source or target is left out.
  */
 export const publishBranchChoicesSchema = z.object({
   baseBranch: z.string(),
   branches: z.array(publishBranchBranchSchema),
-  /** Why the remote couldn't be fetched, so the list may be out of date; null when it could. */
-  fetchProblem: z.string().nullable(),
   pipeline: z.union([
     z.object({
       id: z.string(),

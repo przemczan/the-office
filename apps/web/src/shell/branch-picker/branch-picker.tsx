@@ -32,7 +32,8 @@ const EVERY_MATCH = Number.POSITIVE_INFINITY;
  * Project's with a branch, not Done or Dropped, by title. Branches: the base branch first, badged,
  * then the repository's and its remote's by name, a Task's branch with its title, found by it. The
  * branches, Initiatives and Tasks are read only once it is opened; until then it offers the base
- * branch, `alsoOffer` and the choice.
+ * branch, `alsoOffer` and the choice. Opening it fetches the remote once, and the branches known
+ * here are offered until that ends.
  */
 export function BranchPicker({
   project,
@@ -61,14 +62,19 @@ export function BranchPicker({
   readonly disabledReasonOf?: (choice: BranchChoice) => string | null | undefined;
 }): ReactNode {
   const [opened, setOpened] = useState(false);
-  const branches = useQuery({
+  const fetched = useQuery({
     ...projectQueries.branches(project.id, { fetch: true }),
     enabled: opened,
+  });
+  // The fetch can take minutes with a slow remote, so what is known here is offered meanwhile.
+  const knownHere = useQuery({
+    ...projectQueries.branches(project.id, { fetch: false }),
+    enabled: opened && fetched.data === undefined,
   });
   const withWork = groups === "all";
   const initiatives = useQuery({ ...initiativeQueries.list(), enabled: opened && withWork });
   const tasks = useQuery({ ...taskQueries.list(), enabled: opened });
-  const known = branches.data;
+  const known = fetched.data ?? knownHere.data;
   const choices = branchChoicesOf(project.baseBranch, known, [
     ...alsoOffer,
     ...(value?.kind === "branch" ? [value.branch] : []),
@@ -161,11 +167,11 @@ export function BranchPicker({
         options={options}
         disabled={disabled}
         limit={EVERY_MATCH}
-        hint={branches.isFetching ? FETCHING_BRANCHES : undefined}
+        hint={fetched.isFetching ? FETCHING_BRANCHES : undefined}
         noMatches={NO_BRANCH_MATCHES}
         onChange={onPick}
       />
-      {branches.error && <RefusalAlert title="The branches can't be read" error={branches.error} />}
+      {fetched.error && <RefusalAlert title="The branches can't be read" error={fetched.error} />}
       {known?.fetchProblem != null && (
         <p className="branch-picker-note">{fetchProblemWords(known.fetchProblem)}</p>
       )}

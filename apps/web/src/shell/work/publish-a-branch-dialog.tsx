@@ -18,9 +18,13 @@ import {
   Skeleton,
   Textarea,
 } from "@the-office/ui";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
-import { publishBranch, publishBranchQueries } from "../../api/publish-a-branch.ts";
+import {
+  publishBranch,
+  publishBranchQueries,
+  readPublishBranchChoicesAgain,
+} from "../../api/publish-a-branch.ts";
 import { taskQueries } from "../../api/work.ts";
 import { NO_BRANCH_MATCHES } from "../branch-picker/branch-picker-words.ts";
 import { BranchPicker, type BranchChoice } from "../branch-picker/branch-picker.tsx";
@@ -106,6 +110,7 @@ export function PublishABranchDialog({
   const [chosen, setChosen] = useState<Chosen>({ ...NOTHING_CHOSEN, projectId: presetProjectId });
   const project = projects.data?.find(({ id }) => id === chosen.projectId);
   const projectId = project?.id ?? "";
+  useRemoteFetchedOnOpening(projectId);
 
   const sourceName = chosen.source?.branch ?? "";
   const targetName = chosen.target?.branch ?? project?.baseBranch ?? "";
@@ -460,6 +465,24 @@ function StagesToRun({
       <p className="publish-a-branch-note">{UNTICKED_STAGES_NOTE}</p>
     </Field>
   );
+}
+
+/**
+ * Fetches the chosen Project's remote once per opening, by the query the Branch pickers show, and
+ * reads the window's choices again when it ends: until then they are what was known here.
+ */
+function useRemoteFetchedOnOpening(projectId: string): void {
+  const queryClient = useQueryClient();
+  const { isFetching, dataUpdatedAt } = useQuery({
+    ...projectQueries.branches(projectId, { fetch: true }),
+    enabled: projectId !== "",
+    // Branches a picker elsewhere on the page fetched earlier don't stand in for this opening's.
+    refetchOnMount: "always",
+  });
+  const fetchedAt = isFetching ? 0 : dataUpdatedAt;
+  useEffect(() => {
+    if (fetchedAt > 0) void readPublishBranchChoicesAgain(queryClient, projectId);
+  }, [queryClient, projectId, fetchedAt]);
 }
 
 /**

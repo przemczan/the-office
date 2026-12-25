@@ -65,7 +65,11 @@ export function stubService(answers: Answers): Sent[] {
 export async function openPage(
   path: string,
   pages: Readonly<Record<string, () => ReactNode>>,
-): Promise<{ readonly page: HTMLElement; readonly router: AnyRouter }> {
+): Promise<{
+  readonly page: HTMLElement;
+  readonly router: AnyRouter;
+  readonly queryClient: QueryClient;
+}> {
   // The toasts sit in the router, as the shell's do, so a notice can link to a page.
   const rootRoute = createRootRoute({
     component: () => (
@@ -92,7 +96,7 @@ export async function openPage(
       </QueryClientProvider>,
     );
   });
-  return { page, router };
+  return { page, router, queryClient };
 }
 
 /** Closes the page `openPage` opened and forgets the service's stub. */
@@ -117,6 +121,18 @@ export function choosePalette(palette: Palette): void {
 function PaletteChoice({ palette }: { readonly palette: Palette }): ReactNode {
   const { choosePalette: choose } = useAppearance();
   return <button onClick={() => choose(palette)}>{palette}</button>;
+}
+
+/** An answer the test gives when it chooses, by `resolve`. */
+export function heldAnswer<T = Answer>(): {
+  readonly promise: Promise<T>;
+  readonly resolve: (answer: T) => void;
+} {
+  let resolve!: (answer: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
 }
 
 /** Lets the page answer until `check` holds. */

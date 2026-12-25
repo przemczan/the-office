@@ -50,11 +50,14 @@ export abstract class ProjectWorktrees {
   ): Promise<{ readonly kind: "rebuilt" } | { readonly kind: "refused"; readonly reason: string }>;
 
   /**
-   * The Project's branches a Task could take as its Target branch, its remote fetched first: each
-   * name once; `localOnly` marks one the remote doesn't have, `fetchProblem` says why the remote
-   * couldn't be fetched.
+   * The Project's branches a Task could take as its Target branch, as known in its repository, or
+   * with `fetch` once its remote is fetched: each name once; `localOnly` marks one the remote
+   * doesn't have, `fetchProblem` says why the remote couldn't be fetched.
    */
-  abstract branchChoices(projectId: string): Promise<{
+  abstract branchChoices(
+    projectId: string,
+    options: { readonly fetch: boolean },
+  ): Promise<{
     readonly baseBranch: string;
     readonly branches: readonly { readonly name: string; readonly localOnly: boolean }[];
     readonly fetchProblem: string | undefined;

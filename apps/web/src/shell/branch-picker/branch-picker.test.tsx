@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { projectQueries } from "../../api/projects.ts";
 import { initiativeQueries, taskQueries } from "../../api/work.ts";
+import { heldAnswer, until } from "../page.fixtures.tsx";
 import { BranchPicker, type BranchChoice } from "./branch-picker.tsx";
 import {
   branchChoicesOf,
@@ -98,10 +99,13 @@ function rendered({
   readonly value?: BranchChoice;
   readonly seeded?: boolean;
   readonly branches?: ProjectBranches;
-  readonly answer?: () => Promise<Response>;
+  readonly answer?: (url: string) => Promise<Response>;
   readonly picker?: Partial<ComponentProps<typeof BranchPicker>>;
 } = {}): { onChange: ReturnType<typeof vi.fn<(choice: BranchChoice) => void>> } {
-  vi.stubGlobal("fetch", vi.fn<typeof fetch>(answer));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>((input) => answer(String(input))),
+  );
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -287,6 +291,27 @@ describe("the Branch picker", () => {
     );
     expect(document.body.textContent).toContain("Fetching branches…");
     expect(box().value).toBe("main");
+  });
+
+  it("offers the branches known here until the fetch ends", async () => {
+    const fetching = heldAnswer<Response>();
+    rendered({
+      seeded: false,
+      answer: (url) =>
+        url.endsWith("/branches?fetch=1")
+          ? fetching.promise
+          : Promise.resolve(
+              url.endsWith("/branches") ? Response.json(BRANCHES) : Response.json([]),
+            ),
+    });
+    opened();
+    await until(() => expect(optionNamed("fix-login")).toBeDefined());
+    expect(document.body.textContent).toContain("Fetching branches…");
+
+    const pushed = { name: "origin/just-pushed", kind: "remote", commit: "ffff" };
+    fetching.resolve(Response.json({ ...BRANCHES, branches: [...BRANCHES.branches, pushed] }));
+    await until(() => expect(optionNamed("just-pushed")).toBeDefined());
+    expect(document.body.textContent).not.toContain("Fetching branches…");
   });
 
   it('lists only the branches with groups "branches"', () => {

@@ -26,7 +26,9 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
 ## Fields
 
 - **Project** is a searchable select of the Projects, each with its Project mark; the others stay disabled until one is chosen.
-- **Source branch** and **Target branch** are the Branch picker ([project-page.md](project-page.md#the-branch-picker)) of the chosen Project, read when it opens with "Fetching branches…", each choice showing its branch in monospace.
+- **Source branch** and **Target branch** are the Branch picker ([project-page.md](project-page.md#the-branch-picker)) of the chosen Project, each choice showing its branch in monospace.
+  - The window fetches the Project's remote once per opening, for both, with "Fetching branches…" meanwhile; no choice or Project event fetches again. The branches known here can be used until it ends, then the window reads its choices again.
+  - **Publish a branch** checks the pair against a fresh fetch.
   - The source has no default; the target is the base branch until the user picks another.
   - Source choices that would be refused ([Refusals](#refusals)) are listed disabled with their reason on hover, such as "A Task is working on it."
   - **Swap** (arrows icon) between them exchanges the two.
@@ -75,7 +77,7 @@ Covers: the Publish a branch window, where it opens from, its fields (Project, s
 
 ## States
 
-- Loading the branches: a skeleton in the pickers.
+- Loading the branches known here: a skeleton in the pickers. The fetch of the remote never holds them up.
 - A branch list that can't be read: the alert "The branches can't be read" with the service's words and **Retry**.
 - A fetch that failed shows a warning that some branches may be missing, as the Branch picker does.
 - Narrow window: the fields stack and the Stages' checkboxes wrap.

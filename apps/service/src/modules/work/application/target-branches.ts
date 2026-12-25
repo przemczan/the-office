@@ -40,12 +40,16 @@ export class TargetBranches {
     private readonly events: EventBus,
   ) {}
 
-  /** The branches the Task can pick, its Project's remote fetched first. */
-  async choices(taskId: string): Promise<TargetBranchChoices> {
+  /** The branches the Task can pick: those known here, or with `fetch` the remote's fetched first. */
+  async choices(
+    taskId: string,
+    { fetch }: { readonly fetch: boolean },
+  ): Promise<TargetBranchChoices> {
     const task = await this.task(taskId);
     const initiative = await this.initiativeOf(task);
     const { baseBranch, branches, fetchProblem } = await this.worktrees.branchChoices(
       task.projectId,
+      { fetch },
     );
     return {
       baseBranch,
@@ -58,14 +62,18 @@ export class TargetBranches {
   /**
    * Picks `branch` as the Task's Target branch. Refused unless the Task hasn't started and the
    * Initiative doesn't decide it, unless the Project has the branch and it isn't The Office's own,
-   * and while the Task's worktree has uncommitted changes; the branch stays as it was then.
+   * and while the Task's worktree has uncommitted changes; the branch stays as it was then. The
+   * remote is fetched only for a branch not known here, which may just have been pushed.
    */
   async choose(taskId: string, branch: string): Promise<Task> {
     const task = await this.task(taskId);
     const initiative = await this.initiativeOf(task);
     const problems = targetBranchProblems(task, initiative);
     if (problems.length > 0) throw new TaskRefused(problems);
-    const { baseBranch, branches } = await this.worktrees.branchChoices(task.projectId);
+    const known = await this.worktrees.branchChoices(task.projectId, { fetch: false });
+    const { baseBranch, branches } = hasBranch(known, branch)
+      ? known
+      : await this.worktrees.branchChoices(task.projectId, { fetch: true });
     if (!pickableBranches(branches, task, initiative).some(({ name }) => name === branch)) {
       throw new TaskRefused([`The branch ${branch} isn't one the Task can publish into.`]);
     }
@@ -119,4 +127,11 @@ export class TargetBranches {
     if (!task) throw new TaskNotFound(id);
     return task;
   }
+}
+
+function hasBranch(
+  { branches }: { readonly branches: readonly { readonly name: string }[] },
+  branch: string,
+): boolean {
+  return branches.some(({ name }) => name === branch);
 }

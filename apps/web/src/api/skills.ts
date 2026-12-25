@@ -20,6 +20,8 @@ import {
 import { projectQueries } from "./projects.ts";
 
 const SKILLS = ["skills"] as const;
+/** Apart from the library's key, so its events don't fetch a skill's source again. */
+const SKILL_UPDATE_DIFFS = ["skill-update-diffs"] as const;
 
 export const skillQueries = {
   list: () =>
@@ -36,7 +38,7 @@ export const skillQueries = {
   /** What an update of the skill from `from` to `to` changes in its files; it reads the Source. */
   updateDiff: (name: string, from: PinnedVersion, to: PinnedVersion) =>
     queryOptions({
-      queryKey: [...SKILLS, name, "update-diff", from.commit, to.commit],
+      queryKey: [...SKILL_UPDATE_DIFFS, name, from.commit, to.commit],
       queryFn: ({ signal }) =>
         getFromApi(
           `${skillPath(name)}/update-diff?${updateDiffQuery(from, to)}`,

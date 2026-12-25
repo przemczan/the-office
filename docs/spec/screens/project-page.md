@@ -543,7 +543,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Each choice shows the branch it means in monospace, under an Initiative's name or a Task's title.
 - An `office/<task id>` branch under **Branches** shows its Task's title too, whatever the Task's state while it is on the board, and is found by that title.
 - The base branch is chosen until the user picks another.
-- It is read when it is opened (`GET /projects/:id/branches?fetch=1`), with "Fetching branches…" meanwhile, and a refusal, or a warning that some may be missing when the fetch failed.
+- Opening it fetches the remote once (`GET /projects/:id/branches?fetch=1`), with "Fetching branches…" and the branches known here (without `fetch`) offered meanwhile; then it shows a refusal, or a warning that some may be missing when the fetch failed.
 - No match: "No branch, Initiative or Task matches."
 - A Task's branch holds what The Office last committed; the Task choice says so on hover: "Its branch as last committed: work not committed in its worktree isn't in it."
 - Rules: [2.15](../2.15-actions.md#what-it-runs-from), [2.12](../2.12-test-instances.md#test-instance).

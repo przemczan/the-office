@@ -91,14 +91,17 @@ export class TaskWorktrees {
   ) {}
 
   /**
-   * The Project's branches a Task could take as its Target branch, its base branch's remote fetched
-   * first: each name once, local and remote copies together. `localOnly` marks one the remote
-   * doesn't have; `fetchProblem` says why the remote couldn't be fetched, so these are the last
-   * known ones.
+   * The Project's branches a Task could take as its Target branch, as known here, or with `fetch`
+   * once its base branch's remote is fetched: each name once, local and remote copies together.
+   * `localOnly` marks one the remote doesn't have; `fetchProblem` says why the remote couldn't be
+   * fetched, so these are the last known ones.
    */
-  async branchChoices(projectId: string): Promise<BranchChoices> {
+  async branchChoices(
+    projectId: string,
+    { fetch }: { readonly fetch: boolean },
+  ): Promise<BranchChoices> {
     const { baseBranch, branches, fetchProblem } = await this.repositoryFiles.branches(projectId, {
-      fetch: true,
+      fetch,
     });
     const remoteNames = new Set(
       branches

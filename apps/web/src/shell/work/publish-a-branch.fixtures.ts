@@ -114,7 +114,6 @@ export const CHOICES: PublishBranchChoices = {
     { name: "feature/export", kind: "both", refusal: null },
     { name: "feature/busy", kind: "local", refusal: "Add search is working on this branch." },
   ],
-  fetchProblem: null,
   pipeline: {
     id: "publish-a-branch",
     name: "Publish a branch",

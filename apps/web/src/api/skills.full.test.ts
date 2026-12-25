@@ -31,6 +31,16 @@ function used(skill: Extract<SkillWebEvent, { type: "skill.used" }>["skill"]): S
   return { type: "skill.used", occurredAt: "2026-11-10T10:00:00.000Z", skill };
 }
 
+describe("a skill's update diff", () => {
+  it("isn't read from its source again when the library changes", async () => {
+    const { queryClient, keys } = cachedQueries();
+
+    await queryClient.invalidateQueries({ queryKey: keys.library });
+
+    expect(staleOnes(queryClient, keys)).toEqual(["library", "review"]);
+  });
+});
+
 describe("skill.used", () => {
   it("refetches the library list alone for a library skill, not a skill's review or diff", () => {
     const { queryClient, keys } = cachedQueries();

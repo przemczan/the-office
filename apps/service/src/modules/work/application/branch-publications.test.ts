@@ -349,7 +349,6 @@ describe("GET /api/projects/:projectId/publish-a-branch", () => {
         },
         { name: "feature/export", kind: "local", refusal: null },
       ],
-      fetchProblem: null,
       pipeline: {
         id: PUBLISH_A_BRANCH_PIPELINE,
         name: "Publish a branch",

@@ -226,7 +226,6 @@ export class ProjectBranchPublicationsForTests extends ProjectBranchPublications
     return {
       baseBranch: "main",
       branches: this.branches,
-      fetchProblem: undefined,
       pullRequestRefusal: undefined,
       pair:
         source === undefined || target === undefined
@@ -481,8 +480,17 @@ export class ProjectWorktreesForTests extends ProjectWorktrees {
     return { kind: "rebuilt" };
   }
 
-  async branchChoices(): Promise<Awaited<ReturnType<ProjectWorktrees["branchChoices"]>>> {
-    return this.choices;
+  /** What `branchChoices` answers once the remote is fetched, when that differs. */
+  fetchedChoices: Awaited<ReturnType<ProjectWorktrees["branchChoices"]>> | undefined;
+  /** Whether each `branchChoices` asked for a fetch. */
+  readonly choicesFetches: boolean[] = [];
+
+  async branchChoices(
+    _projectId: string,
+    { fetch }: { readonly fetch: boolean },
+  ): Promise<Awaited<ReturnType<ProjectWorktrees["branchChoices"]>>> {
+    this.choicesFetches.push(fetch);
+    return fetch ? (this.fetchedChoices ?? this.choices) : this.choices;
   }
 
   /** A worktree is there once it was opened. */

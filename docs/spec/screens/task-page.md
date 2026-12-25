@@ -412,7 +412,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### Publishes into
 
-- Section "Publishes into", beside Initiative: a picker of the Task's Target branch, the Project's base branch (default) and any other local or remote branch, fetched first, one entry per name, a local-only one marked "Only on this workstation"; `GET /tasks/:id/target-branches` lists them.
+- Section "Publishes into", beside Initiative: a picker of the Task's Target branch, the Project's base branch (default) and any other local or remote branch, one entry per name, a local-only one marked "Only on this workstation".
+- The page and **Change** use the branches the repository already has (`GET /tasks/:id/target-branches`), so a slow or unreachable remote never holds up the page.
+- **Change** opens the picker at once with those branches and fetches the remote once (`?fetch=1`), with "Fetching branches…" meanwhile; the branches it finds join the list, and the choice made is kept. Task events don't fetch again.
+- A failed fetch shows a warning with the reason, or "The branches can't be fetched" with the service's words; the branches already listed stay usable.
 - Editable until Start (Backlog, Planning, Ready); after it, read-only.
 - For a Task made in an Initiative with a branch in its Project it is read-only: "The Initiative decides it."
 - A refused change toasts "The Target branch wasn't changed" with the reason (uncommitted changes in the worktree).

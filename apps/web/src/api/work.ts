@@ -157,6 +157,7 @@ import { ENGINE_CASCADE, taskEngineCascadeKey } from "./people.ts";
 import { RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS } from "./projects.ts";
 import { ROADMAPS } from "./roadmaps.ts";
 
+const FETCHED_TARGET_BRANCHES = ["fetched-target-branches"] as const;
 const IDEAS = ["ideas"] as const;
 const INITIATIVES = ["initiatives"] as const;
 /** Every wait between Ideas and Initiatives, named and in their states as they are now. */
@@ -525,14 +526,20 @@ export const taskQueries = {
         getFromApi(`${taskPath(id)}/ways-back`, taskWaysBackSchema, signal),
     }),
   /**
-   * The branches the Task can pick as its Target branch, its Project's remote fetched first; under
-   * the Task's key, so its changes refresh it.
+   * The branches the Task can pick as its Target branch. Unfetched, what is known here, under the
+   * Task's key so its changes refresh it. Fetched, its Project's remote is fetched first, which can
+   * take minutes: once each time the picker opens, apart from the Tasks' key so no event repeats it.
    */
-  targetBranches: (id: string) =>
+  targetBranches: (id: string, { fetch }: { readonly fetch: boolean }) =>
     queryOptions({
-      queryKey: [...TASKS, id, "target-branches"],
+      queryKey: fetch ? [...FETCHED_TARGET_BRANCHES, id] : [...TASKS, id, "target-branches"],
       queryFn: ({ signal }): Promise<TargetBranchChoices> =>
-        getFromApi(`${taskPath(id)}/target-branches`, targetBranchChoicesSchema, signal),
+        getFromApi(
+          `${taskPath(id)}/target-branches${fetch ? "?fetch=1" : ""}`,
+          targetBranchChoicesSchema,
+          signal,
+        ),
+      ...(fetch && { staleTime: Infinity, gcTime: 0 }),
     }),
   /** The "Before Ready" checklist; under the Task's key, and a Decision's events refresh it too. */
   readiness: (id: string) =>

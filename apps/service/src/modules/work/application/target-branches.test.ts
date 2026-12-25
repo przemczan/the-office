@@ -30,9 +30,17 @@ const choices = {
 
 function targetBranchesFor(
   task: Task,
-  { rebuildRefusal }: { readonly rebuildRefusal?: string } = {},
+  {
+    rebuildRefusal,
+    pushed = [],
+  }: {
+    readonly rebuildRefusal?: string;
+    /** Branches so far only on the remote, known once it is fetched. */
+    readonly pushed?: readonly string[];
+  } = {},
 ) {
   const saved: (string | undefined)[] = [];
+  const fetches: boolean[] = [];
   let current = task;
   const tasks = { find: async () => current } as unknown as TaskRepository;
   const initiatives = {
@@ -49,12 +57,17 @@ function targetBranchesFor(
     },
   } as unknown as InitiativeRepository;
   const worktrees = {
-    branchChoices: async () => choices,
+    branchChoices: async (_projectId: string, { fetch }: { readonly fetch: boolean }) => {
+      fetches.push(fetch);
+      if (!fetch) return choices;
+      const fetched = pushed.map((name) => ({ name, localOnly: false }));
+      return { ...choices, branches: [...choices.branches, ...fetched] };
+    },
     exists: async () => rebuildRefusal !== undefined,
     rebuildOnTargetBranch: async () => ({ kind: "refused", reason: rebuildRefusal }),
   } as unknown as ProjectWorktrees;
   const events = { publish: async () => undefined } as unknown as EventBus;
-  return { service: new TargetBranches(tasks, initiatives, worktrees, events), saved };
+  return { service: new TargetBranches(tasks, initiatives, worktrees, events), saved, fetches };
 }
 
 describe("TargetBranches", () => {
@@ -62,7 +75,7 @@ describe("TargetBranches", () => {
     const locked = aTask({ id: "t", projectId: "firmware", initiativeId: "sync" });
     const { service } = targetBranchesFor(locked);
 
-    expect((await service.choices("t")).lockedByInitiative).toBe(true);
+    expect((await service.choices("t", { fetch: false })).lockedByInitiative).toBe(true);
     await expect(service.choose("t", "release/2")).rejects.toBeInstanceOf(TaskRefused);
   });
 
@@ -75,12 +88,36 @@ describe("TargetBranches", () => {
     });
     const { service, saved } = targetBranchesFor(onRelease);
 
-    const names = (await service.choices("t")).branches.map(({ name }) => name);
+    const names = (await service.choices("t", { fetch: false })).branches.map(({ name }) => name);
     expect(names).toEqual(["main", "release/2", "initiative/usage-exports"]);
 
     await expect(service.choose("t", "initiative/other-0000")).rejects.toBeInstanceOf(TaskRefused);
     await service.choose("t", "initiative/usage-exports");
     expect(saved).toEqual([undefined]);
+  });
+
+  it("takes a branch known here without fetching the remote", async () => {
+    const { service, saved, fetches } = targetBranchesFor(
+      aTask({ id: "t", projectId: "firmware", initiativeId: "sync", targetBranch: "main" }),
+    );
+
+    await service.choose("t", "release/2");
+
+    expect(saved).toEqual(["release/2"]);
+    expect(fetches).toEqual([false]);
+  });
+
+  it("fetches the remote for a branch not known here, and takes one just pushed", async () => {
+    const { service, saved, fetches } = targetBranchesFor(
+      aTask({ id: "t", projectId: "firmware", initiativeId: "sync", targetBranch: "release/2" }),
+      { pushed: ["just-pushed"] },
+    );
+
+    await service.choose("t", "just-pushed");
+
+    expect(saved).toEqual(["just-pushed"]);
+    expect(fetches).toEqual([false, true]);
+    await expect(service.choose("t", "nowhere")).rejects.toBeInstanceOf(TaskRefused);
   });
 
   it("puts the Target branch back when its worktree's branch can't be rebuilt, even onto the Initiative's", async () => {

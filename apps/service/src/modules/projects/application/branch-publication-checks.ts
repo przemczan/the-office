@@ -5,7 +5,6 @@ import type { Project } from "../domain/project.js";
 import { Git, type GitVariables, type Upstream } from "../ports/git.js";
 import { CodeHosts } from "./code-hosts.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
-import { ProjectRemotes } from "./project-remotes.js";
 import { ProjectService } from "./project-service.js";
 import { TargetBranchCheckouts, targetCheckedOutRefusal } from "./target-branch-checkouts.js";
 import { TaskBases } from "./task-bases.js";
@@ -40,8 +39,6 @@ export interface BranchPublicationChoices {
     /** Why it can't be the source, where that is cheap to tell; undefined when it may be. */
     readonly refusal: string | undefined;
   }[];
-  /** Why the remote couldn't be fetched, so the list may be out of date; undefined when it could. */
-  readonly fetchProblem: string | undefined;
   /** Why no pull request can be opened (no remote, no Sign in with GitHub); undefined when one can. */
   readonly pullRequestRefusal: string | undefined;
   /** The chosen pair's refusals and figures; undefined while source or target is left out. */
@@ -61,13 +58,13 @@ export interface BranchPublicationChoices {
 /** How many commits' subjects the suggested commit message reads. */
 const SUGGESTION_SUBJECTS = 20;
 
-/** A branch's local and remote copies, as known here once fetched. */
+/** A branch's local and remote copies, as known here. */
 interface BranchCopies {
   readonly local: string | undefined;
   readonly remote: string | undefined;
 }
 
-/** What one check reads of the repository once, after the fetch. */
+/** What one check reads of the repository once. */
 interface RepositoryState {
   readonly project: Project;
   readonly upstream: Upstream | undefined;
@@ -79,8 +76,9 @@ interface RepositoryState {
 /**
  * The repository side of Publish a branch (spec §5.5, "A Publish a branch Task's source branch";
  * §2.3.4, "A Publish a branch Task's Publish"): which branches may be published into which, in the
- * spec's words, and what the window suggests for a pair. Every read fetches the base branch's
- * remote first; a fetch that fails reads what is known here. Never run inside a database hold.
+ * spec's words, and what the window suggests for a pair. `check` fetches the base branch's remote
+ * first, and reads what is known here when that fails; the window's choices never fetch, so they
+ * don't wait for the remote. Never run inside a database hold.
  * Work's `ProjectBranchPublications` is bound to it.
  */
 @Injectable()
@@ -89,7 +87,6 @@ export class BranchPublicationChecks {
     private readonly projects: ProjectService,
     private readonly git: Git,
     private readonly commands: ProjectCommandRunner,
-    private readonly remotes: ProjectRemotes,
     private readonly codeHosts: CodeHosts,
     private readonly worktrees: Worktrees,
     private readonly taskBases: TaskBases,
@@ -112,7 +109,7 @@ export class BranchPublicationChecks {
     );
   }
 
-  /** The window's choices: every branch, then the chosen pair's refusals and figures. */
+  /** The window's choices as known here: every branch, then the pair's refusals and figures. */
   async listChoices(
     projectId: string,
     chosen: {
@@ -122,7 +119,6 @@ export class BranchPublicationChecks {
     },
   ): Promise<BranchPublicationChoices> {
     const project = await this.projects.read(projectId);
-    const fetchProblem = await this.fetch(project);
     const state = await this.stateOf(project);
     const [branches, pullRequestRefusal, pair] = await Promise.all([
       this.branchesOf(state, chosen.target ?? project.baseBranch),
@@ -131,7 +127,7 @@ export class BranchPublicationChecks {
         ? this.pairOf(state, chosen.source, chosen.target, chosen.action)
         : undefined,
     ]);
-    return { baseBranch: project.baseBranch, branches, fetchProblem, pullRequestRefusal, pair };
+    return { baseBranch: project.baseBranch, branches, pullRequestRefusal, pair };
   }
 
   private async pairOf(
@@ -369,18 +365,16 @@ export class BranchPublicationChecks {
     return { project, upstream, checkedOut: real, ownCheckout };
   }
 
-  /** Fetches the base branch's remote, pruning none; why it failed, or undefined. */
-  private async fetch(project: Project): Promise<string | undefined> {
+  /** Fetches the base branch's remote, pruning none; when that fails, what is known here is read. */
+  private async fetch(project: Project): Promise<void> {
     const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
-    if (upstream === undefined) return undefined;
+    if (upstream === undefined) return;
     const variables: GitVariables = this.commands.variablesFor(project.environment);
     try {
       await this.git.fetchRemote(project.path, upstream.remote, variables);
-      return undefined;
     } catch (error) {
       // Any Error, as a fetch that times out is a plain one, not a GitCommandFailed.
       if (!(error instanceof Error)) throw error;
-      return this.remotes.reasonOf(project, error);
     }
   }
 }

@@ -1,3 +1,4 @@
+import type { QueryClient } from "@tanstack/react-query";
 import {
   publishBranchInputSchema,
   type GitHubState,
@@ -7,12 +8,15 @@ import {
 } from "@the-office/contracts";
 import { act, useState, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { projectQueries } from "../../api/projects.ts";
 import {
   buttonNamed,
   closePage,
+  heldAnswer,
   openPage,
   stubService,
   until,
+  type Answer,
   type Answers,
   type Sent,
 } from "../page.fixtures.tsx";
@@ -29,6 +33,8 @@ globalThis.ResizeObserver ??= class {
 const PROJECTS = [aProject("admin-panel", "Admin panel"), aProject("billing", "Billing")];
 const PUBLISH = "POST /api/projects/admin-panel/publish-a-branch";
 const FEATURE = "feature/export";
+const KNOWN_BRANCHES = "GET /api/projects/admin-panel/branches";
+const FETCHED_BRANCHES = `${KNOWN_BRANCHES}?fetch=1`;
 
 const BRANCHES = {
   baseBranch: { name: "main", kind: "local", commit: "aaaa" },
@@ -60,6 +66,9 @@ function Host({ projectId, locked }: { projectId?: string; locked?: boolean }): 
 }
 
 let sent: Sent[] = [];
+let queryClient: QueryClient;
+
+const requestsOf = (path: string): number => sent.filter(({ request }) => request === path).length;
 
 /** The choices route's path as the window asks it, for the pair and the action. */
 function choicesPath(action: PublishBranchAction, source?: string, target?: string): string {
@@ -115,14 +124,15 @@ async function openWindow(
 ): Promise<HTMLElement> {
   sent = stubService({
     "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
-    "GET /api/projects/admin-panel/branches?fetch=1": () => ({ status: 200, body: BRANCHES }),
+    [KNOWN_BRANCHES]: () => ({ status: 200, body: BRANCHES }),
+    [FETCHED_BRANCHES]: () => ({ status: 200, body: BRANCHES }),
     "GET /api/initiatives": () => ({ status: 200, body: [] }),
     "GET /api/tasks": () => ({ status: 200, body: [] }),
     "GET /api/github": () => ({ status: 200, body: SIGNED_IN }),
     ...choicesAnswers(choices),
     ...answers,
   });
-  await openPage("/", { "/": () => <Host {...host} /> });
+  ({ queryClient } = await openPage("/", { "/": () => <Host {...host} /> }));
   await until(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
   return dialog();
 }
@@ -251,6 +261,67 @@ describe("the Publish a branch window", () => {
     await openWindow({ projectId: "admin-panel", locked: true });
     await until(() => expect(fieldNamed("Project").value).toBe("Admin panel"));
     expect(fieldNamed("Project").disabled).toBe(true);
+  });
+
+  it("fetches the remote once per opening, not on a choice or a Project event", async () => {
+    await openWindow();
+    await until(() => expect(requestsOf(FETCHED_BRANCHES)).toBe(1));
+
+    await pickSource(FEATURE);
+    act(() => radioNamed("Merge").click());
+    await until(() => expect(requestsOf(choicesPath("merge", FEATURE, "main"))).toBeGreaterThan(0));
+    const readings = requestsOf(choicesPath("merge", FEATURE, "main"));
+    await act(() => queryClient.invalidateQueries(projectQueries.list()));
+    await until(() =>
+      expect(requestsOf(choicesPath("merge", FEATURE, "main"))).toBeGreaterThan(readings),
+    );
+    expect(requestsOf(FETCHED_BRANCHES)).toBe(1);
+
+    act(() => buttonNamed(dialog(), "Cancel")?.click());
+    act(() => buttonNamed(dialog(), "Close")?.click());
+    await until(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+    act(() => buttonNamed(document.body, "Open")?.click());
+    await until(() => expect(requestsOf(FETCHED_BRANCHES)).toBe(2));
+  });
+
+  it("offers the known branches while the fetch goes on, and reads its choices again when it ends", async () => {
+    const fetching = heldAnswer();
+    await openWindow({ projectId: "admin-panel" }, { [FETCHED_BRANCHES]: () => fetching.promise });
+    await pickSource(FEATURE);
+    await until(() => expect(publishButton().disabled).toBe(false));
+    expect(dialog().textContent).toContain("Fetching branches…");
+    const pair = choicesPath("open-pull-request", FEATURE, "main");
+    expect(requestsOf(pair)).toBe(1);
+
+    act(() => fetching.resolve({ status: 200, body: BRANCHES }));
+
+    await until(() => expect(requestsOf(pair)).toBe(2));
+    expect(dialog().textContent).not.toContain("Fetching branches…");
+    expect(fieldNamed("Source branch").value).toBe(FEATURE);
+  });
+
+  it("drops a reading begun before the fetch ended", async () => {
+    const first = choicesPath("merge");
+    let readings = 0;
+    const fetching = heldAnswer();
+    await openWindow(
+      { projectId: "admin-panel" },
+      {
+        [FETCHED_BRANCHES]: () => fetching.promise,
+        // The first reading, of the branches from before, never answers.
+        [first]: () => {
+          readings += 1;
+          return readings === 1
+            ? new Promise<Answer>(() => {})
+            : { status: 200, body: forPair(undefined) };
+        },
+      },
+    );
+    await until(() => expect(requestsOf(FETCHED_BRANCHES)).toBe(1));
+
+    act(() => fetching.resolve({ status: 200, body: BRANCHES }));
+
+    await until(() => expect(requestsOf(first)).toBe(2));
   });
 
   it("starts the target on the base branch, and Swap exchanges the two", async () => {

@@ -69,6 +69,32 @@ describe("a Task's Target branch", () => {
     });
   });
 
+  it("lists what is known here, and fetches the remote only when asked to", async () => {
+    const task = await create();
+    const worktrees = work.app.get(ProjectWorktreesForTests);
+    worktrees.fetchedChoices = {
+      baseBranch: "main",
+      branches: [{ name: "just-pushed", localOnly: false }],
+      fetchProblem: "The remote didn't answer.",
+    };
+    const listed = async (query: string) =>
+      targetBranchChoicesSchema.parse(
+        await (await sendJson(work, "GET", `/tasks/${task.id}/target-branches${query}`)).json(),
+      );
+
+    expect((await listed("")).branches.map(({ name }) => name)).toEqual([
+      "main",
+      "release/2",
+      "wip",
+    ]);
+    expect(worktrees.choicesFetches).toEqual([false]);
+    expect(await listed("?fetch=1")).toMatchObject({
+      branches: [{ name: "just-pushed" }],
+      fetchProblem: "The remote didn't answer.",
+    });
+    expect(worktrees.choicesFetches).toEqual([false, true]);
+  });
+
   it("is picked until the Task starts, and announced", async () => {
     const task = await create();
     work.published.length = 0;

@@ -86,7 +86,6 @@ export interface BranchPublicationOffer {
     readonly kind: BranchKind;
     readonly refusal: string | undefined;
   }[];
-  readonly fetchProblem: string | undefined;
   readonly pipeline: PublishingPipeline;
   readonly pullRequestRefusal: string | undefined;
   readonly pair:
@@ -126,8 +125,8 @@ export class BranchPublications {
   ) {}
 
   /**
-   * What the window offers for the Project, the remote fetched first: its branches, each with why
-   * it can't be the source, the Pipeline with its ticks, and the chosen pair's figures.
+   * What the window offers for the Project, as known here: its branches, each with why it can't be
+   * the source, the Pipeline with its ticks, and the chosen pair's figures.
    */
   async choices(
     projectId: string,
@@ -150,7 +149,6 @@ export class BranchPublications {
         ...branch,
         refusal: joined([...workRefusal(branch.name), ...listed(branch.refusal)]),
       })),
-      fetchProblem: offer.fetchProblem,
       pipeline,
       pullRequestRefusal: offer.pullRequestRefusal,
       pair: offer.pair && {

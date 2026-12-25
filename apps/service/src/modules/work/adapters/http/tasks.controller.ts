@@ -15,7 +15,9 @@ import {
   foundInVersionChangeSchema,
   newTaskSchema,
   taskListQuerySchema,
+  targetBranchChoicesQuerySchema,
   type TargetBranchChoices as TargetBranchChoicesResponse,
+  type TargetBranchChoicesQuery,
   tagsChangeSchema,
   taskMoveCheckQuerySchema,
   type ArchivedQuery,
@@ -207,15 +209,16 @@ export class TasksController {
   }
 
   /**
-   * The branches the Task can pick as its Target branch, its Project's remote fetched first
-   * (the Office action choose_target_branch picks one).
+   * The branches the Task can pick as its Target branch: those known here, or with `?fetch=1` its
+   * Project's remote fetched first (the Office action choose_target_branch picks one).
    */
   @Get(":id/target-branches")
   async targetBranchChoices(
     @Param("id", ParseUUIDPipe) id: string,
+    @Query(new ContractPipe(targetBranchChoicesQuerySchema)) { fetch }: TargetBranchChoicesQuery,
   ): Promise<TargetBranchChoicesResponse> {
     const { baseBranch, lockedByInitiative, branches, fetchProblem } =
-      await this.targetBranches.choices(id);
+      await this.targetBranches.choices(id, { fetch });
     return {
       baseBranch,
       lockedByInitiative,

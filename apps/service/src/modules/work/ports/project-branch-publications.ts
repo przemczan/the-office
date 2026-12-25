@@ -23,8 +23,6 @@ export interface BranchPublicationChoices {
     readonly kind: BranchKind;
     readonly refusal: string | undefined;
   }[];
-  /** Why the remote couldn't be fetched, so the list may be out of date; undefined when it could. */
-  readonly fetchProblem: string | undefined;
   /** Why no pull request can be opened (no Sign in with GitHub, no remote); undefined when one can. */
   readonly pullRequestRefusal: string | undefined;
   /** The chosen pair's refusals and figures; undefined while source or target is left out. */
@@ -42,12 +40,16 @@ export interface BranchPublicationChoices {
 
 /**
  * The repository side of Publish a branch, which the Projects module fills; the composition root
- * binds it. Reads fetch the remote first; none of it runs inside a database hold.
+ * binds it. None of it runs inside a database hold.
  */
 export abstract class ProjectBranchPublications {
-  /** Every reason the request is refused in the repository, in the spec's words; none when it can go. */
+  /**
+   * Every reason the request is refused in the repository, its remote fetched first, in the spec's
+   * words; none when it can go.
+   */
   abstract check(request: BranchPublicationRequest): Promise<readonly string[]>;
 
+  /** What the window offers, as known in the repository: the remote isn't fetched. */
   abstract listChoices(
     projectId: string,
     chosen: {

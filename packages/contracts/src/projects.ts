@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { engineIdSchema, officeDefaultSchema, standInPlaceSchema } from "./engines.js";
 import { webEventSchema } from "./events.js";
+import { fetchQuerySchema } from "./fetch-query.js";
 import { imageSchema } from "./images.js";
 import { projectMcpServerValuesSchema, projectServerValuesChangeSchema } from "./mcp-servers.js";
 import { officeAction } from "./office-actions.js";
@@ -223,12 +224,7 @@ export type RepositoryFolder = z.infer<typeof repositoryFolderSchema>;
  * GET /projects/:id/branches: `fetch` "1" fetches the base branch's remote first; without it only
  * what is known here is read, as a page asking whether a branch exists does.
  */
-export const projectBranchesQuerySchema = z.object({
-  fetch: z
-    .enum(["0", "1"])
-    .default("0")
-    .transform((fetch) => fetch === "1"),
-});
+export const projectBranchesQuerySchema = fetchQuerySchema;
 export type ProjectBranchesQuery = z.infer<typeof projectBranchesQuerySchema>;
 
 /**

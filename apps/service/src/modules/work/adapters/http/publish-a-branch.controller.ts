@@ -44,7 +44,6 @@ export function toChoicesResponse(offer: BranchPublicationOffer): PublishBranchC
       kind,
       refusal: refusal ?? null,
     })),
-    fetchProblem: offer.fetchProblem ?? null,
     pipeline:
       pipeline.kind === "problem"
         ? { problem: pipeline.problem }

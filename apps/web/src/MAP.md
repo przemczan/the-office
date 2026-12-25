@@ -118,7 +118,7 @@
 - `pipelines.ts`: pipelineQueries, standInChoiceQueries, projectPipelineQueries, stageTemplateQueries, STAGE_RUN_ENDED, readStageRunLiveOutput, refreshPipelineList, refreshStageTemplateList, addPipeline, duplicatePipeline, savePipeline, removePipeline, addProjectPipeline, saveProjectPipeline, removeProjectPipeline, addStageTemplate, saveStageTemplate, removeStageTemplate, applyStageTemplateEdit, editTaskStages, continueAtGate, sendBackFromGate, dropAtGate, switchToStandIn, pipelineEventInvalidations
 - `projects.ts`: ISSUE_LINKS, OPEN_ISSUES, REMOTE_NEEDS, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS, projectQueries, taskChangesKey, addProject, startRepositoryClone, changeInstallCommand, changeBeforePublishingCommand, changeAfterPublishingCommand, addCommand, changeCommand, removeCommand, changeInstallInputs, saveEnvironment, startEnvironmentCheck, changePublishingMode, changeDeleteMergedBranches, changeAskWhenNotReportedMet, changeRunEnvironment, setUpRunEnvironment, renameProject, changeMark, changeProjectLimit, ProjectImageVersion, uploadProjectImage, chooseProjectImage, removeProjectImage, projectImageAddress, changeDefaultPipeline, changePipelineForPublishingABranch, changeKindDefaultPipeline, changeIssueSettings, changeCiFailureSettings, changeFeatures, importIssues, changeProjectEngine, useProjectStandInEngines, placeProjectStandInEngine, removeProjectStandInEngine, changeUseProjectSkills, changeProjectSkillUse, changeProjectServerValues, saveTestTargets, askTestTargetsChat, projectEventInvalidations, repositoryCloneEventInvalidations, repositoryFileAddress
 - `prompt-templates.ts`: PROMPT_TEMPLATES, promptTemplateQueries, savePromptTemplate, resetPromptTemplate, promptTemplateEventInvalidations
-- `publish-a-branch.ts`: publishBranchQueries, publishBranch
+- `publish-a-branch.ts`: publishBranchQueries, readPublishBranchChoicesAgain, publishBranch
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
@@ -183,7 +183,7 @@
 - `on-screen-keyboard.ts`: KEYBOARD_ATTRIBUTE, useOnScreenKeyboard, useKeptInViewOnFocus, hideKeyboardOnPress
 - `open-page-chip.tsx`: OpenPageChip
 - `page-heading.tsx`: PageHeading, PageBack, usePageHeadingState, PageHeadingProvider, usePageHeading
-- `page.fixtures.tsx`: Answer, Answers, Sent, stubService, openPage, closePage, choosePalette, until, typed, buttonNamed, shownText
+- `page.fixtures.tsx`: Answer, Answers, Sent, stubService, openPage, closePage, choosePalette, heldAnswer, until, typed, buttonNamed, shownText
 - `passkey-words.ts`: passkeysUnavailableWords, elsewhereWords, elsewhereHref, passkeyAtWords
 - `person-avatar.tsx`: PersonAvatar
 - `person-name.ts`: personName, roleName, roleFirstName

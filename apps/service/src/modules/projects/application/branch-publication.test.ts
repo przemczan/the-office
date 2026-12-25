@@ -1,7 +1,6 @@
 import { mkdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { PUBLISHING_TEST, PublishingTestbed } from "../adapters/git/publishing-testbed.fixtures.js";
 import { serviceVariables } from "../adapters/git/command-line-git.fixtures.js";
@@ -17,7 +16,6 @@ import {
 } from "./branch-publication-checks.js";
 import { CodeHosts } from "./code-hosts.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
-import { ProjectRemotes } from "./project-remotes.js";
 import type { ProjectService } from "./project-service.js";
 
 // Publish a branch on real git (spec §5.5, "A Publish a branch Task's source branch"): the checks
@@ -43,7 +41,6 @@ beforeAll(async () => {
     projects,
     testbed.git,
     new ProjectCommandRunner(new ShellCommandRunner()),
-    new ProjectRemotes(testbed.git, officeIdentityForTests()),
     new CodeHosts([testbed.pullRequests], OfficeTestInstance.OFF),
     testbed.worktrees,
     testbed.taskBases,
@@ -96,6 +93,13 @@ function request(fields: Partial<BranchPublicationRequest>): BranchPublicationRe
 describe("BranchPublicationChecks.check", PUBLISHING_TEST, () => {
   it("lets a branch with a commit open a pull request into the base branch", async () => {
     const source = await aBranchWithACommit();
+
+    await expect(checks.check(request({ sourceBranch: source }))).resolves.toEqual([]);
+  });
+
+  it("fetches the remote first, so it takes a branch that so far exists only there", async () => {
+    const source = aBranchName();
+    await commitOnOrigin(testbed.repository, source, "only-on-the-origin.txt");
 
     await expect(checks.check(request({ sourceBranch: source }))).resolves.toEqual([]);
   });
@@ -219,11 +223,24 @@ describe("BranchPublicationChecks.check", PUBLISHING_TEST, () => {
 });
 
 describe("BranchPublicationChecks.listChoices", PUBLISHING_TEST, () => {
-  it("lists the remote's branches once fetched, the base branch first, and the pair's figures", async () => {
+  it("lists the branches known here without fetching, the base branch first, and the pair's figures", async () => {
     const source = aBranchName();
     await commitOnOrigin(testbed.repository, source, "first.txt");
     await commitOnOrigin(testbed.repository, source, "second.txt");
     await commitOnOrigin(testbed.repository, "main", "moved.txt");
+    const unfetched = await checks.listChoices(project.id, {
+      source: undefined,
+      target: "main",
+      action: "merge",
+    });
+    expect(unfetched.branches.map(({ name }) => name)).not.toContain(source);
+    gitIn(
+      testbed.repository.path,
+      "fetch",
+      "--quiet",
+      "origin",
+      "+refs/heads/*:refs/remotes/origin/*",
+    );
 
     const choices = await checks.listChoices(project.id, {
       source,
@@ -238,7 +255,6 @@ describe("BranchPublicationChecks.listChoices", PUBLISHING_TEST, () => {
       refusal: "The source and the target are the same branch.",
     });
     expect(choices.branches).toContainEqual({ name: source, kind: "remote", refusal: undefined });
-    expect(choices.fetchProblem).toBeUndefined();
     expect(choices.pullRequestRefusal).toBeUndefined();
     expect(choices.pair).toEqual({
       sourceRefusal: undefined,
