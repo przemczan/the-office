@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import { FakeGitHub } from "../index.fixtures.js";
@@ -38,7 +39,7 @@ beforeEach(async () => {
       refreshTokenExpiresAt: undefined,
     },
   };
-  const api = new GitHubRestApi(github.urls);
+  const api = new GitHubRestApi(github.urls, externalCallsForTests());
   const access = new GitHubAccess(
     api,
     new GitHubAppForTests(),

@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { Module, type DynamicModule } from "@nestjs/common";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
+import { ExternalCalls } from "../../platform/external-calls/external-calls.js";
 import { processorArchitecture } from "../../platform/os/current-operating-system.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { EngineModule } from "../engine/index.js";
@@ -68,12 +70,22 @@ export class OfficeUpdatesModule {
     const container = new DockerCliOfficeContainer();
     return {
       module: OfficeUpdatesModule,
-      imports: [ScheduleModule, BusyWorkModule, EngineModule],
+      imports: [ScheduleModule, BusyWorkModule, EngineModule, ExternalCallsModule],
       controllers: [OfficeUpdatesController, OfficeUpdateOfficeActionsController],
       providers: [
-        { provide: OfficeCheckout, useValue: new CommandLineOfficeCheckout(checkout) },
+        {
+          provide: OfficeCheckout,
+          useFactory: (externalCalls: ExternalCalls) =>
+            new CommandLineOfficeCheckout(checkout, externalCalls),
+          inject: [ExternalCalls],
+        },
         { provide: OfficeReleaseStamp, useValue: new FilesystemOfficeReleaseStamp(checkout) },
-        { provide: OfficeReleases, useValue: new GitHubOfficeReleases(gitHubApiUrl) },
+        {
+          provide: OfficeReleases,
+          useFactory: (externalCalls: ExternalCalls) =>
+            new GitHubOfficeReleases(gitHubApiUrl, externalCalls),
+          inject: [ExternalCalls],
+        },
         { provide: OfficeContainer, useValue: container },
         { provide: UpdateFolder, useValue: folder },
         {

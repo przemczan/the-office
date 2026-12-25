@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { EventBus } from "../../../../platform/events/event-bus.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
@@ -35,6 +36,7 @@ import {
   type PullRequestOnHost,
   type PullRequestRequest,
   type RefsOnHost,
+  type RepositoryOnHost,
 } from "../../ports/code-host.js";
 import { PullRequestRepositoryForTests } from "../../ports/pull-request-repository.fixtures.js";
 import { CodeHosts } from "../../application/code-hosts.js";
@@ -86,6 +88,10 @@ export class CodeHostForTests extends CodeHost {
 
   reaches(): boolean {
     return true;
+  }
+
+  repositoryOf(): RepositoryOnHost | undefined {
+    return undefined;
   }
 
   async open(request: PullRequestRequest): Promise<OpenedPullRequest> {
@@ -243,7 +249,11 @@ export class PublishingTestbed {
     const repository = await createTemporaryRepository();
     gitIn(repository.path, "fetch", "--quiet", "origin");
     gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
-    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     const taskBases = new TaskBasesForTests(git);
     const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));

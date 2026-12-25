@@ -1167,12 +1167,16 @@ Stats' first tab, at `/stats`: what The Office spends in tokens and Usage window
 _Avoid_: Usage tab, spend, costs tab, token stats
 
 **System health**:
-Stats' second tab, at `/stats/system-health`: how well The Office itself runs, Office-wide. It shows how long its work waits (the event loop lag), its CPU and memory and the workstation's, its requests with the slowest routes, its database queries with the slowest queries and the queries waiting for a connection, and what is running now. The last hour comes from the Health readings, always; 24 h, 7 d and 30 d come from Grafana once it answers.
+Stats' second tab, at `/stats/system-health`: how well The Office itself runs, Office-wide. It shows how long its work waits (the event loop lag), its CPU and memory and the workstation's, its requests with the slowest routes, its database queries with the slowest queries and the queries waiting for a connection, its External calls with the slowest and how many failed, and what is running now. The last hour comes from the Health readings, always; 24 h, 7 d and 30 d come from Grafana once it answers.
 _Avoid_: Performance, monitoring, health dashboard, metrics tab, observability
 
 **Health reading**:
-What The Office measures of itself every 5 seconds, whether telemetry is On or Off: the event loop lag, its CPU and memory, the workstation's, and the requests and queries of those 5 seconds. It keeps an hour of them, in memory only, and sends them to Grafana as metrics while telemetry is On.
+What The Office measures of itself every 5 seconds, whether telemetry is On or Off: the event loop lag, its CPU and memory, the workstation's, and the requests, queries and External calls of those 5 seconds. It keeps an hour of them, in memory only, and sends them to Grafana as metrics while telemetry is On.
 _Avoid_: Sample, snapshot, metric (a metric is what is sent to Grafana), health check, probe
+
+**External call**:
+A call The Office itself makes to another machine: a git command that reaches a remote, a GitHub request, an ssh read of a Server, a request to a Files space's storage or to a sign-in provider. System health shows each by its service, operation and Project, with how long it took and whether it failed, never the address called. What engines and Agents call, and the app commands run on a Server (Restart, Back up, Update), are none.
+_Avoid_: Outgoing request, API call, integration call, third-party call
 
 **Statement shape**:
 A database statement with its values and parameters made `?`, and its IN lists and VALUES rows made one `?`, by which System health's slowest queries of the last hour are named, with up to 3 places in The Office's code it was run from. It is kept in memory only, never sent as telemetry.

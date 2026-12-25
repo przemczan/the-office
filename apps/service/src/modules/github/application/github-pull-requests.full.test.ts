@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import { PullRequestNotChanged } from "../domain/merge-refusal.js";
@@ -18,7 +19,7 @@ let pullRequests: GitHubPullRequests;
 beforeEach(async () => {
   github = await FakeGitHub.start();
   github.installations.install("office", [{ fullName: "office/tools" }]);
-  const api = new GitHubRestApi(github.urls);
+  const api = new GitHubRestApi(github.urls, externalCallsForTests());
   signIns = new GitHubSignInForTests();
   const access = new GitHubAccess(
     api,

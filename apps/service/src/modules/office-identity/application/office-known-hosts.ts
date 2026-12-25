@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
+import { outcomeOfHttp } from "../../../platform/external-calls/call-outcome.js";
+import { ExternalCalls } from "../../../platform/external-calls/external-calls.js";
 import { fetchFailure } from "../../../platform/http/fetch-failure.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { SSH_PORT } from "../domain/git-remote.js";
@@ -59,6 +61,7 @@ export class OfficeKnownHosts {
     private readonly folder: IdentityFolder,
     private readonly scanner: HostKeyScanner,
     gitHub: GitHubSite,
+    private readonly externalCalls: ExternalCalls,
   ) {
     this.path = folder.file("known_hosts");
     this.gitHubHost = gitHubSshHostOf(gitHub);
@@ -124,11 +127,18 @@ export class OfficeKnownHosts {
     let response: Response;
     let body: unknown;
     try {
-      response = await fetch(this.gitHubMetaUrl, {
-        headers: { accept: "application/vnd.github+json" },
-        signal: AbortSignal.timeout(META_TIMEOUT_MS),
-      });
-      body = response.ok ? await response.json() : undefined;
+      ({ response, body } = await this.externalCalls.run(
+        { service: "GitHub", operation: "read host keys" },
+        async (sayOutcome) => {
+          const answer = await fetch(this.gitHubMetaUrl, {
+            headers: { accept: "application/vnd.github+json" },
+            signal: AbortSignal.timeout(META_TIMEOUT_MS),
+          });
+          const read: unknown = answer.ok ? await answer.json() : undefined;
+          sayOutcome(outcomeOfHttp(answer));
+          return { response: answer, body: read };
+        },
+      ));
     } catch (error) {
       throw failed(fetchFailure(error, META_TIMEOUT_MS));
     }

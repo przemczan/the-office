@@ -9,6 +9,7 @@
 
 ## Talks to
 
+- Platform `external-calls`: the releases read and the checkout's fetch (not of a local upstream) are recorded.
 - Busy work (`BusyWork`, `ScheduledExitHold`, `BusyWorkChanged`, through `../busy-work/index.js`), Engine (`EngineModule`), the platform (`UpdateSystem` from `platform/os`).
 - Others reach it: Work's Start waits on `ScheduledExitHold.waitWords()` and releases on `ScheduledExitCancelled`; Pipelines ends walks before Agent or Script Stages while scheduled; Notifications raises on the result events and reads `OfficeUpdates.available()` through `OfficeUpdateAvailable` (the one instance `AppModule` registers).
 

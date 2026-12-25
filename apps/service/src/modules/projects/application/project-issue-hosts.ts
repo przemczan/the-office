@@ -12,6 +12,9 @@ export interface ProjectIssueHost {
   readonly host: CodeHost;
 }
 
+/** Told a Project's remote URL as git reads it; undefined for none. */
+export type RemoteReadListener = (project: Project, remoteUrl: string | undefined) => void;
+
 /**
  * Where a Project's issues are: the code host holding the remote its base branch tracks, by the
  * URL git resolves for it, which issue links keep as their repository.
@@ -24,10 +27,17 @@ export class ProjectIssueHosts {
     { readonly mark: string; readonly remoteUrl: string | undefined }
   >();
 
+  private remoteRead: RemoteReadListener = () => undefined;
+
   constructor(
     private readonly git: Git,
     private readonly codeHosts: CodeHosts,
   ) {}
+
+  /** Has `listener` told of each remote URL as it is read, again only once it may have changed. */
+  onRemoteRead(listener: RemoteReadListener): void {
+    this.remoteRead = listener;
+  }
 
   /** Undefined when the base branch tracks no remote, git fails, or no host holds it. */
   async of(project: Project): Promise<ProjectIssueHost | undefined> {
@@ -79,6 +89,7 @@ export class ProjectIssueHosts {
     if (mark !== undefined && known?.mark === mark) return known.remoteUrl;
     this.remoteUrls.delete(key);
     const remoteUrl = await this.readRemoteUrlOf(project);
+    this.remoteRead(project, remoteUrl);
     // Kept even when git failed: a removed folder has a mark too, and a Project list would start
     // git for each such Project on every request.
     if (mark !== undefined) this.remoteUrls.set(key, { mark, remoteUrl });

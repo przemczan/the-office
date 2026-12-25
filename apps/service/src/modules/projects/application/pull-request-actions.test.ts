@@ -29,6 +29,7 @@ import {
   type OpenedPullRequest,
   type PullRequestOnHost,
   type RefsOnHost,
+  type RepositoryOnHost,
 } from "../ports/code-host.js";
 import { PullRequestRepositoryForTests } from "../ports/pull-request-repository.fixtures.js";
 import { CodeHosts } from "./code-hosts.js";
@@ -48,6 +49,9 @@ class MergingCodeHost extends CodeHost {
 
   reaches(): boolean {
     return true;
+  }
+  repositoryOf(): RepositoryOnHost | undefined {
+    return undefined;
   }
   whyCannotOpen(): Promise<string | undefined> {
     return Promise.resolve(undefined);

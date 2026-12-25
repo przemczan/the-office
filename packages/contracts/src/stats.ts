@@ -266,7 +266,7 @@ export const systemHealthQuerySchema = z.object({
 });
 export type SystemHealthQuery = z.infer<typeof systemHealthQuerySchema>;
 
-/** How many statement shapes, and how many routes, the last hour's tables keep at most. */
+/** How many statement shapes, routes and External calls the last hour's tables keep at most. */
 export const SYSTEM_HEALTH_KEPT_ROWS = 500;
 
 /** What is running now, read on every range. */
@@ -282,9 +282,10 @@ export type SystemHealthLoadNow = z.infer<typeof systemHealthLoadNowSchema>;
 
 /**
  * One Health reading (1 h) or one Grafana step (the longer ranges), ending `at`. A step gives the
- * highest event loop lag and connections waiting in it, the p95 times of all its requests and
- * queries, and the mean of the rest. A figure nothing measured is null: no request or query in the
- * step has no p95 time, and a block Grafana didn't answer has nulls throughout.
+ * highest event loop lag and connections waiting in it, the p95 times of all its requests, queries
+ * and External calls, how many of its External calls failed, and the mean of the rest. A figure
+ * nothing measured is null: no request, query or External call in the step has no p95 time, a block
+ * Grafana didn't answer has nulls throughout, and so has one The Office didn't send yet.
  */
 export const systemHealthPointSchema = z.object({
   at: z.iso.datetime(),
@@ -305,6 +306,10 @@ export const systemHealthPointSchema = z.object({
   queryP95Ms: z.number().nonnegative().nullable(),
   /** The most queries waiting for one of the pool's connections at once. */
   connectionsWaiting: z.number().int().nonnegative().nullable(),
+  externalCallsPerMinute: z.number().nonnegative().nullable(),
+  externalCallP95Ms: z.number().nonnegative().nullable(),
+  /** How many External calls failed in the reading or step: 0 when calls were measured, none failed. */
+  failedExternalCalls: z.number().int().nonnegative().nullable(),
 });
 export type SystemHealthPoint = z.infer<typeof systemHealthPointSchema>;
 
@@ -342,12 +347,26 @@ export const systemHealthSlowestQuerySchema = slowestFiguresSchema.extend({
 });
 export type SystemHealthSlowestQuery = z.infer<typeof systemHealthSlowestQuerySchema>;
 
+/**
+ * An External call among the slowest, by its service, operation and Project's name. All three are
+ * plain strings: a longer range can hold names an older release or a renamed Project used.
+ */
+export const systemHealthSlowestExternalCallSchema = slowestFiguresSchema.extend({
+  service: z.string(),
+  operation: z.string(),
+  /** Null when it was for no Project. */
+  project: z.string().nullable(),
+  failed: z.number().int().nonnegative(),
+});
+export type SystemHealthSlowestExternalCall = z.infer<typeof systemHealthSlowestExternalCallSchema>;
+
 /** A System health block that can fail on its own on the longer ranges. */
 export const SYSTEM_HEALTH_BLOCKS = [
   "responsiveness",
   "cpu-and-memory",
   "requests",
   "database",
+  "external-calls",
 ] as const;
 export const systemHealthBlockSchema = z.enum(SYSTEM_HEALTH_BLOCKS);
 export type SystemHealthBlock = z.infer<typeof systemHealthBlockSchema>;
@@ -368,10 +387,15 @@ export const systemHealthReadSchema = z.object({
   requestP95Ms: z.number().nonnegative().nullable(),
   queries: z.number().int().nonnegative(),
   queryP95Ms: z.number().nonnegative().nullable(),
+  externalCalls: z.number().int().nonnegative(),
+  failedExternalCalls: z.number().int().nonnegative(),
+  externalCallP95Ms: z.number().nonnegative().nullable(),
   /** Every route seen in the range, most total time first. */
   slowestRoutes: z.array(systemHealthSlowestRouteSchema),
   /** Every statement shape (1 h) or operation and table (longer ranges), most total time first. */
   slowestQueries: z.array(systemHealthSlowestQuerySchema),
+  /** Every service, operation and Project called, most total time first. */
+  slowestExternalCalls: z.array(systemHealthSlowestExternalCallSchema),
   /** The blocks whose query failed partway, shown with Unreachable's words; empty on 1 h. */
   unansweredBlocks: z.array(systemHealthBlockSchema),
   /** The Grafana read, on the longer ranges, for Unreachable's words on the unanswered blocks. */

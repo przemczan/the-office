@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
@@ -59,7 +60,11 @@ beforeAll(async () => {
   gitIn(repository.path, "fetch", "--quiet", "origin");
   gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
   project = aProject({ path: repository.path, baseBranch: "main" });
-  const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   exports = new PairingDefinitionExports(
     new OneProject(project),
     new TaskBasesForTests(git),

@@ -7,6 +7,7 @@ import {
   type OnApplicationBootstrap,
 } from "@nestjs/common";
 import { SKILL_UPLOAD_BYTES } from "@the-office/contracts";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { uploadBody } from "../../platform/http/upload-body.js";
 import { Schedule } from "../../platform/schedule/schedule.js";
 import { GitIdentityModule } from "../office-identity/index.js";
@@ -46,7 +47,7 @@ import { SourceFetcher } from "./ports/source-fetcher.js";
 import { ZipReader } from "./ports/zip-reader.js";
 
 @Module({
-  imports: [ScheduleModule, GitIdentityModule, EngineModule],
+  imports: [ScheduleModule, GitIdentityModule, EngineModule, ExternalCallsModule],
   controllers: [SkillsController, SkillOfficeActionsController],
   providers: [
     { provide: SkillRepository, useClass: PostgresSkillRepository },

@@ -9,6 +9,7 @@
 
 ## Talks to
 
+- The platform's `external-calls`: records `ssh-keyscan` and the read of GitHub's published keys.
 - The platform only. Projects and Skills import `GitIdentityModule` from `index.ts` and run each git command with `forGitCommand`; Projects reads `needsOf`.
 - `app.module.ts` binds `GitHubUserToken` to the github module's `GitHubAccess` through the global `GitHubUserTokenModule`; the module imports no other module.
 
@@ -58,6 +59,7 @@ GitHubUserTokenModule, GitIdentityModule, GitHubUserTokenOptions, OfficeIdentity
 ### adapters/ssh/
 
 - `ssh-keyscan.ts`: SshKeyscan, keysFromKeyscan
+- Tests: ssh-keyscan.test.ts
 
 ### application/
 

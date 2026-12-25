@@ -10,6 +10,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import type {
   StorageTestOptions,
   StorageUnderTest,
@@ -94,7 +95,11 @@ export class TestBucket {
 
   /** A storage on a fresh prefix, for the port's contract suite. */
   storage(options: StorageTestOptions = {}, transport?: S3Transport): Promise<StorageUnderTest> {
-    const storage = new S3Storage(this.options(options.pageSize), transport);
+    const storage = new S3Storage(
+      this.options(options.pageSize),
+      externalCallsForTests(),
+      transport,
+    );
     return Promise.resolve({ storage, cleanup: () => Promise.resolve(storage.destroy()) });
   }
 

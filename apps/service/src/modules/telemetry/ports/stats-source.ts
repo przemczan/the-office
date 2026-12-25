@@ -85,7 +85,7 @@ export abstract class StatsSource {
   /**
    * System health's measurements over a stepped range, Office-wide: each step's highest event loop
    * lag and connections waiting, its p95 times and the mean of the rest, with the range's totals
-   * and slowest routes and queries, each block read on its own.
+   * and slowest routes, queries and External calls, each block read on its own.
    */
   abstract systemHealth(access: GrafanaAccess, range: SteppedRange): Promise<HealthSeriesRead>;
 }

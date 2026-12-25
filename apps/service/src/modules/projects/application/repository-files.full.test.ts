@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
@@ -80,7 +81,7 @@ async function commitFile(file: string, content: Buffer): Promise<string> {
 function filesFor(read: Project): RepositoryFiles {
   const officeData = join(repository.folder, "office-data");
   const identity = officeIdentityForTests(officeData);
-  const git = new CommandLineGit(new RepositoryLocks(), identity);
+  const git = new CommandLineGit(new RepositoryLocks(), identity, externalCallsForTests());
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   return new RepositoryFiles(
     { read: () => Promise.resolve(read) } as unknown as ProjectService,

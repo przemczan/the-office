@@ -7,6 +7,7 @@ import {
   type ObservableGauge,
 } from "@opentelemetry/api";
 import { SystemHealthRecorder } from "../system-health/system-health-recorder.js";
+import type { NamedExternalCall } from "../external-calls/external-calls.js";
 import { RunningTelemetrySettings } from "./telemetry-in-effect.js";
 import { TELEMETRY_SCOPE } from "./telemetry.js";
 
@@ -15,10 +16,24 @@ const QUERY_DURATION_BUCKETS_SECONDS = [
   0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10,
 ];
 
+/** From an answer in milliseconds to a fetch near its 5 min limit and a clone past it. */
+const EXTERNAL_CALL_DURATION_BUCKETS_SECONDS = [
+  0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 20, 30, 60, 120, 180, 240, 300, 600, 1800,
+];
+
+function externalCallAttributes({ service, operation, project }: NamedExternalCall): Attributes {
+  return {
+    "office.external_call.service": service,
+    "office.external_call.operation": operation,
+    ...(project !== undefined && { "office.project": project }),
+  };
+}
+
 /**
  * Observes System health's Health readings as metrics (spec 5.2, Telemetry), so the readings and
  * the metrics are one measuring path: gauges of the latest reading, observed as the meter reads
- * them, and each query's duration by its operation and table, never its statement or shape.
+ * them, each query's duration by its operation and table, never its statement or shape, and each
+ * External call's by its service, operation, Project and outcome.
  * Returns what stops it.
  */
 export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder): () => void {
@@ -80,23 +95,36 @@ export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder
       "db.collection.name": table,
     });
   });
+  const externalCallDuration = meter.createHistogram("office.external_call.duration", {
+    unit: "s",
+    description: "How long The Office's External calls took",
+    advice: { explicitBucketBoundaries: EXTERNAL_CALL_DURATION_BUCKETS_SECONDS },
+  });
+  const stopExternalCalls = recorder.onExternalCall((call, durationMs, failed) => {
+    externalCallDuration.record(durationMs / 1000, {
+      ...externalCallAttributes(call),
+      "office.external_call.outcome": failed ? "failed" : "answered",
+    });
+  });
   const stopLongest = observeLongestDurations(meter, recorder);
   return () => {
     meter.removeBatchObservableCallback(observe, observables);
     stopQueries();
+    stopExternalCalls();
     stopLongest();
   };
 }
 
 /**
- * The longest request of each route and the longest query of each operation and table since the
- * meter last read, as gauges: a histogram's buckets only bound a longest duration, while System
- * health's Max column shows it exactly. A route or table seen before with nothing since the last
- * read observes 0, as the SDK would otherwise report its last value again.
+ * The longest request of each route, query of each operation and table, and External call of each
+ * service, operation and Project since the meter last read, as gauges: a histogram's buckets only
+ * bound a longest duration, while System health's Max column shows it exactly. One seen before with
+ * nothing since the last read observes 0, as the SDK would otherwise report its last value again.
  */
 function observeLongestDurations(meter: Meter, recorder: SystemHealthRecorder): () => void {
   const longestRequests = new Map<string, { attributes: Attributes; seconds: number }>();
   const longestQueries = new Map<string, { attributes: Attributes; seconds: number }>();
+  const longestExternalCalls = new Map<string, { attributes: Attributes; seconds: number }>();
   const keep = (
     longest: typeof longestRequests,
     attributes: Attributes,
@@ -115,8 +143,14 @@ function observeLongestDurations(meter: Meter, recorder: SystemHealthRecorder): 
     unit: "s",
     description: "The longest database query of each operation and table since the last reading",
   });
+  const externalCallGauge = meter.createObservableGauge("office.external_call.duration.max", {
+    unit: "s",
+    description:
+      "The longest External call of each service, operation and Project since the last reading",
+  });
   const seenRequests = new Map<string, Attributes>();
   const seenQueries = new Map<string, Attributes>();
+  const seenExternalCalls = new Map<string, Attributes>();
   const observeSince = (
     result: BatchObservableResult,
     gauge: ObservableGauge,
@@ -132,8 +166,9 @@ function observeLongestDurations(meter: Meter, recorder: SystemHealthRecorder): 
   const observeLongest = (result: BatchObservableResult): void => {
     observeSince(result, requestGauge, longestRequests, seenRequests);
     observeSince(result, queryGauge, longestQueries, seenQueries);
+    observeSince(result, externalCallGauge, longestExternalCalls, seenExternalCalls);
   };
-  const observables = [requestGauge, queryGauge];
+  const observables = [requestGauge, queryGauge, externalCallGauge];
   meter.addBatchObservableCallback(observeLongest, observables);
   const stopRequests = recorder.onRequest((method, template, durationMs) => {
     keep(
@@ -151,10 +186,14 @@ function observeLongestDurations(meter: Meter, recorder: SystemHealthRecorder): 
       durationMs,
     );
   });
+  const stopExternalCalls = recorder.onExternalCall((call, durationMs) => {
+    keep(longestExternalCalls, externalCallAttributes(call), durationMs);
+  });
   return () => {
     meter.removeBatchObservableCallback(observeLongest, observables);
     stopRequests();
     stopQueries();
+    stopExternalCalls();
   };
 }
 

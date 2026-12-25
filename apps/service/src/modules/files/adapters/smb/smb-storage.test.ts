@@ -1,7 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { Client, SmbError } from "@clinth/smb3-client";
+import { Client, SmbError, type StorageHandle } from "@clinth/smb3-client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import { describeStoragePort, failureKind } from "../../ports/files-space-storage.contract.js";
 import type { FilesSpaceStorage, WriteMode } from "../../ports/files-space-storage.js";
@@ -195,14 +199,17 @@ describe("SmbStorage closed while it signs in", () => {
         Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
       );
     const abort = vi.spyOn(Client.prototype, "abort");
-    const storage = new SmbStorage({
-      server: "smb.invalid",
-      domain: "",
-      userName: "office-test",
-      password: "office-test-secret",
-      share: "files",
-      rootPath: "",
-    });
+    const storage = new SmbStorage(
+      {
+        server: "smb.invalid",
+        domain: "",
+        userName: "office-test",
+        password: "office-test-secret",
+        share: "files",
+        rootPath: "",
+      },
+      externalCallsForTests(),
+    );
 
     const underWay = storage.list("");
     storage.destroy();
@@ -225,17 +232,20 @@ describe("SmbStorage on a share or root folder that isn't there", () => {
     vi.restoreAllMocks();
   });
 
-  function storageOn(rootPath: string): SmbStorage {
+  function storageOn(rootPath: string, externalCalls = externalCallsForTests()): SmbStorage {
     vi.spyOn(Client.prototype, "connect").mockResolvedValue(undefined);
     vi.spyOn(Client.prototype, "abort").mockReturnValue(undefined);
-    return new SmbStorage({
-      server: "nas.example",
-      domain: "OFFICE",
-      userName: "office-test",
-      password: PASSWORD,
-      share: "files",
-      rootPath,
-    });
+    return new SmbStorage(
+      {
+        server: "nas.example",
+        domain: "OFFICE",
+        userName: "office-test",
+        password: PASSWORD,
+        share: "files",
+        rootPath,
+      },
+      externalCalls,
+    );
   }
 
   function refusedWith(status: number) {
@@ -273,6 +283,50 @@ describe("SmbStorage on a share or root folder that isn't there", () => {
     );
   });
 
+  it("records signing in and the call after it, a folder that isn't there answered", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const storage = storageOn("team", externalCalls);
+    vi.spyOn(Client.prototype, "stat").mockRejectedValue(refusedWith(STATUS_OBJECT_NAME_NOT_FOUND));
+
+    expect(await storage.stat("reports")).toBeUndefined();
+
+    expect(recorded).toMatchObject([
+      { call: { service: "Files space storage", operation: "connect" }, failed: false },
+      { call: { service: "Files space storage", operation: "read details" }, failed: false },
+    ]);
+  });
+
+  it("records writing a part without its source's time, and nothing when the source breaks", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const storage = storageOn("team", externalCalls);
+    const handle = {
+      write: vi.fn<StorageHandle["write"]>().mockResolvedValue(undefined),
+      close: () => Promise.resolve(),
+    };
+    vi.spyOn(Client.prototype, "openStorage").mockResolvedValue(handle as unknown as StorageHandle);
+    const token = {
+      upload: randomUUID(),
+      path: "report.txt",
+      mode: "if-free",
+      size: "4",
+      partSize: "4",
+    };
+
+    expect(await failureKind(storage.writePart(token, 1, Readable.from(brokenSource())))).toBe(
+      "unreachable",
+    );
+    expect(recorded).toEqual([]);
+
+    await storage.writePart(token, 1, Readable.from(slowSource()));
+
+    expect(handle.write).toHaveBeenCalledExactlyOnceWith(0, Buffer.from("abcd"));
+    expect(recorded.map(({ call, failed }) => [call.operation, failed])).toEqual([
+      ["connect", false],
+      ["write file", false],
+    ]);
+    expect(recorded[1]?.durationMs).toBeLessThan(200);
+  });
+
   it("keeps the server's words, without the password, for a folder below the root", async () => {
     const storage = storageOn("team");
     vi.spyOn(Client.prototype, "readdir").mockRejectedValue(
@@ -292,6 +346,16 @@ describe("SmbStorage on a share or root folder that isn't there", () => {
 
 function start(size: number, mode: WriteMode) {
   return { size, mode, partSize: Math.max(size, 1) };
+}
+
+async function* slowSource() {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  yield Buffer.from("abcd");
+}
+
+async function* brokenSource() {
+  yield Buffer.from("ab");
+  throw Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" });
 }
 
 function partOf(text: string): Readable {

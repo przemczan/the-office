@@ -1,4 +1,6 @@
 import { Logger } from "@nestjs/common";
+import { outcomeOfHttp } from "../../../../platform/external-calls/call-outcome.js";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import type { DiscoveredProvider } from "../../domain/openid-connect-provider.js";
 import {
   OpenIdConnectDiscovery,
@@ -19,7 +21,10 @@ const DISCOVERY_PATH = "/.well-known/openid-configuration";
 export class FetchOpenIdConnectDiscovery extends OpenIdConnectDiscovery {
   private readonly logger = new Logger(FetchOpenIdConnectDiscovery.name);
 
-  constructor(private readonly timeoutMs: number = DISCOVERY_TIMEOUT_MS) {
+  constructor(
+    private readonly externalCalls: ExternalCalls,
+    private readonly timeoutMs: number = DISCOVERY_TIMEOUT_MS,
+  ) {
     super();
   }
 
@@ -42,10 +47,17 @@ export class FetchOpenIdConnectDiscovery extends OpenIdConnectDiscovery {
 
   private async fetched(address: string): Promise<Response> {
     try {
-      return await fetch(address, {
-        headers: { accept: "application/json" },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
+      return await this.externalCalls.run(
+        { service: "Sign-in provider", operation: "OpenID Connect discovery" },
+        async (sayOutcome) => {
+          const response = await fetch(address, {
+            headers: { accept: "application/json" },
+            signal: AbortSignal.timeout(this.timeoutMs),
+          });
+          sayOutcome(outcomeOfHttp(response));
+          return response;
+        },
+      );
     } catch (failure) {
       const timedOut = failure instanceof DOMException && failure.name === "TimeoutError";
       this.logger.warn(`The OpenID Connect discovery document at ${address} couldn't be read.`);

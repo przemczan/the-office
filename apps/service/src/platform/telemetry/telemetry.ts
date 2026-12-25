@@ -98,6 +98,12 @@ export class Telemetry {
     return this.tracer.startActiveSpan(name, { attributes }, (span) => runIn(span, work));
   }
 
+  /** Starts a span, the child of the active one, for a wait with no work inside; returns its end. */
+  startWait(name: string): () => void {
+    const span = this.tracer.startSpan(name);
+    return () => span.end();
+  }
+
   /**
    * Runs work inside a new span of the trace `root` names, as a child of its first span, whatever
    * span is active; without a root, the span starts a trace of its own, and work gets its root to

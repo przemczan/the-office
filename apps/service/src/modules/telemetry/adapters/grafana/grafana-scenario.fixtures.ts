@@ -134,7 +134,8 @@ export type RecordingName =
   | "system-health-responsiveness"
   | "system-health-cpu-and-memory"
   | "system-health-requests"
-  | "system-health-database";
+  | "system-health-database"
+  | "system-health-external-calls";
 
 function recordingPath(name: RecordingName): string {
   return fileURLToPath(new URL(`./recorded/${name}.json`, import.meta.url));

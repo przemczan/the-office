@@ -1,6 +1,7 @@
 import { rename } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
@@ -28,7 +29,11 @@ describe("ProjectIssueHosts.codeHostNameOf", REAL_GIT_TEST, () => {
 
   beforeEach(async () => {
     repository = await createTemporaryRepository();
-    git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     issueHosts = new ProjectIssueHosts(git, new CodeHosts([gitHub]));
   });
 

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Client, type ClientOptions } from "@clinth/smb3-client";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import type {
   StorageTestOptions,
   StorageUnderTest,
@@ -82,7 +83,7 @@ export class TestShare {
     const settings = await this.options(
       options.pageSize === undefined ? {} : { pageSize: options.pageSize },
     );
-    const storage = new SmbStorage(settings);
+    const storage = new SmbStorage(settings, externalCallsForTests());
     return {
       storage,
       cleanup: async () => {
@@ -95,7 +96,7 @@ export class TestShare {
 
   /** A storage that `cleanUp` closes. */
   open(settings: SmbStorageOptions): SmbStorage {
-    const storage = new SmbStorage(settings);
+    const storage = new SmbStorage(settings, externalCallsForTests());
     this.opened.push(storage);
     return storage;
   }

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Logger } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
 import { IdentityProviderFailed } from "../../ports/identity-provider.js";
 import { InMemoryOpenIdConnectProviderRepository } from "../../ports/openid-connect-provider-repository.fixtures.js";
@@ -34,7 +35,7 @@ beforeEach(() => {
     tokenEndpoint: TOKEN_ENDPOINT,
     savedAt: NOW,
   });
-  provider = new OpenIdConnectIdentityProvider(providers, schedule);
+  provider = new OpenIdConnectIdentityProvider(providers, schedule, externalCallsForTests());
   tokenRequests = [];
   tokenAnswer = () => tokensAnswer(idTokenOf({}));
   vi.stubGlobal(

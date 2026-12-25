@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { GitHubOfficeReleases } from "./github-office-releases.js";
 
 interface Answer {
@@ -64,7 +65,10 @@ describe("GitHub Releases", () => {
       ],
     };
 
-    const newer = await new GitHubOfficeReleases(apiUrl).newerThan("owner/the-office", "1.3.0");
+    const newer = await new GitHubOfficeReleases(apiUrl, externalCallsForTests()).newerThan(
+      "owner/the-office",
+      "1.3.0",
+    );
 
     expect(asked).toEqual(["/repos/owner/the-office/releases?per_page=30"]);
     expect(newer.map(({ version, name, notes }) => [version, name, notes])).toEqual([
@@ -95,7 +99,10 @@ describe("GitHub Releases", () => {
       ],
     };
 
-    const newer = await new GitHubOfficeReleases(apiUrl).newerThan("owner/the-office", "1.3.0");
+    const newer = await new GitHubOfficeReleases(apiUrl, externalCallsForTests()).newerThan(
+      "owner/the-office",
+      "1.3.0",
+    );
 
     expect(newer.map(({ version }) => version)).toEqual(["1.5.0"]);
   });
@@ -103,16 +110,19 @@ describe("GitHub Releases", () => {
   it("fails with GitHub's answer when the repository isn't there", async () => {
     answer = { status: 404, body: { message: "Not Found" } };
 
-    await expect(new GitHubOfficeReleases(apiUrl).newerThan("owner/gone", "1.3.0")).rejects.toThrow(
-      "GitHub answered 404 for owner/gone's releases.",
-    );
+    await expect(
+      new GitHubOfficeReleases(apiUrl, externalCallsForTests()).newerThan("owner/gone", "1.3.0"),
+    ).rejects.toThrow("GitHub answered 404 for owner/gone's releases.");
   });
 
   it("gives up when GitHub doesn't answer in time", async () => {
     answer = { status: 200, hang: true };
 
     await expect(
-      new GitHubOfficeReleases(apiUrl, 50).newerThan("owner/the-office", "1.3.0"),
+      new GitHubOfficeReleases(apiUrl, externalCallsForTests(), 50).newerThan(
+        "owner/the-office",
+        "1.3.0",
+      ),
     ).rejects.toThrow("GitHub didn't answer within 0.05 s.");
   });
 });

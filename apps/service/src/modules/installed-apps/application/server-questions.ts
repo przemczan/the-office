@@ -108,7 +108,7 @@ export class ServerQuestions {
     keep: (held: InstalledApp, check: SetupCheck) => InstalledAppChange,
   ): Promise<SetupChecked> {
     const { app, server } = trusted;
-    const options = { signal, keyOf };
+    const options = { question: "check", signal, keyOf } as const;
     const exchange = await this.ask(trusted, "check", CHECK_TIME_LIMIT_SECONDS, options);
     const check = setupCheckIn(exchange, this.schedule.now());
     if (check === undefined) {
@@ -128,7 +128,7 @@ export class ServerQuestions {
     trusted: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    options?: QuestionOptions,
+    options: QuestionOptions,
   ): Promise<GuardExchange> {
     const exchange = await this.askOnly(trusted, request, timeLimitSeconds, options);
     const isUnreachable = serverState(trusted.server) === "unreachable";
@@ -141,7 +141,7 @@ export class ServerQuestions {
     trusted: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    options?: QuestionOptions,
+    options: QuestionOptions,
   ): Promise<GuardExchange> {
     const exchange = await this.askOnly(trusted, request, timeLimitSeconds, options);
     const isUnreachable = serverState(trusted.server) === "unreachable";
@@ -153,15 +153,15 @@ export class ServerQuestions {
     { app, server, hostKey }: TrustedApp,
     request: string,
     timeLimitSeconds: number,
-    { keyOf = "operations", ...options }: QuestionOptions = {},
+    { keyOf = "operations", ...options }: QuestionOptions,
   ): Promise<GuardExchange> {
     if (this.testInstance.on) {
       return { kind: "unreachable", reason: TEST_INSTANCE_CONNECTS_NOWHERE };
     }
-    const { id: installedAppId } = app;
+    const { id: installedAppId, projectId } = app;
     const account = keyOf === "full-access" ? fullAccessAccountFor(app.account) : app.account;
     const { address, port } = server;
-    const target = { installedAppId, account, keyOf, address, port, hostKey };
+    const target = { installedAppId, projectId, account, keyOf, address, port, hostKey };
     return this.connections.ask(target, request, timeLimitSeconds, options);
   }
 }

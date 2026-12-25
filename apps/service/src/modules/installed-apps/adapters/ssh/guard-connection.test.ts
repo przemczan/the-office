@@ -2,13 +2,15 @@ import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { recordingExternalCalls } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { ED25519_KEY, RSA_KEY } from "../../domain/server.fixtures.js";
-import type { AskOptions, GuardTarget } from "../../ports/server-connections.js";
+import type { ConnectionOptions, GuardTarget } from "../../ports/server-connections.js";
 import { askGuard, failureIn, GuardAnswer, sshArguments } from "./guard-connection.js";
 import type { ServerKeyFiles } from "./server-key-files.js";
 
 const TARGET: GuardTarget = {
   installedAppId: "app-1",
+  projectId: "project-1",
   account: "office-shop-a1b2",
   keyOf: "operations",
   address: "nas.local",
@@ -105,11 +107,26 @@ describe("askGuard", () => {
   afterEach(() => rm(folder, { recursive: true, force: true }));
 
   /** A program in ssh's place that does `body`. */
-  async function ask(body: string, timeLimitSeconds = 30, options?: AskOptions) {
+  async function ask(body: string, timeLimitSeconds = 30, options?: ConnectionOptions) {
     const ssh = join(folder, "ssh");
     await writeFile(ssh, `#!/bin/bash\n${body}\n`);
     await chmod(ssh, 0o755);
     return askGuard(ssh, TARGET, files, "check", timeLimitSeconds, options);
+  }
+
+  /** How the call to the Server counts when `body` runs in ssh's place. */
+  async function outcomeOf(body: string, timeLimitSeconds = 30, options?: ConnectionOptions) {
+    const { externalCalls, spans } = recordingExternalCalls();
+    const ssh = join(folder, "ssh");
+    await writeFile(ssh, `#!/bin/bash\n${body}\n`);
+    await chmod(ssh, 0o755);
+    await askGuard(ssh, TARGET, files, "status a1", timeLimitSeconds, options, (run) =>
+      externalCalls.run({ service: "ssh", operation: "read status" }, run),
+    );
+    const attributes = spans()[0]?.attributes;
+    return (
+      attributes?.["office.external_call.reason"] ?? attributes?.["office.external_call.outcome"]
+    );
   }
 
   it("answers what the Server printed, its input open and its host key the one known", async () => {
@@ -157,6 +174,25 @@ describe("askGuard", () => {
       firstLine: "the-office-guard 1 started",
       timedOut: true,
     });
+  });
+
+  it("counts what the app's own command came to as an answer", async () => {
+    const printed = 'echo "the-office-guard 1 started"; echo "down"';
+
+    expect(await outcomeOf(`${printed}; echo "the-office-guard ended 3"; exit 3`)).toBe("answered");
+    expect(await outcomeOf(`${printed}; echo "the-office-guard ended 255"; exit 255`)).toBe(
+      "answered",
+    );
+  });
+
+  it("counts ssh's own failure, a lost connection and a timeout as failed, an abort not", async () => {
+    expect(await outcomeOf("exit 255")).toBe("unreachable");
+    expect(await outcomeOf('echo "Permission denied (publickey)." >&2; exit 255')).toBe(
+      "refused sign-in",
+    );
+    expect(await outcomeOf('echo "the-office-guard 1 started"; exit 255')).toBe("unreachable");
+    expect(await outcomeOf("exec sleep 30", -9.7)).toBe("timed out");
+    expect(await outcomeOf("exec sleep 30", 30, { signal: AbortSignal.abort() })).toBe("aborted");
   });
 
   it("says when there is no ssh", async () => {

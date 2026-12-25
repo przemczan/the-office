@@ -1,4 +1,6 @@
 import { Module, type DynamicModule, type ModuleMetadata, type Type } from "@nestjs/common";
+import { ExternalCalls } from "../../platform/external-calls/external-calls.js";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { ScryptPasswordHashing } from "./adapters/crypto/scrypt-password-hashing.js";
 import { AccountController } from "./adapters/http/account.controller.js";
@@ -99,7 +101,7 @@ export class UsersModule {
   }: UsersModuleOptions): DynamicModule {
     return {
       module: UsersModule,
-      imports: [ScheduleModule, ...imports],
+      imports: [ExternalCallsModule, ScheduleModule, ...imports],
       controllers: [
         SignInController,
         FirstRunSetupController,
@@ -128,7 +130,12 @@ export class UsersModule {
           provide: OpenIdConnectProviderRepository,
           useClass: PostgresOpenIdConnectProviderRepository,
         },
-        { provide: OpenIdConnectDiscovery, useFactory: () => new FetchOpenIdConnectDiscovery() },
+        {
+          provide: OpenIdConnectDiscovery,
+          useFactory: (externalCalls: ExternalCalls) =>
+            new FetchOpenIdConnectDiscovery(externalCalls),
+          inject: [ExternalCalls],
+        },
         { provide: FirstRunSetupRepository, useClass: PostgresFirstRunSetupRepository },
         { provide: FirstRunSetupOptions, useValue: new FirstRunSetupOptions(skipSetupBasics) },
         ...identityProviders,

@@ -7,6 +7,10 @@ function stackFrom(file: string): string {
   return `Error: \n    at Repository.read (/office/apps/service/src/modules/work/adapters/${file}.ts:10:5)`;
 }
 
+function fetchOf(project: string | undefined) {
+  return { service: "git", operation: "fetch", project } as const;
+}
+
 describe("SystemHealthRecorder", () => {
   it("takes a Health reading of the process, the workstation and the 5 s of requests and queries", () => {
     const { recorder, workstation, officeProcess, pass } = recorderForTests();
@@ -38,6 +42,9 @@ describe("SystemHealthRecorder", () => {
       queries: 2,
       queryP95Ms: expect.closeTo(6, 0) as number,
       connectionsWaiting: 3,
+      externalCalls: 0,
+      failedExternalCalls: 0,
+      externalCallP95Ms: null,
     });
   });
 
@@ -94,6 +101,40 @@ describe("SystemHealthRecorder", () => {
         table: "tasks",
         shape: "INSERT INTO tasks (id, title) VALUES (?)",
       }),
+    ]);
+  });
+
+  it("counts External calls in each reading and lists the hour's by service, operation and Project", () => {
+    const { recorder, readingAfterAStep } = recorderForTests();
+    recorder.recordExternalCall(fetchOf("Shop"), 11_000, false);
+    recorder.recordExternalCall(fetchOf("Shop"), 100, true);
+    recorder.recordExternalCall(fetchOf(undefined), 50, false);
+
+    expect(readingAfterAStep()).toMatchObject({
+      externalCalls: 3,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 11_000,
+    });
+    expect(readingAfterAStep()).toMatchObject({ externalCalls: 0, failedExternalCalls: 0 });
+
+    const hour = recorder.lastHour();
+    expect(hour).toMatchObject({
+      externalCalls: 3,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 11_000,
+    });
+    expect(hour.slowestExternalCalls).toEqual([
+      {
+        service: "git",
+        operation: "fetch",
+        project: "Shop",
+        count: 2,
+        failed: 1,
+        p95Ms: 11_000,
+        maxMs: 11_000,
+        totalMs: 11_100,
+      },
+      expect.objectContaining({ project: null, count: 1, failed: 0 }),
     ]);
   });
 

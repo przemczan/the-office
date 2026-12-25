@@ -75,7 +75,8 @@ export async function startTelemetry(inEffect: TelemetryInEffect): Promise<Start
       }),
     ],
     instrumentations: [
-      // The service's only outgoing HTTP is this export, which would otherwise measure itself.
+      // Outgoing requests would put their addresses on spans, and the export would measure itself:
+      // External calls have spans of their own (`ExternalCalls`), by name only.
       new HttpInstrumentation({ disableOutgoingRequestInstrumentation: true }),
       // Names server spans after their routes; middleware layers would add a span each per request.
       new ExpressInstrumentation({ ignoreLayersType: [ExpressLayerType.MIDDLEWARE] }),

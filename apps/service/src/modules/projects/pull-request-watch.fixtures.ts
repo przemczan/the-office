@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication, InjectionToken } from "@nestjs/common";
+import { externalCallsForTests } from "../../platform/external-calls/external-calls.fixtures.js";
 import { startTestApplication } from "../../../test/test-application.js";
 import { EventBus } from "../../platform/events/event-bus.js";
 import type { DomainEvent } from "../../platform/events/domain-event.js";
@@ -133,7 +134,11 @@ export class PullRequestWatchTestbed {
     const watch = new PullRequestWatch(
       projects,
       new ProjectIssueHosts(
-        new CommandLineGit(new RepositoryLocks(), officeIdentityForTests()),
+        new CommandLineGit(
+          new RepositoryLocks(),
+          officeIdentityForTests(),
+          externalCallsForTests(),
+        ),
         new CodeHosts([codeHost]),
       ),
       records,

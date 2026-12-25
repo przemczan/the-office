@@ -5,6 +5,10 @@ import { access, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { userCredentials, type UserCredentials } from "../../../office-identity/index.fixtures.js";
 import { pinnedVersionOf } from "../../domain/installed-source.js";
@@ -19,7 +23,7 @@ import {
 /** git is slow while every test file runs at once. */
 const GIT_TEST_TIMEOUT_MS = 30_000;
 const LIMITS = { files: 10, bytes: 1024 };
-const fetcher = new GitSourceFetcher(officeIdentityForTests());
+const fetcher = new GitSourceFetcher(officeIdentityForTests(), externalCallsForTests());
 let source: SourceRepository;
 
 beforeEach(async () => {
@@ -53,6 +57,23 @@ describe("refs", { timeout: GIT_TEST_TIMEOUT_MS }, () => {
     const missing = pathToFileURL(join(tmpdir(), "office-no-such-source.git")).href;
 
     await expect(fetcher.refs(missing)).rejects.toThrow(SourceNotFetched);
+  });
+});
+
+describe("the calls of a Source", { timeout: GIT_TEST_TIMEOUT_MS }, () => {
+  it("are recorded for one on another machine alone", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const recording = new GitSourceFetcher(officeIdentityForTests(), externalCalls);
+
+    await recording.refs(source.url).catch(() => undefined);
+    expect(recorded).toEqual([]);
+    await expect(recording.refs("https://127.0.0.1:1/skills.git")).rejects.toThrow(
+      SourceNotFetched,
+    );
+
+    expect(recorded.map(({ call, failed }) => ({ ...call, failed }))).toEqual([
+      { service: "git", operation: "list versions", project: undefined, failed: true },
+    ]);
   });
 });
 
@@ -219,7 +240,10 @@ describe("on the Office identity", { timeout: GIT_TEST_TIMEOUT_MS }, () => {
   });
 
   it("reaches the URL git resolves for a Source with the Office ssh key alone", async () => {
-    const identifiedFetcher = new GitSourceFetcher(officeIdentityForTests(officeData));
+    const identifiedFetcher = new GitSourceFetcher(
+      officeIdentityForTests(officeData),
+      externalCallsForTests(),
+    );
 
     await expect(
       identifiedFetcher.refs("https://rewritten.example/skills.git"),

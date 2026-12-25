@@ -1,6 +1,8 @@
 import { Client } from "@clinth/smb3-client";
+import type { ExternalOperation } from "../../../../platform/external-calls/external-call-names.js";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
-import { storageFailureOf } from "./smb-failures.js";
+import { outcomeOfSmbError, storageFailureOf } from "./smb-failures.js";
 
 /** Where an SMB share is and who signs in to it, as plain values. */
 export interface SmbAddress {
@@ -32,20 +34,35 @@ export class SmbSession {
   private readonly host: string;
   private readonly port: number;
 
-  constructor(private readonly address: SmbAddress) {
+  constructor(
+    private readonly address: SmbAddress,
+    private readonly externalCalls: ExternalCalls,
+  ) {
     const { host, port } = hostAndPort(address.server);
     this.host = host;
     this.port = port;
   }
 
-  /** Runs `work` on the session, connecting first where none is open; failures as the port's. */
-  async run<T>(work: (client: Client) => Promise<T>): Promise<T> {
+  /**
+   * Runs `work` on the session as one call to the server, connecting first where none is open,
+   * which is a call of its own; failures as the port's.
+   */
+  async run<T>(
+    operation: ExternalOperation<"Files space storage">,
+    work: (client: Client) => Promise<T>,
+  ): Promise<T> {
     const client = await this.connected();
-    try {
-      return await work(client);
-    } catch (error) {
-      throw this.failed(error, client);
-    }
+    return this.externalCalls.run(
+      { service: "Files space storage", operation },
+      async (sayOutcome) => {
+        try {
+          return await work(client);
+        } catch (error) {
+          sayOutcome(outcomeOfSmbError(error));
+          throw this.failed(error, client);
+        }
+      },
+    );
   }
 
   /**
@@ -53,9 +70,14 @@ export class SmbSession {
    * failure leaves the server unreached, so the next call connects again.
    */
   failed(error: unknown, client: Client): StorageFailure {
-    const failure = storageFailureOf(error, this.address.password);
+    const failure = this.failureOf(error);
     if (failure.kind === "unreachable") this.drop(client);
     return failure;
+  }
+
+  /** An error met outside any call to the server as the port's failure; the client is kept. */
+  failureOf(error: unknown): StorageFailure {
+    return storageFailureOf(error, this.address.password);
   }
 
   /** Closes the connection; a later call opens a new one. */
@@ -87,7 +109,17 @@ export class SmbSession {
       encryption: "if-offered",
     });
     try {
-      await client.connect();
+      await this.externalCalls.run(
+        { service: "Files space storage", operation: "connect" },
+        async (sayOutcome) => {
+          try {
+            await client.connect();
+          } catch (error) {
+            sayOutcome(outcomeOfSmbError(error, true));
+            throw error;
+          }
+        },
+      );
       // Closed meanwhile: a client kept now would never be closed.
       if (this.closings !== closings) {
         throw new StorageFailure("unreachable", "The connection was closed as it was made.");

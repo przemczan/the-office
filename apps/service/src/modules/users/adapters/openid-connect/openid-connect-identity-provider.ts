@@ -7,6 +7,7 @@ import {
   OAuth2RequestError,
   type OAuth2Tokens,
 } from "arctic";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import { providerNameOf } from "../../domain/linked-identity.js";
 import type { OpenIdConnectProvider } from "../../domain/openid-connect-provider.js";
@@ -19,6 +20,7 @@ import {
   type IdentityReturn,
   type ProviderAnswer,
 } from "../../ports/identity-provider.js";
+import { requestTokens } from "../arctic-token-calls.js";
 import { OpenIdConnectProviderRepository } from "../../ports/openid-connect-provider-repository.js";
 
 /**
@@ -42,6 +44,7 @@ export class OpenIdConnectIdentityProvider extends IdentityProvider {
   constructor(
     private readonly providers: OpenIdConnectProviderRepository,
     private readonly schedule: Schedule,
+    private readonly externalCalls: ExternalCalls,
   ) {
     super();
   }
@@ -79,9 +82,13 @@ export class OpenIdConnectIdentityProvider extends IdentityProvider {
     if (error !== undefined || code === undefined) {
       throw refusedAtProvider(saved.name, error, redirectUri);
     }
-    const tokens = await clientOf(saved, redirectUri)
-      .validateAuthorizationCode(saved.tokenEndpoint, code, codeVerifier)
-      .catch((failure: unknown) => this.tokenRequestFailed(failure, saved.name, redirectUri));
+    const tokens = await requestTokens(this.externalCalls, "OpenID Connect sign-in", () =>
+      clientOf(saved, redirectUri).validateAuthorizationCode(
+        saved.tokenEndpoint,
+        code,
+        codeVerifier,
+      ),
+    ).catch((failure: unknown) => this.tokenRequestFailed(failure, saved.name, redirectUri));
     return this.personOf(tokens, saved);
   }
 

@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { CommandLineOfficeCheckout } from "./command-line-office-checkout.js";
 import { createOfficeCheckout, type OfficeCheckoutForTests } from "./office-checkout.fixtures.js";
 
@@ -12,7 +13,7 @@ let checkout: CommandLineOfficeCheckout;
 beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), "office-checkout-"));
   fixture = await createOfficeCheckout(folder);
-  checkout = new CommandLineOfficeCheckout(fixture.path);
+  checkout = new CommandLineOfficeCheckout(fixture.path, externalCallsForTests());
 });
 
 afterEach(() => rm(folder, { recursive: true, force: true }));
@@ -55,7 +56,7 @@ describe("The Office's checkout against its upstream", () => {
   });
 
   it("has no upstream on a branch that tracks none", async () => {
-    const detached = new CommandLineOfficeCheckout(fixture.path);
+    const detached = new CommandLineOfficeCheckout(fixture.path, externalCallsForTests());
     await import("node:child_process").then(({ execFileSync }) =>
       execFileSync("git", ["switch", "--quiet", "-c", "local-only"], { cwd: fixture.path }),
     );

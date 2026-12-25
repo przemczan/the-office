@@ -88,6 +88,35 @@ describe("observeSystemHealth", () => {
     ]);
   });
 
+  it("observes External calls by outcome, in buckets that tell 11 s from 4 min, and their exact longest", async () => {
+    const { recorder } = recorderForTests();
+    const reader = new CollectingMetricReader();
+    observeSystemHealth(new MeterProvider({ readers: [reader] }).getMeter("test"), recorder);
+    const call = { service: "git", operation: "fetch", project: "Shop" } as const;
+    recorder.recordExternalCall(call, 11_000, false);
+    recorder.recordExternalCall(call, 239_000, true);
+
+    const metrics = await collected(reader);
+
+    const named = {
+      "office.external_call.service": "git",
+      "office.external_call.operation": "fetch",
+      "office.project": "Shop",
+    };
+    const points = metrics.get("office.external_call.duration")?.dataPoints ?? [];
+    expect(points.map(({ attributes }) => attributes)).toEqual([
+      { ...named, "office.external_call.outcome": "answered" },
+      { ...named, "office.external_call.outcome": "failed" },
+    ]);
+    const [answered, failed] = points.map(
+      ({ value }) => (value as { buckets: { counts: number[] } }).buckets.counts,
+    );
+    expect(answered?.indexOf(1)).not.toBe(failed?.indexOf(1));
+    expect(metrics.get("office.external_call.duration.max")?.dataPoints).toEqual([
+      expect.objectContaining({ attributes: named, value: 239 }),
+    ]);
+  });
+
   it("observes nothing before the first reading", async () => {
     const { recorder } = recorderForTests();
     const reader = new CollectingMetricReader();

@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
@@ -63,7 +64,11 @@ beforeAll(async () => {
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));
   runEnvironments = new ScriptedTaskRunEnvironments(new ShellCommandRunner());
-  const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const taskCommands = taskCommandsOver(commands, git, runEnvironments.registry());
   worktrees = new Worktrees(git, commands, taskCommands, officeData, new TaskBasesForTests(git));
   agentCommands = new AgentCommands(worktrees, taskCommands);

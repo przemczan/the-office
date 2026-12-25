@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { Injectable, Optional, type OnModuleDestroy } from "@nestjs/common";
+import { Injectable, type OnModuleDestroy } from "@nestjs/common";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import type {
   CredentialField,
@@ -42,12 +43,14 @@ export interface StorageOpener {
 /** Makes the storages that hold a connection: S3-compatible and SMB. Tests give their own. */
 @Injectable()
 export class ConnectedStorageMakers {
+  constructor(private readonly externalCalls: ExternalCalls) {}
+
   s3(options: S3StorageOptions): ConnectedStorage {
-    return new S3Storage(options);
+    return new S3Storage(options, this.externalCalls);
   }
 
   smb(options: SmbStorageOptions): ConnectedStorage {
-    return new SmbStorage(options);
+    return new SmbStorage(options, this.externalCalls);
   }
 }
 
@@ -73,10 +76,7 @@ export class StorageAdaptersByKind extends StorageAdapters implements OnModuleDe
   private readonly openers: Readonly<Record<StorageKind, StorageOpener>>;
   private readonly connections = new Map<string, KeptConnection>();
 
-  constructor(
-    officeData: OfficeDataDirectory,
-    @Optional() makers: ConnectedStorageMakers = new ConnectedStorageMakers(),
-  ) {
+  constructor(officeData: OfficeDataDirectory, makers: ConnectedStorageMakers) {
     super();
     this.localFolders = new LocalDiskFolders(officeData);
     this.openers = {

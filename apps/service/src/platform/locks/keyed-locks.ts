@@ -8,6 +8,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
  */
 const heldByWork = new AsyncLocalStorage<ReadonlyMap<KeyedLocks, ReadonlySet<string>>>();
 
+/** Called as work starts to wait for a key; returns what is called as the wait ends. */
+export type OnWait = () => () => void;
+
 /**
  * Work on one key runs one at a time, in arrival order, within this process. Work run inside work
  * that holds the key's lock runs at once, so a sequence can hold a key throughout.
@@ -16,17 +19,22 @@ export class KeyedLocks {
   /** The last work queued for each key, removed once it finishes with nothing behind it. */
   private readonly tails = new Map<string, Promise<void>>();
 
-  /** Runs `work` once everything queued before it for `key` has finished. */
-  async run<Result>(key: string, work: () => Promise<Result>): Promise<Result> {
+  /**
+   * Runs `work` once everything queued before it for `key` has finished. `onWait` is told of a real
+   * wait alone: never for work that holds the key already or finds it free.
+   */
+  async run<Result>(key: string, work: () => Promise<Result>, onWait?: OnWait): Promise<Result> {
     const heldNow = heldByWork.getStore();
     const holding = heldNow?.get(this) ?? new Set<string>();
     if (holding.has(key)) return work();
-    const previous = this.tails.get(key) ?? Promise.resolve();
+    const previous = this.tails.get(key);
     let release!: () => void;
     const released = new Promise<void>((resolve) => (release = resolve));
-    const tail = previous.then(() => released);
+    const tail = (previous ?? Promise.resolve()).then(() => released);
     this.tails.set(key, tail);
+    const waited = previous && onWait?.();
     await previous;
+    waited?.();
     try {
       const holdingKey = new Map(heldNow).set(this, new Set([...holding, key]));
       return await heldByWork.run(holdingKey, work);

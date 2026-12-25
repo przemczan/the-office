@@ -1,0 +1,3502 @@
+{
+  "range": {
+    "from": "2026-11-17T10:00:00.000Z",
+    "to": "2026-11-17T11:00:00.000Z",
+    "stepSeconds": 300
+  },
+  "status": 200,
+  "body": {
+    "results": {
+      "externalCallsByOutcome": {
+        "status": 200,
+        "frames": [
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallsByOutcome",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallsByOutcome\nStep: 5m0s",
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_outcome": "answered"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [12.0, 9.0, 12.0, 0, 12.0, 12.0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallsByOutcome",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallsByOutcome\nStep: 5m0s",
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_outcome": "failed"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [1794912000000, 1794912300000, 1794912600000, 1794912900000, 1794913200000],
+                [2.0, 0, 0, 1.0, 0]
+              ]
+            }
+          }
+        ]
+      },
+      "externalCallBuckets": {
+        "status": 200,
+        "frames": [
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.01",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.025",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.05",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.1",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.25",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.5",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "2.5",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "5",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "10",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "20",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "30",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "60",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "120",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "180",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "240",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 6, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "300",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 8, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "600",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 8, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1800",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 8, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "+Inf",
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [10, 8, 10, 0, 10, 10]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.01",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.025",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.05",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.1",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.25",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.5",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 2, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 2, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "2.5",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 2, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "5",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 2, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "10",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "20",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "30",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "60",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "120",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "180",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "240",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "300",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "600",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1800",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "+Inf",
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [2, 2, 2, 0, 3, 2]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.01",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.025",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.05",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.1",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 0, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.25",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "0.5",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "2.5",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "5",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "10",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "20",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "30",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "60",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "120",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "180",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "240",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "300",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "600",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "1800",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          },
+          {
+            "schema": {
+              "refId": "externalCallBuckets",
+              "meta": {
+                "type": "timeseries-multi",
+                "typeVersion": [0, 1],
+                "custom": {
+                  "resultType": "matrix"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {
+                    "interval": 300000
+                  }
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64"
+                  },
+                  "labels": {
+                    "le": "+Inf",
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [
+                [
+                  1794911700000, 1794912000000, 1794912300000, 1794912600000, 1794912900000,
+                  1794913200000
+                ],
+                [0, 1, 0, 0, 0, 0]
+              ]
+            }
+          }
+        ]
+      },
+      "externalCallCount": {
+        "status": 200,
+        "frames": [
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_outcome": "answered",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [46.3]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_outcome": "failed",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [2.1]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_outcome": "answered",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [10.2]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_outcome": "failed",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [1.1]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_outcome": "answered",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [1.1]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallCount",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallCount",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "read logs",
+                    "office_external_call_outcome": "answered",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [0]]
+            }
+          }
+        ]
+      },
+      "externalCallTotal": {
+        "status": 200,
+        "frames": [
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallTotal",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallTotal",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [652400.5]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallTotal",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallTotal",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [12004.2]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallTotal",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallTotal",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [201.7]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallTotal",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallTotal",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "read logs",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [0]]
+            }
+          }
+        ]
+      },
+      "externalCallMax": {
+        "status": 200,
+        "frames": [
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallMax",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallMax",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "fetch",
+                    "office_external_call_service": "git",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [281204.6]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallMax",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallMax",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "open pull request",
+                    "office_external_call_service": "GitHub",
+                    "office_project": "The Office"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [8012.3]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallMax",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallMax",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "check connection",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [199.4]]
+            }
+          },
+          {
+            "schema": {
+              "name": "",
+              "refId": "externalCallMax",
+              "meta": {
+                "type": "numeric-multi",
+                "typeVersion": [0, 1],
+                "executedQueryString": "Expr: externalCallMax",
+                "custom": {
+                  "resultType": "vector"
+                }
+              },
+              "fields": [
+                {
+                  "name": "Time",
+                  "type": "time",
+                  "typeInfo": {
+                    "frame": "time.Time"
+                  },
+                  "config": {}
+                },
+                {
+                  "name": "Value",
+                  "type": "number",
+                  "typeInfo": {
+                    "frame": "float64",
+                    "nullable": true
+                  },
+                  "labels": {
+                    "office_external_call_operation": "read logs",
+                    "office_external_call_service": "ssh"
+                  },
+                  "config": {}
+                }
+              ]
+            },
+            "data": {
+              "values": [[1794913200000], [0]]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

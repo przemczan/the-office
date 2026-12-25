@@ -3,6 +3,12 @@ import type { ManualWorkflow } from "../domain/manual-workflow.js";
 import type { MergeMethod } from "../domain/merge-method.js";
 import type { PullRequestStatus } from "../domain/pull-request.js";
 
+/** A repository as its code host names it, by its owner and name. */
+export interface RepositoryOnHost {
+  readonly owner: string;
+  readonly name: string;
+}
+
 /** What a pull request asks: to merge `branch` into `baseBranch`, in the record's words. */
 export interface PullRequestRequest {
   /** The URL of the remote the branch was pushed to, as git resolves it. */
@@ -114,6 +120,9 @@ export abstract class CodeHost {
 
   /** Whether this host holds the repository at `remoteUrl`, without asking it. */
   abstract reaches(remoteUrl: string): boolean;
+
+  /** The repository the remote's URL names; undefined when this host doesn't hold it. */
+  abstract repositoryOf(remoteUrl: string): RepositoryOnHost | undefined;
 
   /**
    * Why no pull request can be opened on the remote at `remoteUrl`, asked before the push so a

@@ -1,5 +1,6 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { GitCredentialHelper } from "./git-credential-helper.js";
 import { GITHUB_SITE, type GitHubSite } from "../../../platform/config/github-site.js";
@@ -38,7 +39,12 @@ export function officeIdentityForTests(
   const folder = new IdentityFolder(new OfficeDataDirectory(officeData));
   return new OfficeIdentity(
     new OfficeSshKey(folder),
-    new OfficeKnownHosts(folder, new NoHostKeyScanner(), gitHubUserToken ?? UNREACHABLE_GITHUB_API),
+    new OfficeKnownHosts(
+      folder,
+      new NoHostKeyScanner(),
+      gitHubUserToken ?? UNREACHABLE_GITHUB_API,
+      externalCallsForTests(),
+    ),
     new OfficeGitHome(folder),
     new GitCredentialHelper(folder),
     gitHubUserToken,

@@ -1,4 +1,5 @@
 import { Module, type DynamicModule } from "@nestjs/common";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { EngineModule } from "../engine/index.js";
 import { GitHubRestApi } from "./adapters/github/github-rest-api.js";
 import { GitHubAppController } from "./adapters/http/github-app.controller.js";
@@ -31,7 +32,7 @@ export class GitHubModule {
   static register(urls: GitHubUrls = GITHUB_URLS): DynamicModule {
     return {
       module: GitHubModule,
-      imports: [EngineModule],
+      imports: [EngineModule, ExternalCallsModule],
       controllers: [GitHubAppController, GitHubController, GitHubOfficeActionsController],
       providers: [
         { provide: GitHubUrls, useValue: urls },

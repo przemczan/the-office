@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubPermissionsChecked, GitHubSignedIn } from "../domain/github-events.js";
 import { FakeGitHub } from "../index.fixtures.js";
@@ -26,7 +27,7 @@ let permissions: GitHubPermissions;
 
 beforeEach(async () => {
   github = await FakeGitHub.start();
-  const api = new GitHubRestApi(github.urls);
+  const api = new GitHubRestApi(github.urls, externalCallsForTests());
   const apps = new GitHubAppForTests();
   apps.app = {
     clientId: "Iv23liFake1",

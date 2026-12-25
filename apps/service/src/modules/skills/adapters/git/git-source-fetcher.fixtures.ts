@@ -1,4 +1,5 @@
 import type { ProviderOverride } from "../../../../../test/test-application.js";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeIdentity } from "../../../office-identity/index.js";
 import type { RemoteRef } from "../../domain/installed-source.js";
 import type { SourceFolder } from "../../domain/source-skills.js";
@@ -21,7 +22,7 @@ export class OwnSourcesFetcher extends GitSourceFetcher {
     identity: OfficeIdentity,
     private readonly ownSourceUrls: () => readonly string[],
   ) {
-    super(identity);
+    super(identity, externalCallsForTests());
   }
 
   override async refs(url: string): Promise<readonly RemoteRef[]> {

@@ -181,6 +181,21 @@ function toHealthReadings(read: HealthReadingsRead): SystemHealthReadResponse {
         totalMs,
       }),
     ),
+    externalCalls: read.externalCalls,
+    failedExternalCalls: read.failedExternalCalls,
+    externalCallP95Ms: read.externalCallP95Ms,
+    slowestExternalCalls: read.slowestExternalCalls.map(
+      ({ service, operation, project, count, failed, p95Ms, maxMs, totalMs }) => ({
+        service,
+        operation,
+        project,
+        count,
+        failed,
+        p95Ms,
+        maxMs,
+        totalMs,
+      }),
+    ),
     unansweredBlocks: [...read.unansweredBlocks],
     ...(read.address === undefined ? {} : { address: read.address }),
   };

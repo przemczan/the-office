@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "./command-line-git.js";
 import { serviceVariables, WorktreeMaker } from "./command-line-git.fixtures.js";
@@ -12,7 +13,11 @@ import {
   REAL_GIT_TEST,
 } from "./temporary-repository.fixtures.js";
 
-const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+const git = new CommandLineGit(
+  new RepositoryLocks(),
+  officeIdentityForTests(),
+  externalCallsForTests(),
+);
 let repository: TemporaryRepository;
 let worktrees: WorktreeMaker;
 
@@ -76,7 +81,11 @@ describe("CommandLineGit on one repository", REAL_GIT_TEST, () => {
 
   it("never fetches, pushes, commits or changes worktrees at the same time", async () => {
     const locks = new RecordingLocks();
-    const recordingGit = new CommandLineGit(locks, officeIdentityForTests());
+    const recordingGit = new CommandLineGit(
+      locks,
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const worktree = await worktrees.aWorktree();
     const removed = await worktrees.aWorktree();
     await commitOnOrigin(repository, "concurrent-one", "one.txt");

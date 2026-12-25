@@ -14,6 +14,7 @@ import {
   type OpenedPullRequest,
   type PullRequestOnHost,
   type RefsOnHost,
+  type RepositoryOnHost,
 } from "./code-host.js";
 
 /** An issue on `IssueHostForTests`, as a test names it; what it leaves out is defaulted. */
@@ -70,6 +71,10 @@ export class IssueHostForTests extends CodeHost {
 
   reaches(remoteUrl: string): boolean {
     return remoteUrl === this.remoteUrl;
+  }
+
+  repositoryOf(): RepositoryOnHost | undefined {
+    return undefined;
   }
 
   whyCannotOpen(): Promise<string | undefined> {

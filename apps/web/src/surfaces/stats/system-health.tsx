@@ -16,6 +16,7 @@ import { FullStatsAlert, SettingsLink } from "./full-stats.tsx";
 import {
   CpuAndMemoryBlock,
   DatabaseBlock,
+  ExternalCallsBlock,
   RequestsBlock,
   ResponsivenessBlock,
   type HealthBlockProps,
@@ -159,6 +160,7 @@ export function SystemHealthPage(): ReactNode {
                 <CpuAndMemoryBlock {...blockProps} />
                 <RequestsBlock {...blockProps} />
                 <DatabaseBlock {...blockProps} />
+                <ExternalCallsBlock {...blockProps} />
               </>
             ) : (
               readings && (

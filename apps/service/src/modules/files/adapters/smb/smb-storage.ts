@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import type { Client, Dirent, StorageHandle } from "@clinth/smb3-client";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { OFFICE_FOLDER, OFFICE_UPLOADS_FOLDER } from "../../domain/office-folder.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import {
@@ -15,6 +16,7 @@ import {
   type WriteStart,
   type WriteToken,
 } from "../../ports/files-space-storage.js";
+import { partBytes } from "../part-bytes.js";
 import { TransferTally } from "../transfer-tally.js";
 import { missingRootFailureOf, type SmbRoot } from "./smb-failures.js";
 import { SmbSession, type SmbAddress } from "./smb-session.js";
@@ -69,9 +71,9 @@ export class SmbStorage extends FilesSpaceStorage {
   private readonly root: SmbRoot;
   private readonly pageSize: number;
 
-  constructor(options: SmbStorageOptions) {
+  constructor(options: SmbStorageOptions, externalCalls: ExternalCalls) {
     super();
-    this.session = new SmbSession(options);
+    this.session = new SmbSession(options, externalCalls);
     this.share = shareOf(options.share);
     this.rootNames = rootNamesOf(options.rootPath);
     this.root = { server: options.server.trim(), share: this.share, rootNames: this.rootNames };
@@ -82,7 +84,7 @@ export class SmbStorage extends FilesSpaceStorage {
     const folder = this.sharePath(namesOf(path));
     const after = cursor === undefined ? undefined : cursorName(cursor);
     const leaveOut = path === "" ? OFFICE_FOLDER : undefined;
-    const found = await this.session.run((client) =>
+    const found = await this.session.run("list folder", (client) =>
       this.onRoot(path, client.readdir(folder, { withFileTypes: true })),
     );
     const listed = found
@@ -101,7 +103,9 @@ export class SmbStorage extends FilesSpaceStorage {
   async stat(path: string): Promise<StorageStat | undefined> {
     const target = this.sharePath(namesOf(path));
     try {
-      const stats = await this.session.run((client) => this.onRoot(path, client.stat(target)));
+      const stats = await this.session.run("read details", (client) =>
+        this.onRoot(path, client.stat(target)),
+      );
       if ((stats.attributes & FILE_ATTRIBUTE_REPARSE_POINT) !== 0) return undefined;
       return {
         kind: stats.isDirectory ? "folder" : "file",
@@ -126,7 +130,7 @@ export class SmbStorage extends FilesSpaceStorage {
       );
     }
     const file = this.sharePath(namesOf(path));
-    return this.session.run(async (client) => {
+    return this.session.run("read file", async (client) => {
       const handle = await client.openStorage(file, { directory: false });
       return this.streamOf(client, handle, range?.start ?? 0, range?.end);
     });
@@ -144,7 +148,7 @@ export class SmbStorage extends FilesSpaceStorage {
     }
     const names = changeableNamesOf(path);
     const id = randomUUID();
-    await this.session.run(async (client) => {
+    await this.session.run("write file", async (client) => {
       await this.requireFolder(client, names.slice(0, -1), path);
       await this.makeUploadsFolder(client);
       const handle = await client.openStorage(this.uploadPath(id), {
@@ -177,31 +181,19 @@ export class SmbStorage extends FilesSpaceStorage {
         `Part ${partNumber} starts past the write's ${upload.size} bytes.`,
       );
     }
-    await this.session.run(async (client) => {
+    // Read outside the recorded call: a slow or broken source isn't the server's.
+    const bytes = await partBytes(part, partNumber, most).catch((error: unknown) => {
+      throw this.session.failureOf(error);
+    });
+    await this.session.run("write file", async (client) => {
       const handle = await client.openStorage(this.uploadPath(upload.id), {
         write: true,
         read: false,
         directory: false,
       });
       try {
-        let written = 0;
-        for await (const chunk of part) {
-          const bytes: Buffer = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
-          if (written + bytes.length > most) {
-            throw new StorageFailure(
-              "refused-by-the-storage",
-              `Part ${partNumber} holds more than its ${most} bytes.`,
-            );
-          }
-          await handle.write(offset + written, bytes);
-          written += bytes.length;
-        }
-        // A part cut short would leave a hole that a later part past it hides from the size check.
-        if (written < most) {
-          throw new StorageFailure(
-            "refused-by-the-storage",
-            `Part ${partNumber} holds ${written} bytes, not its ${most}; send it again.`,
-          );
+        for (let written = 0; written < bytes.length; written += CHUNK) {
+          await handle.write(offset + written, bytes.subarray(written, written + CHUNK));
         }
       } finally {
         await closeQuietly(handle);
@@ -214,7 +206,7 @@ export class SmbStorage extends FilesSpaceStorage {
     const upload = uploadOf(token);
     const target = changeableNamesOf(path ?? upload.path);
     const file = this.uploadPath(upload.id);
-    await this.session.run(async (client) => {
+    await this.session.run("write file", async (client) => {
       const { size } = await client.stat(file);
       if (size !== upload.size) {
         throw new StorageFailure(
@@ -240,7 +232,7 @@ export class SmbStorage extends FilesSpaceStorage {
   async abortWrite(token: WriteToken): Promise<void> {
     const upload = uploadOf(token);
     try {
-      await this.session.run((client) => client.rm(this.uploadPath(upload.id)));
+      await this.session.run("write file", (client) => client.rm(this.uploadPath(upload.id)));
     } catch (error) {
       if (error instanceof StorageFailure && error.kind === "not-found") return;
       throw error;
@@ -249,13 +241,13 @@ export class SmbStorage extends FilesSpaceStorage {
 
   async makeFolder(path: string): Promise<void> {
     const folder = this.sharePath(changeableNamesOf(path));
-    await this.session.run((client) => client.mkdir(folder));
+    await this.session.run("make folder", (client) => client.mkdir(folder));
   }
 
   async move(from: string, to: string, onProgress?: OnTransferProgress): Promise<void> {
     const source = this.sharePath(changeableNamesOf(from));
     const target = this.sharePath(changeableNamesOf(to));
-    await this.session.run(async (client) => {
+    await this.session.run("move", async (client) => {
       const stats = await client.stat(source);
       // An SMB rename never replaces what is at the target.
       await client.rename(source, target);
@@ -267,7 +259,7 @@ export class SmbStorage extends FilesSpaceStorage {
   async copy(from: string, to: string, onProgress?: OnTransferProgress): Promise<void> {
     const sourceNames = changeableNamesOf(from);
     const targetNames = changeableNamesOf(to);
-    await this.session.run(async (client) => {
+    await this.session.run("copy", async (client) => {
       const source = this.sharePath(sourceNames);
       const stats = await client.stat(source);
       await this.refuseTaken(client, targetNames, to);
@@ -298,7 +290,7 @@ export class SmbStorage extends FilesSpaceStorage {
 
   async delete(path: string): Promise<void> {
     const target = this.sharePath(changeableNamesOf(path));
-    await this.session.run(async (client) => {
+    await this.session.run("delete", async (client) => {
       const stats = await client.stat(target);
       if (stats.isDirectory) await this.removeTree(client, target);
       else await client.rm(target);

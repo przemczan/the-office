@@ -1,5 +1,6 @@
 import { type DynamicModule, Module, type ModuleMetadata, type Type } from "@nestjs/common";
 import { GitCredentialHelper } from "./application/git-credential-helper.js";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { GITHUB_SITE, GitHubSite } from "../../platform/config/github-site.js";
 import { GitHubUserToken } from "./ports/github-user-token.js";
 import { HostKeyScanner } from "./ports/host-key-scanner.js";
@@ -12,6 +13,7 @@ import { SshKeyscan } from "./adapters/ssh/ssh-keyscan.js";
 
 /** The Office identity, for a module that runs git or shows the identity. */
 @Module({
+  imports: [ExternalCallsModule],
   providers: [
     IdentityFolder,
     OfficeSshKey,

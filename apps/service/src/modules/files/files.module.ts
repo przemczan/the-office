@@ -8,6 +8,7 @@ import {
   type Type,
 } from "@nestjs/common";
 import { uploadBody } from "../../platform/http/upload-body.js";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { EngineModule } from "../engine/index.js";
 import { FilesSpaceBinController } from "./adapters/http/files-space-bin.controller.js";
@@ -130,7 +131,7 @@ export class FilesModule implements NestModule {
   }: FilesModuleOptions): DynamicModule {
     return {
       module: FilesModule,
-      imports: [...imports, EngineModule, ScheduleModule],
+      imports: [...imports, EngineModule, ExternalCallsModule, ScheduleModule],
       controllers: [
         FilesSpacesController,
         FilesSpaceEntriesController,

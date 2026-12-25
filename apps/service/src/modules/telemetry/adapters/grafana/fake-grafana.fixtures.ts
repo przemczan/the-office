@@ -24,6 +24,7 @@ const BY_FIRST_REF: Readonly<Record<string, RecordingName>> = {
   officeCpu: "system-health-cpu-and-memory",
   requestsPerMinute: "system-health-requests",
   queriesPerMinute: "system-health-database",
+  externalCallsByOutcome: "system-health-external-calls",
 };
 
 /**

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { Agent } from "node:http";
 import { Readable } from "node:stream";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import { describeStoragePort, failureKind } from "../../ports/files-space-storage.contract.js";
 import type {
@@ -52,7 +53,7 @@ describe.skipIf(connection === undefined)(
 
     function open(transport?: S3Transport, options: Partial<S3StorageOptions> = {}) {
       const settings = { ...bucket.options(), ...options };
-      const storage = new S3Storage(settings, transport);
+      const storage = new S3Storage(settings, externalCallsForTests(), transport);
       opened.push(storage);
       return { storage, prefix: `${settings.rootPrefix}/` };
     }

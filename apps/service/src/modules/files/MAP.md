@@ -16,6 +16,7 @@
 
 ## Talks to
 
+- Platform `external-calls` records S3 requests and SMB operations.
 - Ports bound in `app.module.ts`, never an import: `ProjectFolders` and `ProjectNames` to Projects' `ProjectService`, `FileKinds` to Work's `FileJudgements`, `SessionPeople` to `SessionThreads`, `AttachmentContents` to `AttachmentContentsOfWork`, `RoleAuthorities` to `RoleCards`; Telemetry's `FilesSpacesHealth` to `FilesSpacesHealthReadings`.
 - `WorkPlaces` and `WorkWorktrees` to Work's `ThreadWorkPlaces` and `ThreadWorktrees`; fills Engine's `FilesSpaceRoots` and, through `src/brief-files-spaces-registration.ts`, Conversations' `BriefFilesSpaceRegistry`; reads files as `read_attachment` does through `platform/file-reading/`.
 - `src/files-space-work-registration.ts` gives Work `FilesSpaceSearch` (its `FilesSpaceEntriesFound`), gives Work and Conversations `FilesSpaceLinkSource`, adds their Linked-from fillers, and adds Work to `FilesSpaceChangeNotices`, called from `FilesSpaceWrites`.
@@ -43,7 +44,7 @@
 - Work, Projects and Files never import each other: ports bound in `app.module.ts`, or registries the root fills.
 - Only a user's link widens the work's places (`WorkPlaces` gives no Agent's link); read at each call, so a change counts from the next call.
 - `readFolderAs` asks `RoleAuthorities`: only Read files Allowed lists.
-- `worktree-paths.ts` refuses a path out of the worktree, in any `.git` (any case), or through any symbolic link; a copy makes its folders one at a time, checks the real path, writes with `wx` and removes only what it made; a save opens with `O_NOFOLLOW` and checks the inode. Sizes and names are checked before anything is carried.
+- `worktree-paths.ts` refuses a path out of the worktree, in any `.git` (any case), or through any symbolic link; a copy makes folders one at a time, checks the real path, writes with `wx`, removes only what it made; a save opens with `O_NOFOLLOW` and checks the inode. Sizes and names are checked before anything is carried.
 - `FilesSpaceLocalRoots` refreshes on `FilesSpaceStorageChanged` and as a copy starts and ends.
 - `path_key` is unique per Files space: a name clashing by case with a sibling gets the key `<plain key>\u0001<exact name>`, its children inherit it, and the group is marked `same-name-but-case`.
 - Every storage call goes through `FilesSpaceStorages.withStorage`, which sets or clears Unreachable.
@@ -51,12 +52,12 @@
 - Migration `0246_files_space` is on the Initiative's branch: if main gains migrations first, regenerate it on main's journal.
 - Gate and path lock are per process; `office.ts`, never a test app, fails a copy left running, removing all on its new place but `.office/`.
 - The new place's failures are `NewPlaceFailure`, never marking Unreachable; errors are masked with both places' credentials.
-- The bin is `.office/bin/<bin item id>/<name>` on the storage; a deleted entry, a version and a folder's entries below keep their ids in `files_space_bin`, and a move keeps the entry's id, across Files spaces too. A version is restored at its file's path now; one restored while its file stays (Keep both) gets an id of its own, since `place` moves whatever entry holds an id.
-- An upload's parts go one after another, so `files_space_uploads.parts_received` is a count and a resume sends from the next; the begin's path is the one asked for, and completing answers a name already there again, passing the landed path to `completeWrite`.
+- The bin is `.office/bin/<bin item id>/<name>` on the storage; deleted entries, versions and a folder's entries keep their ids in `files_space_bin`; a move keeps the entry's id, across Files spaces too. A version is restored at its file's path now; one restored beside its file (Keep both) gets its own id, since `place` moves whatever holds an id.
+- An upload's parts go in order, so `files_space_uploads.parts_received` is a count and a resume sends the next; the begin's path is the one asked for, and completing answers a name already there again, passing the landed path to `completeWrite`.
 - Linked from and linked counts come from the registry's fillers alone (`LinkedFromFiller`), Work's and Conversations', added by the root: a test app without them counts 0. A place counts once by kind and id.
 - History's `detail` jsonb grew `folderId`, `toFolderId`, `toStorageKind`, `copied` with no migration: read each defensively.
 - `GET /files-space-entries/:entryId` is declared after `search`; it reads the index by id, then the bins (`entries_below @>`), newest first.
-- The content route serves on The Office's own origin, typed by the judged kind: HTML only under the platform's sandboxing CSP (`sandboxed-html.ts`, shared with Attachments), other text as plain text, only `FILES_SPACE_PICTURE_MEDIA_TYPES` as pictures (never an SVG), the rest as a download.
+- The content route serves on The Office's own origin, typed by the judged kind: HTML only under the platform's sandboxing CSP (`sandboxed-html.ts`), other text as plain, only `FILES_SPACE_PICTURE_MEDIA_TYPES` as pictures (never an SVG), the rest as a download.
 - A folder's History is the entries whose `entry_id` is the folder or below it now, or whose `path`/`to_path` is at or below its path now (`starts_with`, never `LIKE`), so it follows a rename by id and keeps what left it; History pages by `id`, not `at`.
 - Kinds and states are text with no CHECK: a new value needs no contracting migration.
 - A name search uses `nameSearchVector` as is, or the GIN index is unused.
@@ -119,6 +120,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 
 ### adapters/
 
+- `part-bytes.ts`: partBytes, asBuffer
 - `transfer-tally.ts`: TransferTally
 - Tests: names-parity.test.ts
 
@@ -174,7 +176,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 ### adapters/s3/
 
 - `s3-back-off.ts`: BackOff, S3BackOff
-- `s3-failures.ts`: S3Bucket, storageFailureOf
+- `s3-failures.ts`: S3Bucket, storageFailureOf, outcomeOfS3Error
 - `s3-keys.ts`: S3Keys
 - `s3-storage.fixtures.ts`: S3Connection, S3_TESTS_SKIPPED, testS3Connection, requiredS3Connection, TestBucket, SentRequest, RecordingHandler
 - `s3-storage.ts`: S3StorageOptions, S3Transport, S3Storage
@@ -183,7 +185,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 
 ### adapters/smb/
 
-- `smb-failures.ts`: storageFailureOf, SmbRoot, missingRootFailureOf
+- `smb-failures.ts`: storageFailureOf, SmbRoot, missingRootFailureOf, outcomeOfSmbError
 - `smb-session.ts`: SmbAddress, SmbSession, hostAndPort
 - `smb-storage.fixtures.ts`: SmbConnection, SMB_TESTS_SKIPPED, testSmbConnection, requiredSmbConnection, TestShare
 - `smb-storage.ts`: SmbStorageOptions, SmbStorage

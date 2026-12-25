@@ -152,6 +152,7 @@ export class AnyCommands
       ("failure" in checked ? checked.failure : commandCheckFailure(checked.check));
     if (failure !== undefined) return didNotStart(failure);
     const exchange = await this.questions.ask(trusted, "run", timeLimitSeconds, {
+      question: "any-command",
       keyOf: "full-access",
       inputLine: command,
       signal,

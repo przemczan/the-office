@@ -19,7 +19,7 @@
 - Serves Devices (`startRunEnvironment`, `PairingDefinitionExports`), Test instances (`TestInstanceCheckouts`), Actions (`ActionRunSettings`, `ActionRunCheckouts`, `ActionWorkflows`), Activity and Notifications (watches, `needingAttention`).
 - Registries others fill (Projects can't import them): `TaskBases`, `IssueTasks`, `CiFailureTasks`, `TestTargetsSetUpTasks` (Work); `TestTargetsChatThreads`, `SessionPeople`, `RunEnvironmentSwitchRegistry` (Conversations/Run environments).
 - More registries: `TaskRunEnvironments`, `RunEnvironmentSetUpRegistry`, `DevcontainerServices`, `TaskRunEnvironmentRunner` (Run environments); `ProjectDeviceLines` (Devices); `ActionLastRuns` (Actions); `EngineLevelsChecks` (People); `ProjectSpaceRegistry` (Files).
-- `UserNames`→`Users.namesOf`.
+- `UserNames`→`Users.namesOf`. Platform `external-calls`: `GitProcess` records commands with `reaches`.
 - Engine (`EngineModels`, `EngineReferenceLock`, `EngineReferenceMoves` via `ProjectLevelMoves`), `KnownPipelines`→`PipelineLibrary`, Skills, MCP servers, Busy work. Bindings in [app.module.ts](../../app.module.ts).
 
 ## Traps
@@ -37,26 +37,27 @@
 - Watches (pull requests, CI runs) list every Project: tests build them over their own Projects on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
 - A CI failure is claimed with its Task's id before the Task is made, so a round cut short is finished, never doubled; the code host's words are masked before they are kept.
 - Secret values never leave the service (`shownEnvironment`, `shownTestTargets`); a Proposal carries them by name, values kept from the row. Output goes through one `OutputMask`.
-- Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, never a summary; summaries never name a value.
-- `BaseCheckouts.refresh` calls made during a sweep share the next sweep (the running one may have fetched before them); a base already at the fresh commit isn't checked out; a Project whose folder is gone is skipped.
+- Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, not a summary, which never names a value.
+- `BaseCheckouts.refresh` calls made during a sweep share the next sweep (the running one may have fetched already); a base at the fresh commit isn't checked out; a Project with no folder is skipped.
 - `Worktrees.open` and `installOnce` lock per path under two `KeyedLocks` (this process).
 - A set command is never cleared (only at add may one be blank); a key never changes (Pipelines name it); `install` and `publish` are reserved. Nothing runs a blank line (`could-not-run`, `no-command`, `skipped`).
 - The Pipeline for publishing a branch: a null `pipelineId` is the built-in `PUBLISH_A_BRANCH_PIPELINE`, looked up by that id only (never a user's Pipeline of the same name); none in the library reads as unset.
 - Its ticks store the unticked Stage keys (every other Stage is ticked).
-- Test handling goes by command kind, not key.
-- `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; the 16 MB tail feeds both, don't shrink it.
-- An install record holds where it ran (host or image key); a run environment failure is `could-not-run`, never a host run.
+- Test handling goes by command kind.
+- `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; the 16 MB tail feeds both.
+- An install record holds where it ran (host or image key); a failed run environment is `could-not-run`.
 - An Agent's command runs as given (Pipelines judged it); on the host it runs in the Agents' Bash (`inAgentBash`), never the Project's shell.
 - Limits held twice, kept equal by tests: `PROJECT_LIMIT_MAX`, `IMAGE_SIZE_LIMIT`/`IMAGE_UPLOAD_BYTES`, `TEST_TARGET_MEMORY_MEGABYTES`; contracts' `PROJECT_FEATURES` equals the registry.
-- An image's bytes never change (new id per upload); keep the content route's headers (they stop an SVG's script).
-- Starting git is slow: never per Project on each list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes (a removed folder's too); the CI run and pull request watches read it.
+- An image's bytes never change; keep the content route's headers (they stop an SVG's script).
+- Starting git is slow: never per Project on a list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes (a removed folder's too); the watches read it.
 - `GitProcess.output` decodes UTF-8: read pictures with `bytes`; ask `sizeOf` first (64 MB cap). `ls-tree` by a literal pathspec.
-- Clones are made in a hidden folder, moved when complete.
+- Clones are made hidden, moved when complete.
+- `ExternalCallProjects.nameOf` reads memory only.
 - A switched-off feature refuses with `FeatureSwitchedOff` (a `ProjectRefused`).
 - Test instances (`OFFICE_TEST_INSTANCE`) refuse with `TestInstanceRefused`, and never schedule `CiFailureWatch`.
 - Engine level saves hold `EngineReferenceLock`, publishing after release; the own Stand-in list changes one at a time (`useOwnStandIns`, `placeStandIn`, `removeStandIn`), never saved whole. Old engine columns stay unread for a rollback; Proposals and `set_by` keep shapes the release before reads.
 - `GitStateOperations` rejudges under `exclusively`; Work starts a Task's row; `started` rows end `interrupted` at start.
-- A release before the `reopen` write-back sends a non-comment action as a close.
+- A release before `reopen` write-backs sends a non-comment action as a close.
 - `PostgresProjectRepository.find`/`list` go through platform `readOnce`; writes through `forgettingReads`.
 
 ## Spec
@@ -164,11 +165,11 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `git-branch-tip.ts`: readBranchTip
 - `git-clone.ts`: remoteBranchesOf, reachedUrlOf, cloneRepository, progressOf
 - `git-commit-tree.ts`: commitTreeOf
-- `git-process.ts`: GitCall, GitResult, GitProcess
+- `git-process.ts`: ReachedRemote, GitCall, GitResult, GitProcess
 - `publishing-testbed.fixtures.ts`: PUBLISHING_TEST, commitMessage, CodeHostForTests, PublishingTestbed
 - `repository-locks.ts`: RepositoryLocks
 - `temporary-repository.fixtures.ts`: REAL_GIT_TEST, TemporaryRepository, createTemporaryRepository, gitIn, commitOnOrigin
-- Tests: command-line-git-branches.full.test.ts, command-line-git-branches.test.ts, command-line-git-identity.test.ts, command-line-git-locks.test.ts, command-line-git-merges.full.test.ts, command-line-git-merges.test.ts, command-line-git-worktrees.full.test.ts, command-line-git-worktrees.test.ts, repository-locks.test.ts
+- Tests: command-line-git-branches.full.test.ts, command-line-git-branches.test.ts, command-line-git-identity.test.ts, command-line-git-locks.test.ts, command-line-git-merges.full.test.ts, command-line-git-merges.test.ts, command-line-git-worktrees.full.test.ts, command-line-git-worktrees.test.ts, git-process.test.ts, repository-locks.test.ts
 
 ### adapters/github/
 
@@ -292,6 +293,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `devcontainer-services.ts`: DevcontainerServicesReader, DevcontainerServices
 - `engine-levels-checks.ts`: EngineLevelsSave, EngineLevelsCheck, EngineLevelsChecks
 - `environment-checks.ts`: EnvironmentCheckOptions, AwaitedEnvironmentCheckOptions, EnvironmentChecks
+- `external-call-projects.ts`: ExternalCallProjects
 - `fetched-commits.ts`: FetchedCommits
 - `first-commits.ts`: FIRST_COMMIT_MESSAGE, FirstCommits
 - `folder-paths.ts`: isInside, realPathOf
@@ -314,7 +316,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `project-device-lines.ts`: ProjectDeviceLine, ProjectDeviceLister, ProjectDeviceLines
 - `project-features.ts`: ProjectFeatures, ensureFeatureOn
 - `project-images.ts`: RepositoryImageFile, OpenedProjectImage, ProjectImages
-- `project-issue-hosts.ts`: ProjectIssueHost, ProjectIssueHosts
+- `project-issue-hosts.ts`: ProjectIssueHost, RemoteReadListener, ProjectIssueHosts
 - `project-level-moves.ts`: ProjectLevelMoves
 - `project-records.ts`: ProjectRecords
 - `project-remotes.ts`: ProjectRemotes
@@ -354,7 +356,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `workflow-starts.ts`: WorkflowStarted, WorkflowStarts
 - `workstation-commands.ts`: RUNS_LISTED, WorkstationCommandRequest, WorkstationCommands
 - `worktrees.ts`: BaseBranch, TaskWorktree, BranchCheckout, InstallOptions, TaskInstallOptions, Installation, TaskChanges, ThrowawayWorktree, Worktrees
-- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-lists-during-a-fetch.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-failure-watch.test.ts, ci-failures.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, git-state-operations.test.ts, git-states.full.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-auto-mode.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publish-branch.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, workstation-commands.test.ts, worktrees.full.test.ts, worktrees.test.ts
+- Tests: action-run-checkouts.test.ts, action-run-settings.test.ts, agent-commands.full.test.ts, base-checkouts.full.test.ts, branch-deletions.test.ts, branch-lists-during-a-fetch.test.ts, branch-publication.test.ts, branch-updates.full.test.ts, ci-failure-watch.test.ts, ci-failures.test.ts, ci-run-watch.full.test.ts, ci-run-watch.test.ts, command-environment.full.test.ts, committed-files.test.ts, environment-checks.test.ts, external-call-projects.test.ts, git-state-operations.test.ts, git-states.full.test.ts, initiative-branches.test.ts, initiative-task-branches.full.test.ts, issues.test.ts, local-repositories.full.test.ts, pairing-definition-exports.test.ts, project-actions.test.ts, project-checks.full.test.ts, project-images.full.test.ts, project-issue-hosts.full.test.ts, project-levels-engine-removal.full.test.ts, project-records.full.test.ts, project-service-commands.test.ts, publishing-auto-mode.test.ts, publishing-branch-only.full.test.ts, publishing-conflict-resolution.full.test.ts, publishing-conflict-resolution.test.ts, publishing-initiative-branch.test.ts, publishing-issue-fixes.test.ts, publishing-merge.full.test.ts, publishing-merge.test.ts, publishing-publish-branch.test.ts, publishing-publishing-task.test.ts, publishing-pull-request.full.test.ts, publishing-pull-request.test.ts, publishing-test-instance.test.ts, pull-request-actions.test.ts, pull-request-watch.full.test.ts, pull-request-watch.test.ts, repositories-by-url.full.test.ts, repository-files.full.test.ts, repository-url.full.test.ts, resolving.full.test.ts, script-commands.full.test.ts, target-branch.test.ts, task-command-runner.test.ts, test-instance-checkouts.test.ts, workstation-commands.test.ts, worktrees.full.test.ts, worktrees.test.ts
 
 ### domain/
 
@@ -428,7 +430,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `ci-failure-repository.fixtures.ts`: CiFailureRepositoryForTests
 - `ci-failure-repository.ts`: CiFailureRepository
 - `code-host.fixtures.ts`: IssueForTests, IssueHostForTests
-- `code-host.ts`: PullRequestRequest, OpenedPullRequest, PullRequestOnHost, CiRunOnHost, FailedJobOnHost, MergeMethodsOnHost, MergeRequest, MergedOnHost, CodeHostRefused, CodeHostChangedSince, CodeHost, IssueListing, IssueOnHost, IssueStateOnHost, FoundIssueOnHost, RefsOnHost, WorkflowStartRequest, RunsStartedByHandQuery
+- `code-host.ts`: RepositoryOnHost, PullRequestRequest, OpenedPullRequest, PullRequestOnHost, CiRunOnHost, FailedJobOnHost, MergeMethodsOnHost, MergeRequest, MergedOnHost, CodeHostRefused, CodeHostChangedSince, CodeHost, IssueListing, IssueOnHost, IssueStateOnHost, FoundIssueOnHost, RefsOnHost, WorkflowStartRequest, RunsStartedByHandQuery
 - `command-runner.ts`: CommandToRun, FinishedCommand, CommandRunner
 - `environment-check-repository.ts`: EnvironmentCheckRepository
 - `git-state-operation-repository.fixtures.ts`: InMemoryGitStateOperationRepository

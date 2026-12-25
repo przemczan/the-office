@@ -25,7 +25,7 @@ export async function remoteBranchesOf(git: GitProcess, url: string): Promise<Re
   const output = await git.output({
     folder: tmpdir(),
     gitArguments: ["ls-remote", "--symref", "--", url, "HEAD", "refs/heads/*"],
-    remote: await reachedUrlOf(git, url),
+    reaches: { remote: await reachedUrlOf(git, url), operation: "list branches" },
     timeoutMs: LS_REMOTE_TIMEOUT_MS,
   });
   let defaultBranch: string | undefined;
@@ -61,7 +61,7 @@ export async function cloneRepository(git: GitProcess, request: CloneRequest): P
       folder: parent,
       // Named here, as a user's clone.defaultRemoteName would name it otherwise.
       gitArguments: ["clone", "--progress", "--origin", CLONE_REMOTE, "--", request.url, cloning],
-      remote: await reachedUrlOf(git, request.url),
+      reaches: { remote: await reachedUrlOf(git, request.url), operation: "clone" },
       timeoutMs: 0,
       signal: request.signal,
       onStandardError: progressReader(request.onProgress),

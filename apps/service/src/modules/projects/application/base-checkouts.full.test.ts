@@ -1,6 +1,7 @@
 import { mkdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
@@ -118,7 +119,11 @@ async function initiativeCheckouts(projectIds: readonly string[]) {
   const own = await createTemporaryRepository();
   gitIn(own.path, "fetch", "--quiet", "origin");
   gitIn(own.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
-  const git = new InitiativeCheckoutsThatFail(new RepositoryLocks(), officeIdentityForTests());
+  const git = new InitiativeCheckoutsThatFail(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const officeData = new OfficeDataDirectory(join(own.folder, "office-data"));
   const listed = new ListedProjects(
@@ -167,7 +172,11 @@ beforeAll(async () => {
   gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
   project = aProject({ path: repository.path });
   projects = new ListedProjects([project]);
-  const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));
   checkouts = new BaseCheckouts(
@@ -192,7 +201,11 @@ afterAll(async () => {
 describe("BaseCheckouts", () => {
   it("makes the folder a chat session works in when there is no Project yet", async () => {
     const officeData = new OfficeDataDirectory(join(repository.folder, "empty-office-data"));
-    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     const empty = new BaseCheckouts(
       new ListedProjects([]),
@@ -256,7 +269,11 @@ describe("BaseCheckouts", () => {
 
   it("refreshes Projects side by side, and answers them in their order", async () => {
     const officeData = new OfficeDataDirectory(join(repository.folder, "side-by-side-office-data"));
-    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     // Their repository is there, or no fetch would start.
     const sideBySide = new BaseCheckouts(
@@ -279,7 +296,11 @@ describe("BaseCheckouts", () => {
 
   it("answers refreshes asked for while one runs with one sweep after it, which fetches anew", async () => {
     const officeData = new OfficeDataDirectory(join(repository.folder, "overlapping-office-data"));
-    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     const fetches = new HeldFetches(git, commands, officeData);
     const overlapping = new BaseCheckouts(
@@ -309,7 +330,11 @@ describe("BaseCheckouts", () => {
 
   it("waits as The Office stops for the sweep running and the one queued after it", async () => {
     const officeData = new OfficeDataDirectory(join(repository.folder, "stopping-office-data"));
-    const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+    const git = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(),
+      externalCallsForTests(),
+    );
     const commands = new ProjectCommandRunner(new ShellCommandRunner());
     const fetches = new HeldFetches(git, commands, officeData);
     const stopping = new BaseCheckouts(

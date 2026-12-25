@@ -1,4 +1,10 @@
 import { execFile } from "node:child_process";
+import { outcomeOfProgram } from "../../../../platform/external-calls/call-outcome.js";
+import {
+  ExternalCalls,
+  type SayOutcome,
+} from "../../../../platform/external-calls/external-calls.js";
+import { parseGitRemote } from "../../../office-identity/index.js";
 import type { OfficeCommit } from "../../domain/office-commit.js";
 import { OfficeCheckout, type UpstreamRead } from "../../ports/office-checkout.js";
 
@@ -14,7 +20,10 @@ const UPSTREAM = "@{upstream}";
  * config: this is no Project, so the Office identity has no part in it.
  */
 export class CommandLineOfficeCheckout extends OfficeCheckout {
-  constructor(private readonly directory: string) {
+  constructor(
+    private readonly directory: string,
+    private readonly externalCalls: ExternalCalls,
+  ) {
     super();
   }
 
@@ -39,7 +48,7 @@ export class CommandLineOfficeCheckout extends OfficeCheckout {
         fetchProblem: undefined,
       };
     }
-    const fetchProblem = await this.git(["fetch", "--quiet", "--no-tags"], FETCH_TIMEOUT_MS).then(
+    const fetchProblem = await this.fetch().then(
       () => undefined,
       (error: unknown) => `The upstream couldn't be fetched: ${messageOf(error)}`,
     );
@@ -47,6 +56,18 @@ export class CommandLineOfficeCheckout extends OfficeCheckout {
     const behind = commitsFrom(await this.git(["log", COMMIT_FORMAT, `HEAD..${UPSTREAM}`]));
     const [newest] = commitsFrom(await this.git(["log", "-1", COMMIT_FORMAT, UPSTREAM]));
     return { current, localChanges, upstream, ahead, newest, behind, fetchProblem };
+  }
+
+  /** Recorded as a call unless the upstream is on this machine. */
+  private async fetch(): Promise<string> {
+    const args = ["fetch", "--quiet", "--no-tags"];
+    // The URL a bare `fetch` reaches, read from git's config without reaching it.
+    const url = await this.git(["ls-remote", "--get-url"]).catch(() => "");
+    if (parseGitRemote(url).transport === "local") return this.git(args, FETCH_TIMEOUT_MS);
+    return this.externalCalls.run(
+      { service: "git", operation: "fetch", project: { folder: this.directory } },
+      (sayOutcome) => this.git(args, FETCH_TIMEOUT_MS, sayOutcome),
+    );
   }
 
   /** The upstream branch's name, as `origin/main`; undefined when the branch has none. */
@@ -57,14 +78,21 @@ export class CommandLineOfficeCheckout extends OfficeCheckout {
     );
   }
 
-  private git(args: readonly string[], timeout = LOCAL_TIMEOUT_MS): Promise<string> {
+  private git(
+    args: readonly string[],
+    timeout = LOCAL_TIMEOUT_MS,
+    sayOutcome?: SayOutcome,
+  ): Promise<string> {
     return new Promise((resolve, reject) => {
       execFile(
         "git",
         args,
         { cwd: this.directory, timeout, maxBuffer: OUTPUT_LIMIT_BYTES, encoding: "utf8" },
-        (error, stdout, stderr) =>
-          error ? reject(new Error(stderr.trim() || error.message)) : resolve(stdout.trim()),
+        (error, stdout, stderr) => {
+          sayOutcome?.(outcomeOfProgram(error));
+          if (error) reject(new Error(stderr.trim() || error.message));
+          else resolve(stdout.trim());
+        },
       );
     });
   }

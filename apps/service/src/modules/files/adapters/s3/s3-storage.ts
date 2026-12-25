@@ -16,9 +16,15 @@ import {
   PutObjectCommand,
   S3Client,
   type S3ClientConfig,
+  type S3ClientResolvedConfig,
+  type ServiceInputTypes,
+  type ServiceOutputTypes,
   UploadPartCommand,
   UploadPartCopyCommand,
 } from "@aws-sdk/client-s3";
+import type { Command } from "@smithy/types";
+import type { ExternalOperation } from "../../../../platform/external-calls/external-call-names.js";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { OFFICE_FOLDER, OFFICE_UPLOADS_FOLDER } from "../../domain/office-folder.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
 import {
@@ -33,8 +39,9 @@ import {
   type WriteStart,
   type WriteToken,
 } from "../../ports/files-space-storage.js";
+import { asBuffer, partBytes } from "../part-bytes.js";
 import { S3BackOff, type BackOff } from "./s3-back-off.js";
-import { storageFailureOf, type S3Bucket } from "./s3-failures.js";
+import { outcomeOfS3Error, storageFailureOf, type S3Bucket } from "./s3-failures.js";
 import { S3Keys } from "./s3-keys.js";
 import {
   expectedPartBytes,
@@ -121,7 +128,11 @@ export class S3Storage extends FilesSpaceStorage {
   private readonly where: S3Bucket;
   private readonly pageSize: number;
 
-  constructor(options: S3StorageOptions, transport: S3Transport = {}) {
+  constructor(
+    options: S3StorageOptions,
+    private readonly externalCalls: ExternalCalls,
+    transport: S3Transport = {},
+  ) {
     super();
     this.bucket = options.bucket;
     this.keys = new S3Keys(options.rootPrefix);
@@ -155,7 +166,8 @@ export class S3Storage extends FilesSpaceStorage {
   async list(path: string, cursor?: string): Promise<StorageListPage> {
     return this.failing(async () => {
       const prefix = this.keys.folderPrefixOf(path);
-      const page = await this.client.send(
+      const page = await this.send(
+        "list folder",
         new ListObjectsV2Command({
           Bucket: this.bucket,
           Prefix: prefix,
@@ -219,7 +231,8 @@ export class S3Storage extends FilesSpaceStorage {
 
   async read(path: string, range?: ByteRange): Promise<Readable> {
     return this.failing(async () => {
-      const answer = await this.client.send(
+      const answer = await this.send(
+        "read file",
         new GetObjectCommand({
           Bucket: this.bucket,
           Key: this.keys.keyOf(path),
@@ -243,7 +256,8 @@ export class S3Storage extends FilesSpaceStorage {
       }
       checkedMultipart(start, parts);
       const uploadPath = (await this.headIfThere(key)) === undefined ? path : stagingPath();
-      const created = await this.client.send(
+      const created = await this.send(
+        "write file",
         new CreateMultipartUploadCommand({ Bucket: this.bucket, Key: this.keys.keyOf(uploadPath) }),
       );
       if (created.UploadId === undefined) {
@@ -267,11 +281,13 @@ export class S3Storage extends FilesSpaceStorage {
       const bytes = await partBytes(part, partNumber, expectedPartBytes(write, partNumber));
       const key = this.keys.keyOf(write.uploadPath);
       if (write.kind === "single") {
-        await this.client.send(
+        await this.send(
+          "write file",
           new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: bytes }),
         );
       } else {
-        await this.client.send(
+        await this.send(
+          "write file",
           new UploadPartCommand({
             Bucket: this.bucket,
             Key: key,
@@ -306,7 +322,8 @@ export class S3Storage extends FilesSpaceStorage {
       const key = this.keys.keyOf(write.uploadPath);
       if (write.kind === "multipart") {
         await this.ignoringNotFound(() =>
-          this.client.send(
+          this.send(
+            "write file",
             new AbortMultipartUploadCommand({
               Bucket: this.bucket,
               Key: key,
@@ -317,7 +334,7 @@ export class S3Storage extends FilesSpaceStorage {
       }
       // A staged write may have been put together there already; a write in place never has.
       if (write.uploadPath !== write.path) {
-        await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+        await this.send("delete", new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
       }
     });
   }
@@ -329,7 +346,8 @@ export class S3Storage extends FilesSpaceStorage {
         throw new StorageFailure("already-there", `${path || "The root folder"} is there already.`);
       }
       await this.mustBeAFolder(parentOf(path));
-      await this.client.send(
+      await this.send(
+        "make folder",
         new PutObjectCommand({
           Bucket: this.bucket,
           Key: prefix,
@@ -379,7 +397,8 @@ export class S3Storage extends FilesSpaceStorage {
         `The write holds ${bytes.length} bytes, not its ${write.size}.`,
       );
     }
-    await this.client.send(
+    await this.send(
+      "write file",
       new PutObjectCommand({
         Bucket: this.bucket,
         Key: targetKey,
@@ -388,7 +407,7 @@ export class S3Storage extends FilesSpaceStorage {
       }),
     );
     // Deleting a key that isn't there succeeds.
-    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: stagingKey }));
+    await this.send("delete", new DeleteObjectCommand({ Bucket: this.bucket, Key: stagingKey }));
   }
 
   /** Completes a multipart upload made at the write's own key, which is where it lands. */
@@ -409,7 +428,7 @@ export class S3Storage extends FilesSpaceStorage {
     const staged = await this.headIfThere(stagingKey);
     if (staged?.ContentLength !== write.size) await this.completeUpload(write, undefined);
     await this.copyInParts(stagingKey, targetKey, write.size, ifFree(write.mode));
-    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: stagingKey }));
+    await this.send("delete", new DeleteObjectCommand({ Bucket: this.bucket, Key: stagingKey }));
   }
 
   /** Puts a multipart upload's parts together, once they make the write's size. */
@@ -417,7 +436,8 @@ export class S3Storage extends FilesSpaceStorage {
     const key = this.keys.keyOf(write.uploadPath);
     const parts = await this.partsOf(write);
     checkedParts(write, parts);
-    await this.client.send(
+    await this.send(
+      "write file",
       new CompleteMultipartUploadCommand({
         Bucket: this.bucket,
         Key: key,
@@ -438,7 +458,8 @@ export class S3Storage extends FilesSpaceStorage {
     const parts: Part[] = [];
     let marker: string | undefined;
     do {
-      const page = await this.client.send(
+      const page = await this.send(
+        "write file",
         new ListPartsCommand({
           Bucket: this.bucket,
           Key: this.keys.keyOf(write.uploadPath),
@@ -549,7 +570,8 @@ export class S3Storage extends FilesSpaceStorage {
       await this.copyInParts(fromKey, toKey, size, undefined);
       return;
     }
-    await this.client.send(
+    await this.send(
+      "copy",
       new CopyObjectCommand({
         Bucket: this.bucket,
         Key: toKey,
@@ -569,7 +591,8 @@ export class S3Storage extends FilesSpaceStorage {
     ifNoneMatch: string | undefined,
   ): Promise<void> {
     if (size === 0) {
-      await this.client.send(
+      await this.send(
+        "copy",
         new PutObjectCommand({
           Bucket: this.bucket,
           Key: toKey,
@@ -579,7 +602,8 @@ export class S3Storage extends FilesSpaceStorage {
       );
       return;
     }
-    const created = await this.client.send(
+    const created = await this.send(
+      "copy",
       new CreateMultipartUploadCommand({ Bucket: this.bucket, Key: toKey }),
     );
     const uploadId = created.UploadId;
@@ -587,7 +611,8 @@ export class S3Storage extends FilesSpaceStorage {
       const parts: Part[] = [];
       for (let start = 0, partNumber = 1; start < size; start += COPY_PART_BYTES, partNumber += 1) {
         const end = Math.min(size, start + COPY_PART_BYTES) - 1;
-        const answer = await this.client.send(
+        const answer = await this.send(
+          "copy",
           new UploadPartCopyCommand({
             Bucket: this.bucket,
             Key: toKey,
@@ -599,7 +624,8 @@ export class S3Storage extends FilesSpaceStorage {
         );
         parts.push({ PartNumber: partNumber, ETag: answer.CopyPartResult?.ETag });
       }
-      await this.client.send(
+      await this.send(
+        "copy",
         new CompleteMultipartUploadCommand({
           Bucket: this.bucket,
           Key: toKey,
@@ -609,11 +635,10 @@ export class S3Storage extends FilesSpaceStorage {
         }),
       );
     } catch (error) {
-      await this.client
-        .send(
-          new AbortMultipartUploadCommand({ Bucket: this.bucket, Key: toKey, UploadId: uploadId }),
-        )
-        .catch(() => undefined);
+      await this.send(
+        "copy",
+        new AbortMultipartUploadCommand({ Bucket: this.bucket, Key: toKey, UploadId: uploadId }),
+      ).catch(() => undefined);
       throw error;
     }
   }
@@ -623,7 +648,8 @@ export class S3Storage extends FilesSpaceStorage {
     const below: KeyBelow[] = [];
     let token: string | undefined;
     do {
-      const page = await this.client.send(
+      const page = await this.send(
+        "list folder",
         new ListObjectsV2Command({
           Bucket: this.bucket,
           Prefix: prefix,
@@ -642,7 +668,8 @@ export class S3Storage extends FilesSpaceStorage {
   /** Deletes keys with `DeleteObjects`, 1,000 a call, failing on the first key it couldn't. */
   private async deleteKeys(keys: readonly string[]): Promise<void> {
     for (let start = 0; start < keys.length; start += MOST_KEYS) {
-      const answer = await this.client.send(
+      const answer = await this.send(
+        "delete",
         new DeleteObjectsCommand({
           Bucket: this.bucket,
           Delete: {
@@ -665,7 +692,8 @@ export class S3Storage extends FilesSpaceStorage {
     if (path === "") return true;
     const prefix = this.keys.folderPrefixOf(path);
     if ((await this.headIfThere(prefix)) !== undefined) return true;
-    const page = await this.client.send(
+    const page = await this.send(
+      "read details",
       new ListObjectsV2Command({ Bucket: this.bucket, Prefix: prefix, MaxKeys: 1 }),
     );
     return (page.KeyCount ?? page.Contents?.length ?? 0) > 0;
@@ -679,13 +707,16 @@ export class S3Storage extends FilesSpaceStorage {
 
   private async headIfThere(key: string): Promise<HeadObjectCommandOutput | undefined> {
     return this.ignoringNotFound(() =>
-      this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key })),
+      this.send("read details", new HeadObjectCommand({ Bucket: this.bucket, Key: key })),
     );
   }
 
   /** A staging object's bytes, read to its end. */
   private async stagedBytes(key: string): Promise<Buffer> {
-    const answer = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: key }));
+    const answer = await this.send(
+      "read file",
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
     const chunks: Buffer[] = [];
     // Leaving the loop by an error destroys the body, so its socket is let go.
     for await (const chunk of readableBody(answer.Body)) chunks.push(asBuffer(chunk));
@@ -704,6 +735,24 @@ export class S3Storage extends FilesSpaceStorage {
       if (failure.kind === "not-found") return undefined;
       throw failure;
     }
+  }
+
+  /** Sends one command, a call of its own; a `GetObject` ends as its body begins to come. */
+  private send<Input extends ServiceInputTypes, Output extends ServiceOutputTypes>(
+    operation: ExternalOperation<"Files space storage">,
+    command: Command<ServiceInputTypes, Input, ServiceOutputTypes, Output, S3ClientResolvedConfig>,
+  ): Promise<Output> {
+    return this.externalCalls.run(
+      { service: "Files space storage", operation },
+      async (sayOutcome) => {
+        try {
+          return await this.client.send(command);
+        } catch (error) {
+          sayOutcome(outcomeOfS3Error(error));
+          throw error;
+        }
+      },
+    );
   }
 
   private async failing<T>(work: () => Promise<T>): Promise<T> {
@@ -763,42 +812,10 @@ function checkedParts(write: S3Write, parts: readonly Part[]): void {
   });
 }
 
-/**
- * A part's bytes, read whole so the client can send them again after a 429; refused unless it
- * holds exactly its size, reading no more than one byte past it.
- */
-async function partBytes(part: Readable, partNumber: number, expected: number): Promise<Buffer> {
-  const chunks: Buffer[] = [];
-  let held = 0;
-  for await (const chunk of part) {
-    const bytes = asBuffer(chunk);
-    held += bytes.length;
-    if (held > expected) {
-      throw new StorageFailure(
-        "refused-by-the-storage",
-        `Part ${partNumber} holds more than its ${expected} bytes; send it again.`,
-      );
-    }
-    chunks.push(bytes);
-  }
-  if (held !== expected) {
-    throw new StorageFailure(
-      "refused-by-the-storage",
-      `Part ${partNumber} holds ${held} bytes, not its ${expected}; send it again.`,
-    );
-  }
-  return Buffer.concat(chunks, held);
-}
-
 /** A `GetObject` body, which the SDK gives on Node as a `Readable`. */
 function readableBody(body: unknown): Readable {
   if (body instanceof Readable) return body;
   throw new StorageFailure("refused-by-the-storage", "The storage answered with no body.");
-}
-
-function asBuffer(chunk: unknown): Buffer {
-  if (Buffer.isBuffer(chunk)) return chunk;
-  return typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk as Uint8Array);
 }
 
 function ifFree(mode: WriteMode): string | undefined {

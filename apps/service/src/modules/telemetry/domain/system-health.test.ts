@@ -27,6 +27,9 @@ function aReading(fields: Partial<HealthHourReading> = {}): HealthHourReading {
     queries: 10,
     queryP95Ms: 9.8,
     connectionsWaiting: 0,
+    externalCalls: 2,
+    failedExternalCalls: 1,
+    externalCallP95Ms: 2_400,
     ...fields,
   };
 }
@@ -80,6 +83,31 @@ describe("the last hour's figures", () => {
           totalMs: 60,
         },
       ],
+      externalCalls: 2,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 2_400,
+      slowestExternalCalls: [
+        {
+          service: "ssh",
+          operation: "check connection",
+          project: null,
+          count: 1,
+          failed: 1,
+          p95Ms: 200,
+          maxMs: 200,
+          totalMs: 200,
+        },
+        {
+          service: "git",
+          operation: "fetch",
+          project: "The Office",
+          count: 1,
+          failed: 0,
+          p95Ms: 2_400,
+          maxMs: 2_400,
+          totalMs: 2_400,
+        },
+      ],
     };
 
     const figures = lastHourFiguresOf(hour);
@@ -100,6 +128,9 @@ describe("the last hour's figures", () => {
         queriesPerMinute: 120,
         queryP95Ms: 9.8,
         connectionsWaiting: 0,
+        externalCallsPerMinute: 24,
+        externalCallP95Ms: 2_400,
+        failedExternalCalls: 1,
       },
     ]);
     expect(figures.slowestRoutes.map(({ route }) => route?.template ?? "Unmatched")).toEqual([
@@ -108,6 +139,21 @@ describe("the last hour's figures", () => {
     ]);
     expect(figures.slowestQueries[0]?.shape).toBe("SELECT * FROM tasks WHERE id = ?");
     expect(figures).toMatchObject({ requests: 3, requestP95Ms: 46, queries: 10, queryP95Ms: 9.8 });
+    expect(figures).toMatchObject({
+      externalCalls: 2,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 2_400,
+    });
+    expect(
+      figures.slowestExternalCalls.map(({ operation, project, failed }) => [
+        operation,
+        project,
+        failed,
+      ]),
+    ).toEqual([
+      ["fetch", "The Office", 0],
+      ["check connection", null, 1],
+    ]);
   });
 });
 
@@ -163,6 +209,60 @@ describe("a longer range's figures from Grafana", () => {
     ]);
   });
 
+  it("leaves the External calls null before The Office sent any, and 0 failed where calls ran", () => {
+    const steps = [span.from, at("2026-11-17T10:05:00.000Z"), at("2026-11-17T10:10:00.000Z")];
+    const figures = grafanaFiguresOf(
+      {
+        responsiveness: { lagP99Ms: steps.map((step) => ({ at: step, value: 8 })), lagMaxMs: [] },
+        "external-calls": {
+          perMinute: [
+            { at: steps[1]!, value: 0 },
+            { at: steps[2]!, value: 0.4 },
+          ],
+          p95Ms: [{ at: steps[2]!, value: 2_400 }],
+          failed: [
+            { at: steps[1]!, value: 0 },
+            { at: steps[2]!, value: 1.07 },
+          ],
+          total: 2.1,
+          totalFailed: 1.07,
+          totalP95Ms: 2_400,
+          slowest: [
+            {
+              service: "git",
+              operation: "fetch",
+              project: null,
+              count: 2.1,
+              failed: 1.07,
+              p95Ms: 2_400,
+              maxMs: 2_410,
+              totalMs: 4_800,
+            },
+          ],
+        },
+      },
+      span,
+    );
+
+    expect(
+      figures.points.map((point) => [
+        point.externalCallsPerMinute,
+        point.externalCallP95Ms,
+        point.failedExternalCalls,
+      ]),
+    ).toEqual([
+      [null, null, null],
+      [0, null, 0],
+      [0.4, 2_400, 1],
+    ]);
+    expect(figures).toMatchObject({
+      externalCalls: 2,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 2_400,
+      slowestExternalCalls: [{ project: null, count: 2, failed: 1, maxMs: 2_410 }],
+    });
+  });
+
   it("holds no data when no block has a point, a total or a slowest row", () => {
     const empty: Partial<HealthSeries> = {
       responsiveness: { lagP99Ms: [], lagMaxMs: [] },
@@ -180,6 +280,21 @@ describe("a longer range's figures from Grafana", () => {
     expect(
       holdsNoHealthData({
         responsiveness: { lagP99Ms: [{ at: span.from, value: 0 }], lagMaxMs: [] },
+      }),
+    ).toBe(false);
+    const noCalls = {
+      perMinute: [],
+      p95Ms: [],
+      failed: [],
+      total: 0,
+      totalFailed: 0,
+      totalP95Ms: null,
+      slowest: [],
+    };
+    expect(holdsNoHealthData({ "external-calls": noCalls })).toBe(true);
+    expect(
+      holdsNoHealthData({
+        "external-calls": { ...noCalls, perMinute: [{ at: span.from, value: 0 }] },
       }),
     ).toBe(false);
   });

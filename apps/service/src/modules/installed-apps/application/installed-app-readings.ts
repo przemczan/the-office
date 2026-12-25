@@ -161,6 +161,7 @@ export class InstalledAppReadings {
     if (failure !== undefined) return didNotStart(failure);
     const request = `${operation} ${fingerprintOf(command)}`;
     const exchange = await this.questions.ask(trusted, request, command.timeLimitSeconds, {
+      question: operation,
       signal,
     });
     return lookResultOf(exchange, command, trusted.server.name);

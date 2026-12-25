@@ -1,3 +1,9 @@
+import {
+  ANSWERED,
+  failedCall,
+  outcomeOfError,
+  type CallOutcome,
+} from "../../../../platform/external-calls/call-outcome.js";
 import { StorageFailure, type StorageFailureKind } from "../../domain/storage-failure.js";
 
 // How an S3-compatible provider's errors are answered through the port (spec §2.17, "The storage
@@ -75,6 +81,31 @@ export function storageFailureOf(
     hidden(messageOf(error), secretAccessKey),
     kind === "not-allowed",
   );
+}
+
+const THROTTLED_NAMES = new Set([
+  "SlowDown",
+  "Throttling",
+  "ThrottlingException",
+  "TooManyRequests",
+  "TooManyRequestsException",
+  "RequestLimitExceeded",
+]);
+
+/**
+ * How a request that failed counts as a call to the provider: a key or bucket not there, a name
+ * taken and a quota used up are answers.
+ */
+export function outcomeOfS3Error(error: unknown): CallOutcome {
+  const status = statusOf(error);
+  if (status === undefined) return outcomeOfError(error);
+  const name = isObject(error) ? error.name : undefined;
+  if (name === "RequestTimeout") return failedCall("timed out");
+  if (status === 429 || status >= 500) return failedCall(`HTTP ${status}`);
+  if (typeof name === "string" && THROTTLED_NAMES.has(name)) return failedCall("server error");
+  // A Files space is one bucket under one key, so a refusal is of that key.
+  if (status === 401 || kindOf(error) === "not-allowed") return failedCall("refused sign-in");
+  return ANSWERED;
 }
 
 function missingBucketMessage({ bucket, endpoint, region }: S3Bucket): string {

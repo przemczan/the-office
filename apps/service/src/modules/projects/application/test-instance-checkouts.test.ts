@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
@@ -64,7 +65,11 @@ beforeAll(async () => {
       prependPath: [],
     },
   });
-  const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   checkouts = new TestInstanceCheckouts(
     new OneProject(project),
     new TaskBasesForTests(git),

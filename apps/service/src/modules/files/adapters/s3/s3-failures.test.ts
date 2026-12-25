@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
+import {
+  ANSWERED,
+  failedCall,
+  type CallOutcome,
+} from "../../../../platform/external-calls/call-outcome.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
-import { storageFailureOf } from "./s3-failures.js";
+import { outcomeOfS3Error, storageFailureOf } from "./s3-failures.js";
 
 const SECRET = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY";
 
@@ -82,5 +87,25 @@ describe("storageFailureOf", () => {
     const failure = new StorageFailure("not-found", "There is nothing at notes.txt.");
 
     expect(storageFailureOf(failure, SECRET)).toBe(failure);
+  });
+});
+
+describe("outcomeOfS3Error", () => {
+  it.each<[Error, CallOutcome]>([
+    [providerError("NoSuchKey", "The key isn't there.", 404), ANSWERED],
+    [providerError("PreconditionFailed", "Taken.", 412), ANSWERED],
+    [providerError("QuotaExceeded", "Used up.", 403), ANSWERED],
+    [providerError("InvalidAccessKeyId", "Unknown.", 403), failedCall("refused sign-in")],
+    [providerError("UnknownError", "UnknownError", 403), failedCall("refused sign-in")],
+    [providerError("ServiceUnavailable", "Later.", 503), failedCall("HTTP 503")],
+    [providerError("SlowDown", "Slower.", 429), failedCall("HTTP 429")],
+    [providerError("RequestTimeout", "Too slow.", 400), failedCall("timed out")],
+    [providerError("TimeoutError", "Connection timed out"), failedCall("timed out")],
+    [
+      Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+      failedCall("unreachable"),
+    ],
+  ])("counts %s", (error, outcome) => {
+    expect(outcomeOfS3Error(error)).toEqual(outcome);
   });
 });

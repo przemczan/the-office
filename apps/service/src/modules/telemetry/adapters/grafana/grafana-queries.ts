@@ -56,10 +56,12 @@ const HEALTH_METRICS = {
   waiting: 'db_client_connection_pending_requests{db_client_connection_pool_name=""}',
   requests: "http_server_request_duration_seconds",
   queries: "office_db_query_duration_seconds",
-  // The longest of each route's requests and of each table's queries, observed as gauges, since
-  // buckets only bound a longest duration.
+  // The longest of each route's requests, of each table's queries and of each External call,
+  // observed as gauges, since buckets only bound a longest duration.
   longestRequest: "office_http_server_request_duration_max_seconds",
   longestQuery: "office_db_query_duration_max_seconds",
+  externalCalls: "office_external_call_duration_seconds",
+  longestExternalCall: "office_external_call_duration_max_seconds",
 } as const;
 
 /** The labels the answers are read by. */
@@ -75,6 +77,10 @@ export const LABELS = {
   method: "http_request_method",
   operation: "db_operation_name",
   table: "db_collection_name",
+  externalService: "office_external_call_service",
+  externalOperation: "office_external_call_operation",
+  externalOutcome: "office_external_call_outcome",
+  project: PROJECT_LABEL,
   bound: "le",
 } as const;
 
@@ -119,6 +125,11 @@ export const REF = {
   tableCount: "tableCount",
   tableTotal: "tableTotal",
   tableMax: "tableMax",
+  externalCallsByOutcome: "externalCallsByOutcome",
+  externalCallBuckets: "externalCallBuckets",
+  externalCallCount: "externalCallCount",
+  externalCallTotal: "externalCallTotal",
+  externalCallMax: "externalCallMax",
 } as const;
 
 export interface DataSourceRef {
@@ -251,13 +262,16 @@ export function costliestBreakdownQueryBody(
  * The totals, and each route's or table's count and total time, are instant queries over the
  * whole range, read at its end from the histograms' `_count` and `_sum`, a few series each.
  *
- * Each route's and table's Max is the longest duration its gauge (`HEALTH_METRICS.longestRequest`,
- * `longestQuery`) saw in the range, exact. Every p95 is read by one query of the block's histogram buckets (`bucketsQuery`), each
- * step's increase by bound and by route or table, which the adapter adds up by step, by row and
- * over the range before taking the quantiles itself (`histogram-quantile.ts`). The buckets are by
- * far the most series (each label set times each bound), sampled every few seconds: every query
- * over them reads each series' samples over the range, so one, not one per figure, keeps 7 d and
- * 30 d within Grafana's time limit.
+ * External calls are counted by outcome, over the steps and the range alike: calls and failed calls
+ * come from one read, so a step of calls with none failed is told from a step nothing was sent in.
+ *
+ * Each row's Max is the longest duration its gauge (`HEALTH_METRICS.longestRequest`,
+ * `longestQuery`, `longestExternalCall`) saw in the range, exact. Every p95 is read by one query of
+ * the block's histogram buckets (`bucketsQuery`), each step's increase by bound and by row, which
+ * the adapter adds up by step, by row and over the range before taking the quantiles itself
+ * (`histogram-quantile.ts`). The buckets are by far the most series (each label set times each
+ * bound), sampled every few seconds: every query over them reads each series' samples over the
+ * range, so one, not one per figure, keeps 7 d and 30 d within Grafana's time limit.
  */
 export function systemHealthQueryBodies(
   prometheus: DataSourceRef,
@@ -271,7 +285,10 @@ export function systemHealthQueryBodies(
   const percent = (metric: string) => `avg(avg_over_time(${metric}${step})) * 100`;
   const routes = [LABELS.route, LABELS.method].join(", ");
   const tables = [LABELS.operation, LABELS.table].join(", ");
-  const { requests, queries } = HEALTH_METRICS;
+  const externalCallRows = [LABELS.externalService, LABELS.externalOperation, LABELS.project].join(
+    ", ",
+  );
+  const { requests, queries, externalCalls } = HEALTH_METRICS;
   return {
     responsiveness: {
       queries: [
@@ -319,6 +336,31 @@ export function systemHealthQueryBodies(
         once(
           REF.tableMax,
           `max by (${tables}) (max_over_time(${HEALTH_METRICS.longestQuery}${whole})) * 1000`,
+        ),
+      ],
+      ...timeRange(range),
+    },
+    "external-calls": {
+      queries: [
+        over(
+          REF.externalCallsByOutcome,
+          `sum by (${LABELS.externalOutcome}) (increase(${externalCalls}_count${step}))`,
+        ),
+        over(
+          REF.externalCallBuckets,
+          bucketsQuery(externalCalls, externalCallRows, range.stepSeconds),
+        ),
+        once(
+          REF.externalCallCount,
+          `sum by (${externalCallRows}, ${LABELS.externalOutcome}) (increase(${externalCalls}_count${whole}))`,
+        ),
+        once(
+          REF.externalCallTotal,
+          `sum by (${externalCallRows}) (increase(${externalCalls}_sum${whole})) * 1000`,
+        ),
+        once(
+          REF.externalCallMax,
+          `max by (${externalCallRows}) (max_over_time(${HEALTH_METRICS.longestExternalCall}${whole})) * 1000`,
         ),
       ],
       ...timeRange(range),

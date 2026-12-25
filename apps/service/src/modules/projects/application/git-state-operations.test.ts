@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
@@ -117,7 +118,11 @@ beforeAll(async () => {
   gitIn(repository.path, "commit", "--quiet", "--message", "Ignore dependencies");
   gitIn(repository.path, "push", "--quiet", "origin", "main");
   officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));
-  plainGit = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  plainGit = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const git = recordingGit(plainGit);
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   runEnvironments = new ScriptedTaskRunEnvironments(new ShellCommandRunner());

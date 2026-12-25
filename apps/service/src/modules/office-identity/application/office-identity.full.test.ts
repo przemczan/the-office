@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { startFakeGitHubMeta, type FakeGitHubMeta } from "./fake-github-meta.fixtures.js";
 import { GitCredentialHelper } from "./git-credential-helper.js";
@@ -53,7 +54,12 @@ describe("OfficeIdentity", { timeout: 30_000 }, () => {
     meta = await startFakeGitHubMeta();
     const folder = new IdentityFolder(new OfficeDataDirectory(officeData));
     sshKey = new OfficeSshKey(folder);
-    knownHosts = new OfficeKnownHosts(folder, new NoHostKeyScanner(), meta.site);
+    knownHosts = new OfficeKnownHosts(
+      folder,
+      new NoHostKeyScanner(),
+      meta.site,
+      externalCallsForTests(),
+    );
     identity = new OfficeIdentity(
       sshKey,
       knownHosts,

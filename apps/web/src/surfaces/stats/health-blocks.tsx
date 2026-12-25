@@ -16,6 +16,10 @@ import { TRY_AGAIN, UNREACHABLE_TEXT, unreachableWords } from "./stats-words.ts"
 import {
   atStepWords,
   BEFORE_THIS_START,
+  CALL,
+  CALL_NOUNS,
+  CALLS_A_MINUTE,
+  CALLS_COLUMN,
   clockWords,
   countHeadWords,
   countShortWords,
@@ -26,6 +30,11 @@ import {
   DATABASE_FOOT_HOUR,
   DATABASE_FOOT_LONGER,
   EVENT_LOOP_LAG,
+  EXTERNAL_CALLS,
+  EXTERNAL_CALLS_FOOT,
+  EXTERNAL_CALLS_NOUN,
+  FAILED_CALLS,
+  failedWords,
   GUIDE_100_MS,
   HEALTH_RANGE_WORDS,
   lagLeadWords,
@@ -38,6 +47,7 @@ import {
   msAxisWords,
   msWords,
   NO_FIGURE,
+  noExternalCallWords,
   noQueryWords,
   noRequestWords,
   NOTHING_READ_YET,
@@ -52,6 +62,8 @@ import {
   QUERIES_A_MINUTE,
   QUERIES_COLUMN,
   QUERIES_NOUN,
+  rateAxisWords,
+  rateWords,
   READING,
   REQUESTS,
   REQUESTS_A_MINUTE,
@@ -64,6 +76,8 @@ import {
   ROUTE_NOUNS,
   SHAPE_NOUNS,
   shortDayWords,
+  SLOWEST_EXTERNAL_CALLS,
+  SLOWEST_EXTERNAL_CALLS_WHEN,
   SLOWEST_QUERIES,
   SLOWEST_QUERIES_BY_TABLE,
   SLOWEST_QUERIES_BY_TABLE_WHEN,
@@ -147,6 +161,18 @@ const MEASURES: Readonly<Record<HealthMeasure, MeasureSpec>> = {
     words: countWords,
     className: "stats-tone-warning",
   },
+  calls: {
+    value: (point) => point.externalCallsPerMinute,
+    words: rateWords,
+    className: "stats-tone-4",
+    area: true,
+  },
+  callP95: { value: (point) => point.externalCallP95Ms, words: msWords, className: "stats-tone-1" },
+  callsFailed: {
+    value: (point) => point.failedExternalCalls,
+    words: countWords,
+    className: "stats-tone-warning",
+  },
 };
 
 /** One chart of a block: its title, its measures, its axis and the least its scale reaches. */
@@ -209,6 +235,17 @@ const MINIS: Readonly<Record<SystemHealthBlock, readonly Mini[]>> = {
       id: "wait",
       title: WAITING_FOR_A_CONNECTION,
       keys: ["wait"],
+      axisWords: countWords,
+      least: 4,
+    },
+  ],
+  "external-calls": [
+    { id: "calls", title: CALLS_A_MINUTE, keys: ["calls"], axisWords: rateAxisWords, least: 1 },
+    { id: "call-p95", title: P95_TIME, keys: ["callP95"], axisWords: msAxisWords, least: 50 },
+    {
+      id: "calls-failed",
+      title: FAILED_CALLS,
+      keys: ["callsFailed"],
       axisWords: countWords,
       least: 4,
     },
@@ -737,6 +774,63 @@ export function DatabaseBlock(props: HealthBlockProps): ReactNode {
           one={(hour ? SHAPE_NOUNS : TABLE_NOUNS).one}
           many={(hour ? SHAPE_NOUNS : TABLE_NOUNS).many}
           empty={noQueryWords(range)}
+        />
+      }
+      props={props}
+    />
+  );
+}
+
+/**
+ * External calls: calls a minute, their p95 time and how many failed, then the slowest, by service,
+ * operation and Project.
+ */
+export function ExternalCallsBlock(props: HealthBlockProps): ReactNode {
+  const { readings, range } = props;
+  const rows: SlowestRow[] = (readings?.slowestExternalCalls ?? []).map((row) => ({
+    id: JSON.stringify([row.service, row.operation, row.project]),
+    what: `${row.service} ${row.operation}`,
+    project: row.project,
+    count: row.count,
+    failed: row.failed,
+    p95Ms: row.p95Ms,
+    maxMs: row.maxMs,
+    totalMs: row.totalMs,
+  }));
+  return (
+    <HealthBlock
+      block="external-calls"
+      title={EXTERNAL_CALLS}
+      figure={
+        readings && (
+          <>
+            {countFigure(
+              readings.externalCalls,
+              EXTERNAL_CALLS_NOUN,
+              range,
+              readings.externalCallP95Ms,
+            )}
+            {" · "}
+            <span
+              className={readings.failedExternalCalls > 0 ? "stats-tone-text-warning" : undefined}
+            >
+              {failedWords(readings.failedExternalCalls)}
+            </span>
+          </>
+        )
+      }
+      note={EXTERNAL_CALLS_FOOT}
+      extra={
+        <SlowestTable
+          title={SLOWEST_EXTERNAL_CALLS}
+          when={SLOWEST_EXTERNAL_CALLS_WHEN}
+          whatHead={CALL}
+          countHead={CALLS_COLUMN}
+          withProjectAndFailed
+          rows={rows}
+          one={CALL_NOUNS.one}
+          many={CALL_NOUNS.many}
+          empty={noExternalCallWords(range)}
         />
       }
       props={props}

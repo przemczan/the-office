@@ -99,7 +99,14 @@ test.describe("the Stats", () => {
       );
 
       // Telemetry is Off in the e2e Office, yet the last hour comes from The Office's own readings.
-      for (const name of ["Load now", "Responsiveness", "CPU and memory", "Requests", "Database"]) {
+      for (const name of [
+        "Load now",
+        "Responsiveness",
+        "CPU and memory",
+        "Requests",
+        "Database",
+        "External calls",
+      ]) {
         const block = page.getByRole("region", { name, exact: true });
         await expect(block).toBeVisible();
         await expect(block.getByText("Office-wide", { exact: true })).toBeVisible();
@@ -324,6 +331,16 @@ async function fullStatsAre(page: Page, state: string): Promise<void> {
     .toBe(state);
 }
 
+/** A row of the scripted Grafana's slowest External calls. */
+function externalCall(
+  service: string,
+  operation: string,
+  project: string | null,
+  [count, failed, p95Ms, maxMs, totalMs]: readonly [number, number, number, number, number],
+) {
+  return { service, operation, project, count, failed, p95Ms, maxMs, totalMs };
+}
+
 test.describe("the full stats from the bundled Grafana", () => {
   test.describe.configure({ mode: "serial" });
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
@@ -501,6 +518,56 @@ test.describe("the full stats from the bundled Grafana", () => {
       expect(earlier.words).toMatch(/%/);
       expect(later.words).not.toBe(earlier.words);
       expect(later.centre - earlier.centre).toBeGreaterThan((await plotBox()).width * 0.1);
+    },
+  );
+
+  test(
+    "lists the External calls of a longer range by operation and Project, with how many failed",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      const steps = Array.from({ length: 60 }, (_, index) => ({
+        at: hoursAgo(6 - index / 12),
+        failed: index % 20 === 7 ? 2 : 0,
+        perMinute: 2 + (index % 7) * 0.4,
+        p95Ms: index % 20 === 7 ? 281_000 : 1_800 + (index % 5) * 240,
+      }));
+      const pointsOf = (figure: "failed" | "perMinute" | "p95Ms") =>
+        steps.map((step) => ({ at: step.at, value: step[figure] }));
+      await scriptGrafana(page, {
+        systemHealth: {
+          "external-calls": {
+            perMinute: pointsOf("perMinute"),
+            p95Ms: pointsOf("p95Ms"),
+            failed: pointsOf("failed"),
+            total: 962,
+            totalFailed: 6,
+            totalP95Ms: 2_760,
+            slowest: [
+              externalCall("git", "fetch", "The Office", [612, 5, 2_900, 300_000, 2_140_000]),
+              externalCall("GitHub", "read checks", "The Office", [240, 1, 620, 1_900, 98_000]),
+              externalCall("git", "push", "Stats full", [18, 0, 3_100, 4_200, 41_000]),
+              externalCall("Files space storage", "list folder", null, [80, 0, 210, 480, 9_600]),
+              externalCall("ssh", "check connection", null, [12, 0, 340, 390, 3_100]),
+            ],
+          },
+        },
+      });
+      await chooseTelemetry(page, "bundled-grafana");
+      await fullStatsAre(page, "no-data");
+
+      await page.goto("/stats/system-health?range=24h");
+      const block = page.getByRole("region", { name: "External calls", exact: true });
+      await expect(block).toContainText(
+        /962\s*External calls in the last 24 hours · p95 2\.76 s · 6 failed/,
+      );
+      const rows = block.getByRole("table").getByRole("row");
+      await expect(rows.nth(1)).toContainText("git fetch");
+      await expect(rows.nth(1)).toContainText("The Office");
+      await expect(rows.nth(4).getByRole("cell").first()).toHaveText("–");
+      await block.getByRole("button", { name: "Sort by Max" }).click();
+      await expect(rows.nth(2)).toContainText("git push");
+      await block.getByRole("button", { name: "Sort by Total time" }).click();
+      await screenshotScenario(page, "stats-external-calls", { inView: block });
     },
   );
 

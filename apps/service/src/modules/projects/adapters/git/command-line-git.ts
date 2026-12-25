@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat } from "node:fs/p
 import { tmpdir } from "node:os";
 import { dirname, join, normalize, resolve } from "node:path";
 import { Injectable } from "@nestjs/common";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import {
   Git,
   GitCommandFailed,
@@ -58,9 +59,10 @@ export class CommandLineGit extends Git {
   constructor(
     private readonly locks: RepositoryLocks,
     identity: OfficeIdentity,
+    externalCalls: ExternalCalls,
   ) {
     super();
-    this.process = new GitProcess(identity);
+    this.process = new GitProcess(identity, externalCalls);
   }
 
   async inspect(path: string): Promise<FolderInspection> {
@@ -120,7 +122,7 @@ export class CommandLineGit extends Git {
           remote,
           `+refs/heads/*:refs/remotes/${remote}/*`,
         ],
-        remote: reached,
+        reaches: { remote: reached, operation: "fetch" },
         timeoutMs: LONG_TIMEOUT_MS,
         signal,
       }),
@@ -367,7 +369,7 @@ export class CommandLineGit extends Git {
           upstream.remote,
           `+refs/heads/${upstream.branch}:${trackingRef}`,
         ],
-        remote,
+        reaches: { remote, operation: "fetch" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),
@@ -392,7 +394,7 @@ export class CommandLineGit extends Git {
           remote,
           `+refs/heads/*:refs/remotes/${remote}/*`,
         ],
-        remote: reached,
+        reaches: { remote: reached, operation: "fetch" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),
@@ -417,7 +419,7 @@ export class CommandLineGit extends Git {
           target.remote,
           `refs/heads/${branch}:refs/heads/${target.branch}`,
         ],
-        remote,
+        reaches: { remote, operation: "push" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),
@@ -441,7 +443,7 @@ export class CommandLineGit extends Git {
           target.remote,
           `${commit}:refs/heads/${target.branch}`,
         ],
-        remote,
+        reaches: { remote, operation: "push" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),
@@ -467,7 +469,7 @@ export class CommandLineGit extends Git {
           target.remote,
           `:${ref}`,
         ],
-        remote,
+        reaches: { remote, operation: "delete branch" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),
@@ -774,7 +776,7 @@ export class CommandLineGit extends Git {
           upstream.remote,
           `refs/heads/${upstream.branch}`,
         ],
-        remote,
+        reaches: { remote, operation: "list branches" },
         variables,
         timeoutMs: LONG_TIMEOUT_MS,
       }),

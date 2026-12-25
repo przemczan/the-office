@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { userCredentials, type UserCredentials } from "../../../office-identity/index.fixtures.js";
 import { GitCommandFailed, type GitVariables } from "../../ports/git.js";
@@ -16,7 +17,11 @@ import {
   REAL_GIT_TEST,
 } from "./temporary-repository.fixtures.js";
 
-const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+const git = new CommandLineGit(
+  new RepositoryLocks(),
+  officeIdentityForTests(),
+  externalCallsForTests(),
+);
 let repository: TemporaryRepository;
 let worktrees: WorktreeMaker;
 
@@ -39,7 +44,11 @@ describe("CommandLineGit on the Office identity", REAL_GIT_TEST, () => {
 
   beforeEach(async () => {
     officeData = join(repository.folder, `office-data-${randomUUID()}`);
-    identifiedGit = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests(officeData));
+    identifiedGit = new CommandLineGit(
+      new RepositoryLocks(),
+      officeIdentityForTests(officeData),
+      externalCallsForTests(),
+    );
     user = await userCredentials("https://127.0.0.1");
     userVariables = Object.fromEntries(
       Object.entries(user.environment).filter(

@@ -37,6 +37,7 @@ import {
   type RefsOnHost,
   type RunsStartedByHandQuery,
   type WorkflowStartRequest,
+  type RepositoryOnHost,
 } from "../../ports/code-host.js";
 
 /**
@@ -59,6 +60,10 @@ export class GitHubCodeHost extends CodeHost {
 
   reaches(remoteUrl: string): boolean {
     return this.gitHub.reaches(remoteUrl);
+  }
+
+  repositoryOf(remoteUrl: string): RepositoryOnHost | undefined {
+    return this.gitHub.repositoryOf(remoteUrl);
   }
 
   whyCannotOpen(remoteUrl: string): Promise<string | undefined> {

@@ -111,7 +111,7 @@ class ServerInTest extends ServerConnections {
     _target: GuardTarget,
     request: string,
     _timeLimitSeconds: number,
-    options: AskOptions = {},
+    options: AskOptions,
   ): Promise<GuardExchange> {
     if (this.isUnreachable) {
       return Promise.resolve({ kind: "unreachable", reason: "Nothing answers on port 22." });

@@ -94,6 +94,9 @@ export const DATABASE_FOOT_HOUR =
   "A statement's shape has its values and parameters made ?, and its IN lists and VALUES rows made one ?. Each shape names up to 3 places in The Office's code it was run from. The Office keeps the 500 shapes seen most.";
 export const DATABASE_FOOT_LONGER =
   "Grafana keeps queries by operation and table only, never their statements. Pick 1 h to see each statement's shape.";
+export const EXTERNAL_CALLS = "External calls";
+export const EXTERNAL_CALLS_FOOT =
+  "The Office's calls to other machines, such as a git fetch or a GitHub request, each by its service and operation, never the address called. A call failed when it timed out, reached nothing, was refused sign-in or ended in an error.";
 
 export const NOTHING_READ_YET =
   "Nothing read yet. The first Health reading comes within 5 seconds of The Office starting.";
@@ -116,13 +119,18 @@ export const MEASURE_WORDS = {
   q: { name: "Queries a minute", column: "Queries a minute" },
   qP95: { name: "p95 time", column: "Queries, p95 time" },
   wait: { name: "Waiting", column: "Waiting for a connection, the most" },
+  calls: { name: "Calls a minute", column: "Calls a minute" },
+  callP95: { name: "p95 time", column: "Calls, p95 time" },
+  callsFailed: { name: "Failed", column: "Failed calls" },
 } as const;
 export type HealthMeasure = keyof typeof MEASURE_WORDS;
 
 export const REQUESTS_A_MINUTE = "Requests a minute";
 export const QUERIES_A_MINUTE = "Queries a minute";
+export const CALLS_A_MINUTE = "Calls a minute";
 export const P95_TIME = "p95 time";
 export const WAITING_FOR_A_CONNECTION = "Waiting for a connection";
+export const FAILED_CALLS = "Failed calls";
 
 /** A mini chart's figure: "now 23% of one core" on 1 h, "highest 97% of one core" on the others. */
 export const miniFigureLead = (hour: boolean): string => (hour ? "now" : "highest");
@@ -136,10 +144,13 @@ export const countHeadWords = (noun: string, range: SystemHealthRange, p95: stri
   `${noun} in ${HEALTH_RANGE_WORDS[range]} · p95 ${p95}`;
 export const REQUESTS_NOUN = "requests";
 export const QUERIES_NOUN = "queries";
+export const EXTERNAL_CALLS_NOUN = "External calls";
 export const waitedWords = (most: number): string =>
   most > 0
     ? `up to ${plural(most, "query", "queries")} waited for a connection`
     : "none waited for a connection";
+export const failedWords = (failed: number): string =>
+  failed > 0 ? `${countWords(failed)} failed` : "none failed";
 
 /** A chart's summary: "Event loop lag over the last hour: p99 at most 486 ms, Max at most 842 ms." */
 export function summaryWords(
@@ -161,6 +172,9 @@ export const SLOWEST_QUERIES = "Slowest queries";
 export const SLOWEST_QUERIES_WHEN = "by total time, each statement by its shape";
 export const SLOWEST_QUERIES_BY_TABLE = "Slowest queries, by operation and table";
 export const SLOWEST_QUERIES_BY_TABLE_WHEN = "by total time";
+export const SLOWEST_EXTERNAL_CALLS = "Slowest External calls";
+export const SLOWEST_EXTERNAL_CALLS_WHEN =
+  "by total time, each by its service, operation and Project";
 export const ROUTE = "Route";
 export const STATEMENT_SHAPE = "Statement shape";
 /** The fold button of a slowest query's row; the row's shape beside it says which. */
@@ -174,13 +188,25 @@ export const CALLED_FROM_NONE = "Called from: not found in The Office's code";
 export const OPERATION_AND_TABLE = "Operation and table";
 export const REQUESTS_COLUMN = "Requests";
 export const QUERIES_COLUMN = "Queries";
-export const SORT_LABELS = { p95: "p95", max: "Max", total: "Total time" } as const;
+export const CALL = "Call";
+export const PROJECT_COLUMN = "Project";
+export const CALLS_COLUMN = "Calls";
+export const SORT_LABELS = {
+  failed: "Failed",
+  p95: "p95",
+  max: "Max",
+  total: "Total time",
+} as const;
 export type SlowestSort = "count" | keyof typeof SORT_LABELS;
 export const sortByWords = (column: string): string => `Sort by ${column}`;
 /** What one row of a slowest table is, and many. */
 export const ROUTE_NOUNS = { one: "route", many: "routes" } as const;
 export const SHAPE_NOUNS = { one: "statement shape", many: "statement shapes" } as const;
 export const TABLE_NOUNS = { one: "operation and table", many: "operations and tables" } as const;
+export const CALL_NOUNS = {
+  one: "operation and Project",
+  many: "operations and Projects",
+} as const;
 export const UNMATCHED = "Unmatched: no route answered";
 export const showAllWords = (count: number): string => `Show all ${count}`;
 export const SHOW_FIRST_10 = "Show the first 10";
@@ -192,6 +218,8 @@ export const noQueryWords = (range: SystemHealthRange): string =>
   `No query in ${HEALTH_RANGE_WORDS[range]}. Each ${
     range === "1h" ? "statement shape" : "operation and table"
   } shows here once The Office runs one.`;
+export const noExternalCallWords = (range: SystemHealthRange): string =>
+  `No External call in ${HEALTH_RANGE_WORDS[range]}. Each operation shows here once The Office calls another machine.`;
 
 // ---- figures in words (the design's fmtMs, fmtDuration, fmtMb and the counts)
 
@@ -230,6 +258,16 @@ export const percentWords = (value: number): string => `${Math.round(value)}%`;
 export function countWords(value: number): string {
   return Math.round(value).toLocaleString("en-US");
 }
+
+/** A rate too low for whole numbers: "0.4", "under 0.1"; whole from 10. */
+export function rateWords(value: number): string {
+  if (value >= 10) return countWords(value);
+  return value > 0 && value < 0.1 ? "under 0.1" : String(+value.toFixed(1));
+}
+
+/** A rate on an axis: "0.25", "40", "18.4k". */
+export const rateAxisWords = (value: number): string =>
+  value >= 10 ? countShortWords(value) : String(+value.toFixed(2));
 
 /** A count in short: "18.4k" from 10,000, else whole. */
 export function countShortWords(value: number): string {

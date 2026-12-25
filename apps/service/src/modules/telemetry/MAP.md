@@ -23,6 +23,7 @@
 - Grafana metric, label and data source names live only in `adapters/grafana/grafana-queries.ts`; on every pin bump run the Grafana live check (`grafana-stats-source.live.test.ts`, [testing](../../../docs/testing.md#the-grafana-live-check)) and re-record `recorded/*.json`.
 - System health histogram buckets are costly: each block reads them once (`bucketsQuery`) and takes every p95 and Max from that answer; never add a query over `_bucket` or read them over the whole range.
 - 1 h never asks Grafana; nothing of it is stored.
+- External calls' failed count comes from the same read as their calls, by outcome: with calls and no failed series, failed is 0; with neither, a gap. `recorded/system-health-*.json` are handmade.
 - A Files space's storage is read only by `GET /stats/system-health/files-spaces`, which the tab asks as it opens and each minute while visible; never on the 5-second Health reading, and never by a poll here.
 
 ## Spec
@@ -96,7 +97,7 @@ GrafanaStatsSource, ScriptedStatsSource, BrowserConnections, HealthReadings, Ses
 
 - `basic-stats.ts`: STATS_DAYS, TOP_TASKS, StatsTokens, StatsProjectFilter, StatsStageRun, StatsTask, TopTask, WeekStats, countedTokens, weekStartOf, weekStatsOf
 - `full-stats.ts`: FullStatsRange, FullStatsSplit, Spend, SeriesPoint, NamedSeries, UsageSeries, StageRunSpend, TaskSpend, InitiativeTaskSpend, InitiativeSpend, CostliestSpend, UsageWindowName, WindowSeries, StatsStageRunSpan, StatsInitiative, StatsNamedEngine, StatsStageRunEngines, StatsEngineName, StatsProjectName, COSTLIEST, FullStatsSpan, fullStatsSpanOf, stepStartOf, stepEndOf, stepsOf, UsageBucket, usageBucketsOf, RanOn, REMOVED_ENGINE, StageTry, StageSpend, CostliestTask, CostliestInitiative, CostliestInitiativeTask, Costliest, costliestOf, WindowPoint, WindowsOverTime, StatsEngineWithWindows, windowsOverTimeOf, RunningStageRun, runningOf, holdsNoData
-- `system-health.ts`: SystemHealthRange, GrafanaHealthRange, HEALTH_BLOCKS, HealthBlock, HEALTH_READING_STEP_SECONDS, HealthSpan, healthSpanOf, HealthHourReading, SlowestFigures, SlowestRoute, SlowestQuery, HealthHour, ResponsivenessSeries, CpuAndMemorySeries, RequestsSeries, DatabaseSeries, HealthSeries, HealthPoint, HealthFigures, lastHourFiguresOf, grafanaFiguresOf, holdsNoHealthData
+- `system-health.ts`: SystemHealthRange, GrafanaHealthRange, HEALTH_BLOCKS, HealthBlock, HEALTH_READING_STEP_SECONDS, HealthSpan, healthSpanOf, HealthHourReading, SlowestFigures, SlowestRoute, SlowestQuery, SlowestExternalCall, HealthHour, ResponsivenessSeries, CpuAndMemorySeries, RequestsSeries, DatabaseSeries, ExternalCallsSeries, HealthSeries, HealthPoint, HealthFigures, lastHourFiguresOf, grafanaFiguresOf, holdsNoHealthData
 - Tests: basic-stats.full.test.ts, basic-stats.test.ts, full-stats.test.ts, system-health.test.ts
 
 ### ports/

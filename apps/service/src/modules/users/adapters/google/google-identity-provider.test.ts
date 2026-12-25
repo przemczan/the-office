@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { Logger } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
 import { IdentityProviderFailed } from "../../ports/identity-provider.js";
 import { InMemoryGoogleClientRepository } from "../../ports/google-client-repository.fixtures.js";
@@ -28,7 +32,7 @@ beforeEach(() => {
     clientSecret: CLIENT_SECRET,
     savedAt: NOW,
   });
-  google = new GoogleIdentityProvider(clients, schedule);
+  google = new GoogleIdentityProvider(clients, schedule, externalCallsForTests());
   tokenRequests = [];
   tokenAnswer = () => tokensAnswer(idTokenOf({}));
   vi.stubGlobal(
@@ -91,6 +95,19 @@ function identityOf(returned: { code?: string; error?: string } = { code: "the-c
 }
 
 describe("GoogleIdentityProvider", () => {
+  it("records asking for the tokens as a call to the sign-in provider", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const schedule = new ManualSchedule();
+    schedule.setTime(NOW);
+    google = new GoogleIdentityProvider(clients, schedule, externalCalls);
+
+    await identityOf();
+
+    expect(recorded).toMatchObject([
+      { call: { service: "Sign-in provider", operation: "Google sign-in" }, failed: false },
+    ]);
+  });
+
   it("sends the browser to Google with the client id, redirect URI, an S256 challenge, openid and email, and no offline access", async () => {
     const url = new URL(
       await google.authorizeUrl({

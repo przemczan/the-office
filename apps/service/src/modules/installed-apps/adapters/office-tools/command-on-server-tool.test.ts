@@ -56,7 +56,7 @@ class ServerWithFullAccess extends ServerConnections {
     { account, address, keyOf }: GuardTarget,
     request: string,
     _timeLimitSeconds: number,
-    { inputLine, signal }: AskOptions = {},
+    { inputLine, signal }: AskOptions,
   ): Promise<GuardExchange> {
     if (keyOf !== "full-access" || !this.isSetUp) return Promise.resolve({ kind: "not-let-in" });
     if (request === "check") return Promise.resolve(answered("check", ""));

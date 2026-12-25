@@ -12,6 +12,11 @@ function valueOf<T>(answer: { kind: string; value?: T }): T {
   return answer.value;
 }
 
+/** A point as its step's clock time and value. */
+function stepOf({ at, value }: { readonly at: Date; readonly value: number }) {
+  return [at.toISOString().slice(11, 16), value];
+}
+
 describe("GrafanaStatsSource, System health", () => {
   let grafana: FakeGrafana;
   let source: GrafanaStatsSource;
@@ -30,6 +35,7 @@ describe("GrafanaStatsSource, System health", () => {
 
     expect(grafana.requests.map((request) => request.path)).toEqual([
       "/api/datasources",
+      "/api/ds/query",
       "/api/ds/query",
       "/api/ds/query",
       "/api/ds/query",
@@ -100,11 +106,30 @@ describe("GrafanaStatsSource, System health", () => {
     expect(queries.queryBuckets?.expr).toBe(
       "sum by (le, db_operation_name, db_collection_name) (increase(office_db_query_duration_seconds_bucket[375s:75s]))",
     );
+    expect(queries.externalCallsByOutcome).toMatchObject({
+      expr: "sum by (office_external_call_outcome) (increase(office_external_call_duration_seconds_count[300s]))",
+      range: true,
+      interval: "300s",
+    });
+    expect(queries.externalCallBuckets?.expr).toBe(
+      "sum by (le, office_external_call_service, office_external_call_operation, office_project) (increase(office_external_call_duration_seconds_bucket[375s:75s]))",
+    );
+    expect(queries.externalCallCount).toMatchObject({
+      expr: "sum by (office_external_call_service, office_external_call_operation, office_project, office_external_call_outcome) (increase(office_external_call_duration_seconds_count[3600s]))",
+      instant: true,
+      range: false,
+    });
+    expect(queries.externalCallTotal?.expr).toBe(
+      "sum by (office_external_call_service, office_external_call_operation, office_project) (increase(office_external_call_duration_seconds_sum[3600s])) * 1000",
+    );
+    expect(queries.externalCallMax?.expr).toBe(
+      "max by (office_external_call_service, office_external_call_operation, office_project) (max_over_time(office_external_call_duration_max_seconds[3600s])) * 1000",
+    );
     // Nothing reads the buckets over the whole range, nor more than once a block.
     const bucketReads = bodies.map(
       (body) => body.queries.filter((query) => query.expr.includes("_bucket")).length,
     );
-    expect(bucketReads).toEqual([0, 0, 1, 1]);
+    expect(bucketReads).toEqual([0, 0, 1, 1, 1]);
     expect(queries.tableCount?.expr).toBe(
       "sum by (db_operation_name, db_collection_name) (increase(office_db_query_duration_seconds_count[3600s]))",
     );
@@ -184,6 +209,75 @@ describe("GrafanaStatsSource, System health", () => {
     });
   });
 
+  it("answers the External calls by step and by row, a step before the first a gap, not zero", async () => {
+    const read = await source.systemHealth({ address: grafana.address }, RANGE);
+
+    const calls = valueOf(read["external-calls"]);
+    // Nothing was sent before 10:30; at 10:45 The Office ran and made no call.
+    expect(calls.perMinute.map(stepOf)).toEqual([
+      ["10:30", 2.4],
+      ["10:35", 2.2],
+      ["10:40", 2.4],
+      ["10:45", 0],
+      ["10:50", 2.6],
+      ["10:55", 2.4],
+    ]);
+    // The failed series starts with the first failed call: 0 in the step before it, not a gap.
+    expect(calls.failed.map(stepOf)).toEqual([
+      ["10:30", 0],
+      ["10:35", 2],
+      ["10:40", 0],
+      ["10:45", 0],
+      ["10:50", 1],
+      ["10:55", 0],
+    ]);
+    expect(calls.p95Ms.map(({ at }) => at.toISOString().slice(11, 16))).toEqual([
+      "10:30",
+      "10:35",
+      "10:40",
+      "10:50",
+      "10:55",
+    ]);
+    expect(calls.total).toBeCloseTo(60.8, 6);
+    expect(calls.totalFailed).toBeCloseTo(3.2, 6);
+    expect(calls.totalP95Ms).toBeGreaterThan(2_000);
+
+    // Both outcomes of a call are one row; a call for no Project has none; one with nothing in the
+    // range is left out. Max is the gauge's, not a bucket's bound.
+    expect(calls.slowest).toEqual([
+      {
+        service: "git",
+        operation: "fetch",
+        project: "The Office",
+        count: expect.closeTo(48.4, 6),
+        failed: 2.1,
+        p95Ms: expect.any(Number),
+        maxMs: 281204.6,
+        totalMs: 652400.5,
+      },
+      {
+        service: "GitHub",
+        operation: "open pull request",
+        project: "The Office",
+        count: expect.closeTo(11.3, 6),
+        failed: 1.1,
+        p95Ms: expect.any(Number),
+        maxMs: 8012.3,
+        totalMs: 12004.2,
+      },
+      {
+        service: "ssh",
+        operation: "check connection",
+        project: null,
+        count: 1.1,
+        failed: 0,
+        p95Ms: expect.any(Number),
+        maxMs: 199.4,
+        totalMs: 201.7,
+      },
+    ]);
+  });
+
   it("answers a block whose query fails on its own, the others read", async () => {
     grafana.queryAnswers.set("requestsPerMinute", recorded("data-source-error"));
     grafana.queryAnswers.set("queriesPerMinute", {
@@ -198,6 +292,7 @@ describe("GrafanaStatsSource, System health", () => {
     expect(read["cpu-and-memory"].kind).toBe("read");
     expect(read.requests).toMatchObject({ kind: "unreachable" });
     expect(read.database).toEqual({ kind: "rejected" });
+    expect(read["external-calls"].kind).toBe("read");
   });
 
   it("answers every block as the data sources' listing failed", async () => {
@@ -210,6 +305,7 @@ describe("GrafanaStatsSource, System health", () => {
       "cpu-and-memory": { kind: "rejected" },
       requests: { kind: "rejected" },
       database: { kind: "rejected" },
+      "external-calls": { kind: "rejected" },
     });
     expect(grafana.queries()).toEqual([]);
   });

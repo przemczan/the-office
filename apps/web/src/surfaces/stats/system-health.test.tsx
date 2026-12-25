@@ -19,6 +19,7 @@ import {
 import { PageHeadingProvider, type PageHeading } from "../../shell/page-heading.tsx";
 import { StatsPage } from "./stats-page.tsx";
 import { SystemHealthPage } from "./system-health.tsx";
+import { rateWords } from "./system-health-words.ts";
 
 // jsdom has no layout, so a Tooltip never resizes.
 globalThis.ResizeObserver = class {
@@ -48,6 +49,9 @@ const POINTS: SystemHealthPoint[] = Array.from({ length: 30 }, (_, index) => ({
   queriesPerMinute: 650,
   queryP95Ms: 9.8,
   connectionsWaiting: index === 9 ? 7 : 0,
+  externalCallsPerMinute: index === 9 ? 24 : 0,
+  externalCallP95Ms: index === 9 ? 2400 : null,
+  failedExternalCalls: index === 9 ? 1 : 0,
 }));
 
 /** A shape well past 200 characters, its WHERE at the end, as Drizzle's SELECTs list every column. */
@@ -111,6 +115,31 @@ const HOUR: SystemHealthRead = {
       p95Ms: 4.2,
       maxMs: 160,
       totalMs: 25_000,
+    },
+  ],
+  externalCalls: 58,
+  failedExternalCalls: 3,
+  externalCallP95Ms: 2400,
+  slowestExternalCalls: [
+    {
+      service: "git",
+      operation: "fetch",
+      project: "The Office",
+      count: 48,
+      failed: 1,
+      p95Ms: 2400,
+      maxMs: 281_000,
+      totalMs: 652_000,
+    },
+    {
+      service: "ssh",
+      operation: "check connection",
+      project: null,
+      count: 10,
+      failed: 2,
+      p95Ms: 200,
+      maxMs: 210,
+      totalMs: 1_900,
     },
   ],
   unansweredBlocks: [],
@@ -200,7 +229,7 @@ afterEach(() => {
 });
 
 describe("System health", () => {
-  it("shows Load now and the four blocks from the last hour's Health readings", async () => {
+  it("shows Load now and the five blocks from the last hour's Health readings", async () => {
     const { sent, opened } = openHealth();
     const { page } = await opened;
     await until(() => expect(page.textContent).toContain("Sessions running"));
@@ -223,6 +252,7 @@ describe("System health", () => {
       "CPU and memory",
       "Requests",
       "Database",
+      "External calls",
     ]);
     for (const name of headings) {
       expect(block(page, name ?? "").textContent).toContain("Office-wide");
@@ -333,6 +363,79 @@ describe("System health", () => {
     act(() => button(requests, "Sort by Requests").click());
     expect(rows()[0]?.textContent).toContain("GET/api/tasks1,184");
     expect(requests.querySelector("th[aria-sort='descending']")?.textContent).toContain("Requests");
+  });
+
+  it("lists the External calls by operation and Project, with how many failed as a sort", async () => {
+    const { opened } = openHealth();
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("Slowest External calls"));
+    const calls = block(page, "External calls");
+
+    expect(calls.textContent).toContain(
+      "58 External calls in the last hour · p95 2.40 s · 3 failed",
+    );
+    expect(
+      [...calls.querySelectorAll(".stats-mini-title")].map((each) => each.textContent),
+    ).toEqual(["Calls a minute", "p95 time", "Failed calls"]);
+    const cells = () =>
+      [...calls.querySelectorAll(".stats-slowest tbody tr")].map((row) =>
+        [...row.querySelectorAll("th, td")].map((cell) => cell.textContent),
+      );
+    expect(
+      [...calls.querySelectorAll(".stats-slowest thead th")].map((head) => head.textContent),
+    ).toEqual(["Call", "Project", "Calls", "Failed", "p95", "Max", "Total time"]);
+    expect(cells()).toEqual([
+      ["git fetch", "The Office", "48", "1", "2.40 s", "281.0 s", "10 min 52 s 100%"],
+      ["ssh check connection", "–", "10", "2", "200 ms", "210 ms", "1.9 s 0%"],
+    ]);
+    expect(calls.textContent).toContain("2 operations and Projects · 10 min 53 s in all");
+
+    act(() => button(calls, "Sort by Failed").click());
+    expect(cells()[0]?.[0]).toBe("ssh check connection");
+    expect(calls.querySelector("th[aria-sort='descending']")?.textContent).toContain("Failed");
+
+    act(() => button(calls, "Show as a table").click());
+    const figures = calls.querySelector(".stats-table")?.textContent ?? "";
+    for (const column of ["Calls a minute", "Calls, p95 time", "Failed calls"]) {
+      expect(figures).toContain(column);
+    }
+  });
+
+  it("says when The Office made no External call in the range", async () => {
+    const { opened } = openHealth({
+      "GET /api/stats/system-health?range=1h": () => ({
+        status: 200,
+        body: {
+          ...HEALTH,
+          readings: {
+            ...HOUR,
+            externalCalls: 0,
+            failedExternalCalls: 0,
+            externalCallP95Ms: null,
+            slowestExternalCalls: [],
+          },
+        },
+      }),
+    });
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("Slowest External calls"));
+
+    const calls = block(page, "External calls");
+    expect(calls.textContent).toContain("0 External calls in the last hour · p95 – · none failed");
+    expect(calls.textContent).toContain(
+      "No External call in the last hour. Each operation shows here once The Office calls another machine.",
+    );
+  });
+
+  it("words a rate below 10 a minute with a decimal", () => {
+    expect([0, 0.02, 0.44, 3, 12, 1234].map(rateWords)).toEqual([
+      "0",
+      "under 0.1",
+      "0.4",
+      "3",
+      "12",
+      "1,234",
+    ]);
   });
 
   it("steps a chart's Tooltips with the keyboard and shows its figures as a table", async () => {

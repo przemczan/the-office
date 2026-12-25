@@ -89,6 +89,23 @@ const e2eSystemHealthSchema = z
       totalP95Ms: z.number().nullable(),
       slowest: z.array(z.object({ operation: z.string(), table: z.string(), ...e2eSlowestSchema })),
     }),
+    "external-calls": z.object({
+      perMinute: e2ePointsSchema,
+      p95Ms: e2ePointsSchema,
+      failed: e2ePointsSchema,
+      total: z.number(),
+      totalFailed: z.number(),
+      totalP95Ms: z.number().nullable(),
+      slowest: z.array(
+        z.object({
+          service: z.string(),
+          operation: z.string(),
+          project: z.string().nullable(),
+          failed: z.number(),
+          ...e2eSlowestSchema,
+        }),
+      ),
+    }),
   })
   .partial();
 const e2eFailureSchema = z.discriminatedUnion("kind", [
@@ -157,6 +174,7 @@ const e2eStatsSourceSchema = z.object({
       "cpu-and-memory": e2eFailureSchema,
       requests: e2eFailureSchema,
       database: e2eFailureSchema,
+      "external-calls": e2eFailureSchema,
     })
     .partial()
     .optional(),

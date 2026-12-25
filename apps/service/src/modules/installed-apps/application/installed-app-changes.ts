@@ -239,7 +239,7 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
         trusted,
         `${operation} ${fingerprintOf(command)} ${runId}`,
         command.timeLimitSeconds,
-        { signal, onOutput },
+        { question: "change", signal, onOutput },
       ),
     );
     return outcomeOfStart(exchange, change, trusted.server.name);
@@ -256,7 +256,7 @@ export class InstalledAppChanges implements OnApplicationBootstrap, BeforeApplic
         trusted,
         `follow ${operation} ${runId}`,
         Math.max(Math.ceil(leftMs / 1000), LAST_TRY_SECONDS),
-        { signal: this.shutdown.signal, onOutput },
+        { question: "change", signal: this.shutdown.signal, onOutput },
       ),
     );
     return outcomeOfFollowing(exchange, await this.asKept(found.app.id, change));

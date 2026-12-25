@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { BusyWork } from "../../busy-work/index.js";
@@ -69,7 +70,11 @@ beforeAll(async () => {
     installInputs: [],
     commands: startingCommands({ build: ON_THE_TASKS_BRANCH, lint: PASSES, test: "" }),
   };
-  const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   events = new EventBus();
   checks = new EnvironmentChecks(

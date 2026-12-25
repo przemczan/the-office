@@ -1,7 +1,12 @@
 import { SmbAuthError, SmbError, SmbProtocolError } from "@clinth/smb3-client";
 import { describe, expect, it } from "vitest";
+import {
+  ANSWERED,
+  failedCall,
+  type CallOutcome,
+} from "../../../../platform/external-calls/call-outcome.js";
 import { StorageFailure } from "../../domain/storage-failure.js";
-import { storageFailureOf } from "./smb-failures.js";
+import { outcomeOfSmbError, storageFailureOf } from "./smb-failures.js";
 
 const PASSWORD = "s3cret-pass";
 
@@ -70,5 +75,32 @@ describe("storageFailureOf", () => {
     const failure = new StorageFailure("full", "No room.");
 
     expect(storageFailureOf(failure, PASSWORD)).toBe(failure);
+  });
+});
+
+describe("outcomeOfSmbError", () => {
+  it.each<[string, unknown, CallOutcome]>([
+    ["object name not found", status(0xc0000034), ANSWERED],
+    ["name collision", status(0xc0000035), ANSWERED],
+    ["one file's access", status(0xc0000022), ANSWERED],
+    ["a refusal of the adapter's own", new StorageFailure("full", "No room."), ANSWERED],
+    ["logon failure", status(0xc000006d), failedCall("refused sign-in")],
+    ["session deleted", status(0xc0000203), failedCall("unreachable")],
+    ["I/O timeout", status(0xc00000b5), failedCall("timed out")],
+    ["insufficient server resources", status(0xc0000205), failedCall("server error")],
+    [
+      "a connection cut",
+      new SmbProtocolError({ status: 0, message: "connection closed" }),
+      failedCall("unreachable"),
+    ],
+  ])("counts %s", (_name, error, outcome) => {
+    expect(outcomeOfSmbError(error)).toEqual(outcome);
+  });
+
+  it("counts access denied, and an error with no code, while connecting", () => {
+    expect(outcomeOfSmbError(status(0xc0000022), true)).toEqual(failedCall("refused sign-in"));
+    expect(outcomeOfSmbError(new Error("connect timeout"), true)).toEqual(
+      failedCall("unreachable"),
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { FilesSpaceStorageForTests } from "../../ports/files-ports.fixtures.js";
 import type { S3StorageOptions } from "../s3/s3-storage.js";
 import type { SmbStorageOptions } from "../smb/smb-storage.js";
@@ -17,6 +18,10 @@ export class ConnectedStorageForTests extends FilesSpaceStorageForTests {
  * revealed credentials among them; `prepare` sets each up as it is made, such as one failing.
  */
 export class ConnectedStorageMakersForTests extends ConnectedStorageMakers {
+  constructor() {
+    super(externalCallsForTests());
+  }
+
   readonly made: {
     readonly kind: "s3-compatible" | "smb";
     readonly options: S3StorageOptions | SmbStorageOptions;

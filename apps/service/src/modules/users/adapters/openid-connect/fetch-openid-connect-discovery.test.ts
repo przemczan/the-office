@@ -2,6 +2,10 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { Logger } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { OpenIdConnectDiscoveryFailed } from "../../ports/openid-connect-discovery.js";
 import { FetchOpenIdConnectDiscovery } from "./fetch-openid-connect-discovery.js";
 
@@ -57,7 +61,7 @@ describe("FetchOpenIdConnectDiscovery", () => {
       })(request, response),
     );
 
-    const found = await new FetchOpenIdConnectDiscovery().discover(issuer);
+    const found = await new FetchOpenIdConnectDiscovery(externalCallsForTests()).discover(issuer);
 
     expect(requested).toEqual(["/.well-known/openid-configuration"]);
     expect(found).toEqual({
@@ -70,9 +74,9 @@ describe("FetchOpenIdConnectDiscovery", () => {
   it("refuses an issuer answering HTTP 404, with the status", async () => {
     const issuer = await providerAnswering(json({ error: "not found" }, 404));
 
-    await expect(new FetchOpenIdConnectDiscovery().discover(issuer)).rejects.toThrow(
-      /answered HTTP 404/,
-    );
+    await expect(
+      new FetchOpenIdConnectDiscovery(externalCallsForTests()).discover(issuer),
+    ).rejects.toThrow(/answered HTTP 404/);
   });
 
   it("refuses an answer that isn't JSON, or isn't a discovery document", async () => {
@@ -93,7 +97,7 @@ describe("FetchOpenIdConnectDiscovery", () => {
         token_endpoint: "nope",
       }),
     );
-    const discovery = new FetchOpenIdConnectDiscovery();
+    const discovery = new FetchOpenIdConnectDiscovery(externalCallsForTests());
 
     for (const issuer of [html, missing, notAddress]) {
       await expect(discovery.discover(issuer)).rejects.toThrow(
@@ -109,7 +113,7 @@ describe("FetchOpenIdConnectDiscovery", () => {
       server?.close(() => resolve());
     });
 
-    const failure = await new FetchOpenIdConnectDiscovery()
+    const failure = await new FetchOpenIdConnectDiscovery(externalCallsForTests())
       .discover(issuer)
       .catch((e: unknown) => e);
 
@@ -117,11 +121,30 @@ describe("FetchOpenIdConnectDiscovery", () => {
     expect((failure as Error).message).toContain("couldn't reach");
   });
 
+  it("records an answer, a server error and an issuer nothing answers at", async () => {
+    const { externalCalls, recorded, spans } = recordingExternalCalls();
+    const discovery = new FetchOpenIdConnectDiscovery(externalCalls);
+    const answering = await providerAnswering(json({}));
+    const broken = await providerAnswering(json({}, 500));
+
+    // Port 9 has no listener.
+    for (const issuer of [answering, broken, "http://127.0.0.1:9"]) {
+      await discovery.discover(issuer).catch(() => undefined);
+    }
+
+    expect(recorded.map(({ failed }) => failed)).toEqual([false, true, true]);
+    expect(spans().map(({ attributes }) => attributes["office.external_call.reason"])).toEqual([
+      undefined,
+      "HTTP 500",
+      "unreachable",
+    ]);
+  });
+
   it("gives up on an issuer that never answers, saying so", async () => {
     const issuer = await providerAnswering(() => undefined);
 
-    await expect(new FetchOpenIdConnectDiscovery(200).discover(issuer)).rejects.toThrow(
-      "didn't answer",
-    );
+    await expect(
+      new FetchOpenIdConnectDiscovery(externalCallsForTests(), 200).discover(issuer),
+    ).rejects.toThrow("didn't answer");
   });
 });

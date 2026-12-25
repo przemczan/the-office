@@ -9,6 +9,7 @@
 
 ## Talks to
 
+- The platform's `external-calls`: records OpenID Connect discovery and `arctic`'s token requests (`adapters/arctic-token-calls.ts`); GitHub's calls are recorded by the github module.
 - The platform's `SignedInRequests` (bound to `CookieSignedInRequests` through `RequestAccessModule`), `OfficeAddresses`, the `Schedule`; the github module's `GitHubIdentities` (through `GitHubIdentityProvider`).
 - Bindings in [app.module.ts](../../app.module.ts).
 
@@ -115,6 +116,11 @@ GitHubIdentityProvider, GoogleIdentityProvider, OpenIdConnectIdentityProvider, C
 - `passkeys.fixtures.ts`: PageAt, atLocalhost, atLoopbackIp, atPublicAddress, sendFrom, signedInAt, addingOptions, addPasskey, SoftwareAuthenticator
 - `users-application.fixtures.ts`: PUBLIC_ADDRESS, testPasswordHashing, UsersApplication, UsersApplicationOptions, startUsersApplication, newSetupToken, Sent, Answer, send, setCookieOf
 - `users.module.ts`: UsersModuleOptions, UsersModule
+
+### adapters/
+
+- `arctic-token-calls.ts`: requestTokens, outcomeOfArcticError
+- Tests: arctic-token-calls.test.ts
 
 ### adapters/crypto/
 

@@ -149,7 +149,12 @@ export class GitHubPullRequests {
 
   /** Whether the remote is a repository on GitHub's website, asking no one. */
   reaches(remoteUrl: string): boolean {
-    return repositoryOnGitHubOf(remoteUrl, this.urls.web) !== undefined;
+    return this.repositoryOf(remoteUrl) !== undefined;
+  }
+
+  /** The repository on GitHub the remote's URL names; undefined when it names none. */
+  repositoryOf(remoteUrl: string): RepositoryOnGitHub | undefined {
+    return repositoryOnGitHubOf(remoteUrl, this.urls.web);
   }
 
   /**

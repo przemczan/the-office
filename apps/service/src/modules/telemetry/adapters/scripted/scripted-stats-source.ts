@@ -54,6 +54,15 @@ const NO_HEALTH: HealthSeries = {
     totalP95Ms: null,
     slowest: [],
   },
+  "external-calls": {
+    perMinute: [],
+    p95Ms: [],
+    failed: [],
+    total: 0,
+    totalFailed: 0,
+    totalP95Ms: null,
+    slowest: [],
+  },
 };
 
 /** A read the scripted Grafana took. */
@@ -118,6 +127,7 @@ export class ScriptedStatsSource extends StatsSource {
       "cpu-and-memory": answerOf("cpu-and-memory"),
       requests: answerOf("requests"),
       database: answerOf("database"),
+      "external-calls": answerOf("external-calls"),
     });
   }
 

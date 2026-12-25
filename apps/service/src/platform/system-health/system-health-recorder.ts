@@ -1,5 +1,6 @@
 import { Injectable, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common";
 import { SYSTEM_HEALTH_KEPT_ROWS } from "@the-office/contracts";
+import type { NamedExternalCall } from "../external-calls/external-calls.js";
 import { Schedule } from "../schedule/schedule.js";
 import { coreTimesOf, cpuUseBetween, type CoreTimes } from "../workstation/cpu-use.js";
 import { Workstation } from "../workstation/workstation.js";
@@ -58,6 +59,9 @@ export interface HealthReading {
   readonly queryP95Ms: number | null;
   /** The most queries waiting for one of the pool's connections at once. */
   readonly connectionsWaiting: number;
+  readonly externalCalls: number;
+  readonly failedExternalCalls: number;
+  readonly externalCallP95Ms: number | null;
 }
 
 /** A route among the hour's slowest; `route` null is every request no route answered, "Unmatched". */
@@ -82,6 +86,19 @@ export interface SlowestQuery {
   readonly totalMs: number;
 }
 
+/** An External call among the hour's, by its service, operation and Project's name. */
+export interface SlowestExternalCall {
+  readonly service: string;
+  readonly operation: string;
+  /** Null when it was for no Project The Office knows. */
+  readonly project: string | null;
+  readonly count: number;
+  readonly failed: number;
+  readonly p95Ms: number;
+  readonly maxMs: number;
+  readonly totalMs: number;
+}
+
 /** The last hour of Health readings, with its totals and slowest tables. */
 export interface SystemHealthLastHour {
   /** When the recorder started taking readings. */
@@ -96,6 +113,11 @@ export interface SystemHealthLastHour {
   readonly slowestRoutes: SlowestRoute[];
   /** Every statement shape kept, most total time first. */
   readonly slowestQueries: SlowestQuery[];
+  readonly externalCalls: number;
+  readonly failedExternalCalls: number;
+  readonly externalCallP95Ms: number | null;
+  /** Every service, operation and Project kept, most total time first. */
+  readonly slowestExternalCalls: SlowestExternalCall[];
 }
 
 /** Told each query's duration, by its operation and table, as it is recorded. */
@@ -104,6 +126,13 @@ export type QueryListener = (operation: string, table: string, durationMs: numbe
 /** A route's request as told to a listener; `template` is null for an unmatched request. */
 export type RequestListener = (method: string, template: string | null, durationMs: number) => void;
 
+/** Told each External call as it is recorded. */
+export type ExternalCallListener = (
+  call: NamedExternalCall,
+  durationMs: number,
+  failed: boolean,
+) => void;
+
 type RouteLabel = SlowestRoute["route"];
 /** A statement shape's row, with the call sites found while the row is kept. */
 interface QueryLabel extends Pick<StatementShape, "operation" | "table" | "shape"> {
@@ -111,24 +140,28 @@ interface QueryLabel extends Pick<StatementShape, "operation" | "table" | "shape
   callStacksRead: number;
 }
 
-/** The requests and queries of the 5 seconds not yet closed by a reading. */
+/** The requests, queries and External calls of the 5 seconds not yet closed by a reading. */
 class Step {
   readonly requests = new DurationHistogram();
   readonly queries = new DurationHistogram();
   mostWaiting = 0;
+  readonly externalCalls = new DurationHistogram();
+  failedExternalCalls = 0;
 }
 
 interface KeptReading {
   readonly reading: HealthReading;
   readonly requests: DurationHistogram;
   readonly queries: DurationHistogram;
+  readonly externalCalls: DurationHistogram;
 }
 
 /**
  * The Office measuring itself, whether telemetry is On or Off (spec 5.2, System health): a Health
- * reading every 5 s, an hour of them kept in memory, and the hour's slowest routes and statement
- * shapes. Its Express middleware and the database pool feed it requests and queries; it knows no
- * module and nothing of OpenTelemetry, which observes it through `latestReading` and `onQuery`.
+ * reading every 5 s, an hour of them kept in memory, and the hour's slowest routes, statement
+ * shapes and External calls. Its Express middleware, the database pool and `ExternalCalls` feed it;
+ * it knows no module and nothing of OpenTelemetry, which observes it through `latestReading` and
+ * its listeners.
  */
 @Injectable()
 export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDestroy {
@@ -140,9 +173,11 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
   private step = new Step();
   private readonly routes = new LastHourTable<RouteLabel>(SYSTEM_HEALTH_KEPT_ROWS);
   private readonly shapes = new LastHourTable<QueryLabel>(SYSTEM_HEALTH_KEPT_ROWS);
+  private readonly externalCalls = new LastHourTable<NamedExternalCall>(SYSTEM_HEALTH_KEPT_ROWS);
   private readonly shapesMade = new Map<string, StatementShape>();
   private readonly queryListeners = new Set<QueryListener>();
   private readonly requestListeners = new Set<RequestListener>();
+  private readonly externalCallListeners = new Set<ExternalCallListener>();
   private readonly cores: number;
   private since: Date;
   private last: {
@@ -195,7 +230,7 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     const delay = this.officeProcess.takeEventLoopDelay();
     const memory = this.officeProcess.memory();
     const officeCpuPercent = Math.max(0, ((cpuMs - this.last.cpuMs) / elapsedMs) * 100);
-    const { requests, queries, mostWaiting } = this.step;
+    const { requests, queries, mostWaiting, externalCalls, failedExternalCalls } = this.step;
     const reading: HealthReading = {
       at,
       eventLoopLagP99Ms: delay.p99Ms,
@@ -211,8 +246,11 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
       queries: queries.count,
       queryP95Ms: queries.percentile(95),
       connectionsWaiting: mostWaiting,
+      externalCalls: externalCalls.count,
+      failedExternalCalls,
+      externalCallP95Ms: externalCalls.percentile(95),
     };
-    this.kept[this.nextSlot] = { reading, requests, queries };
+    this.kept[this.nextSlot] = { reading, requests, queries, externalCalls };
     this.nextSlot = (this.nextSlot + 1) % HEALTH_READINGS_KEPT;
     this.keptCount = Math.min(HEALTH_READINGS_KEPT, this.keptCount + 1);
     this.step = new Step();
@@ -220,6 +258,7 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     const nowMs = at.getTime();
     this.routes.forgetBefore(nowMs);
     this.shapes.forgetBefore(nowMs);
+    this.externalCalls.forgetBefore(nowMs);
     return reading;
   }
 
@@ -272,6 +311,23 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     };
   }
 
+  /** Records an External call as it ends, by its service, operation and Project. */
+  recordExternalCall(call: NamedExternalCall, durationMs: number, failed: boolean): void {
+    this.step.externalCalls.add(durationMs);
+    if (failed) this.step.failedExternalCalls += 1;
+    const key = JSON.stringify([call.service, call.operation, call.project]);
+    this.externalCalls.record(key, call, durationMs, this.schedule.now().getTime(), failed);
+    for (const listener of this.externalCallListeners) listener(call, durationMs, failed);
+  }
+
+  /** Tells `listener` each External call from now on; the returned function stops it. */
+  onExternalCall(listener: ExternalCallListener): () => void {
+    this.externalCallListeners.add(listener);
+    return () => {
+      this.externalCallListeners.delete(listener);
+    };
+  }
+
   /** The last Health reading taken, if any. */
   latestReading(): HealthReading | undefined {
     if (this.keptCount === 0) return undefined;
@@ -288,9 +344,13 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     const kept = this.keptOldestFirst();
     const requests = new DurationHistogram();
     const queries = new DurationHistogram();
+    const externalCalls = new DurationHistogram();
+    let failedExternalCalls = 0;
     for (const each of kept) {
       requests.merge(each.requests);
       queries.merge(each.queries);
+      externalCalls.merge(each.externalCalls);
+      failedExternalCalls += each.reading.failedExternalCalls;
     }
     const nowMs = this.schedule.now().getTime();
     return {
@@ -302,14 +362,25 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
       queryP95Ms: queries.percentile(95),
       slowestRoutes: this.routes
         .lastHour(nowMs)
-        .map(({ label, ...figures }) => ({ route: label, ...figures })),
+        .map(({ label, failed: _failed, ...figures }) => ({ route: label, ...figures })),
       slowestQueries: this.shapes
         .lastHour(nowMs)
-        .map(({ label: { operation, table, shape, calledFrom }, ...figures }) => ({
+        .map(({ label: { operation, table, shape, calledFrom }, failed: _failed, ...figures }) => ({
           operation,
           table,
           shape,
           calledFrom: [...calledFrom],
+          ...figures,
+        })),
+      externalCalls: externalCalls.count,
+      failedExternalCalls,
+      externalCallP95Ms: externalCalls.percentile(95),
+      slowestExternalCalls: this.externalCalls
+        .lastHour(nowMs)
+        .map(({ label: { service, operation, project }, ...figures }) => ({
+          service,
+          operation,
+          project: project ?? null,
           ...figures,
         })),
     };

@@ -31,6 +31,9 @@ const HOUR: HealthHour = {
       queries: 0,
       queryP95Ms: null,
       connectionsWaiting: 0,
+      externalCalls: 1,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 300_000,
     },
   ],
   requests: 2,
@@ -39,6 +42,21 @@ const HOUR: HealthHour = {
   queryP95Ms: null,
   slowestRoutes: [],
   slowestQueries: [],
+  externalCalls: 1,
+  failedExternalCalls: 1,
+  externalCallP95Ms: 300_000,
+  slowestExternalCalls: [
+    {
+      service: "git",
+      operation: "fetch",
+      project: null,
+      count: 1,
+      failed: 1,
+      p95Ms: 300_000,
+      maxMs: 300_000,
+      totalMs: 300_000,
+    },
+  ],
 };
 
 const LAG: Partial<HealthSeries> = {
@@ -128,7 +146,13 @@ describe("System health", () => {
       requests: 2,
       unansweredBlocks: [],
     });
-    expect(readOf(read).points[0]).toMatchObject({ requestsPerMinute: 24, queriesPerMinute: 0 });
+    expect(readOf(read).points[0]).toMatchObject({
+      requestsPerMinute: 24,
+      queriesPerMinute: 0,
+      externalCallsPerMinute: 12,
+      failedExternalCalls: 1,
+    });
+    expect(readOf(read).slowestExternalCalls).toEqual(HOUR.slowestExternalCalls);
     expect(readOf(read)).not.toHaveProperty("address");
     expect(source.calls).toEqual([]);
   });
@@ -208,12 +232,13 @@ describe("System health", () => {
       systemHealthFailures: {
         requests: { kind: "unreachable", problem: "No answer within 10 seconds." },
         database: { kind: "rejected" },
+        "external-calls": { kind: "rejected" },
       },
     });
 
     const read = await health.read("7d");
 
-    expect(readOf(read).unansweredBlocks).toEqual(["requests", "database"]);
+    expect(readOf(read).unansweredBlocks).toEqual(["requests", "database", "external-calls"]);
     expect(readOf(read).points[0]).toMatchObject({ eventLoopLagP99Ms: 8, requestsPerMinute: null });
   });
 

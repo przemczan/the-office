@@ -161,6 +161,9 @@ const HOUR: HealthHour = {
       queries: 1,
       queryP95Ms: 9.8,
       connectionsWaiting: 1,
+      externalCalls: 1,
+      failedExternalCalls: 0,
+      externalCallP95Ms: 2_400,
     },
   ],
   requests: 2,
@@ -186,6 +189,21 @@ const HOUR: HealthHour = {
       p95Ms: 9.8,
       maxMs: 9.8,
       totalMs: 9.8,
+    },
+  ],
+  externalCalls: 1,
+  failedExternalCalls: 0,
+  externalCallP95Ms: 2_400,
+  slowestExternalCalls: [
+    {
+      service: "git",
+      operation: "fetch",
+      project: "The Office",
+      count: 1,
+      failed: 0,
+      p95Ms: 2_400,
+      maxMs: 2_410,
+      totalMs: 2_410,
     },
   ],
 };
@@ -503,6 +521,9 @@ describe("GET /stats/system-health", () => {
           queriesPerMinute: 12,
           queryP95Ms: 9.8,
           connectionsWaiting: 1,
+          externalCallsPerMinute: 12,
+          externalCallP95Ms: 2_400,
+          failedExternalCalls: 0,
         },
       ],
       requests: 2,
@@ -528,6 +549,21 @@ describe("GET /stats/system-health", () => {
           p95Ms: 9.8,
           maxMs: 9.8,
           totalMs: 9.8,
+        },
+      ],
+      externalCalls: 1,
+      failedExternalCalls: 0,
+      externalCallP95Ms: 2_400,
+      slowestExternalCalls: [
+        {
+          service: "git",
+          operation: "fetch",
+          project: "The Office",
+          count: 1,
+          failed: 0,
+          p95Ms: 2_400,
+          maxMs: 2_410,
+          totalMs: 2_410,
         },
       ],
       unansweredBlocks: [],
@@ -568,6 +604,27 @@ describe("GET /stats/system-health", () => {
             { operation: "SELECT", table: "stage_runs", count: 4, p95Ms: 2, maxMs: 5, totalMs: 8 },
           ],
         },
+        "external-calls": {
+          perMinute: [{ at: new Date("2026-11-17T00:00:00.000Z"), value: 0.4 }],
+          p95Ms: [{ at: new Date("2026-11-17T00:00:00.000Z"), value: 2_400 }],
+          failed: [{ at: new Date("2026-11-17T00:00:00.000Z"), value: 1.1 }],
+          total: 2.1,
+          totalFailed: 1.1,
+          totalP95Ms: 2_400,
+          slowest: [
+            {
+              // A name no release uses now still shows.
+              service: "Forge",
+              operation: "sync",
+              project: null,
+              count: 2.1,
+              failed: 1.1,
+              p95Ms: 2_400,
+              maxMs: 2_410,
+              totalMs: 4_800,
+            },
+          ],
+        },
       },
     });
 
@@ -595,6 +652,24 @@ describe("GET /stats/system-health", () => {
     ]);
     expect(read.slowestQueries).toEqual([
       { operation: "SELECT", table: "stage_runs", count: 4, p95Ms: 2, maxMs: 5, totalMs: 8 },
+    ]);
+    expect(read).toMatchObject({
+      externalCalls: 2,
+      failedExternalCalls: 1,
+      externalCallP95Ms: 2_400,
+    });
+    expect(read.points[0]).toMatchObject({ externalCallsPerMinute: 0.4, failedExternalCalls: 1 });
+    expect(read.slowestExternalCalls).toEqual([
+      {
+        service: "Forge",
+        operation: "sync",
+        project: null,
+        count: 2,
+        failed: 1,
+        p95Ms: 2_400,
+        maxMs: 2_410,
+        totalMs: 4_800,
+      },
     ]);
   });
 

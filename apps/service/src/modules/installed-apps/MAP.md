@@ -12,6 +12,7 @@
 
 ## Talks to
 
+- The platform's `external-calls`: records reading host keys, the connection check, Status and Logs. Restart, Back up, Update and Agents' commands are never recorded (`GuardQuestion`), and an app command's own exit code is an answer.
 - `ServerConnections`, the one port that touches a Server; `SshServerConnections` alone connects: a connection test signs in nowhere, and `ask` signs in as an app's account to its guard.
 - From Office-identity only `hostKeyOf` and its type, of the domain entry: never its keys, folder, port or known hosts.
 - Projects (a Project's name, its Secret variables' mask) and Work (the fire alarm, and its ASAP).
@@ -138,7 +139,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 
 ### adapters/ssh/
 
-- `guard-connection.ts`: sshArguments, askGuard, GuardAnswer, failureIn
+- `guard-connection.ts`: sshArguments, RunSsh, askGuard, GuardAnswer, failureIn
 - `scripted-server-connections.ts`: ScriptedServerConnections
 - `server-key-files.ts`: ServerKeyFiles, serverKeyFiles
 - `ssh-keygen-server-keys.ts`: SshKeygenServerKeys
@@ -211,6 +212,6 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `installed-app-projects.ts`: InstalledAppProjects
 - `installed-app-repository.ts`: InstalledAppRemoval, InstalledAppRepository
 - `office-fire-alarm.ts`: OfficeFireAlarm
-- `server-connections.ts`: GuardTarget, AskOptions, ServerConnections
+- `server-connections.ts`: GuardTarget, GuardQuestion, ConnectionOptions, AskOptions, ServerConnections
 - `server-keys.ts`: KeyOf, ServerKeys
 - `server-repository.ts`: ServerRepository

@@ -25,7 +25,10 @@ describe("StorageAdaptersByKind", () => {
 
   beforeEach(async () => {
     temporary = await realpath(await mkdtemp(join(tmpdir(), "office-storage-adapters-")));
-    adapters = new StorageAdaptersByKind(new OfficeDataDirectory(join(temporary, "data")));
+    adapters = new StorageAdaptersByKind(
+      new OfficeDataDirectory(join(temporary, "data")),
+      new ConnectedStorageMakersForTests(),
+    );
   });
 
   afterEach(async () => {

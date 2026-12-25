@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { setUp } from "../../../../platform/telemetry/telemetry.fixtures.js";
 import { RepositoryLocks } from "./repository-locks.js";
 
 /** Work that runs until the test lets it finish, recording when it started and finished. */
@@ -116,5 +117,22 @@ describe("RepositoryLocks", () => {
     waiting.finish();
     await second;
     expect(locks.isHeld("/repository/.git")).toBe(false);
+  });
+
+  it("traces a real wait alone, ended before the work starts", async () => {
+    const { telemetry, spans } = setUp();
+    const locks = new RepositoryLocks(telemetry);
+    const names = () => spans.getFinishedSpans().map(({ name }) => name);
+    const first = controlledWork("first", []);
+
+    const holding = locks.run("/repository/.git", () => locks.run("/repository/.git", first.work));
+    const waiting = locks.run("/repository/.git", () => Promise.resolve(names()));
+    await settle();
+    expect(names()).toEqual([]);
+    first.finish();
+    await holding;
+
+    expect(await waiting).toEqual(["wait for repository"]);
+    expect(names()).toEqual(["wait for repository"]);
   });
 });

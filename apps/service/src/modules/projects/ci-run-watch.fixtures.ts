@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
+import { externalCallsForTests } from "../../platform/external-calls/external-calls.fixtures.js";
 import { startTestApplication } from "../../../test/test-application.js";
 import type { DomainEvent } from "../../platform/events/domain-event.js";
 import { EventBus } from "../../platform/events/event-bus.js";
@@ -104,7 +105,11 @@ export class CiRunTestbed {
         { provide: ActionRepository, useValue: actions },
         {
           provide: Git,
-          useValue: new CommandLineGit(new RepositoryLocks(), officeIdentityForTests()),
+          useValue: new CommandLineGit(
+            new RepositoryLocks(),
+            officeIdentityForTests(),
+            externalCallsForTests(),
+          ),
         },
         GitHubCodeHost,
         {

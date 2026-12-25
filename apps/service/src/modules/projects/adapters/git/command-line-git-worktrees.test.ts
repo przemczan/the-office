@@ -1,6 +1,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "./command-line-git.js";
 import { serviceVariables, WorktreeMaker } from "./command-line-git.fixtures.js";
@@ -12,7 +13,11 @@ import {
   REAL_GIT_TEST,
 } from "./temporary-repository.fixtures.js";
 
-const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+const git = new CommandLineGit(
+  new RepositoryLocks(),
+  officeIdentityForTests(),
+  externalCallsForTests(),
+);
 let repository: TemporaryRepository;
 let worktrees: WorktreeMaker;
 let firstCommit: string;

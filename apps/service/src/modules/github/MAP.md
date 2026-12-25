@@ -8,6 +8,7 @@
 
 ## Talks to
 
+- Platform `external-calls`: every request is recorded; a job log's redirect and download are one call.
 - GitHub through the `GitHubApi` port (`GitHubRestApi`) on the base URLs `GitHubModule.register(urls)` is given (`OFFICE_GITHUB_URL`, `OFFICE_GITHUB_API_URL`).
 - The platform's Office identity binds `GitHubAccess` as its `GitHubUserToken`, so git gets the token through the credential helper; Projects wraps it as `GitHubCodeHost`; the users module's `GitHubIdentityProvider` calls `GitHubIdentities`; Engine's `OfficeToolRegistry` for the Office action; the web through `github.changed`.
 
@@ -71,7 +72,7 @@ GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPul
 - `github-job-log.ts`: JobLogLimits, JOB_LOG_GONE, downloadedJobLog, endOfLog
 - `github-rest-api.ts`: GitHubRestApi
 - `serve-fake-github.fixtures.ts`
-- Tests: github-job-log.test.ts
+- Tests: github-job-log.test.ts, github-rest-api.test.ts
 
 ### adapters/http/
 

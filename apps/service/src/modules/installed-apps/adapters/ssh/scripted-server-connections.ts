@@ -47,7 +47,7 @@ export class ScriptedServerConnections extends ServerConnections {
     { address, port, installedAppId, keyOf }: GuardTarget,
     request: string,
     _timeLimitSeconds: number,
-    { inputLine = "", signal, onOutput }: AskOptions = {},
+    { inputLine = "", signal, onOutput }: AskOptions,
   ): Promise<GuardExchange> {
     if (isUnreachable(address)) return { kind: "unreachable", reason: nothingAnswers(port) };
     if (!address.startsWith("set-up")) return { kind: "not-let-in" };

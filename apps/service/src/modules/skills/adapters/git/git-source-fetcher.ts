@@ -3,7 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Injectable } from "@nestjs/common";
-import { OfficeIdentity } from "../../../office-identity/index.js";
+import { outcomeOfProgram } from "../../../../platform/external-calls/call-outcome.js";
+import type { ExternalOperation } from "../../../../platform/external-calls/external-call-names.js";
+import {
+  ExternalCalls,
+  type SayOutcome,
+} from "../../../../platform/external-calls/external-calls.js";
+import { OfficeIdentity, parseGitRemote } from "../../../office-identity/index.js";
 import type { PinnedVersion, RemoteRef } from "../../domain/installed-source.js";
 import { SKILL_MD } from "../../domain/skill-files.js";
 import type { FolderEntry } from "../../domain/skill-upload.js";
@@ -39,14 +45,14 @@ const FILE_MODES = new Set(["100644", "100755"]);
 export class GitSourceFetcher extends SourceFetcher {
   private readonly git: SourceGit;
 
-  constructor(identity: OfficeIdentity) {
+  constructor(identity: OfficeIdentity, externalCalls: ExternalCalls) {
     super();
-    this.git = new SourceGit(identity);
+    this.git = new SourceGit(identity, externalCalls);
   }
 
   async refs(url: string): Promise<readonly RemoteRef[]> {
     const output = await this.git.run(tmpdir(), ["ls-remote", "--", url, "HEAD", "refs/tags/*"], {
-      remote: await this.git.resolved(url),
+      reaches: { remote: await this.git.resolved(url), operation: "list versions" },
       timeoutMs: NETWORK_TIMEOUT_MS,
     });
     return output
@@ -116,7 +122,7 @@ async function fetchPinnedVersion(
   const wanted =
     pinnedVersion.tag === undefined ? pinnedVersion.commit : `refs/tags/${pinnedVersion.tag}`;
   await git.run(repository, ["fetch", "--quiet", "--depth", "1", "--no-tags", "--", url, wanted], {
-    remote: await git.resolved(url),
+    reaches: { remote: await git.resolved(url), operation: "fetch" },
     timeoutMs: NETWORK_TIMEOUT_MS,
   });
   const fetched = (await git.run(repository, ["rev-parse", "FETCH_HEAD^{commit}"]))
@@ -215,8 +221,11 @@ async function blobsOf(
 }
 
 interface GitOptions {
-  /** The URL or path the command reaches, as git resolves it; none for a local command. */
-  readonly remote?: string;
+  /**
+   * The URL or path the command reaches, as git resolves it, and what the call is recorded as
+   * when that is on another machine; none for a local command.
+   */
+  readonly reaches?: { readonly remote: string; readonly operation: ExternalOperation<"git"> };
   readonly timeoutMs?: number;
   readonly input?: string;
   readonly outputLimit?: number;
@@ -224,7 +233,10 @@ interface GitOptions {
 
 /** The git on PATH, never through a shell, each command on the Office identity. */
 class SourceGit {
-  constructor(private readonly identity: OfficeIdentity) {}
+  constructor(
+    private readonly identity: OfficeIdentity,
+    private readonly externalCalls: ExternalCalls,
+  ) {}
 
   /** Where git reaches for `url`: the user's `insteadOf` rewrites apply, which may change its transport. */
   async resolved(url: string): Promise<string> {
@@ -237,33 +249,43 @@ class SourceGit {
     folder: string,
     gitArguments: readonly string[],
     {
-      remote,
+      reaches,
       timeoutMs = LOCAL_TIMEOUT_MS,
       input,
       outputLimit = OUTPUT_LIMIT_BYTES,
     }: GitOptions = {},
   ): Promise<Buffer> {
-    const identity = await this.identity.forGitCommand(remote, { ...process.env, LC_ALL: "C" });
-    return new Promise<Buffer>((resolve, reject) => {
-      const child = execFile(
-        "git",
-        [...identity.configArguments, "-C", folder, ...gitArguments],
-        {
-          encoding: "buffer",
-          env: identity.variables,
-          timeout: timeoutMs,
-          maxBuffer: outputLimit,
-        },
-        (error, stdout, stderr) => {
-          if (!error) return resolve(stdout);
-          const detail = error.killed
-            ? `git ${gitArguments[0] ?? ""} took longer than ${timeoutMs / 1000} s.`
-            : causeOf(stderr.toString("utf8")) || error.message;
-          reject(new SourceNotFetched(detail));
-        },
-      );
-      child.stdin?.end(input);
-    }).finally(() => identity.release());
+    const identity = await this.identity.forGitCommand(reaches?.remote, {
+      ...process.env,
+      LC_ALL: "C",
+    });
+    const execute = (sayOutcome?: SayOutcome) =>
+      new Promise<Buffer>((resolve, reject) => {
+        const child = execFile(
+          "git",
+          [...identity.configArguments, "-C", folder, ...gitArguments],
+          {
+            encoding: "buffer",
+            env: identity.variables,
+            timeout: timeoutMs,
+            maxBuffer: outputLimit,
+          },
+          (error, stdout, stderr) => {
+            sayOutcome?.(outcomeOfProgram(error));
+            if (!error) return resolve(stdout);
+            const detail = error.killed
+              ? `git ${gitArguments[0] ?? ""} took longer than ${timeoutMs / 1000} s.`
+              : causeOf(stderr.toString("utf8")) || error.message;
+            reject(new SourceNotFetched(detail));
+          },
+        );
+        child.stdin?.end(input);
+      });
+    const result =
+      reaches && parseGitRemote(reaches.remote).transport !== "local"
+        ? this.externalCalls.run({ service: "git", operation: reaches.operation }, execute)
+        : execute();
+    return result.finally(() => identity.release());
   }
 }
 

@@ -3,6 +3,7 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
@@ -62,7 +63,7 @@ beforeAll(async () => {
   madeUpHost = madeUpHostConfig(repository.folder);
   Object.assign(process.env, madeUpHost);
   const identity = officeIdentityForTests(join(repository.folder, "office-data"));
-  const git = new CommandLineGit(new RepositoryLocks(), identity);
+  const git = new CommandLineGit(new RepositoryLocks(), identity, externalCallsForTests());
   repositoriesByUrl = new RepositoriesByUrl(git, new ProjectRemotes(git, identity));
 }, REAL_GIT_TEST.timeout);
 

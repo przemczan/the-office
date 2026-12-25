@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { outcomeOfHttp } from "../../../../platform/external-calls/call-outcome.js";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import {
   compareVersions,
   isNewer,
@@ -34,6 +36,7 @@ type GitHubRelease = z.infer<typeof releasesSchema>[number];
 export class GitHubOfficeReleases extends OfficeReleases {
   constructor(
     private readonly apiUrl: string,
+    private readonly externalCalls: ExternalCalls,
     private readonly timeoutMs = READ_TIMEOUT_MS,
   ) {
     super();
@@ -56,16 +59,22 @@ export class GitHubOfficeReleases extends OfficeReleases {
   private async read(repository: string): Promise<unknown> {
     const url = new URL(`repos/${repository}/releases`, `${this.apiUrl.replace(/\/$/, "")}/`);
     url.searchParams.set("per_page", String(RELEASES_READ));
-    const response = await fetch(url, {
-      headers: { Accept: "application/vnd.github+json", "User-Agent": "The Office" },
-      signal: AbortSignal.timeout(this.timeoutMs),
-    }).catch((error: unknown) => {
-      throw new Error(
-        error instanceof Error && error.name === "TimeoutError"
-          ? `GitHub didn't answer within ${this.timeoutMs / 1000} s.`
-          : `GitHub couldn't be reached: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    });
+    const response = await this.externalCalls
+      .run({ service: "GitHub", operation: "list releases" }, async (sayOutcome) => {
+        const answer = await fetch(url, {
+          headers: { Accept: "application/vnd.github+json", "User-Agent": "The Office" },
+          signal: AbortSignal.timeout(this.timeoutMs),
+        });
+        sayOutcome(outcomeOfHttp(answer));
+        return answer;
+      })
+      .catch((error: unknown) => {
+        throw new Error(
+          error instanceof Error && error.name === "TimeoutError"
+            ? `GitHub didn't answer within ${this.timeoutMs / 1000} s.`
+            : `GitHub couldn't be reached: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     if (!response.ok) {
       throw new Error(`GitHub answered ${response.status} for ${repository}'s releases.`);
     }

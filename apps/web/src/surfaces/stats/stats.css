@@ -1649,6 +1649,12 @@ i.stats-legend-line {
   white-space: normal;
 }
 
+.stats-slowest-table .stats-slowest-project {
+  min-width: 96px;
+  text-align: left;
+  white-space: normal;
+}
+
 .stats-slowest-table tbody .stats-slowest-what {
   min-width: 240px;
   padding-block: 6px;

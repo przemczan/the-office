@@ -1,8 +1,15 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
-import type { Answered, GuardExchange } from "../../domain/guard-answers.js";
-import type { AskOptions, GuardTarget } from "../../ports/server-connections.js";
+import {
+  ABORTED,
+  ANSWERED,
+  failedCall,
+  type CallOutcome,
+} from "../../../../platform/external-calls/call-outcome.js";
+import type { SayOutcome } from "../../../../platform/external-calls/external-calls.js";
+import { runAnswerIn, type Answered, type GuardExchange } from "../../domain/guard-answers.js";
+import type { ConnectionOptions, GuardTarget } from "../../ports/server-connections.js";
 import type { ServerKeyFiles } from "./server-key-files.js";
 
 /** Connecting to a Server (spec §2.18, "Operation time limits"). */
@@ -57,6 +64,13 @@ export function sshArguments(
   ];
 }
 
+/** Runs ssh, told how the call to the Server counts, and answers what it answered. */
+export type RunSsh = (
+  ssh: (sayOutcome: SayOutcome) => Promise<GuardExchange>,
+) => Promise<GuardExchange>;
+
+const unrecorded: RunSsh = (ssh) => ssh(() => undefined);
+
 /**
  * Sends the guard one request over a connection of its own. Its input stays open until the end: the
  * guard ends a Status or Logs once that closes, so ending ssh leaves neither running on the Server.
@@ -67,54 +81,89 @@ export async function askGuard(
   files: ServerKeyFiles,
   request: string,
   timeLimitSeconds: number,
-  { inputLine, signal, onOutput }: AskOptions = {},
+  { inputLine, signal, onOutput }: ConnectionOptions = {},
+  runSsh: RunSsh = unrecorded,
 ): Promise<GuardExchange> {
   await writeKnownHost(target, files);
-  return new Promise((resolve, reject) => {
-    const answer = new GuardAnswer();
-    let errors = "";
-    let timedOut = false;
-    const child = spawn(ssh, sshArguments(target, files, request), {
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    const timeout = setTimeout(
-      () => {
-        timedOut = true;
-        child.kill();
-      },
-      (CONNECT_TIMEOUT_SECONDS + timeLimitSeconds) * 1000,
-    );
-    const stop = (): void => {
-      child.kill();
-    };
-    signal?.addEventListener("abort", stop);
-    if (signal?.aborted) stop();
-    const settle = (): void => {
-      clearTimeout(timeout);
-      signal?.removeEventListener("abort", stop);
-    };
-    child.stdin.on("error", () => undefined);
-    // Never ended here: the guard takes the input's end for the connection's.
-    if (inputLine !== undefined) child.stdin.write(`${inputLine}\n`);
-    child.stdout.on("data", (bytes: Buffer) => {
-      answer.take(bytes);
-      onOutput?.(() => answer.exchange(false));
-    });
-    child.stderr.setEncoding("utf8");
-    child.stderr.on("data", (text: string) => {
-      errors = (errors + text).slice(-ERRORS_READ_BYTES);
-    });
-    child.on("error", (error) => {
-      settle();
-      reject(new Error(`ssh could not run: ${error.message}`, { cause: error }));
-    });
-    child.on("close", (code) => {
-      settle();
-      // Ended without a word, but by the Server: something other than the guard answers there.
-      const cameThrough = answer.hasBegun || (!timedOut && code !== SSH_FAILED);
-      resolve(cameThrough ? answer.exchange(timedOut) : failureIn(errors, target.port));
-    });
-  });
+  return runSsh(
+    (sayOutcome) =>
+      new Promise((resolve, reject) => {
+        const answer = new GuardAnswer();
+        let errors = "";
+        let timedOut = false;
+        const child = spawn(ssh, sshArguments(target, files, request), {
+          stdio: ["pipe", "pipe", "pipe"],
+        });
+        const timeout = setTimeout(
+          () => {
+            timedOut = true;
+            child.kill();
+          },
+          (CONNECT_TIMEOUT_SECONDS + timeLimitSeconds) * 1000,
+        );
+        const stop = (): void => {
+          child.kill();
+        };
+        signal?.addEventListener("abort", stop);
+        if (signal?.aborted) stop();
+        const settle = (): void => {
+          clearTimeout(timeout);
+          signal?.removeEventListener("abort", stop);
+        };
+        child.stdin.on("error", () => undefined);
+        // Never ended here: the guard takes the input's end for the connection's.
+        if (inputLine !== undefined) child.stdin.write(`${inputLine}\n`);
+        child.stdout.on("data", (bytes: Buffer) => {
+          answer.take(bytes);
+          onOutput?.(() => answer.exchange(false));
+        });
+        child.stderr.setEncoding("utf8");
+        child.stderr.on("data", (text: string) => {
+          errors = (errors + text).slice(-ERRORS_READ_BYTES);
+        });
+        child.on("error", (error) => {
+          settle();
+          sayOutcome(failedCall("couldn't start"));
+          reject(new Error(`ssh could not run: ${error.message}`, { cause: error }));
+        });
+        child.on("close", (code) => {
+          settle();
+          // Ended without a word, but by the Server: something other than the guard answers there.
+          const cameThrough = answer.hasBegun || (!timedOut && code !== SSH_FAILED);
+          const exchange = cameThrough ? answer.exchange(timedOut) : failureIn(errors, target.port);
+          sayOutcome(outcomeOfSsh(exchange, code, timedOut, signal?.aborted === true));
+          resolve(exchange);
+        });
+      }),
+  );
+}
+
+/**
+ * How the call to the Server counts: what the app's own command came to there, its exit code
+ * included, is an answer.
+ */
+function outcomeOfSsh(
+  exchange: GuardExchange,
+  code: number | null,
+  timedOut: boolean,
+  aborted: boolean,
+): CallOutcome {
+  if (timedOut) return failedCall("timed out");
+  if (aborted) return ABORTED;
+  switch (exchange.kind) {
+    case "not-let-in":
+      return failedCall("refused sign-in");
+    case "host-key-changed":
+      return failedCall("other failure");
+    case "unreachable":
+      return failedCall("unreachable");
+    case "answered":
+      if (code === null) return failedCall("other failure");
+      // ssh's own 255 once the answer began is a lost connection, unless the command ended with it.
+      return code === SSH_FAILED && runAnswerIn(exchange).kind !== "ended"
+        ? failedCall("unreachable")
+        : ANSWERED;
+  }
 }
 
 /** Moved into place whole: another reading of the app may be connecting by the same file. */

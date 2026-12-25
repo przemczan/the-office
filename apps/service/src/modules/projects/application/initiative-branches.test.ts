@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
@@ -49,7 +50,7 @@ async function branchesOnARepository(tracking: boolean): Promise<{
   const project = aProject({ path: repository.path });
   const officeData = join(repository.folder, "office-data");
   const identity = officeIdentityForTests(officeData);
-  const git = new CommandLineGit(new RepositoryLocks(), identity);
+  const git = new CommandLineGit(new RepositoryLocks(), identity, externalCallsForTests());
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const projects = {
     read: (id: string) =>

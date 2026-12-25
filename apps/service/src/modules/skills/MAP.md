@@ -11,6 +11,7 @@
 
 - Engine: `SkillCalled` (counts uses), `OfficeToolRegistry` (imports `EngineModule`, so a test app loading `SkillsModule` loads `TelemetryModule` too). The Engine takes the folder and never reads Skills.
 - Notifications' Now through `SkillUpdatesFound`→`SkillLibrary.withUpdate()`; People, Projects and Conversations call it; `SessionPeople` (filled by Conversations).
+- Platform `external-calls`: a Source's `ls-remote` and fetch are recorded, unless it is on this machine.
 - Sources' git repositories through `SourceFetcher` on the Office identity (`GitIdentityModule`; URL resolved by `ls-remote --get-url` first), no checkout.
 
 ## Traps

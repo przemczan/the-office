@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { GitHubApiFailure } from "../../ports/github-api.js";
 import { downloadedJobLog, endOfLog, type JobLogLimits } from "./github-job-log.js";
 
+function unheard(): void {}
+
 const ROOMY: JobLogLimits = { downloadedBytes: 1000, keptBytes: 1000 };
 
 function chunksOf(text: string, size: number): Uint8Array[] {
@@ -79,7 +81,7 @@ describe("where a job's log is downloaded from", () => {
   const API = new URL("https://api.github.test/repos/office/tools/actions/jobs/1/logs");
 
   it("is GitHub's own answer when it holds the log", async () => {
-    await expect(downloadedJobLog(new Response("one\n"), API)).resolves.toBe("one\n");
+    await expect(downloadedJobLog(new Response("one\n"), API, unheard)).resolves.toBe("one\n");
   });
 
   it.each([
@@ -90,6 +92,7 @@ describe("where a job's log is downloaded from", () => {
     const failure = await downloadedJobLog(
       new Response(null, { status: 302, headers: { location } }),
       API,
+      unheard,
     ).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(GitHubApiFailure);
@@ -101,6 +104,7 @@ describe("where a job's log is downloaded from", () => {
     const failure = await downloadedJobLog(
       new Response(null, { status: 302, headers: { location } }),
       API,
+      unheard,
     ).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(GitHubApiFailure);

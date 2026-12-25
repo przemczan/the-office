@@ -1,4 +1,10 @@
 import { SmbError, SmbProtocolError } from "@clinth/smb3-client";
+import {
+  ANSWERED,
+  failedCall,
+  outcomeOfError,
+  type CallOutcome,
+} from "../../../../platform/external-calls/call-outcome.js";
 import { StorageFailure, type StorageFailureKind } from "../../domain/storage-failure.js";
 
 // How an SMB server's answers are answered through the port (spec §2.17, "The storage port"): by
@@ -113,6 +119,43 @@ const SIGN_IN_REFUSALS: ReadonlySet<number> = new Set([
 
 function isSignInRefusal(error: unknown): boolean {
   return error instanceof SmbError && SIGN_IN_REFUSALS.has(error.status);
+}
+
+const STATUS_IO_TIMEOUT = 0xc00000b5;
+
+/** The statuses that say the server itself failed or is overloaded. */
+const SERVER_FAILURES: ReadonlySet<number> = new Set([
+  0xc0000001, // STATUS_UNSUCCESSFUL
+  0xc000009a, // STATUS_INSUFFICIENT_RESOURCES
+  0xc00000ce, // STATUS_TOO_MANY_SESSIONS
+  0xc00000d0, // STATUS_REQUEST_NOT_ACCEPTED
+  0xc00000e5, // STATUS_INTERNAL_ERROR
+  0xc00000e9, // STATUS_UNEXPECTED_IO_ERROR
+  0xc0000185, // STATUS_IO_DEVICE_ERROR
+  0xc0000205, // STATUS_INSUFF_SERVER_RESOURCES
+]);
+
+/**
+ * How a call that failed counts as a call to the server: a file not there, a name taken and one
+ * file's access or lock are answers, and so is a refusal of the adapter's own.
+ */
+export function outcomeOfSmbError(error: unknown, whileConnecting = false): CallOutcome {
+  if (error instanceof StorageFailure) return ANSWERED;
+  if (!(error instanceof SmbError)) {
+    const outcome = outcomeOfError(error);
+    // The library's connect timeout and hang-ups carry no code.
+    const isUntold = outcome.kind === "failed" && outcome.reason === "other failure";
+    return whileConnecting && isUntold ? failedCall("unreachable") : outcome;
+  }
+  const kind = kindOf(error, whileConnecting);
+  if (isSignInRefusal(error) || (whileConnecting && kind === "not-allowed")) {
+    return failedCall("refused sign-in");
+  }
+  if (kind === "unreachable") return failedCall("unreachable");
+  if (error.status === STATUS_IO_TIMEOUT) return failedCall("timed out");
+  if (SERVER_FAILURES.has(error.status)) return failedCall("server error");
+  // With no status of the server's, the library itself gave up, such as on a share's encryption.
+  return whileConnecting || error.status === 0 ? failedCall("other failure") : ANSWERED;
 }
 
 function kindOf(error: unknown, whileConnecting: boolean): StorageFailureKind {

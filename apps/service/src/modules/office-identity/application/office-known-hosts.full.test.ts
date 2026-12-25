@@ -2,6 +2,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { startFakeGitHubMeta, type FakeGitHubMeta } from "./fake-github-meta.fixtures.js";
 import { HostKeyScanner } from "../ports/host-key-scanner.js";
@@ -41,6 +45,7 @@ describe("OfficeKnownHosts", () => {
       new IdentityFolder(new OfficeDataDirectory(officeData)),
       scanner,
       meta.site,
+      externalCallsForTests(),
     );
   });
 
@@ -56,6 +61,22 @@ describe("OfficeKnownHosts", () => {
     expect(meta.requests).toBe(1);
     expect(await readFile(knownHosts.path, "utf8")).toBe(`github.com ${GITHUB_ED25519}\n`);
     expect(await knownHosts.isTrusted("github.com", 22)).toBe(true);
+  });
+
+  it("records reading GitHub's keys as a call to GitHub", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const recordedHosts = new OfficeKnownHosts(
+      new IdentityFolder(new OfficeDataDirectory(officeData)),
+      scanner,
+      meta.site,
+      externalCalls,
+    );
+
+    await recordedHosts.trustGitHub();
+
+    expect(recorded).toMatchObject([
+      { call: { service: "GitHub", operation: "read host keys" }, failed: false },
+    ]);
   });
 
   it("says why GitHub's keys could not be read", async () => {
@@ -87,6 +108,7 @@ describe("OfficeKnownHosts", () => {
       new IdentityFolder(new OfficeDataDirectory(officeData)),
       scanner,
       { ...meta.site, webUrl: "http://127.0.0.1:4391" },
+      externalCallsForTests(),
     );
 
     await elsewhere.trustGitHub();

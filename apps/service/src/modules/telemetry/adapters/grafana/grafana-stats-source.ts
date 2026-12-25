@@ -15,8 +15,10 @@ import type {
 import type {
   CpuAndMemorySeries,
   DatabaseSeries,
+  ExternalCallsSeries,
   RequestsSeries,
   ResponsivenessSeries,
+  SlowestExternalCall,
   SlowestFigures,
   SlowestQuery,
   SlowestRoute,
@@ -56,6 +58,9 @@ import {
   windowsQueryBody,
   type DsQueryBody,
 } from "./grafana-queries.js";
+
+/** The outcome a failed External call carries (`system-health-metrics.ts`). */
+const FAILED_OUTCOME = "failed";
 
 const USAGE_WINDOWS: readonly UsageWindowName[] = ["five_hour", "seven_day"];
 
@@ -166,16 +171,24 @@ export class GrafanaStatsSource extends StatsSource {
         "cpu-and-memory": sources,
         requests: sources,
         database: sources,
+        "external-calls": sources,
       };
     }
     const bodies = systemHealthQueryBodies(sources.value.prometheus, range);
-    const [responsiveness, cpuAndMemory, requests, database] = await Promise.all([
+    const [responsiveness, cpuAndMemory, requests, database, externalCalls] = await Promise.all([
       this.send(access, bodies.responsiveness, (results) => responsivenessOf(results, range)),
       this.send(access, bodies["cpu-and-memory"], (results) => cpuAndMemoryOf(results, range)),
       this.send(access, bodies.requests, (results) => requestsOf(results, range)),
       this.send(access, bodies.database, (results) => databaseOf(results, range)),
+      this.send(access, bodies["external-calls"], (results) => externalCallsOf(results, range)),
     ]);
-    return { responsiveness, "cpu-and-memory": cpuAndMemory, requests, database };
+    return {
+      responsiveness,
+      "cpu-and-memory": cpuAndMemory,
+      requests,
+      database,
+      "external-calls": externalCalls,
+    };
   }
 
   /** Finds the data sources, sends the body built on them and reads the answer. */
@@ -286,6 +299,73 @@ function databaseOf(results: QueryResults, range: SteppedRange): DatabaseSeries 
   };
 }
 
+function externalCallsOf(results: QueryResults, range: SteppedRange): ExternalCallsSeries {
+  const labels = [LABELS.externalService, LABELS.externalOperation, LABELS.project];
+  const buckets = bucketsOf(results, REF.externalCallBuckets, labels, range);
+  const rows = slowestRowsOf(results, labels, buckets, {
+    count: REF.externalCallCount,
+    total: REF.externalCallTotal,
+    max: REF.externalCallMax,
+  });
+  const failedByRow = valuesByRow(
+    results.get(REF.externalCallCount)?.filter(ofFailedCalls),
+    labels,
+  );
+  const callsByStep = addedByStep(results.get(REF.externalCallsByOutcome), range);
+  const failedByStep = addedByStep(
+    results.get(REF.externalCallsByOutcome)?.filter(ofFailedCalls),
+    range,
+  );
+  const slowest = rows.map(
+    ({
+      key,
+      labels: [service = "", operation = "", project = ""],
+      figures,
+    }): SlowestExternalCall => ({
+      service,
+      operation,
+      // A call for no Project carries no Project's name.
+      project: project === "" ? null : project,
+      failed: failedByRow.get(key) ?? 0,
+      ...figures,
+    }),
+  );
+  return {
+    perMinute: [...callsByStep].map(([at, calls]) => ({
+      at: new Date(at),
+      value: (calls * 60) / range.stepSeconds,
+    })),
+    p95Ms: buckets.p95ByStep,
+    // By the steps calls were counted in: with none failed yet, Prometheus holds no failed series.
+    failed: [...callsByStep.keys()].map((at) => ({
+      at: new Date(at),
+      value: failedByStep.get(at) ?? 0,
+    })),
+    total: slowest.reduce((sum, { count }) => sum + count, 0),
+    totalFailed: slowest.reduce((sum, { failed }) => sum + failed, 0),
+    totalP95Ms: buckets.totalP95Ms,
+    slowest,
+  };
+}
+
+function ofFailedCalls(series: FrameSeries): boolean {
+  return labelOf(series, LABELS.externalOutcome) === FAILED_OUTCOME;
+}
+
+/** Every series' points added up by step, by the time their step starts, oldest first. */
+function addedByStep(
+  frames: readonly FrameSeries[] | undefined,
+  range: SteppedRange,
+): Map<number, number> {
+  const byStep = new Map<number, number>();
+  for (const series of frames ?? []) {
+    for (const { at, value } of pointsOf(series, range, (one) => one)) {
+      byStep.set(at.getTime(), (byStep.get(at.getTime()) ?? 0) + value);
+    }
+  }
+  return new Map([...byStep].toSorted(([a], [b]) => a - b));
+}
+
 /** A histogram's p95 times, in ms, from its buckets' increase by step and row. */
 interface BucketFigures {
   /** Each step's p95 of every row, at the step's start; a step with nothing counted left out. */
@@ -353,31 +433,28 @@ function rowKeyOf(series: FrameSeries, labels: readonly string[]): string {
 
 /**
  * A slowest table's rows: each label set counted in the range, with its total time and, from the
- * buckets, its p95 and Max (the Max from its longest-duration gauge); one with nothing counted in the range is left out.
+ * buckets, its p95 and Max (the Max from its longest-duration gauge); one with nothing counted in
+ * the range is left out.
  */
 function slowestRowsOf(
   results: QueryResults,
   labels: readonly string[],
   buckets: BucketFigures,
   refs: { readonly count: string; readonly total: string; readonly max: string },
-): { readonly labels: readonly string[]; readonly figures: SlowestFigures }[] {
-  const total = new Map(
-    (results.get(refs.total) ?? []).map((series) => [
-      rowKeyOf(series, labels),
-      lastValueOf(series),
-    ]),
-  );
-  const longest = new Map(
-    (results.get(refs.max) ?? []).map((series) => [rowKeyOf(series, labels), lastValueOf(series)]),
-  );
-  return (results.get(refs.count) ?? []).flatMap((series) => {
-    const count = lastValueOf(series);
+): {
+  readonly key: string;
+  readonly labels: readonly string[];
+  readonly figures: SlowestFigures;
+}[] {
+  const total = valuesByRow(results.get(refs.total), labels);
+  const longest = valuesByRow(results.get(refs.max), labels);
+  return [...valuesByRow(results.get(refs.count), labels)].flatMap(([key, count]) => {
     if (count <= 0) return [];
-    const key = rowKeyOf(series, labels);
     const times = buckets.byRow.get(key);
     return [
       {
-        labels: labels.map((label) => labelOf(series, label)),
+        key,
+        labels: JSON.parse(key) as string[],
         figures: {
           count,
           p95Ms: times?.p95Ms ?? 0,
@@ -388,6 +465,19 @@ function slowestRowsOf(
       },
     ];
   });
+}
+
+/** An instant query's values by row (`rowKeyOf`), the series of one row added up. */
+function valuesByRow(
+  frames: readonly FrameSeries[] | undefined,
+  labels: readonly string[],
+): Map<string, number> {
+  const byRow = new Map<string, number>();
+  for (const series of frames ?? []) {
+    const key = rowKeyOf(series, labels);
+    byRow.set(key, (byRow.get(key) ?? 0) + lastValueOf(series));
+  }
+  return byRow;
 }
 
 /** A range's series by the split label, those of one value (Grafana may split one) added up. */

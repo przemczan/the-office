@@ -6,6 +6,7 @@ import {
   OAuth2RequestError,
   type OAuth2Tokens,
 } from "arctic";
+import { ExternalCalls } from "../../../../platform/external-calls/external-calls.js";
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import type { GoogleClient } from "../../domain/google-client.js";
 import type { PageAddress } from "../../domain/page-address.js";
@@ -18,6 +19,7 @@ import {
   type IdentityReturn,
   type ProviderAnswer,
 } from "../../ports/identity-provider.js";
+import { requestTokens } from "../arctic-token-calls.js";
 
 /**
  * Only who the person is: `openid` for the ID token's `sub`, `email` for a name to show. No
@@ -43,6 +45,7 @@ export class GoogleIdentityProvider extends IdentityProvider {
   constructor(
     private readonly clients: GoogleClientRepository,
     private readonly schedule: Schedule,
+    private readonly externalCalls: ExternalCalls,
   ) {
     super();
   }
@@ -68,9 +71,9 @@ export class GoogleIdentityProvider extends IdentityProvider {
   }: IdentityReturn): Promise<ProviderAnswer> {
     if (error !== undefined || code === undefined) throw refusedAtGoogle(error, redirectUri);
     const client = await this.savedClient();
-    const tokens = await googleOf(client, redirectUri)
-      .validateAuthorizationCode(code, codeVerifier)
-      .catch((failure: unknown) => this.tokenRequestFailed(failure, redirectUri));
+    const tokens = await requestTokens(this.externalCalls, "Google sign-in", () =>
+      googleOf(client, redirectUri).validateAuthorizationCode(code, codeVerifier),
+    ).catch((failure: unknown) => this.tokenRequestFailed(failure, redirectUri));
     return this.personOf(tokens, client.clientId);
   }
 

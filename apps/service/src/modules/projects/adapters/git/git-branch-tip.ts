@@ -37,7 +37,7 @@ export async function readBranchTip<Result>(
         url,
         `refs/heads/${branch}`,
       ],
-      remote: await reachedUrlOf(git, url),
+      reaches: { remote: await reachedUrlOf(git, url), operation: "fetch" },
       timeoutMs: FETCH_TIMEOUT_MS,
     });
     const commit = (

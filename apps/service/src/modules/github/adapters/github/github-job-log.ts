@@ -1,3 +1,5 @@
+import { outcomeOfError, outcomeOfHttp } from "../../../../platform/external-calls/call-outcome.js";
+import type { SayOutcome } from "../../../../platform/external-calls/external-calls.js";
 import { GitHubApiFailure, GitHubUnreachable } from "../../ports/github-api.js";
 
 /** How much of a job's log is downloaded, and how much of its end is kept in memory. */
@@ -24,21 +26,24 @@ export const JOB_LOG_GONE = "GitHub no longer has the job's log.";
 /**
  * The log `answer`, GitHub's answer at `apiUrl`, holds or redirects to. It is given no token, so
  * none can reach the redirect's host, and its failures never name the redirect's URL, whose query
- * is signed and opens the log to anyone.
+ * is signed and opens the log to anyone. `sayOutcome` hears how the download went; a status
+ * GitHub's own answer had is the caller's to say.
  */
 export async function downloadedJobLog(
   answer: Response,
   apiUrl: URL,
+  sayOutcome: SayOutcome,
   limits: JobLogLimits = JOB_LOG_LIMITS,
 ): Promise<string> {
-  if (answer.status === 200) return logTextOf(answer, limits, apiUrl.host);
+  if (answer.status === 200) return logTextOf(answer, limits, apiUrl.host, sayOutcome);
   await answer.body?.cancel();
   const logUrl = logUrlOf(answer, apiUrl);
   const response = await fetch(logUrl, {
     redirect: "error",
     signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-  }).catch((error: unknown) => failedDownload(error, logUrl.host));
-  if (response.status === 200) return logTextOf(response, limits, logUrl.host);
+  }).catch((error: unknown) => failedDownload(error, logUrl.host, sayOutcome));
+  sayOutcome(outcomeOfHttp(response));
+  if (response.status === 200) return logTextOf(response, limits, logUrl.host, sayOutcome);
   await response.body?.cancel();
   throw new GitHubApiFailure(
     response.status === 404 || response.status === 410
@@ -63,11 +68,16 @@ function logUrlOf(answer: Response, apiUrl: URL): URL {
   return logUrl;
 }
 
-async function logTextOf(response: Response, limits: JobLogLimits, host: string): Promise<string> {
+async function logTextOf(
+  response: Response,
+  limits: JobLogLimits,
+  host: string,
+  sayOutcome: SayOutcome,
+): Promise<string> {
   try {
     return await endOfLog(response.body ?? [], limits);
   } catch (error) {
-    return failedDownload(error, host);
+    return failedDownload(error, host, sayOutcome);
   }
 }
 
@@ -111,7 +121,8 @@ function wholeLinesOf(bytes: Buffer, startIsCut: boolean, endIsCut: boolean): Bu
 }
 
 /** The failure in words of our own: fetch's may quote the signed URL. */
-function failedDownload(error: unknown, host: string): never {
+function failedDownload(error: unknown, host: string, sayOutcome: SayOutcome): never {
+  sayOutcome(outcomeOfError(error));
   throw new GitHubUnreachable(
     `The job's log couldn't be downloaded from ${host}${reasonOf(error)}.`,
   );

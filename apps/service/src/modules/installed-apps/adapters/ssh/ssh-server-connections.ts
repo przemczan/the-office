@@ -2,6 +2,12 @@ import { execFile } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import { connect } from "node:net";
 import { Injectable } from "@nestjs/common";
+import { failedCall, outcomeOfProgram } from "../../../../platform/external-calls/call-outcome.js";
+import {
+  ExternalCalls,
+  type ExternalCall,
+  type SayOutcome,
+} from "../../../../platform/external-calls/external-calls.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import { hostKeyOf } from "../../../office-identity/index.domain.js";
@@ -10,6 +16,7 @@ import type { HostKey, ServerAnswer, ServerPlace } from "../../domain/server.js"
 import {
   ServerConnections,
   type AskOptions,
+  type GuardQuestion,
   type GuardTarget,
 } from "../../ports/server-connections.js";
 import { askGuard } from "./guard-connection.js";
@@ -39,7 +46,10 @@ export class SshServerConnections extends ServerConnections {
   private readonly keyscan = currentOperatingSystem().sshPrograms.keyscan;
   private readonly ssh = currentOperatingSystem().sshPrograms.ssh;
 
-  constructor(private readonly officeData: OfficeDataDirectory) {
+  constructor(
+    private readonly officeData: OfficeDataDirectory,
+    private readonly externalCalls: ExternalCalls,
+  ) {
     super();
   }
 
@@ -47,18 +57,41 @@ export class SshServerConnections extends ServerConnections {
     target: GuardTarget,
     request: string,
     timeLimitSeconds: number,
-    options?: AskOptions,
+    { question, ...options }: AskOptions,
   ): Promise<GuardExchange> {
     const files = serverKeyFiles(this.officeData, target.installedAppId, target.keyOf);
-    return askGuard(this.ssh, target, files, request, timeLimitSeconds, options);
+    const call = recordedCall(question, target.projectId);
+    return askGuard(
+      this.ssh,
+      target,
+      files,
+      request,
+      timeLimitSeconds,
+      options,
+      call && ((ssh) => this.externalCalls.run(call, ssh)),
+    );
   }
 
-  async hostKeys({ address, port }: ServerPlace): Promise<ServerAnswer> {
+  hostKeys(place: ServerPlace): Promise<ServerAnswer> {
+    return this.externalCalls.run(
+      { service: "ssh", operation: "read host keys" },
+      async (sayOutcome) => {
+        const answer = await this.hostKeysOf(place, sayOutcome);
+        if (answer.kind === "unreachable") sayOutcome(failedCall("unreachable"));
+        return answer;
+      },
+    );
+  }
+
+  private async hostKeysOf(
+    { address, port }: ServerPlace,
+    sayOutcome: SayOutcome,
+  ): Promise<ServerAnswer> {
     try {
       const ipAddresses = await addressesOf(address);
       const ipAddress = await answeringAsSsh(address, ipAddresses, port);
       // The address that just answered, so the keys read are that machine's.
-      const [first, ...others] = await this.keysOf(ipAddress, port);
+      const [first, ...others] = await this.keysOf(ipAddress, port, sayOutcome);
       if (first === undefined) {
         throw new StepFailed("It answered as an ssh server, but gave no host key.");
       }
@@ -69,7 +102,7 @@ export class SshServerConnections extends ServerConnections {
     }
   }
 
-  private keysOf(ipAddress: string, port: number): Promise<HostKey[]> {
+  private keysOf(ipAddress: string, port: number, sayOutcome: SayOutcome): Promise<HostKey[]> {
     const timeoutSeconds = CONNECT_TIMEOUT_MS / 1000;
     const options = ["-T", String(timeoutSeconds), "-t", KEYSCAN_TYPES, "-p", String(port)];
     return new Promise((resolve, reject) => {
@@ -81,6 +114,7 @@ export class SshServerConnections extends ServerConnections {
           // It exits with a code when the host gave no key, which the empty list says; a missing
           // program is The Office's own trouble, not the Server's.
           if (error && typeof error.code === "string") {
+            sayOutcome(outcomeOfProgram(error));
             reject(new Error(`ssh-keyscan could not run: ${error.message}`, { cause: error }));
           } else {
             resolve(hostKeysIn(stdout));
@@ -88,6 +122,24 @@ export class SshServerConnections extends ServerConnections {
         },
       );
     });
+  }
+}
+
+/**
+ * The recorded call a question is; undefined for what runs a change or any command, which is work
+ * on the Server and not a call to it.
+ */
+function recordedCall(question: GuardQuestion, projectId: string): ExternalCall | undefined {
+  switch (question) {
+    case "check":
+      return { service: "ssh", operation: "check connection", project: { projectId } };
+    case "status":
+      return { service: "ssh", operation: "read status", project: { projectId } };
+    case "logs":
+      return { service: "ssh", operation: "read logs", project: { projectId } };
+    case "change":
+    case "any-command":
+      return undefined;
   }
 }
 

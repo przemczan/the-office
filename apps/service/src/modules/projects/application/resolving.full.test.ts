@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
@@ -48,7 +49,11 @@ beforeAll(async () => {
   repository = await createTemporaryRepository();
   gitIn(repository.path, "fetch", "--quiet", "origin");
   gitIn(repository.path, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
-  git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+  git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
   const commands = new ProjectCommandRunner(new ShellCommandRunner());
   const taskBases = new TaskBasesForTests(git);
   const officeData = new OfficeDataDirectory(join(repository.folder, "office-data"));

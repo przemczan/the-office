@@ -5,12 +5,18 @@ export type SystemHealthRange = "1h" | "24h" | "7d" | "30d";
 export type GrafanaHealthRange = Exclude<SystemHealthRange, "1h">;
 
 /** The blocks that can fail on their own on the longer ranges, each read by a query of its own. */
-export const HEALTH_BLOCKS = ["responsiveness", "cpu-and-memory", "requests", "database"] as const;
+export const HEALTH_BLOCKS = [
+  "responsiveness",
+  "cpu-and-memory",
+  "requests",
+  "database",
+  "external-calls",
+] as const;
 export type HealthBlock = (typeof HEALTH_BLOCKS)[number];
 
 /** How often a Health reading is taken, the 1 h range's step. */
 export const HEALTH_READING_STEP_SECONDS = 5;
-/** A reading's requests and queries are those of its 5 s: times 12 a minute. */
+/** A reading's requests, queries and External calls are those of its 5 s: times 12 a minute. */
 const READINGS_A_MINUTE = 60 / HEALTH_READING_STEP_SECONDS;
 
 const MINUTE_MS = 60_000;
@@ -58,12 +64,15 @@ export interface HealthHourReading {
   readonly heapUsedBytes: number;
   readonly workstationCpuPercent: number | null;
   readonly workstationMemoryPercent: number | null;
-  /** The requests and queries of the reading's 5 s. */
+  /** The requests, queries and External calls of the reading's 5 s. */
   readonly requests: number;
   readonly requestP95Ms: number | null;
   readonly queries: number;
   readonly queryP95Ms: number | null;
   readonly connectionsWaiting: number;
+  readonly externalCalls: number;
+  readonly failedExternalCalls: number;
+  readonly externalCallP95Ms: number | null;
 }
 
 /** A row's figures in a slowest table, over the range. */
@@ -88,6 +97,14 @@ export interface SlowestQuery extends SlowestFigures {
   readonly calledFrom?: readonly string[];
 }
 
+/** An External call by its service, operation and Project's name; `project` null is for none. */
+export interface SlowestExternalCall extends SlowestFigures {
+  readonly service: string;
+  readonly operation: string;
+  readonly project: string | null;
+  readonly failed: number;
+}
+
 /** The last hour of Health readings, oldest first, with its totals and slowest tables. */
 export interface HealthHour {
   readonly readingsSince: Date;
@@ -101,6 +118,10 @@ export interface HealthHour {
     readonly shape: string;
     readonly calledFrom: readonly string[];
   })[];
+  readonly externalCalls: number;
+  readonly failedExternalCalls: number;
+  readonly externalCallP95Ms: number | null;
+  readonly slowestExternalCalls: readonly SlowestExternalCall[];
 }
 
 /** The event loop lag over Grafana's steps: each step's highest p99 and highest wait. */
@@ -139,12 +160,29 @@ export interface DatabaseSeries {
   readonly slowest: readonly SlowestQuery[];
 }
 
+/**
+ * External calls over Grafana's steps, with the range's totals and every service, operation and
+ * Project seen. A step before The Office sent them holds no point in any series; a step of calls
+ * with none failed holds a `failed` of 0.
+ */
+export interface ExternalCallsSeries {
+  readonly perMinute: readonly SeriesPoint[];
+  readonly p95Ms: readonly SeriesPoint[];
+  /** How many calls failed in each step. */
+  readonly failed: readonly SeriesPoint[];
+  readonly total: number;
+  readonly totalFailed: number;
+  readonly totalP95Ms: number | null;
+  readonly slowest: readonly SlowestExternalCall[];
+}
+
 /** What Grafana holds of System health over a range, by block. */
 export interface HealthSeries {
   readonly responsiveness: ResponsivenessSeries;
   readonly "cpu-and-memory": CpuAndMemorySeries;
   readonly requests: RequestsSeries;
   readonly database: DatabaseSeries;
+  readonly "external-calls": ExternalCallsSeries;
 }
 
 /** One Health reading (1 h) or Grafana step (the longer ranges), ending `at`; null is unmeasured. */
@@ -163,6 +201,9 @@ export interface HealthPoint {
   readonly queriesPerMinute: number | null;
   readonly queryP95Ms: number | null;
   readonly connectionsWaiting: number | null;
+  readonly externalCallsPerMinute: number | null;
+  readonly externalCallP95Ms: number | null;
+  readonly failedExternalCalls: number | null;
 }
 
 /** System health's figures over a range, from either source. */
@@ -176,6 +217,10 @@ export interface HealthFigures {
   /** Most total time first. */
   readonly slowestRoutes: readonly SlowestRoute[];
   readonly slowestQueries: readonly SlowestQuery[];
+  readonly externalCalls: number;
+  readonly failedExternalCalls: number;
+  readonly externalCallP95Ms: number | null;
+  readonly slowestExternalCalls: readonly SlowestExternalCall[];
 }
 
 /** The last hour as read from the Health readings: a point per reading, its rates a minute. */
@@ -196,6 +241,9 @@ export function lastHourFiguresOf(hour: HealthHour): HealthFigures {
       queriesPerMinute: reading.queries * READINGS_A_MINUTE,
       queryP95Ms: reading.queryP95Ms,
       connectionsWaiting: reading.connectionsWaiting,
+      externalCallsPerMinute: reading.externalCalls * READINGS_A_MINUTE,
+      externalCallP95Ms: reading.externalCallP95Ms,
+      failedExternalCalls: reading.failedExternalCalls,
     })),
     requests: hour.requests,
     requestP95Ms: hour.requestP95Ms,
@@ -203,6 +251,10 @@ export function lastHourFiguresOf(hour: HealthHour): HealthFigures {
     queryP95Ms: hour.queryP95Ms,
     slowestRoutes: slowestFirst(hour.slowestRoutes),
     slowestQueries: slowestFirst(hour.slowestQueries),
+    externalCalls: hour.externalCalls,
+    failedExternalCalls: hour.failedExternalCalls,
+    externalCallP95Ms: hour.externalCallP95Ms,
+    slowestExternalCalls: slowestFirst(hour.slowestExternalCalls),
   };
 }
 
@@ -223,6 +275,9 @@ const NO_FIGURES: PointFigures = {
   queriesPerMinute: null,
   queryP95Ms: null,
   connectionsWaiting: null,
+  externalCallsPerMinute: null,
+  externalCallP95Ms: null,
+  failedExternalCalls: null,
 };
 
 /**
@@ -251,6 +306,7 @@ export function grafanaFiguresOf(
   };
   const { responsiveness, requests, database } = series;
   const cpuAndMemory = series["cpu-and-memory"];
+  const externalCalls = series["external-calls"];
   put(responsiveness?.lagP99Ms, "eventLoopLagP99Ms");
   put(responsiveness?.lagMaxMs, "eventLoopLagMaxMs");
   put(cpuAndMemory?.officeCpuPercent, "officeCpuPercent");
@@ -264,6 +320,9 @@ export function grafanaFiguresOf(
   put(database?.perMinute, "queriesPerMinute");
   put(database?.p95Ms, "queryP95Ms");
   put(database?.connectionsWaiting, "connectionsWaiting", Math.round);
+  put(externalCalls?.perMinute, "externalCallsPerMinute");
+  put(externalCalls?.p95Ms, "externalCallP95Ms");
+  put(externalCalls?.failed, "failedExternalCalls", Math.round);
   return {
     points: [...byStep]
       .filter(([, figures]) => Object.values(figures).some((value) => value !== null))
@@ -274,6 +333,15 @@ export function grafanaFiguresOf(
     queryP95Ms: nonNegative(database?.totalP95Ms),
     slowestRoutes: slowestFirst((requests?.slowest ?? []).map(wholeFigures)),
     slowestQueries: slowestFirst((database?.slowest ?? []).map(wholeFigures)),
+    externalCalls: wholeCount(externalCalls?.total),
+    failedExternalCalls: wholeCount(externalCalls?.totalFailed),
+    externalCallP95Ms: nonNegative(externalCalls?.totalP95Ms),
+    slowestExternalCalls: slowestFirst(
+      (externalCalls?.slowest ?? []).map((row) => ({
+        ...wholeFigures(row),
+        failed: wholeCount(row.failed),
+      })),
+    ),
   };
 }
 
@@ -281,6 +349,7 @@ export function grafanaFiguresOf(
 export function holdsNoHealthData(series: Partial<HealthSeries>): boolean {
   const { responsiveness, requests, database } = series;
   const cpuAndMemory = series["cpu-and-memory"];
+  const externalCalls = series["external-calls"];
   const pointLists = [
     ...Object.values(responsiveness ?? {}),
     ...Object.values(cpuAndMemory ?? {}),
@@ -289,13 +358,18 @@ export function holdsNoHealthData(series: Partial<HealthSeries>): boolean {
     database?.perMinute,
     database?.p95Ms,
     database?.connectionsWaiting,
+    externalCalls?.perMinute,
+    externalCalls?.p95Ms,
+    externalCalls?.failed,
   ] as (readonly SeriesPoint[] | undefined)[];
   return (
     pointLists.every((points) => (points ?? []).length === 0) &&
     (requests?.total ?? 0) <= 0 &&
     (database?.total ?? 0) <= 0 &&
+    (externalCalls?.total ?? 0) <= 0 &&
     (requests?.slowest ?? []).length === 0 &&
-    (database?.slowest ?? []).length === 0
+    (database?.slowest ?? []).length === 0 &&
+    (externalCalls?.slowest ?? []).length === 0
   );
 }
 

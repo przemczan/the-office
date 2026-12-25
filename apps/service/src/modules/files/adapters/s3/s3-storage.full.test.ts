@@ -1,5 +1,9 @@
 import { Readable } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
+import {
+  externalCallsForTests,
+  recordingExternalCalls,
+} from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { failureKind } from "../../ports/files-space-storage.contract.js";
 import { S3Storage } from "./s3-storage.js";
 
@@ -75,7 +79,11 @@ afterEach(() => {
   opened = [];
 });
 
-function storageOn(provider: StubProvider, firstThrottledDelayMs = 20): S3Storage {
+function storageOn(
+  provider: StubProvider,
+  firstThrottledDelayMs = 20,
+  externalCalls = externalCallsForTests(),
+): S3Storage {
   const storage = new S3Storage(
     {
       endpoint: "http://stub.invalid",
@@ -86,6 +94,7 @@ function storageOn(provider: StubProvider, firstThrottledDelayMs = 20): S3Storag
       secretAccessKey: "secret",
       rootPrefix: "",
     },
+    externalCalls,
     { requestHandler: provider, backOff: { firstThrottledDelayMs, throttledRetries: 3 } },
   );
   opened.push(storage);
@@ -97,6 +106,33 @@ function partOf(bytes: number): Readable {
 }
 
 describe("S3Storage on a stub provider", () => {
+  it("records a read as ended when its answer begins, before its stream is read", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const provider = new StubProvider(() => ({ statusCode: 200, body: "abc" }));
+
+    const stream = await storageOn(provider, 20, externalCalls).read("a.txt");
+
+    expect(stream.readableEnded).toBe(false);
+    expect(recorded).toMatchObject([
+      { call: { service: "Files space storage", operation: "read file" }, failed: false },
+    ]);
+    stream.destroy();
+  });
+
+  it("records a file that isn't there as answered, and a server error as one failed call", async () => {
+    const { externalCalls, recorded } = recordingExternalCalls();
+    const missing = new StubProvider(() => ({ statusCode: 404 }));
+    const broken = new StubProvider(() => ({ statusCode: 503 }));
+
+    expect(await failureKind(storageOn(missing, 20, externalCalls).read("a.txt"))).toBe(
+      "not-found",
+    );
+    await failureKind(storageOn(broken, 20, externalCalls).read("a.txt"));
+
+    expect(broken.requests.length).toBeGreaterThan(1);
+    expect(recorded.map(({ failed }) => failed)).toEqual([false, true]);
+  });
+
   it("sends a throttled part again after a back-off that doubles, the same bytes each time", async () => {
     let throttled = 2;
     const provider = new StubProvider(() => (throttled-- > 0 ? SLOW_DOWN : OK));

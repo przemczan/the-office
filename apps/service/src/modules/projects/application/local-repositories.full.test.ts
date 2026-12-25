@@ -1,6 +1,7 @@
 import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { CommandLineGit } from "../adapters/git/command-line-git.js";
 import { RepositoryLocks } from "../adapters/git/repository-locks.js";
 import {
@@ -20,7 +21,11 @@ import type { OfficeDataDirectory } from "../../../platform/office-data/office-d
 import type { EngineModels } from "../../engine/index.js";
 
 let repository: TemporaryRepository;
-const git = new CommandLineGit(new RepositoryLocks(), officeIdentityForTests());
+const git = new CommandLineGit(
+  new RepositoryLocks(),
+  officeIdentityForTests(),
+  externalCallsForTests(),
+);
 const localRepositories = new LocalRepositories(
   new ProjectChecks(
     git,

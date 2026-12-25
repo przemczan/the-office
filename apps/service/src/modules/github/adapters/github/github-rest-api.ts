@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { z } from "zod";
+import { outcomeOfError, outcomeOfHttp } from "../../../../platform/external-calls/call-outcome.js";
+import type { ExternalOperation } from "../../../../platform/external-calls/external-call-names.js";
+import {
+  ExternalCalls,
+  type SayOutcome,
+} from "../../../../platform/external-calls/external-calls.js";
 import { gitHubUrl, GitHubUrls } from "../../application/github-urls.js";
 import type { GitHubApp } from "../../domain/github-app.js";
 import type { GitHubRepository } from "../../domain/github-repository.js";
@@ -218,6 +224,12 @@ const issueSchema = z.object({
 });
 type IssueRow = z.infer<typeof issueSchema>;
 
+/** What a call is recorded as: its operation, and the repository that names its Project. */
+interface CallFor {
+  readonly operation: ExternalOperation<"GitHub">;
+  readonly repository?: RepositoryOnGitHub;
+}
+
 /** A repository's merge settings; GitHub gives them only to those who may change them. */
 const repositorySchema = z.object({
   allow_merge_commit: z.boolean().optional(),
@@ -281,13 +293,19 @@ export class GitHubRestApi extends GitHubApi {
    */
   private readonly answers = new Map<string, CachedAnswer>();
 
-  constructor(private readonly urls: GitHubUrls) {
+  constructor(
+    private readonly urls: GitHubUrls,
+    private readonly externalCalls: ExternalCalls,
+  ) {
     super();
   }
 
   async convertManifestCode(code: string): Promise<GitHubApp> {
     const url = gitHubUrl(this.urls.api, `/app-manifests/${encodeURIComponent(code)}/conversions`);
-    const response = await this.call(url, { method: "POST", headers: REST_HEADERS });
+    const response = await this.call({ operation: "register app" }, url, {
+      method: "POST",
+      headers: REST_HEADERS,
+    });
     if (response.status !== 201) {
       throw new GitHubApiFailure(conversionRefusal(response.status));
     }
@@ -303,40 +321,52 @@ export class GitHubRestApi extends GitHubApi {
 
   async exchangeSignInCode(app: GitHubApp, signIn: SignInCode): Promise<TokenAnswer> {
     // Sent in the body, never the URL, so neither the secret nor the code reaches a log of URLs.
-    const response = await this.call(gitHubUrl(this.urls.web, "/login/oauth/access_token"), {
-      method: "POST",
-      // Without it, GitHub answers form-encoded.
-      headers: { accept: "application/json" },
-      body: new URLSearchParams({
-        client_id: app.clientId,
-        client_secret: app.clientSecret,
-        code: signIn.code,
-        redirect_uri: signIn.redirectUri,
-        code_verifier: signIn.codeVerifier,
-      }),
-    });
+    const response = await this.call(
+      { operation: "exchange sign-in code" },
+      gitHubUrl(this.urls.web, "/login/oauth/access_token"),
+      {
+        method: "POST",
+        // Without it, GitHub answers form-encoded.
+        headers: { accept: "application/json" },
+        body: new URLSearchParams({
+          client_id: app.clientId,
+          client_secret: app.clientSecret,
+          code: signIn.code,
+          redirect_uri: signIn.redirectUri,
+          code_verifier: signIn.codeVerifier,
+        }),
+      },
+    );
     return tokenAnswerOf(response, "the sign-in");
   }
 
   async refreshUserToken(app: GitHubApp, refreshToken: string): Promise<TokenAnswer> {
     // docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens
-    const response = await this.call(gitHubUrl(this.urls.web, "/login/oauth/access_token"), {
-      method: "POST",
-      headers: { accept: "application/json" },
-      body: new URLSearchParams({
-        client_id: app.clientId,
-        client_secret: app.clientSecret,
-        grant_type: "refresh_token",
-        refresh_token: refreshToken,
-      }),
-    });
+    const response = await this.call(
+      { operation: "refresh sign-in" },
+      gitHubUrl(this.urls.web, "/login/oauth/access_token"),
+      {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body: new URLSearchParams({
+          client_id: app.clientId,
+          client_secret: app.clientSecret,
+          grant_type: "refresh_token",
+          refresh_token: refreshToken,
+        }),
+      },
+    );
     return tokenAnswerOf(response, "renewing the sign-in");
   }
 
   async userOf(accessToken: string): Promise<GitHubUser> {
-    const response = await this.call(gitHubUrl(this.urls.api, "/user"), {
-      headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
-    });
+    const response = await this.call(
+      { operation: "read user" },
+      gitHubUrl(this.urls.api, "/user"),
+      {
+        headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
+      },
+    );
     const parsed = userSchema.safeParse(await response.json().catch(() => undefined));
     if (response.status !== 200 || !parsed.success) {
       throw new GitHubApiFailure(
@@ -351,6 +381,7 @@ export class GitHubRestApi extends GitHubApi {
     // `/grant`, which would end every token of the user's, the git identity's among them.
     const credentials = Buffer.from(`${app.clientId}:${app.clientSecret}`).toString("base64");
     const response = await this.call(
+      { operation: "revoke sign-in" },
       gitHubUrl(this.urls.api, `/applications/${encodeURIComponent(app.clientId)}/token`),
       {
         method: "DELETE",
@@ -370,6 +401,7 @@ export class GitHubRestApi extends GitHubApi {
   async installationsOf(accessToken: string): Promise<readonly GitHubInstallation[]> {
     // docs.github.com/rest/apps/installations, "accessible to the user access token".
     const installations = await this.everyPage(
+      { operation: "list installations" },
       gitHubUrl(this.urls.api, "/user/installations"),
       accessToken,
       (body) => installationsPageSchema.safeParse(body).data?.installations,
@@ -394,6 +426,7 @@ export class GitHubRestApi extends GitHubApi {
     // A suspended installation's repositories can't be reached with the user's token.
     for (const { id } of installations.filter((installation) => !installation.suspended)) {
       const page = await this.everyPage(
+        { operation: "list repositories" },
         gitHubUrl(this.urls.api, `/user/installations/${id}/repositories`),
         accessToken,
         (body) => repositoriesPageSchema.safeParse(body).data?.repositories,
@@ -419,15 +452,19 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<PullRequestAnswer> {
     const { repository, base, head, title, body } = pullRequest;
     // docs.github.com/rest/pulls/pulls#create-a-pull-request
-    const response = await this.call(gitHubUrl(this.urls.api, pullsPathOf(repository)), {
-      method: "POST",
-      headers: {
-        ...REST_HEADERS,
-        authorization: `Bearer ${accessToken}`,
-        "content-type": "application/json",
+    const response = await this.call(
+      { operation: "open pull request", repository },
+      gitHubUrl(this.urls.api, pullsPathOf(repository)),
+      {
+        method: "POST",
+        headers: {
+          ...REST_HEADERS,
+          authorization: `Bearer ${accessToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ title, head, base, body }),
       },
-      body: JSON.stringify({ title, head, base, body }),
-    });
+    );
     const answer: unknown = await response.json().catch(() => undefined);
     if (response.status !== 201) {
       return { kind: "refused", status: response.status, reasons: validationReasonsOf(answer) };
@@ -450,7 +487,7 @@ export class GitHubRestApi extends GitHubApi {
     url.searchParams.set("state", "open");
     url.searchParams.set("head", `${repository.owner}:${head}`);
     url.searchParams.set("base", base);
-    const response = await this.call(url, {
+    const response = await this.call({ operation: "list pull requests", repository }, url, {
       headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
     });
     const listed = z
@@ -473,6 +510,7 @@ export class GitHubRestApi extends GitHubApi {
     const url = gitHubUrl(this.urls.api, pullsPathOf(repository));
     url.searchParams.set("state", "open");
     const listed = await this.everyPage(
+      { operation: "list pull requests", repository },
       url,
       accessToken,
       (body) => z.array(listedPullRequestSchema).safeParse(body).data,
@@ -497,6 +535,7 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/pulls/pulls#get-a-pull-request
     const url = gitHubUrl(this.urls.api, `${pullsPathOf(repository)}/${number}`);
     const answer = await this.read(
+      { operation: "read pull request", repository },
       url,
       accessToken,
       (body) => pullRequestDetailSchema.safeParse(body).data,
@@ -538,6 +577,7 @@ export class GitHubRestApi extends GitHubApi {
       // docs.github.com/rest/checks/runs#list-check-runs-for-a-git-reference: by default the latest
       // run of each check only, so a re-run that passed replaces the failure before it.
       const runs = await this.everyPage(
+        { operation: "read checks", repository },
         gitHubUrl(this.urls.api, `${commitPath}/check-runs`),
         accessToken,
         (body) => checkRunsPageSchema.safeParse(body).data?.check_runs,
@@ -549,6 +589,7 @@ export class GitHubRestApi extends GitHubApi {
       const statusUrl = gitHubUrl(this.urls.api, `${commitPath}/status`);
       statusUrl.searchParams.set("per_page", PAGE_SIZE);
       const combined = await this.read(
+        { operation: "read checks", repository },
         statusUrl,
         accessToken,
         (body) => combinedStatusSchema.safeParse(body).data?.statuses,
@@ -582,6 +623,7 @@ export class GitHubRestApi extends GitHubApi {
     const url = gitHubUrl(this.urls.api, runsPathOf(repository));
     url.searchParams.set("per_page", String(count));
     const answer = await this.read(
+      { operation: "list CI runs", repository },
       url,
       accessToken,
       (body) => workflowRunsPageSchema.safeParse(body).data?.workflow_runs,
@@ -612,6 +654,7 @@ export class GitHubRestApi extends GitHubApi {
     url.searchParams.set("created", `>=${createdSince.toISOString().replace(/\.\d{3}Z$/, "Z")}`);
     url.searchParams.set("per_page", PAGE_SIZE);
     const answer = await this.read(
+      { operation: "list CI runs", repository },
       url,
       accessToken,
       (body) => workflowRunsPageSchema.safeParse(body).data?.workflow_runs,
@@ -634,6 +677,7 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/actions/workflow-runs#get-a-workflow-run
     const url = gitHubUrl(this.urls.api, `${runsPathOf(repository)}/${runId}`);
     const answer = await this.read(
+      { operation: "read CI run", repository },
       url,
       accessToken,
       (body) => workflowRunSchema.safeParse(body).data,
@@ -658,10 +702,14 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/actions/workflow-runs#re-run-a-workflow
     // and #re-run-failed-jobs-from-a-workflow-run
     const path = `${runsPathOf(repository)}/${runId}/${onlyFailed ? "rerun-failed-jobs" : "rerun"}`;
-    const response = await this.call(gitHubUrl(this.urls.api, path), {
-      method: "POST",
-      headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
-    });
+    const response = await this.call(
+      { operation: "rerun CI run", repository },
+      gitHubUrl(this.urls.api, path),
+      {
+        method: "POST",
+        headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
+      },
+    );
     if (response.status === 201) {
       // The runs listed before no longer hold the run's state.
       this.forgetRuns(repository);
@@ -687,6 +735,7 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<readonly FailedJobOnGitHub[]> {
     // docs.github.com/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt
     return this.everyPage(
+      { operation: "list CI jobs", repository },
       gitHubUrl(this.urls.api, `${runsPathOf(repository)}/${runId}/attempts/${attempt}/jobs`),
       accessToken,
       (body) => jobsPageSchema.safeParse(body).data?.jobs.filter(hasFailed).map(toFailedJob),
@@ -705,20 +754,24 @@ export class GitHubRestApi extends GitHubApi {
       this.urls.api,
       `${repositoryPathOf(repository)}/actions/jobs/${jobId}/logs`,
     );
-    const response = await this.call(url, {
-      headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
-      redirect: "manual",
+    // One call: the redirect and the download of the body it leads to.
+    return this.recorded({ operation: "download job log", repository }, async (sayOutcome) => {
+      const init: RequestInit = {
+        headers: { ...REST_HEADERS, authorization: `Bearer ${accessToken}` },
+        redirect: "manual",
+      };
+      const response = await this.send(url, init, sayOutcome);
+      if (response.status < 400) return downloadedJobLog(response, url, sayOutcome);
+      if (response.status === 404 || response.status === 410) {
+        throw new GitHubApiFailure(JOB_LOG_GONE);
+      }
+      const refusal: unknown = await response.json().catch(() => undefined);
+      throw refusedRead(
+        `the log of job ${jobId} of ${fullNameOf(repository)}`,
+        response.status,
+        refusalMessageOf(refusal),
+      );
     });
-    if (response.status < 400) return downloadedJobLog(response, url);
-    if (response.status === 404 || response.status === 410) {
-      throw new GitHubApiFailure(JOB_LOG_GONE);
-    }
-    const refusal: unknown = await response.json().catch(() => undefined);
-    throw refusedRead(
-      `the log of job ${jobId} of ${fullNameOf(repository)}`,
-      response.status,
-      refusalMessageOf(refusal),
-    );
   }
 
   async tagCommitOf(
@@ -732,7 +785,12 @@ export class GitHubRestApi extends GitHubApi {
       this.urls.api,
       `${repositoryPathOf(repository)}/git/ref/tags/${encodedTag}`,
     );
-    const answer = await this.read(url, accessToken, (body) => gitRefSchema.safeParse(body).data);
+    const answer = await this.read(
+      { operation: "read tag", repository },
+      url,
+      accessToken,
+      (body) => gitRefSchema.safeParse(body).data,
+    );
     if (answer.status === 404) return undefined;
     if (answer.parsed === undefined) {
       throw refusedRead(
@@ -787,6 +845,7 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/branches/branches#list-branches and docs.github.com/rest/repos/repos#list-repository-tags
     const namesOf = async (kind: "branches" | "tags"): Promise<string[]> => {
       const refs = await this.everyPage(
+        { operation: "list branches and tags", repository },
         gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/${kind}`),
         accessToken,
         (body) => refsPageSchema.safeParse(body).data,
@@ -805,11 +864,15 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<void> {
     // docs.github.com/rest/actions/workflows#create-a-workflow-dispatch-event: 204, no run's id.
     const path = `${repositoryPathOf(repository)}/actions/workflows/${encodeURIComponent(file)}/dispatches`;
-    const response = await this.call(gitHubUrl(this.urls.api, path), {
-      method: "POST",
-      headers: this.writeHeaders(accessToken),
-      body: JSON.stringify({ ref, inputs }),
-    });
+    const response = await this.call(
+      { operation: "start workflow", repository },
+      gitHubUrl(this.urls.api, path),
+      {
+        method: "POST",
+        headers: this.writeHeaders(accessToken),
+        body: JSON.stringify({ ref, inputs }),
+      },
+    );
     if (response.status === 204) {
       // The runs listed before don't hold the run it queued.
       this.forgetRuns(repository);
@@ -839,6 +902,7 @@ export class GitHubRestApi extends GitHubApi {
     url.searchParams.set("direction", direction);
     if (label !== undefined) url.searchParams.set("labels", label);
     const listed = await this.everyPage(
+      { operation: "list issues", repository },
       url,
       accessToken,
       (body) =>
@@ -859,7 +923,12 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<IssueOnGitHubApi | undefined> {
     // docs.github.com/rest/issues/issues#get-an-issue: 404 gone, 410 deleted or issues turned off.
     const url = gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/issues/${number}`);
-    const answer = await this.read(url, accessToken, (body) => issueSchema.safeParse(body).data);
+    const answer = await this.read(
+      { operation: "read issue", repository },
+      url,
+      accessToken,
+      (body) => issueSchema.safeParse(body).data,
+    );
     if (answer.status === 404 || answer.status === 410) return undefined;
     if (answer.parsed === undefined) {
       throw new GitHubApiFailure(
@@ -879,11 +948,15 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<void> {
     // docs.github.com/rest/issues/comments#create-an-issue-comment
     const path = `${repositoryPathOf(repository)}/issues/${number}/comments`;
-    const response = await this.call(gitHubUrl(this.urls.api, path), {
-      method: "POST",
-      headers: this.writeHeaders(accessToken),
-      body: JSON.stringify({ body }),
-    });
+    const response = await this.call(
+      { operation: "comment on issue", repository },
+      gitHubUrl(this.urls.api, path),
+      {
+        method: "POST",
+        headers: this.writeHeaders(accessToken),
+        body: JSON.stringify({ body }),
+      },
+    );
     if (response.status === 201) return;
     await this.refuseIssueWrite(response, `comment on #${number} of ${fullNameOf(repository)}`);
   }
@@ -896,11 +969,15 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<void> {
     // docs.github.com/rest/issues/issues#update-an-issue
     const path = `${repositoryPathOf(repository)}/issues/${number}`;
-    const response = await this.call(gitHubUrl(this.urls.api, path), {
-      method: "PATCH",
-      headers: this.writeHeaders(accessToken),
-      body: JSON.stringify({ state: "closed", state_reason: reason }),
-    });
+    const response = await this.call(
+      { operation: "close issue", repository },
+      gitHubUrl(this.urls.api, path),
+      {
+        method: "PATCH",
+        headers: this.writeHeaders(accessToken),
+        body: JSON.stringify({ state: "closed", state_reason: reason }),
+      },
+    );
     if (response.status === 200) return;
     await this.refuseIssueWrite(response, `close #${number} of ${fullNameOf(repository)}`);
   }
@@ -912,11 +989,15 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<void> {
     // docs.github.com/rest/issues/issues#update-an-issue
     const path = `${repositoryPathOf(repository)}/issues/${number}`;
-    const response = await this.call(gitHubUrl(this.urls.api, path), {
-      method: "PATCH",
-      headers: this.writeHeaders(accessToken),
-      body: JSON.stringify({ state: "open" }),
-    });
+    const response = await this.call(
+      { operation: "reopen issue", repository },
+      gitHubUrl(this.urls.api, path),
+      {
+        method: "PATCH",
+        headers: this.writeHeaders(accessToken),
+        body: JSON.stringify({ state: "open" }),
+      },
+    );
     if (response.status === 200) return;
     await this.refuseIssueWrite(response, `reopen #${number} of ${fullNameOf(repository)}`);
   }
@@ -928,6 +1009,7 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/repos/repos#get-a-repository
     const url = gitHubUrl(this.urls.api, repositoryPathOf(repository));
     const answer = await this.read(
+      { operation: "read repository", repository },
       url,
       accessToken,
       (body) => repositorySchema.safeParse(body).data,
@@ -955,7 +1037,7 @@ export class GitHubRestApi extends GitHubApi {
     // docs.github.com/rest/pulls/pulls#merge-a-pull-request: `sha` makes GitHub refuse (409) a head
     // that moved since. The branch is never deleted.
     const url = gitHubUrl(this.urls.api, `${pullsPathOf(repository)}/${number}/merge`);
-    const response = await this.call(url, {
+    const response = await this.call({ operation: "merge pull request", repository }, url, {
       method: "PUT",
       headers: this.writeHeaders(accessToken),
       body: JSON.stringify({
@@ -983,7 +1065,7 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<RefusalOnGitHub | undefined> {
     // docs.github.com/rest/pulls/pulls#update-a-pull-request
     const url = gitHubUrl(this.urls.api, `${pullsPathOf(repository)}/${number}`);
-    const response = await this.call(url, {
+    const response = await this.call({ operation: "close pull request", repository }, url, {
       method: "PATCH",
       headers: this.writeHeaders(accessToken),
       body: JSON.stringify({ state: "closed" }),
@@ -1008,12 +1090,18 @@ export class GitHubRestApi extends GitHubApi {
     const url = gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/contents/${encodedPath}`);
     url.searchParams.set("ref", ref);
     // Kept as the inputs read, not the file, so a 304 parses nothing again.
-    const answer = await this.read(url, accessToken, (body) => {
-      const file = fileContentsSchema.safeParse(body).data;
-      if (file === undefined) return undefined;
-      const text = file.encoding === "base64" ? Buffer.from(file.content, "base64").toString() : "";
-      return { inputs: dispatchInputsOf(text) };
-    });
+    const answer = await this.read(
+      { operation: "read workflow", repository },
+      url,
+      accessToken,
+      (body) => {
+        const file = fileContentsSchema.safeParse(body).data;
+        if (file === undefined) return undefined;
+        const text =
+          file.encoding === "base64" ? Buffer.from(file.content, "base64").toString() : "";
+        return { inputs: dispatchInputsOf(text) };
+      },
+    );
     if (answer.status === 404) return undefined;
     if (answer.parsed === undefined) {
       throw new GitHubApiFailure(
@@ -1049,6 +1137,7 @@ export class GitHubRestApi extends GitHubApi {
       `${repositoryPathOf(repository)}/git/tags/${encodeURIComponent(sha)}`,
     );
     const answer = await this.read(
+      { operation: "read tag", repository },
       url,
       accessToken,
       (body) => annotatedTagSchema.safeParse(body).data?.object,
@@ -1100,6 +1189,7 @@ export class GitHubRestApi extends GitHubApi {
   ): Promise<readonly z.infer<typeof workflowsPageSchema>["workflows"][number][]> {
     // docs.github.com/rest/actions/workflows#list-repository-workflows
     return this.everyPage(
+      { operation: "list workflows", repository },
       gitHubUrl(this.urls.api, `${repositoryPathOf(repository)}/actions/workflows`),
       accessToken,
       (body) => workflowsPageSchema.safeParse(body).data?.workflows,
@@ -1129,6 +1219,7 @@ export class GitHubRestApi extends GitHubApi {
    * what wasn't listed, GitHub's status added. Stops once it has `most` items, giving no more.
    */
   private async everyPage<T>(
+    of: CallFor,
     first: URL,
     accessToken: string,
     itemsOf: (body: unknown) => T[] | undefined,
@@ -1139,7 +1230,7 @@ export class GitHubRestApi extends GitHubApi {
     let url: URL | undefined = new URL(first);
     url.searchParams.set("per_page", PAGE_SIZE);
     while (url !== undefined && items.length < most) {
-      const page = await this.read(url, accessToken, itemsOf);
+      const page = await this.read(of, url, accessToken, itemsOf);
       if (page.parsed === undefined) {
         throw new GitHubRefusedRead(`${failure} (HTTP ${page.status}).`, page.status);
       }
@@ -1155,13 +1246,14 @@ export class GitHubRestApi extends GitHubApi {
    * kept with; only what it parsed is kept, never the whole body.
    */
   private async read<T>(
+    of: CallFor,
     url: URL,
     accessToken: string,
     parse: (body: unknown) => T | undefined,
   ): Promise<ReadAnswer<T>> {
     const key = `${createHash("sha256").update(accessToken).digest("base64url")} ${url.href}`;
     const cached = this.answers.get(key);
-    const response = await this.call(url, {
+    const response = await this.call(of, url, {
       headers: {
         ...REST_HEADERS,
         authorization: `Bearer ${accessToken}`,
@@ -1206,10 +1298,30 @@ export class GitHubRestApi extends GitHubApi {
     return url;
   }
 
-  private async call(url: URL, init: RequestInit): Promise<Response> {
+  /** One request, recorded as a call that ends when the answer's headers arrive. */
+  private call(of: CallFor, url: URL, init: RequestInit): Promise<Response> {
+    return this.recorded(of, (sayOutcome) => this.send(url, init, sayOutcome));
+  }
+
+  private recorded<Result>(
+    { operation, repository }: CallFor,
+    work: (sayOutcome: SayOutcome) => Promise<Result>,
+  ): Promise<Result> {
+    const project = repository && { repository };
+    return this.externalCalls.run({ service: "GitHub", operation, project }, work);
+  }
+
+  private async send(url: URL, init: RequestInit, sayOutcome: SayOutcome): Promise<Response> {
     try {
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(CALL_TIMEOUT_MS) });
+      const response = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+      });
+      sayOutcome(outcomeOfHttp(response));
+      return response;
     } catch (error) {
+      // Said here: the failure thrown on keeps no cause to tell it by.
+      sayOutcome(outcomeOfError(error));
       throw new GitHubUnreachable(
         `GitHub couldn't be reached at ${url.origin}: ${reasonOf(error)}`,
       );

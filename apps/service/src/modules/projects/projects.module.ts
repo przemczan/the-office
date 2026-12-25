@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { IMAGE_UPLOAD_BYTES } from "@the-office/contracts";
 import { GitIdentityModule } from "../office-identity/index.js";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { uploadBody } from "../../platform/http/upload-body.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { ImageFolder } from "../../platform/images/image-folder.js";
@@ -131,6 +132,7 @@ import { CiFailureRepository } from "./ports/ci-failure-repository.js";
 import { IssueWatch } from "./application/issue-watch.js";
 import { IssueWriteBack } from "./application/issue-write-back.js";
 import { IssueWriteBacks } from "./application/issue-write-backs.js";
+import { ExternalCallProjects } from "./application/external-call-projects.js";
 import { ProjectIssueHosts } from "./application/project-issue-hosts.js";
 import { TaskBases } from "./application/task-bases.js";
 import { TestTargetsChats } from "./application/test-targets-chats.js";
@@ -180,6 +182,7 @@ export class ProjectsModule implements NestModule {
       imports: [
         ...imports,
         GitIdentityModule,
+        ExternalCallsModule,
         SkillsModule,
         McpServersModule,
         EngineModule,
@@ -294,6 +297,7 @@ export class ProjectsModule implements NestModule {
         TaskBases,
         IssueTasks,
         ProjectIssueHosts,
+        ExternalCallProjects,
         IssueImport,
         IssueFixes,
         IssueWriteBacks,

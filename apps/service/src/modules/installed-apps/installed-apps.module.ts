@@ -1,4 +1,5 @@
 import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
+import { ExternalCallsModule } from "../../platform/external-calls/external-calls.module.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { ConversationsAgentSessions } from "./adapters/conversations/conversations-agent-sessions.js";
 import { ConversationsCommandChatThreads } from "./adapters/conversations/conversations-command-chat-threads.js";
@@ -53,7 +54,7 @@ export class InstalledAppsModule {
   static register({ imports }: InstalledAppsModuleOptions): DynamicModule {
     return {
       module: InstalledAppsModule,
-      imports: [...imports, ScheduleModule],
+      imports: [...imports, ExternalCallsModule, ScheduleModule],
       controllers: [ServersController, InstalledAppsController],
       providers: [
         { provide: ServerRepository, useClass: PostgresServerRepository },

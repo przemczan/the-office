@@ -37,6 +37,7 @@
 - Metric attributes are names with few values, never ids (spec §5.2). A test reading a log record's trace after an await needs `AsyncLocalStorageContextManager`.
 - `resolvedInside` is how a folder's file is read: a link an Agent planted never reads as the folder's own.
 - A secret file or folder goes through `files/owner-only-files.ts`, never a bare `mode: 0o600`, and the restriction is set before the secret is written (spec §6, Owner-only files). `OwnerOnlyOfficeData` restricts the engines' and sessions' folders at each start; tests check with `isOwnerOnly`.
+- A call to another machine goes through `ExternalCalls.run`, never `Telemetry.inSpan`, which puts an error's message (git's stderr, a URL) on the span. A returned failure needs `sayOutcome`; names come only from `external-call-names.ts`.
 - `officeDayOf`/`officeDayBounds` are the one definition of the office day.
 - A `ToWebEvent` may give undefined, keeping an event inside the service. The web app's files are served by middleware (System health counts them Unmatched).
 - `KnowledgeBaseModule` is global, held by `AppModule` and every test app.
@@ -101,6 +102,15 @@
 - `events.module.ts`: EventsModule
 - Tests: event-bus.test.ts
 
+### external-calls/
+
+- `call-outcome.ts`: CallFailureReason, CallOutcome, ANSWERED, ABORTED, failedCall, outcomeOfError, outcomeOfHttp, outcomeOfProgram
+- `external-call-names.ts`: EXTERNAL_CALLS, ExternalService, ExternalOperation, ExternalCallName
+- `external-calls.fixtures.ts`: externalCallsForTests, RecordedCall, recordingExternalCalls
+- `external-calls.module.ts`: ExternalCallsModule
+- `external-calls.ts`: ProjectHint, ProjectNameLookup, ExternalCall, NamedExternalCall, ExternalCallRecorder, SayOutcome, ExternalCalls
+- Tests: external-calls.test.ts
+
 ### file-reading/
 
 - `lines-part.ts`: linesPartOf, wholeOf
@@ -163,7 +173,7 @@
 
 ### locks/
 
-- `keyed-locks.ts`: KeyedLocks
+- `keyed-locks.ts`: OnWait, KeyedLocks
 - Tests: keyed-locks.test.ts
 
 ### mcp/
@@ -229,7 +239,7 @@
 - `office-process.ts`: EventLoopDelay, OfficeProcess, NodeOfficeProcess
 - `request-recording.ts`: RequestDurations, recordRequests
 - `statement-shape.ts`: READ_LENGTH, StatementShape, statementShapeOf
-- `system-health-recorder.ts`: HEALTH_READING_INTERVAL_MS, HEALTH_READINGS_KEPT, HEALTH_READING_JOB, HealthReading, SlowestRoute, SlowestQuery, SystemHealthLastHour, QueryListener, RequestListener, SystemHealthRecorder
+- `system-health-recorder.ts`: HEALTH_READING_INTERVAL_MS, HEALTH_READINGS_KEPT, HEALTH_READING_JOB, HealthReading, SlowestRoute, SlowestQuery, SlowestExternalCall, SystemHealthLastHour, QueryListener, RequestListener, ExternalCallListener, SystemHealthRecorder
 - `system-health.fixtures.ts`: FakeOfficeProcess, START, RecorderForTests, recorderForTests
 - `system-health.module.ts`: SystemHealthModule
 - Tests: call-site.test.ts, request-recording.test.ts, statement-shape.full.test.ts, statement-shape.test.ts, system-health-recorder-cost.test.ts, system-health-recorder.full.test.ts, system-health-recorder.test.ts

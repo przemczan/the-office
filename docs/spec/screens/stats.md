@@ -151,14 +151,20 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 - Foot on 1 h: "A statement's shape has its values and parameters made ?, and its IN lists and VALUES rows made one ?. Each shape names up to 3 places in The Office's code it was run from. The Office keeps the 500 shapes seen most."
 - Foot on the longer ranges: "Grafana keeps queries by operation and table only, never their statements. Pick 1 h to see each statement's shape."
 
-## Slowest routes and queries
+## External calls
+
+- Head: "<N> External calls in <range> · p95 <time>" and "N failed" (amber) or "none failed"; charts **Calls a minute**, **p95 time**, **Failed calls** (how many in each reading or step); **Show as a table**.
+- Foot: "The Office's calls to other machines, such as a git fetch or a GitHub request, each by its service and operation, never the address called. A call failed when it timed out, reached nothing, was refused sign-in or ended in an error."
+
+## Slowest routes, queries and External calls
 
 - **Slowest routes** ("by total time: what kept The Office busiest"; columns Route, Requests, p95, Max, Total time) and **Slowest queries** (1 h: "by total time, each statement by its shape", column **Statement shape**; longer ranges: "Slowest queries, by operation and table", column **Operation and table**).
+- **Slowest External calls** ("by total time, each by its service, operation and Project"; columns Call, Project, Calls, Failed, p95, Max, Total time), the same on every range; a call for no Project shows "–", and a Failed above 0 is amber.
 - Each figure column's head is a button ("Sort by <column>") with `aria-sort`; largest first. The first 10 rows show, then **Show all N** / **Show the first 10**.
 - A route no route answered reads "Unmatched: no route answered".
 - On 1 h, a statement shape shows its first 2 lines; its fold button ("The whole statement shape", `aria-expanded`) unfolds it whole, in monospace, with under it **Copy**, which copies the whole shape ("Statement shape copied."), and **Called from**, each place in The Office's code on its own line in monospace (`apps/service/src/modules/work/adapters/drizzle-task-repository.ts:142 (DrizzleTaskRepository.findById)`), or "Called from: not found in The Office's code". Routes and the longer ranges' rows don't unfold.
-- Foot: "<N> routes · <total> in all; the % is each one's share of it." (also "statement shapes", "operations and tables").
-- Empty: "No request in <range>. Each route shows here once The Office answers one." and "No query in <range>. Each statement shape shows here once The Office runs one."
+- Foot: "<N> routes · <total> in all; the % is each one's share of it." (also "statement shapes", "operations and tables", "operations and Projects").
+- Empty: "No request in <range>. Each route shows here once The Office answers one.", "No query in <range>. Each statement shape shows here once The Office runs one." and "No External call in <range>. Each operation shows here once The Office calls another machine."
 
 ## Files spaces block
 
@@ -172,7 +178,7 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 - A gap where points are more than 1.5 steps apart or a figure is missing; the time before the first point is hatched ("Before this start" on 1 h, "Nothing sent yet" otherwise); guides are dashed.
 - "Nothing read yet. The first Health reading comes within 5 seconds of The Office starting." while no reading exists.
 - Every chart has a spoken summary: "<title> over <range>: <name> at most <figure>. Use the arrow keys to read each reading|step."
-- Figures: times as "9.1 ms", "1.84 s"; total times as "4 min 11 s"; memory as "372 MB" or "1.25 GB"; counts as "1,184", "18.4k" from 10,000; "–" for a figure nothing measured.
+- Figures: times as "9.1 ms", "1.84 s"; total times as "4 min 11 s"; memory as "372 MB" or "1.25 GB"; counts as "1,184", "18.4k" from 10,000; calls a minute below 10 with a decimal, "0.4", or "under 0.1"; "–" for a figure nothing measured.
 
 ## States on the longer ranges
 

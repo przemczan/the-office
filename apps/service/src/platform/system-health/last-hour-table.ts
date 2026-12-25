@@ -9,19 +9,27 @@ export interface LastHourFigures {
   readonly p95Ms: number;
   readonly maxMs: number;
   readonly totalMs: number;
+  /** How many of them were recorded as failed. */
+  readonly failed: number;
+}
+
+interface Minute {
+  readonly durations: DurationHistogram;
+  failed: number;
 }
 
 interface Row<Label> {
   readonly label: Label;
   /** By minute number (ms since the epoch / 60 000), only the minutes of the last hour. */
-  readonly minutes: Map<number, DurationHistogram>;
+  readonly minutes: Map<number, Minute>;
   /** The durations in `minutes`, kept as they change, to find the least seen row at once. */
   seen: number;
 }
 
 /**
- * Durations by key (a route, a statement shape) over the last hour, in one-minute slots, so an
- * hour is honest to the minute; at most `keptRows` keys, the least seen dropped for a new one.
+ * Durations by key (a route, a statement shape, an External call) over the last hour, in one-minute
+ * slots, so an hour is honest to the minute; at most `keptRows` keys, the least seen dropped for a
+ * new one.
  */
 export class LastHourTable<Label> {
   private readonly rows = new Map<string, Row<Label>>();
@@ -33,20 +41,21 @@ export class LastHourTable<Label> {
   }
 
   /** Records a duration under `key`, `label` naming a new row; answers the row's label as kept. */
-  record(key: string, label: Label, durationMs: number, atMs: number): Label {
+  record(key: string, label: Label, durationMs: number, atMs: number, failed = false): Label {
     let row = this.rows.get(key);
     if (row === undefined) {
       if (this.rows.size >= this.keptRows) this.dropLeastSeen();
       row = { label, minutes: new Map(), seen: 0 };
       this.rows.set(key, row);
     }
-    const minute = Math.floor(atMs / MINUTE_MS);
-    let histogram = row.minutes.get(minute);
-    if (histogram === undefined) {
-      histogram = new DurationHistogram();
-      row.minutes.set(minute, histogram);
+    const minuteNumber = Math.floor(atMs / MINUTE_MS);
+    let minute = row.minutes.get(minuteNumber);
+    if (minute === undefined) {
+      minute = { durations: new DurationHistogram(), failed: 0 };
+      row.minutes.set(minuteNumber, minute);
     }
-    histogram.add(durationMs);
+    minute.durations.add(durationMs);
+    if (failed) minute.failed += 1;
     row.seen += 1;
     return row.label;
   }
@@ -55,10 +64,10 @@ export class LastHourTable<Label> {
   forgetBefore(nowMs: number): void {
     const oldestKept = Math.floor(nowMs / MINUTE_MS) - (MINUTES_IN_AN_HOUR - 1);
     for (const [key, row] of this.rows) {
-      for (const [minute, histogram] of row.minutes) {
+      for (const [minute, { durations }] of row.minutes) {
         if (minute >= oldestKept) continue;
         row.minutes.delete(minute);
-        row.seen -= histogram.count;
+        row.seen -= durations.count;
       }
       if (row.minutes.size === 0) this.rows.delete(key);
     }
@@ -69,13 +78,18 @@ export class LastHourTable<Label> {
     this.forgetBefore(nowMs);
     const figures = [...this.rows.values()].map(({ label, minutes }) => {
       const hour = new DurationHistogram();
-      for (const histogram of minutes.values()) hour.merge(histogram);
+      let failed = 0;
+      for (const minute of minutes.values()) {
+        hour.merge(minute.durations);
+        failed += minute.failed;
+      }
       return {
         label,
         count: hour.count,
         p95Ms: hour.percentile(95) ?? 0,
         maxMs: hour.max,
         totalMs: hour.sumMs,
+        failed,
       };
     });
     return figures.toSorted((a, b) => b.totalMs - a.totalMs);
