@@ -47,9 +47,9 @@ describe("OfficeLogo", () => {
   it("draws the open door as large as the icon does, its own margin outside the layout", () => {
     const logo = drawn(<OfficeLogo size={30} tone="light" />);
     const { width, height } = sizeOf(logo);
-    // The icon's tile is 125.26 of the file's 138 in height.
-    expect((height * 125.26) / 138).toBeCloseTo(30);
-    expect(width / height).toBeCloseTo(640 / 138);
+    // The icon's tile is 129.93 of the file's 143 in height.
+    expect((height * 129.93) / 143).toBeCloseTo(30);
+    expect(width / height).toBeCloseTo(640 / 143);
     expect(height + 2 * Number.parseFloat(logo.style.marginTop)).toBeCloseTo(30, 1);
   });
 });

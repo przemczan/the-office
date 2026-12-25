@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 /** The logo files' artboard, and the icon's square tile in it, inside the file's own margin. */
 const LOGO = {
   width: 640,
-  height: 138,
-  iconTile: { x: 6.26, y: 6.37, size: 125.26 },
+  height: 143,
+  iconTile: { x: 6.5, y: 6.53, size: 129.93 },
 } as const;
 
 interface OfficeBrandProps {
