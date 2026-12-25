@@ -1,7 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { linux } from "./linux.js";
 
 const homeDirectory = "/home/office";
+
+/**
+ * linux.ts loaded anew, as in a process that hasn't taken the report yet, leaving the modules
+ * other test files share. The query ends in .ts because SWC compiles only ids that do.
+ */
+const freshLinux = async (load: string) => {
+  const path = `./linux.ts?${load}.ts`;
+  const fresh = (await import(path)) as { linux: typeof linux };
+  return () =>
+    fresh.linux({ variables: {}, homeDirectory, userId: 1000, groupId: 1000 }).claudeCodeBinaries;
+};
 
 describe("linux", () => {
   describe("paths.resolve, isWithin and names", () => {
@@ -45,6 +56,46 @@ describe("linux", () => {
     expect(system.localSocketPath("office-gemini-1")).toBe("/run/tmp/office-gemini-1.sock");
     expect(system.nodeScriptHookCommand("/srv/relay.js", ["hook", "/data/it's.json"])).toBe(
       `'${process.execPath}' '/srv/relay.js' 'hook' '/data/it'\\''s.json'`,
+    );
+  });
+
+  describe("the diagnostic report", () => {
+    const report = process.report as typeof process.report & { excludeNetwork: boolean };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      report.excludeNetwork = true;
+    });
+
+    it("leaves out the network, whoever takes it, once the module is loaded", async () => {
+      report.excludeNetwork = false;
+
+      await freshLinux("network");
+
+      expect(report.excludeNetwork).toBe(true);
+      expect(report.getReport()).not.toHaveProperty("header.networkInterfaces");
+    });
+
+    it.each([
+      {
+        library: "glibc",
+        header: { glibcVersionRuntime: "2.41" },
+        builds: [`linux-${process.arch}/claude`, `linux-${process.arch}-musl/claude`],
+      },
+      {
+        library: "musl",
+        header: {},
+        builds: [`linux-${process.arch}-musl/claude`, `linux-${process.arch}/claude`],
+      },
+    ])(
+      "is taken once however often the Claude Code builds are read, $library's first",
+      async ({ library, header, builds }) => {
+        const getReport = vi.spyOn(process.report, "getReport").mockReturnValue({ header });
+        const claudeCodeBinaries = await freshLinux(library);
+
+        expect([claudeCodeBinaries(), claudeCodeBinaries()]).toEqual([builds, builds]);
+        expect(getReport).toHaveBeenCalledTimes(1);
+      },
     );
   });
 });

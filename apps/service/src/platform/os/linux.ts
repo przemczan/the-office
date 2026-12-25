@@ -9,6 +9,12 @@ import { printFileCommand, shQuoted } from "./print-file-command.js";
 import type { ProcessTrees, StartedProcess } from "./process-trees.js";
 import type { Shell, ShellProgram } from "./shell.js";
 
+// Node's diagnostic report otherwise looks up the name of every open socket's address, on the main
+// thread: a DNS server that doesn't answer froze the whole service for seconds. Set as this module
+// loads, which launch.ts does before anything else, so it also covers a dependency that takes the
+// report (the Agent SDK, the Copilot SDK). @types/node doesn't know the setting.
+Object.assign(process.report, { excludeNetwork: true });
+
 /** What POSIX sh exits with when it can't run a command: 126 not executable, 127 not found. */
 const COULD_NOT_RUN_EXIT_CODES: ReadonlySet<number> = new Set([126, 127]);
 
@@ -94,7 +100,15 @@ export function linux({
   };
 }
 
+let glibcFound: boolean | undefined;
+
+/** Read from the report once: the C library can't change while the process runs. */
 function hasGlibc(): boolean {
+  glibcFound ??= reportNamesGlibc();
+  return glibcFound;
+}
+
+function reportNamesGlibc(): boolean {
   const report = process.report.getReport() as { header?: { glibcVersionRuntime?: string } };
   return report.header?.glibcVersionRuntime !== undefined;
 }
