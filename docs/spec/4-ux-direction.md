@@ -222,7 +222,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 ## Brand
 
-- The Office's own logo is at the head of the rail, above the sign-in pages and on First-run setup; its icon, the building alone, stands for it where space is short ([shell.md](screens/shell.md#rail)). Ember is the accent.
+- The Office's own logo is at the head of the rail, above the sign-in pages and on First-run setup; its icon, the open door alone, stands for it where space is short ([shell.md](screens/shell.md#rail)). Ember is the accent.
 - The design system ([design-system/readme.md](../../design-system/readme.md)) is The Office's own component library and tokens, with no brand of its own; The Office's mark is the brand.
 - Its components stay as they are and are wrapped in `packages/ui` rather than edited; it is no longer an export from claude.ai.
 - Its Sidebar's layout is not used.

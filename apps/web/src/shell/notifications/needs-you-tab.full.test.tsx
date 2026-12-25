@@ -308,7 +308,7 @@ describe("the count on the favicons", () => {
     expect(await shownIcons()).toEqual([LIGHT, DARK]);
   });
 
-  it("draws the building whole and centred at its own proportions", async () => {
+  it("draws the icon whole and centred at its own proportions", async () => {
     needsYou([FIRST, SECOND, decision("5a0b9e6d-bfaa-4b6b-8ca6-7e5caf6bcd65")]);
     await shownIcons();
 

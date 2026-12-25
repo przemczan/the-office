@@ -38,7 +38,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
 - Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, and no tooltips.
-- The logo at its head is the icon, the building alone, in the icon-only rail, and the full logo, the building and "the office", in the expanded one; the building keeps its size and place as the rail opens. Each shows its light version in a light palette and its dark version in a dark one.
+- The logo at its head is the icon, the open door alone, in the icon-only rail, and the full logo, the open door and "the office", in the expanded one; the open door keeps its size and place as the rail opens. Each shows its light version in a light palette and its dark version in a dark one.
 - The toggle at its foot reads "Expand sidebar" / "Collapse sidebar".
 - The choice is kept in this browser's local storage, never sent to the service; icon-only when none is kept or storage is blocked.
 - The rail sets its own width and the grid follows it.

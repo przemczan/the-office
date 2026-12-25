@@ -26,10 +26,10 @@ describe("OfficeMark", () => {
     expect(icon.getAttribute("alt")).toBe("");
   });
 
-  it("is as tall as its size, at the file's proportions", () => {
+  it("is a square of its size, as its file is", () => {
     const { width, height } = sizeOf(drawn(<OfficeMark size={30} tone="light" />));
     expect(height).toBe(30);
-    expect(width).toBeCloseTo((30 * 640) / 698);
+    expect(width).toBe(30);
   });
 });
 
@@ -44,12 +44,12 @@ describe("OfficeLogo", () => {
     expect(drawn(<OfficeLogo size={30} tone="light" name="The Office" />).alt).toBe("The Office");
   });
 
-  it("draws the building as large as the icon does, its own margin outside the layout", () => {
+  it("draws the open door as large as the icon does, its own margin outside the layout", () => {
     const logo = drawn(<OfficeLogo size={30} tone="light" />);
     const { width, height } = sizeOf(logo);
-    // The building's box is 131.54 of the file's 145 in height.
-    expect((height * 131.54) / 145).toBeCloseTo(30);
-    expect(width / height).toBeCloseTo(640 / 145);
+    // The icon's tile is 125.26 of the file's 138 in height.
+    expect((height * 125.26) / 138).toBeCloseTo(30);
+    expect(width / height).toBeCloseTo(640 / 138);
     expect(height + 2 * Number.parseFloat(logo.style.marginTop)).toBeCloseTo(30, 1);
   });
 });

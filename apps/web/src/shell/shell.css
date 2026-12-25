@@ -139,10 +139,10 @@ body,
 }
 
 /* Clipped while the rail widens, so the name doesn't spill over the top bar. The padding centres the
-   building on the icons' column below it. */
+   open door on the icons' column below it. */
 .shell-rail[data-expanded="true"] .shell-rail-mark {
   overflow: hidden;
-  padding-left: 6px;
+  padding-left: 5px;
 }
 
 .shell-rail-item {

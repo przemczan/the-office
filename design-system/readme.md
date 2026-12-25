@@ -2,7 +2,7 @@
 
 The design system of **The Office**: tokens, fonts and React components for dense, data-heavy, all-day-use screens where legibility comes first. The app imports it through `packages/ui`, which wraps the components rather than editing them.
 
-**Brand:** The Office's mark, the building at the top of the rail, is the brand, with **Ember** as its accent. The design system has no brand of its own.
+**Brand:** The Office's mark, the open door at the top of the rail, is the brand, with **Ember** as its accent. The design system has no brand of its own.
 
 ---
 
@@ -54,8 +54,8 @@ The voice is **a senior engineer talking to a peer**, but in the app copy is mos
 - `tokens/` — `fonts.css`, `colors.css` (ramps + light/dark aliases), `charts.css`, `typography.css`, `spacing.css` (incl. control/row/layout sizes), `radius.css`, `elevation.css`, `motion.css` (durations, easing, z-index), `base.css`.
 - `assets/fonts/` — Geist, Geist Mono (variable woff2). SIL OFL.
 - `assets/logo/` — The Office's logo, each in a light version for light backgrounds and a dark one for dark backgrounds; the inks live in the files, and `packages/ui` exports their addresses.
-  - `the-office-logo-light.svg`, `the-office-logo-dark.svg` — the full logo, the building and the name: the expanded rail, the sign-in pages and First-run setup, by the palette shown.
-  - `the-office-icon-light.svg`, `the-office-icon-dark.svg` — the building alone: the collapsed rail and the activity feed, by the palette shown, and the browser tab's icon, by the system's colour setting. `npm run app-icons -w apps/web` draws the light one into the PNG icons of the web app manifest in `apps/web/public/icons/`.
+  - `the-office-logo-light.svg`, `the-office-logo-dark.svg` — the full logo, the open door and the name: the expanded rail, the sign-in pages and First-run setup, by the palette shown.
+  - `the-office-icon-light.svg`, `the-office-icon-dark.svg` — the open door alone: the collapsed rail and the activity feed, by the palette shown, and the browser tab's icon, by the system's colour setting. `npm run app-icons -w apps/web` draws the light one into the PNG icons of the web app manifest in `apps/web/public/icons/`.
 - `components/` — React primitives (see below), each a `.jsx` with its `.d.ts` and a `.prompt.md` usage note.
 - `_adherence.oxlintrc.json` — the lint rules that keep the app on the tokens and the components' declared props.
 
