@@ -7,12 +7,14 @@ import { EventsModule } from "../../../platform/events/events.module.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
+import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
 import { TASKS_A_PAGE, type OfficeRead, type TaskPlace } from "../domain/office-read.js";
 import type { AccessKey } from "../domain/tool-access.js";
 import type { ToolCallRefused } from "../domain/tool-call.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
   aTaskRecord,
   EchoingInternet,
@@ -24,12 +26,13 @@ import {
 import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToolCalls } from "./tool-calls.js";
+import { ToolCreates } from "./tool-creates.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true },
+  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
 } as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const UNKNOWN_TASK = "10000000-0000-4000-8000-00000000ffff";
@@ -60,11 +63,13 @@ beforeAll(async () => {
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
+      { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: Internet, useValue: new EchoingInternet() },
       ...officeRecordStandIns(stats),
       OfficeReads,
       ShelfTools,
       ToolCalls,
+      ToolCreates,
     ],
   }));
   tools = app.get(ShelfTools);
@@ -104,7 +109,7 @@ async function aTool(
 }
 
 function read(toolId: string, call: OfficeRead, version = 1): Promise<unknown> {
-  return calls.answer({ toolId, version, page: PAGE }, call);
+  return calls.answer({ toolId, version, page: PAGE, openedBy: ANN.user }, call);
 }
 
 /** A tool allowed every reading, kept to these Projects. */

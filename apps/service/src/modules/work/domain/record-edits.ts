@@ -1,5 +1,5 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
-import type { Author } from "./author.js";
+import type { Author, Creator } from "./author.js";
 import {
   filesSpaceChangeLines,
   filesSpaceChangesWords,
@@ -207,12 +207,13 @@ export interface AutoModeActionDetails {
 }
 
 /**
- * A line of a record's History: a Task's move between states, an edit of one field, the removal
+ * A line of a record's History: an Idea's capture, a Task's move between states, an edit of one field, the removal
  * of an Attachment, a change of its Auto mode, an action of Auto mode, a Decision routed in Auto
  * mode, a Task's git-state operation on its worktree, or a change of an Idea's or an Initiative's
  * waits or of its place in a Roadmap.
  */
 export type HistoryEntry =
+  | { readonly kind: "captured"; readonly at: Date; readonly by: Creator }
   | ({ readonly kind: "auto-mode-action" } & AutoModeAction)
   | ({ readonly kind: "state-change" } & StateChange)
   | ({ readonly kind: "edit" } & RecordEdit)
@@ -334,8 +335,9 @@ const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
   outcome: "Outcome",
 };
 
-/** What a History line says happened: a move, the creation, or an edit of a field. */
+/** What a History line says happened: a capture, a move, the creation, or an edit of a field. */
 export function historyEntryWords(entry: HistoryEntry): string {
+  if (entry.kind === "captured") return "captured";
   if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
   if (entry.kind === "decision") return decisionWords(entry);

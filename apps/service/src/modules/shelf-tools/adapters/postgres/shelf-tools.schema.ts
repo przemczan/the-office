@@ -13,8 +13,10 @@ import {
 } from "drizzle-orm/pg-core";
 import type { Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
-import type { ShelfToolAuthor } from "../../domain/shelf-tool.js";
+import type { ShelfToolAuthor, UserMention } from "../../domain/shelf-tool.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
+import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
+import type { CreateContent, CreatedRecord, CreateState } from "../../domain/tool-create.js";
 import type { WaitReason } from "../../domain/version-review.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
@@ -149,4 +151,32 @@ export const shelfToolCopyValues = pgTable(
     bytes: integer("bytes").notNull(),
   },
   (table) => [primaryKey({ columns: [table.copyId, table.name] })],
+);
+
+/** What a tool asked The Office to create, each with how it ended (spec §2.19, "The record"). */
+export const shelfToolCreates = pgTable(
+  "shelf_tool_creates",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    openedBy: jsonb("opened_by").$type<UserMention>().notNull(),
+    record: text("record").$type<CreatedRecord>().notNull(),
+    title: text("title").notNull(),
+    /** What to make, while the user is asked; null once answered, and for one never asked. */
+    content: jsonb("content").$type<CreateContent>(),
+    state: text("state").$type<CreateState>().notNull(),
+    recordId: uuid("record_id"),
+    /** The last time, for one refused more than once. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    times: integer("times").notNull().default(1),
+    answeredBy: jsonb("answered_by").$type<UserMention>(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
+    refusal: text("refusal"),
+  },
+  (table) => [index("shelf_tool_creates_tool").on(table.toolId, table.at, table.id)],
 );

@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  shelfToolCreateCallSchemas,
+  shelfToolCreateRequestSchema,
+  type ShelfToolCreateAnswers,
+} from "./shelf-tool-creates.js";
 import { shelfToolReadCallSchemas, type ShelfToolReadAnswers } from "./shelf-tool-reads.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
@@ -51,11 +56,12 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
     body: z.base64().nullable().default(null),
   }),
   ...shelfToolReadCallSchemas,
+  ...shelfToolCreateCallSchemas,
 ]);
 export type ShelfToolCall = z.infer<typeof shelfToolCallSchema>;
 
 /** What each call answers, by its name. */
-export interface ShelfToolCallAnswers extends ShelfToolReadAnswers {
+export interface ShelfToolCallAnswers extends ShelfToolReadAnswers, ShelfToolCreateAnswers {
   readonly "data.get": { readonly value?: unknown; readonly revision: number };
   /** `saved` is false when the value changed since `ifRevision`. */
   readonly "data.set": { readonly saved: boolean };
@@ -85,11 +91,15 @@ export interface ShelfToolCallAnswers extends ShelfToolReadAnswers {
 export const shelfToolCallRefusalCodeSchema = z.enum([
   /** Access the tool lacks, which a user could give. */
   "not-allowed",
+  /** The user answered Don't create it, or didn't answer. */
+  "asked-and-declined",
   /** An address no tool ever reaches, whatever it is allowed. */
   "address-refused",
   /** Past a limit of size, number or time. */
   "limit",
   "switched-off",
+  /** The fire alarm is on ASAP, and nothing is created. */
+  "alarm",
   /** The version open no longer goes with the data or the version in use: a reload opens one that does. */
   "reload-first",
   /** The data has an older shape than the version open reads: `office.data.convert` comes first. */
@@ -113,11 +123,21 @@ export const shelfToolCallRequestSchema = z.object({
 });
 export type ShelfToolCallRequest = z.infer<typeof shelfToolCallRequestSchema>;
 
-/** What POST /shelf-tools/:id/calls answers, a refused call too: its tool reads why. */
-export const shelfToolCallResponseSchema = z.union([
-  z.object({ answer: z.unknown() }),
+/** How a tool's call ended: answered, or refused with why, for the tool to read. */
+export const shelfToolCallOutcomeSchema = z.union([
   z.object({
     refusal: z.object({ code: shelfToolCallRefusalCodeSchema, message: z.string() }),
   }),
+  z.object({ answer: z.unknown() }),
+]);
+export type ShelfToolCallOutcome = z.infer<typeof shelfToolCallOutcomeSchema>;
+
+/**
+ * What POST /shelf-tools/:id/calls answers: how the call ended or, with `asked`, that the user
+ * answers first. The Office's page asks them, while the tool goes on waiting and isn't told.
+ */
+export const shelfToolCallResponseSchema = z.union([
+  z.object({ asked: shelfToolCreateRequestSchema }),
+  shelfToolCallOutcomeSchema,
 ]);
 export type ShelfToolCallResponse = z.infer<typeof shelfToolCallResponseSchema>;

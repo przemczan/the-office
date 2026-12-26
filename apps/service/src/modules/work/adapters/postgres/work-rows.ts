@@ -13,7 +13,7 @@ import {
 import type { Database } from "../../../../platform/database/database.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import type { Attachment, AttachmentOwner } from "../../domain/attachment.js";
-import type { Author } from "../../domain/author.js";
+import { authorOf, creatorOf, toCreatorRow } from "./author-rows.js";
 import type { BranchDeletionRecord } from "../../domain/branch-deletion.js";
 import type { DropReason } from "../../domain/drop-reason.js";
 import type { Idea } from "../../domain/idea.js";
@@ -329,7 +329,7 @@ export async function keepStateChange(
     toState: rowStateOf(stateChange.to),
     toParked: stateChange.to === "parked",
     changedAt: stateChange.at,
-    changedBy: stateChange.by,
+    changedBy: toCauseRow(stateChange.by),
   });
 }
 
@@ -346,7 +346,7 @@ export async function keepEdits(
       recordId: record.id,
       field,
       editedAt: at,
-      editedBy: by,
+      editedBy: toCauseRow(by),
     })),
   );
 }
@@ -363,7 +363,7 @@ export async function keepAutoModeChanges(
       recordId: record.id,
       autoMode,
       changedAt: at,
-      changedBy: by,
+      changedBy: toCauseRow(by),
     })),
   );
 }
@@ -401,7 +401,7 @@ export async function keepAttachmentRemovals(
       recordId: record.id,
       attachmentName: name,
       removedAt: at,
-      removedBy: by,
+      removedBy: toCauseRow(by),
     })),
   );
 }
@@ -462,11 +462,8 @@ export async function stateChangesOf(
   }));
 }
 
-/** A user's Author from before users existed names nobody until the first user claims it. */
-export function authorOf(row: AuthorRow): Author {
-  if (row.kind !== "user") return row;
-  const proposedBy = "proposedBy" in row ? row.proposedBy : undefined;
-  return { kind: "user", user: row.user ?? null, ...(proposedBy !== undefined && { proposedBy }) };
+function toCauseRow(cause: StateChangeCause): StateChangeCauseRow {
+  return cause.kind === "tool" ? toCreatorRow(cause) : cause;
 }
 
 /** Who asked for a Start, from its row: Auto mode as is, an Author through `authorOf`. */
@@ -477,7 +474,7 @@ export function starterOf(row: StarterRow): Starter {
 function causeOf(row: StateChangeCauseRow): StateChangeCause {
   switch (row.kind) {
     case "user":
-      return "wayBack" in row ? row : authorOf(row);
+      return "wayBack" in row ? row : creatorOf(row);
     case "person":
       return authorOf(row);
     case "queue":
@@ -510,7 +507,7 @@ export function toIdeaRow(idea: Idea): IdeaRow {
     taskId: idea.taskId ?? null,
     initiativeId: idea.initiativeId ?? null,
     foundWhileWorkingOnTaskId: idea.foundWhileWorkingOn ?? null,
-    capturedBy: idea.capturedBy,
+    capturedBy: toCreatorRow(idea.capturedBy),
     capturedAt: idea.capturedAt,
     droppedAt: idea.droppedAt ?? null,
   };
@@ -526,7 +523,7 @@ export function toIdea(row: IdeaRow): Idea {
     taskId: row.taskId ?? undefined,
     initiativeId: row.initiativeId ?? undefined,
     foundWhileWorkingOn: row.foundWhileWorkingOnTaskId ?? undefined,
-    capturedBy: authorOf(row.capturedBy),
+    capturedBy: creatorOf(row.capturedBy),
     capturedAt: row.capturedAt,
     droppedAt: row.droppedAt ?? undefined,
   };
@@ -663,7 +660,7 @@ export function toTaskRow(task: Task): WrittenTaskRow {
     originIdeaId: task.originIdeaId ?? null,
     initiativeId: task.initiativeId ?? null,
     projectMoves: task.projectMoves.map((move) => ({ ...move, at: move.at.toISOString() })),
-    createdBy: task.createdBy,
+    createdBy: toCreatorRow(task.createdBy),
     createdAt: task.createdAt,
     archivedAt: task.archivedAt ?? null,
     archivedBy: task.archivedBy ?? null,
@@ -875,7 +872,7 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
       at: new Date(move.at),
       by: authorOf(move.by),
     })),
-    createdBy: authorOf(row.createdBy),
+    createdBy: creatorOf(row.createdBy),
     createdAt: row.createdAt,
     archivedAt: row.archivedAt ?? undefined,
     archivedBy: row.archivedBy ?? undefined,

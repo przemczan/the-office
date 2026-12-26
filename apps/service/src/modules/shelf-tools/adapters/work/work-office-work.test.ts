@@ -11,6 +11,7 @@ import { OfficeDataModule } from "../../../../platform/office-data/office-data.m
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import {
+  FireAlarmService,
   IdeaService,
   InitiativeService,
   RoadmapService,
@@ -21,6 +22,7 @@ import { ownProjectsQueue, workModuleForTests } from "../../../work/index.fixtur
 import { OfficeReads } from "../../application/office-reads.js";
 import type { OfficeRead } from "../../domain/office-read.js";
 import { officeRecords } from "../../shelf-tools.fixtures.js";
+import { WorkOfficeCreates } from "./work-office-creates.js";
 import { WorkOfficeWork } from "./work-office-work.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
@@ -154,5 +156,63 @@ describe("what a tool reads of Work's own records", { timeout: 30_000 }, () => {
     );
     expect((await itemStates(null)).get(idea.id)).toBe("waiting");
     expect((await itemStates(["elsewhere"])).size).toBe(0);
+  });
+});
+
+function creates(): WorkOfficeCreates {
+  return new WorkOfficeCreates(tasks, ideas, app.get(FireAlarmService, { strict: false }));
+}
+
+describe("what a tool creates in Work", { timeout: 30_000 }, () => {
+  const by = { toolId: randomUUID(), name: "Radar", version: 2, openedBy: ANN.user };
+  const creator = {
+    kind: "tool",
+    tool: { toolId: by.toolId, name: "Radar", version: 2 },
+    openedBy: ANN.user,
+  };
+  const idea = { record: "idea", title: "Try it", notes: "Soon.", projectId: null } as const;
+  const newTask = {
+    record: "task",
+    title: "Update Vite",
+    description: "Version 9 is out.",
+    projectId: "the-office",
+    priority: "low",
+    kind: "chore",
+    tags: ["Web"],
+  } as const;
+
+  it("comes out as New Task and an Idea's capture make one, under the tool's name", async () => {
+    const [ideaId, taskId] = [randomUUID(), randomUUID()];
+    await creates().create(idea, ideaId, by);
+    await creates().create(newTask, taskId, by);
+
+    expect((await ideas.list()).find(({ id }) => id === ideaId)).toMatchObject({
+      title: "Try it",
+      state: "new",
+      projectId: undefined,
+      capturedBy: creator,
+    });
+    expect(await tasks.find(taskId)).toMatchObject({
+      state: "backlog",
+      kind: "chore",
+      tags: ["web"],
+      createdBy: creator,
+    });
+  });
+
+  it("is refused by Work's own rules, in the words a user reads", async () => {
+    expect(creates().problems({ ...newTask, title: " " })).not.toEqual([]);
+    expect(creates().problems(newTask)).toEqual([]);
+    await expect(
+      creates().create({ ...newTask, title: " " }, randomUUID(), by),
+    ).rejects.toMatchObject({ name: "ToolCallRefused", code: "wrong-call" });
+  });
+
+  it("stops under the fire alarm sounded ASAP alone", async () => {
+    const alarm = app.get(FireAlarmService, { strict: false });
+    await alarm.sound("after-stages");
+    expect(await creates().isStoppedByAlarm()).toBe(false);
+    await alarm.sound("asap");
+    expect(await creates().isStoppedByAlarm()).toBe(true);
   });
 });

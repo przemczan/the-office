@@ -202,6 +202,10 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
     path: ({ shelfToolId }) => `/tools/${shelfToolId}/versions`,
     ready: (page) => page.locator(".tool-row"),
   },
+  {
+    path: ({ shelfToolId }) => `/tools/${shelfToolId}/record`,
+    ready: (page) => page.getByText("Nothing here yet"),
+  },
   { path: () => "/stats", ready: (page) => page.locator(".stats-chart") },
   { path: () => "/stats/system-health" },
   { path: () => "/live-view", ready: (page) => page.locator(".live-floor canvas") },

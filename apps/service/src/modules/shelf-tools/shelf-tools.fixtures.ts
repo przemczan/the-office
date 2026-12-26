@@ -1,7 +1,9 @@
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import type { ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
+import type { CreateContent } from "./domain/tool-create.js";
 import { Internet, type RequestRules } from "./ports/internet.js";
+import { OfficeCreates, type CreatingTool } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import {
   OfficeProjects,
@@ -22,6 +24,8 @@ export const CTO_CHAT = "0b0f7a52-6a3e-4f0c-9b1e-3f5a2f0c7d11";
 export class CtosSession extends SessionMakers {
   mayUseWeb = true;
   mayRunAnything = false;
+  mayCaptureIdeas = true;
+  mayCreateTasks = true;
 
   makerIn(sessionId: string): Promise<SessionMaker | undefined> {
     return Promise.resolve(
@@ -32,6 +36,8 @@ export class CtosSession extends SessionMakers {
             threadId: CTO_CHAT,
             mayUseWeb: this.mayUseWeb,
             mayRunAnything: this.mayRunAnything,
+            mayCaptureIdeas: this.mayCaptureIdeas,
+            mayCreateTasks: this.mayCreateTasks,
           }
         : undefined,
     );
@@ -270,13 +276,41 @@ export function officeRecords(
   return { projects: new RecordedProjects(), work: new RecordedWork(tasks), stats };
 }
 
-export function officeRecordStandIns(given?: OfficeStats) {
+export function officeRecordStandIns(
+  given?: OfficeStats,
+  creates: OfficeCreates = new RecordedCreates(),
+) {
   const { projects, work, stats } = officeRecords(given);
   return [
     { provide: OfficeProjects, useValue: projects },
     { provide: OfficeWork, useValue: work },
     { provide: OfficeStats, useValue: stats },
+    { provide: OfficeCreates, useValue: creates },
   ];
+}
+
+/** Work, for what a tool creates: keeps each record it is asked for, and finds a title of spaces wrong. */
+export class RecordedCreates extends OfficeCreates {
+  readonly made: { content: CreateContent; recordId: string; by: CreatingTool }[] = [];
+  alarm = false;
+  /** What the next create fails with. */
+  failure: Error | undefined;
+
+  isStoppedByAlarm(): Promise<boolean> {
+    return Promise.resolve(this.alarm);
+  }
+
+  problems({ title }: CreateContent): readonly string[] {
+    return title.trim() === "" ? ["Give it a title."] : [];
+  }
+
+  create(content: CreateContent, recordId: string, by: CreatingTool): Promise<void> {
+    const { failure } = this;
+    this.failure = undefined;
+    if (failure) return Promise.reject(failure);
+    this.made.push({ content, recordId, by });
+    return Promise.resolve();
+  }
 }
 
 /** What stands in for Conversations, Page bridge, The Office's records, the internet and the fonts in a test of this module alone. */
@@ -285,13 +319,14 @@ export function shelfToolStandIns(
   tabs = new SwitchedTabs(),
   internet: Internet = new EchoingInternet(),
   session = new CtosSession(),
+  creates: OfficeCreates = new RecordedCreates(),
 ): ProviderOverride[] {
   return [
     { provide: SessionMakers, useValue: session },
     { provide: ToolThreads, useValue: chat },
     { provide: OperatedTabs, useValue: tabs },
     { provide: Internet, useValue: internet },
-    ...officeRecordStandIns(),
+    ...officeRecordStandIns(undefined, creates),
     { provide: OfficeFonts, useValue: new NamedFonts() },
     { provide: ShelfToolMentions, useValue: {} },
   ];

@@ -19,7 +19,7 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { AccessRow } from "./access-row.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { ProjectsField } from "./projects-field.tsx";
-import { isOfOffice, useOpenReview } from "./version-review.ts";
+import { isOfOffice, isReading, useOpenReview } from "./version-review.ts";
 
 const SENDS_ANYWHERE = "It can send anything it reads anywhere on the internet";
 
@@ -28,7 +28,7 @@ export function AccessTab(): ReactNode {
   const tool = useOpenTool();
   const ofOffice = tool.access.filter(isOfOffice);
   const homeNetwork = tool.access.find((access) => !isOfOffice(access));
-  const readsOffice = ofOffice.some(({ setting }) => setting === "allowed");
+  const readsOffice = ofOffice.some((access) => isReading(access) && access.setting === "allowed");
   return (
     <div className="tool-tab-body">
       <Card title="What it may do in The Office">

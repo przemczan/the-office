@@ -5,7 +5,8 @@ import type { FilesSpaceWorkChange } from "../../domain/files-space-links.js";
 import type { ChangedWork, KeptFilesSpaceChanges } from "../../domain/files-space-work-changes.js";
 import { FilesSpaceWorkChangeRepository } from "../../ports/files-space-work-change-repository.js";
 import { filesSpaceChanges } from "./files-space-links.schema.js";
-import { authorOf, canBeRowId } from "./work-rows.js";
+import { authorOf } from "./author-rows.js";
+import { canBeRowId } from "./work-rows.js";
 
 /** The changes on the work's History in `files_space_changes`. */
 @Injectable()

@@ -146,6 +146,14 @@ export const OFFICE_JS = `(() => {
       (await read("stats-over-time", { range, split })).stats,
   });
 
+  // What isn't given is left to The Office; what it doesn't know, such as a state, it refuses.
+  const create = async (record, given) => send({ ...asJson(given), call: "create." + record });
+
+  const createOffice = Object.freeze({
+    idea: async ({ project = null, ...idea }) => (await create("idea", { ...idea, project })).id,
+    task: async (task) => (await create("task", task)).id,
+  });
+
   const openLink = (address) => {
     void channel.then((port) => port.postMessage({ openLink: String(address) }));
   };
@@ -164,6 +172,6 @@ export const OFFICE_JS = `(() => {
     return copied;
   };
 
-  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, openLink, copy });
+  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, create: createOffice, openLink, copy });
 })();
 `;

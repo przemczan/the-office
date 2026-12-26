@@ -98,6 +98,7 @@ import {
 import { AccessTab } from "./surfaces/tool-shelf/access-tab.tsx";
 import { DataTab } from "./surfaces/tool-shelf/data-tab.tsx";
 import { OpenToolPage } from "./surfaces/tool-shelf/open-tool-page.tsx";
+import { ToolRecordTab } from "./surfaces/tool-shelf/record-tab.tsx";
 import { RemovedToolsPage } from "./surfaces/tool-shelf/removed-tools-page.tsx";
 import { ToolShelfPage } from "./surfaces/tool-shelf/tool-shelf-page.tsx";
 import { ToolTab } from "./surfaces/tool-shelf/tool-tab.tsx";
@@ -663,6 +664,20 @@ const toolVersionsRoute = createRoute({
   getParentRoute: () => openToolRoute,
   path: "versions",
   component: VersionsTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolRecordRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "record",
+  component: ToolRecordTab,
+  staticData: { title: "Tool shelf" },
+});
+
+// The entry open on the Record tab, which reads it from the address itself.
+const toolRecordEntryRoute = createRoute({
+  getParentRoute: () => toolRecordRoute,
+  path: "$entryId",
   staticData: { title: "Tool shelf" },
 });
 
@@ -1351,7 +1366,13 @@ export const router = createRouter({
     ]),
     toolShelfRoute,
     removedToolsRoute,
-    openToolRoute.addChildren([toolTabRoute, toolVersionsRoute, toolAccessRoute, toolDataRoute]),
+    openToolRoute.addChildren([
+      toolTabRoute,
+      toolVersionsRoute,
+      toolRecordRoute.addChildren([toolRecordEntryRoute]),
+      toolAccessRoute,
+      toolDataRoute,
+    ]),
     filesSpacesRoute.addChildren([
       filesSpacesHomeRoute,
       filesSpaceRoute.addChildren([

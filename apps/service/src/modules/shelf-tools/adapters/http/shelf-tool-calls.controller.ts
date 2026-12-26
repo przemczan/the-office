@@ -9,10 +9,12 @@ import {
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
-import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
+import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ToolCalls } from "../../application/tool-calls.js";
 import type { TaskPlace } from "../../domain/office-read.js";
+import { CreateAskedFirst } from "../../domain/tool-create.js";
 import { ToolCallRefused, type ToolCall, type ToolRequestAnswer } from "../../domain/tool-call.js";
+import { outcomeOf, toCreateRequest } from "./shelf-tool-create-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const paramsSchema = z.object({ toolId: z.uuid() });
@@ -34,17 +36,17 @@ export class ShelfToolCallsController {
     @Param(new ContractPipe(paramsSchema)) { toolId }: z.infer<typeof paramsSchema>,
     @Body(new ContractPipe(shelfToolCallRequestSchema))
     { version, page, call }: ShelfToolCallRequest,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolCallResponse> {
-    try {
-      this.usersOwnTab.refuseSharedCall(signedInDeviceId);
+    return outcomeOf(async () => {
+      this.usersOwnTab.refuseSharedCall(signedIn.signedInDeviceId);
       const checked = checkedCall(call);
-      const answer = await this.calls.answer({ toolId, version, page }, checked);
-      return { answer: onTheWire(checked, answer) };
-    } catch (error) {
-      if (!(error instanceof ToolCallRefused)) throw error;
-      return { refusal: { code: error.code, message: error.message } };
-    }
+      const opened = { toolId, version, page, openedBy: userOf(signedIn) };
+      const answer = await this.calls.answer(opened, checked);
+      return answer instanceof CreateAskedFirst
+        ? { asked: toCreateRequest(answer) }
+        : { answer: onTheWire(checked, answer) };
+    });
   }
 }
 
@@ -60,6 +62,14 @@ function checkedCall(given: unknown): ToolCall {
 }
 
 function toToolCall(call: ShelfToolCall): ToolCall {
+  if (call.call === "create.idea") {
+    const { title, notes, project } = call;
+    return { call: "create", content: { record: "idea", title, notes, projectId: project } };
+  }
+  if (call.call === "create.task") {
+    const { call: _call, project, ...task } = call;
+    return { call: "create", content: { record: "task", ...task, projectId: project } };
+  }
   if (call.call === "read.tasks") {
     const { after, ...asked } = call;
     return after === undefined ? asked : { ...asked, after: placeFrom(after) };

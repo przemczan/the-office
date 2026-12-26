@@ -10,9 +10,10 @@ import type { InitiativeRecord } from "./record-words.js";
 import { renderedText } from "./rendered-text.js";
 import type { StateChange } from "./state-change.js";
 import type { Task } from "./task.js";
-import { descriptionWords } from "./task-description.js";
+import { descriptionValues } from "./task-description.js";
 import { COMMIT_TYPES, TASK_KIND_NAMES, TASK_KIND_PLURALS } from "./task-kind-words.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
+import { toolBehindTask, toolThatWrote, toolWrittenWords } from "./tool-written.js";
 import { taskWhoAsked } from "./who-asked.js";
 import {
   MAKE_A_PLAN_OPENING,
@@ -185,7 +186,7 @@ export function planningBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName: project.name,
-    description: descriptionWords(task.description),
+    ...descriptionValues(task.description, toolBehindTask(task, links.idea)),
     createdBy: whoAsked.createdBy,
     movedToPlanningBy: whoAsked.movedBy,
     backlog: task.state === "backlog",
@@ -429,8 +430,14 @@ function originValues(
     fromIdea: idea !== undefined,
     ideaTitle: idea?.title ?? "",
     ideaNotesAreDescription: idea !== undefined && idea.notes !== "" && idea.notes === description,
-    ideaNotes: idea?.notes ?? "",
+    ideaNotes: idea ? ideaNotesWords(idea) : "",
   };
+}
+
+/** The Idea's notes as a Brief gives them, a tool's marked as data. */
+function ideaNotesWords({ notes, capturedBy }: Idea): string {
+  const tool = toolThatWrote(capturedBy);
+  return tool && notes !== "" ? toolWrittenWords(tool, "Idea's title and notes", notes) : notes;
 }
 
 /** Install, then each command by its key and name, with its line or "none" while not set. */

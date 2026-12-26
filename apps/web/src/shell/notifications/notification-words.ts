@@ -20,7 +20,7 @@ export const OFFICE_TITLE = "The Office";
  * Task, the Initiative's Thread it waits in, at its card), a test instance's row in the Test
  * instances fold of its Initiative or, linked to none, its Project's Test targets, an Action run's
  * log in its Action's History, Work › CI runs for a failed CI run about no Task, Settings › Updates for an Office update, a Files space at its root
- * for one Unreachable or full, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
+ * for one Unreachable or full, a Shelf tool's record, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
  * Stages waiting for a Stand-in Engine, whose card is in Now's Needs you.
  */
 export type NotificationTarget =
@@ -48,7 +48,8 @@ export type NotificationTarget =
   | {
       readonly to: "/files-spaces/$filesSpaceId";
       readonly params: { readonly filesSpaceId: string };
-    };
+    }
+  | { readonly to: "/tools/$toolId/record"; readonly params: { readonly toolId: string } };
 
 /**
  * An Office kind opens Now even when it opens its speaker's chat, since opening Now is what
@@ -68,6 +69,9 @@ export function targetOf({
   if (pointsTo.kind === "office-update") return { to: "/settings/updates" };
   if (pointsTo.kind === "files-space") {
     return { to: "/files-spaces/$filesSpaceId", params: { filesSpaceId: pointsTo.filesSpaceId } };
+  }
+  if (pointsTo.kind === "shelf-tool") {
+    return { to: "/tools/$toolId/record", params: { toolId: pointsTo.toolId } };
   }
   if (pointsTo.kind === "initiative") {
     const { initiativeId, threadId, decisionId } = pointsTo;

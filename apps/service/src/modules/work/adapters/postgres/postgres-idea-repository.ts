@@ -193,7 +193,7 @@ async function saveShapedIdea(
   const at = shaped.ideaShaped.event.occurredAt;
   const named = { id: idea.id, name: idea.title };
   if ("taskCreated" in shaped) {
-    const by = shaped.taskCreated.task.createdBy;
+    const by = shaped.shapedBy;
     const waitsChanged = await shapeWaits(
       transaction,
       idea.id,

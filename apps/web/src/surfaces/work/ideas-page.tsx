@@ -31,7 +31,7 @@ import { dayAndClockOf, dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { useSignedInUserId } from "../../shell/use-user-name.ts";
 import { EditIdeaDialog } from "./edit-idea-dialog.tsx";
-import { authorName, projectIdsOfIdea } from "../../shell/work/work-words.ts";
+import { creatorName, projectIdsOfIdea } from "../../shell/work/work-words.ts";
 import { IdeaHistory } from "./history-block.tsx";
 import { useIdeaShapingActions } from "./idea-actions.tsx";
 import { RecordActions, withActionItems } from "./record-actions.tsx";
@@ -416,5 +416,5 @@ function capturedBy(
   roles: readonly Role[] | undefined,
   signedInUserId: string | undefined,
 ): string {
-  return `${authorName(idea.capturedBy, roles, signedInUserId)} captured it`;
+  return `${creatorName(idea.capturedBy, roles, signedInUserId)} captured it`;
 }

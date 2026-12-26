@@ -7,8 +7,10 @@ import {
   shelfToolFileSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
+  shelfToolCallOutcomeSchema,
   shelfToolCallResponseSchema,
   shelfToolReadAnswerSchemas,
+  shelfToolRecordSchema,
   shelfToolDataSchema,
   shelfToolSchema,
   type ShelfTool,
@@ -336,7 +338,7 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     };
     for (const [name, asked] of Object.entries(reads)) {
       const answered = await calledByPage(toolId, { call: name, ...asked }, 2);
-      if (!("answer" in answered)) throw new Error(`${name}: ${answered.refusal.message}`);
+      if (!("answer" in answered)) throw new Error(`${name}: ${JSON.stringify(answered)}`);
       // Parsing drops what the contract doesn't name, so an equal answer held nothing more.
       const parsed = shelfToolReadAnswerSchemas[name as ShelfToolReadName].parse(answered.answer);
       expect(parsed).toEqual(answered.answer);
@@ -376,6 +378,62 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect(await (await send("GET", `${copy}/values`)).json()).toEqual({ bins: "glass" });
     expect((await send("POST", `${copy}/bring-back`)).status).toBe(204);
     expect((await saved()).values).toBe(1);
+  });
+
+  it("asks the user first, makes the Task on their word, and shows it in the record", async () => {
+    const toolId = await made("Radar");
+    const declaration = {
+      format: 1,
+      page: "index.html",
+      access: { "create-tasks": "To plan an update." },
+    };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Asks.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    const tool = `/shelf-tools/${toolId}`;
+    const access = { "create-tasks": "asked" };
+    await send("POST", `${tool}/versions/2/use-reviewed`, { access });
+    const task = { call: "create.task", title: "Update Vite", project: "shown" };
+
+    const asked = await calledByPage(toolId, task, 2);
+    if (!("asked" in asked)) throw new Error("It wasn't asked first.");
+    expect(asked.asked.content).toEqual({
+      record: "task",
+      title: "Update Vite",
+      description: "",
+      projectId: "shown",
+      priority: "normal",
+      kind: "feature",
+      tags: [],
+    });
+    const answering = `${tool}/creates/${asked.asked.id}/answer`;
+    tabs.operated = true;
+    const shared = await send("POST", answering, { create: true });
+    tabs.operated = false;
+    expect(shared.status).toBe(422);
+    const answered = shelfToolCallOutcomeSchema.parse(
+      await (await send("POST", answering, { create: true })).json(),
+    );
+    const recordId = (answered as { answer: { id: string } }).answer.id;
+
+    const record = shelfToolRecordSchema.parse(await (await send("GET", `${tool}/record`)).json());
+    expect(record).toMatchObject({
+      entries: [
+        { kind: "create", record: "task", title: "Update Vite", state: "created", recordId },
+      ],
+      next: null,
+    });
+    expect((await send("GET", `/shelf-tools/${PAGE}/record`)).status).toBe(404);
+
+    const forAgents = await call("read_shelf_tool_record", { toolId });
+    expect(forAgents.isError).toBe(false);
+    expect(forAgents.text).toMatch(
+      new RegExp(`version 2, .*the Task "Update Vite" was created, id ${recordId}, allowed by `),
+    );
+    expect(await call("read_shelf_tool_record", { toolId: PAGE })).toMatchObject({ isError: true });
   });
 
   it("keeps the data and the access from a tab an Agent operates", async () => {

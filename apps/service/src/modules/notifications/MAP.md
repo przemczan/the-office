@@ -9,7 +9,7 @@
 ## Talks to
 
 - Reacts to the events of Work, Projects (CI failures), Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
-- Shelf tools: `ToolVersionsWaiting`→`ShelfTools`, read again on `ShelfToolChanged`.
+- Shelf tools: `ToolVersionsWaiting`→`ShelfTools`, read again on `ShelfToolChanged`; and `ShelfToolCreateLimitReached`.
 - Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`, `ReadyAfterWaits`→Work's `WaitService`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
 
 ## Traps
@@ -30,6 +30,7 @@
 - "Today" is `officeDayOf`; an Office kind's `shortLine` is made by the same function as its line, never in a person's voice.
 - Engine-down and window kinds are per engine id; a window `reset` only once its `resetsAt` came; a used-up window is handled only by `used-up-window-reset` or a later refusal.
 - `office.files-space.unreachable` and `.full` point at `files-space` (the Files space); a release before Task e2917336 (unknown kinds and pointers left out) can't read that pointer. Each is raised once per Files space (`samePointer`), handled by Files' `FilesSpaceReachableAgain` or `FilesSpaceWriteSucceeded` and by `FilesSpaceRemoved`, never by a look.
+- `office.shelf-tool.create-limit` points at `shelf-tool`; it is raised once per tool while open, and handled only by opening that tool (the `shelf-tool` activity page).
 - The Stand-in choice raises one Notification per opening of the card, reacting to `StandInChoicesChanged` (not `StageAwaitsStandInChoice`); a test raising it clears it before and after.
 
 ## Spec
@@ -118,7 +119,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
 - `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
-- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
+- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, shelfToolCreateLimit, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
 - `now-events.ts`: NowChanged
 - `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, ToolVersionWaiting, ToolVersionWaitReason, WaitingToolVersion, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown

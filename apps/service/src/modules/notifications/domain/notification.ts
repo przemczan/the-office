@@ -65,7 +65,9 @@ export type Pointer =
    * A Files space, opened at its root: an Unreachable or full one's (spec §2.17, "Notifications").
    * A release before the one that leaves out unknown pointers can't read it.
    */
-  | { readonly kind: "files-space"; readonly filesSpaceId: string };
+  | { readonly kind: "files-space"; readonly filesSpaceId: string }
+  /** A Shelf tool, opened at its record (spec §2.7, "Tool shelf Notifications"). */
+  | { readonly kind: "shelf-tool"; readonly toolId: string };
 
 /**
  * A Notification that stands for others rather than for a kind (spec §2.7 Defaults): Outcomes
@@ -99,6 +101,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "action-run": true,
   "ci-run": true,
   "files-space": true,
+  "shelf-tool": true,
 };
 
 /**
@@ -782,6 +785,28 @@ export function filesSpaceFull(
   );
 }
 
+/**
+ * A Shelf tool reached its limit of Ideas and Tasks an hour (spec §2.7, "Tool shelf
+ * Notifications").
+ */
+export function shelfToolCreateLimit(
+  tool: { readonly id: string; readonly name: string },
+  createsAnHour: number,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  const reached = `reached its limit of ${createsAnHour} Ideas and Tasks an hour`;
+  return {
+    ...officeKind(
+      "office.shelf-tool.create-limit",
+      defaultPerson,
+      `I'm refusing more from the tool ${tool.name}: it ${reached}.`,
+      `The tool ${tool.name} ${reached}. More are refused for now.`,
+      `${tool.name} reached its limit`,
+    ),
+    pointsTo: { kind: "shelf-tool", toolId: tool.id },
+  };
+}
+
 /** An Office kind about one Files space, kept and handled apart from every other one's. */
 function filesSpaceKind(
   filesSpace: NamedFilesSpace,
@@ -935,7 +960,9 @@ export type Handling =
   /** A write to the Files space succeeded, so its storage has room again. */
   | { readonly kind: "files-space-written"; readonly filesSpaceId: string }
   /** The Files space was removed, so nothing about it is left to act on. */
-  | { readonly kind: "files-space-removed"; readonly filesSpaceId: string };
+  | { readonly kind: "files-space-removed"; readonly filesSpaceId: string }
+  /** The user opened the Shelf tool, where its record says what happened. */
+  | { readonly kind: "shelf-tool-opened"; readonly toolId: string };
 
 export function handles(handling: Handling, { kind, pointsTo }: Notification): boolean {
   switch (handling.kind) {
@@ -1004,6 +1031,8 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       return kind === "office.files-space.full" && isFilesSpace(pointsTo, handling);
     case "files-space-removed":
       return isFilesSpace(pointsTo, handling);
+    case "shelf-tool-opened":
+      return pointsTo.kind === "shelf-tool" && pointsTo.toolId === handling.toolId;
   }
 }
 

@@ -344,6 +344,140 @@ p.tool-hint {
   font: var(--type-caption);
 }
 
+/* ---- names and values: a record's entry, and what a tool asks to create */
+.tool-facts {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 7px 14px;
+  margin: 0;
+  font: var(--type-body-sm);
+}
+
+.tool-facts > dt {
+  color: var(--fg-3);
+}
+
+.tool-facts > dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---- the Record tab: the list, and the entry picked, in view as a long list scrolls */
+.tool-record {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  min-height: 320px;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.tool-record-list {
+  border-right: 1px solid var(--border);
+}
+
+.tool-record-list h3 {
+  margin: 0;
+  padding: 8px 14px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.tool-record-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-record-item {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--fg-1);
+  font: var(--type-body-sm);
+  text-decoration: none;
+}
+
+.tool-record-item:hover {
+  background: var(--surface-hover);
+}
+
+.tool-record-item[aria-current] {
+  background: var(--surface-selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.tool-record-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tool-record-item > svg {
+  margin-top: 2px;
+  color: var(--fg-3);
+}
+
+.tool-record-item[data-refused] > svg {
+  color: var(--warning-fg);
+}
+
+.tool-record-item > bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.tool-record-item > time {
+  color: var(--fg-3);
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-record-item > small {
+  grid-column: 2 / -1;
+  color: var(--fg-3);
+  font: var(--type-caption);
+  overflow-wrap: anywhere;
+}
+
+.tool-record-entry {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  min-width: 0;
+  padding: 16px 18px;
+}
+
+.tool-record-entry h3 {
+  margin: 0 0 14px;
+  font: 600 15px/1.4 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.tool-record-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--fg-2);
+  font: var(--type-label);
+  text-decoration: none;
+}
+
+@media (max-width: 1000px) {
+  .tool-record {
+    grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+  }
+}
+
 /* ---- full screen: the page takes the window, the shell around it hidden */
 :root[data-page-fills-window] .shell {
   display: block;
@@ -477,6 +611,46 @@ p.tool-hint {
 
 .tool-review-warning b {
   font-weight: 600;
+}
+
+.tool-ask:focus {
+  outline: none;
+}
+
+.tool-ask-words {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-ask-words > b {
+  display: block;
+  font: 600 15px/1.4 var(--font-sans);
+  white-space: pre-wrap;
+}
+
+.tool-ask-words > p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.tool-ask-tag {
+  display: inline-block;
+  margin: 0 6px 2px 0;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tool-ask-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .tool-files {
@@ -661,6 +835,27 @@ p.tool-hint {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .tool-ask-foot {
+    padding: 10px 16px;
+  }
+
+  .tool-record {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .tool-record-list {
+    border-right: 0;
+  }
+
+  .tool-record-item {
+    padding: 12px 14px;
+  }
+
+  .tool-record-entry {
+    padding: 4px 14px 16px;
   }
 
   .tool-files {

@@ -1,6 +1,6 @@
 import { and, eq, isNull, or } from "drizzle-orm";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
-import type { Author } from "../../domain/author.js";
+import type { Creator } from "../../domain/author.js";
 import type { FilesSpaceAddress } from "../../domain/files-space-links.js";
 import {
   authorOfCause,
@@ -14,6 +14,7 @@ import type { EditedField, RecordEdit } from "../../domain/record-edits.js";
 import type { StateChange } from "../../domain/state-change.js";
 import type { Task } from "../../domain/task.js";
 import { workFilesSpaceMentions } from "./files-space-links.schema.js";
+import { toCreatorRow } from "./author-rows.js";
 import type { Transaction } from "./work-rows.js";
 
 // The Mentions of Files space entries in a Task's Description and Plan, an Idea's notes and an
@@ -133,7 +134,7 @@ export async function keepTextMentions(
   transaction: Transaction,
   text: Omit<MentioningText, "stageRunId">,
   written: string,
-  by: Author,
+  by: Creator,
   at: Date,
 ): Promise<void> {
   const ofText = and(
@@ -177,7 +178,7 @@ export function mentionRow({
     stageRunId: text.stageRunId ?? null,
     filesSpaceId,
     entryId,
-    mentionedBy,
+    mentionedBy: toCreatorRow(mentionedBy),
     mentionedAt,
   };
 }
@@ -200,7 +201,7 @@ async function keepChangedText(
     before,
     after,
     createdBy,
-  }: { readonly before: string; readonly after: string; readonly createdBy: Author },
+  }: { readonly before: string; readonly after: string; readonly createdBy: Creator },
 ): Promise<void> {
   const edit = changed.edits?.find((each) => each.field === field);
   if (before === after && edit === undefined) return;
@@ -213,7 +214,7 @@ async function keepNewText(
   transaction: Transaction,
   text: Omit<MentioningText, "stageRunId">,
   written: string,
-  by: Author,
+  by: Creator,
   at: Date,
 ): Promise<void> {
   if (!written.includes("/files-spaces/")) return;

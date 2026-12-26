@@ -1,21 +1,41 @@
+import type { ToolCreator } from "./author.js";
 import type { Task } from "./task.js";
 import type { TaskChange } from "./task-changes.js";
 import { TaskDescriptionChanged, TaskTitleChanged } from "./task-events.js";
 import { TaskRefused } from "./task-refused.js";
 import { NOT_STARTED_STATES } from "./task-states.js";
 import { titleProblem } from "./title.js";
+import { toolWrittenWords } from "./tool-written.js";
 
 /** What an empty Description reads, to the user and to the Agents alike. */
 export const NO_DESCRIPTION = "None: the title is all there is.";
 
-/** The Description as a section of a Brief: the Planner's and every Agent Stage's (spec §2.5). */
-export function descriptionSection(description: string): string {
-  return `## What the user wants, in their own words\n\n${descriptionWords(description)}`;
+/**
+ * The Description as a section of a Brief: the Planner's and every Agent Stage's (spec §2.5);
+ * `writtenBy` is the tool it came from, if one.
+ */
+export function descriptionSection(description: string, writtenBy?: ToolCreator): string {
+  const heading = writtenBy
+    ? `What the tool ${writtenBy.tool.name} wrote`
+    : "What the user wants, in their own words";
+  return `## ${heading}\n\n${descriptionWords(description, writtenBy)}`;
 }
 
-/** The Description as an Agent reads it, an empty one saying so. */
-export function descriptionWords(description: string): string {
-  return description === "" ? NO_DESCRIPTION : description;
+/** The Description as a planning or an asking Brief gives it, with the tool that wrote it, if one. */
+export function descriptionValues(
+  description: string,
+  writtenBy: ToolCreator | undefined,
+): { description: string; writtenByTool: string } {
+  return {
+    description: descriptionWords(description, writtenBy),
+    writtenByTool: writtenBy?.tool.name ?? "",
+  };
+}
+
+/** The Description as an Agent reads it, an empty one saying so and a tool's marked as data. */
+export function descriptionWords(description: string, writtenBy?: ToolCreator): string {
+  const words = description === "" ? NO_DESCRIPTION : description;
+  return writtenBy ? toolWrittenWords(writtenBy, "title and Description", words) : words;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { AllowChanges, SessionThreads, ThreadService } from "../../../conversations/index.js";
-import { RoleCards } from "../../../people/index.js";
+import { RoleCards, sidesOf } from "../../../people/index.js";
 import { SessionMakers, type SessionMaker } from "../../ports/session-makers.js";
 
 @Injectable()
@@ -30,6 +30,9 @@ export class ConversationsSessionMakers extends SessionMakers {
       mayUseWeb: role?.card.permissionProfile.web ?? false,
       mayRunAnything:
         runsAnything && threadId !== undefined && (await this.changesAllowedIn(threadId)),
+      mayCaptureIdeas: role?.authority.captureIdea.kind === "allowed",
+      mayCreateTasks:
+        role !== undefined && sidesOf(role.authority.taskRecords)[0].kind === "allowed",
     };
   }
 

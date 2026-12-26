@@ -8,6 +8,7 @@ import type { Task } from "../domain/task.js";
 import { taskBranchBase } from "../domain/task-branch-base.js";
 import { commitMessageOf } from "../domain/task-commit-message.js";
 import { descriptionSection } from "../domain/task-description.js";
+import { toolBehindTask } from "../domain/tool-written.js";
 import { taskWhoAskedSection } from "../domain/who-asked.js";
 import { TASK_WHO_ASKED } from "../domain/work-prompt-templates.js";
 import { CheckYourselfRepository } from "../ports/check-yourself-repository.js";
@@ -115,7 +116,7 @@ export class TaskRecords {
     const base = taskBranchBase(task, links.initiative, project.id, project.name);
     return {
       title: task.title,
-      descriptionSection: descriptionSection(task.description),
+      descriptionSection: descriptionSection(task.description, toolBehindTask(task, links.idea)),
       plan: task.plan,
       definitionOfDone: task.definitionOfDone,
       initiativeId: task.initiativeId,

@@ -25,7 +25,7 @@ const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as c
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto", askedBy: ANN.user },
   threadId: null,
-  rights: { web: true, anyCommand: true },
+  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
 } as const;
 const DETAILS = {
   name: "Bins",
@@ -249,7 +249,10 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
 
   it("waits for what its maker may not do, and so does one made from it", async () => {
     const { id } = await aTool("<p>one</p>");
-    const withoutWeb = { ...BY_CTO, rights: { web: false, anyCommand: false } };
+    const withoutWeb = {
+      ...BY_CTO,
+      rights: { web: false, anyCommand: false, captureIdeas: true, createTasks: true },
+    };
     await tools.change(id, 1, asking({}), withoutWeb);
     expect(await waitsForOf(id, 2)).toEqual([{ kind: "maker-lacks", lacks: ["web"] }]);
     await expect(tools.change(id, 1, asking({}), BY_CTO)).rejects.toThrow(
@@ -269,7 +272,10 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
 
   it("waits for the home network and Stats though they are allowed already", async () => {
     const access = { "reach-home-network": "The meter.", "read-stats": "The tokens." };
-    const inAChat = { ...BY_CTO, rights: { web: true, anyCommand: false } };
+    const inAChat = {
+      ...BY_CTO,
+      rights: { web: true, anyCommand: false, captureIdeas: true, createTasks: true },
+    };
     const { id } = await tools.create(DETAILS, asking(access), inAChat);
     await tools.useReviewed(id, 1, {
       access: { "reach-home-network": "allowed", "read-stats": "allowed" },
@@ -279,6 +285,25 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     expect(await waitsForOf(id, 2)).toEqual([
       { kind: "maker-lacks", lacks: ["reach-home-network", "read-stats"] },
     ]);
+  });
+
+  it("waits when its maker may not create what it creates, and has creates alone Asked first", async () => {
+    const access = { "read-tasks": "To list.", "create-ideas": "Notes.", "create-tasks": "Bins." };
+    const asksForIdeas = { ...BY_CTO, rights: { ...BY_CTO.rights, createTasks: false } };
+    const { id } = await tools.create(DETAILS, asking(access), asksForIdeas);
+    expect(await waitsForOf(id, 1)).toEqual([{ kind: "maker-lacks", lacks: ["create-tasks"] }]);
+
+    await expect(tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } })).rejects.toThrow(
+      "Only creating Ideas and Tasks can be set to Asked first.",
+    );
+    const set = {
+      "read-tasks": "allowed",
+      "create-ideas": "asked",
+      "create-tasks": "asked",
+    } as const;
+    expect(await tools.useReviewed(id, 1, { access: set })).toMatchObject({ access: set });
+    // Asked first is given already, so the next version asks for nothing more.
+    expect(await tools.change(id, 1, asking(access), BY_CTO)).toMatchObject({ versionInUse: 2 });
   });
 
   it("is listed with what it asks for and why else it waits, until it is reviewed or its tool removed", async () => {

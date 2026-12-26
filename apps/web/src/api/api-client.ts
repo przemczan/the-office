@@ -119,19 +119,24 @@ function attachmentName(disposition: string): string | undefined {
   return /filename="?([^";]+)"?/i.exec(disposition)?.[1];
 }
 
-/** Sends `body` as JSON to `path` under /api and checks the answer as getFromApi does. */
+/**
+ * Sends `body` as JSON to `path` under /api and checks the answer as getFromApi does. With
+ * `keepalive` the request outlives the page that sent it.
+ */
 export async function sendToApi<Schema extends z.ZodType>(
   method: "POST" | "PUT" | "PATCH",
   path: `/${string}`,
   body: unknown,
   schema: Schema,
   signal?: AbortSignal,
+  { keepalive = false }: { readonly keepalive?: boolean } = {},
 ): Promise<z.infer<Schema>> {
   const response = await fetch(`${API_PATH}${path}`, {
     method,
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify(body),
     signal,
+    ...(keepalive && { keepalive }),
   });
   return answerOf(response, schema);
 }

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import type { ShelfToolCallResponse } from "@the-office/contracts";
+import type { ShelfToolCallOutcome } from "@the-office/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { heldAnswer } from "../../shell/page.fixtures.tsx";
 import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
 
-type MakeCall = (call: unknown) => Promise<ShelfToolCallResponse>;
+type MakeCall = (call: unknown) => Promise<ShelfToolCallOutcome>;
 
 let channel: ToolChannel | undefined;
 const ports: MessagePort[] = [];
@@ -86,7 +86,7 @@ describe("a tool's channel", () => {
   });
 
   it("handles nothing more once it is closed", async () => {
-    const held = heldAnswer<ShelfToolCallResponse>();
+    const held = heldAnswer<ShelfToolCallOutcome>();
     const makeCall = vi.fn<MakeCall>(() => held.promise);
     open(makeCall);
     const { port, heard } = toolsEnd();

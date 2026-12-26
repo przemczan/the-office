@@ -1,6 +1,7 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
   removedShelfToolListSchema,
+  shelfToolCallOutcomeSchema,
   shelfToolCallResponseSchema,
   shelfToolDataSchema,
   shelfToolDataWebEventSchema,
@@ -8,16 +9,21 @@ import {
   shelfToolFileSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
+  shelfToolRecordSchema,
+  shelfToolRecordWebEventSchema,
   shelfToolSchema,
+  type AnswerShelfToolCreate,
   type GiveShelfToolAccess,
   type ShelfToolProjects,
   type UseReviewedShelfToolVersion,
   type ShelfTool,
+  type ShelfToolCallOutcome,
   type ShelfToolCallRequest,
   type ShelfToolCallResponse,
   type ShelfToolDataWebEvent,
   type ShelfToolLook,
   type ShelfToolPagePass,
+  type ShelfToolRecordWebEvent,
   type ShelfToolWebEvent,
 } from "@the-office/contracts";
 import {
@@ -53,6 +59,18 @@ export const shelfToolQueries = {
     queryOptions({
       queryKey: shelfToolDataKey(toolId),
       queryFn: ({ signal }) => getFromApi(`${toolPath(toolId)}/data`, shelfToolDataSchema, signal),
+    }),
+  /** What the tool did and what was refused it, newest first, a page at a time. */
+  record: (toolId: string) =>
+    infiniteQueryOptions({
+      queryKey: shelfToolRecordKey(toolId),
+      initialPageParam: undefined as string | undefined,
+      queryFn: ({ pageParam, signal }) => {
+        const after =
+          pageParam === undefined ? "" : `?${new URLSearchParams({ after: pageParam })}`;
+        return getFromApi(`${toolPath(toolId)}/record${after}`, shelfToolRecordSchema, signal);
+      },
+      getNextPageParam: ({ next }) => next ?? undefined,
     }),
   removed: () =>
     queryOptions({
@@ -155,6 +173,26 @@ export function callForShelfTool(
   return sendToApi("POST", `${toolPath(toolId)}/calls`, request, shelfToolCallResponseSchema);
 }
 
+/**
+ * Answers a create the tool asked first, a user's alone to answer, and gives what the tool's
+ * waiting call hears. It outlives the page, as leaving the page declines what still waits.
+ */
+export function answerShelfToolCreate(
+  toolId: string,
+  createId: string,
+  create: boolean,
+): Promise<ShelfToolCallOutcome> {
+  const answer: AnswerShelfToolCreate = { create };
+  return sendToApi(
+    "POST",
+    `${toolPath(toolId)}/creates/${encodeURIComponent(createId)}/answer`,
+    answer,
+    shelfToolCallOutcomeSchema,
+    undefined,
+    { keepalive: true },
+  );
+}
+
 export function deleteShelfToolForGood(toolId: string): Promise<void> {
   return deleteFromApi(`/removed-shelf-tools/${encodeURIComponent(toolId)}`);
 }
@@ -172,7 +210,10 @@ export function closeShelfToolPage(toolId: string, pass: string): Promise<void> 
 }
 
 export const shelfToolEventInvalidations: Readonly<
-  Record<(ShelfToolWebEvent | ShelfToolDataWebEvent)["type"], EventInvalidations[string]>
+  Record<
+    (ShelfToolWebEvent | ShelfToolDataWebEvent | ShelfToolRecordWebEvent)["type"],
+    EventInvalidations[string]
+  >
 > = {
   "shelf-tool.changed": () => [SHELF_TOOLS],
   // Its data alone, as a tool may save many times a minute.
@@ -180,10 +221,18 @@ export const shelfToolEventInvalidations: Readonly<
     const read = shelfToolDataWebEventSchema.safeParse(event);
     return [read.success ? shelfToolDataKey(read.data.toolId) : SHELF_TOOLS];
   },
+  "shelf-tool.record-changed": (event) => {
+    const read = shelfToolRecordWebEventSchema.safeParse(event);
+    return [read.success ? shelfToolRecordKey(read.data.toolId) : SHELF_TOOLS];
+  },
 };
 
 function shelfToolDataKey(toolId: string) {
   return [...SHELF_TOOLS, "data", toolId] as const;
+}
+
+function shelfToolRecordKey(toolId: string) {
+  return [...SHELF_TOOLS, "record", toolId] as const;
 }
 
 function toolPath(toolId: string): `/${string}` {

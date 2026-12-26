@@ -122,12 +122,26 @@ export const SHELF_TOOL_ACCESS = [
   "read-initiatives",
   "read-ideas",
   "read-stats",
+  "create-ideas",
+  "create-tasks",
   "reach-home-network",
 ] as const;
 export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
 export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
-export const shelfToolAccessSettingSchema = z.enum(["off", "allowed"]);
+/** `asked`, Asked first, is for a create alone: the user answers each one before it is made. */
+export const shelfToolAccessSettingSchema = z.enum(["off", "asked", "allowed"]);
 export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
+
+/** Whether the access lets a tool create something, which a user may set to Asked first. */
+export function isShelfToolCreateAccess(key: ShelfToolAccessKey): boolean {
+  return key === "create-ideas" || key === "create-tasks";
+}
+
+function takesSetting(key: ShelfToolAccessKey, setting: ShelfToolAccessSetting | undefined) {
+  return setting !== "asked" || isShelfToolCreateAccess(key);
+}
+
+const ONLY_CREATES_ARE_ASKED = "Only creating Ideas and Tasks can be set to Asked first.";
 
 /** One access a version asks for, with the tool's own reason. */
 export const shelfToolAskedAccessSchema = z.object({
@@ -137,7 +151,13 @@ export const shelfToolAskedAccessSchema = z.object({
 export type ShelfToolAskedAccess = z.infer<typeof shelfToolAskedAccessSchema>;
 
 /** What a version's maker may not do themselves, though the version could (spec 2.19, "Authority and tools"). */
-export const shelfToolMakerLackSchema = z.enum(["web", "reach-home-network", "read-stats"]);
+export const shelfToolMakerLackSchema = z.enum([
+  "web",
+  "reach-home-network",
+  "read-stats",
+  "create-ideas",
+  "create-tasks",
+]);
 export type ShelfToolMakerLack = z.infer<typeof shelfToolMakerLackSchema>;
 
 /**
@@ -189,12 +209,14 @@ export type ShelfToolProjects = z.infer<typeof shelfToolProjectsSchema>;
  * PUT /shelf-tools/:id/access, its body: one access given, counting from the tool's next call.
  * `take_back_shelf_tool_access` takes one back.
  */
-export const giveShelfToolAccessSchema = z.object({
-  /** The version whose reason the user read: what they allow is never another version's. */
-  version: z.int().positive(),
-  key: shelfToolAccessKeySchema,
-  setting: shelfToolAccessSettingSchema.exclude(["off"]),
-});
+export const giveShelfToolAccessSchema = z
+  .object({
+    /** The version whose reason the user read: what they allow is never another version's. */
+    version: z.int().positive(),
+    key: shelfToolAccessKeySchema,
+    setting: shelfToolAccessSettingSchema.exclude(["off"]),
+  })
+  .refine(({ key, setting }) => takesSetting(key, setting), ONLY_CREATES_ARE_ASKED);
 export type GiveShelfToolAccess = z.infer<typeof giveShelfToolAccessSchema>;
 
 /** PUT /shelf-tools/:id/projects, its body (spec 2.19, "In which Projects"). */
@@ -257,7 +279,13 @@ export type ShelfToolData = z.infer<typeof shelfToolDataSchema>;
  */
 export const useReviewedShelfToolVersionSchema = z.object({
   /** Each access they set; one the version asks for and this leaves out stays as it is now. */
-  access: z.partialRecord(shelfToolAccessKeySchema, shelfToolAccessSettingSchema).default({}),
+  access: z
+    .partialRecord(shelfToolAccessKeySchema, shelfToolAccessSettingSchema)
+    .refine(
+      (access) => shelfToolAccessKeySchema.options.every((key) => takesSetting(key, access[key])),
+      ONLY_CREATES_ARE_ASKED,
+    )
+    .default({}),
   /** In which Projects; left out, as it is now. */
   projects: shelfToolProjectsSchema.optional(),
   /**

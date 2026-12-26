@@ -1,9 +1,11 @@
 import type { PromptTexts } from "../../prompt-templates/index.js";
 import type { Attachment } from "./attachment.js";
+import type { Idea } from "./idea.js";
 import { attachmentValues, planValues, worktreeValues } from "./planning.js";
 import { renderedText } from "./rendered-text.js";
 import type { Task } from "./task.js";
-import { descriptionWords } from "./task-description.js";
+import { descriptionValues } from "./task-description.js";
+import { toolBehindTask } from "./tool-written.js";
 import { ASKING_BRIEF, ASKING_INSTRUCTIONS } from "./work-prompt-templates.js";
 
 /**
@@ -17,6 +19,8 @@ export function askingInstructions(prompts: PromptTexts): string {
 /** What the first session of a person's Thread on a Task is briefed from: the record alone. */
 export interface AskingRecord {
   readonly task: Task;
+  /** The Idea it was shaped from; undefined for none. */
+  readonly idea?: Idea | undefined;
   readonly projectName: string;
   /** Undefined while the Task has none yet. */
   readonly worktree: { readonly path: string; readonly branch: string } | undefined;
@@ -38,6 +42,7 @@ export function askingBrief(
   prompts: PromptTexts,
   {
     task,
+    idea,
     projectName,
     worktree,
     attachments,
@@ -50,7 +55,7 @@ export function askingBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName,
-    description: descriptionWords(task.description),
+    ...descriptionValues(task.description, toolBehindTask(task, idea)),
     ...worktreeValues(worktree),
     ...planValues(task),
     ...attachmentValues(attachments),

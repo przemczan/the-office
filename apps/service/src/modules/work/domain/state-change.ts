@@ -1,4 +1,4 @@
-import { authorWords, type Author, type UserRef } from "./author.js";
+import { authorWords, creatorWords, type Author, type Creator, type UserRef } from "./author.js";
 import type { DropReason } from "./drop-reason.js";
 import type { TaskState } from "./task.js";
 
@@ -74,13 +74,13 @@ export type Starter = Author | AutoModeStarter;
 
 /**
  * Who or what moved a Task between states: the user, or a person, as an Author, either by a way
- * back with its step; its Pipeline, as a
+ * back with its step; the Shelf tool that created it; its Pipeline, as a
  * Stage waits on the user, completes or drops it; the fire alarm; the queue, starting it as its turn
  * came, with who queued it (null for a start kept before that was); its engine's usage window, used up or reset; auto mode, marking it Ready with what it confirmed first; or The Office itself, for the
  * reason it gives.
  */
 export type StateChangeCause =
-  | Author
+  | Creator
   | UserWayBack
   | PersonWayBack
   | { readonly kind: "pipeline" }
@@ -123,6 +123,8 @@ export function stateChangeCauseWords(cause: StateChangeCause): string {
       return "wayBack" in cause
         ? `${authorWords(cause)}: ${wayBackWords(cause.wayBack)}`
         : authorWords(cause);
+    case "tool":
+      return creatorWords(cause);
     case "pipeline":
       return "its Pipeline";
     case "fire-alarm":

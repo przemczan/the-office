@@ -1,4 +1,4 @@
-import type { Author } from "./author.js";
+import type { Creator } from "./author.js";
 import { titleProblem } from "./title.js";
 
 /** Shaped is an Idea that became a Task or an Initiative, which names it as its origin. */
@@ -21,7 +21,7 @@ export interface Idea {
    * Task and never changed; undefined for none.
    */
   readonly foundWhileWorkingOn: string | undefined;
-  readonly capturedBy: Author;
+  readonly capturedBy: Creator;
   readonly capturedAt: Date;
   /** When it was dropped, kept so a dropped Idea reads as one; undefined unless dropped. */
   readonly droppedAt: Date | undefined;

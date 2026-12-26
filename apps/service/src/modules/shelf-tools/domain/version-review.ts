@@ -6,10 +6,14 @@ export interface MakerRights {
   readonly web: boolean;
   /** Whether they run any command, in that Thread too. */
   readonly anyCommand: boolean;
+  /** Whether they capture an Idea, and create a Task, with nobody asked first. */
+  readonly captureIdeas: boolean;
+  readonly createTasks: boolean;
 }
 
 /** What a version could do that its maker may not do themselves. */
-export type MakerLack = "web" | "reach-home-network" | "read-stats";
+export type MakerLack =
+  "web" | "reach-home-network" | "read-stats" | "create-ideas" | "create-tasks";
 
 /**
  * Why a version isn't used before a user reviewed it (spec §2.19, "A version that waits for you").
@@ -30,6 +34,12 @@ export function makerLacks(asked: AskedAccess, rights: MakerRights): WaitReason[
       : (["reach-home-network"] as const)),
     // No Office tool reads the Stats page, so nobody may do this themselves.
     ...(asked["read-stats"] === undefined ? [] : (["read-stats"] as const)),
+    ...(asked["create-ideas"] === undefined || rights.captureIdeas
+      ? []
+      : (["create-ideas"] as const)),
+    ...(asked["create-tasks"] === undefined || rights.createTasks
+      ? []
+      : (["create-tasks"] as const)),
   ];
   return lacks.length === 0 ? [] : [{ kind: "maker-lacks", lacks }];
 }

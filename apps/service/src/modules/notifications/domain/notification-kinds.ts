@@ -30,6 +30,7 @@ export const NOTIFICATION_KINDS = [
   "office.update.failed",
   "office.files-space.unreachable",
   "office.files-space.full",
+  "office.shelf-tool.create-limit",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

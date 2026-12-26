@@ -38,6 +38,7 @@ import {
   CiFailureLimitReached,
   CiFailureNotTheCodes,
 } from "../../projects/index.js";
+import { CREATES_AN_HOUR, ShelfToolCreateLimitReached } from "../../shelf-tools/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   DefinitionOfDoneNotMet,
@@ -72,6 +73,7 @@ import {
   officeUpdated,
   officeUpdateFailed,
   samePointer,
+  shelfToolCreateLimit,
   standInChoiceWaiting,
   taskDone,
   taskFailed,
@@ -135,6 +137,7 @@ export type Page =
   | { readonly kind: "action-history"; readonly projectId: string; readonly actionKey: string }
   /** Work › CI runs. */
   | { readonly kind: "ci-runs" }
+  | { readonly kind: "shelf-tool"; readonly toolId: string }
   | { readonly kind: "elsewhere" };
 
 /**
@@ -177,6 +180,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToCiFailures();
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
+    this.subscribeToShelfTools();
   }
 
   /**
@@ -196,6 +200,9 @@ export class NotificationService implements OnModuleInit {
     }
     if (page.kind === "office-update") await this.handle({ kind: "office-update-opened" });
     if (page.kind === "ci-runs") await this.handle({ kind: "ci-runs-opened" });
+    if (page.kind === "shelf-tool") {
+      await this.handle({ kind: "shelf-tool-opened", toolId: page.toolId });
+    }
     if (page.kind === "test-instances") {
       await this.handle({ kind: "test-instances-opened", projectId: page.projectId });
     }
@@ -503,6 +510,14 @@ export class NotificationService implements OnModuleInit {
     );
     this.events.subscribe(FilesSpaceRemoved, ({ filesSpaceId }) =>
       this.handle({ kind: "files-space-removed", filesSpaceId }),
+    );
+  }
+
+  private subscribeToShelfTools(): void {
+    this.events.subscribe(ShelfToolCreateLimitReached, async ({ toolId, name }) =>
+      this.raise(
+        shelfToolCreateLimit({ id: toolId, name }, CREATES_AN_HOUR, await this.defaultPerson()),
+      ),
     );
   }
 

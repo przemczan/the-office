@@ -55,7 +55,7 @@ Covers: the Ideas section of Work, New Ideas and their cards, shaping an Idea in
 
 ### History
 
-- One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Title edited by …", each with its day and clock.
+- One row per entry, oldest first: "Captured by …", "Moved from Ready to Planning by …", "Title edited by …", each with its day and clock.
 - Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
 - Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
 - Rules: [2.1.3](../2.1.3-tasks.md#history).

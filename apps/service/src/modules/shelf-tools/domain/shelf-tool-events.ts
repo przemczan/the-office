@@ -19,3 +19,21 @@ export class ShelfToolDataChanged extends DomainEvent {
     super();
   }
 }
+
+/** A tool's record has a new entry, or one of its entries changed. */
+export class ShelfToolRecordChanged extends DomainEvent {
+  constructor(readonly toolId: string) {
+    super();
+  }
+}
+
+/** A tool reached its limit of Ideas and Tasks an hour; told once, not for each create refused after. */
+export class ShelfToolCreateLimitReached extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    /** Its name as it was then. */
+    readonly name: string,
+  ) {
+    super();
+  }
+}

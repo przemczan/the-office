@@ -14,8 +14,8 @@ import {
 } from "../../domain/waits-for.js";
 import { waitChanges, waits } from "./waits.schema.js";
 import { ideas, initiatives, tasks } from "./work.schema.js";
+import { authorOf } from "./author-rows.js";
 import {
-  authorOf,
   canBeRowId,
   changeEveryDependencyHeld,
   holdDependencies,

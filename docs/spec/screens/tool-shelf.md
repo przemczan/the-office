@@ -6,12 +6,12 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ## Not built yet
 
-- The Record tab and its route: an open tool has the tabs **Tool**, **Versions**, **Access** and **Data**.
-- On the Access tab, **Background**, **Asked first**, and the sites and devices of the last 7 days.
-- The window [Asked first](#asked-first), and its card in Needs you.
+- On the [Record tab](#record-tab), everything but the creates: the filter, runs, openings, changes and **Ask for a fix**.
+- On the Access tab, **Background**, and the sites and devices of the last 7 days.
+- The card in Needs you of a create asked first from the background.
 - The badge **Background stopped**, "Runs in the background" on a tile, and the notices of a stop and of the fire alarm.
 - **Open the record** and **Ask for a fix**.
-- **Examples**, and the Notifications.
+- **Examples**, and the Notification of a background part stopped.
 - What a window says of the record.
 
 ## Where it is
@@ -83,6 +83,10 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 - A filter, **Everything**, **Runs**, **Openings**, **Creates and changes** and **Errors and refusals**; a failed run is in Runs and in the last.
 - A [list and details](../4.1-ui-rules.md#list-and-details): the entries by day, newest first, each with an icon, what happened, its time and a line under it; everything about the one picked on the right.
+- A **create**: "Created the Task “<title>”", "Asked to create the Task “<title>”" or "Refused: the Task “<title>”", an Idea alike.
+  - Under it: "Allowed by <user>", "Declined by <user>", "Not answered", "Version N, open by <user>", or why it was refused, with "N times." when more than once.
+  - Its details: the Task or Idea (a link to the one made), Why it was refused, When, Version, Who had it open, and Asked first with who answered and when.
+- With no entry in the address the newest is open. **Show more** reads the next page.
 - A **background run**: its error in a red block with the file and line, When, What set it off (a link), What it read, Internet, Tries and **What it logged**.
 - A failed run or an opening with an error has **Ask for a fix**, which opens a Thread as Ask for a change does; beside it, "The Agent reads this record itself, so there is nothing to copy."
 - Foot: "Kept for 90 days; creates and changes for as long as the tool."
@@ -117,7 +121,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - **Why it waits for you**, when it isn't for what it asks: who may not do themselves what the tool may, or who asked to use a version that reads an older shape of the saved data;
   - **Which data to start with**, for such a version: the two choices of [Use this version](#versions-tab);
   - **It asks for** (a first version) or **It asks for N more**, the rows of the [Access tab](#access-tab) with their settings, **Reach your home network** among them;
-  - **Allowed already**, as badges, "Change these on its Access tab"; a first version that asks to read anything of The Office shows **In which Projects** here;
+  - **Allowed already**, as badges, "Change these on its Access tab"; a first version that asks to read or create anything of The Office shows **In which Projects** here;
   - "Every tool may reach any address on the internet, but your home network only if you allow it, and The Office and its workstation never."
 - Between the body and the bar, never scrolled away, while any reading, the home network included, is allowed already, or asked for and not at Off: "**Release radar can send anything it reads anywhere on the internet.** Allow it only if you'd be fine with that."
 - Its bar: **Allow N and use version 8** (primary, N counting the rows not at Off), **Use without it**, **Keep version 7**, and Close, which chooses nothing. With every row at Off, or nothing asked, the first is **Use version 8** and the second goes. A first version has no Keep.
@@ -125,9 +129,12 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Asked first
 
-- Medium, over the open tool: "Release radar asks to create a Task" (or "to capture an Idea"), with the record as it would be made: its Project, Kind, priority and state, its title and its text.
-- Under it: "These are the tool's words. Nothing starts by itself: the Task comes to Backlog with Auto mode off. To stop being asked, set Create Tasks to Allowed on the tool's Access tab."
-- **Create the Task** (primary), **Don't create it**, and Close, which means don't. The buttons take no press in the window's first half second.
+- Medium, over the open tool: "Release radar asks to create a Task" (or "to capture an Idea"), with the record as it would be made: its Project (or "Office-wide"), and for a Task its Kind, Priority, Tags and "Comes to Backlog"; then its title and its whole text, as plain text in a frame of their own.
+- Above the bar, never scrolled away: "These are the tool's words. Nothing starts by itself: the Task comes to Backlog with Auto mode off. To stop being asked, set Create Tasks to Allowed on the tool's Access tab." For an Idea, it waits in Ideas, and the access is Capture Ideas.
+- **Create the Task** or **Create the Idea** (primary), **Don't create it**, and Close, which means don't. Nothing in the window, Close and Esc included, takes a press in its first half second.
+- Further asks wait behind it, each in a window of its own.
+- A toast says how it ended: "The Task was created in Backlog.", "The Idea was created.", or "The Task wasn't created." with why.
+- An answer that couldn't be sent keeps the window open, with "Your answer wasn't taken" and the service's words.
 
 ### Name and icon
 
@@ -148,6 +155,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 ## States
 
 - **No tool yet:** a card "No tools yet", "Describe a small tool in a chat: a list you share, a converter, a page that watches something. An Agent builds it, and it stays here for everyone.", **New tool** and "New tool opens a chat with <name>, who holds Builds tools."; Examples under it.
+- **An empty record:** "Nothing here yet", "What the tool creates, and what it is refused, shows here." A failed read of it: "The record can't be read"; an entry that isn't there: "This entry isn't in the record."
 - A failed read of the tools shows the danger alert "The tools can't be read" with the service's words.
 - An address of no tool says "This tool isn't on the shelf any more.", with **Removed tools** when it is there.
 - **Page width 1000px and under:** the record's list narrows to 300px at most; nothing else changes.

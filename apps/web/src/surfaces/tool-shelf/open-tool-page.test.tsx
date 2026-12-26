@@ -1,6 +1,5 @@
 import {
   shelfToolCallRequestSchema,
-  type ServerMessage,
   type ShelfTool,
   type ShelfToolDataWebEvent,
 } from "@the-office/contracts";
@@ -12,17 +11,15 @@ import {
   openPage,
   stubService,
   until,
-  type Answers,
 } from "../../shell/page.fixtures.tsx";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import { ThreadDraftsProvider } from "../../shell/conversation/thread-drafts.tsx";
-import { EventStreamProvider, useConnectedEventStream } from "../../api/event-stream-provider.tsx";
-import { SHELF_TOOLS, shelfToolEventInvalidations } from "../../api/shelf-tools.ts";
+import { SHELF_TOOLS } from "../../api/shelf-tools.ts";
 import { ShelfToolVersionCard } from "../../shell/conversation/shelf-tool-version-card.tsx";
-import { OpenToolContext } from "./open-tool-context.ts";
+import { frameOf, helloFrom, opensVersionOne, PASSES, tabOf, tell } from "./open-tool.fixtures.tsx";
+import { ToolTab } from "./tool-tab.tsx";
 import { ToolShelfPage } from "./tool-shelf-page.tsx";
 import { TOOL, TOOL_ID as ID, toolVersion } from "./tool-shelf.fixtures.ts";
-import { ToolTab } from "./tool-tab.tsx";
 
 vi.mock("../../shell/chat/use-chat.tsx", () => ({
   useChat: () => ({ open: vi.fn<() => void>() }),
@@ -30,73 +27,7 @@ vi.mock("../../shell/chat/use-chat.tsx", () => ({
 
 afterEach(closePage);
 
-const PASSES = `/api/shelf-tools/${ID}/page-passes`;
-
-const opensVersionOne: Answers = {
-  [`POST ${PASSES}`]: () => ({
-    status: 201,
-    body: { pass: "a-pass", address: "/tool-pages/a-pass/index.html", version: 1 },
-  }),
-  [`DELETE ${PASSES}/a-pass`]: () => ({ status: 204 }),
-};
-
-function tabOf(tool: ShelfTool): () => ReactNode {
-  return () => (
-    <EventStreamProvider
-      invalidations={shelfToolEventInvalidations}
-      cacheUpdates={{}}
-      onSignedOut={() => undefined}
-      openWebSocket={() => {
-        socket = new FakeWebSocket();
-        return socket as unknown as WebSocket;
-      }}
-    >
-      <OpenToolContext value={tool}>
-        <Connected />
-        <ToolTab />
-      </OpenToolContext>
-    </EventStreamProvider>
-  );
-}
-
-let socket: FakeWebSocket | undefined;
-
-/** A WebSocket the test feeds as the service would. */
-class FakeWebSocket extends EventTarget {
-  readyState: number = WebSocket.OPEN;
-
-  send(): void {}
-
-  close(): void {}
-
-  receive(message: ServerMessage): void {
-    this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
-  }
-}
-
-function Connected(): ReactNode {
-  useConnectedEventStream(true);
-  return null;
-}
-
-/** Says hello from the frame as `office.js` does, and gives the end of the channel it is handed. */
-function helloFrom(frame: HTMLIFrameElement | null): MessagePort {
-  const opened = frame?.contentWindow;
-  if (!opened) throw new Error("The tool's frame isn't open.");
-  let port: MessagePort | undefined;
-  vi.spyOn(opened, "postMessage").mockImplementation((...sent: readonly unknown[]) => {
-    [port] = sent[2] as [MessagePort];
-  });
-  const hello = new MessageEvent("message", { data: { office: "hello" }, origin: "null" });
-  Object.defineProperty(hello, "source", { value: opened });
-  window.dispatchEvent(hello);
-  if (port === undefined) throw new Error("The frame was handed no port.");
-  return port;
-}
-
-function tell(event: ShelfToolDataWebEvent): void {
-  act(() => socket?.receive({ type: "event", event }));
-}
+const toolTabOf = (tool: ShelfTool): (() => ReactNode) => tabOf(tool, <ToolTab />);
 
 function shelf(): ReactNode {
   return (
@@ -108,12 +39,10 @@ function shelf(): ReactNode {
   );
 }
 
-const frameOf = (page: HTMLElement): HTMLIFrameElement | null => page.querySelector("iframe");
-
 describe("a tool's page", () => {
   it("opens in a sandboxed frame by a page pass", async () => {
     stubService(opensVersionOne);
-    const { page } = await openPage("/", { "/": tabOf(TOOL) });
+    const { page } = await openPage("/", { "/": toolTabOf(TOOL) });
 
     await until(() => expect(frameOf(page)).not.toBeNull());
     expect(frameOf(page)?.getAttribute("src")).toBe("/tool-pages/a-pass/index.html");
@@ -124,7 +53,7 @@ describe("a tool's page", () => {
 
   it("keeps the version it was opened with, and offers the newer one with Reload, which ends its pass", async () => {
     const sent = stubService(opensVersionOne);
-    const { page } = await openPage("/", { "/": tabOf({ ...TOOL, versionInUse: 2 }) });
+    const { page } = await openPage("/", { "/": toolTabOf({ ...TOOL, versionInUse: 2 }) });
 
     await until(() => expect(page.textContent).toContain("Version 2 is ready."));
     expect(page.textContent).toContain("You have version 1 open.");
@@ -139,7 +68,7 @@ describe("a tool's page", () => {
   it("says over the page that a version waits, before that one is ready, with its review", async () => {
     stubService(opensVersionOne);
     const { page, router } = await openPage("/", {
-      "/": tabOf({
+      "/": toolTabOf({
         ...TOOL,
         versionInUse: 2,
         waitingVersion: 3,
@@ -167,7 +96,7 @@ describe("a tool's page", () => {
 
   it("ends its pass as the browser tab goes, and not while the browser keeps the page", async () => {
     const sent = stubService(opensVersionOne);
-    const { page } = await openPage("/", { "/": tabOf(TOOL) });
+    const { page } = await openPage("/", { "/": toolTabOf(TOOL) });
     await until(() => expect(frameOf(page)).not.toBeNull());
     const ended = () => sent.filter(({ request }) => request === `DELETE ${PASSES}/a-pass`);
 
@@ -179,7 +108,7 @@ describe("a tool's page", () => {
 
   it("says the tool left its page once its frame loads something else", async () => {
     stubService(opensVersionOne);
-    const { page } = await openPage("/", { "/": tabOf(TOOL) });
+    const { page } = await openPage("/", { "/": toolTabOf(TOOL) });
     await until(() => expect(frameOf(page)).not.toBeNull());
 
     act(() => void frameOf(page)?.dispatchEvent(new Event("load")));
@@ -197,7 +126,7 @@ describe("a tool's page", () => {
         body: { refusal: { code: "switched-off", message: "This tool is switched off." } },
       }),
     });
-    const { page } = await openPage("/", { "/": tabOf(TOOL) });
+    const { page } = await openPage("/", { "/": toolTabOf(TOOL) });
     await until(() => expect(frameOf(page)).not.toBeNull());
     const port = helloFrom(frameOf(page));
     const heard: unknown[] = [];
@@ -239,7 +168,7 @@ describe("a tool's page", () => {
       [`POST /api/shelf-tools/${ID}/switch-on`]: () => ({ status: 200, body: TOOL }),
     });
     const { page } = await openPage("/", {
-      "/": tabOf({
+      "/": toolTabOf({
         ...TOOL,
         state: "switched-off",
         switchedOff: { by: "Ada", at: "2026-12-26T10:00:00.000Z" },

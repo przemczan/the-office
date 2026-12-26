@@ -408,6 +408,7 @@ export const notificationKindSchema = z.enum([
   // whose Notifications leave out kinds they don't know, so a rollback reads past them (spec §5.3).
   "office.files-space.unreachable",
   "office.files-space.full",
+  "office.shelf-tool.create-limit",
 ]);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
 
@@ -488,6 +489,8 @@ export const pointerSchema = z.discriminatedUnion("kind", [
    * "Notifications"). A release before the one that leaves out unknown pointers can't read it.
    */
   z.object({ kind: z.literal("files-space"), filesSpaceId: z.uuid() }),
+  /** A Shelf tool, opened at its record. */
+  z.object({ kind: z.literal("shelf-tool"), toolId: z.uuid() }),
 ]);
 export type Pointer = z.infer<typeof pointerSchema>;
 
@@ -603,6 +606,8 @@ export const userActivityReportSchema = z.object({
     }),
     /** Work › CI runs. */
     z.object({ kind: z.literal("ci-runs") }),
+    /** An open Shelf tool, on any of its tabs. */
+    z.object({ kind: z.literal("shelf-tool"), toolId: z.uuid() }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
   /** The browser's IANA time zone, in which the phone words the times a Notification names. */

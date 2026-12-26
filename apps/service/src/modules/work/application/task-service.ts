@@ -9,7 +9,7 @@ import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
-import type { Author, UserRef } from "../domain/author.js";
+import type { Author, Creator, UserRef } from "../domain/author.js";
 import type { LeftToCheck } from "../domain/check-yourself.js";
 import { boardOrder, orderAfter } from "../domain/manual-order.js";
 import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/state-change.js";
@@ -175,6 +175,11 @@ export class TaskService {
     private readonly filesSpaceChanges: FilesSpaceWorkChangeRepository,
   ) {}
 
+  /** Why `create` would refuse the Task, its Project aside. */
+  problemsOf(given: NewTask): readonly string[] {
+    return newTaskProblems(given);
+  }
+
   /**
    * A new Task in Backlog, with no Pipeline yet, last on the board, with a Plan and a Definition of
    * Done, unconfirmed, when its creator writes both, and where it comes from: whether The Office
@@ -183,7 +188,7 @@ export class TaskService {
    */
   async create(
     given: NewTask,
-    createdBy: Author,
+    createdBy: Creator,
     written?: WrittenPlanAndDefinitionOfDone,
     origin: NewTaskOrigin = {},
     id: string = randomUUID(),

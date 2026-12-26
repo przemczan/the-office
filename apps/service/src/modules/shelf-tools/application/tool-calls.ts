@@ -11,7 +11,7 @@ import {
   storedValue,
 } from "../domain/saved-data.js";
 import { ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
-import type { ShelfTool } from "../domain/shelf-tool.js";
+import type { UserMention } from "../domain/shelf-tool.js";
 import {
   ToolCallRefused,
   type ToolCall,
@@ -28,6 +28,8 @@ import {
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { OfficeReads } from "./office-reads.js";
 import { RequestLimits } from "./request-limits.js";
+import { refuseGone, runningTool } from "./running-tool.js";
+import { ToolCreates } from "./tool-creates.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
 export interface OpenedTool {
@@ -36,6 +38,8 @@ export interface OpenedTool {
   readonly version: number;
   /** This opening of it, which its own changes of the data aren't told back to. */
   readonly page: string;
+  /** The user who has it open. */
+  readonly openedBy: UserMention;
 }
 
 type CallOf<Name extends ToolCall["call"]> = Extract<ToolCall, { readonly call: Name }>;
@@ -53,12 +57,14 @@ export class ToolCalls {
     private readonly data: SavedDataRepository,
     private readonly internet: Internet,
     private readonly office: OfficeReads,
+    private readonly creates: ToolCreates,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {
     this.requestLimits = new RequestLimits(() => schedule.now());
   }
 
+  /** A create the user answers first is answered with `CreateAskedFirst`, which isn't for the tool. */
   async answer(opened: OpenedTool, call: ToolCall): Promise<unknown> {
     switch (call.call) {
       case "data.get":
@@ -75,6 +81,10 @@ export class ToolCalls {
         return { saved: await this.convert(opened, call) };
       case "fetch":
         return this.fetch(opened, call.request);
+      case "create": {
+        const { toolId, version, openedBy } = opened;
+        return this.creates.create({ toolId, version, openedBy }, call.content);
+      }
       default:
         return this.readOffice(opened, call);
     }
@@ -160,7 +170,7 @@ export class ToolCalls {
   }
 
   private async fetch({ toolId }: OpenedTool, request: ToolRequest): Promise<ToolRequestAnswer> {
-    const tool = running(await this.tools.find(toolId));
+    const tool = runningTool(await this.tools.find(toolId));
     return this.requestLimits.within(toolId, () =>
       this.internet.send(request, {
         homeNetwork: tool.access["reach-home-network"] === "allowed",
@@ -170,7 +180,7 @@ export class ToolCalls {
   }
 
   private async readOffice({ toolId }: OpenedTool, read: OfficeRead): Promise<unknown> {
-    const tool = running(await this.tools.find(toolId));
+    const tool = runningTool(await this.tools.find(toolId));
     const { key, reads } = READ_ACCESS[read.call];
     if (tool.access[key] !== "allowed") {
       throw new ToolCallRefused("not-allowed", `This tool may not read The Office's ${reads}.`);
@@ -183,7 +193,7 @@ export class ToolCalls {
     work: (data: DataOfCall, values: ValuesReader) => Promise<Answer>,
   ): Promise<Answer> {
     const answer = await this.data.read(toolId, version, (data, values) => {
-      running(data.tool);
+      runningTool(data.tool);
       return work(data, values);
     });
     return answer ?? refuseGone();
@@ -199,7 +209,7 @@ export class ToolCalls {
       toolId,
       version,
       (data, values) => {
-        running(data.tool);
+        runningTool(data.tool);
         return work(data, values);
       },
       this.schedule.now(),
@@ -217,18 +227,4 @@ async function hasChanged(
 ): Promise<boolean> {
   if (ifRevision === undefined) return false;
   return ((await values.value(name))?.revision ?? 0) !== ifRevision;
-}
-
-/** The tool, refused unless it is on the shelf, switched on and has a version in use. */
-function running(tool: ShelfTool | undefined): ShelfTool {
-  if (!tool || tool.removed) return refuseGone();
-  if (tool.switchedOff) throw new ToolCallRefused("switched-off", `${tool.name} is switched off.`);
-  if (tool.versionInUse === null) {
-    throw new ToolCallRefused("switched-off", `No version of ${tool.name} is in use yet.`);
-  }
-  return tool;
-}
-
-function refuseGone(): never {
-  throw new ToolCallRefused("switched-off", "This tool isn't on the shelf any more.");
 }

@@ -9,6 +9,7 @@ import { OpenTools } from "./adapters/http/open-tools.js";
 import { ShelfToolCallsController } from "./adapters/http/shelf-tool-calls.controller.js";
 import { ShelfToolDataController } from "./adapters/http/shelf-tool-data.controller.js";
 import { ShelfToolOfficeActionsController } from "./adapters/http/shelf-tool-office-actions.controller.js";
+import { ShelfToolRecordController } from "./adapters/http/shelf-tool-record.controller.js";
 import { ShelfToolsController } from "./adapters/http/shelf-tools.controller.js";
 import { ToolPagesController } from "./adapters/http/tool-pages.controller.js";
 import { UsersOwnTab } from "./adapters/http/users-own-tab.js";
@@ -19,23 +20,28 @@ import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-readin
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
+import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
 import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
+import { WorkOfficeCreates } from "./adapters/work/work-office-creates.js";
 import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
 import { FetchedFiles } from "./application/fetched-files.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { ShelfTools } from "./application/shelf-tools.js";
 import { ToolCalls } from "./application/tool-calls.js";
+import { ToolCreates } from "./application/tool-creates.js";
 import { ToolData } from "./application/tool-data.js";
 import { ToolPages } from "./application/tool-pages.js";
 import { Internet } from "./ports/internet.js";
+import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
 import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
+import { ToolCreatesRepository } from "./ports/tool-creates-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
 
 export interface ShelfToolsModuleOptions {
@@ -43,7 +49,7 @@ export interface ShelfToolsModuleOptions {
    * Conversations' `SessionThreads`, `ThreadService`, `AllowChanges`, `ThreadCards` and `ShelfToolMentionRegistry`,
    * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
-   * `IdeaService`. The composition root registers Stats with `OfficeStatsRegistry`.
+   * `IdeaService`, with its `FireAlarmService` for what they create. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
@@ -61,6 +67,7 @@ export class ShelfToolsModule {
         ShelfToolCallsController,
         ShelfToolDataController,
         ShelfToolOfficeActionsController,
+        ShelfToolRecordController,
         ToolPagesController,
       ],
       providers: [
@@ -76,6 +83,8 @@ export class ShelfToolsModule {
         { provide: OperatedTabs, useClass: PageBridgeOperatedTabs },
         { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
         { provide: OfficeWork, useClass: WorkOfficeWork },
+        { provide: OfficeCreates, useClass: WorkOfficeCreates },
+        { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: OfficeStats, useExisting: OfficeStatsRegistry },
         { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
         FetchedFiles,
@@ -89,6 +98,7 @@ export class ShelfToolsModule {
         ShelfTools,
         ShelfToolWebEvents,
         ToolCalls,
+        ToolCreates,
         ToolData,
         ToolPages,
         UsersOwnTab,

@@ -9,6 +9,9 @@ export interface SessionMaker {
   readonly mayUseWeb: boolean;
   /** Whether they run any command, by their permission profile and in this Thread too. */
   readonly mayRunAnything: boolean;
+  /** Whether their Authority has `capture_idea`, and Task records on own work, at Allowed. */
+  readonly mayCaptureIdeas: boolean;
+  readonly mayCreateTasks: boolean;
 }
 
 /** Who works in an engine session. */

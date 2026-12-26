@@ -18,4 +18,17 @@ describe("a tool's call", () => {
     expect(shelfToolCallSchema.safeParse(get).success).toBe(true);
     expect(shelfToolCallSchema.safeParse({ ...get, toolId: "another" }).success).toBe(false);
   });
+
+  it("fills in what a Task leaves out, and never takes a state for it", () => {
+    const task = { call: "create.task", title: "Fix it", project: "p1" };
+
+    expect(shelfToolCallSchema.parse(task)).toEqual({
+      ...task,
+      description: "",
+      priority: "normal",
+      kind: "feature",
+      tags: [],
+    });
+    expect(shelfToolCallSchema.safeParse({ ...task, state: "ready" }).success).toBe(false);
+  });
 });

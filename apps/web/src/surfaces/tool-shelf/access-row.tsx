@@ -1,4 +1,5 @@
 import {
+  isShelfToolCreateAccess,
   shelfToolAccessSettingSchema,
   type ShelfToolAccessSetting,
   type ShelfToolAskedAccess,
@@ -7,10 +8,11 @@ import { SegmentedControl } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { shelfToolAccessWords } from "../../shell/shelf-tool-words.ts";
 
-const SETTINGS = [
-  { value: "off", label: "Off" },
-  { value: "allowed", label: "Allowed" },
-];
+const OFF = { value: "off", label: "Off" };
+const ASKED_FIRST = { value: "asked", label: "Asked first" };
+const ALLOWED = { value: "allowed", label: "Allowed" };
+const SETTINGS = [OFF, ALLOWED];
+const CREATE_SETTINGS = [OFF, ASKED_FIRST, ALLOWED];
 
 /** One access a version asks for: The Office's words, then the tool's own reason, then its setting. */
 export function AccessRow({
@@ -34,7 +36,7 @@ export function AccessRow({
       </div>
       <div className="tool-access-setting" role="group" aria-label={title}>
         <SegmentedControl
-          options={SETTINGS}
+          options={isShelfToolCreateAccess(asked.key) ? CREATE_SETTINGS : SETTINGS}
           value={setting}
           onChange={(value) => {
             const chosen = shelfToolAccessSettingSchema.parse(value);

@@ -110,6 +110,7 @@ export {
 export { AlarmSounded, AllClearGiven } from "./domain/fire-alarm-events.js";
 export { WaitAdded, WaitRemoved, WaitsChangedOnShaping } from "./domain/wait-events.js";
 export { InitiativeCreated, InitiativeStateChanged } from "./domain/initiative-events.js";
+export { IdeaRefused } from "./domain/idea-refused.js";
 export { InitiativeNotFound } from "./domain/initiative-not-found.js";
 export { initiativeBranchOf } from "./domain/short-name.js";
 export { OfficeWideLimitChanged, UsageSettingsChanged } from "./domain/office-limit-events.js";

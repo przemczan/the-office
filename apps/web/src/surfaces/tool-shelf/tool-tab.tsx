@@ -10,8 +10,10 @@ import {
 } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { momentWords } from "../../shell/time.ts";
+import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
+import { useCreateAsks } from "./use-create-asks.ts";
 import { useToolChannel } from "./use-tool-channel.ts";
 import { asksForWords, useOpenReview, waitingVersionOf } from "./version-review.ts";
 
@@ -144,7 +146,10 @@ function FirstVersionWaits({
   );
 }
 
-/** The frame itself, with the channel its tool speaks to The Office over while it is on its page. */
+/**
+ * The frame itself, with the channel its tool speaks to The Office over while it is on its page, and
+ * over it what the tool asks the user first.
+ */
 function ToolFrame({
   tool,
   pass,
@@ -156,24 +161,36 @@ function ToolFrame({
 }): ReactNode {
   const frame = useRef<HTMLIFrameElement>(null);
   const loaded = useRef(false);
-  const closeChannel = useToolChannel(frame, tool.id, pass.version);
+  const { first, askUser, answer } = useCreateAsks(tool.id);
+  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser);
   return (
-    <iframe
-      ref={frame}
-      className="tool-frame"
-      title={tool.name}
-      sandbox="allow-scripts allow-forms allow-downloads"
-      referrerPolicy="no-referrer"
-      src={pass.address}
-      onLoad={() => {
-        // A tool is one page, so a second load is the frame going elsewhere, which was refused.
-        if (loaded.current) {
-          closeChannel();
-          onLeft();
-        }
-        loaded.current = true;
-      }}
-    />
+    <>
+      <iframe
+        ref={frame}
+        className="tool-frame"
+        title={tool.name}
+        sandbox="allow-scripts allow-forms allow-downloads"
+        referrerPolicy="no-referrer"
+        src={pass.address}
+        onLoad={() => {
+          // A tool is one page, so a second load is the frame going elsewhere, which was refused.
+          if (loaded.current) {
+            closeChannel();
+            onLeft();
+          }
+          loaded.current = true;
+        }}
+      />
+      {first && (
+        // Each its own window, so the next one holds off presses afresh.
+        <AskToCreateDialog
+          key={first.id}
+          toolName={tool.name}
+          content={first.content}
+          answer={(create) => answer(first.id, create)}
+        />
+      )}
+    </>
   );
 }
 

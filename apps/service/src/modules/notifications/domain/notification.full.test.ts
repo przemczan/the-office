@@ -14,6 +14,7 @@ import {
   officeUpdated,
   officeUpdateFailed,
   samePointer,
+  shelfToolCreateLimit,
   taskDone,
   taskFailed,
   taskNotStarted,
@@ -239,6 +240,29 @@ describe("the Notifications' content", () => {
       filesSpaceId: DOCS.id,
     });
     expect(raised(filesSpaceUnreachable(DOCS, "refused", undefined)).channels).toEqual(["in-app"]);
+  });
+
+  it("tells of a tool at its limit, in the first person or the UI's voice, until it is opened", () => {
+    const tool = { id: "tool-1", name: "Invoice splitter" };
+    const draft = shelfToolCreateLimit(tool, 20, undefined);
+
+    expect([shelfToolCreateLimit(tool, 20, "office-manager"), draft].map(content)).toEqual([
+      [
+        "office.shelf-tool.create-limit",
+        "office-manager",
+        "I'm refusing more from the tool Invoice splitter: it reached its limit of 20 Ideas and Tasks an hour.",
+      ],
+      [
+        "office.shelf-tool.create-limit",
+        null,
+        "The tool Invoice splitter reached its limit of 20 Ideas and Tasks an hour. More are refused for now.",
+      ],
+    ]);
+    expect(draft.shortLine).toBe("Invoice splitter reached its limit");
+    expect(draft.pointsTo).toEqual({ kind: "shelf-tool", toolId: "tool-1" });
+    expect(raised(draft).channels).toEqual(["in-app"]);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(draft))).toBe(true);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-2" }, raised(draft))).toBe(false);
   });
 
   it("tells a test instance's state in the UI's voice, naming its Initiative or its branch", () => {

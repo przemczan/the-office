@@ -32,6 +32,15 @@ describe("pageAt", () => {
     expect(pageAt("/projects/billing/commands")).toEqual({ kind: "elsewhere" });
   });
 
+  it("tells an open tool, on any tab, from the shelf and its Removed tools", () => {
+    const toolId = "6820f3e0-132c-414a-9d26-ed497c7ea9bf";
+
+    expect(pageAt(`/tools/${toolId}`)).toEqual({ kind: "shelf-tool", toolId });
+    expect(pageAt(`/tools/${toolId}/record`)).toEqual({ kind: "shelf-tool", toolId });
+    expect(pageAt("/tools")).toEqual({ kind: "elsewhere" });
+    expect(pageAt("/tools/removed")).toEqual({ kind: "elsewhere" });
+  });
+
   it("tells CI runs from Work's other pages", () => {
     expect(pageAt("/work/ci")).toEqual({ kind: "ci-runs" });
     expect(pageAt("/work")).toEqual({ kind: "elsewhere" });

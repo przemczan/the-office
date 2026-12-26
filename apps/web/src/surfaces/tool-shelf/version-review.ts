@@ -1,9 +1,11 @@
 import { useNavigate } from "@tanstack/react-router";
-import type {
-  ShelfTool,
-  ShelfToolAccessKey,
-  ShelfToolAskedAccess,
-  ShelfToolVersion,
+import {
+  isShelfToolCreateAccess,
+  type ShelfTool,
+  type ShelfToolAccessKey,
+  type ShelfToolAccessSetting,
+  type ShelfToolAskedAccess,
+  type ShelfToolVersion,
 } from "@the-office/contracts";
 import { shelfToolAccessLabel } from "../../shell/shelf-tool-words.ts";
 
@@ -12,6 +14,16 @@ const LIST_WORDS = new Intl.ListFormat("en", { type: "conjunction" });
 /** Whether an access is one of The Office, which In which Projects narrows; the home network isn't. */
 export function isOfOffice({ key }: { readonly key: ShelfToolAccessKey }): boolean {
   return key !== "reach-home-network";
+}
+
+/** Whether an access lets the tool read something, which it could send on: a create alone doesn't. */
+export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
+  return !isShelfToolCreateAccess(key);
+}
+
+/** The setting an access starts at on a review: a create at Asked first. */
+export function startingSetting(key: ShelfToolAccessKey): ShelfToolAccessSetting {
+  return isShelfToolCreateAccess(key) ? "asked" : "allowed";
 }
 
 /** What of the version's access the tool is allowed now. */
@@ -31,7 +43,7 @@ export function askedBeyond(
 }
 
 function isAllowed({ access }: ShelfTool, key: ShelfToolAccessKey): boolean {
-  return access.some((given) => given.key === key && given.setting === "allowed");
+  return access.some((given) => given.key === key && given.setting !== "off");
 }
 
 /** Whether a user reviews the version before it is used (spec 2.19, "A version that waits for you"). */

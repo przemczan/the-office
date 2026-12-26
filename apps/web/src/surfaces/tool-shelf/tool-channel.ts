@@ -1,4 +1,4 @@
-import { TOOL_PAGES_PATH, type ShelfToolCallResponse } from "@the-office/contracts";
+import { TOOL_PAGES_PATH, type ShelfToolCallOutcome } from "@the-office/contracts";
 
 /** What a tool says once it is ready to be handed its end of the channel, and what goes with it. */
 const HELLO = "hello";
@@ -7,8 +7,11 @@ const CHANNEL = "channel";
 export interface ToolChannelOptions {
   /** The window of the frame the tool was opened in, the one window ever answered. */
   readonly frame: Window;
-  /** Makes the call for the tool; which tool it is, is the caller's to say, never the tool's. */
-  readonly makeCall: (call: unknown) => Promise<ShelfToolCallResponse>;
+  /**
+   * Makes the call for the tool, and answers once it has ended, so after the user where they are
+   * asked first; which tool it is, is the caller's to say, never the tool's.
+   */
+  readonly makeCall: (call: unknown) => Promise<ShelfToolCallOutcome>;
 }
 
 export interface ToolChannel {
@@ -51,7 +54,7 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
     }
   };
 
-  const answerOf = async (call: unknown): Promise<ShelfToolCallResponse> => {
+  const answerOf = async (call: unknown): Promise<ShelfToolCallOutcome> => {
     try {
       return await makeCall(call);
     } catch {

@@ -215,6 +215,26 @@ describe("a version's review", () => {
     expect(router.state.location.search).toEqual({});
   });
 
+  it("starts a create at Asked first, which reads nothing to send on", async () => {
+    const use = `POST ${PATH}/versions/2/use-reviewed`;
+    const create = { key: "create-tasks", reason: "To plan the update." } as const;
+    const asksToCreate: ShelfTool = {
+      ...ASKS_MORE,
+      access: [],
+      versions: [version(2, { asksFor: [create] }), version(1)],
+    };
+    const { sent } = await opened(asksToCreate, {
+      review: 2,
+      answers: { [use]: ok(asksToCreate) },
+    });
+    expect(shownText(review())).not.toContain(WARNING);
+    await press(review(), "Allow 1 and use version 2");
+
+    expect(changes(sent)).toEqual([
+      { request: use, body: { access: { "create-tasks": "asked" } } },
+    ]);
+  });
+
   it("uses the version without what it asks for, or keeps the one in use", async () => {
     const use = `POST ${PATH}/versions/2/use-reviewed`;
     const keep = `POST ${PATH}/versions/2/keep-unused`;

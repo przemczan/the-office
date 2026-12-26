@@ -481,6 +481,7 @@ describe("the whole app, signed out", () => {
         "read_shelf_tool",
         "read_shelf_tool_file",
         "read_shelf_tool_guide",
+        "read_shelf_tool_record",
       ],
       work: ["create_task"],
     });

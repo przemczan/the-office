@@ -39,6 +39,7 @@ import {
 } from "../../files/index.js";
 import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js";
 import { CiFailureLimitReached, CiFailureNotTheCodes } from "../../projects/index.js";
+import { ShelfToolCreateLimitReached } from "../../shelf-tools/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
@@ -992,6 +993,30 @@ describe("NotificationService", () => {
       expect(await filesSpaceOpen(docs)).toEqual([]);
       expect(await filesSpaceOpen(archive)).toHaveLength(1);
       await events.publish(new FilesSpaceRemoved(archive, "Archive", BY_USER));
+    });
+  });
+
+  describe("a tool at its limit of Ideas and Tasks", () => {
+    it("tells it once, until the user opens that tool", async () => {
+      const toolId = randomUUID();
+      const toolOpen = async (): Promise<Notification[]> =>
+        (await openNotifications()).filter(
+          ({ pointsTo }) => pointsTo.kind === "shelf-tool" && pointsTo.toolId === toolId,
+        );
+
+      await events.publish(new ShelfToolCreateLimitReached(toolId, "Invoice splitter"));
+      await events.publish(new ShelfToolCreateLimitReached(toolId, "Invoice splitter"));
+
+      expect(raised.map(({ notification }) => [notification.kind, notification.line])).toEqual([
+        [
+          "office.shelf-tool.create-limit",
+          "I'm refusing more from the tool Invoice splitter: it reached its limit of 20 Ideas and Tasks an hour.",
+        ],
+      ]);
+      await reportActivity({ kind: "shelf-tool", toolId: randomUUID() });
+      expect(await toolOpen()).toHaveLength(1);
+      await reportActivity({ kind: "shelf-tool", toolId });
+      expect(await toolOpen()).toEqual([]);
     });
   });
 

@@ -189,13 +189,15 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
     project: KnownProject,
     worktree: TaskWorktree | undefined,
   ): Promise<string> {
-    const [attachments, { lines, handoverNotes }, diffSummary] = await Promise.all([
+    const [attachments, { lines, handoverNotes }, diffSummary, { idea }] = await Promise.all([
       this.attachments.listOf({ kind: "task", taskId: task.id }),
       this.stageResults.of(task.id, roleKey),
       this.changesOf(task),
+      this.taskRecords.linksOf(task),
     ]);
     return askingBrief(prompts, {
       task,
+      idea,
       projectName: project.name,
       worktree,
       attachments,

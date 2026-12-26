@@ -15,6 +15,7 @@ import type { ManualSchedule } from "../../../platform/schedule/schedule.fixture
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
+import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
 import { REQUESTS_A_MINUTE } from "../domain/internet-limits.js";
 import {
   DATA_BYTES,
@@ -28,17 +29,19 @@ import type { ToolCall } from "../domain/tool-call.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToolCalls } from "./tool-calls.js";
+import { ToolCreates } from "./tool-creates.js";
 import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true },
+  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
 } as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -63,11 +66,13 @@ beforeAll(async () => {
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
+      { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: Internet, useValue: internet },
       ...officeRecordStandIns(),
       OfficeReads,
       ShelfTools,
       ToolCalls,
+      ToolCreates,
       ToolData,
     ],
   }));
@@ -103,7 +108,7 @@ async function aTool(fields: object = {}): Promise<string> {
 }
 
 function call(toolId: string, made: ToolCall, version = 1): Promise<unknown> {
-  return calls.answer({ toolId, version, page: PAGE }, made);
+  return calls.answer({ toolId, version, page: PAGE, openedBy: ANN.user }, made);
 }
 
 function set(toolId: string, name: string, value: unknown, version = 1): Promise<unknown> {

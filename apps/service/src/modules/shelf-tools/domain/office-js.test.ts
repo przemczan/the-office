@@ -30,6 +30,10 @@ interface Office {
     stats(): Promise<unknown>;
     statsOverTime(options?: object): Promise<unknown>;
   };
+  readonly create: {
+    idea(idea: object): Promise<string>;
+    task(task: object): Promise<string>;
+  };
 }
 
 const ports: MessagePort[] = [];
@@ -228,6 +232,19 @@ describe("office.read", () => {
       { call: "read.tasks" },
       { call: "read.stats-over-time" },
       { call: "read.stats-over-time", split: "role" },
+    ]);
+  });
+});
+
+describe("office.create", () => {
+  it("sends what the tool gave, and answers the new record's id", async () => {
+    const { office, calls } = opened({ answer: { id: "i1" } }, { answer: { id: "t1" } });
+
+    expect(await office.create.idea({ title: "Export" })).toBe("i1");
+    expect(await office.create.task({ title: "Fix", project: "p1", tags: undefined })).toBe("t1");
+    expect(calls).toEqual([
+      { call: "create.idea", title: "Export", project: null },
+      { call: "create.task", title: "Fix", project: "p1" },
     ]);
   });
 });

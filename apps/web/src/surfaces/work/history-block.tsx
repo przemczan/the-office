@@ -18,7 +18,7 @@ export function HistoryList({ history }: { readonly history: History }): ReactNo
     <ol className="record-history" aria-label="History">
       {history.map((entry, index) => (
         <li key={`${entry.at}-${index}`} className="task-plan">
-          {historyEntryWords(entry)}{" "}
+          <HistoryEntryLine entry={entry} />{" "}
           <time className="task-quiet" dateTime={entry.at}>
             · {dayAndClockOf(entry.at)}
           </time>
@@ -27,6 +27,24 @@ export function HistoryList({ history }: { readonly history: History }): ReactNo
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The entry's words; the Shelf tool that made it is a link to its page. */
+function HistoryEntryLine({ entry }: { readonly entry: HistoryEntry }): ReactNode {
+  const words = historyEntryWords(entry);
+  const tool = "tool" in entry ? entry.tool : undefined;
+  if (tool === undefined) return words;
+  const namedAs = `the tool ${tool.name}`;
+  const start = words.indexOf(namedAs) + namedAs.length - tool.name.length;
+  return (
+    <>
+      {words.slice(0, start)}
+      <Link to="/tools/$toolId" params={{ toolId: tool.toolId }}>
+        {tool.name}
+      </Link>
+      {words.slice(start + tool.name.length)}
+    </>
   );
 }
 

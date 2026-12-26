@@ -7,6 +7,8 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
+import { projectSchema } from "@the-office/contracts";
+import { createTemporaryRepository } from "./temporary-repository.ts";
 import { seedShelfTool, TIP_SPLITTER_FILES, type ToolFiles } from "./shelf-tool.ts";
 
 // The Tool shelf (docs/spec/screens/tool-shelf.md) and the isolation of a tool's page
@@ -523,5 +525,99 @@ test(
     await page.getByRole("tab", { name: "Tool", exact: true }).click();
     await read();
     await expect(outcomes).toHaveText("not-allowed not-allowed not-allowed");
+  },
+);
+
+const TASK_MAKER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "create-tasks": "To open a Task per library to update." },
+  }),
+  "index.html": `<!doctype html>
+<title>Task maker</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<label>Project <input id="project" /></label>
+<label>Title <input id="title" /></label>
+<button id="make">Make a Task</button>
+<pre id="outcome"></pre>
+<script type="module" src="maker.js"></script>`,
+  "maker.js": `const valueOf = (id) => document.querySelector(id).value;
+document.querySelector("#make").addEventListener("click", async () => {
+  document.querySelector("#outcome").textContent = await office.create
+    .task({
+      project: valueOf("#project"),
+      title: valueOf("#title"),
+      description: "Version 7.2.4 was released.\\nSee https://example.com/releases",
+      kind: "chore",
+      tags: ["updates"],
+    })
+    .then((id) => id, ({ code }) => code);
+});`,
+};
+
+async function addProject(page: Page, path: string): Promise<string> {
+  const added = await page.request.post("/api/projects", {
+    data: {
+      path,
+      name: uniqueName("Libraries"),
+      baseBranch: "main",
+      mark: { label: "LB", colour: "teal" },
+      installCommand: "npm ci",
+      commands: [
+        { key: "test", name: "Test", kind: "test", commandLine: "npm test", rerunCommandLine: "" },
+      ],
+      installInputs: [],
+      publishingMode: "push-and-pull-request",
+      defaultPipeline: "full",
+    },
+  });
+  expect(added.status(), await added.text()).toBe(201);
+  return projectSchema.parse(await added.json()).id;
+}
+
+test(
+  "a tool asks before it creates a Task, and its record links the one the user allowed",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    try {
+      const project = await addProject(page, repository.path);
+      const name = uniqueName("Task maker");
+      const title = uniqueName("Update vite");
+      const toolId = await seedShelfTool({
+        name,
+        whatItDoes: "Opens a Task per library to update.",
+        versions: [{ changed: "Creates Tasks.", files: TASK_MAKER_FILES }],
+        lastWaits: true,
+      });
+      await page.goto(`/tools/${toolId}?review=1`);
+      const review = page.getByRole("dialog", { name: "Allow access" });
+      await button(review, "Allow 1 and use version 1").click();
+      await expect(review).toBeHidden();
+
+      const tool = toolPage(page, name);
+      await tool.getByLabel("Project").fill(project);
+      await tool.getByLabel("Title").fill(title);
+      await tool.getByRole("button", { name: "Make a Task" }).click();
+      const asks = page.getByRole("dialog", { name: `${name} asks to create a Task` });
+      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
+      await button(asks, "Create the Task").click();
+      await expect(asks).toBeHidden();
+
+      const outcome = tool.locator("#outcome");
+      await expect(outcome).not.toBeEmpty();
+      const taskId = (await outcome.textContent()) ?? "";
+      await page.getByRole("tab", { name: "Record" }).click();
+      await page.getByRole("link", { name: `Created the Task “${title}”` }).click();
+      await expect(page).toHaveURL(new RegExp(`/tools/${toolId}/record/[0-9a-f-]+$`));
+      const task = page.getByRole("link", { name: title, exact: true });
+      await expect(task).toHaveAttribute("href", `/tasks/${taskId}`);
+      await task.click();
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    } finally {
+      await repository.remove();
+    }
   },
 );

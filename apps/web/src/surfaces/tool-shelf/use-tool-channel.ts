@@ -1,4 +1,8 @@
-import { shelfToolDataWebEventSchema } from "@the-office/contracts";
+import {
+  shelfToolDataWebEventSchema,
+  type ShelfToolCallOutcome,
+  type ShelfToolCreateRequest,
+} from "@the-office/contracts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useEventStreamSubscriptions, useOfficeEvent } from "../../api/event-stream-provider.tsx";
 import { callForShelfTool, SHELF_TOOL_DATA_CHANGED } from "../../api/shelf-tools.ts";
@@ -6,13 +10,14 @@ import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
 
 /**
  * Speaks with the tool in `frame` while it is mounted: makes its calls as this tool and version,
- * and tells it when its data changed elsewhere. Gives the way to end that sooner, as the tool
- * leaves its page.
+ * those the user answers first through `askUser`, and tells it when its data changed elsewhere.
+ * Gives the way to end that sooner, as the tool leaves its page.
  */
 export function useToolChannel(
   frame: RefObject<HTMLIFrameElement | null>,
   toolId: string,
   version: number,
+  askUser: (request: ShelfToolCreateRequest) => Promise<ShelfToolCallOutcome>,
 ): () => void {
   const [page] = useState(newPageId);
   const channel = useRef<ToolChannel>(undefined);
@@ -23,10 +28,13 @@ export function useToolChannel(
     if (!opened) return;
     channel.current = openToolChannel({
       frame: opened,
-      makeCall: (call) => callForShelfTool(toolId, { version, page, call }),
+      makeCall: async (call) => {
+        const response = await callForShelfTool(toolId, { version, page, call });
+        return "asked" in response ? askUser(response.asked) : response;
+      },
     });
     return () => channel.current?.close();
-  }, [frame, toolId, version, page]);
+  }, [frame, toolId, version, page, askUser]);
 
   useOfficeEvent(SHELF_TOOL_DATA_CHANGED, (event) => {
     const { data: changed } = shelfToolDataWebEventSchema.safeParse(event);

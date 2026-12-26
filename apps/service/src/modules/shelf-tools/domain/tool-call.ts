@@ -1,11 +1,14 @@
 import type { OfficeRead } from "./office-read.js";
+import type { OfficeCreate } from "./tool-create.js";
 
 /** Why a tool's call is refused, for the tool's code (spec §2.19, "The way in"). */
 export type ToolCallRefusalCode =
   | "not-allowed"
+  | "asked-and-declined"
   | "address-refused"
   | "limit"
   | "switched-off"
+  | "alarm"
   | "reload-first"
   | "convert-first"
   | "no-answer"
@@ -60,4 +63,5 @@ export type ToolCall =
       readonly values: Readonly<Record<string, unknown>>;
     }
   | { readonly call: "fetch"; readonly request: ToolRequest }
-  | OfficeRead;
+  | OfficeRead
+  | OfficeCreate;

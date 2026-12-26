@@ -42,6 +42,16 @@ const ACCESS_WORDS: Readonly<Record<ShelfToolAccessKey, AccessWords>> = {
     title: "Read Stats",
     letsTheTool: "Read the figures of the Stats page.",
   },
+  "create-ideas": {
+    label: "capturing Ideas",
+    title: "Capture Ideas",
+    letsTheTool: "Capture an Idea.",
+  },
+  "create-tasks": {
+    label: "creating Tasks",
+    title: "Create Tasks",
+    letsTheTool: "Create a Task in Backlog, with Auto mode off. It never starts one.",
+  },
   "reach-home-network": {
     label: "your home network",
     title: "Reach your home network",
@@ -64,6 +74,8 @@ const LACK_WORDS: Readonly<Record<ShelfToolMakerLack, string>> = {
   web: "reach the internet",
   "reach-home-network": "reach your home network",
   "read-stats": "read the Stats figures",
+  "create-ideas": "capture Ideas",
+  "create-tasks": "create Tasks",
 };
 
 /** What a version could do that its maker may not, as it fits after "may not": "reach the internet". */

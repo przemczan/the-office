@@ -1,11 +1,13 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
 import { OfficeToolRegistry } from "../../../engine/index.js";
+import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
+import { ToolCreates } from "../../application/tool-creates.js";
 import { ToolData } from "../../application/tool-data.js";
 import { versionToChange } from "../../domain/shelf-tool.js";
 import { answered } from "./tool-answers.js";
-import { fileWords, guideWords, toolLine, toolWords } from "./words-for-agents.js";
+import { fileWords, guideWords, recordWords, toolLine, toolWords } from "./words-for-agents.js";
 
 const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
 const readInput = z.object({ toolId });
@@ -20,6 +22,16 @@ const readFileInput = z.object({
       "The version to read it in; the one that waits for the user, else the one in use, when left out.",
     ),
 });
+const readRecordInput = z.object({
+  toolId,
+  after: z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+      "Where the next page starts, as the page before ends saying; left out for the first.",
+    ),
+});
 
 const wholeShelf = () => ({ kind: "shelf-tool", id: "" }) as const;
 
@@ -30,6 +42,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
     private readonly registry: OfficeToolRegistry,
     private readonly tools: ShelfTools,
     private readonly data: ToolData,
+    private readonly creates: ToolCreates,
   ) {}
 
   onModuleInit(): void {
@@ -77,6 +90,20 @@ export class ShelfToolReadingTools implements OnModuleInit {
         answered(async () => {
           const newest = versionToChange(await this.tools.get(id));
           return fileWords(await this.tools.file(id, version ?? newest, path));
+        }),
+    });
+    this.registry.register({
+      name: "read_shelf_tool_record",
+      area: "toolShelf",
+      description:
+        "Reads the record of a tool on the Tool shelf, newest first, a page at a time: each Idea and Task it created, asked the user for or was refused, with when, in which version, who had it open, and why it was refused. Read it when a tool doesn't create what it should.",
+      input: readRecordInput,
+      authority: { group: "lookAtTools", title: "Read a tool's record", subject },
+      run: ({ toolId: id, after }) =>
+        answered(async () => {
+          const place = after === undefined ? undefined : cursorFrom(after);
+          const { entries, next } = await this.creates.record(id, place);
+          return recordWords(entries, cursorText(next ?? undefined));
         }),
     });
     this.registry.register({

@@ -67,6 +67,8 @@ describe("ROUTING_LEVELS", () => {
       "office.files-space",
       "office.files-space.unreachable",
       "office.files-space.full",
+      "office.shelf-tool",
+      "office.shelf-tool.create-limit",
     ]);
   });
 });
@@ -104,6 +106,7 @@ describe("channelsOf", () => {
       "office.update.failed": ["in-app"],
       "office.files-space.unreachable": ["in-app"],
       "office.files-space.full": ["in-app"],
+      "office.shelf-tool.create-limit": ["in-app"],
     });
   });
 

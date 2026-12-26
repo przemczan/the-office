@@ -22,6 +22,7 @@ const VERSIONS_TAB = "/tools/$toolId/versions";
 const TABS = [
   { value: TOOL_TAB, label: "Tool" },
   { value: VERSIONS_TAB, label: "Versions" },
+  { value: "/tools/$toolId/record", label: "Record" },
   { value: "/tools/$toolId/access", label: "Access" },
   { value: "/tools/$toolId/data", label: "Data" },
 ] as const;
@@ -65,7 +66,9 @@ function NotOnTheShelf({ toolId }: { readonly toolId: string }): ReactNode {
 
 function OpenTool({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const matchRoute = useMatchRoute();
-  const tab = TABS.find(({ value }) => matchRoute({ to: value }) !== false)?.value ?? TOOL_TAB;
+  const tab =
+    TABS.find(({ value }) => matchRoute({ to: value, fuzzy: value !== TOOL_TAB }) !== false)
+      ?.value ?? TOOL_TAB;
   const [askedFullScreen, setFullScreen] = useState(false);
   const [leftFullScreen, setLeftFullScreen] = useState(false);
   // Going back to another tab leaves it, as only the tool's page has it.

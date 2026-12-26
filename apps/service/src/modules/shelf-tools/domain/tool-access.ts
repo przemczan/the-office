@@ -1,3 +1,5 @@
+import { ShelfToolRefused } from "./shelf-tool-refused.js";
+
 /** What a tool may ask for in its declaration (spec §2.19, "The access list"), as the contract lists it. */
 export const ACCESS_KEYS = [
   "read-projects",
@@ -5,14 +7,20 @@ export const ACCESS_KEYS = [
   "read-initiatives",
   "read-ideas",
   "read-stats",
+  "create-ideas",
+  "create-tasks",
   "reach-home-network",
 ] as const;
 export type AccessKey = (typeof ACCESS_KEYS)[number];
 
 /** The access the users allowed a tool; what isn't there is Off. */
-export type ToolAccess = Readonly<Partial<Record<AccessKey, "allowed">>>;
+export type ToolAccess = Readonly<Partial<Record<AccessKey, Exclude<AccessSetting, "off">>>>;
 
-export type AccessSetting = "off" | "allowed";
+/** `asked` is Asked first: the user answers each create before it is made. */
+export type AccessSetting = "off" | "asked" | "allowed";
+
+/** The access whose setting may be Asked first: the creates alone. */
+const ASKABLE: readonly AccessKey[] = ["create-ideas", "create-tasks"];
 
 /** What a version asks for, each with the tool's reason. */
 export type AskedAccess = Readonly<Partial<Record<AccessKey, string>>>;
@@ -25,7 +33,11 @@ export function askedKeys(asked: AskedAccess): AccessKey[] {
   return ACCESS_KEYS.filter((key) => asked[key] !== undefined);
 }
 
+/** The access with one of its entries set; Asked first is refused for what isn't a create. */
 export function withAccess(access: ToolAccess, key: AccessKey, setting: AccessSetting): ToolAccess {
+  if (setting === "asked" && !ASKABLE.includes(key)) {
+    throw new ShelfToolRefused(["Only creating Ideas and Tasks can be set to Asked first."]);
+  }
   const { [key]: _before, ...others } = access;
   return setting === "off" ? others : { ...others, [key]: setting };
 }

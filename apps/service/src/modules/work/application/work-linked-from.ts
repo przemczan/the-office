@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { authorWords, type Author } from "../domain/author.js";
+import { creatorWords, type Creator } from "../domain/author.js";
 import type { MentioningRecordKind } from "../domain/files-space-links.js";
 import {
   FilesSpaceLinkRepository,
@@ -63,7 +63,7 @@ export class WorkLinkedFrom {
           const title = await this.titleOf(place);
           return title === undefined
             ? []
-            : [{ ...place, title, as, by: authorWords(by), at } satisfies WorkLinkPlace];
+            : [{ ...place, title, as, by: creatorWords(by), at } satisfies WorkLinkPlace];
         }),
       )
     )
@@ -130,7 +130,7 @@ interface Linking {
   readonly entryId: string;
   readonly place: WorkPlaceRef;
   readonly as: "attachment" | "mention";
-  readonly by: Author;
+  readonly by: Creator;
   readonly at: Date;
 }
 

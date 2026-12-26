@@ -26,12 +26,12 @@ describe("ROUTING_GROUPS", () => {
 });
 
 describe("ROUTING_GROUPS, the Office group", () => {
-  it("lists a Files space unreachable or full as one row, last", () => {
+  it("lists a Files space unreachable or full as one row, and the Tool shelf's last", () => {
     const office = ROUTING_GROUPS.find(({ level }) => level === "office");
-    expect(office?.kinds.at(-1)).toEqual({
-      level: "office.files-space",
-      label: "A Files space unreachable or full",
-    });
+    expect(office?.kinds.slice(-2)).toEqual([
+      { level: "office.files-space", label: "A Files space unreachable or full" },
+      { level: "office.shelf-tool", label: "A tool at its limit" },
+    ]);
   });
 });
 

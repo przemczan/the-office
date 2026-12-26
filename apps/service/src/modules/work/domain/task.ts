@@ -1,5 +1,5 @@
 import type { EngineId } from "../../engine/index.js";
-import type { ArchivedBy, Author } from "./author.js";
+import type { ArchivedBy, Author, Creator } from "./author.js";
 import type { BranchDeletionRecord } from "./branch-deletion.js";
 import type { DropReason } from "./drop-reason.js";
 import type { EngineStandIn } from "./stand-ins-at-start.js";
@@ -216,7 +216,7 @@ export interface Task {
   readonly initiativeId: string | undefined;
   /** Each Move to another Project, oldest first (task-move.ts). */
   readonly projectMoves: readonly ProjectMove[];
-  readonly createdBy: Author;
+  readonly createdBy: Creator;
   readonly createdAt: Date;
   /**
    * When it was archived, while it is (task-archive.ts): a mark on a Done or Dropped Task that takes

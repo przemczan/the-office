@@ -90,6 +90,7 @@ const NOTIFICATION_LOOKS: Readonly<
   "office.update.failed": { tone: "danger", icon: "triangle-alert" },
   "office.files-space.unreachable": { tone: "danger", icon: "triangle-alert" },
   "office.files-space.full": { tone: "warning", icon: "hard-drive" },
+  "office.shelf-tool.create-limit": { tone: "warning", icon: "wrench" },
 };
 
 /** `now` words the time a Notification names: on its day by the clock, with the day otherwise. */

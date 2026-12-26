@@ -3,7 +3,13 @@ import { initiativeBranchOf } from "./short-name.js";
 import { branchDeletionWords } from "./branch-deletion.js";
 import { attachmentLines } from "./attachment.js";
 import type { ListedAttachment } from "./listed-attachments.js";
-import { archivedByWords, authorWords, type ArchivedBy, type Author } from "./author.js";
+import {
+  archivedByWords,
+  authorWords,
+  creatorWords,
+  type ArchivedBy,
+  type Author,
+} from "./author.js";
 import { checkYourselfLines, type CheckYourselfStatement } from "./check-yourself.js";
 import type { TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
@@ -31,7 +37,7 @@ import type { StateChange } from "./state-change.js";
 import { isPublishingTask, type Task } from "./task.js";
 import { taskCiFailureLines, type TaskCiFailure } from "./task-ci-failure.js";
 import { commitMessageOf } from "./task-commit-message.js";
-import { NO_DESCRIPTION } from "./task-description.js";
+import { descriptionWords } from "./task-description.js";
 import { pullRequestEndWords } from "./task-pull-request.js";
 import { TASK_KIND_NAMES } from "./task-kind-words.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
@@ -43,6 +49,7 @@ import {
   type WaitChange,
   type WaitRecord,
 } from "./waits-for.js";
+import { toolBehindTask, toolThatWrote, toolWrittenWords } from "./tool-written.js";
 import { initiativeEngineLines, taskEngineLines, type EngineNames } from "./work-engine.js";
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
@@ -155,7 +162,7 @@ export function taskRecordText(
     ...publishingTaskLines(task, links),
     ...publishesIntoLines(task, links, project),
     ...(task.tags.length > 0 ? [`- Tags: ${task.tags.join(", ")}`] : []),
-    `- Created by ${authorWords(task.createdBy)} on ${task.createdAt.toISOString()}`,
+    `- Created by ${creatorWords(task.createdBy)} on ${task.createdAt.toISOString()}`,
     ...archiveLines(task),
     ...(task.pullRequestEnd ? [`- ${pullRequestEndWords(task.pullRequestEnd)}`] : []),
     ...(task.branchDeletion ? [`- ${branchDeletionWords(task.branchDeletion)}`] : []),
@@ -170,7 +177,7 @@ export function taskRecordText(
       : []),
     "",
     "Description:",
-    task.description === "" ? NO_DESCRIPTION : task.description,
+    descriptionWords(task.description, toolBehindTask(task, links.idea)),
     "",
     task.plan === "" ? "Plan:" : `Plan, ${confirmationWords(task.planConfirmed)}:`,
     task.plan === "" ? "No Plan yet." : task.plan,
@@ -521,16 +528,23 @@ export function ideaRecordText(
       : []),
     ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
-    `- Captured by ${authorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
+    `- Captured by ${creatorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
     "",
     "Notes:",
-    idea.notes === "" ? "None." : idea.notes,
+    ideaNotesWords(idea),
     "",
     "Attachments:",
     ...attachmentLines(attachments),
     "",
     ...historyLines(historyOf([], edits, [], [], [], [], [], [], waitChanges, roadmapChanges)),
   ].join("\n");
+}
+
+/** Its notes, "None." for none, a tool's marked as data. */
+function ideaNotesWords({ notes, capturedBy }: Idea): string {
+  const words = notes === "" ? "None." : notes;
+  const tool = toolThatWrote(capturedBy);
+  return tool ? toolWrittenWords(tool, "Idea's title and notes", words) : words;
 }
 
 function shapedIntoWords(shapedInto: ShapedInto): string {

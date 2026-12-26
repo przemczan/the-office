@@ -31,7 +31,14 @@ import { DataToStartWith, useStartingData } from "./data-to-start-with.tsx";
 import { FilesDialog } from "./files-dialog.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { ProjectsField, type PickedProjects } from "./projects-field.tsx";
-import { allowedAlready, askedBeyond, isOfOffice, needsReview } from "./version-review.ts";
+import {
+  allowedAlready,
+  askedBeyond,
+  isOfOffice,
+  isReading,
+  needsReview,
+  startingSetting,
+} from "./version-review.ts";
 
 const STOP_SHARING = "Stop sharing this tab first";
 
@@ -88,10 +95,11 @@ function ReviewDialog({
   const first = tool.versionInUse === null;
   const asked = askedBeyond(tool, version).map((access) => ({
     ...access,
-    setting: settings[access.key] ?? "allowed",
+    setting: settings[access.key] ?? startingSetting(access.key),
   }));
   const already = allowedAlready(tool, version);
-  const giving = asked.filter(({ setting }) => setting === "allowed").length;
+  const given = asked.filter(({ setting }) => setting !== "off");
+  const giving = given.length;
   const asksProjects = first && version.asksFor.some(isOfOffice);
   const noProject = asksProjects && giving > 0 && projects?.length === 0;
 
@@ -155,7 +163,7 @@ function ReviewDialog({
               <RefusalAlert title="Nothing was changed" error={choosing.error} />
             </div>
           )}
-          {already.length + giving > 0 && <SendsAnywhere toolName={tool.name} />}
+          {[...already, ...given].some(isReading) && <SendsAnywhere toolName={tool.name} />}
         </>
       }
       actions={
