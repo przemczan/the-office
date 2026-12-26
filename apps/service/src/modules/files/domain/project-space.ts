@@ -48,11 +48,11 @@ export interface NamedProjectSpace {
 /**
  * The other Project's space that a folder at `pathKey` would overlap (spec §2.17, "Project space"):
  * the same folder, one inside it or one above it, in the same Files space; undefined for none. A
- * Project's own space never overlaps its new one, and a space whose folder isn't in the index
- * overlaps nothing.
+ * Project's own space never overlaps its new one (`projectId` is left out for a folder of no
+ * Project), and a space whose folder isn't in the index overlaps nothing.
  */
 export function overlappingProjectSpace(
-  projectId: string,
+  projectId: string | undefined,
   pathKey: string,
   placed: readonly PlacedProjectSpace[],
 ): PlacedProjectSpace | undefined {
@@ -60,8 +60,13 @@ export function overlappingProjectSpace(
     (other) =>
       other.projectId !== projectId &&
       other.pathKey !== null &&
-      (isAtOrBelow(pathKey, other.pathKey) || isAtOrBelow(other.pathKey, pathKey)),
+      keysOverlap(pathKey, other.pathKey),
   );
+}
+
+/** Whether two folders of one Files space are the same, or one is inside the other, by their keys. */
+export function keysOverlap(one: string, other: string): boolean {
+  return isAtOrBelow(one, other) || isAtOrBelow(other, one);
 }
 
 /** Whether the folder at `pathKey` is the folder at `folderKey` or inside it; the root's key is "". */

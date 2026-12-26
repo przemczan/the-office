@@ -1,5 +1,5 @@
 import type {
-  ShelfToolCallOutcome,
+  ShelfToolCallRefused,
   ShelfToolCreateRequest,
   ShelfToolRecordCreate,
   ShelfToolRequestList,
@@ -15,7 +15,7 @@ import {
 /** What `work` answers, or its refusal, which is an answer too, for the tool to read. */
 export async function outcomeOf<Response>(
   work: () => Promise<Response>,
-): Promise<Response | ShelfToolCallOutcome> {
+): Promise<Response | ShelfToolCallRefused> {
   try {
     return await work();
   } catch (error) {

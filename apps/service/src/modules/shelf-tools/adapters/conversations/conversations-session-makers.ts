@@ -33,6 +33,10 @@ export class ConversationsSessionMakers extends SessionMakers {
       mayCaptureIdeas: role?.authority.captureIdea.kind === "allowed",
       mayCreateTasks:
         role !== undefined && sidesOf(role.authority.taskRecords)[0].kind === "allowed",
+      mayReadFiles: role?.authority.readFiles.kind === "allowed",
+      mayWriteFiles:
+        role !== undefined &&
+        sidesOf(role.authority.writeFiles).every(({ kind }) => kind === "allowed"),
     };
   }
 

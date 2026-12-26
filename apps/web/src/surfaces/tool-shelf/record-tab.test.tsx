@@ -1,4 +1,4 @@
-import type { ShelfToolRecordCreate } from "@the-office/contracts";
+import type { ShelfToolRecordCreate, ShelfToolRecordFiles } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -67,6 +67,16 @@ const DECLINED = entry(4, {
   ...at("2025-12-22T10:00:00"),
 });
 
+const FILES: ShelfToolRecordFiles = {
+  kind: "files",
+  id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c05",
+  version: 7,
+  openedBy: "Ada",
+  files: { written: 3, moved: 0, deleted: 1 },
+  at: new Date("2025-12-25T10:40:00").toISOString(),
+  firstAt: new Date("2025-12-25T10:05:00").toISOString(),
+};
+
 const answersWith = (entries: () => readonly ShelfToolRecordCreate[]): Answers => ({
   [RECORD]: () => ({ status: 200, body: { entries: entries(), next: null } }),
 });
@@ -127,6 +137,20 @@ describe("the Record tab", () => {
     expect(router.state.location.pathname).toBe(`/tools/${TOOL_ID}/record/${REFUSED.id}`);
     expect(open(page)).toMatch(/the last of 12 times since .*09:05/);
     expect(page.querySelector("[aria-current]")?.textContent).toContain("Refused");
+  });
+
+  it("says what an open tool changed in its folder, and since when", async () => {
+    stubService({
+      [RECORD]: () => ({ status: 200, body: { entries: [FILES], next: null } }),
+    });
+    const { page } = await openRecord();
+    await until(() => expect(open(page)).toContain("Changed its files"));
+
+    expect(page.querySelector(".tool-record-item small")?.textContent).toBe(
+      "3 written, 1 deleted. Version 7, open by Ada",
+    );
+    expect(open(page)).toContain("3 written, 1 deleted");
+    expect(open(page)).toMatch(/the last change since .*10:05/);
   });
 
   it("reads on to the entry its address names, and shows more on a press", async () => {

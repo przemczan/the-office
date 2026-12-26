@@ -6,6 +6,7 @@ type AccessGroupKey = ReturnType<typeof shelfToolAccessEntry>["group"];
 const GROUP_TITLES: Readonly<Record<AccessGroupKey, string>> = {
   reads: "Reads",
   creates: "Creates, changes and starts",
+  files: "Files",
   runs: "When it runs",
   sends: "Where it can send things",
 };
@@ -26,12 +27,22 @@ export function accessGroupsOf(rows: readonly ShelfToolAccess[]): readonly Acces
   }));
 }
 
+/** The settings a user may give, none past what the version asks for. */
+export function settingsToGive({
+  key,
+  asks,
+}: Pick<ShelfToolAccess, "key" | "asks">): readonly ShelfToolAccess["setting"][] {
+  const { settings } = shelfToolAccessEntry(key);
+  // They go from the least to the most.
+  return asks === undefined ? settings : settings.slice(0, settings.indexOf(asks) + 1);
+}
+
 /** "11 allowed, 4 asked first, 1 off", without what counts none. */
 export function settingCountWords(rows: readonly ShelfToolAccess[]): string {
-  const count = (setting: ShelfToolAccess["setting"]): number =>
-    rows.filter((row) => row.setting === setting).length;
+  const count = (...settings: ShelfToolAccess["setting"][]): number =>
+    rows.filter((row) => settings.includes(row.setting)).length;
   return [
-    { count: count("allowed"), words: "allowed" },
+    { count: count("allowed", "read-only", "read-and-write"), words: "allowed" },
     { count: count("asked"), words: "asked first" },
     { count: count("off"), words: "off" },
   ]

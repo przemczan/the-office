@@ -122,7 +122,7 @@ function ReviewDialog({
   const first = tool.versionInUse === null;
   const asked = askedBeyond(tool, version).map((access): ShelfToolAccess => ({
     ...access,
-    setting: settings[access.key] ?? startingSetting(access.key),
+    setting: settings[access.key] ?? startingSetting(access),
     projects: takesProjects(access.key) ? (projects[access.key] ?? NOTHING_PICKED) : null,
   }));
   const toPickFor = rowsToPickFor(asked);

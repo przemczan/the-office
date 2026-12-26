@@ -1,9 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { PlacedProjectSpace, ProjectSpace } from "../../domain/project-space.js";
 import { ProjectSpaceRepository } from "../../ports/project-space-repository.js";
 import { filesSpaceEntries, projectSpaces } from "./files.schema.js";
+import { lockFolderSettings, placedProjectSpaces, toolsFolderKey } from "./placed-folders.js";
 
 type Row = typeof projectSpaces.$inferSelect;
 
@@ -25,20 +26,20 @@ export class PostgresProjectSpaces extends ProjectSpaceRepository {
     return (await this.database.select().from(projectSpaces)).map(spaceOf);
   }
 
+  placedIn(filesSpaceId: string): Promise<readonly PlacedProjectSpace[]> {
+    return placedProjectSpaces(this.database, filesSpaceId);
+  }
+
   async set(
     space: ProjectSpace,
-    judge: (placed: readonly PlacedProjectSpace[]) => void,
+    judge: (placed: readonly PlacedProjectSpace[], toolsFolderKey: string | null) => void,
   ): Promise<void> {
     await this.database.transaction(async (transaction) => {
-      await transaction.execute(
-        sql`select pg_advisory_xact_lock(hashtext('files.project-spaces'))`,
+      await lockFolderSettings(transaction);
+      judge(
+        await placedProjectSpaces(transaction, space.filesSpaceId),
+        await toolsFolderKey(transaction, space.filesSpaceId),
       );
-      const placed = await transaction
-        .select({ projectId: projectSpaces.projectId, pathKey: filesSpaceEntries.pathKey })
-        .from(projectSpaces)
-        .leftJoin(filesSpaceEntries, eq(filesSpaceEntries.id, projectSpaces.folderEntryId))
-        .where(eq(projectSpaces.filesSpaceId, space.filesSpaceId));
-      judge(placed);
       const row = { ...space };
       await transaction
         .insert(projectSpaces)

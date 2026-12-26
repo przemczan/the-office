@@ -246,6 +246,24 @@ export const projectSpaces = pgTable(
   (table) => [index("project_spaces_files_space").on(table.filesSpaceId)],
 );
 
+/**
+ * The tools' folder (spec §2.17, "The tools' folder"), in one row: a folder of a Files space, by its
+ * entry's id, so it follows the folder.
+ */
+export const toolsFolder = pgTable(
+  "files_tools_folder",
+  {
+    id: smallint("id").primaryKey().default(1),
+    filesSpaceId: uuid("files_space_id")
+      .notNull()
+      .references(() => filesSpaces.id, { onDelete: "cascade" }),
+    folderEntryId: uuid("folder_entry_id").notNull(),
+    setBy: jsonb("set_by").$type<FilesSpaceAuthor>().notNull(),
+    setAt: timestamp("set_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [check("files_tools_folder_one_row", sql`${table.id} = 1`)],
+);
+
 /** The Upload size limit, in bytes, and the Bin period, in days (spec §2.17 Defaults), in one row. */
 export const filesSpaceSettings = pgTable(
   "files_space_settings",

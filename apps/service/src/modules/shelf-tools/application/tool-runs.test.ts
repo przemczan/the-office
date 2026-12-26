@@ -46,6 +46,7 @@ import {
   SwitchedAlarm,
   untilStopped,
 } from "../shelf-tools.fixtures.js";
+import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
@@ -61,7 +62,14 @@ const ANN = { userId: "user-ann", name: "Ann Lee" };
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+  rights: {
+    web: true,
+    anyCommand: true,
+    captureIdeas: true,
+    createTasks: true,
+    readFiles: true,
+    writeFiles: true,
+  },
 } as const;
 const BROKEN = {
   kind: "failed",
@@ -116,6 +124,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       { provide: Internet, useValue: new EchoingInternet() },
       { provide: OfficeTestInstance, useValue: new OfficeTestInstance(isTestInstance) },
       ...officeRecordStandIns(undefined, creates),
+      ...toolFilesProviders(),
       OfficeReads,
       ShelfTools,
       ToldCauses,

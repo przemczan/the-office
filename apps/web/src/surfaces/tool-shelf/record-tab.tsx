@@ -4,6 +4,7 @@ import type {
   ShelfTool,
   ShelfToolRecordCreate,
   ShelfToolRecordEntry,
+  ShelfToolRecordFiles,
   ShelfToolRecordRefusedSite,
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
@@ -19,6 +20,7 @@ import {
   entryIcon,
   entryLine,
   entryTitle,
+  fileCountWords,
   RECORD_NAMES,
 } from "./record-words.ts";
 import { RunDetails } from "./run-details.tsx";
@@ -145,6 +147,8 @@ function EntryDetails({
       return <RefusedSiteDetails entry={entry} />;
     case "create":
       return <CreateDetails entry={entry} />;
+    case "files":
+      return <FilesDetails entry={entry} />;
   }
 }
 
@@ -166,6 +170,28 @@ function RefusedSiteDetails({ entry }: { readonly entry: ShelfToolRecordRefusedS
         <dd>
           {momentWords(at)}
           {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{openedBy}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function FilesDetails({ entry }: { readonly entry: ShelfToolRecordFiles }): ReactNode {
+  const { at, firstAt, files, version, openedBy } = entry;
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>{entryTitle(entry)}</h3>
+      <dl className="tool-facts">
+        <dt>In its folder</dt>
+        <dd>{fileCountWords(files)}</dd>
+        <dt>When</dt>
+        <dd>
+          {momentWords(at)}
+          {firstAt !== at && `, the last change since ${momentWords(firstAt)}`}
         </dd>
         <dt>Version</dt>
         <dd>{version}</dd>

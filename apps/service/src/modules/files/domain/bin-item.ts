@@ -10,6 +10,8 @@ export interface EntryBelow {
   /** From the deleted folder, `/`-separated. */
   readonly path: string;
   readonly kind: EntryKind;
+  /** In bytes, 0 for a folder; undefined on an item an earlier release put in the bin. */
+  readonly size?: number;
 }
 
 /** Something in the bin, or deleted from it for good. */
@@ -24,6 +26,7 @@ export interface BinItem {
   readonly wasAt: string;
   /** Where it lies in `.office/bin/`, from the root. */
   readonly binPath: string;
+  /** A file's; 0 for a folder, whose files are in `entriesBelow`. */
   readonly size: number;
   readonly reason: BinReason;
   readonly deletedBy: FilesSpaceAuthor;

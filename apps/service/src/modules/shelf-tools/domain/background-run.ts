@@ -31,6 +31,15 @@ export interface RequestCount {
   readonly refused?: number;
 }
 
+/** How many files a tool wrote, moved and deleted in its own folder. */
+export interface FileCounts {
+  readonly written: number;
+  readonly moved: number;
+  readonly deleted: number;
+}
+
+export const NO_FILE_CHANGES: FileCounts = { written: 0, moved: 0, deleted: 0 };
+
 /** What a run did, told as it ended. */
 export interface RunWork {
   /** The lines kept of what it logged; `logLinesLeftOut` more are past the limit. */
@@ -38,6 +47,7 @@ export interface RunWork {
   readonly logLinesLeftOut: number;
   readonly reads: ReadCounts;
   readonly requests: readonly RequestCount[];
+  readonly files: FileCounts;
 }
 
 /** A background run in a tool's record. */

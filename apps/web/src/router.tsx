@@ -105,6 +105,7 @@ import { ToolTab } from "./surfaces/tool-shelf/tool-tab.tsx";
 import { VersionsTab } from "./surfaces/tool-shelf/versions-tab.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
+import { ToolShelfSection } from "./surfaces/settings/tool-shelf/tool-shelf-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
 import { DropReasonsSection } from "./surfaces/settings/drop-reasons/drop-reasons-section.tsx";
 import { OfficeInstructionsSection } from "./surfaces/settings/office-instructions/office-instructions-section.tsx";
@@ -1142,6 +1143,13 @@ const settingsFilesSpaceRoute = createRoute({
   staticData: { title: "Settings" },
 });
 
+const settingsToolShelfRoute = createRoute({
+  getParentRoute: () => settingsRoute,
+  path: "tool-shelf",
+  component: ToolShelfSection,
+  staticData: { title: "Settings" },
+});
+
 /** Where GitHub's return lands Settings › Office identity, with why registering or signing in failed. */
 export interface OfficeIdentitySearch {
   readonly [GITHUB_APP_REGISTRATION_FAILED_PARAMETER]?: string;
@@ -1417,6 +1425,7 @@ export const router = createRouter({
       settingsEnginesRoute,
       settingsFilesSpacesRoute,
       settingsNewFilesSpaceRoute,
+      settingsToolShelfRoute,
       settingsFilesSpaceRoute,
       settingsServersRoute,
       settingsNewServerRoute,

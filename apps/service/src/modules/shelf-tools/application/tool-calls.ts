@@ -11,7 +11,7 @@ import {
   storedValue,
 } from "../domain/saved-data.js";
 import { ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
-import type { UserMention } from "../domain/shelf-tool.js";
+import type { ShelfTool, UserMention } from "../domain/shelf-tool.js";
 import { accessOfCall } from "../domain/tool-access.js";
 import {
   pickedFor,
@@ -21,6 +21,7 @@ import {
   type ToolRequest,
   type ToolRequestAnswer,
 } from "../domain/tool-call.js";
+import { isReadingFiles, type FileToOpen, type ToolFilesCall } from "../domain/tool-file.js";
 import { Internet } from "../ports/internet.js";
 import {
   SavedDataRepository,
@@ -35,6 +36,7 @@ import { RequestLimits } from "./request-limits.js";
 import { refuseGone, runningTool } from "./running-tool.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
+import { ToolFileCalls } from "./tool-file-calls.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
 export interface OpenedTool {
@@ -66,6 +68,7 @@ export class ToolCalls {
     private readonly office: OfficeReads,
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
+    private readonly files: ToolFileCalls,
     private readonly toldCauses: ToldCauses,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
@@ -94,9 +97,22 @@ export class ToolCalls {
         const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
         return this.creates.create({ toolId, version, openedBy, causes }, call.content);
       }
+      case "files.list":
+      case "files.read":
+      case "files.write":
+      case "files.make-folder":
+      case "files.move":
+      case "files.delete":
+        return this.useFiles(opened, call);
       default:
         return this.readOffice(opened, call);
     }
+  }
+
+  /** The file `office.openFile` opens for the user, by the rules of a call that reads it. */
+  async fileToOpen(toolId: string, path: string): Promise<FileToOpen> {
+    const { tool } = await this.keepingFiles(toolId, "files.read");
+    return this.files.toOpen(tool, path);
   }
 
   private get(opened: OpenedTool, { name }: CallOf<"data.get">): Promise<unknown> {
@@ -206,6 +222,25 @@ export class ToolCalls {
       throw new ToolCallRefused("not-allowed", `This tool may not ${mayNot}.`);
     }
     return this.office.answer(read, pickedFor(tool, key));
+  }
+
+  private async useFiles(opened: OpenedTool, call: ToolFilesCall): Promise<unknown> {
+    const { tool, setting } = await this.keepingFiles(opened.toolId, call.call);
+    if (setting === "read-only" && !isReadingFiles(call)) {
+      throw new ToolCallRefused("not-allowed", "This tool may only read its files.");
+    }
+    return this.files.answer(tool, opened, call);
+  }
+
+  /** The tool with how far its Files are allowed; refused when they are Off. */
+  private async keepingFiles(toolId: string, call: ToolFilesCall["call"]) {
+    const tool: ShelfTool = runningTool(await this.tools.find(toolId));
+    const { key, mayNot } = accessOfCall(call);
+    const setting = tool.access[key];
+    if (setting === undefined) {
+      throw new ToolCallRefused("not-allowed", `This tool may not ${mayNot}.`);
+    }
+    return { tool, setting };
   }
 
   private async read<Answer extends object>(

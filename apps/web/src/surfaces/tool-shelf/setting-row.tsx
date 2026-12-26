@@ -6,6 +6,8 @@ const SETTING_LABELS: Readonly<Record<ShelfToolAccessSetting, string>> = {
   off: "Off",
   asked: "Asked first",
   allowed: "Allowed",
+  "read-only": "Read only",
+  "read-and-write": "Read and write",
 };
 
 /** One thing a user allows a tool: what it is, the words under it, its setting and its own choice. */

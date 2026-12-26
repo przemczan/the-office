@@ -28,6 +28,7 @@ import {
   RecordedStats,
   RECORDS,
 } from "../shelf-tools.fixtures.js";
+import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
@@ -39,7 +40,14 @@ const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as c
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+  rights: {
+    web: true,
+    anyCommand: true,
+    captureIdeas: true,
+    createTasks: true,
+    readFiles: true,
+    writeFiles: true,
+  },
 } as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const UNKNOWN_TASK = "10000000-0000-4000-8000-00000000ffff";
@@ -74,6 +82,7 @@ beforeAll(async () => {
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: Internet, useValue: new EchoingInternet() },
       ...officeRecordStandIns(stats),
+      ...toolFilesProviders(),
       OfficeReads,
       ShelfTools,
       ToldCauses,

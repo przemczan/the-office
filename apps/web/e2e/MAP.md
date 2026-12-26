@@ -22,7 +22,7 @@
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
 - files: `files-spaces.e2e.ts`, `files-space-links.e2e.ts`, `files-space-editing.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
-- tools: `tool-shelf.e2e.ts`, `tool-shelf.phone.e2e.ts` (phone project); hires none.
+- tools: `tool-shelf.e2e.ts`, `tool-files.e2e.ts`, `tool-shelf.phone.e2e.ts` (phone project); hires none. The Office has one tools' folder, so only `tool-files.e2e.ts` chooses it.
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
 
 ## Running
@@ -141,6 +141,7 @@
 - `task.phone.e2e.ts`
 - `temporary-repository.ts`: TemporaryRepository, createTemporaryRepository, TemporaryRepositoryWithRemote, createTemporaryRepositoryWithRemote, fileOnRemote, commitFiles, commitOnTaskBranch, addTaskWorktree
 - `test-instances.e2e.ts`
+- `tool-files.e2e.ts`
 - `tool-shelf.e2e.ts`
 - `tool-shelf.phone.e2e.ts`
 - `top-bar.ts`: createFromTopBar, openUserMenu

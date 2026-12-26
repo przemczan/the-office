@@ -32,6 +32,7 @@ import { PostgresFilesSpaceSettings } from "./adapters/postgres/postgres-files-s
 import { PostgresFilesSpaceCopies } from "./adapters/postgres/postgres-files-space-copies.js";
 import { PostgresFilesSpaceUploads } from "./adapters/postgres/postgres-files-space-uploads.js";
 import { PostgresProjectSpaces } from "./adapters/postgres/postgres-project-spaces.js";
+import { PostgresToolsFolder } from "./adapters/postgres/postgres-tools-folder.js";
 import {
   ConnectedStorageMakers,
   StorageAdaptersByKind,
@@ -67,7 +68,12 @@ import { FilesSpaceWorksPlaces } from "./application/files-space-works-places.js
 import { FilesSpaceWorktrees } from "./application/files-space-worktrees.js";
 import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
+import { KeptFolders } from "./application/kept-folders.js";
+import { KeptFolderMoves } from "./application/kept-folder-moves.js";
+import { KeptFolderPaths } from "./application/kept-folder-paths.js";
 import { ProjectSpaces } from "./application/project-spaces.js";
+import { ToolsFolder } from "./application/tools-folder.js";
+import { ToolsFolderGuard } from "./application/tools-folder-guard.js";
 import { AttachmentContents } from "./ports/attachment-contents.js";
 import { FileKinds } from "./ports/file-kinds.js";
 import { FilesSpaceBinRepository } from "./ports/files-space-bin-repository.js";
@@ -83,6 +89,7 @@ import { ProjectSpaceRepository } from "./ports/project-space-repository.js";
 import { RoleAuthorities } from "./ports/role-authorities.js";
 import { SessionPeople } from "./ports/session-people.js";
 import { StorageAdapters } from "./ports/storage-adapters.js";
+import { ToolsFolderRepository } from "./ports/tools-folder-repository.js";
 import { WorkPlaces } from "./ports/work-places.js";
 import { WorkWorktrees } from "./ports/work-worktrees.js";
 
@@ -152,6 +159,8 @@ export class FilesModule implements NestModule {
         { provide: StorageAdapters, useClass: StorageAdaptersByKind },
         FilesSpaceCredentialMasks,
         { provide: ProjectSpaceRepository, useClass: PostgresProjectSpaces },
+        { provide: ToolsFolderRepository, useClass: PostgresToolsFolder },
+        ToolsFolderGuard,
         { provide: ProjectFolders, useExisting: projectFolders },
         { provide: ProjectNames, useExisting: projectNames },
         { provide: FileKinds, useExisting: fileKinds },
@@ -174,6 +183,10 @@ export class FilesModule implements NestModule {
         FilesSpaceTransfers,
         FilesSpaceBin,
         ProjectSpaces,
+        KeptFolderPaths,
+        KeptFolderMoves,
+        KeptFolders,
+        ToolsFolder,
         FilesSpaceLinkedFrom,
         FilesSpaceLinkedCounts,
         FilesSpaceWhereabouts,
@@ -205,6 +218,8 @@ export class FilesModule implements NestModule {
         FilesSpaceBin,
         FilesSpaceCopies,
         ProjectSpaces,
+        KeptFolders,
+        ToolsFolder,
         FilesSpaceLinkedFrom,
         FilesSpaceBriefs,
         FilesSpaceLinkSource,

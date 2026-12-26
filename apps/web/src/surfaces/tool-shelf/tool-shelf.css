@@ -503,6 +503,16 @@ p.tool-hint {
   font: var(--type-caption);
 }
 
+p.tool-folder-path {
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+/* Under the alert's words, which a button beside them leaves no room on a phone. */
+.tool-card-parts .tool-files-way {
+  margin-top: var(--space-2);
+}
+
 /* ---- names and values of a record's entry */
 .tool-facts {
   display: grid;

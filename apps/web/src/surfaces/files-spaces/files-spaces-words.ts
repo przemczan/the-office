@@ -164,6 +164,29 @@ export function projectSpaceMarkWords(projectName: string): string {
   return `Project space of ${projectName}`;
 }
 
+// The Tool shelf's folders (spec §2.17, "The tools' folder").
+
+/** The Tool shelf's icon, as the rail shows it. */
+export const TOOL_SHELF_ICON = "wrench";
+export const TOOLS_FOLDER_MARK = "The tools' folder, which holds a folder for each tool with files";
+
+export function toolFolderMarkWords(toolName: string): string {
+  return `${toolName} keeps its files here`;
+}
+
+/** Said first in the Delete window: which tools lose their folder. */
+export function deleteToolFoldersWords(toolNames: readonly string[]): string {
+  const tools = namesListed(toolNames);
+  return toolNames.length === 1
+    ? `${tools} keeps its files there, and can't read or write them while they are in the bin.`
+    : `${toolNames.length} tools keep their files there, and can't read or write them while they are in the bin: ${tools}.`;
+}
+
+/** Why the tools' folder can't be deleted, as the service refuses it. */
+export function toolsFolderNotDeletedWords(filesSpaceName: string, path: string): string {
+  return `${filesSpaceName} › ${folderPathWords(path, filesSpaceName)} holds the tools' files. Choose another folder in Settings › Tool shelf first.`;
+}
+
 export function linkedMarkLabel(count: number): string {
   return `${count} ${count === 1 ? "place links" : "places link"} it`;
 }

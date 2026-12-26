@@ -47,6 +47,14 @@ export class FilesSpaceNameTaken extends FilesSpaceRefused {
   }
 }
 
+/** A path that goes on below a file, where a folder is needed. */
+export class FilesSpaceFileInTheWay extends FilesSpaceRefused {
+  constructor(filesSpaceName: string, path: string) {
+    super([`${path} in ${filesSpaceName} is a file, not a folder.`]);
+    this.name = "FilesSpaceFileInTheWay";
+  }
+}
+
 /**
  * A write over a file that changed since the writer read it (spec §2.17, "Two writers on one
  * file"), in the spec's words.
@@ -91,5 +99,21 @@ export class FilesSpaceFull extends FilesSpaceRefused {
       `Not done: ${filesSpaceName} is full; its storage refused the write (${storageMessage}).`,
     ]);
     this.name = "FilesSpaceFull";
+  }
+}
+
+/** A file over the Upload size limit (spec §2.17, "Upload size limit"). */
+export class FilesSpaceFileTooLarge extends FilesSpaceRefused {
+  constructor(reason: string) {
+    super([reason]);
+    this.name = "FilesSpaceFileTooLarge";
+  }
+}
+
+/** A read of more of a file than one call may take. */
+export class KeptReadTooLong extends FilesSpaceRefused {
+  constructor(readonly limit: number) {
+    super([`One read takes at most ${limit} bytes of a file.`]);
+    this.name = "KeptReadTooLong";
   }
 }

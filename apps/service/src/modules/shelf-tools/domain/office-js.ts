@@ -41,14 +41,15 @@ const officeScript = ({ channel, calls, names }: ChannelEnd) => `(() => {
 
 ${channel}
 
-  const send = async (call) => {
+  const ask = async (message) => {
     const port = await channel;
     return new Promise((resolve, reject) => {
       lastId += 1;
       waiting.set(lastId, { resolve, reject });
-      port.postMessage({ id: lastId, call });
+      port.postMessage({ id: lastId, ...message });
     });
   };
+  const send = (call) => ask({ call });
 
   const asJson = (value) => {
     const json = JSON.stringify(value);
@@ -134,6 +135,35 @@ ${channel}
     return Object.defineProperty(response, "url", { value: answer.address });
   };
 
+  const bytesOf = (content) => {
+    if (typeof content === "string") return new TextEncoder().encode(content);
+    if (content instanceof ArrayBuffer) return new Uint8Array(content);
+    if (ArrayBuffer.isView(content)) {
+      return new Uint8Array(content.buffer, content.byteOffset, content.byteLength);
+    }
+    throw new TypeError("A file's content is text or bytes.");
+  };
+
+  const files = Object.freeze({
+    // Null, the "next" of a last page, asks from the first one, as for the Tasks below.
+    list: async (folder = "", { after } = {}) =>
+      send({ call: "files.list", folder, after: after ?? undefined }),
+    read: async (path, { from, to } = {}) => {
+      const file = await send({ call: "files.read", path, from, to });
+      return file && { ...file, bytes: fromBase64(file.bytes) };
+    },
+    write: async (path, content, { changeTag } = {}) =>
+      send({ call: "files.write", path, content: toBase64(bytesOf(content)), changeTag }),
+    makeFolder: async (path) => {
+      await send({ call: "files.make-folder", path });
+    },
+    move: async (path, toPath, { changeTag } = {}) =>
+      send({ call: "files.move", path, toPath, changeTag }),
+    delete: async (path, { changeTag } = {}) => {
+      await send({ call: "files.delete", path, changeTag });
+    },
+  });
+
   const read = async (name, asked = {}) => {
     const given = Object.entries(asked).filter(([, value]) => value !== undefined);
     return send({ ...Object.fromEntries(given), call: "read." + name });
@@ -173,7 +203,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, create: createOffice, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, create: createOffice, on, ${names.join(", ")} });
 })();
 `;
 
@@ -197,6 +227,10 @@ export const OFFICE_JS = officeScript({
     void channel.then((port) => port.postMessage({ openLink: String(address) }));
   };
 
+  const openFile = async (path) => {
+    await ask({ openFile: String(path) });
+  };
+
   const copy = (text) => {
     const field = document.createElement("textarea");
     const focused = document.activeElement;
@@ -212,7 +246,7 @@ export const OFFICE_JS = officeScript({
   };
 
   const log = (...words) => console.log(...words);`,
-  names: ["log", "openLink", "copy"],
+  names: ["log", "openLink", "openFile", "copy"],
 });
 
 /** The background part's `office`, over `officePort`, which its runner gives the script. */

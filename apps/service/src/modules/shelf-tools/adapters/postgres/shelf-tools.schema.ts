@@ -22,10 +22,12 @@ import type {
 import type {
   BackgroundError,
   BackgroundRunState,
+  FileCounts,
   ReadCounts,
   RequestCount,
   RunEvent,
 } from "../../domain/background-run.js";
+import type { FolderLanding, FolderMoveState } from "../../domain/tool-folder.js";
 import type { AllowedSites } from "../../domain/named-sites.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
 import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
@@ -252,6 +254,10 @@ export const shelfToolRuns = pgTable(
     logLinesLeftOut: integer("log_lines_left_out").notNull().default(0),
     reads: jsonb("reads").$type<ReadCounts>().notNull().default({}),
     requests: jsonb("requests").$type<readonly RequestCount[]>().notNull().default([]),
+    files: jsonb("files")
+      .$type<FileCounts>()
+      .notNull()
+      .default({ written: 0, moved: 0, deleted: 0 }),
     eventsSkipped: integer("events_skipped").notNull().default(0),
     eventsDropped: integer("events_dropped").notNull().default(0),
     eventsLeftOut: integer("events_left_out").notNull().default(0),
@@ -294,4 +300,57 @@ export const shelfToolEvents = pgTable(
     primaryKey({ columns: [table.toolId, table.id] }),
     index("shelf_tool_events_place").on(table.toolId, table.place),
   ],
+);
+
+/**
+ * Each tool's own folder (spec §2.19.1, "Files"), by its entry's id in Files, which no foreign key
+ * reaches. No row: it never had one, or its Files space was removed. A row whose folder Files no
+ * longer holds: its folder is gone, until a user has a new one made.
+ */
+export const shelfToolFolders = pgTable(
+  "shelf_tool_folders",
+  {
+    toolId: uuid("tool_id")
+      .primaryKey()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    filesSpaceId: uuid("files_space_id").notNull(),
+    folderId: uuid("folder_id").notNull(),
+    /** The tool's name it was last named after, so only a new name of the tool renames it. */
+    namedAfter: text("named_after").notNull(),
+    /** Its part in the move to another tools' folder, under way or ended with some left. */
+    moveState: text("move_state").$type<FolderMoveState>(),
+    /** Why it was left where it is. */
+    moveWhy: text("move_why"),
+    /** Where it is being copied to and from, for a restart to settle; null once its move ended. */
+    moveLanding: jsonb("move_landing").$type<FolderLanding>(),
+  },
+  (table) => [index("shelf_tool_folders_files_space").on(table.filesSpaceId)],
+);
+
+/** What a move of the tools' folders left somewhere and couldn't remove. */
+export const shelfToolFolderLeftovers = pgTable("shelf_tool_folder_leftovers", {
+  id: uuid("id").primaryKey(),
+  toolName: text("tool_name").notNull(),
+  filesSpaceId: uuid("files_space_id").notNull(),
+  path: text("path").notNull(),
+  error: text("error").notNull(),
+  at: timestamp("at", { withTimezone: true }).notNull(),
+});
+
+/** What open tools changed in their folders, each user's within an hour of the last in one row. */
+export const shelfToolFileChanges = pgTable(
+  "shelf_tool_file_changes",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    openedBy: jsonb("opened_by").$type<UserMention>().notNull(),
+    /** The last time. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    files: jsonb("files").$type<FileCounts>().notNull(),
+  },
+  (table) => [index("shelf_tool_file_changes_tool").on(table.toolId, table.at, table.id)],
 );

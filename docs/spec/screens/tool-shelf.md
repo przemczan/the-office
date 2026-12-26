@@ -2,7 +2,7 @@
 
 Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the empty shelf), an open tool's head and tabs (Tool, Versions, Record, Access, Data), its notices, Full screen, the windows Allow access, Review, "asks to create", Use version, Files, Name and icon and Remove, picking a row's Projects, named sites, a link to a site not named, the new powers' rows and windows (daily token limit, schedule, secrets), its cards in a chat and in Needs you, the phone layout.
 
-> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built). The new powers are drawn in [tool-powers.html](../../design/tool-powers.html) and marked as designed here.
+> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built). The new powers are drawn in [tool-powers.html](../../design/tool-powers.html), and those not built yet are marked as designed here.
 
 ## Not built yet
 
@@ -11,7 +11,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - On the Access tab, the requests of the last 7 days to each site and device; the refused sites are there.
 - The last error in the notice of a stop, which says only why it was stopped.
 - What [Remove](#remove)'s window says of what the tool created.
-- The new powers, but each row's Projects and the named sites: [The Access tab with the rest of the new powers](#the-access-tab-with-the-rest-of-the-new-powers), [Allow access with the rest of the new powers](#allow-access-with-the-rest-of-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
+- The new powers, but each row's Projects, the named sites and the files: [The Access tab with the rest of the new powers](#the-access-tab-with-the-rest-of-the-new-powers), [Allow access with the rest of the new powers](#allow-access-with-the-rest-of-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
 
 ## Where it is
 
@@ -89,6 +89,8 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - Its details: the Task or Idea (a link to the one made), Why it was refused, When, Version, Who had it open ("Nobody: it ran in the background"), and Asked first with who answered and when.
 - A **refused site**: "Refused: objects.example.com, a site it didn't name", or "Refused: other sites it didn't name".
   - Its details: Why it was refused, When, with how many times, Version and Who had it open.
+- **Changed files**, by an open tool: "Changed its files", under it "3 written, 1 deleted. Version 8, open by Ana".
+  - Its details: In its folder, with the same counts, When, Version and Who had it open.
 - With no entry in the address the newest is open. **Show more** reads the next page.
 - A **background run**: "Running in the background", "Ran in the background", "Failed in the background", "Stopped by the fire alarm", "Stopped, as it was switched off" or "Cut by a restart".
   - Under it: its error with the file and line, else how many events it had.
@@ -97,6 +99,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
     - When, with how long it took, and Version;
     - What set it off: each event, a link to its record (a request's to its entry here), with the states before and after and when;
     - What it read, "3 Projects, 14 Tasks", or "Nothing";
+    - Its files, only when it changed any: "3 written, 1 deleted";
     - Internet: a line per site, "2 requests, 12 KB, 1 failed", with "1 refused, as it didn't name this site", or "Nothing";
     - Tries: whether its events were given the first time or the second;
     - Events not given, only when there are any: how many were skipped, dropped or left out, each with why;
@@ -109,6 +112,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - What the version in use asks for, in **groups**, each a card, only those with a row but the last, which always shows:
   - **Reads:** Projects, Tasks, Initiatives and Roadmaps, Ideas, Stats;
   - **Creates, changes and starts:** Ideas, Tasks;
+  - **Files:** its own folder, with Off, Read only and Read and write, none past what the version asks for; under it "Its folder: NAS › tools/Release radar", a link, and what keeps it from its files, with **Choose one in Settings** or **See its Data tab**;
   - **When it runs:** Runs in the background;
   - **[Where it can send things](#where-it-can-send-things)**: its sites and the home network.
 - **Over the groups, the tab in one line:** "4 allowed, 1 asked first, 1 off. 2 rows have nothing picked yet." with **Pick Projects for all rows**. "2 rows have nothing picked yet" leads to the first of them.
@@ -143,7 +147,6 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - in **Creates, changes and starts:** changes and starts;
   - **People and tokens:** Ask people, then the [daily token limit](#daily-token-limit), which Starts shares;
   - **Tells and opens:** Notifications, opening records;
-  - **Files:** its folder's path, a link to it, with Off, Read only and Read and write;
   - in **When it runs:** a [schedule](#its-schedule);
   - **[Secrets](#its-secrets)**, before Where it can send things.
 - **A row's own choice** may be apps or people: "2 Installed apps", "Andy", and in amber "No Installed app yet", "Nobody yet". The rows with nothing picked count these too.
@@ -176,7 +179,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **Saved data**: how much of its limit is used, on a bar, how many values and when they last changed, **Download** and **Clear** (red), which asks first in a small window; and the note "Not a place for passwords or keys": "What is typed into a tool is plain data, readable in The Office's backups. A tool's code can also write it to its log, which Agents read."
 - **Copies**: a row per copy with what it was taken before, when, its size and until when it is kept, **Download** and **Bring back**, which asks first.
 
-- **Files** (designed, not built yet), a card between the two, while the tool has a folder: its path with **Open in Files spaces**, "84 files, 96 MB, 9 MB of them in the bin", "There is no limit on it." Each trouble of [2.19.1](../2.19.1-tool-access.md#when-its-files-space-doesnt-answer) shows as an alert here:
+- **Files**, a card between the two, while the tool has a folder or is allowed Files: its path with **Open in Files spaces**, "84 files, 87 MB, and 9 MB more in the bin", "There is no limit on it." Each trouble of [2.19.1](../2.19.1-tool-access.md#when-its-files-space-doesnt-answer) shows as an alert here:
   - "NAS can't be reached." with the storage's error and **Try again**; the size reads "at 14:02";
   - "Its folder is gone." with **Make a new folder**;
   - "Its folder is being moved." and "NAS is full.";
@@ -258,7 +261,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 - **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and what waits in a Thread the tool started, under "In a Thread the tool Morning report started with Andy", with **Open the Thread**.
 - **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line and **Mute this tool** ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
-- **In the record:** questions with their Thread and tokens, starts, changes with before and after, Notifications, files written, moved and deleted, secrets used by name and site, sites refused. The filter gains **Questions and starts** and **Files**.
+- **In the record:** questions with their Thread and tokens, starts, changes with before and after, Notifications, secrets used by name and site. The filter, itself not built yet, gains **Questions and starts** and **Files**.
 - **In a Thread it started:** [thread.md](thread.md#a-thread-a-tool-started).
 
 ## States

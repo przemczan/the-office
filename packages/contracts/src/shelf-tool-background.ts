@@ -70,6 +70,14 @@ export type ShelfToolReadKind = z.infer<typeof shelfToolReadKindSchema>;
 
 const countSchema = z.int().nonnegative();
 
+/** How many files a tool wrote, moved and deleted in its own folder. */
+export const shelfToolFileCountsSchema = z.object({
+  written: countSchema,
+  moved: countSchema,
+  deleted: countSchema,
+});
+export type ShelfToolFileCounts = z.infer<typeof shelfToolFileCountsSchema>;
+
 /** An event as a run was given it; `tries` counts the runs given it so far, this one included. */
 export const shelfToolRunEventSchema = shelfToolEventSchema.extend({ tries: z.int().positive() });
 export type ShelfToolRunEvent = z.infer<typeof shelfToolRunEventSchema>;
@@ -111,6 +119,8 @@ export const shelfToolRecordRunSchema = z.object({
       refused: countSchema,
     }),
   ),
+  /** What it changed in its own folder. */
+  files: shelfToolFileCountsSchema,
   /** The lines kept of what it logged, and those past the limit, which aren't. */
   logLines: countSchema,
   logLinesLeftOut: countSchema,

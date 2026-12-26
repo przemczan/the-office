@@ -2,6 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import {
   SHELF_TOOL_DATA_MAX_BYTES,
   SHELF_TOOL_DATA_MAX_VALUES,
+  SHELF_TOOL_FILE_CALL_MAX_BYTES,
   SHELF_TOOL_OTHER_SITES,
   SHELF_TOOL_VALUE_MAX_BYTES,
   SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
@@ -13,6 +14,7 @@ import { EventsModule } from "../../../platform/events/events.module.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresBackgroundRepository } from "../adapters/postgres/postgres-background-repository.js";
 import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
@@ -26,25 +28,44 @@ import {
   VALUE_NAME_LENGTH,
 } from "../domain/saved-data.js";
 import { SiteNotNamed, type ToolCall } from "../domain/tool-call.js";
+import { FILE_CALL_BYTES } from "../domain/tool-file.js";
 import { Internet } from "../ports/internet.js";
+import { BackgroundRepository } from "../ports/background-repository.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
+import {
+  ChosenToolsFolder,
+  FilesInMemory,
+  NAS,
+  NAS_TOOLS,
+  toolFilesProviders,
+} from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { REFUSED_SITES_SWEEP, RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
+import { FILE_CHANGES_SWEEP } from "./file-changes.js";
+import { RunOffice } from "./run-office.js";
+import { ToolRecord } from "./tool-record.js";
 import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+  rights: {
+    web: true,
+    anyCommand: true,
+    captureIdeas: true,
+    createTasks: true,
+    readFiles: true,
+    writeFiles: true,
+  },
 } as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -53,6 +74,8 @@ const FETCH: ToolCall = {
   request: { address: "http://192.168.1.4/", method: "GET", headers: [], body: null },
 };
 
+const files = new FilesInMemory();
+const toolsFolder = new ChosenToolsFolder();
 const internet = new EchoingInternet();
 let app: INestApplication;
 let database: FreshTestDatabase;
@@ -73,6 +96,7 @@ beforeAll(async () => {
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: Internet, useValue: internet },
       ...officeRecordStandIns(),
+      ...toolFilesProviders(files, toolsFolder),
       OfficeReads,
       ShelfTools,
       ToldCauses,
@@ -80,6 +104,8 @@ beforeAll(async () => {
       ToolCalls,
       ToolCreates,
       ToolData,
+      ToolRecord,
+      { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
     ],
   }));
   tools = app.get(ShelfTools);
@@ -144,11 +170,12 @@ async function converted(): Promise<string> {
 
 describe("a tool's calls", { timeout: 30_000 }, () => {
   it("are held to the limits the contract tells", () => {
-    expect([VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES]).toEqual([
+    expect([VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES, FILE_CALL_BYTES]).toEqual([
       SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
       SHELF_TOOL_VALUE_MAX_BYTES,
       SHELF_TOOL_DATA_MAX_BYTES,
       SHELF_TOOL_DATA_MAX_VALUES,
+      SHELF_TOOL_FILE_CALL_MAX_BYTES,
     ]);
   });
 
@@ -378,5 +405,136 @@ describe("the copies of a tool's data", { timeout: 30_000 }, () => {
     await schedule.runDaily(DATA_COPIES_SWEEP);
     schedule.followSystemTime();
     expect((await data.saved(id)).copies).toEqual([]);
+  });
+});
+
+/** A tool allowed its own folder, in the NAS's tools' folder. */
+async function keepingFiles(setting: "read-only" | "read-and-write"): Promise<string> {
+  toolsFolder.place = NAS_TOOLS;
+  const id = await aTool({
+    access: { "own-folder": { setting, why: "To keep reports." } },
+    sites: {},
+  });
+  await tools.useReviewed(id, 1, { access: { "own-folder": setting } });
+  return id;
+}
+
+describe("the files in a tool's own folder", { timeout: 30_000 }, () => {
+  const TEXT = new TextEncoder().encode("Today");
+  const WRITE = {
+    call: "files.write",
+    path: "reports/today.md",
+    content: TEXT,
+    changeTag: null,
+  } as const;
+  const LIST = { call: "files.list", folder: "" } as const;
+
+  it("are read, written, moved and deleted, whatever is already gone harmless", async () => {
+    const id = await keepingFiles("read-and-write");
+    const { changeTag } = (await call(id, WRITE)) as { changeTag: string };
+    expect(await call(id, LIST)).toEqual({
+      entries: [
+        {
+          path: "reports/today.md",
+          name: "today.md",
+          kind: "file",
+          size: 5,
+          changedAt: null,
+          changeTag,
+        },
+      ],
+      next: null,
+    });
+    const read = { call: "files.read", path: WRITE.path, from: 1, to: 3 } as const;
+    expect(await call(id, read)).toEqual({ bytes: TEXT.slice(1, 3), size: 5, changeTag });
+    expect(await call(id, { ...read, path: "no.md" })).toBeNull();
+    expect(await call(id, { call: "files.make-folder", path: "old" })).toBeNull();
+    await expect(call(id, WRITE)).rejects.toMatchObject({ code: "changed-since" });
+
+    const move = { call: "files.move", path: WRITE.path, toPath: "old/a.md", changeTag } as const;
+    expect(await call(id, move)).toEqual({ changeTag });
+    await expect(call(id, move)).rejects.toMatchObject({ code: "changed-since" });
+    const gone = { call: "files.delete", path: "old/a.md", changeTag } as const;
+    expect(await call(id, gone)).toEqual({ wasThere: true });
+    expect(await call(id, gone)).toEqual({ wasThere: false });
+  });
+
+  it("are only read by a tool allowed Read only, and are no other tool's", async () => {
+    const id = await keepingFiles("read-only");
+    expect(await call(id, LIST)).toEqual({ entries: [], next: null });
+    await expect(call(id, WRITE)).rejects.toMatchObject({ code: "not-allowed" });
+    await expect(call(await aTool(), LIST)).rejects.toMatchObject({ code: "not-allowed" });
+    await tools.switchOff(id, ANN);
+    await expect(call(id, LIST)).rejects.toMatchObject({ code: "switched-off" });
+  });
+
+  it("are refused past the limit, with a wrong range, and when the storage or folder isn't there", async () => {
+    const id = await keepingFiles("read-and-write");
+    const tooLong = { ...WRITE, content: new Uint8Array(FILE_CALL_BYTES + 1) };
+    await expect(call(id, tooLong)).rejects.toMatchObject({ code: "limit" });
+    const backwards = { call: "files.read", path: "a", from: 3, to: 2 } as const;
+    await expect(call(id, backwards)).rejects.toMatchObject({ code: "wrong-call" });
+
+    files.fail(NAS, "No route to host");
+    await expect(call(id, LIST)).rejects.toMatchObject({ code: "files-unreachable" });
+    files.fail(NAS, null);
+    files.folders.clear();
+    await expect(call(id, LIST)).rejects.toMatchObject({ code: "files-gone" });
+  });
+
+  it("open for the user by the rules of a read, with why one doesn't", async () => {
+    const id = await keepingFiles("read-and-write");
+    await call(id, WRITE);
+    await call(id, { call: "files.make-folder", path: "old" });
+    expect(await calls.fileToOpen(id, WRITE.path)).toMatchObject({ filesSpaceId: NAS });
+
+    const refusedWith = async (code: string, toolId: string, path: string) =>
+      expect(calls.fileToOpen(toolId, path)).rejects.toMatchObject({ code });
+    await refusedWith("changed-since", id, "no.md");
+    await refusedWith("wrong-call", id, "old");
+    await refusedWith("wrong-call", id, "../a.md");
+    await refusedWith("not-allowed", await aTool(), WRITE.path);
+    files.folders.clear();
+    await refusedWith("files-gone", id, WRITE.path);
+  });
+
+  it("are in the record, a page's changes of an hour together and a run's with the run", async () => {
+    const id = await keepingFiles("read-and-write");
+    schedule.setTime(new Date("2026-12-26T10:00:00.000Z"));
+    const change = async (path: string) => {
+      const { changeTag } = (await call(id, { ...WRITE, path })) as { changeTag: string };
+      await call(id, { call: "files.delete", path, changeTag });
+      await call(id, { call: "files.delete", path, changeTag });
+      await call(id, { call: "files.make-folder", path: "old" });
+    };
+    await Promise.all([change("a"), change("b")]);
+    schedule.setTime(new Date("2026-12-26T10:59:00.000Z"));
+    await change("c");
+    schedule.setTime(new Date("2026-12-26T12:00:00.000Z"));
+    await change("d");
+
+    const counts = async () =>
+      (await app.get(ToolRecord).page(id, undefined)).entries.map((entry) =>
+        entry.kind === "files" ? entry.changes : undefined,
+      );
+    expect(await counts()).toMatchObject([
+      { files: { written: 1, moved: 0, deleted: 1 } },
+      {
+        firstAt: new Date("2026-12-26T10:00:00.000Z"),
+        at: new Date("2026-12-26T10:59:00.000Z"),
+        files: { written: 3, moved: 0, deleted: 3 },
+      },
+    ]);
+
+    const run = new RunOffice(calls, { toolId: id, version: 1, page: PAGE, openedBy: null });
+    await run.answer({ ...WRITE, path: "run" });
+    await run.answer({ call: "files.delete", path: "gone", changeTag: null });
+    expect(run.work.files).toEqual({ written: 1, moved: 0, deleted: 0 });
+    expect(await counts()).toHaveLength(2);
+
+    schedule.setTime(new Date(schedule.now().getTime() + 91 * DAY_MS));
+    await schedule.runDaily(FILE_CHANGES_SWEEP);
+    schedule.followSystemTime();
+    expect(await counts()).toEqual([]);
   });
 });

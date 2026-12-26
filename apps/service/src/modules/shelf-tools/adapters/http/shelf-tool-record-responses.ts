@@ -1,5 +1,6 @@
 import type {
   ShelfToolRecordEntry,
+  ShelfToolRecordFiles,
   ShelfToolRecordRefusedSite,
   ShelfToolRecordRun,
   ShelfToolRun,
@@ -7,6 +8,7 @@ import type {
 import type { RecordEntry } from "../../application/tool-record.js";
 import type { RefusedSiteEntry } from "../../domain/refused-site.js";
 import type { ToolRun, WholeToolRun } from "../../domain/background-run.js";
+import type { ToolFilesEntry } from "../../domain/tool-folder.js";
 import { toRecordCreate } from "./shelf-tool-create-responses.js";
 
 /** The record's entries as the web and the Agents both read them. */
@@ -16,6 +18,8 @@ export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
       return toRecordCreate(entry.create);
     case "refused-site":
       return toRecordRefusedSite(entry.refusedSite);
+    case "files":
+      return toRecordFiles(entry.changes);
     case "run":
       return toRecordRun(entry.run);
   }
@@ -28,6 +32,19 @@ function toRecordRefusedSite(refused: RefusedSiteEntry): ShelfToolRecordRefusedS
     openedBy: refused.openedBy.name,
     at: refused.at.toISOString(),
     firstAt: refused.firstAt.toISOString(),
+  };
+}
+
+function toRecordFiles(changes: ToolFilesEntry): ShelfToolRecordFiles {
+  const { id, version, openedBy, at, firstAt, files } = changes;
+  return {
+    kind: "files",
+    id,
+    version,
+    openedBy: openedBy.name,
+    at: at.toISOString(),
+    firstAt: firstAt.toISOString(),
+    files,
   };
 }
 
@@ -48,6 +65,7 @@ function toRecordRun(run: ToolRun): ShelfToolRecordRun {
     error: run.error,
     read: run.reads,
     requests: run.requests.map((request) => ({ ...request, refused: request.refused ?? 0 })),
+    files: run.files,
     logLines: run.logLines,
     logLinesLeftOut: run.logLinesLeftOut,
     eventsSkipped: run.eventsSkipped,

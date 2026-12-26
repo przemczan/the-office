@@ -10,6 +10,7 @@ import {
   type ProjectSpaceChoice,
 } from "@the-office/contracts";
 import {
+  Alert,
   Button,
   Icon,
   Input,
@@ -39,12 +40,14 @@ import type {
   PickedEntry,
   PickedFolder,
   PickedFolderAt,
+  PickedToolsFolder,
 } from "./files-space-picker-use.ts";
 import {
   ATTACH_COPIES,
   ATTACH_TITLE,
   attachLinksLabel,
   beingCopiedWords,
+  CHOOSE_TOOLS_FOLDER_TITLE,
   copiesAttachedToast,
   FILES_SPACES_UNREADABLE,
   FIND_BY_NAME,
@@ -80,12 +83,15 @@ import {
   SET_AS_PROJECT_SPACE,
   SET_PROJECT_SPACE_TITLE,
   THE_FOLDER_BELOW,
+  TOOLS_FOLDER_NOT_CHANGED,
   unreachableWords,
+  USE_AS_TOOLS_FOLDER,
 } from "./files-space-picker-words.ts";
 import "./files-space-picker.css";
 import { FolderRows, type RowPicking } from "./folder-rows.tsx";
 import { PlacesList } from "./places-list.tsx";
 import {
+  overlapRefusal,
   projectSpaceChoiceOf,
   projectSpaceRefusal,
   type ProjectSpaceAs,
@@ -241,7 +247,14 @@ export function usePickerView(
       : undefined;
 
   const goTo = (place: PickerPlace): void =>
-    change({ shown: place, showingRemembered: false, showingPlaces: false, find: "" });
+    change({
+      // What was refused is another folder's.
+      refusal: undefined,
+      shown: place,
+      showingRemembered: false,
+      showingPlaces: false,
+      find: "",
+    });
   const openParent = (): void => {
     const parent = firstPage?.ancestors.at(-1);
     if (parent === undefined || shown === undefined) return;
@@ -309,6 +322,13 @@ export function usePickerView(
       use?.kind === "set-project-space" ? use.onSet(choice) : Promise.resolve(undefined),
     onSuccess: () => onClose(),
     onError: (error) => change({ refusal: { title: NOT_SET, error } }),
+  });
+
+  const settingToolsFolder = useMutation({
+    mutationFn: (to: PickedToolsFolder): Promise<unknown> =>
+      use?.kind === "set-tools-folder" ? use.onSet(to) : Promise.resolve(undefined),
+    onSuccess: () => onClose(),
+    onError: (error) => change({ refusal: { title: TOOLS_FOLDER_NOT_CHANGED, error } }),
   });
 
   const showSaved = (entry: FilesSpaceEntry, to: PickedFolderAt): void => {
@@ -564,6 +584,24 @@ export function usePickerView(
     </div>
   );
 
+  const refuse =
+    use.kind === "set-project-space"
+      ? (at: PickedFolderAt): string | undefined =>
+          projectSpaceRefusal(
+            use,
+            state.projectSpaceAs,
+            at,
+            folder.data?.pages.flatMap(({ entries }) => entries) ?? [],
+            projects.data ?? [],
+          )
+      : use.kind === "move" || use.kind === "copy"
+        ? use.refuse
+        : use.kind === "set-tools-folder"
+          ? (at: PickedFolderAt): string | undefined =>
+              overlapRefusal(at, projects.data ?? []) ?? use.refuse?.(at)
+          : undefined;
+  const folderRefusal = chosen === undefined ? undefined : refuse?.(chosen);
+
   const content = (
     <div className={`files-space-picker${phone ? " phone" : ""}`}>
       {filesSpaces.error && (
@@ -584,26 +622,17 @@ export function usePickerView(
           }
         />
       )}
+      {use.kind === "set-tools-folder" && folderRefusal !== undefined && (
+        <div role="alert">
+          <Alert tone="danger" title={folderRefusal} />
+        </div>
+      )}
       {state.refusal && <RefusalAlert title={state.refusal.title} error={state.refusal.error} />}
       {asStep && innerStep && (
         <div className="dialog-step files-space-picker-inner-step">{innerStep.content}</div>
       )}
     </div>
   );
-
-  const refuse =
-    use.kind === "set-project-space"
-      ? (at: PickedFolderAt): string | undefined =>
-          projectSpaceRefusal(
-            use,
-            state.projectSpaceAs,
-            at,
-            folder.data?.pages.flatMap(({ entries }) => entries) ?? [],
-            projects.data ?? [],
-          )
-      : use.kind === "move" || use.kind === "copy"
-        ? use.refuse
-        : undefined;
 
   const bar =
     use.kind === "attach"
@@ -620,7 +649,7 @@ export function usePickerView(
           chooseLabelOf(use, state.projectSpaceAs),
           chosen,
           refusalOf(filesSpace, chosen, refuse),
-          saving.isPending || setting.isPending,
+          saving.isPending || setting.isPending || settingToolsFolder.isPending,
           (to) => {
             if (use.kind === "save") {
               change({ refusal: undefined });
@@ -631,6 +660,10 @@ export function usePickerView(
               setting.mutate(
                 projectSpaceChoiceOf(state.projectSpaceAs, to.filesSpaceId, folderEntry.id),
               );
+            } else if (use.kind === "set-tools-folder") {
+              if (folderEntry === undefined) return;
+              change({ refusal: undefined });
+              settingToolsFolder.mutate({ ...to, folderId: folderEntry.id });
             } else {
               use.onChoose(withoutPath(to));
             }
@@ -667,6 +700,8 @@ function titleOf(use: FilesSpacePickerUse): string {
       return SAVE_TITLE;
     case "set-project-space":
       return SET_PROJECT_SPACE_TITLE;
+    case "set-tools-folder":
+      return CHOOSE_TOOLS_FOLDER_TITLE;
     default:
       return use.title;
   }
@@ -682,6 +717,8 @@ function chooseLabelOf(
       return SAVE_HERE;
     case "set-project-space":
       return projectSpaceAs === "new-folder" ? MAKE_THE_FOLDER_AND_SET_IT : SET_AS_PROJECT_SPACE;
+    case "set-tools-folder":
+      return USE_AS_TOOLS_FOLDER;
     default:
       return use.chooseLabel;
   }

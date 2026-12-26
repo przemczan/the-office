@@ -8,12 +8,17 @@ import { ConversationsToolThreads } from "./adapters/conversations/conversations
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import { FolderExampleTools } from "./adapters/files/folder-example-tools.js";
 import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
+import { FilesSpacesEvents } from "./adapters/files-spaces/files-spaces-events.js";
+import { FilesSpacesToolFileStore } from "./adapters/files-spaces/files-spaces-tool-file-store.js";
+import { FilesSpacesToolsFolderSetting } from "./adapters/files-spaces/files-spaces-tools-folder-setting.js";
 import { OpenTools } from "./adapters/http/open-tools.js";
 import { ShelfToolCallsController } from "./adapters/http/shelf-tool-calls.controller.js";
 import { ShelfToolDataController } from "./adapters/http/shelf-tool-data.controller.js";
+import { ShelfToolFilesController } from "./adapters/http/shelf-tool-files.controller.js";
 import { ShelfToolOfficeActionsController } from "./adapters/http/shelf-tool-office-actions.controller.js";
 import { ShelfToolRecordController } from "./adapters/http/shelf-tool-record.controller.js";
 import { ShelfToolsController } from "./adapters/http/shelf-tools.controller.js";
+import { ShelfToolsFolderController } from "./adapters/http/shelf-tools-folder.controller.js";
 import { ToolPagesController } from "./adapters/http/tool-pages.controller.js";
 import { UsersOwnTab } from "./adapters/http/users-own-tab.js";
 import { DockerBackgroundContainers } from "./adapters/containers/docker-background-containers.js";
@@ -27,6 +32,8 @@ import { PostgresRefusedSitesRepository } from "./adapters/postgres/postgres-ref
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
+import { PostgresToolFileChangesRepository } from "./adapters/postgres/postgres-tool-file-changes-repository.js";
+import { PostgresToolFolderRepository } from "./adapters/postgres/postgres-tool-folder-repository.js";
 import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
 import { WorkOfficeAlarm } from "./adapters/work/work-office-alarm.js";
@@ -34,6 +41,8 @@ import { WorkOfficeCreates } from "./adapters/work/work-office-creates.js";
 import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
 import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
 import { FetchedFiles } from "./application/fetched-files.js";
+import { FileChanges } from "./application/file-changes.js";
+import { FolderWriteGate } from "./application/folder-write-gate.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { RefusedSites } from "./application/refused-sites.js";
@@ -44,6 +53,10 @@ import { ToolCreates } from "./application/tool-creates.js";
 import { ToolData } from "./application/tool-data.js";
 import { ToolEvents } from "./application/tool-events.js";
 import { ToolExamples } from "./application/tool-examples.js";
+import { ToolFileCalls } from "./application/tool-file-calls.js";
+import { ToolFolderMoves } from "./application/tool-folder-moves.js";
+import { ToolFolderViews } from "./application/tool-folder-views.js";
+import { ToolFolders } from "./application/tool-folders.js";
 import { ToolPages } from "./application/tool-pages.js";
 import { ToolRecord } from "./application/tool-record.js";
 import { ToolRuns } from "./application/tool-runs.js";
@@ -61,14 +74,19 @@ import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
 import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "./ports/tool-creates-repository.js";
+import { ToolFileChangesRepository } from "./ports/tool-file-changes-repository.js";
+import { ToolFileStore } from "./ports/tool-file-store.js";
+import { ToolFolderRepository } from "./ports/tool-folder-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
+import { ToolsFolderSetting } from "./ports/tools-folder-setting.js";
 
 export interface ShelfToolsModuleOptions {
   /**
    * Conversations' `SessionThreads`, `ThreadService`, `AllowChanges`, `ThreadCards` and `ShelfToolMentionRegistry`,
    * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
-   * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs. The composition root registers Stats with `OfficeStatsRegistry`.
+   * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs;
+   * for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
@@ -91,8 +109,10 @@ export class ShelfToolsModule {
         ShelfToolsController,
         ShelfToolCallsController,
         ShelfToolDataController,
+        ShelfToolFilesController,
         ShelfToolOfficeActionsController,
         ShelfToolRecordController,
+        ShelfToolsFolderController,
         ToolPagesController,
       ],
       providers: [
@@ -111,6 +131,10 @@ export class ShelfToolsModule {
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+        { provide: ToolFileChangesRepository, useClass: PostgresToolFileChangesRepository },
+        { provide: ToolFolderRepository, useClass: PostgresToolFolderRepository },
+        { provide: ToolFileStore, useClass: FilesSpacesToolFileStore },
+        { provide: ToolsFolderSetting, useClass: FilesSpacesToolsFolderSetting },
         { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
         {
           provide: BackgroundContainers,
@@ -123,6 +147,9 @@ export class ShelfToolsModule {
         { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
         { provide: ExampleTools, useFactory: () => new FolderExampleTools(examplesFolder) },
         FetchedFiles,
+        FileChanges,
+        FilesSpacesEvents,
+        FolderWriteGate,
         OfficeReads,
         OfficeStatsRegistry,
         OpenTools,
@@ -139,6 +166,10 @@ export class ShelfToolsModule {
         ToolData,
         ToolEvents,
         ToolExamples,
+        ToolFileCalls,
+        ToolFolderMoves,
+        ToolFolders,
+        ToolFolderViews,
         ToolPages,
         ToolRecord,
         ToolRuns,

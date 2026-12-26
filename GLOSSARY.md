@@ -913,15 +913,15 @@ The devices and services on the private networks round the workstation, which a 
 _Avoid_: LAN, local network, intranet
 
 **Named site**:
-An internet site a Shelf tool's declaration says it uses, by its exact host name and with the tool's reason. A tool that names its sites is **held to** them: The Office refuses it every other one. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+An internet site a Shelf tool's declaration says it uses, by its exact host name and with the tool's reason. A tool that names its sites is **held to** them: The Office refuses it every other one. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
 _Avoid_: allowlist, whitelisted domain, origin
 
 **Private reading**:
-An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Only its folder is built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
 _Avoid_: sensitive scope, secret (a value the user types)
 
 **Tools' folder**, **tool folder**:
-The one folder of a Files space, set in Settings, that holds a folder for each Shelf tool allowed to keep files; the second is one tool's own, the only one it reaches. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#files).
+The one folder of a Files space, set in Settings, that holds a folder for each Shelf tool allowed to keep files; the second is one tool's own, the only one it reaches. See [2.19.1](docs/spec/2.19.1-tool-access.md#files).
 _Avoid_: global folder, workspace, Project space (a Project's)
 
 **Daily token limit** (of a Shelf tool):

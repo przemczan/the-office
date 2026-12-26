@@ -49,6 +49,7 @@ const EVENTS = [
 ];
 const RUN: ShelfToolRecordRun = {
   kind: "run",
+  files: { written: 12, moved: 0, deleted: 2 },
   id: RUN_ID,
   version: 7,
   state: "failed",
@@ -105,6 +106,7 @@ describe("a background run in the record", () => {
       "from Ready to In progress",
       "1 Project, 14 Tasks",
       "api.example.com, 2 requests, 2 KB, 1 failed",
+      "12 written, 2 deleted",
       "The second for 1 of its 5 events",
       "1 event skipped",
       "2 events dropped",

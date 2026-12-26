@@ -46,7 +46,9 @@ export {
   FilesSpaceRemoved,
   FilesSpaceRescanned,
   FilesSpaceSettingsChanged,
+  FilesSpaceEntryMoved,
   FilesSpaceWriteSucceeded,
+  ToolsFolderSet,
   type MadeBy,
 } from "./domain/files-space-events.js";
 export { FilesSpaceCredentialMasks } from "./application/files-space-credential-masks.js";
@@ -54,3 +56,32 @@ export {
   FilesSpacesHealthReadings,
   type FilesSpaceHealthReading,
 } from "./application/files-spaces-health-readings.js";
+export { KeptFolders, type KeptFolderMove } from "./application/kept-folders.js";
+export {
+  ToolsFolder,
+  type ToolsFolderChoice,
+  type ToolsFolderShown,
+} from "./application/tools-folder.js";
+export {
+  KeptFolderGone,
+  type FilesSpacePath,
+  type KeptEntriesPage,
+  type KeptEntry,
+  type KeptFileRead,
+  type KeptFolder,
+  type KeptFolderMoved,
+  type KeptFolderSize,
+  type LeftBehind,
+} from "./domain/kept-folder.js";
+export {
+  FilesSpaceBeingCopied,
+  FilesSpaceChangedSinceRead,
+  FilesSpaceFileInTheWay,
+  FilesSpaceFileTooLarge,
+  FilesSpaceFull,
+  FilesSpaceNameTaken,
+  FilesSpaceNotFound,
+  FilesSpaceRefused,
+  KeptReadTooLong,
+} from "./domain/files-space-refused.js";
+export { FilesSpaceStorageFailure } from "./domain/files-space-storage-failure.js";

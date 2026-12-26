@@ -4,6 +4,7 @@ import type {
   FilesSpaceFolderPage,
   FilesSpaceLinkedCounts,
   FilesSpaceLinkedFrom,
+  ShelfToolFolderMarks,
 } from "@the-office/contracts";
 import type { AnyRouter } from "@tanstack/react-router";
 import { act } from "react";
@@ -24,6 +25,7 @@ import {
 import {
   cantBeRead,
   deleteLinkedWords,
+  deleteToolFoldersWords,
   EMPTY_FOLDER,
   FIND_BY_NAME,
   FIND_BY_NAME_NOTE,
@@ -39,6 +41,9 @@ import {
   SELECT_ALL,
   selectRowLabel,
   SELECTION_BAR,
+  toolFolderMarkWords,
+  TOOLS_FOLDER_MARK,
+  toolsFolderNotDeletedWords,
 } from "./files-spaces-words.ts";
 import { FilesSpaceBand } from "./files-space-states.tsx";
 import { FolderView } from "./folder-view.tsx";
@@ -203,6 +208,27 @@ function withProjectSpace(folder: FilesSpaceEntry, projectName: string): FilesSp
     ...FILES_SPACE,
     projectSpaces: [{ projectId: "project-1", projectName, folderId: folder.id }],
   };
+}
+
+/** The service's answer of which folders of the Files space are the tools'. */
+function marksOf({
+  toolsFolder = null,
+  tools,
+}: {
+  readonly toolsFolder?: FilesSpaceEntry | null;
+  /** Each tool's folder, by the tool's name. */
+  readonly tools: Readonly<Record<string, string>>;
+}): Answers {
+  const body: ShelfToolFolderMarks = {
+    toolsFolder: toolsFolder && { filesSpaceId: FILES_SPACE_ID, folderId: toolsFolder.id },
+    tools: Object.entries(tools).map(([name, folderId], at) => ({
+      toolId: `00000000-0000-4000-a000-${String(at).padStart(12, "0")}`,
+      name,
+      filesSpaceId: FILES_SPACE_ID,
+      folderId,
+    })),
+  };
+  return { "GET /api/shelf-tools-folder/marks": () => ({ status: 200, body }) };
 }
 
 /** An item of the menu open on the page, by its text. */
@@ -459,6 +485,77 @@ describe("a folder's listing", () => {
     await until(() =>
       expect(document.body.textContent).toContain(notDeletedToast("Design", refusal)),
     );
+  });
+
+  it("marks the tools' folder and each tool's own, with the tool's name", async () => {
+    const tools = entry("tools", "folder");
+    const radar = entry("Release radar (2)", "folder");
+    const plain = entry("Plain", "folder");
+    const { page } = await opened([tools, radar, plain], {
+      answers: marksOf({ toolsFolder: tools, tools: { "Release radar": radar.id } }),
+    });
+
+    await until(() =>
+      expect(page.querySelector(`[aria-label="${TOOLS_FOLDER_MARK}"]`)).not.toBeNull(),
+    );
+    expect(
+      page.querySelector(`[aria-label="${toolFolderMarkWords("Release radar")}"]`)?.textContent,
+    ).toBe("Release radar");
+    expect(page.querySelectorAll(".files-tool-mark")).toHaveLength(2);
+
+    act(() => box(page, selectRowLabel("tools")).click());
+    const held = deleteIn(selectionBar(page));
+    expect(held?.disabled).toBe(true);
+    expect(held?.title).toBe(toolsFolderNotDeletedWords("Design docs", "tools"));
+    expect(held?.title).toBe(
+      "Design docs › tools holds the tools' files. Choose another folder in Settings › Tool shelf first.",
+    );
+  });
+
+  it("says first in the Delete window which tool keeps its files in the folder", async () => {
+    const radar = entry("Release radar", "folder");
+    const { page } = await opened([radar], {
+      answers: marksOf({ tools: { "Release radar": radar.id } }),
+    });
+    await until(() => expect(page.querySelector(".files-tool-mark")).not.toBeNull());
+
+    act(() => box(page, selectRowLabel("Release radar")).click());
+    act(() => deleteIn(selectionBar(page))?.click());
+
+    await until(() =>
+      expect(dialog()?.querySelector(".files-space-window-words p")?.textContent).toBe(
+        deleteToolFoldersWords(["Release radar"]),
+      ),
+    );
+  });
+
+  it("names the tools whose folders are deeper down in a folder it deletes, and no other", async () => {
+    const old = entry("old tools", "folder");
+    const radarId = "00000000-0000-4000-9000-000000000001";
+    const priceId = "00000000-0000-4000-9000-000000000002";
+    const pageOf = (id: string, ancestors: FilesSpaceEntry[]) => ({
+      [`GET /api/files-spaces/${FILES_SPACE_ID}/entries/${id}`]: () => ({
+        status: 200,
+        body: { entry: { ...old, id }, ancestors, versions: [] },
+      }),
+    });
+    const { page } = await opened([old], {
+      answers: {
+        ...marksOf({ tools: { "Release radar": radarId, "Price watch": priceId } }),
+        ...pageOf(radarId, [ROOT, old]),
+        ...pageOf(priceId, [ROOT]),
+      },
+    });
+    await until(() => expect(rowNames(page)).toHaveLength(1));
+
+    act(() => box(page, selectRowLabel("old tools")).click());
+    act(() => deleteIn(selectionBar(page))?.click());
+
+    await until(() =>
+      expect(dialog()?.textContent).toContain(deleteToolFoldersWords(["Release radar"])),
+    );
+    expect(dialog()?.textContent).not.toContain("Price watch");
+    expect(deleteIn(dialog())?.disabled).toBe(false);
   });
 
   it("says how to fill an empty folder", async () => {

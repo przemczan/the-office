@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { FilesSpace, FilesSpaceStorageChangeFiles } from "@the-office/contracts";
 import { Button, Dialog, RadioList } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { filesSpaceQueries, removeFilesSpace } from "../../../api/files.ts";
+import { shelfToolsFolderQueries } from "../../../api/shelf-tools-folder.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import {
@@ -12,6 +13,7 @@ import {
   copyTheFilesThereWords,
   removeTitleOf,
   removeWords,
+  toolsKeepFilesWords,
   USE_WHAT_IS_THERE_WORDS,
 } from "./files-space-words.ts";
 
@@ -85,6 +87,10 @@ export function RemoveFilesSpaceDialog({
   const queryClient = useQueryClient();
   const showToast = useToast();
   const navigate = useNavigate();
+  const marks = useQuery(shelfToolsFolderQueries.marks());
+  const toolsKeepFiles = toolsKeepFilesWords(
+    marks.data?.tools.filter(({ filesSpaceId }) => filesSpaceId === filesSpace.id).length ?? 0,
+  );
   const removing = useMutation({
     mutationFn: () => removeFilesSpace(filesSpace.id),
     onSuccess: async () => {
@@ -101,7 +107,12 @@ export function RemoveFilesSpaceDialog({
       title={removeTitleOf(filesSpace.name)}
       onClose={onClose}
       actions={
-        <Button variant="danger" loading={removing.isPending} onClick={() => removing.mutate()}>
+        <Button
+          variant="danger"
+          // Held until it is known how many tools keep files there, as the window says so.
+          loading={removing.isPending || marks.isPending}
+          onClick={() => removing.mutate()}
+        >
           Remove
         </Button>
       }
@@ -111,6 +122,7 @@ export function RemoveFilesSpaceDialog({
           <RefusalAlert title={`${filesSpace.name} can't be removed`} error={removing.error} />
         )}
         <p className="dialog-text">{removeWords(filesSpace)}</p>
+        {toolsKeepFiles !== undefined && <p className="dialog-text">{toolsKeepFiles}</p>}
       </div>
     </Dialog>
   );

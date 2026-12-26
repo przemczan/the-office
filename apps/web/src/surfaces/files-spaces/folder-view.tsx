@@ -85,6 +85,9 @@ import {
   PATH_CRUMB,
   PROJECT_SPACE_OF,
   projectSpaceMarkWords,
+  TOOL_SHELF_ICON,
+  toolFolderMarkWords,
+  TOOLS_FOLDER_MARK,
   readingFolder,
   RENAME,
   rowMoreLabel,
@@ -121,6 +124,7 @@ import {
   type ListingSort,
   type SortColumn,
 } from "./sort.ts";
+import { useToolFolders, type ToolFolder } from "./tool-folders.ts";
 import { useWindowedRows } from "./windowed-rows.ts";
 
 // The Files tab of a folder (spec screens/files-spaces.md, "Folder bar", "Listing", "Selecting",
@@ -232,6 +236,7 @@ export function FolderContents({
   const progress = useFilesSpaceProgress();
   const showToast = useToast();
   const projects = useQuery(projectQueries.list());
+  const toolFolders = useToolFolders(filesSpace.id);
   const shown = targetOf(page.folder, filesSpace);
   const [heldSelection, setSelection] = useState<Selection>(NO_SELECTION);
   const { actions, windows } = useEntryActions(filesSpace, {
@@ -394,6 +399,7 @@ export function FolderContents({
       {picked.length > 0 || (phone && selectMode.on) ? (
         <SelectionBar
           filesSpace={filesSpace}
+          toolFolders={toolFolders}
           picked={picked}
           state={selectionState(selection, order)}
           phone={phone}
@@ -428,6 +434,7 @@ export function FolderContents({
         filesSpace={filesSpace}
         rows={rows}
         projects={projects.data}
+        toolFolders={toolFolders}
         selection={selection}
         boxesShown={boxesShown}
         sort={sort}
@@ -656,6 +663,7 @@ function PickBox({
 /** Once one is picked, in place of the folder bar (spec screens/files-spaces.md, "Selecting"). */
 function SelectionBar({
   filesSpace,
+  toolFolders,
   picked,
   state,
   phone,
@@ -664,6 +672,7 @@ function SelectionBar({
   onClear,
 }: {
   readonly filesSpace: FilesSpace;
+  readonly toolFolders: ReadonlyMap<string, ToolFolder>;
   readonly picked: readonly FilesSpaceEntry[];
   readonly state: SelectionState;
   readonly phone: boolean;
@@ -675,7 +684,7 @@ function SelectionBar({
   const none = picked.length === 0;
   const moveWhy = moveHeld(filesSpace, picked);
   const copyWhy = copyHeld(filesSpace, picked);
-  const deleteWhy = deleteHeld(filesSpace, picked);
+  const deleteWhy = deleteHeld(filesSpace, picked, toolFolders);
   return (
     <div
       className={phone ? "files-selection-bar phone" : "files-selection-bar"}
@@ -751,6 +760,7 @@ function Listing({
   filesSpace,
   rows,
   projects,
+  toolFolders,
   selection,
   boxesShown,
   sort,
@@ -772,6 +782,7 @@ function Listing({
   readonly filesSpace: FilesSpace;
   readonly rows: readonly FilesSpaceEntry[];
   readonly projects: readonly Project[] | undefined;
+  readonly toolFolders: ReadonlyMap<string, ToolFolder>;
   readonly selection: Selection;
   readonly boxesShown: boolean;
   readonly sort: ListingSort;
@@ -893,6 +904,7 @@ function Listing({
               entry={entry}
               filesSpace={filesSpace}
               project={own(entry) ? projectOf(filesSpace, entry, projects) : undefined}
+              toolFolders={toolFolders}
               own={own(entry)}
               where={found?.where.get(entry.id)}
               picked={selection.picked.has(entry.id)}
@@ -939,6 +951,7 @@ function Row({
   entry,
   filesSpace,
   project,
+  toolFolders,
   own,
   where,
   picked,
@@ -956,6 +969,7 @@ function Row({
   readonly entry: FilesSpaceEntry;
   readonly filesSpace: FilesSpace;
   readonly project: { readonly name: string; readonly project?: Project } | undefined;
+  readonly toolFolders: ReadonlyMap<string, ToolFolder>;
   /** Whether it is the shown Files space's; another's is only opened, downloaded or linked. */
   readonly own: boolean;
   /** A match's "<Files space> › <folder path>"; undefined in a folder's listing. */
@@ -1044,6 +1058,7 @@ function Row({
               filesSpace={filesSpace}
               entry={entry}
               project={project}
+              toolFolder={toolFolders.get(entry.id)}
               linkedPlaces={linkedPlaces}
             />
           </span>
@@ -1081,7 +1096,7 @@ function Row({
           }
           items={
             own
-              ? rowMenu(entry, kind, filesSpace, actions, onOpen)
+              ? rowMenu(entry, kind, filesSpace, toolFolders, actions, onOpen)
               : otherFilesSpaceMenu(entry, kind, actions, onOpen)
           }
         />
@@ -1117,14 +1132,23 @@ function Marks({
   filesSpace,
   entry,
   project,
+  toolFolder,
   linkedPlaces,
 }: {
   readonly filesSpace: FilesSpace;
   readonly entry: FilesSpaceEntry;
   readonly project: { readonly name: string; readonly project?: Project } | undefined;
+  readonly toolFolder: ToolFolder | undefined;
   readonly linkedPlaces: number;
 }): ReactNode {
-  if (project === undefined && linkedPlaces === 0 && entry.nameProblems.length === 0) return null;
+  if (
+    project === undefined &&
+    toolFolder === undefined &&
+    linkedPlaces === 0 &&
+    entry.nameProblems.length === 0
+  ) {
+    return null;
+  }
   return (
     <span className="files-marks">
       {project !== undefined && (
@@ -1136,6 +1160,7 @@ function Marks({
           )}
         </PlainMark>
       )}
+      {toolFolder !== undefined && <ToolFolderMark toolFolder={toolFolder} />}
       {linkedPlaces > 0 && (
         <LinkedMark filesSpaceId={filesSpace.id} entryId={entry.id} places={linkedPlaces} />
       )}
@@ -1145,6 +1170,23 @@ function Marks({
         </PlainMark>
       )}
     </span>
+  );
+}
+
+/** The Tool shelf's icon on the tools' folder, and with the tool's name on a tool's own. */
+function ToolFolderMark({ toolFolder }: { readonly toolFolder: ToolFolder }): ReactNode {
+  if (toolFolder.kind === "tools-folder") {
+    return (
+      <PlainMark className="files-tool-mark" words={TOOLS_FOLDER_MARK}>
+        <Icon name={TOOL_SHELF_ICON} size={14} />
+      </PlainMark>
+    );
+  }
+  return (
+    <PlainMark className="files-tool-mark" words={toolFolderMarkWords(toolFolder.toolName)}>
+      <Icon name={TOOL_SHELF_ICON} size={14} />
+      <span className="files-tool-mark-name">{toolFolder.toolName}</span>
+    </PlainMark>
   );
 }
 
@@ -1191,13 +1233,14 @@ function rowMenu(
   entry: FilesSpaceEntry,
   kind: ReturnType<typeof entryKindShown>,
   filesSpace: FilesSpace,
+  toolFolders: ReadonlyMap<string, ToolFolder>,
   actions: EntryActions,
   onOpen: (entry: FilesSpaceEntry) => void,
 ): MenuItem[] {
   const writeWhy = writesDisabledWords(filesSpace);
   const moveWhy = moveHeld(filesSpace, [entry]);
   const copyWhy = copyHeld(filesSpace, [entry]);
-  const deleteWhy = deleteHeld(filesSpace, [entry]);
+  const deleteWhy = deleteHeld(filesSpace, [entry], toolFolders);
   const items: MenuItem[] = [];
   if (entry.kind === "folder" || opensInTheApp(kind)) {
     items.push({

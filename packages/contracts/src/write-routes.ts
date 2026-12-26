@@ -202,6 +202,24 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     route: "DELETE /removed-shelf-tools/:toolId",
     specHeading: "2.19-tool-shelf.md#removing-a-tool",
   },
+  // The tools' folder, where tools keep files, and what the move to another one left.
+  { route: "PUT /shelf-tools-folder", specHeading: "2.17-files-space.md#the-tools-folder" },
+  {
+    route: "POST /shelf-tools-folder/move-the-rest",
+    specHeading: "2.19.1-tool-access.md#choosing-another-tools-folder",
+  },
+  {
+    route: "POST /shelf-tools-folder/cancel-move",
+    specHeading: "2.19.1-tool-access.md#choosing-another-tools-folder",
+  },
+  {
+    route: "POST /shelf-tools-folder/leftovers/:leftoverId/remove",
+    specHeading: "2.19.1-tool-access.md#choosing-another-tools-folder",
+  },
+  {
+    route: "POST /shelf-tools/:toolId/folder",
+    specHeading: "2.19.1-tool-access.md#when-its-files-space-doesnt-answer",
+  },
   // Servers: the machines The Office reaches over ssh, and the host keys it trusts.
   { route: "POST /servers", specHeading: SERVERS },
   { route: "PUT /servers/:id", specHeading: SERVERS },

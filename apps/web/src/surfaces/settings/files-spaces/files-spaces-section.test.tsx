@@ -1,3 +1,4 @@
+import type { ShelfToolFolderMarks } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -28,6 +29,35 @@ async function shown(): Promise<HTMLElement> {
   const { page } = await openPage("/", { "/": Section });
   await until(() => expect(page.querySelector("h2")?.textContent).toBe("Assets"));
   return page;
+}
+
+const ANOTHER_FILES_SPACE_ID = "7c1e2a00-0000-4000-8000-000000000009";
+
+function toolIn(at: number, filesSpaceId: string): ShelfToolFolderMarks["tools"][number] {
+  const id = `8d2f3b00-0000-4000-8000-00000000000${at}`;
+  return { toolId: id, name: `Tool ${at}`, filesSpaceId, folderId: id };
+}
+
+function dialogOpen(): HTMLElement | null {
+  return document.body.querySelector('[role="dialog"]');
+}
+
+/** The Remove window of Assets, once it knows which tools keep files where. */
+async function openedRemove(tools: ShelfToolFolderMarks["tools"]): Promise<HTMLElement> {
+  stubService({
+    "GET /api/files-spaces": () => ({ status: 200, body: [S3_FILES_SPACE] }),
+    "GET /api/projects": () => ({ status: 200, body: [] }),
+    "GET /api/shelf-tools-folder/marks": () => ({
+      status: 200,
+      body: { toolsFolder: null, tools },
+    }),
+  });
+  const page = await shown();
+  act(() => buttonNamed(page, "Remove")?.click());
+  await until(() => expect(buttonNamed(dialogOpen() ?? page, "Remove")?.disabled).toBe(false));
+  const opened = dialogOpen();
+  if (opened === null) throw new Error("The Remove window didn't open.");
+  return opened;
 }
 
 describe("Settings › Files spaces", () => {
@@ -91,5 +121,21 @@ describe("Settings › Files spaces", () => {
     await until(() => expect(page.textContent).toContain("The storage didn't pass the check"));
     expect(page.textContent).toContain("The bucket office-media doesn't exist.");
     expect(buttonNamed(document.body, "Change the storage")).toBeUndefined();
+  });
+
+  it("says in the Remove window how many tools keep files there", async () => {
+    const dialog = await openedRemove([
+      toolIn(1, S3_FILES_SPACE.id),
+      toolIn(2, S3_FILES_SPACE.id),
+      toolIn(3, ANOTHER_FILES_SPACE_ID),
+    ]);
+    expect(dialog.textContent).toContain(
+      "2 tools keep their files there. The files stay in the storage, and each tool's new folder starts empty.",
+    );
+  });
+
+  it("says nothing of tools in the Remove window when none keeps files there", async () => {
+    const dialog = await openedRemove([toolIn(1, ANOTHER_FILES_SPACE_ID)]);
+    expect(dialog.textContent).not.toContain("tool");
   });
 });

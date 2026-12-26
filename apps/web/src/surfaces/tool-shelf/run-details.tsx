@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { AskForAFix } from "./ask-for-a-fix.tsx";
+import { fileCountWords } from "./record-words.ts";
 import {
   eventLine,
   eventName,
@@ -32,6 +33,7 @@ export function RunDetails({
   const run = whole ?? listed;
   const title = runTitle(run);
   const notGiven = notGivenLines(run);
+  const changedFiles = fileCountWords(run.files);
   return (
     <section aria-label={title} className="tool-run">
       <h3>{title}</h3>
@@ -61,6 +63,12 @@ export function RunDetails({
             </ul>
           )}
         </dd>
+        {changedFiles !== "" && (
+          <>
+            <dt>Its files</dt>
+            <dd>{changedFiles}</dd>
+          </>
+        )}
         {run.events.length > 0 && run.events.length === run.eventCount && (
           <>
             <dt>Tries</dt>

@@ -401,6 +401,21 @@ button.files-crumb:hover {
   color: var(--warning-fg);
 }
 
+.files-tool-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.files-tool-mark-name {
+  overflow: hidden;
+  max-width: 140px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .files-linked-mark {
   display: inline-flex;
   align-items: center;
@@ -439,6 +454,11 @@ button.files-crumb:hover {
 
 /* A phone's mark is pressed with a finger. */
 @container page (max-width: 664px) {
+  /* The mark's label still names the tool. */
+  .files-tool-mark-name {
+    display: none;
+  }
+
   .files-linked-mark {
     min-width: 32px;
     min-height: 32px;

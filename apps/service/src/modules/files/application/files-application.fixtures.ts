@@ -20,6 +20,7 @@ import {
 import {
   ProjectNamesForTests,
   ProjectSpaceRepositoryForTests,
+  ToolsFolderRepositoryForTests,
 } from "../ports/project-spaces.fixtures.js";
 import { FilesSpaceUploadRepositoryForTests } from "../ports/files-space-uploads.fixtures.js";
 import { FilesSpaceCopyRepositoryForTests } from "../ports/files-space-copies.fixtures.js";
@@ -46,7 +47,12 @@ import { FilesSpaceWorksPlaces } from "./files-space-works-places.js";
 import { FilesSpaceWorktrees } from "./files-space-worktrees.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
 import { FilesSpaces } from "./files-spaces.js";
+import { KeptFolderMoves } from "./kept-folder-moves.js";
+import { KeptFolderPaths } from "./kept-folder-paths.js";
+import { KeptFolders } from "./kept-folders.js";
 import { ProjectSpaces } from "./project-spaces.js";
+import { ToolsFolderGuard } from "./tools-folder-guard.js";
+import { ToolsFolder } from "./tools-folder.js";
 
 /** A user's own change. */
 export const ANN: MadeBy = {
@@ -98,8 +104,15 @@ export function filesTestbed(
     copyGate,
   );
   const files = new FilesSpaceFiles(writes);
-  const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events);
   const projectNames = new ProjectNamesForTests();
+  const toolsFolderRepository = new ToolsFolderRepositoryForTests(projectSpaceRepository, index);
+  const guard = new ToolsFolderGuard(
+    toolsFolderRepository,
+    projectSpaceRepository,
+    projectNames,
+    index,
+  );
+  const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events, guard);
   const binService = new FilesSpaceBin(
     writes,
     bin,
@@ -109,6 +122,7 @@ export function filesTestbed(
     copyGate,
     projectSpaceRepository,
     projectNames,
+    guard,
   );
   const projectSpaces = new ProjectSpaces(
     projectSpaceRepository,
@@ -117,10 +131,21 @@ export function filesTestbed(
     bin,
     files,
     projectNames,
+    toolsFolderRepository,
     schedule,
     events,
   );
   projectSpaces.onModuleInit();
+  const toolsFolder = new ToolsFolder(
+    toolsFolderRepository,
+    projectSpaceRepository,
+    repository,
+    index,
+    projectNames,
+    schedule,
+    events,
+  );
+  toolsFolder.onModuleInit();
   const workPlaces = new WorkPlacesForTests();
   const uploadRepository = new FilesSpaceUploadRepositoryForTests();
   const uploads = new FilesSpaceUploads(
@@ -167,6 +192,31 @@ export function filesTestbed(
     copiesService,
     testInstance,
   );
+  const keptPaths = new KeptFolderPaths(repository, index, filesSpaceIndex);
+  const keptMoves = new KeptFolderMoves(
+    writes,
+    storages,
+    index,
+    filesSpaceIndex,
+    keptPaths,
+    transfers,
+    binService,
+    guard,
+  );
+  const keptFolders = new KeptFolders(
+    keptPaths,
+    keptMoves,
+    writes,
+    storages,
+    index,
+    filesSpaceIndex,
+    files,
+    transfers,
+    binService,
+    bin,
+    settingsStore,
+    filesSpaces,
+  );
   const attachments = new AttachmentContentsForTests();
   const whereabouts = new FilesSpaceWhereabouts(index, bin);
   return {
@@ -185,6 +235,8 @@ export function filesTestbed(
     fileReads: new FilesSpaceFileReads(writes, storages, filesSpaceIndex, fileKinds),
     projectSpaces,
     projectSpaceRepository,
+    toolsFolder,
+    keptFolders,
     projectNames,
     files,
     transfers,

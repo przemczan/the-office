@@ -57,6 +57,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 - Columns: a box, **Name**, **Size**, **Modified**, and an unlabelled More column.
 - **Name**: the kind's icon (folder, text file, picture, PDF, archive, other file), the name, and its marks:
   - a Project space: the Project's mark, its tooltip "Project space of <Project>";
+  - the tools' folder: the Tool shelf's icon (wrench), its tooltip "The tools' folder, which holds a folder for each tool with files"; a tool's own folder: the same icon and, but on a phone, the tool's name, its tooltip "<tool> keeps its files here" ([2.17 The tools' folder](../2.17-files-space.md#the-tools-folder));
   - linked: a link icon with the number of places linking it; a press opens a popover listing them, each a link ([4.1 Marks and their words](../4.1-ui-rules.md#marks-and-their-words));
   - a name that breaks the name rule: a warning icon, tooltip "This name breaks the name rule: <rule>. Rename it before moving or copying it." ([2.17 Names](../2.17-files-space.md#names)).
 - **Size**: a file's size ("2.4 MB"); a folder's number of items ("12 items").
@@ -106,11 +107,13 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 - **Delete** opens a small window "Delete <name>?" ("Delete <n> items?" for several).
 - Its words: "It goes to the bin of <Files space>, where it can be restored for <bin period>." ("They go…"), up to four names and "and <n> more".
+- When it deletes a tool's folder, first: "<tool> keeps its files there, and can't read or write them while they are in the bin." ("<n> tools keep their files there…", naming them, for several).
 - When anything it deletes is linked: "<n> places link it. Their links show In the bin until it is restored." ([2.17 What a link shows](../2.17-files-space.md#what-a-link-shows)).
 - **Delete** (red) first, **Close** on the right.
 - Done: the toast "<name> moved to the bin" ("<n> items moved to the bin") with **Undo**, which restores them.
 - A refusal shows as the toast "<name> wasn't deleted: <reason>", the service's words, as for a folder holding a Project space deeper down ([2.17 Project space](../2.17-files-space.md#project-space)).
 - A Project space's folder can't be deleted: **Delete** in its row's More, and in the selection bar while it is picked, is disabled, with "<folder> is the Project space of <Project>, so it can't be deleted. Delete what is inside it instead." as its title.
+- Nor can the tools' folder: **Delete** is disabled the same way, with "<Files space> › <path> holds the tools' files. Choose another folder in Settings › Tool shelf first."
 
 ## A name already there
 

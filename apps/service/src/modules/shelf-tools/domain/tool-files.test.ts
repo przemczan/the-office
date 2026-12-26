@@ -110,7 +110,7 @@ describe("readDeclaration", () => {
     ).toEqual({
       problems: [
         'tool.json has "schedule", which this Office doesn\'t know.',
-        'tool.json asks for "read-secrets", which this Office doesn\'t know. A tool may ask for: read-projects, read-tasks, read-initiatives, read-ideas, read-stats, create-ideas, create-tasks, reach-home-network.',
+        'tool.json asks for "read-secrets", which this Office doesn\'t know. A tool may ask for: read-projects, read-tasks, read-initiatives, read-ideas, read-stats, create-ideas, create-tasks, own-folder, reach-home-network.',
       ],
     });
   });

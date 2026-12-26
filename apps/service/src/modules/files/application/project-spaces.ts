@@ -15,9 +15,8 @@ import {
 } from "../domain/files-space-refused.js";
 import { pathKey, pathRefusals, sameName, storedName } from "../domain/names.js";
 import {
-  overlappingProjectSpace,
+  keysOverlap,
   type NamedProjectSpace,
-  type PlacedProjectSpace,
   type ProjectSpace,
   type ProjectSpaceShown,
   type ProjectSpaceState,
@@ -30,8 +29,10 @@ import {
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import { ProjectNames } from "../ports/project-names.js";
 import { ProjectSpaceRepository } from "../ports/project-space-repository.js";
+import { ToolsFolderRepository } from "../ports/tools-folder-repository.js";
 import { FilesSpaceFiles } from "./files-space-files.js";
 import { childPath } from "./files-space-writes.js";
+import { folderWords, namingTheOverlapped, refuseOverlap } from "./folder-overlaps.js";
 
 /** A Project space to set: a folder that exists, or a new folder named after the Project in `newFolderIn`. */
 export type ProjectSpaceChoice =
@@ -53,6 +54,7 @@ export class ProjectSpaces implements OnModuleInit {
     private readonly bin: FilesSpaceBinRepository,
     private readonly files: FilesSpaceFiles,
     private readonly projectNames: ProjectNames,
+    private readonly toolsFolders: ToolsFolderRepository,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
   ) {}
@@ -65,8 +67,8 @@ export class ProjectSpaces implements OnModuleInit {
 
   /**
    * Sets the Project's Project space, refused when the folder is another Project's space, inside it
-   * or above it, naming that Project. A new folder is named after the Project, refused when its
-   * folder already holds that name or the name breaks the name rule.
+   * or above it, naming that Project, or overlaps the tools' folder. A new folder is named after
+   * the Project, refused when its folder already holds that name or the name breaks the name rule.
    */
   async set(
     projectId: string,
@@ -75,7 +77,7 @@ export class ProjectSpaces implements OnModuleInit {
   ): Promise<ProjectSpaceShown> {
     const projectName = await this.projectName(projectId);
     const filesSpace = await this.filesSpaceOf(choice.filesSpaceId);
-    const { space, folder } = await this.namingTheOverlapped(async () => {
+    const { space, folder } = await namingTheOverlapped(this.projectNames, async () => {
       const chosenFolder =
         "folderId" in choice
           ? await this.folderOf(filesSpace, choice.folderId)
@@ -87,9 +89,10 @@ export class ProjectSpaces implements OnModuleInit {
         setBy: madeBy.author,
         setAt: this.schedule.now(),
       };
-      await this.repository.set(chosenSpace, (placed) =>
-        refuseOverlap(projectId, filesSpace, chosenFolder.path, chosenFolder.pathKey, placed),
-      );
+      await this.repository.set(chosenSpace, (placed, toolsFolderKey) => {
+        refuseOverlap(projectId, filesSpace, chosenFolder, placed);
+        refuseToolsFolder(filesSpace, chosenFolder, toolsFolderKey);
+      });
       return { space: chosenSpace, folder: chosenFolder };
     });
     await this.events.publish(new ProjectSpaceSet(projectId, filesSpace.id, folder.id, madeBy));
@@ -171,7 +174,8 @@ export class ProjectSpaces implements OnModuleInit {
 
   /**
    * Makes the folder named after the Project in `parentId`, once its name keeps the rule, its folder
-   * doesn't hold the name and it overlaps no other Project's space, so a refusal leaves no folder.
+   * doesn't hold the name and it overlaps no other Project's space nor the tools' folder, so a
+   * refusal leaves no folder.
    */
   private async newFolder(
     filesSpace: FilesSpace,
@@ -192,13 +196,9 @@ export class ProjectSpaces implements OnModuleInit {
     ]);
     const children = await this.index.children(filesSpace.id, parent.id);
     if (children.some((child) => sameName(child.name, name))) throw alreadyThere;
-    const placed = (await this.repository.all())
-      .filter((space) => space.filesSpaceId === filesSpace.id)
-      .map(async ({ projectId: other, folderEntryId }) => ({
-        projectId: other,
-        pathKey: (await this.index.entry(filesSpace.id, folderEntryId))?.pathKey ?? null,
-      }));
-    refuseOverlap(projectId, filesSpace, path, pathKey(path), await Promise.all(placed));
+    const folder = { path, pathKey: pathKey(path) };
+    refuseOverlap(projectId, filesSpace, folder, await this.repository.placedIn(filesSpace.id));
+    refuseToolsFolder(filesSpace, folder, await this.toolsFolderKey(filesSpace.id));
     try {
       const made = await this.files.makeFolder(
         { filesSpaceId: filesSpace.id, folderId: parent.id, name, onClash: "ask" },
@@ -212,17 +212,10 @@ export class ProjectSpaces implements OnModuleInit {
     }
   }
 
-  /** Runs `work`, refusing an overlap it found with the other Project's name (spec §2.17, "Project space"). */
-  private async namingTheOverlapped<Result>(work: () => Promise<Result>): Promise<Result> {
-    try {
-      return await work();
-    } catch (error) {
-      if (!(error instanceof Overlap)) throw error;
-      const [other] = await this.projectNames.namesOf([error.otherProjectId]);
-      throw new FilesSpaceRefused([
-        `${error.folder} overlaps ${other?.name ?? error.otherProjectId}'s Project space.`,
-      ]);
-    }
+  private async toolsFolderKey(filesSpaceId: string): Promise<string | null> {
+    const setting = await this.toolsFolders.current();
+    if (setting === undefined) return null;
+    return (await this.index.entry(filesSpaceId, setting.folderEntryId))?.pathKey ?? null;
   }
 
   /** The Project space as the Project shows it: where its folder is now, and its state. */
@@ -258,29 +251,13 @@ export class ProjectSpaces implements OnModuleInit {
   }
 }
 
-/** A folder that is another Project's space, or inside or above it, before that Project's name is read. */
-class Overlap extends Error {
-  constructor(
-    readonly folder: string,
-    readonly otherProjectId: string,
-  ) {
-    super(`${folder} overlaps the Project space of Project "${otherProjectId}".`);
-    this.name = "Overlap";
-  }
-}
-
-function refuseOverlap(
-  projectId: string,
+function refuseToolsFolder(
   filesSpace: FilesSpace,
-  path: string,
-  key: string,
-  placed: readonly PlacedProjectSpace[],
+  folder: { readonly path: string; readonly pathKey: string },
+  toolsFolderKey: string | null,
 ): void {
-  const other = overlappingProjectSpace(projectId, key, placed);
-  if (other !== undefined) throw new Overlap(folderWords(filesSpace, path), other.projectId);
-}
-
-/** A folder as a refusal names it: its path, or its Files space's name for the root. */
-function folderWords(filesSpace: FilesSpace, path: string): string {
-  return path === "" ? filesSpace.name : path;
+  if (toolsFolderKey === null || !keysOverlap(folder.pathKey, toolsFolderKey)) return;
+  throw new FilesSpaceRefused([
+    `${folderWords(filesSpace, folder.path)} overlaps the tools' folder.`,
+  ]);
 }

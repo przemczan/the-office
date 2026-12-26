@@ -12,6 +12,7 @@ import { useOpenTool } from "./open-tool-context.ts";
 import { PickProjectsDialog } from "./pick-projects-dialog.tsx";
 import { rowsToPickFor, rowsWithNothingPicked, type PickTarget } from "./row-projects.ts";
 import { isReading, stopOf, useOpenReview } from "./version-review.ts";
+import { WhereItsFilesAre } from "./where-its-files-are.tsx";
 import { WhereItCanSend } from "./where-it-can-send.tsx";
 
 type GroupKey = AccessGroupRows["key"];
@@ -99,6 +100,7 @@ export function AccessTab(): ReactNode {
               onPick={(row) => setPicking({ rows: [row], allRows: false })}
             />
           )}
+          {group.key === "files" && <WhereItsFilesAre toolId={tool.id} />}
         </AccessGroup>
       ))}
       {picking && (
@@ -118,7 +120,7 @@ function hasNothingPicked({ rows }: AccessGroupRows): boolean {
 
 /** Over the groups, so a phone that folds them still shows it. */
 function SendsAnywhere({ rows }: { readonly rows: readonly ShelfToolAccess[] }): ReactNode {
-  const readings = rows.filter((row) => isReading(row) && row.setting === "allowed");
+  const readings = rows.filter((row) => isReading(row) && row.setting !== "off");
   if (readings.length === 0) return null;
   const homeNetworkAlone = readings.every(({ key }) => key === "reach-home-network");
   return (

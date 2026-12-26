@@ -101,11 +101,29 @@ export interface FilesSpacePickerSetProjectSpace {
   readonly onSet: (choice: ProjectSpaceChoice) => Promise<unknown>;
 }
 
+/** The tools' folder chosen, by its own id. */
+export type PickedToolsFolder = Omit<PickedFolderAt, "folderId"> & { readonly folderId: string };
+
+/**
+ * Choose the tools' folder: the folder shown. One that overlaps a Project space is refused under the
+ * picker, naming the Project. The picker shows the call pending, closes once it is done, and shows
+ * its refusal otherwise; a caller that asks first answers at once.
+ */
+export interface FilesSpacePickerSetToolsFolder {
+  readonly kind: "set-tools-folder";
+  /** The tools' folder now; the first Files space's root without it. */
+  readonly startAt?: { readonly filesSpaceId: string; readonly folderId: string | null };
+  /** Words saying why else a folder can't be chosen, or undefined. */
+  readonly refuse?: (folder: PickedFolderAt) => string | undefined;
+  readonly onSet: (folder: PickedToolsFolder) => Promise<unknown>;
+}
+
 export type FilesSpacePickerUse =
   | FilesSpacePickerAttach
   | FilesSpacePickerSave
   | FilesSpacePickerChoose
-  | FilesSpacePickerSetProjectSpace;
+  | FilesSpacePickerSetProjectSpace
+  | FilesSpacePickerSetToolsFolder;
 
 /** The addresses the attach routes take, in the order picked. */
 export function addressesOf(picked: readonly PickedEntry[]): FilesSpaceAddress[] {

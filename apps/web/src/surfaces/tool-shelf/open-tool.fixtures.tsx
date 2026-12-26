@@ -1,14 +1,18 @@
 import type {
+  FilesSpaceWebEvent,
   ServerMessage,
   ShelfTool,
   ShelfToolDataWebEvent,
   ShelfToolEventWebEvent,
+  ShelfToolFoldersWebEvent,
   ShelfToolRecordWebEvent,
 } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { vi } from "vitest";
 import { EventStreamProvider, useConnectedEventStream } from "../../api/event-stream-provider.tsx";
+import { filesSpaceEventInvalidations } from "../../api/files.ts";
 import { shelfToolEventInvalidations } from "../../api/shelf-tools.ts";
+import { shelfToolFoldersEventInvalidations } from "../../api/shelf-tools-folder.ts";
 import type { Answers } from "../../shell/page.fixtures.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { TOOL_ID } from "./tool-shelf.fixtures.ts";
@@ -23,13 +27,19 @@ export const opensVersionOne: Answers = {
   [`DELETE ${PASSES}/a-pass`]: () => ({ status: 204 }),
 };
 
+const INVALIDATIONS = {
+  ...filesSpaceEventInvalidations,
+  ...shelfToolEventInvalidations,
+  ...shelfToolFoldersEventInvalidations,
+};
+
 let socket: FakeWebSocket | undefined;
 
 /** A page of one tab of an open tool, hearing the events `tell` sends. */
 export function tabOf(tool: ShelfTool, tab: ReactNode): () => ReactNode {
   return () => (
     <EventStreamProvider
-      invalidations={shelfToolEventInvalidations}
+      invalidations={INVALIDATIONS}
       cacheUpdates={{}}
       onSignedOut={() => undefined}
       openWebSocket={() => {
@@ -64,7 +74,12 @@ function Connected(): ReactNode {
 }
 
 export function tell(
-  event: ShelfToolDataWebEvent | ShelfToolEventWebEvent | ShelfToolRecordWebEvent,
+  event:
+    | FilesSpaceWebEvent
+    | ShelfToolDataWebEvent
+    | ShelfToolEventWebEvent
+    | ShelfToolFoldersWebEvent
+    | ShelfToolRecordWebEvent,
 ): void {
   act(() => socket?.receive({ type: "event", event }));
 }

@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   getTableColumns,
@@ -16,6 +17,7 @@ import {
   FilesSpaceIndexRepository,
   type EntryToKeep,
   type FolderPageCursor,
+  type FolderTotals,
   type IndexedEntry,
   type IndexFolderPage,
   type PlacedEntry,
@@ -117,6 +119,42 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
     return rows.map((row) => row.id);
   }
 
+  async totalsBelow(filesSpaceId: string, folderId: string): Promise<FolderTotals> {
+    const folder = await this.entry(filesSpaceId, folderId);
+    if (folder === undefined) return { files: 0, bytes: 0 };
+    const [totals] = await this.database
+      .select({
+        files: count(),
+        bytes: sql<number>`coalesce(sum(${filesSpaceEntries.size}), 0)`.mapWith(Number),
+      })
+      .from(filesSpaceEntries)
+      .where(
+        and(
+          eq(filesSpaceEntries.filesSpaceId, filesSpaceId),
+          eq(filesSpaceEntries.kind, "file"),
+          folder.pathKey === "" ? undefined : atOrBelow(folder.pathKey),
+        ),
+      );
+    return totals ?? { files: 0, bytes: 0 };
+  }
+
+  async emptyFolders(filesSpaceId: string, folderId: string): Promise<string[]> {
+    const folder = await this.entry(filesSpaceId, folderId);
+    if (folder === undefined) return [];
+    const rows = await this.database
+      .select({ id: filesSpaceEntries.id })
+      .from(filesSpaceEntries)
+      .where(
+        and(
+          eq(filesSpaceEntries.filesSpaceId, filesSpaceId),
+          eq(filesSpaceEntries.kind, "folder"),
+          folder.pathKey === "" ? undefined : atOrBelow(folder.pathKey),
+          eq(itemCount, 0),
+        ),
+      );
+    return rows.map((row) => row.id);
+  }
+
   async atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]> {
     if (pathKeys.length === 0) return [];
     return this.listed(
@@ -184,6 +222,12 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
     seen?: ReadonlySet<string>,
   ): Promise<void> {
     await this.database.transaction(async (transaction) => {
+      // Two reads of one folder take turns, so each sees the entries the other added.
+      await transaction
+        .select({ id: filesSpaceEntries.id })
+        .from(filesSpaceEntries)
+        .where(eq(filesSpaceEntries.id, folderId))
+        .for("update");
       const heldNow = await transaction
         .select({ id: filesSpaceEntries.id, pathKey: filesSpaceEntries.pathKey })
         .from(filesSpaceEntries)
@@ -275,7 +319,7 @@ export class PostgresFilesSpaceIndex extends FilesSpaceIndexRepository {
         .where(and(eq(filesSpaceEntries.filesSpaceId, held.filesSpaceId), atOrBelow(held.pathKey)));
       await transaction
         .update(filesSpaceEntries)
-        .set({ parentId: entry.parentId, name: entry.name })
+        .set({ parentId: entry.parentId, name: entry.name, changeTag: null })
         .where(eq(filesSpaceEntries.id, entry.id));
     });
   }

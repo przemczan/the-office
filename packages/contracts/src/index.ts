@@ -45,6 +45,7 @@ export * from "./shelf-tool-access-list.js";
 export * from "./shelf-tool-background.js";
 export * from "./shelf-tool-calls.js";
 export * from "./shelf-tool-creates.js";
+export * from "./shelf-tool-files.js";
 export * from "./shelf-tool-reads.js";
 export * from "./shelf-tools.js";
 export * from "./skills.js";

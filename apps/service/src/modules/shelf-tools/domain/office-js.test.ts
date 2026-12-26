@@ -1,6 +1,6 @@
 import { MessageChannel, type MessagePort } from "node:worker_threads";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OFFICE_JS } from "./office-js.js";
+import { BACKGROUND_OFFICE_JS, OFFICE_JS } from "./office-js.js";
 
 type Answer =
   { readonly answer: unknown } | { readonly refusal: { code: string; message: string } };
@@ -19,6 +19,15 @@ interface Office {
     convert(convert: (values: object, from: number) => unknown): Promise<boolean>;
     onChange(listener: (names: readonly string[] | null) => void): () => void;
   };
+  readonly files: {
+    list(folder?: string, options?: object): Promise<unknown>;
+    read(path: string, range?: object): Promise<{ readonly bytes: Uint8Array } | null>;
+    write(path: string, content: unknown, options?: object): Promise<unknown>;
+    makeFolder(path: string): Promise<void>;
+    move(path: string, toPath: string, options?: object): Promise<unknown>;
+    delete(path: string, options?: object): Promise<void>;
+  };
+  openFile(path: string): Promise<void>;
   fetch(address: string, options?: RequestInit): Promise<Response>;
   readonly read: {
     projects(): Promise<unknown>;
@@ -46,8 +55,8 @@ function opened(...answers: Answer[]) {
   const calls: Call[] = [];
   const { port1, port2 } = new MessageChannel();
   ports.push(port1, port2);
-  port1.on("message", ({ id, call }: { id: number; call: Call }) => {
-    calls.push(call);
+  port1.on("message", ({ id, call, ...rest }: { id: number; call?: Call }) => {
+    calls.push(call ?? (rest as Call));
     port1.postMessage({ id, ...(answers.shift() ?? { answer: {} }) });
   });
 
@@ -185,6 +194,77 @@ describe("office.fetch", () => {
     const { office } = opened(answerOf(204, new Uint8Array()), answerOf(999, new Uint8Array()));
     expect((await office.fetch("https://example.com/")).status).toBe(204);
     await expect(office.fetch("https://example.com/")).rejects.toMatchObject({ code: "no-answer" });
+  });
+});
+
+describe("office.files", () => {
+  it("lists a folder a page at a time, the tool's own when none is named", async () => {
+    const page = { entries: [], next: null };
+    const { office, calls } = opened({ answer: page }, { answer: page }, { answer: null });
+
+    expect(await office.files.list()).toEqual(page);
+    await office.files.list("reports", { after: "more" });
+    expect(await office.files.list("gone", { after: null })).toBeNull();
+
+    expect(calls).toEqual([
+      { call: "files.list", folder: "" },
+      { call: "files.list", folder: "reports", after: "more" },
+      { call: "files.list", folder: "gone" },
+    ]);
+  });
+
+  it("writes text and any bytes, and reads bytes back", async () => {
+    const text = "Zażółć ✓";
+    const bytes = Uint8Array.from({ length: 10 * 1024 * 1024 }, (_, at) => at % 251);
+    const saved = { answer: { changeTag: "t2" } };
+    const { office, calls } = opened(saved, saved, saved, saved, {
+      answer: { bytes: Buffer.from(bytes).toString("base64"), size: bytes.length, changeTag: "t2" },
+    });
+
+    expect(await office.files.write("a.md", text)).toEqual({ changeTag: "t2" });
+    await office.files.write("b", bytes, { changeTag: "t1" });
+    await office.files.write("c", bytes.buffer.slice(0, 3));
+    await office.files.write("d", new Uint16Array(bytes.buffer, 2, 2));
+    const file = await office.files.read("b", { from: 0, to: bytes.length });
+
+    const sent = calls.slice(0, 4).map(({ content }) => Buffer.from(String(content), "base64"));
+    expect(sent[0]?.toString()).toBe(text);
+    expect(sent[1]?.equals(bytes)).toBe(true);
+    expect([...(sent[2] ?? [])]).toEqual([0, 1, 2]);
+    expect([...(sent[3] ?? [])]).toEqual([2, 3, 4, 5]);
+    expect(calls[1]).toMatchObject({ call: "files.write", path: "b", changeTag: "t1" });
+    expect(calls[4]).toEqual({ call: "files.read", path: "b", from: 0, to: bytes.length });
+    expect(file).toMatchObject({ size: bytes.length, changeTag: "t2" });
+    expect(Buffer.from(file!.bytes).equals(bytes)).toBe(true);
+    await expect(office.files.write("e", { a: 1 })).rejects.toThrow("text or bytes");
+  });
+
+  it("answers null for a file that isn't there, and nothing for what has no answer", async () => {
+    const none = { answer: null };
+    const { office, calls } = opened(none, none, { answer: { changeTag: null } }, none);
+
+    expect(await office.files.read("gone")).toBeNull();
+    expect(await office.files.makeFolder("reports")).toBeUndefined();
+    expect(await office.files.move("a", "b", { changeTag: "t1" })).toEqual({ changeTag: null });
+    expect(await office.files.delete("b", { changeTag: "t2" })).toBeUndefined();
+
+    expect(calls).toEqual([
+      { call: "files.read", path: "gone" },
+      { call: "files.make-folder", path: "reports" },
+      { call: "files.move", path: "a", toPath: "b", changeTag: "t1" },
+      { call: "files.delete", path: "b", changeTag: "t2" },
+    ]);
+  });
+
+  it("opens a file for the user from the page alone, and says when it didn't", async () => {
+    const refusal = { code: "wrong-call", message: "On a press alone." };
+    const { office, calls } = opened({ answer: null }, { refusal });
+
+    expect(await office.openFile("a.md")).toBeUndefined();
+    await expect(office.openFile("a.md")).rejects.toMatchObject(refusal);
+    expect(calls[0]).toEqual({ openFile: "a.md" });
+    expect(BACKGROUND_OFFICE_JS).toContain("files.write");
+    expect(BACKGROUND_OFFICE_JS).not.toContain("openFile");
   });
 });
 

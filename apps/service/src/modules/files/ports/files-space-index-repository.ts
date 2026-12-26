@@ -31,6 +31,11 @@ export interface FolderPageCursor {
   readonly pathKey: string;
 }
 
+export interface FolderTotals {
+  readonly files: number;
+  readonly bytes: number;
+}
+
 export interface IndexFolderPage {
   readonly entries: readonly IndexedEntry[];
   /** The last entry's place when another page follows; undefined on the last page. */
@@ -58,6 +63,12 @@ export abstract class FilesSpaceIndexRepository {
 
   /** The ids of every file and folder below an entry now, in no order; none for a file. */
   abstract idsBelow(filesSpaceId: string, id: string): Promise<string[]>;
+
+  /** How many files are below a folder now, and how much they hold. */
+  abstract totalsBelow(filesSpaceId: string, folderId: string): Promise<FolderTotals>;
+
+  /** The ids of the folders at and below a folder that hold nothing in the index, in no order. */
+  abstract emptyFolders(filesSpaceId: string, folderId: string): Promise<string[]>;
 
   /** The entries at these keys, in no order. */
   abstract atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]>;
@@ -99,7 +110,8 @@ export abstract class FilesSpaceIndexRepository {
    * Puts an entry The Office moved, restored or made at its new place under the id it keeps, before
    * its folder is read again (which keeps ids by name). An id the index holds moves with everything
    * below it, to another Files space too; whatever else held the key goes, with all below it. An id
-   * it doesn't hold is added as a stub the folder's next read fills in.
+   * it doesn't hold is added as a stub the folder's next read fills in. Its change tag is forgotten,
+   * so that read takes the storage's, even of a file of the same size written in the same second.
    */
   abstract place(entry: PlacedEntry): Promise<void>;
 

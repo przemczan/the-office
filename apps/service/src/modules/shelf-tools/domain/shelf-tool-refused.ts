@@ -7,8 +7,11 @@ export class ShelfToolRefused extends Error {
 }
 
 export class ShelfToolNotFound extends Error {
-  constructor(readonly toolId: string) {
-    super("This tool isn't on the shelf any more.");
+  constructor(
+    readonly toolId: string,
+    message = "This tool isn't on the shelf any more.",
+  ) {
+    super(message);
     this.name = "ShelfToolNotFound";
   }
 }

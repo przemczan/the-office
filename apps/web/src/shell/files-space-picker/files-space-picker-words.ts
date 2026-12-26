@@ -157,3 +157,9 @@ export function overlapsWords(folderName: string, projectName: string): string {
 export function alreadyHoldsWords(folderName: string, projectName: string): string {
   return `${folderName} already holds ${projectName}. Open it and pick The folder below to use it.`;
 }
+
+// Choosing the tools' folder (spec screens/settings.md, "Tool shelf").
+
+export const CHOOSE_TOOLS_FOLDER_TITLE = "Choose the tools' folder";
+export const USE_AS_TOOLS_FOLDER = "Use as the tools' folder";
+export const TOOLS_FOLDER_NOT_CHANGED = "Nothing was changed";

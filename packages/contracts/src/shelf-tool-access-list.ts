@@ -2,11 +2,16 @@
 // be allowed. The service's domain reads it too, by this file's own package entry, so it is plain
 // data and imports nothing (apps/service/docs/module-template.md).
 
-export type ShelfToolAccessSettingName = "off" | "asked" | "allowed";
+export type ShelfToolAccessSettingName =
+  "off" | "asked" | "allowed" | "read-only" | "read-and-write";
+
+/** How far a version may ask to reach the files in its own folder (spec 2.19.1, "Files"). */
+export const SHELF_TOOL_FILES_SETTINGS = ["read-only", "read-and-write"] as const;
+export type ShelfToolFilesSetting = (typeof SHELF_TOOL_FILES_SETTINGS)[number];
 
 interface AccessListEntry {
   /** The card of the Access tab its row is in. */
-  readonly group: "reads" | "creates" | "runs" | "sends";
+  readonly group: "reads" | "creates" | "files" | "runs" | "sends";
   /** What it is, as a row's title and a badge say it. */
   readonly title: string;
   /** Short, as it fits after "It asks for". */
@@ -32,7 +37,10 @@ interface AccessListEntry {
   readonly isPrivate: boolean;
   /** What a version's maker must be allowed themselves, and what they lack without it, after "may not". */
   readonly maker: {
-    readonly needs: "anyCommand" | "captureIdeas" | "createTasks" | "nothing-is-enough";
+    readonly needs:
+      "anyCommand" | "captureIdeas" | "createTasks" | "readFiles" | "nothing-is-enough";
+    /** What they need as well when the version asks for this setting. */
+    readonly needsToo?: { readonly setting: ShelfToolFilesSetting; readonly right: "writeFiles" };
     readonly lacks: string;
   } | null;
 }
@@ -153,6 +161,35 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isReading: false,
     isPrivate: false,
     maker: { needs: "createTasks", lacks: "create Tasks" },
+  },
+  "own-folder": {
+    group: "files",
+    title: "Files",
+    label: "keeping files in a folder of its own",
+    letsTheTool:
+      "Keep files in a folder of its own in the tools' folder, and reach nothing else in any Files space.",
+    mayNot: "keep files",
+    askedBy: "access",
+    // From the least to the most: a user may give less than the version asks for, never more.
+    settings: ["off", ...SHELF_TOOL_FILES_SETTINGS],
+    startsAt: "read-and-write",
+    ownChoice: null,
+    calls: [
+      "files.list",
+      "files.read",
+      "files.write",
+      "files.make-folder",
+      "files.move",
+      "files.delete",
+    ],
+    events: [],
+    isReading: true,
+    isPrivate: true,
+    maker: {
+      needs: "readFiles",
+      needsToo: { setting: "read-and-write", right: "writeFiles" },
+      lacks: "keep files in a Files space",
+    },
   },
   "reach-home-network": {
     group: "sends",

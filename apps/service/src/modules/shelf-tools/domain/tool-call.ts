@@ -3,6 +3,7 @@ import { isNothingPicked, NOTHING_PICKED, type RowProjects } from "./row-project
 import type { ShelfTool } from "./shelf-tool.js";
 import type { AccessKey } from "./tool-access.js";
 import type { OfficeCreate } from "./tool-create.js";
+import type { ToolFilesCall } from "./tool-file.js";
 
 /** Why a tool's call is refused, for the tool's code (spec §2.19, "The way in"). */
 export type ToolCallRefusalCode =
@@ -17,6 +18,12 @@ export type ToolCallRefusalCode =
   | "reload-first"
   | "convert-first"
   | "no-answer"
+  | "files-not-set"
+  | "files-unreachable"
+  | "files-read-only"
+  | "files-full"
+  | "files-gone"
+  | "changed-since"
   | "wrong-call";
 
 /** A call of a tool that isn't done, with its code and the words for the user. */
@@ -88,4 +95,5 @@ export type ToolCall =
     }
   | { readonly call: "fetch"; readonly request: ToolRequest }
   | OfficeRead
-  | OfficeCreate;
+  | OfficeCreate
+  | ToolFilesCall;

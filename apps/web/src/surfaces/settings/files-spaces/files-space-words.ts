@@ -51,6 +51,14 @@ export function removeWords(filesSpace: Pick<FilesSpace, "projectSpaces">): stri
   return `The Office forgets it. Its files, its bin among them, stay in the storage. ${unset}, and links into it show Files space removed.`;
 }
 
+/** How many tools lose their folder as its Files space is removed; undefined for none. */
+export function toolsKeepFilesWords(toolCount: number): string | undefined {
+  if (toolCount === 0) return undefined;
+  return toolCount === 1
+    ? "1 tool keeps its files there. The files stay in the storage, and the tool's new folder starts empty."
+    : `${toolCount} tools keep their files there. The files stay in the storage, and each tool's new folder starts empty.`;
+}
+
 export function changeStorageTitleOf(filesSpaceName: string): string {
   return `Change ${filesSpaceName}'s storage`;
 }

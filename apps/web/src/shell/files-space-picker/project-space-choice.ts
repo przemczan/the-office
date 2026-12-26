@@ -39,16 +39,25 @@ export function projectSpaceRefusal(
       ? use.projectName
       : `${chosen.path}/${use.projectName}`
     : chosen.path;
+  return overlapRefusal(
+    { ...chosen, path, folderName: newFolder ? use.projectName : chosen.folderName },
+    projects.filter(({ id }) => id !== use.projectId),
+  );
+}
+
+/** Why a folder that may overlap no Project space of `projects` can't be chosen, naming the Project. */
+export function overlapRefusal(
+  { filesSpaceId, path, folderName }: Pick<PickedFolderAt, "filesSpaceId" | "path" | "folderName">,
+  projects: readonly Project[],
+): string | undefined {
   const overlapping = projects.find(
-    ({ id, projectSpace }) =>
-      id !== use.projectId &&
+    ({ projectSpace }) =>
       projectSpace !== null &&
-      projectSpace.filesSpaceId === chosen.filesSpaceId &&
+      projectSpace.filesSpaceId === filesSpaceId &&
       projectSpace.path !== null &&
       pathsOverlap(path, projectSpace.path),
   );
-  if (overlapping === undefined) return undefined;
-  return overlapsWords(newFolder ? use.projectName : chosen.folderName, overlapping.name);
+  return overlapping && overlapsWords(folderName, overlapping.name);
 }
 
 /** The choice the service takes, by the folder shown's id (its root's too). */

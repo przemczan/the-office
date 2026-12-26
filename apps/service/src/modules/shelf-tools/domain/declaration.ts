@@ -1,6 +1,8 @@
 import {
   BACKGROUND_ACCESS,
   DECLARED_ACCESS_KEYS,
+  FILES_ACCESS,
+  FILES_SETTINGS,
   isAccessKey,
   type AskedAccess,
 } from "./tool-access.js";
@@ -62,6 +64,7 @@ const REASON_LENGTH = 200;
 const HIGHEST_DATA_FORMAT = 2 ** 31 - 1;
 
 const FIELDS: readonly string[] = ["format", "page", "dataFormat", "access", "background", "sites"];
+const FILES_FIELDS: readonly string[] = ["setting", "why"];
 const BACKGROUND_FIELDS: readonly string[] = ["file", "events", "why"];
 
 /**
@@ -201,12 +204,24 @@ function accessProblems(access: unknown): string[] {
         `${DECLARATION_FILE} asks for "${key}", which this Office doesn't know. A tool may ask for: ${DECLARED_ACCESS_KEYS.join(", ")}.`,
       ];
     }
+    if (key === FILES_ACCESS) return isAskedFiles(reason) ? [] : [FILES_FORM];
     return isReason(reason)
       ? []
       : [
           `${DECLARATION_FILE} needs a reason for "${key}", one line of at most ${REASON_LENGTH} characters.`,
         ];
   });
+}
+
+const FILES_FORM = `"${FILES_ACCESS}" in "access" is { "setting": "read-and-write", "why": "To keep the reports." }: both are needed and nothing else, "setting" is ${FILES_SETTINGS.map((setting) => `"${setting}"`).join(" or ")}, and "why" is one line of at most ${REASON_LENGTH} characters.`;
+
+function isAskedFiles(given: unknown): boolean {
+  return (
+    isObject(given) &&
+    Object.keys(given).every((field) => FILES_FIELDS.includes(field)) &&
+    FILES_SETTINGS.some((setting) => setting === given["setting"]) &&
+    isReason(given["why"])
+  );
 }
 
 function sitesProblems(sites: unknown): string[] {

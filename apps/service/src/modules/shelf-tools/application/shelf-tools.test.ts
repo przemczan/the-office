@@ -28,7 +28,14 @@ const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as c
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto", askedBy: ANN.user },
   threadId: null,
-  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+  rights: {
+    web: true,
+    anyCommand: true,
+    captureIdeas: true,
+    createTasks: true,
+    readFiles: true,
+    writeFiles: true,
+  },
 } as const;
 const DETAILS = {
   name: "Bins",
@@ -456,7 +463,14 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     const { id } = await aTool("<p>one</p>");
     const withoutWeb = {
       ...BY_CTO,
-      rights: { web: false, anyCommand: false, captureIdeas: true, createTasks: true },
+      rights: {
+        web: false,
+        anyCommand: false,
+        captureIdeas: true,
+        createTasks: true,
+        readFiles: true,
+        writeFiles: true,
+      },
     };
     await tools.change(id, 1, asking({}), withoutWeb);
     expect(await waitsForOf(id, 2)).toEqual([{ kind: "maker-lacks", lacks: ["web"] }]);
@@ -479,7 +493,14 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     const access = { "reach-home-network": "The meter.", "read-stats": "The tokens." };
     const inAChat = {
       ...BY_CTO,
-      rights: { web: true, anyCommand: false, captureIdeas: true, createTasks: true },
+      rights: {
+        web: true,
+        anyCommand: false,
+        captureIdeas: true,
+        createTasks: true,
+        readFiles: true,
+        writeFiles: true,
+      },
     };
     const { id } = await tools.create(DETAILS, asking(access), inAChat);
     await tools.useReviewed(id, 1, {

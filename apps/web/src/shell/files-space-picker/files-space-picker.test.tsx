@@ -31,6 +31,7 @@ import {
   type PickedEntry,
   type PickedFolder,
   type PickedFolderAt,
+  type PickedToolsFolder,
 } from "./files-space-picker.tsx";
 import { aProject } from "../work/publish-a-branch.fixtures.ts";
 import { lastFolderStorageKey } from "./picker-start.ts";
@@ -290,6 +291,12 @@ function setUse(
   };
 }
 
+function toolsUse(
+  onSet: (folder: PickedToolsFolder) => Promise<unknown>,
+): () => FilesSpacePickerUse {
+  return () => ({ kind: "set-tools-folder", onSet });
+}
+
 function pickFolderBelow(): void {
   const radio = picker().querySelector<HTMLInputElement>("input[value='folder-below']");
   if (radio === null) throw new Error("There is no The folder below.");
@@ -300,6 +307,42 @@ describe("the Files space picker", () => {
   afterEach(() => {
     closePage();
     localStorage.clear();
+  });
+
+  describe("choosing the tools' folder", () => {
+    it("refuses one that holds a Project space under the picker, naming the Project", async () => {
+      stubService(withProjects([SHOP_AT_SPECS]));
+      await openPicker(toolsUse(async () => undefined));
+
+      await until(() =>
+        expect(picker().querySelector("[role='alert']")?.textContent).toContain(
+          "Design docs overlaps Shop's Project space.",
+        ),
+      );
+      expect(buttonNamed(picker(), "Use as the tools' folder")?.disabled).toBe(true);
+    });
+
+    it("gives the folder by its own id, and shows a refusal under the picker", async () => {
+      stubService(answers());
+      const given: PickedToolsFolder[] = [];
+      const { closed } = await openPicker(
+        toolsUse(async (folder) => {
+          given.push(folder);
+          throw new Error("Design docs can't be reached.");
+        }),
+      );
+      await until(() => expect(buttonNamed(picker(), "Specs")).toBeDefined());
+      act(() => buttonNamed(picker(), "Specs")?.click());
+      await until(() =>
+        expect(buttonNamed(picker(), "Use as the tools' folder")?.disabled).toBe(false),
+      );
+      act(() => buttonNamed(picker(), "Use as the tools' folder")?.click());
+
+      await until(() => expect(picker().textContent).toContain("Nothing was changed"));
+      expect(picker().textContent).toContain("Design docs can't be reached.");
+      expect(given.map(({ folderId, path }) => [folderId, path])).toEqual([[SPECS_ID, "Specs"]]);
+      expect(closed()).toBe(0);
+    });
   });
 
   describe("choosing a folder to move or copy to", () => {

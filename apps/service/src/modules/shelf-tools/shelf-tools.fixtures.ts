@@ -26,6 +26,9 @@ import {
 } from "./ports/office-records.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SessionMakers, type SessionMaker } from "./ports/session-makers.js";
+import { ToolFileStore } from "./ports/tool-file-store.js";
+import { ToolsFolderSetting } from "./ports/tools-folder-setting.js";
+import { ChosenToolsFolder, FilesInMemory } from "./tool-files.fixtures.js";
 import { ToolThreads, type ToolVersionMade } from "./ports/tool-threads.js";
 
 export const CTO_CHAT = "0b0f7a52-6a3e-4f0c-9b1e-3f5a2f0c7d11";
@@ -55,6 +58,8 @@ export class CtosSession extends SessionMakers {
   mayRunAnything = false;
   mayCaptureIdeas = true;
   mayCreateTasks = true;
+  mayReadFiles = true;
+  mayWriteFiles = true;
 
   makerIn(sessionId: string): Promise<SessionMaker | undefined> {
     return Promise.resolve(
@@ -67,6 +72,8 @@ export class CtosSession extends SessionMakers {
             mayRunAnything: this.mayRunAnything,
             mayCaptureIdeas: this.mayCaptureIdeas,
             mayCreateTasks: this.mayCreateTasks,
+            mayReadFiles: this.mayReadFiles,
+            mayWriteFiles: this.mayWriteFiles,
           }
         : undefined,
     );
@@ -403,19 +410,23 @@ export class SwitchedAlarm extends OfficeAlarm {
   }
 }
 
-/** What stands in for Conversations, Page bridge, The Office's records, the internet and the fonts in a test of this module alone. */
+/** What stands in for Conversations, Page bridge, the Files spaces, The Office's records, the internet and the fonts in a test of this module alone. */
 export function shelfToolStandIns(
   chat = new CtosChat(),
   tabs = new SwitchedTabs(),
   internet: Internet = new EchoingInternet(),
   session = new CtosSession(),
   creates: OfficeCreates = new RecordedCreates(),
+  files: ToolFileStore = new FilesInMemory(),
+  toolsFolder: ToolsFolderSetting = new ChosenToolsFolder(),
 ): ProviderOverride[] {
   return [
     { provide: SessionMakers, useValue: session },
     { provide: ToolThreads, useValue: chat },
     { provide: OperatedTabs, useValue: tabs },
     { provide: Internet, useValue: internet },
+    { provide: ToolFileStore, useValue: files },
+    { provide: ToolsFolderSetting, useValue: toolsFolder },
     ...officeRecordStandIns(undefined, creates),
     { provide: OfficeFonts, useValue: new NamedFonts() },
     { provide: ShelfToolMentions, useValue: {} },

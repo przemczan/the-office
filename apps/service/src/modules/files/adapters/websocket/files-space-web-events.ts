@@ -18,6 +18,7 @@ import {
   FilesSpaceTransferProgressed,
   ProjectSpaceSet,
   ProjectSpaceUnset,
+  ToolsFolderSet,
 } from "../../domain/files-space-events.js";
 
 type WebEventOf<Type extends FilesSpaceWebEvent["type"]> = Omit<
@@ -35,8 +36,8 @@ function changed({
 
 /**
  * A Files space added, removed, renamed, its sign-in or storage changed, Unreachable, reachable
- * again, read again whole or with a Project space set or unset in it reaches the web as
- * `files-space.changed`, so its lists read it again, as does its copy to a new storage starting,
+ * again, read again whole, or with a Project space set or unset or the tools' folder set in it,
+ * reaches the web as `files-space.changed`, so its lists read it again, as does its copy to a new storage starting,
  * going on (with its progress) and ending; a folder's entries changing as
  * `files-space-folder.changed`; a long move's or copy's progress as
  * `files-space-transfer.progress`; the Upload size limit or Bin period changing as
@@ -67,6 +68,7 @@ export class FilesSpaceWebEvents implements OnModuleInit {
     this.forwarding.forward(FilesSpaceCopyEnded, changed);
     this.forwarding.forward(ProjectSpaceSet, changed);
     this.forwarding.forward(ProjectSpaceUnset, changed);
+    this.forwarding.forward(ToolsFolderSet, changed);
     this.forwarding.forward(
       FilesSpaceFolderChanged,
       ({ filesSpaceId, folderId }): WebEventOf<"files-space-folder.changed"> => ({

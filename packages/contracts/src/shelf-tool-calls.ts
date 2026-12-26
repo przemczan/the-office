@@ -4,6 +4,7 @@ import {
   shelfToolCreateRequestSchema,
   type ShelfToolCreateAnswers,
 } from "./shelf-tool-creates.js";
+import { shelfToolFilesCallSchemas, type ShelfToolFilesAnswers } from "./shelf-tool-files.js";
 import { shelfToolReadCallSchemas, type ShelfToolReadAnswers } from "./shelf-tool-reads.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
@@ -57,11 +58,13 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
   }),
   ...shelfToolReadCallSchemas,
   ...shelfToolCreateCallSchemas,
+  ...shelfToolFilesCallSchemas,
 ]);
 export type ShelfToolCall = z.infer<typeof shelfToolCallSchema>;
 
 /** What each call answers, by its name. */
-export interface ShelfToolCallAnswers extends ShelfToolReadAnswers, ShelfToolCreateAnswers {
+export interface ShelfToolCallAnswers
+  extends ShelfToolReadAnswers, ShelfToolCreateAnswers, ShelfToolFilesAnswers {
   readonly "data.get": { readonly value?: unknown; readonly revision: number };
   /** `saved` is false when the value changed since `ifRevision`. */
   readonly "data.set": { readonly saved: boolean };
@@ -110,6 +113,18 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "convert-first",
   /** The request was sent, or tried, and nothing usable came back. */
   "no-answer",
+  /** No folder is chosen for tools yet, so the tool has none of its own. */
+  "files-not-set",
+  /** The storage its folder is on doesn't answer. */
+  "files-unreachable",
+  /** Its Files space is being copied, or its folder moved: it reads, and writes later. */
+  "files-read-only",
+  /** The storage is full. */
+  "files-full",
+  /** Its folder is gone, until the user has The Office make a new one; never a path inside it. */
+  "files-gone",
+  /** The file isn't as the tool read it, or something is there it didn't know of. */
+  "changed-since",
   /** The call itself is wrong: the tool's code needs a fix. */
   "wrong-call",
 ]);
@@ -127,11 +142,21 @@ export const shelfToolCallRequestSchema = z.object({
 });
 export type ShelfToolCallRequest = z.infer<typeof shelfToolCallRequestSchema>;
 
+export const shelfToolCallRefusedSchema = z.object({
+  refusal: z.object({ code: shelfToolCallRefusalCodeSchema, message: z.string() }),
+});
+export type ShelfToolCallRefused = z.infer<typeof shelfToolCallRefusedSchema>;
+
+/** What GET /shelf-tools/:toolId/files/entry answers: the file to open, or why it doesn't, for the tool to read. */
+export const shelfToolFileToOpenSchema = z.union([
+  shelfToolCallRefusedSchema,
+  z.object({ filesSpaceId: z.uuid(), entryId: z.uuid() }),
+]);
+export type ShelfToolFileToOpen = z.infer<typeof shelfToolFileToOpenSchema>;
+
 /** How a tool's call ended: answered, or refused with why, for the tool to read. */
 export const shelfToolCallOutcomeSchema = z.union([
-  z.object({
-    refusal: z.object({ code: shelfToolCallRefusalCodeSchema, message: z.string() }),
-  }),
+  shelfToolCallRefusedSchema,
   z.object({ answer: z.unknown() }),
 ]);
 export type ShelfToolCallOutcome = z.infer<typeof shelfToolCallOutcomeSchema>;

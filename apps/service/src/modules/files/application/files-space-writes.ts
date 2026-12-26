@@ -14,6 +14,7 @@ import {
 import type { BinReason, EntryKind, OnClash } from "../domain/files-space-records.js";
 import {
   FilesSpaceChangedSinceRead,
+  FilesSpaceFileInTheWay,
   FilesSpaceFull,
   FilesSpaceNameTaken,
   FilesSpaceNotFound,
@@ -172,6 +173,19 @@ export class FilesSpaceWrites {
     );
     await this.succeeded([place]);
     return result;
+  }
+
+  /**
+   * Reads a Files space's storage while no write touches these paths, a write under way on one
+   * waited for. Never refused while the Files space is being copied, as it writes nothing.
+   */
+  readHolding<Result>(
+    { filesSpace, paths }: WritePlace,
+    work: (storage: FilesSpaceStorage) => Promise<Result>,
+  ): Promise<Result> {
+    return this.locks.holding(lockKeys([{ filesSpace, paths }]), () =>
+      this.storages.withStorage(filesSpace, work),
+    );
   }
 
   /**
@@ -392,22 +406,32 @@ export class FilesSpaceWrites {
     storage: FilesSpaceStorage,
     folderPath: string,
   ): Promise<IndexedEntry> {
-    let folder = await this.folderOf(filesSpace, null);
-    if (folderPath === "") return folder;
-    let path = "";
-    for (const name of folderPath.split("/")) {
-      path = childPath(path, name);
-      const held = await this.entryAt(filesSpace.id, path);
-      if (held?.kind === "folder") {
+    const root = await this.folderOf(filesSpace, null);
+    if (folderPath === "") return root;
+    return (await this.foldersDown(filesSpace, storage, root, folderPath.split("/"))).folder;
+  }
+
+  /**
+   * The folder down `names` from `from`, each compared as the name rule compares names and each
+   * missing one made; answers it with the folders made. `from` is there on the storage.
+   */
+  async foldersDown(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    from: IndexedEntry,
+    names: readonly string[],
+  ): Promise<{ readonly folder: IndexedEntry; readonly made: readonly IndexedEntry[] }> {
+    let folder = from;
+    const made: IndexedEntry[] = [];
+    for (const name of names) {
+      const path = childPath(folder.path, name);
+      const held = await this.folderThere(filesSpace, storage, folder, path);
+      if (held !== undefined) {
         folder = held;
         continue;
       }
-      const stat = await storage.stat(path);
-      if (stat === undefined) await storage.makeFolder(path);
-      else if (stat.kind !== "folder") {
-        throw new FilesSpaceRefused([`${path} in ${filesSpace.name} is a file, not a folder.`]);
-      }
-      const made: PlacedEntry = {
+      await storage.makeFolder(path);
+      const placed: PlacedEntry = {
         id: randomUUID(),
         filesSpaceId: filesSpace.id,
         parentId: folder.id,
@@ -416,10 +440,29 @@ export class FilesSpaceWrites {
         pathKey: pathKey(path),
         kind: "folder",
       };
-      await this.filesSpaceIndex.afterChange(filesSpace, storage, [folder.id], [made]);
-      folder = await this.entryOf(filesSpace, made.id);
+      await this.filesSpaceIndex.afterChange(filesSpace, storage, [folder.id], [placed]);
+      folder = await this.entryOf(filesSpace, placed.id);
+      made.push(folder);
     }
-    return folder;
+    return { folder, made };
+  }
+
+  /** The folder at a path in `parent`, its parent read again when the index and the storage differ. */
+  private async folderThere(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    parent: IndexedEntry,
+    path: string,
+  ): Promise<IndexedEntry | undefined> {
+    let held = await this.entryAt(filesSpace.id, path);
+    if (held === undefined || (await storage.stat(held.path))?.kind !== held.kind) {
+      await this.filesSpaceIndex.afterChange(filesSpace, storage, [parent.id]);
+      held = await this.entryAt(filesSpace.id, path);
+    }
+    if (held?.kind === "file") {
+      throw new FilesSpaceFileInTheWay(filesSpace.name, held.path);
+    }
+    return held;
   }
 
   /**
@@ -451,12 +494,12 @@ export class FilesSpaceWrites {
     filesSpaceId: string,
     folder: ToBin,
   ): Promise<BinItem["entriesBelow"]> {
-    const below: { id: string; path: string; kind: EntryKind }[] = [];
+    const below: BinItem["entriesBelow"][number][] = [];
     const folders = [{ id: folder.entryId, path: "" }];
     for (let next = folders.shift(); next !== undefined; next = folders.shift()) {
       for (const child of await this.index.children(filesSpaceId, next.id)) {
         const path = childPath(next.path, child.name);
-        below.push({ id: child.id, path, kind: child.kind });
+        below.push({ id: child.id, path, kind: child.kind, size: child.size });
         if (child.kind === "folder") folders.push({ id: child.id, path });
       }
     }

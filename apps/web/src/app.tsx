@@ -25,6 +25,7 @@ import { runEnvironmentEventInvalidations } from "./api/run-environments.ts";
 import { installedAppEventInvalidations } from "./api/installed-apps.ts";
 import { serverEventInvalidations } from "./api/servers.ts";
 import { shelfToolEventInvalidations } from "./api/shelf-tools.ts";
+import { shelfToolFoldersEventInvalidations } from "./api/shelf-tools-folder.ts";
 import { skillEventCacheUpdates, skillEventInvalidations } from "./api/skills.ts";
 import { testInstanceEventInvalidations } from "./api/test-instances.ts";
 import { actionRunEventInvalidations } from "./api/action-runs.ts";
@@ -49,6 +50,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...serverEventInvalidations,
   ...installedAppEventInvalidations,
   ...shelfToolEventInvalidations,
+  ...shelfToolFoldersEventInvalidations,
   ...gitHubEventInvalidations,
   ...pullRequestEventInvalidations,
   ...ciRunEventInvalidations,

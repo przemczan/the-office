@@ -14,8 +14,10 @@ import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import { OpenLinkDialog } from "./open-link-dialog.tsx";
+import { OpenedFileWindow } from "./opened-file-window.tsx";
 import { ToolNotice } from "./tool-notice.tsx";
 import { useCreateAsks } from "./use-create-asks.ts";
+import { useOpenedFile } from "./use-opened-file.ts";
 import { useToolLinks } from "./use-tool-links.ts";
 import { useToolChannel } from "./use-tool-channel.ts";
 import { asksForWords, useOpenReview, waitingVersionOf } from "./version-review.ts";
@@ -130,7 +132,8 @@ function ToolFrame({
   const loaded = useRef(false);
   const { first, askUser, answer } = useCreateAsks(tool.id);
   const { asked: link, openLink, endAsk } = useToolLinks(tool.sites);
-  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser, openLink);
+  const { opened, openFile, closeFile } = useOpenedFile(tool);
+  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser, openLink, openFile);
   return (
     <>
       <iframe
@@ -160,6 +163,7 @@ function ToolFrame({
       )}
       {/* After the create, as no window opens over another. */}
       {!first && link && <OpenLinkDialog toolName={tool.name} address={link} onClose={endAsk} />}
+      {!first && !link && opened && <OpenedFileWindow opened={opened} onClose={closeFile} />}
     </>
   );
 }

@@ -3,7 +3,11 @@ import type { INestApplication } from "@nestjs/common";
 import {
   SHELF_TOOL_LOOK_COLOURS,
   removedShelfToolListSchema,
+  shelfToolFileToOpenSchema,
   shelfToolFileListSchema,
+  shelfToolFilesSchema,
+  shelfToolFolderMarksSchema,
+  shelfToolsFolderSchema,
   shelfToolFileSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
@@ -19,7 +23,7 @@ import {
   type ShelfToolPagePass,
   type ShelfToolReadName,
 } from "@the-office/contracts";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
@@ -52,6 +56,7 @@ import {
   shelfToolStandIns,
   SwitchedTabs,
 } from "../../shelf-tools.fixtures.js";
+import { CLOUD_TOOLS, FilesInMemory, NAS, NAS_TOOLS } from "../../tool-files.fixtures.js";
 import { shelfToolRuns } from "../postgres/shelf-tools.schema.js";
 
 const LOOK = {
@@ -67,6 +72,7 @@ const chat = new CtosChat();
 const tabs = new SwitchedTabs();
 const internet = new EchoingInternet();
 const session = new CtosSession();
+const keptFiles = new FilesInMemory();
 let app: INestApplication;
 let database: FreshTestDatabase;
 let url: string;
@@ -86,7 +92,7 @@ beforeAll(async () => {
         examplesFolder: EXAMPLES,
       }),
     ],
-    overrides: shelfToolStandIns(chat, tabs, internet, session),
+    overrides: shelfToolStandIns(chat, tabs, internet, session, undefined, keptFiles),
     moduleOverrides: [
       { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
     ],
@@ -619,6 +625,116 @@ describe("a tool's sites over HTTP", { timeout: 30_000 }, () => {
       { site: "run.example", times: 2 },
       { site: "page.example", times: 1 },
     ]);
+  });
+});
+
+function inBase64(text: string): string {
+  return Buffer.from(text).toString("base64");
+}
+
+async function keepingFiles(name: string): Promise<string> {
+  const toolId = await made(name);
+  const setting = "read-and-write";
+  const access = { "own-folder": { setting, why: "To keep reports." } };
+  const declaration = { format: 1, page: "index.html", access, sites: {} };
+  const changed = await call("change_shelf_tool", {
+    toolId,
+    madeFrom: 1,
+    changed: "Keeps files.",
+    write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+  });
+  expect(changed).toMatchObject({ isError: false });
+  const reviewed = await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, {
+    access: { "own-folder": setting },
+  });
+  expect(await reviewed.json()).toMatchObject({ versionInUse: 2 });
+  return toolId;
+}
+
+describe("a tool's files over HTTP", { timeout: 30_000 }, () => {
+  const SETTING = "/shelf-tools-folder";
+
+  async function overview() {
+    return shelfToolsFolderSchema.parse(await (await send("GET", SETTING)).json());
+  }
+
+  it("are kept in the folder the user chose, shown, opened and in the record", async () => {
+    expect(await overview()).toEqual({ folder: null, tools: [], move: null, leftovers: [] });
+    const toolId = await keepingFiles("Reports");
+    const tool = `/shelf-tools/${toolId}`;
+    expect((await send("PUT", SETTING, NAS_TOOLS)).status).toBe(200);
+
+    const write = { call: "files.write", path: "a/b.txt", content: inBase64("Hi") };
+    const written = await calledByPage(toolId, write, 2);
+    const { changeTag } = (written as { answer: { changeTag: string } }).answer;
+    expect(await calledByPage(toolId, { call: "files.read", path: "a/b.txt" }, 2)).toEqual({
+      answer: { bytes: inBase64("Hi"), size: 2, changeTag },
+    });
+    const card = async () =>
+      shelfToolFilesSchema.parse(await (await send("GET", `${tool}/files`)).json());
+    expect(await card()).toMatchObject({
+      folder: { filesSpaceId: NAS, path: "tools/Reports", files: 1, bytes: 2 },
+      trouble: null,
+    });
+    const toOpen = async (path: string) => {
+      const response = await send("GET", `${tool}/files/entry?path=${encodeURIComponent(path)}`);
+      return shelfToolFileToOpenSchema.parse(await response.json());
+    };
+    expect(await toOpen("a/b.txt")).toMatchObject({ filesSpaceId: NAS });
+    expect(await toOpen("no.txt")).toMatchObject({ refusal: { code: "changed-since" } });
+    expect(await toOpen("../b.txt")).toMatchObject({ refusal: { code: "wrong-call" } });
+
+    const gone = { call: "files.delete", path: "a/b.txt", changeTag };
+    expect(await calledByPage(toolId, gone, 2)).toEqual({ answer: null });
+    const record = shelfToolRecordSchema.parse(await (await send("GET", `${tool}/record`)).json());
+    expect(record.entries).toMatchObject([
+      { kind: "files", version: 2, files: { written: 1, moved: 0, deleted: 1 } },
+    ]);
+    const marks = await (await send("GET", `${SETTING}/marks`)).json();
+    expect(shelfToolFolderMarksSchema.parse(marks)).toMatchObject({
+      toolsFolder: NAS_TOOLS,
+      tools: [{ toolId, name: "Reports", filesSpaceId: NAS }],
+    });
+
+    expect((await send("POST", `${tool}/folder`)).status).toBe(422);
+    keptFiles.folders.clear();
+    expect(await card()).toMatchObject({ trouble: { kind: "gone" } });
+    const anew = await send("POST", `${tool}/folder`);
+    expect(shelfToolFilesSchema.parse(await anew.json())).toMatchObject({ trouble: null });
+  });
+
+  it("move to another tools' folder on the user's word alone, never from a shared tab", async () => {
+    await keepingFiles("Moved");
+    await vi.waitFor(() => expect(keptFiles.names()).toContain("tools/Moved"));
+    const toolId = (await overview()).tools[0]!.toolId;
+    tabs.operated = true;
+    const refused = await Promise.all([
+      send("PUT", SETTING, CLOUD_TOOLS),
+      send("POST", `${SETTING}/move-the-rest`),
+      send("POST", `${SETTING}/cancel-move`),
+      send("POST", `${SETTING}/leftovers/${PAGE}/remove`),
+      send("POST", `/shelf-tools/${toolId}/folder`),
+    ]);
+    tabs.operated = false;
+    expect(refused.map(({ status }) => status)).toEqual([422, 422, 422, 422, 422]);
+    keptFiles.fail(NAS, "No route to host");
+    const unreachable = await send("PUT", SETTING, CLOUD_TOOLS);
+    expect([unreachable.status, await unreachable.json()]).toMatchObject([
+      422,
+      { reasons: ["NAS: No route to host"] },
+    ]);
+    keptFiles.fail(NAS, null);
+    expect((await overview()).folder).toMatchObject(NAS_TOOLS);
+
+    const chosen = await send("PUT", SETTING, CLOUD_TOOLS);
+    expect(shelfToolsFolderSchema.parse(await chosen.json()).folder).toMatchObject(CLOUD_TOOLS);
+    await vi.waitFor(async () => {
+      const { tools, move } = await overview();
+      expect(move).toBeNull();
+      expect(tools.every(({ folder }) => folder.filesSpaceName === "Cloud")).toBe(true);
+    });
+    const same = ["move-the-rest", "cancel-move", `leftovers/${PAGE}/remove`];
+    for (const path of same) expect((await send("POST", `${SETTING}/${path}`)).status).toBe(200);
   });
 });
 

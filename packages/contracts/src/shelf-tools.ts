@@ -3,6 +3,7 @@ import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
 import {
   SHELF_TOOL_ACCESS_KEYS,
+  SHELF_TOOL_FILES_SETTINGS,
   SHELF_TOOL_MAKER_LACK_KEYS,
   shelfToolAccessEntry,
   type ShelfToolAccessKey,
@@ -132,20 +133,31 @@ export const shelfToolListSchema = z.object({
 export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
 
 export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS_KEYS);
-/** `asked`, Asked first, is for a create alone: the user answers each one before it is made. */
-export const shelfToolAccessSettingSchema = z.enum(["off", "asked", "allowed"]);
+/**
+ * `asked`, Asked first, is for a create alone: the user answers each one before it is made. Files
+ * has `read-only` and `read-and-write` in place of `allowed`.
+ */
+export const shelfToolAccessSettingSchema = z.enum([
+  "off",
+  "asked",
+  "allowed",
+  ...SHELF_TOOL_FILES_SETTINGS,
+]);
 export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
 
 function takesSetting(key: ShelfToolAccessKey, setting: ShelfToolAccessSetting | undefined) {
   return setting === undefined || shelfToolAccessEntry(key).settings.includes(setting);
 }
 
-const ONLY_CREATES_ARE_ASKED = "Only creating Ideas and Tasks can be set to Asked first.";
+const NOT_ITS_SETTING =
+  "Only creating Ideas and Tasks can be set to Asked first, and only Files to Read only or Read and write.";
 
 /** One access a version asks for, with the tool's own reason. */
 export const shelfToolAskedAccessSchema = z.object({
   key: shelfToolAccessKeySchema,
   reason: z.string(),
+  /** The most it asks for, which only Files says. */
+  asks: z.enum(SHELF_TOOL_FILES_SETTINGS).optional(),
 });
 export type ShelfToolAskedAccess = z.infer<typeof shelfToolAskedAccessSchema>;
 
@@ -242,7 +254,7 @@ export const giveShelfToolAccessSchema = z
     key: shelfToolAccessKeySchema,
     setting: shelfToolAccessSettingSchema.exclude(["off"]),
   })
-  .refine(({ key, setting }) => takesSetting(key, setting), ONLY_CREATES_ARE_ASKED);
+  .refine(({ key, setting }) => takesSetting(key, setting), NOT_ITS_SETTING);
 export type GiveShelfToolAccess = z.infer<typeof giveShelfToolAccessSchema>;
 
 /** PUT /shelf-tools/:id/projects, its body: the same picked for each of these rows, none of them Off. */
@@ -331,7 +343,7 @@ export const useReviewedShelfToolVersionSchema = z.object({
     .partialRecord(shelfToolAccessKeySchema, shelfToolAccessSettingSchema)
     .refine(
       (access) => shelfToolAccessKeySchema.options.every((key) => takesSetting(key, access[key])),
-      ONLY_CREATES_ARE_ASKED,
+      NOT_ITS_SETTING,
     )
     .default({}),
   /** What they picked for each row that isn't Off then; one left out stays as it is now. */

@@ -69,17 +69,27 @@ export type CopyState = "copying" | "switched" | "failed" | "cancelled";
 /**
  * Who made a change: a user, a person by their Role's key with the user who asked and the user
  * who allowed a held call, as a record's History names them, or The Office itself (the Bin period's
- * deletes).
+ * deletes), for a tool of the Tool shelf where it names one.
  */
 export type FilesSpaceAuthor =
   | { readonly kind: "user"; readonly user: UserMention }
-  | { readonly kind: "office" }
+  | {
+      readonly kind: "office";
+      /** The tool of the Tool shelf it did it for; a release before tools kept files reads The Office. */
+      readonly tool?: ToolMention;
+    }
   | {
       readonly kind: "person";
       readonly roleKey: string;
       readonly askedBy?: UserMention;
       readonly allowedBy?: UserMention;
     };
+
+/** A tool of the Tool shelf, with its name as it was then. */
+export interface ToolMention {
+  readonly id: string;
+  readonly name: string;
+}
 
 export interface UserMention {
   readonly userId: string;

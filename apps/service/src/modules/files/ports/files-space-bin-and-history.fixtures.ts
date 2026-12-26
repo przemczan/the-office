@@ -46,6 +46,18 @@ export class FilesSpaceBinRepositoryForTests extends FilesSpaceBinRepository {
     );
   }
 
+  bytesBelow(filesSpaceId: string, path: string): Promise<number> {
+    return Promise.resolve(
+      this.inBinNow(filesSpaceId)
+        .filter(({ wasAt }) => wasAt.startsWith(`${path}/`))
+        .flatMap(({ size, entriesBelow }) => [
+          size,
+          ...entriesBelow.map((below) => below.size ?? 0),
+        ])
+        .reduce((sum, size) => sum + size, 0),
+    );
+  }
+
   newestHolding(entryId: string): Promise<BinItem | undefined> {
     const holding = [...this.items.values()]
       .filter(

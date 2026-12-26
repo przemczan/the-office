@@ -19,25 +19,26 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { fileSizeWords } from "../../shell/repository-files/repository-files-words.ts";
 import { dayOf, momentWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
+import { FilesCard } from "./files-card.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { takenBeforeWords, valuesWords } from "./saved-data-words.ts";
 
 /** How much of its limit the saved data takes before its bar turns amber. */
 const NEARLY_FULL = 0.8;
 
-/** The Data tab: how much the tool saved and the copies kept, to download, clear or bring back. */
+/**
+ * The Data tab: how much the tool saved and the copies kept, to download, clear or bring back, and
+ * between them the files it keeps.
+ */
 export function DataTab(): ReactNode {
   const tool = useOpenTool();
   const { data, error } = useQuery(shelfToolQueries.data(tool.id));
   return (
     <div className="tool-tab-body">
       {error && !data && <RefusalAlert title="The saved data can't be read" error={error} />}
-      {data && (
-        <>
-          <SavedData tool={tool} data={data} />
-          <Copies tool={tool} copies={data.copies} />
-        </>
-      )}
+      {data && <SavedData tool={tool} data={data} />}
+      <FilesCard tool={tool} />
+      {data && <Copies tool={tool} copies={data.copies} />}
     </div>
   );
 }

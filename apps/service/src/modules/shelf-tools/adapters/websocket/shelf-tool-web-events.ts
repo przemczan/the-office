@@ -2,6 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type {
   ShelfToolDataWebEvent,
   ShelfToolEventWebEvent,
+  ShelfToolFoldersWebEvent,
   ShelfToolRecordWebEvent,
   ShelfToolWebEvent,
 } from "@the-office/contracts";
@@ -9,6 +10,7 @@ import { WebEventForwarding } from "../../../../platform/websocket/web-event-for
 import {
   ShelfToolChanged,
   ShelfToolDataChanged,
+  ShelfToolFoldersChanged,
   ShelfToolRecordChanged,
   ShelfToolTold,
 } from "../../domain/shelf-tool-events.js";
@@ -41,6 +43,10 @@ export class ShelfToolWebEvents implements OnModuleInit {
         type: "shelf-tool.record-changed",
         toolId,
       }),
+    );
+    this.forwarding.forward(
+      ShelfToolFoldersChanged,
+      (): Omit<ShelfToolFoldersWebEvent, "occurredAt"> => ({ type: "shelf-tool.folders-changed" }),
     );
     this.forwarding.forward(
       ShelfToolTold,

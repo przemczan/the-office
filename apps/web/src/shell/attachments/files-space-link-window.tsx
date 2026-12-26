@@ -7,7 +7,7 @@ import { fileContentUrl, filesSpaceQueries } from "../../api/files.ts";
 import { SHOWN_TEXT_LIMIT, type ShownText } from "../../api/work.ts";
 import { entryKindShown } from "../files-spaces/files-space-words.ts";
 import { filesSpaceWhereWords } from "../files-spaces/files-space-link-words.ts";
-import { DocumentWindow, shownAsOf } from "./document-window.tsx";
+import { DocumentWindow, shownAsOf, type DocumentShownAs } from "./document-window.tsx";
 import { HtmlPreviewWindow, OpenTheOriginal } from "./html-preview-dialog.tsx";
 import {
   NO_REMOVAL,
@@ -35,15 +35,20 @@ export interface LinkedFile {
   readonly entry: FilesSpaceEntry;
 }
 
-/** The window a link's file opens in, by its kind; opened from its record's list, it offers Remove. */
+/**
+ * The window a link's file opens in, by its kind; opened from its record's list, it offers Remove.
+ * A text shows as `textShownAs` says, by its own type when that is left out.
+ */
 export function FilesSpaceLinkWindow({
   file,
   kind,
+  textShownAs = shownAsOf(file.entry),
   removal,
   onClose,
 }: {
   readonly file: LinkedFile;
   readonly kind: LinkWindowKind;
+  readonly textShownAs?: DocumentShownAs | undefined;
   readonly removal: RemovableAttachment | undefined;
   readonly onClose: () => void;
 }): ReactNode {
@@ -53,7 +58,9 @@ export function FilesSpaceLinkWindow({
       case "picture":
         return <PictureWindow file={file} parts={parts} onClose={onClose} />;
       case "text":
-        return <DocumentWindowOfLink file={file} parts={parts} onClose={onClose} />;
+        return (
+          <DocumentWindowOfLink file={file} shownAs={textShownAs} parts={parts} onClose={onClose} />
+        );
       case "html":
         return <HtmlWindow file={file} parts={parts} onClose={onClose} />;
     }
@@ -136,14 +143,19 @@ function PictureWindow({ file, parts, onClose }: WindowProps): ReactNode {
   );
 }
 
-function DocumentWindowOfLink({ file, parts, onClose }: WindowProps): ReactNode {
+function DocumentWindowOfLink({
+  file,
+  shownAs,
+  parts,
+  onClose,
+}: WindowProps & { readonly shownAs: DocumentShownAs }): ReactNode {
   const { entry } = file;
   const shown = useQuery(linkedTextQuery(entry));
   return (
     <DocumentWindow
       title={entry.name}
       shown={{ text: shown.data?.text, cut: shown.data?.cut ?? false, error: shown.error }}
-      shownAs={shownAsOf(entry)}
+      shownAs={shownAs}
       onClose={onClose}
       {...(parts.step && { step: parts.step })}
       actions={

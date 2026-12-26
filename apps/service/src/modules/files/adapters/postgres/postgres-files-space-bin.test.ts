@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
-import { binPathOf, type BinItem } from "../../domain/bin-item.js";
+import { binPathOf, type BinItem, type EntryBelow } from "../../domain/bin-item.js";
 import { addFilesSpace } from "../../domain/files-space.js";
 import type { BinNarrowing } from "../../ports/files-space-bin-repository.js";
 import { PostgresFilesSpaceBin } from "./postgres-files-space-bin.js";
@@ -72,7 +72,38 @@ function anItem(
   };
 }
 
+/** A file below a deleted folder; no size as an earlier release kept it. */
+function aFileBelow(path: string, size?: number): EntryBelow {
+  return { id: randomUUID(), path, kind: "file", ...(size !== undefined && { size }) };
+}
+
 describe("PostgresFilesSpaceBin", () => {
+  it("totals what is in it now of what was below a path, a deleted folder's files too", async () => {
+    const id = await aFilesSpace();
+    const at = "2003-04-05T10:00:00Z";
+    const gone = anItem(id, "tools/radar/gone.md", at);
+    await bin.add(gone);
+    await bin.add(anItem(id, "tools/radar/a.md", at, { size: 3_000_000_000 }));
+    await bin.add(
+      anItem(id, "tools/radar/old", at, {
+        kind: "folder",
+        size: 0,
+        entriesBelow: [
+          aFileBelow("b.md", 5),
+          aFileBelow("c.md", 7),
+          aFileBelow("from-an-earlier-release.md"),
+        ],
+      }),
+    );
+    await bin.add(anItem(id, "tools/radar (2)/other.md", at));
+    await bin.add(anItem(await aFilesSpace(), "tools/radar/elsewhere.md", at));
+
+    expect(await bin.bytesBelow(id, "tools/radar")).toBe(3_000_000_024);
+    await bin.markDeletedForGood(id, [gone.id], new Date(at));
+    expect(await bin.bytesBelow(id, "tools/radar")).toBe(3_000_000_012);
+    expect(await bin.bytesBelow(id, "tools/none")).toBe(0);
+  });
+
   it("keeps an item with a folder's entries below it, and reads it back by id", async () => {
     const filesSpaceId = await aFilesSpace();
     const item = anItem(filesSpaceId, "guides", "2003-04-05T10:00:00Z", {

@@ -381,3 +381,14 @@ export class ProjectSpaceUnset extends DomainEvent {
     super();
   }
 }
+
+/** The tools' folder was set on a folder of a Files space, or on another one than before. */
+export class ToolsFolderSet extends DomainEvent {
+  constructor(
+    readonly filesSpaceId: string,
+    readonly folderId: string,
+    readonly madeBy: MadeBy,
+  ) {
+    super();
+  }
+}

@@ -23,7 +23,13 @@ import {
 import type { AllowedSites, NamedSites } from "../../domain/named-sites.js";
 import { NOTHING_PICKED, ROWS_WITH_PROJECTS, type RowProjects } from "../../domain/row-projects.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
-import { ACCESS_KEYS, BACKGROUND_ACCESS, type AskedAccess } from "../../domain/tool-access.js";
+import {
+  ACCESS_KEYS,
+  BACKGROUND_ACCESS,
+  reasonFor,
+  settingAsked,
+  type AskedAccess,
+} from "../../domain/tool-access.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { ExampleTool } from "../../ports/example-tools.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
@@ -140,8 +146,10 @@ function toVersionResponse(
 
 function askedOf(asked: AskedAccess): ShelfToolAskedAccess[] {
   return ACCESS_KEYS.flatMap((key) => {
-    const reason = asked[key];
-    return reason === undefined ? [] : [{ key, reason }];
+    const reason = reasonFor(asked, key);
+    if (reason === undefined) return [];
+    const asks = settingAsked(asked, key);
+    return [{ key, reason, ...(asks && { asks }) }];
   });
 }
 

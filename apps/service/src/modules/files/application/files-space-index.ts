@@ -101,12 +101,19 @@ export class FilesSpaceIndex {
     } catch (error) {
       if (!(error instanceof StorageFailure) || error.kind !== "not-found") throw error;
       if (folder.parentId === null) throw error;
-      await this.index.removeSubtree(filesSpace.id, folder.id);
-      await this.events.publish(new FilesSpaceFolderChanged(filesSpace.id, folder.parentId));
+      await this.forget(filesSpace, folder);
       throw FilesSpaceNotFound.entry(filesSpace.name, folder.id);
     }
     if (changed) await this.events.publish(new FilesSpaceFolderChanged(filesSpace.id, folder.id));
     return (await this.index.entry(filesSpace.id, folder.id)) ?? folder;
+  }
+
+  /** Drops a folder the storage no longer has from the index, with all below it. */
+  async forget(filesSpace: FilesSpace, folder: IndexedEntry): Promise<void> {
+    await this.index.removeSubtree(filesSpace.id, folder.id);
+    if (folder.parentId !== null) {
+      await this.events.publish(new FilesSpaceFolderChanged(filesSpace.id, folder.parentId));
+    }
   }
 
   /**
@@ -166,15 +173,24 @@ export class FilesSpaceIndex {
         ? await this.index.root(filesSpaceId)
         : await this.folderOf(filesSpace, folderId);
     if (held === undefined) throw FilesSpaceNotFound.entry(filesSpace.name, "root");
-    const cursor = after === undefined ? undefined : cursorOf(after);
-    const folder = cursor === undefined ? await this.refreshFolder(filesSpace, held.id) : held;
+    const folder = after === undefined ? await this.refreshFolder(filesSpace, held.id) : held;
     const [page, ancestors] = await Promise.all([
-      this.index.folderPage(filesSpaceId, folder.id, cursor, limit),
+      this.heldPage(filesSpaceId, folder.id, after, limit),
       this.index.ancestors(filesSpaceId, folder.id),
     ]);
+    return { folder, ancestors, ...page };
+  }
+
+  /** A page of a folder's entries as the index holds them, for a caller that read it again itself. */
+  async heldPage(
+    filesSpaceId: string,
+    folderId: string,
+    after?: string,
+    limit = FOLDER_PAGE_SIZE,
+  ): Promise<Pick<FolderPage, "entries" | "next">> {
+    const cursor = after === undefined ? undefined : cursorOf(after);
+    const page = await this.index.folderPage(filesSpaceId, folderId, cursor, limit);
     return {
-      folder,
-      ancestors,
       entries: page.entries,
       next: page.next === undefined ? null : cursorText(page.next),
     };

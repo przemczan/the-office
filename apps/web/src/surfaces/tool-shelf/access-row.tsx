@@ -7,6 +7,7 @@ import {
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { setOffWords } from "./background-words.ts";
+import { settingsToGive } from "./access-groups.ts";
 import { pickedWords, rowsWithNothingPicked } from "./row-projects.ts";
 import { SettingRow, ToolSays } from "./setting-row.tsx";
 
@@ -27,7 +28,7 @@ export function AccessRow({
   /** Asks to pick the row's Projects. */
   readonly onPick: () => void;
 }): ReactNode {
-  const { title, letsTheTool, settings } = shelfToolAccessEntry(row.key);
+  const { title, letsTheTool } = shelfToolAccessEntry(row.key);
   return (
     <SettingRow
       title={title}
@@ -42,7 +43,7 @@ export function AccessRow({
           <ToolSays reason={row.reason} />
         </>
       }
-      settings={settings}
+      settings={settingsToGive(row)}
       value={row.setting}
       onChange={onChange}
     >

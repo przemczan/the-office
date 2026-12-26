@@ -341,7 +341,7 @@ export class ShelfTools implements OnModuleInit {
       let { access } = tool;
       for (const [key, setting] of Object.entries(set) as [AccessKey, AccessSetting][]) {
         if (declaration.access[key] === undefined) throw notAskedFor(version);
-        access = withAccess(access, key, setting);
+        access = withAccess(access, declaration.access, key, setting);
       }
       let projects: ToolProjects = projectsOfAllowed(tool.projects, access);
       for (const [key, ofRow] of Object.entries(picked) as [AccessKey, RowProjects][]) {
@@ -390,17 +390,16 @@ export class ShelfTools implements OnModuleInit {
   ): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions }) => {
       refuseUnlessInUse(tool, version);
-      if (keptVersion(versions, version).declaration.access[key] === undefined) {
-        throw notAskedFor(version);
-      }
-      return { tool: { ...tool, access: withAccess(tool.access, key, setting) } };
+      const asked = keptVersion(versions, version).declaration.access;
+      if (asked[key] === undefined) throw notAskedFor(version);
+      return { tool: { ...tool, access: withAccess(tool.access, asked, key, setting) } };
     });
   }
 
   /** Takes an access back, whichever version is in use; the next call for it is refused. */
   takeBackAccess(toolId: string, key: AccessKey): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool }) => {
-      const access = withAccess(tool.access, key, "off");
+      const { [key]: _takenBack, ...access } = tool.access;
       return { tool: { ...tool, access, projects: projectsOfAllowed(tool.projects, access) } };
     });
   }

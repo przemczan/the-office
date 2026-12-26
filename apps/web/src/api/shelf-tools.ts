@@ -5,8 +5,10 @@ import {
   shelfToolCallResponseSchema,
   shelfToolDataSchema,
   shelfToolDataWebEventSchema,
+  shelfToolFileToOpenSchema,
   shelfToolFileListSchema,
   shelfToolFileSchema,
+  shelfToolFilesSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
   shelfToolRecordSchema,
@@ -26,6 +28,8 @@ import {
   type ShelfToolCallResponse,
   type ShelfToolDataWebEvent,
   type ShelfToolEventWebEvent,
+  type ShelfToolFileToOpen,
+  type ShelfToolFiles,
   type ShelfToolLook,
   type ShelfToolPagePass,
   type ShelfToolRecordWebEvent,
@@ -43,6 +47,8 @@ import type { EventInvalidations } from "./event-stream-provider.tsx";
 
 /** Every read of the Tool shelf that a change to a tool makes stale. */
 export const SHELF_TOOLS = ["shelf-tools"] as const;
+/** Every tool's own files, a Files card each. */
+export const SHELF_TOOLS_OWN_FILES = [...SHELF_TOOLS, "own-files"] as const;
 /** A tool's saved data changed, on an open page of it or on its Data tab. */
 export const SHELF_TOOL_DATA_CHANGED = "shelf-tool.data-changed" as const;
 /** A version never changes, so its files are kept apart from what a change makes stale. */
@@ -64,6 +70,13 @@ export const shelfToolQueries = {
     queryOptions({
       queryKey: shelfToolDataKey(toolId),
       queryFn: ({ signal }) => getFromApi(`${toolPath(toolId)}/data`, shelfToolDataSchema, signal),
+    }),
+  /** Its own folder in a Files space, and what keeps the tool from it. */
+  ownFiles: (toolId: string) =>
+    queryOptions({
+      queryKey: [...SHELF_TOOLS_OWN_FILES, toolId],
+      queryFn: ({ signal }) =>
+        getFromApi(`${toolPath(toolId)}/files`, shelfToolFilesSchema, signal),
     }),
   /** What the tool did and what was refused it, newest first, a page at a time. */
   record: (toolId: string) =>
@@ -203,6 +216,22 @@ export function clearShelfToolData(toolId: string): Promise<void> {
 export function bringBackShelfToolDataCopy(toolId: string, copyId: string): Promise<void> {
   const copy = `${toolPath(toolId)}/data/copies/${encodeURIComponent(copyId)}` as const;
   return sendToApiWithNoAnswer("POST", `${copy}/bring-back`, {});
+}
+
+/** Makes a tool whose folder is gone a new, empty one, only as a user asks. */
+export function makeShelfToolFolder(toolId: string): Promise<ShelfToolFiles> {
+  return sendToApi("POST", `${toolPath(toolId)}/folder`, {}, shelfToolFilesSchema);
+}
+
+/** Which file of its Files space a path in the tool's own folder is, or why it doesn't open. */
+export function readShelfToolFileToOpen(
+  toolId: string,
+  path: string,
+): Promise<ShelfToolFileToOpen> {
+  return getFromApi(
+    `${toolPath(toolId)}/files/entry?${new URLSearchParams({ path })}`,
+    shelfToolFileToOpenSchema,
+  );
 }
 
 /** Makes a call an open tool asked for, as the tool and version its page opened. */

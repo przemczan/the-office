@@ -16,9 +16,9 @@ export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolea
   return shelfToolAccessEntry(key).isReading;
 }
 
-/** The setting an access starts at on a review: a create at Asked first. */
-export function startingSetting(key: ShelfToolAccessKey): ShelfToolAccessSetting {
-  return shelfToolAccessEntry(key).startsAt;
+/** The setting an access starts at on a review: a create at Asked first, Files at what is asked. */
+export function startingSetting({ key, asks }: ShelfToolAskedAccess): ShelfToolAccessSetting {
+  return asks ?? shelfToolAccessEntry(key).startsAt;
 }
 
 /** What of the version's access the tool is allowed now. */
@@ -26,7 +26,7 @@ export function allowedAlready(
   tool: ShelfTool,
   { asksFor }: ShelfToolVersion,
 ): readonly ShelfToolAskedAccess[] {
-  return asksFor.filter(({ key }) => isAllowed(tool, key));
+  return asksFor.filter((asked) => isAllowed(tool, asked));
 }
 
 /** What the version asks for beyond what the tool is allowed now. */
@@ -34,7 +34,7 @@ export function askedBeyond(
   tool: ShelfTool,
   { asksFor }: ShelfToolVersion,
 ): readonly ShelfToolAskedAccess[] {
-  return asksFor.filter(({ key }) => !isAllowed(tool, key));
+  return asksFor.filter((asked) => !isAllowed(tool, asked));
 }
 
 /** The sites a version names that a held tool may not reach, or the whole internet when it names none. */
@@ -47,8 +47,12 @@ export function sitesBeyond(
   return named.filter((asked) => !now.some(({ site, allowed }) => allowed && site === asked.site));
 }
 
-function isAllowed({ access }: ShelfTool, key: ShelfToolAccessKey): boolean {
-  return access.some((given) => given.key === key && given.setting !== "off");
+/** Read only allowed isn't enough for a version that asks for Read and write. */
+function isAllowed({ access }: ShelfTool, { key, asks }: ShelfToolAskedAccess): boolean {
+  return access.some(
+    ({ key: given, setting }) =>
+      given === key && setting !== "off" && !(asks === "read-and-write" && setting === "read-only"),
+  );
 }
 
 /** Whether a user reviews the version before it is used (spec 2.19, "A version that waits for you"). */

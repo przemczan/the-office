@@ -5,10 +5,12 @@ import type { ToolRun, WholeToolRun } from "../domain/background-run.js";
 import { ShelfToolNotFound } from "../domain/shelf-tool-refused.js";
 import type { RefusedSiteEntry } from "../domain/refused-site.js";
 import type { RecordPlace, ToolCreateEntry } from "../domain/tool-create.js";
+import type { ToolFilesEntry } from "../domain/tool-folder.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
+import { ToolFileChangesRepository } from "../ports/tool-file-changes-repository.js";
 
 export const OLD_RUNS_SWEEP = "delete old background runs from the tools' records";
 const ENTRIES_A_PAGE = 50;
@@ -16,6 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type RecordEntry =
   | { readonly kind: "create"; readonly create: ToolCreateEntry }
+  | { readonly kind: "files"; readonly changes: ToolFilesEntry }
   | { readonly kind: "refused-site"; readonly refusedSite: RefusedSiteEntry }
   | { readonly kind: "run"; readonly run: ToolRun };
 
@@ -26,6 +29,7 @@ export class ToolRecord implements OnModuleInit {
     private readonly tools: ShelfToolRepository,
     private readonly creates: ToolCreatesRepository,
     private readonly refusedSites: RefusedSitesRepository,
+    private readonly fileChanges: ToolFileChangesRepository,
     private readonly background: BackgroundRepository,
     private readonly schedule: Schedule,
   ) {}
@@ -45,14 +49,16 @@ export class ToolRecord implements OnModuleInit {
   ): Promise<{ readonly entries: readonly RecordEntry[]; readonly next: RecordPlace | null }> {
     await this.refuseUnlessOnShelf(toolId);
     // One past the page tells whether another follows, whichever of them it is.
-    const [creates, refusedSites, runs] = await Promise.all([
+    const [creates, refusedSites, fileChanges, runs] = await Promise.all([
       this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
       this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.fileChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
       this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
     ]);
     const read: RecordEntry[] = [
       ...creates.map((create) => ({ kind: "create", create }) as const),
       ...refusedSites.map((refusedSite) => ({ kind: "refused-site", refusedSite }) as const),
+      ...fileChanges.map((changes) => ({ kind: "files", changes }) as const),
       ...runs.map((run) => ({ kind: "run", run }) as const),
     ];
     const newest = read.toSorted((one, other) => newestFirst(placeOf(one), placeOf(other)));
@@ -81,6 +87,8 @@ function placeOf(entry: RecordEntry): RecordPlace {
       return { at: entry.create.at, id: entry.create.id };
     case "refused-site":
       return { at: entry.refusedSite.at, id: entry.refusedSite.id };
+    case "files":
+      return { at: entry.changes.at, id: entry.changes.id };
     case "run":
       return { at: entry.run.startedAt, id: entry.run.id };
   }

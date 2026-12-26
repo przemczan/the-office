@@ -22,9 +22,16 @@ import {
 } from "../domain/names.js";
 import type { IndexedEntry, PlacedEntry } from "../ports/files-space-index-repository.js";
 import type { FilesSpaceStorage, OnTransferProgress } from "../ports/files-space-storage.js";
-import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
+import { FilesSpaceIndex } from "./files-space-index.js";
+import {
+  copyItems,
+  itemsBelow,
+  refuseBadNamesBelow,
+  type ItemBelow,
+} from "./copy-folder-across.js";
 import { copyAcross, StorageFailuresAs, type CopyProgress } from "./copy-across.js";
 import { childPath, FilesSpaceWrites, type Landing } from "./files-space-writes.js";
+import { ToolsFolderGuard } from "./tools-folder-guard.js";
 
 /** A move's or a copy's file or folder, and where it goes. */
 export interface TransferGiven {
@@ -43,10 +50,12 @@ export interface TransferGiven {
 
 export interface MoveGiven extends TransferGiven {
   readonly changeTag?: string;
+  /** Awaited with the path it lands at before the storage is changed; within one Files space alone. */
+  readonly onLanding?: (path: string) => Promise<void>;
 }
 
 /** A move or copy as read from the index, before its storage is touched. */
-interface Transfer {
+export interface Transfer {
   readonly from: FilesSpace;
   readonly to: FilesSpace;
   readonly entry: IndexedEntry;
@@ -56,13 +65,6 @@ interface Transfer {
   /** The name it goes under, as stored. */
   readonly name: string;
   readonly transferId: string | undefined;
-}
-
-/** One file or folder below a folder going from one Files space to another, by its path from it. */
-interface ItemBelow {
-  readonly path: string;
-  readonly kind: EntryKind;
-  readonly size: number;
 }
 
 type Placed = Exclude<Landing, { kind: "skip" }>;
@@ -80,68 +82,82 @@ export class FilesSpaceTransfers {
     private readonly writes: FilesSpaceWrites,
     private readonly filesSpaceIndex: FilesSpaceIndex,
     private readonly events: EventBus,
+    private readonly guard: ToolsFolderGuard,
   ) {}
 
   /** A move, or a rename when it stays in its folder under a new name; it keeps its id. */
   async move(given: MoveGiven, madeBy: MadeBy): Promise<IndexedEntry | null> {
     const transfer = await this.transferOf(given);
     const { from, to, entry, parentId, toFolder, name } = transfer;
-    const inItsFolder = from.id === to.id && toFolder.id === parentId;
-    if (inItsFolder && name === entry.name) return entry;
     if (from.id !== to.id)
       return this.across(transfer, "move", given.onClash, madeBy, given.changeTag);
-    const toPath = childPath(toFolder.path, name);
+    if (toFolder.id === parentId && name === entry.name) return entry;
     return this.writes.write(
-      { filesSpace: from, paths: [entry.path, toPath] },
+      { filesSpace: from, paths: [entry.path, childPath(toFolder.path, name)] },
       madeBy,
-      async (storage) => {
-        const stat = await this.writes.checkChangeTag(from, storage, entry.path, given.changeTag);
-        if (stat === undefined) throw FilesSpaceNotFound.entry(from.name, entry.path);
-        const landing: Landing =
-          inItsFolder && sameName(name, entry.name)
-            ? caseChange(toPath)
-            : await this.writes.landing(
-                from,
-                storage,
-                toFolder.path,
-                name,
-                given.onClash,
-                stat.kind,
-              );
-        if (landing.kind === "skip") return null;
-        if (landing.kind === "replace") await this.replaceInBin(from, storage, landing, madeBy);
-        await storage.move(entry.path, landing.path, this.progressOf(transfer));
-        await this.filesSpaceIndex.afterChange(
-          from,
-          storage,
-          [parentId, toFolder.id],
-          [placed(entry.id, to, toFolder, landing, stat.kind)],
-        );
-        if (inItsFolder) {
-          await this.writes.recorded(
-            {
-              change: "rename",
-              entryId: entry.id,
-              path: entry.path,
-              toPath: landing.path,
-              detail: { folderId: parentId },
-            },
-            new FilesSpaceEntryRenamed(from.id, entry.id, entry.path, landing.path, madeBy),
+      (storage) => this.moveHeld(storage, transfer, given, madeBy),
+    );
+  }
+
+  /** A move within one Files space, for a caller inside a write that holds both its paths. */
+  async moveHeld(
+    storage: FilesSpaceStorage,
+    transfer: Transfer,
+    given: Pick<MoveGiven, "onClash" | "changeTag" | "onLanding">,
+    madeBy: MadeBy,
+  ): Promise<IndexedEntry | null> {
+    const { from: filesSpace, entry, parentId, toFolder, name } = transfer;
+    const inItsFolder = toFolder.id === parentId;
+    const stat = await this.writes.checkChangeTag(filesSpace, storage, entry.path, given.changeTag);
+    if (stat === undefined) throw FilesSpaceNotFound.entry(filesSpace.name, entry.path);
+    const landing: Landing =
+      inItsFolder && sameName(name, entry.name)
+        ? caseChange(childPath(toFolder.path, name))
+        : await this.writes.landing(
+            filesSpace,
+            storage,
+            toFolder.path,
+            name,
+            given.onClash,
+            stat.kind,
           );
-        } else {
-          await this.writes.recorded(
-            {
-              change: "move",
-              entryId: entry.id,
-              path: entry.path,
-              toPath: landing.path,
-              detail: { folderId: parentId, toFolderId: toFolder.id },
-            },
-            new FilesSpaceEntryMoved(from.id, entry.id, entry.path, to.id, landing.path, madeBy),
-          );
-        }
-        return this.writes.entryOf(from, entry.id);
+    if (landing.kind === "skip") return null;
+    if (stat.kind === "folder" && !inItsFolder) {
+      await this.guard.refuseMove(entry, { filesSpaceId: filesSpace.id, path: landing.path });
+    }
+    await given.onLanding?.(landing.path);
+    if (landing.kind === "replace") await this.replaceInBin(filesSpace, storage, landing, madeBy);
+    await storage.move(entry.path, landing.path, this.progressOf(transfer));
+    await this.filesSpaceIndex.afterChange(
+      filesSpace,
+      storage,
+      [parentId, toFolder.id],
+      [placed(entry.id, filesSpace, toFolder, landing, stat.kind)],
+    );
+    await this.recordMove(transfer, landing.path, madeBy);
+    return this.writes.entryOf(filesSpace, entry.id);
+  }
+
+  private recordMove(transfer: Transfer, toPath: string, madeBy: MadeBy): Promise<void> {
+    const { from, to, entry, parentId, toFolder } = transfer;
+    const history = { entryId: entry.id, path: entry.path, toPath };
+    if (from.id === to.id && toFolder.id === parentId) {
+      return this.writes.recorded(
+        { ...history, change: "rename", detail: { folderId: parentId } },
+        new FilesSpaceEntryRenamed(from.id, entry.id, entry.path, toPath, madeBy),
+      );
+    }
+    return this.writes.recorded(
+      {
+        ...history,
+        change: "move",
+        detail: {
+          folderId: parentId,
+          toFolderId: toFolder.id,
+          ...(from.id !== to.id && { toFilesSpaceId: to.id, toFilesSpaceName: to.name }),
+        },
       },
+      new FilesSpaceEntryMoved(from.id, entry.id, entry.path, to.id, toPath, madeBy),
     );
   }
 
@@ -273,16 +289,14 @@ export class FilesSpaceTransfers {
         );
         if (landing.kind === "skip") return null;
         const below = stat.kind === "folder" ? await itemsBelow(source, entry.path) : [];
-        const refusals = below.flatMap((item) =>
-          pathRefusals(childPath(landing.path, item.path)).map(
-            (refusal) => `${item.path}: ${refusal}`,
-          ),
-        );
-        if (refusals.length > 0) throw new FilesSpaceRefused(refusals);
+        refuseBadNamesBelow(below, landing.path);
+        if (kind === "move" && stat.kind === "folder") {
+          await this.guard.refuseMove(entry, { filesSpaceId: to.id, path: landing.path });
+        }
         const progress = new Progress(
           this.events,
           transfer,
-          stat.kind === "file" ? [{ path: "", kind: "file", size: stat.size }] : below,
+          stat.kind === "file" ? [{ path: "", ...stat }] : below,
         );
         const copyFile = async (fromPath: string, toPath: string, size: number) => {
           await copyAcross(source, fromPath, toStorage, toPath, size, progress);
@@ -324,21 +338,7 @@ export class FilesSpaceTransfers {
             [placed(entry.id, to, toFolder, landing, stat.kind)],
           );
           await this.filesSpaceIndex.afterChange(from, source, [parentId]);
-          await this.writes.recorded(
-            {
-              change: "move",
-              entryId: entry.id,
-              path: entry.path,
-              toPath: landing.path,
-              detail: {
-                folderId: parentId,
-                toFolderId: toFolder.id,
-                toFilesSpaceId: to.id,
-                toFilesSpaceName: to.name,
-              },
-            },
-            new FilesSpaceEntryMoved(from.id, entry.id, entry.path, to.id, landing.path, madeBy),
-          );
+          await this.recordMove(transfer, landing.path, madeBy);
           return this.writes.entryOf(to, entry.id);
         }
         if (copy === undefined) {
@@ -437,23 +437,6 @@ function placed(
   };
 }
 
-/** Every file and folder below a folder, each folder before what it holds. */
-async function itemsBelow(storage: FilesSpaceStorage, folderPath: string): Promise<ItemBelow[]> {
-  const items: ItemBelow[] = [];
-  const folders = [""];
-  for (let next = folders.shift(); next !== undefined; next = folders.shift()) {
-    for (const listing of await listWhole(
-      storage,
-      next === "" ? folderPath : childPath(folderPath, next),
-    )) {
-      const path = childPath(next, listing.name);
-      items.push({ path, kind: listing.kind, size: listing.size });
-      if (listing.kind === "folder") folders.push(path);
-    }
-  }
-  return items;
-}
-
 /** Copies a folder whole to a free name of another storage, or removes all it made and throws. */
 async function copyFolderAcross(
   fromPath: string,
@@ -464,11 +447,7 @@ async function copyFolderAcross(
 ): Promise<void> {
   await target.makeFolder(toPath);
   try {
-    for (const item of below) {
-      const itemTo = childPath(toPath, item.path);
-      if (item.kind === "folder") await target.makeFolder(itemTo);
-      else await copyFile(childPath(fromPath, item.path), itemTo, item.size);
-    }
+    await copyItems(fromPath, target, toPath, below, copyFile);
   } catch (error) {
     await target.delete(toPath).catch(() => undefined);
     throw error;

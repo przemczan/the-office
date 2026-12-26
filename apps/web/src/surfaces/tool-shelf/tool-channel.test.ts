@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import type { ShelfToolCallOutcome, ShelfToolEvent } from "@the-office/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../api/api-client.ts";
 import { heldAnswer } from "../../shell/page.fixtures.tsx";
 import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
 
@@ -27,11 +28,13 @@ const handed = vi.fn<(message: unknown, origin: string, ports: readonly MessageP
 const FRAME = { postMessage: handed } as unknown as Window;
 
 const pressed = vi.fn<(address: URL) => void>();
+const openFile = vi.fn<(path: string) => Promise<ShelfToolCallOutcome>>();
 
 function open(makeCall: MakeCall = async () => ({ answer: "done" })): void {
   handed.mockReset();
   pressed.mockReset();
-  channel = openToolChannel({ frame: FRAME, makeCall, openLink: pressed });
+  openFile.mockReset().mockResolvedValue({ answer: null });
+  channel = openToolChannel({ frame: FRAME, makeCall, openLink: pressed, openFile });
 }
 
 function sayHello(source: unknown = FRAME, origin = "null"): void {
@@ -102,6 +105,38 @@ describe("a tool's channel", () => {
         { id: 1, refusal: { code: "no-answer", message: "The Office didn't answer." } },
       ]),
     );
+  });
+
+  it("says a call too large to read is past the limit", async () => {
+    open(async () => {
+      throw new ApiError(413, "request entity too large");
+    });
+    const { port, heard } = toolsEnd();
+
+    port.postMessage({ id: 1, call: {} });
+
+    await vi.waitFor(() => expect(heard).toMatchObject([{ id: 1, refusal: { code: "limit" } }]));
+  });
+
+  it("opens a file on the user's press in the tool alone, and answers how it went", async () => {
+    open();
+    const { port, heard } = toolsEnd();
+    // The press that opened the tool, on The Office's own page, no longer counts.
+    vi.spyOn(performance, "now").mockReturnValue(performance.now() + 6_000);
+
+    vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+    port.postMessage({ id: 1, openFile: "a.md" });
+    await vi.waitFor(() =>
+      expect(heard).toMatchObject([{ id: 1, refusal: { code: "wrong-call" } }]),
+    );
+    expect(openFile).not.toHaveBeenCalled();
+
+    vi.stubGlobal("navigator", { userActivation: { isActive: true } });
+    port.postMessage({ id: 2, openFile: 7 });
+    port.postMessage({ id: 3, openFile: "reports/a.md" });
+    await vi.waitFor(() => expect(heard).toHaveLength(2));
+    expect(heard[1]).toEqual({ id: 3, answer: null });
+    expect(openFile.mock.calls).toEqual([["reports/a.md"]]);
   });
 
   it("handles nothing more once it is closed", async () => {

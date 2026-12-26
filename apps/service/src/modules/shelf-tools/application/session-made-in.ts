@@ -16,8 +16,7 @@ export async function madeInSession(
   if (maker === undefined) {
     throw new ShelfToolRefused(["The Office doesn't know whose session this is."]);
   }
-  const { roleKey, askedBy, threadId, mayUseWeb, mayRunAnything, mayCaptureIdeas, mayCreateTasks } =
-    maker;
+  const { roleKey, askedBy, threadId } = maker;
   return {
     author: {
       kind: "person",
@@ -27,10 +26,12 @@ export async function madeInSession(
     },
     threadId: threadId ?? null,
     rights: {
-      web: mayUseWeb,
-      anyCommand: mayRunAnything,
-      captureIdeas: mayCaptureIdeas,
-      createTasks: mayCreateTasks,
+      web: maker.mayUseWeb,
+      anyCommand: maker.mayRunAnything,
+      captureIdeas: maker.mayCaptureIdeas,
+      createTasks: maker.mayCreateTasks,
+      readFiles: maker.mayReadFiles,
+      writeFiles: maker.mayWriteFiles,
     },
   };
 }

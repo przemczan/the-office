@@ -83,6 +83,19 @@ export class PostgresFilesSpaceBin extends FilesSpaceBinRepository {
     return row?.count ?? 0;
   }
 
+  async bytesBelow(filesSpaceId: string, path: string): Promise<number> {
+    const [row] = await this.database
+      .select({
+        bytes: sql<number>`coalesce(sum(${filesSpaceBin.size} + (
+          select coalesce(sum((below ->> 'size')::bigint), 0)
+          from jsonb_array_elements(${filesSpaceBin.entriesBelow}) as below
+        )), 0)`.mapWith(Number),
+      })
+      .from(filesSpaceBin)
+      .where(and(inBinNow(filesSpaceId), sql`starts_with(${filesSpaceBin.wasAt}, ${`${path}/`})`));
+    return row?.bytes ?? 0;
+  }
+
   async newestHolding(entryId: string): Promise<BinItem | undefined> {
     // `@>` reads an entry below a deleted folder out of `entries_below`, by its id alone.
     const [row] = await this.database

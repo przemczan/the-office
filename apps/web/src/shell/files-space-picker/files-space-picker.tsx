@@ -11,12 +11,14 @@ export {
   type FilesSpacePickerChoose,
   type FilesSpacePickerSave,
   type FilesSpacePickerSetProjectSpace,
+  type FilesSpacePickerSetToolsFolder,
   type FilesSpacePickerUse,
   type FilesSpacePickerWork,
   type FilesSpacePickerWorkOrReading,
   type PickedEntry,
   type PickedFolder,
   type PickedFolderAt,
+  type PickedToolsFolder,
 } from "./files-space-picker-use.ts";
 
 // The Files space picker (spec screens/files-space-picker.md): a medium window keeping its height,

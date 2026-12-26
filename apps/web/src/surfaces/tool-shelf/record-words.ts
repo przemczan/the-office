@@ -1,5 +1,6 @@
 import {
   SHELF_TOOL_OTHER_SITES,
+  type ShelfToolFileCounts,
   type ShelfToolRecordCreate,
   type ShelfToolRecordEntry,
 } from "@the-office/contracts";
@@ -17,6 +18,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
       ? "Refused: other sites it didn't name"
       : `Refused: ${entry.site}, a site it didn't name`;
   }
+  if (entry.kind === "files") return "Changed its files";
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
@@ -40,6 +42,9 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
       .filter((words) => words !== undefined)
       .join(" ");
   }
+  if (entry.kind === "files") {
+    return `${fileCountWords(entry.files)}. Version ${entry.version}, open by ${entry.openedBy}`;
+  }
   const { state, answered, openedBy, version, refusal } = entry;
   if (state === "asked") return NOT_ANSWERED;
   if (state === "refused") {
@@ -48,6 +53,18 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
   if (answered)
     return state === "declined" ? `Declined by ${answered.by}` : `Allowed by ${answered.by}`;
   return `Version ${version}, ${openedBy === null ? "in the background" : `open by ${openedBy}`}`;
+}
+
+/** "3 written, 1 deleted", without what counts none. */
+export function fileCountWords({ written, moved, deleted }: ShelfToolFileCounts): string {
+  return [
+    { count: written, words: "written" },
+    { count: moved, words: "moved" },
+    { count: deleted, words: "deleted" },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, words }) => `${count} ${words}`)
+    .join(", ");
 }
 
 export const NOT_ANSWERED = "Not answered";
@@ -68,6 +85,7 @@ export function timesWords({ times }: { readonly times: number }): string | unde
 export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return "zap";
   if (entry.kind === "refused-site") return "ban";
+  if (entry.kind === "files") return "folder";
   switch (entry.state) {
     case "created":
       return MENTION_KINDS[entry.record].icon;

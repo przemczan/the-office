@@ -4,14 +4,18 @@
 
 - Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: tabs At once, Usage, Context policy, Services, Keeping, in `?tab=`).
 - Files spaces (`files-spaces/`): the list, a Files space's head and state, its Storage card per kind, the change-storage window, the copy card, Project spaces here, Remove.
+- Tool shelf (`tool-shelf/`): the tools' folder and its choice, every tool's own folder, the ask before they move, the move while it runs or ended with some left, and what it couldn't remove.
 - Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
 
 ## Talks to
 
 - The service through `src/api/` (see [the web app's map](../../MAP.md)); the shell's Pipelines kit and flow editor, `OfficeProposalOnFlow`, `EngineTypeAccountFields`, `StandInEngineRows`, `secret-value-input.tsx`, engine and duty words.
+- The tools' folder's routes through `api/shelf-tools-folder.ts`, whose marks also tell the Remove window of a Files space how many tools keep files in it. The folder is picked in the shell's Files space picker (`set-tools-folder`).
 
 ## Traps
 
+- Tool shelf: the picker hands its folder over and closes while a tool has a folder, as the move is asked first; with none (or only gone ones) it sets the folder itself. Each write's answer replaces the cached read (`useToolsFolderChange`).
+- Tool shelf: a Files space's state shows there too, so it reads again on `files-space.changed`; the folder's reads sit below the Tool shelf's key, so a tool's change reads them again.
 - Each read of an MCP server's review starts or calls the server: `mcpServerQueries.review` sits outside the library's key, is read once per open review and dropped on close; only `mcp-server.changed` refreshes an open one.
 - The grid's rows are levels of the service's kinds tree, keyed as the service keys them: a kind added there needs its row here.
 - The library's check gives problems (hold Save) and flags (don't); the Pipeline rows' warning comes from one library check (`GET /pipelines/library/needs-fixing`).
@@ -91,7 +95,7 @@
 - `files-space-dialogs.tsx`: ChangeStorageDialog, RemoveFilesSpaceDialog
 - `files-space-save.ts`: FilesSpaceSaveStep, saveStepsOf, asksWhatHappensToTheFiles, FilesSpaceSaveOutcome, savedSteps, savedWords, STORAGE_CHECK_FAILED, NAME_NOT_SAVED, refusalTitleOf
 - `files-space-storage-draft.ts`: LocalFolderChoice, FilesSpaceDraft, STORAGE_KIND_WORDS, NEW_FILES_SPACE_DRAFT, draftOf, storageOf, credentialSet, draftProblems, newFilesSpaceOf, storageChangeOf, StorageChangeKind, storageChangeKindOf, nameChanged, draftChanged, rootFolderWords
-- `files-space-words.ts`: FILES_SPACES_LIST, ADD_A_FILES_SPACE, ALL_FILES_SPACES, NO_FILES_SPACE_YET, OPEN_IN_FILES_SPACES, NO_PROJECT_SPACE_HERE, BEING_COPIED, CHECKING_THE_STORAGE, COPY_PROGRESS, UNREACHABLE, COMPOSE_FOLDER_HINT, reachableWords, copiedOfWords, copyNotFinishedWords, readOnlyWhileCopiedWords, removeTitleOf, removeWords, changeStorageTitleOf, copyTheFilesThereWords, USE_WHAT_IS_THERE_WORDS
+- `files-space-words.ts`: FILES_SPACES_LIST, ADD_A_FILES_SPACE, ALL_FILES_SPACES, NO_FILES_SPACE_YET, OPEN_IN_FILES_SPACES, NO_PROJECT_SPACE_HERE, BEING_COPIED, CHECKING_THE_STORAGE, COPY_PROGRESS, UNREACHABLE, COMPOSE_FOLDER_HINT, reachableWords, copiedOfWords, copyNotFinishedWords, readOnlyWhileCopiedWords, removeTitleOf, removeWords, toolsKeepFilesWords, changeStorageTitleOf, copyTheFilesThereWords, USE_WHAT_IS_THERE_WORDS
 - `files-spaces-section.tsx`: FilesSpacesSection
 - `files-spaces-settings.fixtures.ts`: LOCAL_FILES_SPACE, S3_FILES_SPACE, SMB_FILES_SPACE
 - `new-files-space-form.tsx`: NewFilesSpaceForm
@@ -191,6 +195,17 @@
 - `telemetry-card.tsx`: TelemetryCard
 - `telemetry-section.tsx`: TelemetrySection
 - Tests: telemetry-card.test.tsx
+
+### tool-shelf/
+
+- `move-of-tool-folders.tsx`: MoveOfToolFolders, LeftoversCard
+- `move-tool-folders-dialog.tsx`: MoveToolFoldersDialog
+- `tool-folders-card.tsx`: ToolFoldersCard
+- `tool-shelf-section.tsx`: ToolShelfSection
+- `tool-shelf-words.ts`: ToolWithFolder, ToolsFolderSet, TOOLS_FOLDER, TOOLS_FOLDER_NOTE, NO_TOOLS_FOLDER, CHOOSE_A_FOLDER, CHOOSE_ANOTHER, TRY_AGAIN, UNREACHABLE_NOTE, TOOLS_FOLDER_GONE, TOOLS_FOLDER_GONE_NOTE, TOOL_FOLDERS, NO_TOOL_FOLDER, REMOVED, SETTING_WORDS, NOTHING_CHANGED, MOVE_PROGRESS, CANCEL, CANCEL_NOTE, MOVE_THE_REST, LEFTOVERS, LEFTOVERS_NOTE, toolsFolderSetToast, cantBeReachedWords, alreadyToolsFolderWords, rootFolderWords, insideToolFolderWords, sumWords, troubleWords, movableOf, moveTitle, moveThemWords, moveWords, movingTitle, movingNowWords, movedTitle, stayedWords, goneWords, leftoverTitle
+- `tools-folder-card.tsx`: ToolsFolderCard
+- `use-tools-folder-change.ts`: useToolsFolderChange, useTryStorageAgain
+- Tests: tool-shelf-section.test.tsx
 
 ### updates/
 

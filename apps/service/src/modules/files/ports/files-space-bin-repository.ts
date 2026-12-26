@@ -41,6 +41,9 @@ export abstract class FilesSpaceBinRepository {
   /** How many items `page` reads through, for a page's total. */
   abstract count(filesSpaceId: string, narrowing: BinNarrowing, name?: string): Promise<number>;
 
+  /** How much a Files space's bin holds now of what was below a path, deleted folders' files too. */
+  abstract bytesBelow(filesSpaceId: string, path: string): Promise<number>;
+
   /** Everything in a Files space's bin now. */
   abstract inBin(filesSpaceId: string): Promise<readonly BinItem[]>;
 

@@ -75,3 +75,6 @@ export class ShelfToolBackgroundStopped extends DomainEvent {
     super();
   }
 }
+
+/** The tools' folder, a tool's own folder, how much it holds or the move of them all changed. */
+export class ShelfToolFoldersChanged extends DomainEvent {}

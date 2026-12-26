@@ -1,0 +1,139 @@
+/* Settings › Tool shelf (spec screens/settings.md, "Tool shelf"): the tools' folder, a row for each
+   tool's own, and the move of them. Colours are aliases only. */
+
+.tool-shelf-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-card);
+}
+
+.tools-folder {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tools-folder-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tools-folder-path {
+  font: var(--type-label);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.tools-folder-state {
+  flex: 1;
+  min-width: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.tool-folders-moving {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.tool-folders-moving svg {
+  color: var(--info-fg);
+}
+
+.tool-folders-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- the tools' own folders */
+.tool-folder-rows,
+.tool-folder-leftovers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-folder-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto minmax(0, max-content);
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px var(--pad-card);
+}
+
+.tool-folder-row + .tool-folder-row,
+.tool-folder-leftovers li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tool-folder-leftovers li {
+  padding: 10px 0;
+}
+
+.tool-folder-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-folder-words b {
+  font: var(--type-label);
+  color: var(--fg-1);
+}
+
+.tool-folder-facts,
+.tool-folder-trouble {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.tool-folder-trouble {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--danger-fg);
+}
+
+.tool-folder-size {
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+  text-align: right;
+}
+
+/* A phone: each row's size and state go under its name, and the buttons are full width. */
+@media (max-width: 600px) {
+  .tool-folder-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+
+  .tool-folder-row > :nth-child(n + 3) {
+    grid-column: 2;
+    justify-self: start;
+    text-align: left;
+  }
+
+  .tools-folder-state,
+  .tools-folder-place .tool-folder-words {
+    flex-basis: 100%;
+  }
+
+  .tools-folder-place > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .tool-folder-trouble button {
+    min-height: 44px;
+  }
+}

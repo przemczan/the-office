@@ -4,6 +4,7 @@
 
 - The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the Examples (`examples.tsx`), the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
 - An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `access-group.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
+- The tool's own folder: on the Access tab `where-its-files-are.tsx`, on the Data tab `files-card.tsx`, worded by `own-folder-words.ts`; a file the tool opens for the user, `use-opened-file.ts` and `opened-file-window.tsx`.
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
 - A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
@@ -22,6 +23,8 @@
 - The event `shelf-tool.data-changed`: the saved data alone is read again, and an open tool is told, unless its own page changed it.
 - The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole and the requests that wait, whose keys are under its own.
 - The event `shelf-tool.event`: handed to the open page of its tool. The stream passes on only the types `src/api/shelf-tools.ts` names.
+- The event `shelf-tool.folders-changed`, from `src/api/shelf-tools-folder.ts`: everything of the tools is read again, the folders with it.
+- Files spaces: a tool's folder is a link into them, **Try again** is their connection check, and a file opens in the shell's `FilesSpaceLinkWindow`.
 - The fire alarm's state, from the query of Now.
 - The shell's `ToolMark` (also on the chat card and the mention's chip) and `useAskInChat`, for the holder of Builds tools.
 - The routes in `router.tsx`: `/tools`, `/tools/removed`, `/tools/$toolId` with its Tool tab, `/versions`, `/record` (and `/record/$entryId`), `/access` and `/data`.
@@ -38,6 +41,8 @@
 - A create asked first in the background has no call waiting, so closing its window leaves it waiting; one asked from the page is declined.
 - Each ask is a window of its own, keyed by the create's id, so the half second starts afresh. It takes the focus from the frame, which would keep Esc, and never puts it on a button.
 - What the tool wrote shows as plain text, never as Markdown.
+- `openLink` and `openFile` count a press in the tool alone (`pressedInTool` in `tool-channel.ts`): one just made on The Office's own page is waited out first. What a tool hears of `openFile` is that it opened or why not, never the file's ids.
+- A held tool's HTML file opens as text: the tool wrote it, and a script in the preview could connect past its sites.
 - `ShelfTool.sites` null is the whole internet, an empty list no site at all.
 - `siteOf` in `tool-links.ts` names a site as the service's `named-sites.ts` does: change both together.
 - `/record/$entryId` has no component: the Record tab reads the id, and further pages until it finds the entry.
@@ -59,7 +64,7 @@
 ### ./
 
 - `access-group.tsx`: AccessGroup
-- `access-groups.ts`: AccessGroupRows, accessGroupsOf, settingCountWords
+- `access-groups.ts`: AccessGroupRows, accessGroupsOf, settingsToGive, settingCountWords
 - `access-row.tsx`: AccessRow
 - `access-rows.tsx`: AccessRows
 - `access-tab.tsx`: AccessTab
@@ -72,6 +77,7 @@
 - `data-tab.tsx`: DataTab
 - `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
 - `examples.tsx`: Examples
+- `files-card.tsx`: FilesCard
 - `files-dialog.tsx`: filesTitle, FilesDialog, VersionFiles
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
@@ -81,10 +87,12 @@
 - `open-tool-context.ts`: OpenToolContext, useOpenTool
 - `open-tool-page.tsx`: OpenToolPage
 - `open-tool.fixtures.tsx`: PASSES, opensVersionOne, tabOf, tell, frameOf, helloFrom
+- `opened-file-window.tsx`: OpenedFileWindow
+- `own-folder-words.ts`: folderSizeWords, filesTroubleTitle
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
-- `record-words.ts`: RECORD_NAMES, entryTitle, entryLine, NOT_ANSWERED, answerWords, timesWords, entryIcon, entriesByDay
+- `record-words.ts`: RECORD_NAMES, entryTitle, entryLine, fileCountWords, NOT_ANSWERED, answerWords, timesWords, entryIcon, entriesByDay
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
@@ -105,6 +113,7 @@
 - `use-create-asks.ts`: CreateAsks, useCreateAsks
 - `use-focus-from-the-tool.ts`: useFocusFromTheTool
 - `use-hold-presses.ts`: useHoldPresses
+- `use-opened-file.ts`: OpenedFile, useOpenedFile
 - `use-tool-change.ts`: useToolChange
 - `use-tool-channel.ts`: useToolChannel
 - `use-tool-links.ts`: useToolLinks
@@ -113,4 +122,5 @@
 - `versions-tab.tsx`: VersionsTab
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-tool-page.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx
+- `where-its-files-are.tsx`: WhereItsFilesAre
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx

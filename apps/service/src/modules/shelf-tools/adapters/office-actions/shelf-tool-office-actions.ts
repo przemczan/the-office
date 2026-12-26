@@ -30,6 +30,8 @@ const USERS_RIGHTS: MakerRights = {
   anyCommand: true,
   captureIdeas: true,
   createTasks: true,
+  readFiles: true,
+  writeFiles: true,
 };
 
 /**

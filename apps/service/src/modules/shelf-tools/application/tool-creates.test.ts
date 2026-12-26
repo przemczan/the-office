@@ -25,6 +25,7 @@ import {
   pickedForAll,
   RecordedCreates,
 } from "../shelf-tools.fixtures.js";
+import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { REFUSED_CREATES_SWEEP, ToolCreates } from "./tool-creates.js";
 import { ToolRecord } from "./tool-record.js";
@@ -34,7 +35,14 @@ const BEN = { userId: "user-ben", name: "Ben Oak" };
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto" },
   threadId: null,
-  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+  rights: {
+    web: true,
+    anyCommand: true,
+    captureIdeas: true,
+    createTasks: true,
+    readFiles: true,
+    writeFiles: true,
+  },
 } as const;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -66,6 +74,7 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+      ...toolFilesProviders(),
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       ...officeRecordStandIns(undefined, office),
       ShelfTools,

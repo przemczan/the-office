@@ -1,6 +1,8 @@
 import { LOG_LINES } from "../domain/background-limits.js";
 import {
+  NO_FILE_CHANGES,
   storableText,
+  type FileCounts,
   type ReadKind,
   type RequestCount,
   type RunWork,
@@ -10,6 +12,7 @@ import { siteOf } from "../domain/named-sites.js";
 import { OTHER_SITES, recordedSite, SITES_A_RUN } from "../domain/refused-site.js";
 import { SiteNotNamed, type ToolCall, type ToolRequestAnswer } from "../domain/tool-call.js";
 import { CreateAskedFirst } from "../domain/tool-create.js";
+import { changeMade, isFilesCall } from "../domain/tool-file.js";
 import type { BackgroundOffice } from "../ports/background-containers.js";
 import type { OpenedTool, ToolCalls } from "./tool-calls.js";
 
@@ -30,6 +33,7 @@ export class RunOffice implements BackgroundOffice {
   private linesLeftOut = 0;
   private readonly reads = new Map<ReadKind, number>();
   private readonly requests = new Map<string, RequestCount>();
+  private files: FileCounts = NO_FILE_CHANGES;
 
   constructor(
     private readonly calls: ToolCalls,
@@ -42,6 +46,7 @@ export class RunOffice implements BackgroundOffice {
       logLinesLeftOut: this.linesLeftOut,
       reads: Object.fromEntries(this.reads),
       requests: [...this.requests.values()],
+      files: this.files,
     };
   }
 
@@ -56,7 +61,12 @@ export class RunOffice implements BackgroundOffice {
     // Nobody is there to answer, so it isn't waited for: an event tells of the answer.
     if (answer instanceof CreateAskedFirst) return { waiting: answer.id };
     if (isRead(call)) this.countRead(READ_KINDS[call.call], answer);
+    if (isFilesCall(call)) this.countFile(changeMade(call, answer));
     return answer;
+  }
+
+  private countFile(change: keyof FileCounts | undefined): void {
+    if (change) this.files = { ...this.files, [change]: this.files[change] + 1 };
   }
 
   private async fetch(call: Extract<ToolCall, { readonly call: "fetch" }>): Promise<unknown> {

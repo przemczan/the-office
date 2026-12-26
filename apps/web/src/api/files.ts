@@ -54,6 +54,7 @@ import {
 } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { pagedQueryOptions } from "./pages.ts";
+import { SHELF_TOOL_FOLDER_READS } from "./shelf-tools-folder.ts";
 import { ATTACHMENTS } from "./work.ts";
 
 // The Files module's routes (spec §5.3, "The Files space's contracts"). Each kind of read has a key
@@ -481,7 +482,8 @@ export function setProjectSpace(
  * A Files space's change reads it and the list again, and its folders, pages, bin and History, as
  * a Rescan or its being reachable again reach the web only so; a folder's change reads its Files
  * space's folders, pages, bin and History again, since one write can touch each. Both read the
- * Attachment lists again too: a link's file renamed, moved or binned fires no Attachment event. A
+ * Attachment lists again too: a link's file renamed, moved or binned fires no Attachment event; and
+ * the tools' folders, as a user may rename, move or delete one. A
  * move's or copy's progress is heard by the progress panel (`useOfficeEvent`), and reads nothing again.
  */
 export const filesSpaceEventInvalidations: Readonly<
@@ -491,9 +493,15 @@ export const filesSpaceEventInvalidations: Readonly<
     FILES_SPACES,
     WHEREABOUTS,
     ATTACHMENTS,
+    ...SHELF_TOOL_FOLDER_READS,
     ...readsOfFilesSpace(event),
   ],
-  "files-space-folder.changed": (event) => [WHEREABOUTS, ATTACHMENTS, ...readsOfFilesSpace(event)],
+  "files-space-folder.changed": (event) => [
+    WHEREABOUTS,
+    ATTACHMENTS,
+    ...SHELF_TOOL_FOLDER_READS,
+    ...readsOfFilesSpace(event),
+  ],
   "files-space-transfer.progress": () => [],
   "files-space-settings.changed": () => [SETTINGS],
 };

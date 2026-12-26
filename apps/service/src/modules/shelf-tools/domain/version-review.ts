@@ -4,13 +4,15 @@ import {
   type ShelfToolMakerLackKey,
 } from "@the-office/contracts/shelf-tool-access-list";
 import type { ShelfToolAuthor } from "./shelf-tool.js";
-import type { AskedAccess } from "./tool-access.js";
+import { settingAsked, type AskedAccess } from "./tool-access.js";
 
 /** What a person may do themselves, by their Role card and in the Thread they work in. */
 export interface MakerRights extends Readonly<
   Record<Exclude<NeededRight, "nothing-is-enough">, boolean>
 > {
   readonly web: boolean;
+  /** Write files at Allowed, elsewhere than in the work's places too. */
+  readonly writeFiles: boolean;
 }
 
 /** What the access list asks of a maker: any command in that Thread too, the creates with nobody asked first. */
@@ -34,9 +36,15 @@ export function makerLacks(asked: AskedAccess, rights: MakerRights): WaitReason[
   const lacks: MakerLack[] = [
     ...(rights.web ? [] : (["web"] as const)),
     ...SHELF_TOOL_MAKER_LACK_KEYS.filter((key) => {
-      const needs = shelfToolAccessEntry(key).maker?.needs;
-      if (asked[key] === undefined || needs === undefined) return false;
-      return needs === "nothing-is-enough" || !rights[needs];
+      const maker = shelfToolAccessEntry(key).maker;
+      if (asked[key] === undefined || maker === null) return false;
+      const { needs, needsToo } = maker;
+      if (needs === "nothing-is-enough" || !rights[needs]) return true;
+      return (
+        needsToo !== undefined &&
+        needsToo.setting === settingAsked(asked, key) &&
+        !rights[needsToo.right]
+      );
     }),
   ];
   return lacks.length === 0 ? [] : [{ kind: "maker-lacks", lacks }];

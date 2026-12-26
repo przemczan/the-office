@@ -30,6 +30,7 @@ import { ProjectSpaceRepository } from "../ports/project-space-repository.js";
 import { FilesSpaceCopyGate } from "./files-space-copy-gate.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
 import { childPath, FilesSpaceWrites, parentPath } from "./files-space-writes.js";
+import { ToolsFolderGuard } from "./tools-folder-guard.js";
 
 /** The daily run's name in the logs. */
 export const BIN_PERIOD_SWEEP = "deleting for good what passed the Bin period";
@@ -99,6 +100,7 @@ export class FilesSpaceBin {
     private readonly copyGate: FilesSpaceCopyGate,
     private readonly projectSpaces: ProjectSpaceRepository,
     private readonly projectNames: ProjectNames,
+    private readonly guard: ToolsFolderGuard,
   ) {}
 
   /**
@@ -121,31 +123,50 @@ export class FilesSpaceBin {
     const { item, folderId } = await this.writes.write(
       { filesSpace, paths: [entry.path] },
       madeBy,
-      async (storage) => {
-        const held = await this.writes.entryOf(filesSpace, entry.id);
-        await this.refuseProjectSpaceFolder(filesSpace, held);
-        const stat = await this.writes.checkChangeTag(
-          filesSpace,
-          storage,
-          held.path,
-          held.kind === "file" ? given.changeTag : undefined,
-        );
-        if (stat === undefined) throw FilesSpaceNotFound.entry(filesSpace.name, held.path);
-        const sent = await this.writes.sendToBin(
-          filesSpace,
-          storage,
-          { entryId: held.id, kind: stat.kind, name: held.name, path: held.path, size: stat.size },
-          "deleted",
-          madeBy,
-        );
-        await this.index.removeSubtree(filesSpace.id, held.id);
-        if (held.parentId !== null) {
-          await this.filesSpaceIndex.afterChange(filesSpace, storage, [held.parentId]);
-        }
-        return { item: sent, folderId: held.parentId };
-      },
+      (storage) => this.sendHeld(filesSpace, storage, entry.id, given.changeTag, madeBy),
     );
-    await this.writes.recorded(
+    await this.recordDeleted(item, folderId, madeBy);
+    return item;
+  }
+
+  /**
+   * Sends a file or folder to the bin as `delete` does, for a caller inside a write that holds its
+   * path, which records it after (`recordDeleted`); answers it with the folder it was in.
+   */
+  async sendHeld(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    entryId: string,
+    changeTag: string | undefined,
+    madeBy: MadeBy,
+  ): Promise<{ readonly item: BinItem; readonly folderId: string | null }> {
+    const held = await this.writes.entryOf(filesSpace, entryId);
+    await this.refuseProjectSpaceFolder(filesSpace, held);
+    await this.guard.refuseDeleting(filesSpace, held);
+    const stat = await this.writes.checkChangeTag(
+      filesSpace,
+      storage,
+      held.path,
+      held.kind === "file" ? changeTag : undefined,
+    );
+    if (stat === undefined) throw FilesSpaceNotFound.entry(filesSpace.name, held.path);
+    const item = await this.writes.sendToBin(
+      filesSpace,
+      storage,
+      { entryId: held.id, kind: stat.kind, name: held.name, path: held.path, size: stat.size },
+      "deleted",
+      madeBy,
+    );
+    await this.index.removeSubtree(filesSpace.id, held.id);
+    if (held.parentId !== null) {
+      await this.filesSpaceIndex.afterChange(filesSpace, storage, [held.parentId]);
+    }
+    return { item, folderId: held.parentId };
+  }
+
+  /** Records a delete into the bin in History, then publishes it. */
+  recordDeleted(item: BinItem, folderId: string | null, madeBy: MadeBy): Promise<void> {
+    return this.writes.recorded(
       {
         change: "delete",
         entryId: item.entryId,
@@ -153,9 +174,8 @@ export class FilesSpaceBin {
         toPath: null,
         detail: { binItemId: item.id, folderId },
       },
-      new FilesSpaceEntryDeletedToBin(filesSpace.id, item.entryId, item.wasAt, item.id, madeBy),
+      new FilesSpaceEntryDeletedToBin(item.filesSpaceId, item.entryId, item.wasAt, item.id, madeBy),
     );
-    return item;
   }
 
   /**
@@ -388,6 +408,9 @@ export class FilesSpaceBin {
       item.kind,
     );
     if (landing.kind === "skip") return null;
+    if (item.kind === "folder") {
+      await this.guard.refuseRestore(item, { filesSpaceId: filesSpace.id, path: landing.path });
+    }
     const folder = await this.writes.madeFolders(filesSpace, storage, folderPath);
     // It keeps its id unless a file that stays holds it: a version kept beside its file by Keep
     // both is a file of its own, or the index would move the file's entry onto it.

@@ -16,6 +16,7 @@ import {
   FilesSpaceIndexRepository,
   type EntryToKeep,
   type FolderPageCursor,
+  type FolderTotals,
   type IndexedEntry,
   type IndexFolderPage,
   type PlacedEntry,
@@ -218,6 +219,21 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
     return Promise.resolve(below.map((each) => each.id));
   }
 
+  async totalsBelow(filesSpaceId: string, folderId: string): Promise<FolderTotals> {
+    const files = (await this.idsBelow(filesSpaceId, folderId)).flatMap((id) => {
+      const entry = this.entries.get(id);
+      return entry?.kind === "file" ? [entry.size] : [];
+    });
+    return { files: files.length, bytes: files.reduce((sum, size) => sum + size, 0) };
+  }
+
+  async emptyFolders(filesSpaceId: string, folderId: string): Promise<string[]> {
+    return [folderId, ...(await this.idsBelow(filesSpaceId, folderId))].filter(
+      (id) =>
+        this.entries.get(id)?.kind === "folder" && this.childrenOf(filesSpaceId, id).length === 0,
+    );
+  }
+
   atKeys(filesSpaceId: string, pathKeys: readonly string[]): Promise<IndexedEntry[]> {
     const keys = new Set(pathKeys);
     return Promise.resolve(
@@ -327,7 +343,7 @@ export class FilesSpaceIndexRepositoryForTests extends FilesSpaceIndexRepository
         pathKey: entry.pathKey + below.pathKey.slice(held.pathKey.length),
       });
     }
-    this.entries.set(entry.id, { ...held, ...entry });
+    this.entries.set(entry.id, { ...held, ...entry, changeTag: null });
     return Promise.resolve();
   }
 

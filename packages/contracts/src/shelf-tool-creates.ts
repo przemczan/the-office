@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
-import { shelfToolRecordRunSchema } from "./shelf-tool-background.js";
+import { shelfToolFileCountsSchema, shelfToolRecordRunSchema } from "./shelf-tool-background.js";
 import { prioritySchema, taskKindSchema } from "./work.js";
 
 // The Ideas and Tasks a Shelf tool creates with `office.create`, as far as a user allowed (spec
@@ -127,8 +127,25 @@ export const shelfToolRecordRefusedSiteSchema = z.object({
 });
 export type ShelfToolRecordRefusedSite = z.infer<typeof shelfToolRecordRefusedSiteSchema>;
 
+/**
+ * What an open tool changed in its own folder, each change within an hour of the last. A background
+ * run's are its own `files`.
+ */
+export const shelfToolRecordFilesSchema = z.object({
+  kind: z.literal("files"),
+  id: z.uuid(),
+  version: z.int().positive(),
+  openedBy: z.string(),
+  /** The last time. */
+  at: z.iso.datetime(),
+  firstAt: z.iso.datetime(),
+  files: shelfToolFileCountsSchema,
+});
+export type ShelfToolRecordFiles = z.infer<typeof shelfToolRecordFilesSchema>;
+
 export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordCreateSchema,
+  shelfToolRecordFilesSchema,
   shelfToolRecordRefusedSiteSchema,
   shelfToolRecordRunSchema,
 ]);

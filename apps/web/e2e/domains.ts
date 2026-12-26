@@ -53,7 +53,7 @@ export const E2E_DOMAINS = {
     "files-space-editing.e2e.ts",
     "files-spaces.phone.e2e.ts",
   ],
-  tools: ["tool-shelf.e2e.ts", "tool-shelf.phone.e2e.ts"],
+  tools: ["tool-shelf.e2e.ts", "tool-files.e2e.ts", "tool-shelf.phone.e2e.ts"],
   // The queue is one for the Office and any release weighs all of it: each of these runs alone.
   queue: ["queue.e2e.ts"],
   updates: ["updates.e2e.ts"],

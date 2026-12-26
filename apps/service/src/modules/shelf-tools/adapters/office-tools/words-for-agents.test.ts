@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Declaration } from "../../domain/declaration.js";
 import type { ShelfTool } from "../../domain/shelf-tool.js";
 import { EVERYWHERE, inProjects } from "../../shelf-tools.fixtures.js";
-import { toolWords } from "./words-for-agents.js";
+import { guideWords, recordWords, toolWords } from "./words-for-agents.js";
 
 const AT = new Date("2026-12-24T09:00:00Z");
 
@@ -63,6 +63,37 @@ function wordsOf(tool: Partial<ShelfTool>, declaration: Partial<Declaration> = {
     { values: 0, bytes: 0, dataFormat: 1, changedAt: null, copies: [] },
   );
 }
+
+describe("the guide", () => {
+  it("tells how a tool keeps files, with the declaration's own form", () => {
+    const guide = guideWords();
+    expect(guide).toContain(
+      '"own-folder": { "setting": "read-and-write", "why": "To keep the reports." }',
+    );
+    expect(guide).toContain("at most 10 MB, else limit");
+    for (const call of ["list", "read", "write", "makeFolder", "move", "delete"]) {
+      expect(guide).toContain(`await office.files.${call}(`);
+    }
+    expect(guide).toContain("await office.openFile(path)");
+  });
+});
+
+describe("the record as read_shelf_tool_record answers it", () => {
+  it("says what an open tool changed in its folder", () => {
+    const changes = {
+      id: "22222222-2222-4222-8222-222222222222",
+      toolId: TOOL.id,
+      version: 3,
+      openedBy: { userId: "user-ann", name: "Ann Lee" },
+      at: AT,
+      firstAt: new Date("2026-12-24T08:30:00Z"),
+      files: { written: 3, moved: 0, deleted: 1 },
+    };
+    expect(recordWords([{ kind: "files", changes }], null)).toContain(
+      "- 2026-12-24T09:00:00.000Z, version 3, opened by Ann Lee: files in its own folder, 3 written, 0 moved, 1 deleted since 2026-12-24T08:30:00.000Z.",
+    );
+  });
+});
 
 describe("a tool as read_shelf_tool answers it", () => {
   it("says in which Projects each access works", () => {

@@ -11,14 +11,17 @@ export abstract class ProjectSpaceRepository {
   /** Every Project space set. */
   abstract all(): Promise<readonly ProjectSpace[]>;
 
+  /** The Project spaces set in a Files space, each with its folder's key in the index now. */
+  abstract placedIn(filesSpaceId: string): Promise<readonly PlacedProjectSpace[]>;
+
   /**
    * Sets the Project's Project space, replacing the one set. Every set takes one lock, in one
    * transaction, so two never overlap: `judge` reads the Project spaces placed in its Files space
-   * then, and throws to refuse.
+   * then, and the tools' folder's key (null when it isn't there), and throws to refuse.
    */
   abstract set(
     space: ProjectSpace,
-    judge: (placed: readonly PlacedProjectSpace[]) => void,
+    judge: (placed: readonly PlacedProjectSpace[], toolsFolderKey: string | null) => void,
   ): Promise<void>;
 
   /** Unsets the Project's Project space; answers the one unset, undefined when none was set. */

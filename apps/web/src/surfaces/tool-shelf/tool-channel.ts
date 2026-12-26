@@ -3,6 +3,7 @@ import {
   type ShelfToolCallOutcome,
   type ShelfToolEvent,
 } from "@the-office/contracts";
+import { ApiError } from "../../api/api-client.ts";
 
 /** What a tool says once it is ready to be handed its end of the channel, and what goes with it. */
 const HELLO = "hello";
@@ -11,6 +12,9 @@ const CHANNEL = "channel";
 /** How long browsers count a press as one, for what a page may do on a press alone. */
 const PRESS_COUNTS_MS = 5_000;
 const PRESSES = ["pointerdown", "pointerup", "keydown"] as const;
+
+/** The service's answer to a request over the size it reads. */
+const TOO_LARGE = 413;
 
 export interface ToolChannelOptions {
   /** The window of the frame the tool was opened in, the one window ever answered. */
@@ -22,6 +26,8 @@ export interface ToolChannelOptions {
   readonly makeCall: (call: unknown) => Promise<ShelfToolCallOutcome>;
   /** Opens a link the user pressed in the tool, or asks first; never one of The Office's own. */
   readonly openLink: (address: URL) => void;
+  /** Opens a file of the tool's own folder over it, as the user pressed for it in the tool. */
+  readonly openFile: (path: string) => Promise<ShelfToolCallOutcome>;
 }
 
 export interface ToolChannel {
@@ -41,6 +47,7 @@ export function openToolChannel({
   frame,
   makeCall,
   openLink: openPressed,
+  openFile: openPressedFile,
 }: ToolChannelOptions): ToolChannel {
   let port: MessagePort | undefined;
   let closed = false;
@@ -65,27 +72,27 @@ export function openToolChannel({
 
   const handle = async (message: unknown, answerTo: MessagePort): Promise<void> => {
     if (!isRecord(message)) return;
-    const { id, openLink } = message;
+    const { id, openLink, openFile } = message;
     if (typeof openLink === "string") {
-      // Past The Office's own press, only one in the tool can still count: such a link opens then.
-      const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
-      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      const address = closed ? undefined : pressedLink(openLink);
+      const address = (await pressedInTool()) ? linkToOpen(openLink) : undefined;
       if (address) openPressed(address);
-    } else if (typeof id === "number" && "call" in message) {
-      const answer = await answerOf(message["call"]);
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
-      if (!closed) answerTo.postMessage({ id, ...answer });
+      return;
     }
+    if (typeof id !== "number") return;
+    const answer = await answerOf(async () => {
+      if ("call" in message) return makeCall(message["call"]);
+      if (typeof openFile !== "string") return undefined;
+      return (await pressedInTool()) ? openPressedFile(openFile) : NOT_PRESSED;
+    });
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
+    if (answer && !closed) answerTo.postMessage({ id, ...answer });
   };
 
-  const answerOf = async (call: unknown): Promise<ShelfToolCallOutcome> => {
-    try {
-      return await makeCall(call);
-    } catch {
-      // The tool learns nothing of why: the refusal is of The Office's page, not of its call.
-      return { refusal: { code: "no-answer", message: "The Office didn't answer." } };
-    }
+  /** Whether the user pressed in the tool just now, waiting until a press on The Office's own page can't be it. */
+  const pressedInTool = async (): Promise<boolean> => {
+    const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    return !closed && navigator.userActivation?.isActive === true;
   };
 
   window.addEventListener("message", answerHello);
@@ -102,9 +109,27 @@ export function openToolChannel({
   };
 }
 
-/** The address a tool's link opens, on the user's press in the tool alone, and never The Office itself. */
-function pressedLink(address: string): URL | undefined {
-  if (!navigator.userActivation?.isActive || !URL.canParse(address)) return undefined;
+const NOT_PRESSED: ShelfToolCallOutcome = {
+  refusal: { code: "wrong-call", message: "A file opens on the user's press alone." },
+};
+
+async function answerOf<Outcome>(
+  handled: () => Promise<Outcome>,
+): Promise<Outcome | ShelfToolCallOutcome> {
+  try {
+    return await handled();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === TOO_LARGE) {
+      return { refusal: { code: "limit", message: "That is too much for one call." } };
+    }
+    // The tool learns nothing of why: the refusal is of The Office's page, not of its call.
+    return { refusal: { code: "no-answer", message: "The Office didn't answer." } };
+  }
+}
+
+/** The address a tool's link opens, never The Office itself. */
+function linkToOpen(address: string): URL | undefined {
+  if (!URL.canParse(address)) return undefined;
   const url = new URL(address);
   if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
   return isOfTheOffice(url) ? undefined : url;

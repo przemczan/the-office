@@ -286,10 +286,25 @@ export class AppModule {
     });
     // The tabs users share with a Thread, from Conversations' Threads and People's Authority.
     const pageBridge = PageBridgeModule.register({ imports: [conversations, PeopleModule] });
+    // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
+    // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
+    // work an Agent's change records.
+    const files = FilesModule.register({
+      imports: [projects, work, conversations, PeopleModule],
+      projectFolders: ProjectService,
+      projectNames: ProjectService,
+      fileKinds: FileJudgements,
+      sessionPeople: SessionThreads,
+      workPlaces: ThreadWorkPlaces,
+      workWorktrees: ThreadWorktrees,
+      attachmentContents: AttachmentContentsOfWork,
+      roleAuthorities: RoleCards,
+    });
     // The Tool shelf: Conversations' sessions, Threads and cards, the tabs an Agent operates, and the
-    // Role cards that give Web, and for what tools read, Projects and Work.
+    // Role cards that give Web, for what tools read, Projects and Work, and for the folders tools keep
+    // files in, the Files spaces.
     const shelfTools = ShelfToolsModule.register({
-      imports: [conversations, pageBridge, PeopleModule, EngineModule, projects, work],
+      imports: [conversations, pageBridge, PeopleModule, EngineModule, projects, work, files],
       fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
       examplesFolder: join(officeCheckout, "apps", "service", "shelf-tool-examples"),
     });
@@ -361,20 +376,6 @@ export class AppModule {
         PipelineLibraryModule,
         EngineModule,
       ],
-    });
-    // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
-    // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
-    // work an Agent's change records.
-    const files = FilesModule.register({
-      imports: [projects, work, conversations, PeopleModule],
-      projectFolders: ProjectService,
-      projectNames: ProjectService,
-      fileKinds: FileJudgements,
-      sessionPeople: SessionThreads,
-      workPlaces: ThreadWorkPlaces,
-      workWorktrees: ThreadWorktrees,
-      attachmentContents: AttachmentContentsOfWork,
-      roleAuthorities: RoleCards,
     });
     // The Installed apps: Projects' names and Secret variables' masks, Work's fire alarm, and the
     // chats that propose their commands, with who onboards Projects.

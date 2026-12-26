@@ -51,6 +51,7 @@ import {
   DELETE,
   deleteLinkedWords,
   deleteTitle,
+  deleteToolFoldersWords,
   deleteWords,
   folderMadeToast,
   INTO_ITSELF,
@@ -78,11 +79,14 @@ import {
   renameFirstNamed,
   renameTitle,
   restoredToast,
+  TOOL_SHELF_ICON,
+  toolsFolderNotDeletedWords,
   UNDO,
   unreachableActionWords,
   writesDisabledWords,
 } from "./files-spaces-words.ts";
 import { useFilesSpaceSettings } from "./open-files-space.tsx";
+import { useToolsKeptIn, type ToolFolder } from "./tool-folders.ts";
 
 // The actions on a Files space's files and folders (spec screens/files-spaces.md, "Listing", "New
 // folder", "Rename", "Delete", "Dragging", "A name already there"), shared by the listing, the head
@@ -150,12 +154,13 @@ export function copyHeld(
 }
 
 /**
- * Why they can't be deleted, or undefined: a write held, or a Project space's folder among them. A
- * folder holding a Project space deeper down isn't known here; the service refuses that one.
+ * Why they can't be deleted, or undefined: a write held, or a Project space's folder or the tools'
+ * folder among them. A folder holding either deeper down isn't known here; the service refuses it.
  */
 export function deleteHeld(
   filesSpace: FilesSpace,
   entries: readonly FilesSpaceEntry[],
+  toolFolders: ReadonlyMap<string, ToolFolder>,
 ): string | undefined {
   const held = writesDisabledWords(filesSpace);
   if (held !== undefined) return held;
@@ -163,6 +168,9 @@ export function deleteHeld(
     const projectSpace = filesSpace.projectSpaces.find(({ folderId }) => folderId === entry.id);
     if (projectSpace !== undefined) {
       return projectSpaceNotDeletedWords(entry.name, projectSpace.projectName);
+    }
+    if (toolFolders.get(entry.id)?.kind === "tools-folder") {
+      return toolsFolderNotDeletedWords(filesSpace.name, entry.path);
     }
   }
   return undefined;
@@ -747,18 +755,31 @@ function DeleteWindow({
     enabled: entries.length > 0,
   });
   const linked = linkedCounts.data?.total ?? 0;
+  const kept = useToolsKeptIn(filesSpace.id, entries);
   return (
     <Dialog
       size="small"
       title={deleteTitle(names)}
       onClose={onClose}
       actions={
-        <Button variant="danger" iconLeft={<Icon name="trash-2" size={15} />} onClick={onDelete}>
+        <Button
+          variant="danger"
+          iconLeft={<Icon name="trash-2" size={15} />}
+          // Held until it is known whether a tool keeps files there, as the window says so first.
+          loading={kept.reading}
+          onClick={onDelete}
+        >
           {DELETE}
         </Button>
       }
     >
       <div className="files-space-window-words">
+        {kept.toolNames.length > 0 && (
+          <p className="files-space-window-note">
+            <Icon name={TOOL_SHELF_ICON} size={15} />
+            <span>{deleteToolFoldersWords(kept.toolNames)}</span>
+          </p>
+        )}
         <p>{deleteWords(names, filesSpace.name, binPeriodDays)}</p>
         <p className="files-space-window-names">{namesListed(names)}</p>
         {linked > 0 && (

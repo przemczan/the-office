@@ -168,6 +168,26 @@ describe("PostgresFilesSpaceIndex", () => {
     );
   });
 
+  it("totals the files below a folder, and finds the folders that hold nothing", async () => {
+    const { id, root } = await aFilesSpace();
+    const guides = anEntry(id, root, "Guides", "folder");
+    const guidesX = anEntry(id, root, "GuidesX", "folder");
+    await index.replaceFolder(id, root.id, [guides, guidesX]);
+    const deep = anEntry(id, guides, "deep", "folder");
+    const empty = anEntry(id, guides, "empty", "folder");
+    const large = { ...anEntry(id, guides, "large.iso", "file"), size: 3_000_000_000 };
+    await index.replaceFolder(id, guides.id, [deep, empty, large]);
+    await index.replaceFolder(id, deep.id, [anEntry(id, deep, "setup.md", "file")]);
+    await index.replaceFolder(id, guidesX.id, [anEntry(id, guidesX, "x.md", "file")]);
+
+    expect(await index.totalsBelow(id, guides.id)).toEqual({ files: 2, bytes: 3_000_000_012 });
+    expect(await index.totalsBelow(id, root.id)).toEqual({ files: 3, bytes: 3_000_000_024 });
+    expect(await index.totalsBelow(id, empty.id)).toEqual({ files: 0, bytes: 0 });
+    expect(await index.emptyFolders(id, guides.id)).toEqual([empty.id]);
+    expect(await index.emptyFolders(id, empty.id)).toEqual([empty.id]);
+    expect(await index.emptyFolders(id, guidesX.id)).toEqual([]);
+  });
+
   it("finds names by the start of their words, punctuation splitting them, best first", async () => {
     const { id, root } = await aFilesSpace();
     const other = await aFilesSpace();
