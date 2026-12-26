@@ -132,6 +132,7 @@ import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registr
 import { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
 import { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
 import { ServerMentionRegistry } from "./application/server-mention-registry.js";
+import { ShelfToolMentionRegistry } from "./application/shelf-tool-mention-registry.js";
 import { DatabaseAnswerMaskRegistry } from "./application/database-answer-mask-registry.js";
 import { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
 import { ThreadLinkedFrom } from "./application/thread-linked-from.js";
@@ -191,6 +192,7 @@ export class ConversationsModule implements NestModule {
         { provide: ThreadFilesSpaceMentions, useClass: PostgresThreadFilesSpaceMentions },
         FilesSpaceMentionRegistry,
         ServerMentionRegistry,
+        ShelfToolMentionRegistry,
         DatabaseAnswerMaskRegistry,
         FilesSpaceOutputMaskRegistry,
         ThreadLinkedFrom,
@@ -297,6 +299,7 @@ export class ConversationsModule implements NestModule {
         BriefInstalledAppRegistry,
         FilesSpaceMentionRegistry,
         ServerMentionRegistry,
+        ShelfToolMentionRegistry,
         DatabaseAnswerMaskRegistry,
         FilesSpaceOutputMaskRegistry,
         ThreadLinkedFrom,

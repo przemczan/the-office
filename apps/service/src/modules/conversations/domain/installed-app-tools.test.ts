@@ -77,6 +77,27 @@ describe("a person's Installed app tools in a Thread the user talks in", () => {
   });
 });
 
+describe("the Tool shelf's tools", () => {
+  it.each([
+    [false, ["read_task", "read_shelf_tool", "change_shelf_tool", "remove_shelf_tool"]],
+    [true, ["read_task", "read_shelf_tool"]],
+  ])("make or change no tool in a Consultation (%s)", (consultation, offered) => {
+    expect(
+      offeredToPerson(
+        "developer",
+        authorityInEffect("developer", {}),
+        ["read_task"],
+        [
+          { name: "read_shelf_tool", group: "lookAtTools" },
+          { name: "change_shelf_tool", group: "makeAndChangeTools" },
+          { name: "remove_shelf_tool", group: "switchOffAndRemoveTools" },
+        ],
+        { stageThread: false, consultation, setRows: {} },
+      ),
+    ).toEqual(offered);
+  });
+});
+
 describe("the Installed apps in a Brief", () => {
   const prompts = defaultPromptTexts(CONVERSATIONS_PROMPT_TEMPLATES);
   const brief: Brief = { text: "## The Task\n\nExport the report.\n", tokens: 10 };

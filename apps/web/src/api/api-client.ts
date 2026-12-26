@@ -249,10 +249,14 @@ async function refusedAs(
 }
 
 /** Deletes what `path` under /api names; the service answers with no body. */
-export async function deleteFromApi(path: `/${string}`): Promise<void> {
+export async function deleteFromApi(
+  path: `/${string}`,
+  { keepalive = false }: { readonly keepalive?: boolean } = {},
+): Promise<void> {
   const response = await fetch(`${API_PATH}${path}`, {
     method: "DELETE",
     headers: { Accept: "application/json" },
+    ...(keepalive && { keepalive }),
   });
   if (!response.ok) throw await refusalOf(response);
 }

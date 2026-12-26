@@ -50,6 +50,8 @@ export { BriefFilesSpaceRegistry } from "./application/brief-files-space-registr
 export { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
 export { ServerMentionRegistry } from "./application/server-mention-registry.js";
 export type { ServerMentionSource } from "./ports/server-mentions.js";
+export { ShelfToolMentionRegistry } from "./application/shelf-tool-mention-registry.js";
+export type { ShelfToolMentionSource } from "./ports/shelf-tool-mentions.js";
 export type { ServerMention } from "./domain/mention.js";
 export { DatabaseAnswerMaskRegistry } from "./application/database-answer-mask-registry.js";
 export { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
@@ -149,4 +151,5 @@ export {
 } from "./domain/session-instructions.js";
 export { ProposalRefused } from "./domain/proposal-refused.js";
 export { ChatNotFound } from "./domain/chat-not-found.js";
+export { ThreadNotFound } from "./domain/thread-not-found.js";
 export { ThreadRefused } from "./domain/thread-refused.js";

@@ -1,5 +1,5 @@
-import type { INestApplication, NestApplicationOptions } from "@nestjs/common";
-import { API_PATH } from "@the-office/contracts";
+import { RequestMethod, type INestApplication, type NestApplicationOptions } from "@nestjs/common";
+import { API_PATH, TOOL_PAGES_PATH } from "@the-office/contracts";
 import express from "express";
 import { recordRequests } from "../system-health/request-recording.js";
 import { SystemHealthRecorder } from "../system-health/system-health-recorder.js";
@@ -55,7 +55,9 @@ export function configureHttp(app: INestApplication): void {
   app.use(jsonBody());
   // After the body parser, whose callbacks would run outside the scope.
   app.use(readOncePerRequest());
-  app.setGlobalPrefix(API_PATH);
+  app.setGlobalPrefix(API_PATH, {
+    exclude: [{ path: `${TOOL_PAGES_PATH}/{*path}`, method: RequestMethod.GET }],
+  });
 }
 
 /**

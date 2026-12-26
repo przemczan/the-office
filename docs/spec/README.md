@@ -491,7 +491,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Servers](screens/servers.md): the Servers list, an open Server, its host key and the Installed apps on it.
 - [Pipeline flow editor](screens/pipeline-flow-editor.md): shared by Settings › Pipelines, Project Pipelines and a Task's Stages.
 - [Files spaces](screens/files-spaces.md): one folder at a time, a file's page, the Bin and History tabs; and the [Files space picker](screens/files-space-picker.md), the window other screens pick files and folders with.
-- [Tool shelf](screens/tool-shelf.md): the tools, an open tool, its versions, access, data and record (designed, not built yet).
+- [Tool shelf](screens/tool-shelf.md): the tools, an open tool, its versions, access, data and record (built in part).
 - [People](screens/people.md)
 - [Settings](screens/settings.md)
 - [Stats](screens/stats.md)

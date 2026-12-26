@@ -20,7 +20,8 @@ export type RecordLink =
       readonly kind: "installed-app";
       readonly projectId: string;
       readonly installedAppId: string;
-    };
+    }
+  | { readonly kind: "shelf-tool"; readonly toolId: string };
 
 /** The path of the record's page in the web app. */
 export function recordPath(link: RecordLink): string {
@@ -39,6 +40,8 @@ export function recordPath(link: RecordLink): string {
       return `/servers/${link.serverId}`;
     case "installed-app":
       return `/projects/${link.projectId}/installed-apps/${link.installedAppId}`;
+    case "shelf-tool":
+      return `/tools/${link.toolId}`;
   }
 }
 
@@ -76,6 +79,8 @@ export function recordLinkOf(href: string): RecordLink | undefined {
   if (projectId !== undefined && installedAppId !== undefined && isUuid(installedAppId)) {
     return { kind: "installed-app", projectId, installedAppId };
   }
+  const toolId = SHELF_TOOL_PATH.exec(url.pathname)?.[1];
+  if (toolId !== undefined && isUuid(toolId)) return { kind: "shelf-tool", toolId };
   return undefined;
 }
 
@@ -107,6 +112,8 @@ function recordKey(link: RecordLink): string {
       return `server:${link.serverId}`;
     case "installed-app":
       return `installed-app:${link.installedAppId}`;
+    case "shelf-tool":
+      return `shelf-tool:${link.toolId}`;
   }
 }
 
@@ -164,10 +171,12 @@ const IDEAS_PATH = /^\/work\/ideas\/?$/;
 const SERVER_PATH = /^(?:\/settings)?\/servers\/([^/]+)\/?$/;
 /** An Installed app's page, on any of its tabs. */
 const INSTALLED_APP_PATH = /^\/projects\/([^/]+)\/installed-apps\/([^/]+)(?:\/[^/]+)?\/?$/;
+/** A Shelf tool's page, on any of its tabs. */
+const SHELF_TOOL_PATH = /^\/tools\/([^/]+)(?:\/.*)?$/;
 const FILES_SPACE_ENTRY_PATH = /^\/files-spaces\/([^/]+)\/(files|folders)\/([^/]+)\/?$/;
 /** A path or URL up to the next space, bracket or quote, where Markdown and prose end a link. */
 const LINK_CANDIDATE =
-  /(?:https?:\/\/[^\s/()<>[\]"']+)?\/(?:tasks|work\/(?:ideas|initiatives)|(?:settings\/)?servers|projects\/[^\s/()<>[\]"']+\/installed-apps)[^\s()<>[\]"']*/g;
+  /(?:https?:\/\/[^\s/()<>[\]"']+)?\/(?:tasks|tools|work\/(?:ideas|initiatives)|(?:settings\/)?servers|projects\/[^\s/()<>[\]"']+\/installed-apps)[^\s()<>[\]"']*/g;
 
 const FILES_SPACE_LINK_CANDIDATE =
   /(?:https?:\/\/[^\s/()<>[\]"']+)?\/files-spaces\/[^\s()<>[\]"']*/g;

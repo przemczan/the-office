@@ -52,6 +52,7 @@ export const E2E_DOMAINS = {
     "files-space-editing.e2e.ts",
     "files-spaces.phone.e2e.ts",
   ],
+  tools: ["tool-shelf.e2e.ts", "tool-shelf.phone.e2e.ts"],
   // The queue is one for the Office and any release weighs all of it: each of these runs alone.
   queue: ["queue.e2e.ts"],
   updates: ["updates.e2e.ts"],
@@ -72,7 +73,7 @@ export const UPDATES_FILE = "updates.e2e.ts";
 export const HIRING_FILE = "people.e2e.ts";
 
 /** The domains whose tests need nobody hired, so a run of one alone skips the `@hires` tests. */
-export const DOMAINS_WITHOUT_HIRES: readonly E2eDomain[] = ["accounts", "files"];
+export const DOMAINS_WITHOUT_HIRES: readonly E2eDomain[] = ["accounts", "files", "tools"];
 
 export function isDomain(name: string): name is E2eDomain {
   return Object.hasOwn(E2E_DOMAINS, name);

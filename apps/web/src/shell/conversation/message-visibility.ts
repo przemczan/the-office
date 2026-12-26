@@ -64,6 +64,7 @@ const SHOWS: { readonly [Kind in Message["kind"]]: "always" | "with-details" } =
   "link-card": "always",
   idea: "always",
   "office-status": "always",
+  "shelf-tool-version": "always",
   refusal: "always",
   "mcp-server-not-started": "always",
   "stage-context-limit": "always",

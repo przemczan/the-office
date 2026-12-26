@@ -1,0 +1,102 @@
+import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { z } from "zod";
+import { OfficeToolRegistry } from "../../../engine/index.js";
+import { ShelfTools } from "../../application/shelf-tools.js";
+import { textOf } from "../../domain/tool-files.js";
+import { answered } from "./tool-answers.js";
+import { guideWords, toolLine, toolWords } from "./words-for-agents.js";
+
+const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
+const readInput = z.object({ toolId });
+const readFileInput = z.object({
+  toolId,
+  path: z.string().describe("The file's path, as read_shelf_tool lists it."),
+  version: z
+    .int()
+    .positive()
+    .optional()
+    .describe("The version to read it in; the one in use when left out."),
+});
+
+const wholeShelf = () => ({ kind: "shelf-tool", id: "" }) as const;
+
+/** The tools that tell Agents of the Tool shelf (spec §2.19, "Authority and tools"). */
+@Injectable()
+export class ShelfToolReadingTools implements OnModuleInit {
+  constructor(
+    private readonly registry: OfficeToolRegistry,
+    private readonly tools: ShelfTools,
+  ) {}
+
+  onModuleInit(): void {
+    const subject = (given: unknown) =>
+      ({ kind: "shelf-tool", id: (given as z.infer<typeof readInput>).toolId }) as const;
+    this.registry.register({
+      name: "list_shelf_tools",
+      area: "toolShelf",
+      description:
+        "Lists the tools on the Tool shelf, the small pages Agents built for the users, and the removed ones that can still be restored: each one's id, name, what it does and version in use.",
+      input: z.object({}),
+      authority: {
+        group: "lookAtTools",
+        title: "List the tools on the shelf",
+        subject: wholeShelf,
+      },
+      run: () => answered(() => this.list()),
+    });
+    this.registry.register({
+      name: "read_shelf_tool",
+      area: "toolShelf",
+      description:
+        "Reads one tool on the Tool shelf: its name and mark, the files of the version in use with their sizes, and its versions. Read it before you change the tool.",
+      input: readInput,
+      authority: { group: "lookAtTools", title: "Read a tool", subject },
+      run: ({ toolId: id }) =>
+        answered(async () => {
+          const tool = await this.tools.get(id);
+          return toolWords(
+            tool,
+            await this.tools.versions(id),
+            await this.tools.files(id, tool.versionInUse),
+          );
+        }),
+    });
+    this.registry.register({
+      name: "read_shelf_tool_file",
+      area: "toolShelf",
+      description: "Reads one file of a tool on the Tool shelf, whole, in one of its versions.",
+      input: readFileInput,
+      authority: { group: "lookAtTools", title: "Read a tool's file", subject },
+      run: ({ toolId: id, path, version }) =>
+        answered(async () => {
+          const inUse = (await this.tools.get(id)).versionInUse;
+          return textOf(await this.tools.file(id, version ?? inUse, path));
+        }),
+    });
+    this.registry.register({
+      name: "read_shelf_tool_guide",
+      area: "toolShelf",
+      description:
+        "Reads the guide to building a tool for the Tool shelf: its files, what its page can and can't do, The Office's look for it, the limits and a small example. Read it before you make your first tool.",
+      input: z.object({}),
+      authority: {
+        group: "lookAtTools",
+        title: "Read the guide to building a tool",
+        subject: wholeShelf,
+      },
+      run: () => answered(() => Promise.resolve(guideWords())),
+    });
+  }
+
+  private async list(): Promise<string> {
+    const [onShelf, removed] = await Promise.all([this.tools.onShelf(), this.tools.removed()]);
+    return [
+      onShelf.length === 0
+        ? "There is no tool on the shelf."
+        : onShelf.map((tool) => `- ${toolLine(tool)}`).join("\n"),
+      ...(removed.length === 0
+        ? []
+        : [`Removed tools:\n${removed.map(({ id, name }) => `- ${name}, id ${id}`).join("\n")}`]),
+    ].join("\n\n");
+  }
+}

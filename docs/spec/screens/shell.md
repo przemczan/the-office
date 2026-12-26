@@ -33,7 +33,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 ## Rail
 
 - A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head The Office's logo, a link to `/now` named "The Office".
-- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Servers** (`/servers`, server icon; [servers.md](servers.md)), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **Tool shelf** (`/tools`; [tool-shelf.md](tool-shelf.md); designed, not built yet), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
+- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Servers** (`/servers`, server icon; [servers.md](servers.md)), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **Tool shelf** (`/tools`; [tool-shelf.md](tool-shelf.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
 - Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go. So are Servers' Servers and the Tool shelf's tools.
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
@@ -113,7 +113,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 ### More sheet
 
 - A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
-- Its body lists, in order: Projects, Servers, Files spaces, Tool shelf (designed, not built yet), People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
+- Its body lists, in order: Projects, Servers, Files spaces, Tool shelf, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
 - Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.

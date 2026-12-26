@@ -3,7 +3,7 @@
 ## Owns
 
 - The Playwright tests (`*.e2e.ts`) and what they share: `serve-office.ts` (the built service on the scripted engine), `office-database.ts` (seeding what the UI can't make), `office-data.ts`, `temporary-repository.ts`, `git-host.ts` (`https://git.example.test/` via `insteadOf`).
-- Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`, `files-space.ts` (local-disk Files spaces under the Office's `files/`, their folders and files, made through the API).
+- Also shared: `fake-github.ts`, `ssh-host.ts`, `skill-source.ts`, `fake-mcp-server.ts`, `desktop-notifications.ts`, `own-user.ts`, `e2e-user.ts`, `top-bar.ts`, `files-space.ts` (local-disk Files spaces under the Office's `files/`, their folders and files, made through the API), `shelf-tool.ts` (a Shelf tool in the service's own shape, as only an Agent makes one).
 - Domains (`domains.ts`: every `*.e2e.ts` file in exactly one, which `playwright.config.ts` refuses to run without) and the launcher `run-e2e.ts`.
 - Projects: `setup` (`sign-in.setup.ts`, first), `hires` (`@hires` tests of a domain run without `people.e2e.ts`), `chromium` (ignores `*.phone.e2e.ts`), `phone` (Desktop Chrome at 390x844, `hasTouch`, `isMobile`; runs `*.phone.e2e.ts`), then `queue` and `updates` alone; one config, `playwright.config.ts`, `officeRun(domain, level)`.
 - `installed-apps.ts`: Installed apps made through the API; how a Server's address starts says how it answers ("set-up", "unreachable", any other has no setup).
@@ -22,13 +22,14 @@
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
 - accounts: the sign-in and account files (`sign-in`, `signing-in`, `office-identity`, `users`, `passkeys`, `authenticator`, `account-notifications`).
 - files: `files-spaces.e2e.ts`, `files-space-links.e2e.ts`, `files-space-editing.e2e.ts`, `files-spaces.phone.e2e.ts` (phone project); hires none.
+- tools: `tool-shelf.e2e.ts`, `tool-shelf.phone.e2e.ts` (phone project); hires none.
 - queue and updates: `queue.e2e.ts` and `updates.e2e.ts`, each alone and last.
 
 ## Running
 
 - `npm run test:e2e`: every domain's smoke tests (`@smoke`); `npm run test:e2e:full`: every test. Both retry a failing test once.
 - `npm run test:e2e -- --domain <name>`: one domain's smoke tests; add `--full` for all its tests (`npm run test:e2e:full -- --domain <name>` is the same). Other arguments go to Playwright, such as `--list`.
-- A domain run without `people.e2e.ts` first runs its `@hires` tests, which hire the Planner and a Developer; `accounts` and `files` hire none (`DOMAINS_WITHOUT_HIRES`). The `setup`, `queue` and `updates` projects run with any selection, each over the selected domain's files only.
+- A domain run without `people.e2e.ts` first runs its `@hires` tests, which hire the Planner and a Developer; `accounts`, `files` and `tools` hire none (`DOMAINS_WITHOUT_HIRES`). The `setup`, `queue` and `updates` projects run with any selection, each over the selected domain's files only.
 - `@smoke` is the only tag that picks tests; a smoke test in `people.e2e.ts` that opens a session is part of a prefix of the sessions, so none is left out between two (see below).
 
 ## Traps
@@ -122,6 +123,7 @@
 - `servers.phone.e2e.ts`
 - `settings.e2e.ts`
 - `settings.phone.e2e.ts`
+- `shelf-tool.ts`: ToolFiles, SeededVersion, seedShelfTool, TIP_SPLITTER_FILES
 - `shell.e2e.ts`
 - `shell.phone.e2e.ts`
 - `sign-in.e2e.ts`
@@ -138,6 +140,8 @@
 - `task.phone.e2e.ts`
 - `temporary-repository.ts`: TemporaryRepository, createTemporaryRepository, TemporaryRepositoryWithRemote, createTemporaryRepositoryWithRemote, fileOnRemote, commitFiles, commitOnTaskBranch, addTaskWorktree
 - `test-instances.e2e.ts`
+- `tool-shelf.e2e.ts`
+- `tool-shelf.phone.e2e.ts`
 - `top-bar.ts`: createFromTopBar, openUserMenu
 - `updates.e2e.ts`
 - `users.e2e.ts`

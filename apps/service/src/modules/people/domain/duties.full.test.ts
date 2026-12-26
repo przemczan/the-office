@@ -22,7 +22,7 @@ const EVERY_PRESET = new Set([
 const NOBODY = new Set<string>();
 
 describe("DUTIES", () => {
-  it("are spec 2.2's ten, in its order, each with its default Role key and fallback", () => {
+  it("are spec 2.2's eleven, in its order, each with its default Role key and fallback", () => {
     expect(
       DUTIES.map(({ key, defaultRoleKey, fallback }) => [key, defaultRoleKey, fallback]),
     ).toEqual([
@@ -32,6 +32,7 @@ describe("DUTIES", () => {
       ["answers-in-auto-mode", "cto", "user"],
       ["onboards-projects", "devops", "user"],
       ["looks-after-servers", "devops", "user"],
+      ["builds-tools", "cto", "user"],
       ["mcp-tool-consultant", "devops", "user"],
       ["plans", "planner", "user"],
       ["implements", "developer", "unstaffed"],
@@ -115,6 +116,7 @@ describe("dutiesHeldBy", () => {
       "shapes-initiatives",
       "asked-first-when-out-of-tries",
       "answers-in-auto-mode",
+      "builds-tools",
     ]);
     expect(dutiesHeldBy("lead", { plans: "lead", reviews: "lead" }, new Set(["lead"]))).toEqual([
       "plans",

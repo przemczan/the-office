@@ -202,7 +202,15 @@ describe("GET /api/presets", () => {
       ["planner", ["plans"]],
       ["developer", ["implements"]],
       ["reviewer", ["reviews"]],
-      ["cto", ["shapes-initiatives", "asked-first-when-out-of-tries", "answers-in-auto-mode"]],
+      [
+        "cto",
+        [
+          "shapes-initiatives",
+          "asked-first-when-out-of-tries",
+          "answers-in-auto-mode",
+          "builds-tools",
+        ],
+      ],
       ["devops", ["onboards-projects", "looks-after-servers", "mcp-tool-consultant"]],
       ["office-manager", ["default-person-to-talk-to"]],
     ]);
@@ -259,6 +267,7 @@ describe("GET /api/role-card-options", () => {
       "Page bridge",
       "Files space",
       "Installed apps",
+      "Tool shelf",
       "Operations",
       null,
     ]);

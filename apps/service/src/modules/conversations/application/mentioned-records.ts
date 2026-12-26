@@ -13,12 +13,13 @@ import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { FilesSpaceMentionRegistry } from "./files-space-mention-registry.js";
 import { ServerMentionRegistry } from "./server-mention-registry.js";
+import { ShelfToolMentionRegistry } from "./shelf-tool-mention-registry.js";
 import { WorkRecords } from "./work-records.js";
 
 /**
  * Reads the records the user mentions in a message, and the Open page's (spec §2.4): Decisions
- * from this module's own, Tasks, Initiatives and Ideas, people, Projects, Servers and Installed apps
- * from the modules keeping them.
+ * from this module's own, Tasks, Initiatives and Ideas, people, Projects, Servers, Installed apps and
+ * Shelf tools from the modules keeping them.
  */
 @Injectable()
 export class MentionedRecords {
@@ -32,6 +33,8 @@ export class MentionedRecords {
     @Optional() private readonly filesSpaceMentions?: ThreadFilesSpaceMentions,
     // Left out by test apps without Installed apps.
     @Optional() private readonly servers?: ServerMentionRegistry,
+    // Left out by test apps without Shelf tools.
+    @Optional() private readonly shelfTools?: ShelfToolMentionRegistry,
   ) {}
 
   /**
@@ -124,6 +127,8 @@ export class MentionedRecords {
       case "server":
       case "installed-app":
         return this.servers?.recordFor(roleKey, mention);
+      case "shelf-tool":
+        return this.shelfTools?.recordFor(mention);
     }
   }
 }

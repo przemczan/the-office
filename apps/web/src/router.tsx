@@ -95,6 +95,11 @@ import {
   ServerPage,
   ServersPage,
 } from "./surfaces/servers/servers-page.tsx";
+import { OpenToolPage } from "./surfaces/tool-shelf/open-tool-page.tsx";
+import { RemovedToolsPage } from "./surfaces/tool-shelf/removed-tools-page.tsx";
+import { ToolShelfPage } from "./surfaces/tool-shelf/tool-shelf-page.tsx";
+import { ToolTab } from "./surfaces/tool-shelf/tool-tab.tsx";
+import { VersionsTab } from "./surfaces/tool-shelf/versions-tab.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
@@ -614,6 +619,42 @@ const serverRoute = createRoute({
   path: "$serverId",
   component: ServerPage,
   staticData: { title: "Servers" },
+});
+
+const toolShelfRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools",
+  component: ToolShelfPage,
+  staticData: { title: "Tool shelf" },
+});
+
+// Its own static segment, so "removed" never reads as a tool's id.
+const removedToolsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools/removed",
+  component: RemovedToolsPage,
+  staticData: { title: "Tool shelf" },
+});
+
+const openToolRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools/$toolId",
+  component: OpenToolPage,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolTabRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "/",
+  component: ToolTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolVersionsRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "versions",
+  component: VersionsTab,
+  staticData: { title: "Tool shelf" },
 });
 
 /** Stats' Tokens and cost, its full stats over the range named, 7 d when none is (spec 2.11). */
@@ -1285,6 +1326,9 @@ export const router = createRouter({
         projectAppearanceRoute,
       ]),
     ]),
+    toolShelfRoute,
+    removedToolsRoute,
+    openToolRoute.addChildren([toolTabRoute, toolVersionsRoute]),
     filesSpacesRoute.addChildren([
       filesSpacesHomeRoute,
       filesSpaceRoute.addChildren([

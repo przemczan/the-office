@@ -5,6 +5,8 @@ import type { PickedMention } from "../mentions/mention-words.ts";
 export interface MessageDraft {
   readonly text: string;
   readonly picked: readonly PickedMention[];
+  /** What the empty message box reads instead of its own words, such as what to describe. */
+  readonly placeholder?: string;
 }
 
 /** A draft that mentions one record, for the user to type after. */

@@ -57,6 +57,9 @@ export const AUTHORITY_GROUPS = [
   "operateApps",
   "anyCommand",
   "proposeCommandsAndNotes",
+  "lookAtTools",
+  "makeAndChangeTools",
+  "switchOffAndRemoveTools",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -435,6 +438,27 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
     ],
   },
   {
+    label: "Tool shelf",
+    description: "The small tools Agents build for you.",
+    rows: [
+      row("lookAtTools", "Look at tools", {
+        description:
+          "Listing the tools on the Tool shelf, and reading one with its versions, its files and the guide to building one.",
+        onlyValues: NO_PROPOSAL,
+      }),
+      row("makeAndChangeTools", "Make and change tools", {
+        description:
+          "Making a tool, changing its files, its name, icon and What it does, and going back to an earlier version.",
+        onlyValues: NO_PROPOSAL,
+      }),
+      row("switchOffAndRemoveTools", "Switch off and remove tools", {
+        description:
+          "Switching a tool off, removing it from the shelf and restoring a removed one.",
+        onlyValues: NO_PROPOSAL,
+      }),
+    ],
+  },
+  {
     label: "Operations",
     description: "The fire alarm, checks, and updates and restarts of The Office.",
     rows: [
@@ -608,6 +632,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     runInstalls: consult(DEVOPS),
+    lookAtTools: ALLOWED,
   }),
   [DEVELOPER]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
@@ -623,6 +648,9 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     proposeCommandsAndNotes: PROPOSAL,
     runInstalls: consult(DEVOPS),
     publishOutsideThePipeline: consult(CTO),
+    lookAtTools: ALLOWED,
+    makeAndChangeTools: ALLOWED,
+    switchOffAndRemoveTools: ASK_ME,
   }),
   [REVIEWER]: neverBut({
     taskRecords: own(ALLOWED, NEVER),
@@ -631,6 +659,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     runInstalls: consult(DEVOPS),
+    lookAtTools: ALLOWED,
   }),
   [CTO]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
@@ -653,6 +682,9 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     checks: ALLOWED,
     runInstalls: consult(DEVOPS),
     publishOutsideThePipeline: ASK_ME,
+    lookAtTools: ALLOWED,
+    makeAndChangeTools: ALLOWED,
+    switchOffAndRemoveTools: ASK_ME,
   }),
   [DEVOPS]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
@@ -677,6 +709,9 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     updatesAndRestarts: ASK_ME,
     runInstalls: ALLOWED,
     publishOutsideThePipeline: consult(CTO),
+    lookAtTools: ALLOWED,
+    makeAndChangeTools: ALLOWED,
+    switchOffAndRemoveTools: ASK_ME,
   }),
   [OFFICE_MANAGER]: neverBut({
     movingWork: ASK_ME,
@@ -696,6 +731,8 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     fireAlarm: ALLOWED,
     checks: ALLOWED,
     updatesAndRestarts: ASK_ME,
+    lookAtTools: ALLOWED,
+    switchOffAndRemoveTools: ASK_ME,
   }),
 };
 

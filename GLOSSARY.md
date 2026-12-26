@@ -861,7 +861,7 @@ An Installed app's list of all that was done on it and changed about it, newest 
 _Avoid_: audit log, history, Logs (what the app itself prints)
 
 **Tool shelf**:
-The one Office-wide list of small tools that Agents built for the users, Tool shelf in the rail; every user sees and opens the same ones. Designed, not built yet, as all of the Shelf tool's terms below. See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
+The one Office-wide list of small tools that Agents built for the users, Tool shelf in the rail; every user sees and opens the same ones. Of the Shelf tool's terms below, some are designed and not built yet ([What is built](docs/spec/2.19-tool-shelf.md#what-is-built)). See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
 _Avoid_: toolbox, app store, plugins, Library
 
 **Shelf tool**:
@@ -967,7 +967,7 @@ Everything that defines a Role: its person's name and title, responsibilities, i
 _Avoid_: Role config, definition, settings
 
 **Duty**:
-A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Looks after Servers and Installed apps, Builds tools (whom the Tool shelf's buttons ask; designed, not built yet), Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
+A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Looks after Servers and Installed apps, Builds tools (whom the Tool shelf's buttons ask), Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
 _Avoid_: Responsibility (the Role card has responsibilities), assignment, function
 
 **Office action**:

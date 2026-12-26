@@ -123,6 +123,7 @@
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, shelfToolQueries, switchOnShelfTool, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -208,6 +209,7 @@
 - `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `server-words.ts`: SERVER_STATE_BADGES, testedWords
+- `shelf-tool-words.ts`: filesChangedWords
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -235,6 +237,7 @@
 - `token-words.ts`: NO_TOKENS, sumTokens, tokenKindLines
 - `tone-badge.tsx`: ToneBadge
 - `tone-words.ts`: Tone, ToneWords
+- `tool-mark.tsx`: ToolMark
 - `top-bar.tsx`: TopBar
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
 - `unified-diff-view.tsx`: UnifiedDiffView
@@ -252,6 +255,7 @@
 - `use-sign-out.ts`: SignOutOf, useSignOut
 - `use-streamed-log.ts`: StreamedLog, LogRead, LogSource, useStreamedLog
 - `use-tab-visible.ts`: useTabVisible
+- `use-tool-on-shelf.ts`: useToolOnShelf
 - `use-user-name.ts`: You, UserNamer, isSignedInUser, userName, useSignedInUserId, useUserName
 - `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
@@ -383,6 +387,7 @@
 - `proposal-search.ts`: ProposalSearch, proposalSearchOf
 - `proposed-route-changes.tsx`: ProposedRouteChanges, RoutesOutChange, ProposedFlow
 - `proposed-routes.fixtures.ts`: FULL_NOW, FULL_PROPOSED, FULL_ROUTES, ROUTES_PROPOSAL_ID, ROUTES_PROPOSAL, PROJECT_ROUTES_PROPOSAL_ID, PROJECT_ROUTES_PROPOSAL
+- `shelf-tool-version-card.tsx`: ShelfToolVersionCard
 - `stop-button.tsx`: mayStopThread, Stopping, useStopping, StopButton
 - `stopped-messages.ts`: UserMessage, stoppedMessages
 - `thread-composer.tsx`: ThreadComposer, ReadOnlyNote

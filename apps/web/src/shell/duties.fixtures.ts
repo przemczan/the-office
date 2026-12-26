@@ -7,6 +7,7 @@ const LABELS: Readonly<Record<DutyKey, string>> = {
   "answers-in-auto-mode": "Answers for the user in Auto mode",
   "onboards-projects": "Onboards and repairs Projects",
   "looks-after-servers": "Looks after Servers and Installed apps",
+  "builds-tools": "Builds tools",
   "mcp-tool-consultant": "MCP tool consultant",
   plans: "Plans",
   implements: "Implements",

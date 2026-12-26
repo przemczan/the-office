@@ -81,6 +81,7 @@ import {
   TaskWorktrees,
 } from "./modules/projects/index.js";
 import { InstalledAppsModule } from "./modules/installed-apps/index.js";
+import { ShelfToolsModule } from "./modules/shelf-tools/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
 import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
@@ -347,6 +348,11 @@ export class AppModule {
     const installedApps = InstalledAppsModule.register({
       imports: [projects, work, conversations, PeopleModule, EngineModule],
     });
+    // The Tool shelf: Conversations' sessions, Threads and cards, and the tabs an Agent operates.
+    const shelfTools = ShelfToolsModule.register({
+      imports: [conversations, pageBridge, EngineModule],
+      fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
+    });
     return {
       module: AppModule,
       imports: [
@@ -398,6 +404,7 @@ export class AppModule {
           imports: [users],
           signedInRequests: CookieSignedInRequests,
         }),
+        shelfTools,
         runEnvironments,
         SkillsModule,
         StatsModule.register({

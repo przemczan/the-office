@@ -34,6 +34,7 @@ export type MessageDraft =
   | LinkCard
   | IdeaCard
   | OfficeStatusCard
+  | ShelfToolVersionCard
   | ContextLine
   | ChangesAllowedLine
   | UsageWindowUsedUpLine
@@ -381,4 +382,16 @@ export interface IdeaCard {
 export interface OfficeStatusCard {
   readonly kind: "office-status";
   readonly roleKey: string;
+}
+
+/**
+ * A version of a Shelf tool the person made in a chat (spec §2.19); Shelf tools holds the tool.
+ * `toolName` is its name then, for a tool that has left the shelf since.
+ */
+export interface ShelfToolVersionCard {
+  readonly kind: "shelf-tool-version";
+  readonly roleKey: string;
+  readonly toolId: string;
+  readonly toolName: string;
+  readonly version: number;
 }

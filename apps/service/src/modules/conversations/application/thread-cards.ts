@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import type { MessageDraft } from "../domain/message.js";
+import type { MessageDraft, ShelfToolVersionCard } from "../domain/message.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { ThreadService } from "./thread-service.js";
 
 /**
  * The cards other modules' Office tools post into the Thread whose session called them: the Idea a
- * person captured, the Office status.
+ * person captured, the Office status, a version of a Shelf tool they made.
  */
 @Injectable()
 export class ThreadCards {
@@ -22,6 +22,20 @@ export class ThreadCards {
   /** The Office status, as its card in the Thread whose session is `sessionId`. */
   async postOfficeStatus(sessionId: string): Promise<void> {
     await this.postInPersonsThread(sessionId, (roleKey) => ({ kind: "office-status", roleKey }));
+  }
+
+  /** The version of a Shelf tool the person made, as its card in the Thread of `sessionId`. */
+  async postShelfToolVersion(
+    sessionId: string,
+    { toolId, toolName, version }: Omit<ShelfToolVersionCard, "kind" | "roleKey">,
+  ): Promise<void> {
+    await this.postInPersonsThread(sessionId, (roleKey) => ({
+      kind: "shelf-tool-version",
+      roleKey,
+      toolId,
+      toolName,
+      version,
+    }));
   }
 
   /**

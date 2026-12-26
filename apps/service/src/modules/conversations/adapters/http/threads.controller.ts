@@ -361,5 +361,7 @@ function toMention(link: RecordLink): Mention {
       return { kind: "server", serverId: link.serverId };
     case "installed-app":
       return { kind: "installed-app", installedAppId: link.installedAppId };
+    case "shelf-tool":
+      return { kind: "shelf-tool", toolId: link.toolId };
   }
 }

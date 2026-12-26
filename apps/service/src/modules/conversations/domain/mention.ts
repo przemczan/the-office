@@ -16,20 +16,27 @@ export type Mention =
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | { readonly kind: "idea"; readonly ideaId: string }
   | { readonly kind: "decision"; readonly decisionId: string }
-  | ServerMention;
+  | ServerMention
+  | ShelfToolMention;
 
 /** A Server or an Installed app mentioned, which its own module tells of (`ServerMentionSource`). */
 export type ServerMention =
   | { readonly kind: "server"; readonly serverId: string }
   | { readonly kind: "installed-app"; readonly installedAppId: string };
 
+/** A Shelf tool mentioned, which Shelf tools tells of (`ShelfToolMentionSource`). */
+export interface ShelfToolMention {
+  readonly kind: "shelf-tool";
+  readonly toolId: string;
+}
+
 /** A mentioned record as the session reads it; undefined when The Office has no such record. */
 export type MentionedRecord = { readonly mention: Mention; readonly text: string | undefined };
 
 /**
  * The Brief of a session that starts on the user's message, with the record of each Task,
- * Initiative, Idea, Decision, Server or Installed app the message mentions, read now, so the Agent
- * works from the record as it stands.
+ * Initiative, Idea, Decision, Server, Installed app or Shelf tool the message mentions, read now, so
+ * the Agent works from the record as it stands.
  */
 export function briefWithMentionedRecords(
   brief: Brief,
@@ -155,5 +162,7 @@ function goneWords(mention: Mention): string {
       return `The Office has no Server ${mention.serverId}.`;
     case "installed-app":
       return `The Office has no Installed app ${mention.installedAppId}.`;
+    case "shelf-tool":
+      return `The tool ${mention.toolId} isn't on the Tool shelf.`;
   }
 }

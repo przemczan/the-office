@@ -11,7 +11,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 
 ## Screens
 
-- Nine surfaces, in the rail's order: Now, Work, Projects, Servers, Files spaces, People, Stats, Live view; **Settings** at the rail's foot. **Tool shelf**, designed and not built yet, will be the tenth, after Files spaces ([2.19](2.19-tool-shelf.md)).
+- Ten surfaces, in the rail's order: Now, Work, Projects, Servers, Files spaces, Tool shelf, People, Stats, Live view; **Settings** at the rail's foot.
 - Outside the shell: the sign-in pages and First-run setup stand alone, without the shell.
 - [shell.md](screens/shell.md): rail, top bar, status strip, Create, Chat button, Needs you panel, chat drawer.
 - [now.md](screens/now.md): home: Needs you, Running, the queue for Start, the Initiatives being shaped, Since you left, today's tokens; nothing else.
@@ -32,7 +32,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [servers.md](screens/servers.md): the Servers list and an open Server: its state, connection, host key and the Installed apps on it.
 - [pipeline-flow-editor.md](screens/pipeline-flow-editor.md): the Pipeline flow editor, in Settings › Pipelines and a Project's Pipelines section.
 - [files-spaces.md](screens/files-spaces.md): the Files spaces, one folder at a time, a file's page, the bin and History; [files-space-picker.md](screens/files-space-picker.md): the window other screens pick files and folders with.
-- [tool-shelf.md](screens/tool-shelf.md): the Tool shelf, its tools and an open tool (designed, not built yet).
+- [tool-shelf.md](screens/tool-shelf.md): the Tool shelf, its tools and an open tool (built in part).
 - [people.md](screens/people.md): a grid of same-size cards; a page per person (Overview, Work, Conversations, Role card, Memory); hiring; duties on screen.
 - [settings.md](screens/settings.md): Pipelines with their Stage templates, Duties, the skill library, MCP servers, Engines (Model prices, Stand-in Engines), the Office identity (Sign in with GitHub, the Office ssh key), Office limits, Office instructions ([2.2](2.2-people.md)), Prompt templates ([2.2](2.2-people.md)), Notifications, Updates, Users, Signing in (where Continue with Google is set up, [2.10](2.10-users-and-signing-in.md)), Telemetry.
 - [stats.md](screens/stats.md): how The Office performs, above all tokens and Usage windows ([2.11](2.11-stats.md), [the design](../design/stats.html)).

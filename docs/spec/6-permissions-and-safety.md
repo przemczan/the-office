@@ -26,7 +26,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - They load images only from The Office itself, `data:` and `blob:`, and send requests and WebSockets only to its own origin.
 - They allow no plugins, no `<base>` and no form posting elsewhere, but to GitHub's website (`OFFICE_GITHUB_URL`), which registering the GitHub App posts its manifest to ([Settings](screens/settings.md)).
 - They allow only The Office's own address in a frame (`frame-src 'self'`), such as an HTML Attachment's preview, so a framed page that goes elsewhere is stopped.
-- **A tool's page** on the Tool shelf (designed, not built yet) is served below `/tool-pages/<pass>/` with a policy of its own, sandboxed in the response as well as on its frame, and `Referrer-Policy: no-referrer`; the page pass in its address stands in for the sign-in ([2.19 How it is served](2.19-tool-shelf.md#how-it-is-served)).
+- **A tool's page** on the Tool shelf is served below `/tool-pages/<pass>/` with a policy of its own, sandboxed in the response as well as on its frame, and `Referrer-Policy: no-referrer`; the page pass in its address stands in for the sign-in ([2.19 How it is served](2.19-tool-shelf.md#how-it-is-served)).
 - Markdown shows an image only from The Office itself; any other shows as a link by its alt text, so opening a text never has the browser reach another site.
 
 ## Only hashes are stored
@@ -159,7 +159,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Files spaces: adding and removing one, changing its storage or root folder, setting a storage's credentials, emptying a bin and deleting from it for good:** each loses files for good, decides where they are kept, or touches a secret; credentials are set in Settings › Files spaces alone, and no Agent sets them by Proposal either ([2.17](2.17-files-space.md#who-may-do-what), [Secrets](#secrets)).
 - **Servers and Installed apps: adding, changing and removing one, confirming a host key, its commands, Texts to hide and keys, Production or Test, and its permissions, Full access among them:** each decides what The Office and Agents reach on a machine outside it; an Agent proposes commands and Notes, never permissions ([2.18](2.18-installed-apps.md#who-may-do-what), [Installed apps by Agents](#installed-apps-by-agents)).
 - **An approval an Installed app's own permissions ask for:** the user's click on its card, which `answer_decision` never gives, the Caretaker's included ([2.18](2.18-installed-apps.md#approvals)).
-- **Tools on the Tool shelf: giving one access or widening it, putting a version that waits in use, switching one on, choosing which saved data an earlier version starts with, starting its stopped background part again, answering what it asks first, and deleting one for good** (designed, not built yet)**:** each decides what code written by an Agent may do or read, or loses it for good; none is ever a Proposal, and the Caretaker with Allow changes on is no exception ([2.19](2.19-tool-shelf.md#who-gives-access), [Tool shelf by Agents](#tool-shelf-by-agents)).
+- **Tools on the Tool shelf: giving one access or widening it, putting a version that waits in use, switching one on, choosing which saved data an earlier version starts with, starting its stopped background part again, answering what it asks first, and deleting one for good** (switching on and deleting are built, the rest designed)**:** each decides what code written by an Agent may do or read, or loses it for good; none is ever a Proposal, and the Caretaker with Allow changes on is no exception ([2.19](2.19-tool-shelf.md#who-gives-access), [Tool shelf by Agents](#tool-shelf-by-agents)).
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -185,7 +185,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Tool areas
 
 - A tool area is the Office tools of one part of The Office: what a session loads together, and a section of the Role card's Authority.
-- The thirteen areas, Tool shelf among them (designed, not built yet), and the groups and single tools each shows:
+- The thirteen areas, Tool shelf among them, and the groups and single tools each shows:
 
   | Area | Groups and single tools inside it |
   |---|---|
@@ -343,10 +343,11 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Tool shelf by Agents
 
-- Designed, not built yet: what an Agent does on the [Tool shelf](2.19-tool-shelf.md) is ruled by the person's Authority; what a tool itself does, by the tool's own access, which the users alone give ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
+- What an Agent does on the [Tool shelf](2.19-tool-shelf.md) is ruled by the person's Authority; what a tool itself does, by the tool's own access, which the users alone give ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
 - The Tool shelf area holds three groups: **Look at tools**, **Make and change tools** and **Switch off and remove tools**; 2.19 lists each one's Office tools.
 - `list_shelf_tools` and the `read_shelf_tool…` tools are in this area, not in Core.
 - No Office tool opens, runs or calls a tool, or gives an Agent its saved data.
+- Designed, not built yet, as no tool has access or saved data yet: the four points below on versions that wait, the home network, going back and what a tool holds.
 - A version a person makes waits for the user, unless that person may do themselves everything the tool can do ([2.19 A version that waits for you](2.19-tool-shelf.md#a-version-that-waits-for-you)).
 - **The home network is access of its own,** Off until the user allows it for that tool. A version that may reach it waits, unless its maker runs any command in the Thread they make it in, which no chat does but the Caretaker's with Allow changes on ([2.19 The home network](2.19-tool-shelf.md#the-home-network)).
 - A person who goes back to a version that reads an older shape of the saved data leaves it waiting: the user picks the data ([2.19 Going back](2.19-tool-shelf.md#going-back)).
@@ -678,7 +679,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Initiatives › Roadmaps** has Initiative records' preset values, as a row of its own a card sets apart: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
-- **The Tool shelf's rows** (designed, not built yet) are those of [2.19 Authority on the Tool shelf](2.19-tool-shelf.md#authority-on-the-tool-shelf).
+- **The Tool shelf's rows** are those of [2.19 Authority on the Tool shelf](2.19-tool-shelf.md#authority-on-the-tool-shelf).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
 - **The Caretaker** starts at Allowed on every row, past the caps, but Installed apps › Propose commands and Notes at Proposal ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.

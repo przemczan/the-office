@@ -153,6 +153,15 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     route: "POST /files-spaces/:id/bin/deletions",
     specHeading: "2.17-files-space.md#who-may-do-what",
   },
+  // The Tool shelf: what gives a tool back its page, and what loses one for good.
+  {
+    route: "POST /shelf-tools/:toolId/switch-on",
+    specHeading: "2.19-tool-shelf.md#who-gives-access",
+  },
+  {
+    route: "DELETE /removed-shelf-tools/:toolId",
+    specHeading: "2.19-tool-shelf.md#removing-a-tool",
+  },
   // Servers: the machines The Office reaches over ssh, and the host keys it trusts.
   { route: "POST /servers", specHeading: SERVERS },
   { route: "PUT /servers/:id", specHeading: SERVERS },
@@ -175,6 +184,16 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
+  // The Tool shelf: a tool's page, which no Agent opens.
+  {
+    route: "POST /shelf-tools/:toolId/page-passes",
+    reason: "Gives the browser the address a tool's frame opens; no Agent opens a tool.",
+  },
+  {
+    route: "DELETE /shelf-tools/:toolId/page-passes/:pass",
+    reason: "Ends that address as the browser closes the tool; no Agent opens a tool.",
+  },
+
   // Checks: they change nothing, and the actions' tools check first.
   { route: "POST /tasks/:id/stages/check", reason: "Checks edited Stages; changes nothing." },
   { route: "POST /pipelines/check", reason: "Checks a Pipeline; changes nothing." },

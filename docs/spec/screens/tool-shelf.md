@@ -2,7 +2,16 @@
 
 Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the empty shelf), an open tool's head and tabs (Tool, Versions, Record, Access, Data), its notices, Full screen, the windows Allow access, Review, "asks to create", Use version, Files, Name and icon and Remove, its cards in a chat and in Needs you, the phone layout.
 
-> **Designed, not built yet** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md).
+> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built).
+
+## Not built yet
+
+- The Record, Access and Data tabs, their routes and `?review=`: an open tool has the tabs **Tool** and **Versions**.
+- The windows [Reviewing a version](#reviewing-a-version) and [Asked first](#asked-first), and the choice of saved data in Use this version.
+- The badges **Waits for you** and **Background stopped**, "Runs in the background" on a tile, and every notice but "Version 8 is ready".
+- **Open the record** and **Ask for a fix**.
+- **Examples**, the cards in Needs you, and the Notifications.
+- What a window says of saved data, access and the record: until they are there, it speaks of the tool's files and versions alone.
 
 ## Where it is
 

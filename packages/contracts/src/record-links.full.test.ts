@@ -17,6 +17,7 @@ const IDEA = "3c4d5e6f-7a8b-4c3d-9e4f-5a6b7c8d9e0f";
 const INITIATIVE = "4d5e6f7a-8b9c-4d4e-8f5a-6b7c8d9e0f1a";
 const SERVER = "8b9c0d1e-2f3a-4b8c-8d9e-0f1a2b3c4d5e";
 const PROJECT = "9c0d1e2f-3a4b-4c9d-9e0f-1a2b3c4d5e6f";
+const SHELF_TOOL = "1e2f3a4b-5c6d-4e1f-9a2b-3c4d5e6f7a8b";
 const INSTALLED_APP = "0d1e2f3a-4b5c-4d0e-8f1a-2b3c4d5e6f7a";
 
 describe("record links", () => {
@@ -28,6 +29,7 @@ describe("record links", () => {
     { kind: "decision", taskId: TASK, threadId: undefined, decisionId: DECISION },
     { kind: "server", serverId: SERVER },
     { kind: "installed-app", projectId: PROJECT, installedAppId: INSTALLED_APP },
+    { kind: "shelf-tool", toolId: SHELF_TOOL },
   ])("reads back the $kind its path points to", (link) => {
     expect(recordLinkOf(recordPath(link))).toEqual(link);
   });
@@ -37,6 +39,13 @@ describe("record links", () => {
       kind: "task",
       taskId: TASK,
     });
+  });
+
+  it("reads a Shelf tool's link on any of its tabs, and not Removed tools", () => {
+    expect(recordLinksIn(`See [@Release radar](/tools/${SHELF_TOOL}/versions).`)).toEqual([
+      { kind: "shelf-tool", toolId: SHELF_TOOL },
+    ]);
+    expect(recordLinkOf("/tools/removed")).toBeUndefined();
   });
 
   it("takes no other page, and no id that isn't one", () => {

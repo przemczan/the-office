@@ -30,7 +30,8 @@ export type OfficeActionSubjectKind =
   | "test-instance"
   | "saved-view"
   | "drop-reason"
-  | "stage-run";
+  | "stage-run"
+  | "shelf-tool";
 
 /** The one subject a call of an Office action changes, by its kind and its id. */
 export interface OfficeActionSubject {

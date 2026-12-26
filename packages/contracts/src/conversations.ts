@@ -1297,6 +1297,19 @@ export const messageSchema = z.discriminatedUnion("kind", [
    * waits on the user, read from GET /now whenever the card is shown.
    */
   z.object({ ...messageFields, kind: z.literal("office-status"), roleKey: z.string() }),
+  /**
+   * A version of a Shelf tool the person (`roleKey`) made (spec 2.19, "Making and changing a tool"),
+   * shown as its card: GET /shelf-tools/:id reads it. `toolName` is the name it had then, for a
+   * tool that has left the shelf since.
+   */
+  z.object({
+    ...messageFields,
+    kind: z.literal("shelf-tool-version"),
+    roleKey: z.string(),
+    toolId: z.uuid(),
+    toolName: z.string(),
+    version: z.int().positive(),
+  }),
   /** A tool call that was refused, with the reason the person read. */
   z.object({
     ...messageFields,

@@ -43,7 +43,7 @@ describe("an Office release's tarball", () => {
     assert.equal(carries("docs/design/README.md"), false);
   });
 
-  it("carries the built service, web app, contracts, migrations, launcher, device helper and knowledge base, without tests or build state", () => {
+  it("carries the built service, web app, contracts, migrations, launcher, device helper, fonts and knowledge base, without tests or build state", () => {
     assert.deepEqual(
       RELEASE_FILES.map(({ path }) => path),
       [
@@ -59,6 +59,7 @@ describe("an Office release's tarball", () => {
         "tools/office-launcher/package.json",
         "tools/office-launcher/src",
         "tools/device-helper/dist",
+        "design-system/assets/fonts",
         "docs/spec",
         "GLOSSARY.md",
       ],

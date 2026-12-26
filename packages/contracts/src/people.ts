@@ -184,6 +184,7 @@ export const dutyKeySchema = z.enum([
   "answers-in-auto-mode",
   "onboards-projects",
   "looks-after-servers",
+  "builds-tools",
   "mcp-tool-consultant",
   "plans",
   "implements",

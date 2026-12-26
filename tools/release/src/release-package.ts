@@ -52,6 +52,8 @@ export const RELEASE_FILES: readonly ReleaseFile[] = [
   { path: "tools/office-launcher/src" },
   // The device helper's two static binaries and the version file beside them.
   { path: "tools/device-helper/dist" },
+  // The Office's fonts, which a tool on the Tool shelf loads through office.css.
+  { path: "design-system/assets/fonts" },
   // The knowledge base Agents read (docs/spec/README.md), at its checkout's paths so the spec's
   // relative links to the glossary hold.
   { path: "docs/spec" },
