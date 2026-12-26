@@ -3,24 +3,19 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ExperimentChanged } from "../domain/experiment-events.js";
 import { runningAmong } from "../domain/experiment-try.js";
+import { NO_HOLD, type Hold } from "../domain/experiment-hold.js";
 import type { Experiment } from "../domain/experiment.js";
 import type { ExperimentResult } from "../domain/tries-end.js";
 import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
 import { ExperimentRepository } from "../ports/experiment-repository.js";
 import { TryRepository } from "../ports/try-repository.js";
 
-/** What holds an Experiment by itself; both null when only its turn or the fire alarm does. */
-export interface Hold {
-  readonly reason: string | null;
-  readonly until: Date | null;
-}
-
 /** How a part of a going Experiment stopped: it is to be Held, or it has ended. */
 export type Stopped = { readonly kind: "held"; readonly hold: Hold } | { readonly kind: "ended" };
 
 export const WAITS_ITS_TURN: Extract<Stopped, { readonly kind: "held" }> = {
   kind: "held",
-  hold: { reason: null, until: null },
+  hold: NO_HOLD,
 };
 
 /** What moves a started Experiment on, shared by all that runs it. */
@@ -36,13 +31,17 @@ export class ExperimentMoves {
     private readonly events: EventBus,
   ) {}
 
-  async hold(experiment: Experiment, { reason, until }: Hold): Promise<void> {
-    await this.repository.saveProgress(experiment.id, {
-      state: "held",
-      heldReason: reason,
-      heldUntil: until,
-    });
+  /** Holds it, its worktree kept and its run environment freed for whoever waits for one. */
+  async hold(experiment: Experiment, hold: Hold): Promise<void> {
+    await this.repository.saveProgress(experiment.id, { state: "held", hold });
     await this.changed(experiment);
+    await this.freeRunEnvironment(experiment);
+  }
+
+  async freeRunEnvironment(experiment: Experiment): Promise<void> {
+    await this.checkouts.freeRunEnvironment(experiment).catch((error: unknown) => {
+      this.logger.error(`The Experiment ${experiment.id} kept its run environment.`, error);
+    });
   }
 
   /** Ends it, a try still going on Not finished; `reason` goes on from "Ended after 16 tries: ". */
@@ -54,8 +53,7 @@ export class ExperimentMoves {
     await this.removeCheckout(experiment);
     await this.repository.saveProgress(experiment.id, {
       state: "ended",
-      heldReason: null,
-      heldUntil: null,
+      hold: NO_HOLD,
       result,
       endReason: reason,
       endedAt: this.clock.now(),

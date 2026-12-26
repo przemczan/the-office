@@ -269,8 +269,6 @@ export const experimentProgressSchema = z.object({
   tokensSpent: z.int().nonnegative(),
   /** Whether it stops once the running try is finished. */
   stopAfterTry: z.boolean(),
-  /** When what holds it is over, when that is known; null otherwise. */
-  heldUntil: z.iso.datetime().nullable(),
   /** Null until it has ended. */
   end: z
     .object({
@@ -306,6 +304,12 @@ export const experimentSchema = experimentSetupSchema.extend({
   cannotStart: z.array(experimentProblemSchema),
   /** What a Held one waits for, such as another Experiment; null while it isn't Held. */
   heldBy: z.string().nullable(),
+  /** When what holds it is over, when that is known; null otherwise. */
+  heldUntil: z.iso.datetime().nullable(),
+  /** Whether it gave way to normal work or a usage cap holds it; null for anything else. */
+  heldFor: z.enum(["gave-way", "usage-cap"]).nullable(),
+  /** How often it was stopped to give way since it was started. */
+  gaveWay: z.int().nonnegative(),
   /** Its start, going on, done or failed; null while it was never started. */
   start: experimentStartSchema.nullable(),
   /** Its tries; null until its start is scored. */

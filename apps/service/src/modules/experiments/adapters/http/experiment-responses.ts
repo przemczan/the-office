@@ -7,7 +7,7 @@ import { experimentProgressResponse } from "./experiment-try-responses.js";
 import { experimentStartResponse } from "./experiment-start-response.js";
 
 export function experimentResponse(read: ExperimentRead): Experiment {
-  const { experiment, hasFinalCheck, personName, engine, cannotStart, heldBy } = read;
+  const { experiment, hasFinalCheck, personName, engine, cannotStart, hold } = read;
   const setup = setupOf(experiment);
   return {
     ...setup,
@@ -25,7 +25,10 @@ export function experimentResponse(read: ExperimentRead): Experiment {
     engine: experimentEngineResponse(engine),
     hasFinalCheck,
     cannotStart: [...cannotStart],
-    heldBy,
+    heldBy: hold?.reason ?? null,
+    heldUntil: hold?.until?.toISOString() ?? null,
+    heldFor: hold?.heldFor ?? null,
+    gaveWay: read.progress.gaveWay,
     start: experimentStartResponse(read),
     progress: experimentProgressResponse(read),
   };

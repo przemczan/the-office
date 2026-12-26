@@ -7,6 +7,7 @@ import {
   runningAmong,
   type Try,
 } from "../domain/experiment-try.js";
+import type { Hold } from "../domain/experiment-hold.js";
 import type { Experiment } from "../domain/experiment.js";
 import { bestIsToBeProvenAgain, resultOf, whyNoMoreTries } from "../domain/tries-end.js";
 import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
@@ -39,11 +40,11 @@ export class Tries {
     private readonly clock: Schedule,
   ) {}
 
-  /** Makes and scores tries until it is to be Held or has ended; `isItsTurn` is asked before each. */
+  /** Makes and scores tries until it is to be Held or has ended; `whatHoldsIt` is asked before each. */
   async goOn(
     id: string,
     signals: StopSignals,
-    isItsTurn: () => Promise<boolean>,
+    whatHoldsIt: () => Promise<Hold | undefined>,
   ): Promise<Stopped> {
     let begun: number | undefined;
     while (!signals.yield.aborted) {
@@ -51,7 +52,7 @@ export class Tries {
       const tries = await this.tries.of(id);
       const running = runningAmong(tries);
       if (!running) {
-        const next = await this.between(trying, tries, signals, isItsTurn);
+        const next = await this.between(trying, tries, signals, whatHoldsIt);
         if ("kind" in next) return next;
         begun = next.number;
         continue;
@@ -97,14 +98,16 @@ export class Tries {
     trying: TryingExperiment,
     tries: readonly Try[],
     signals: StopSignals,
-    isItsTurn: () => Promise<boolean>,
+    whatHoldsIt: () => Promise<Hold | undefined>,
   ): Promise<Stopped | Try> {
     const { experiment, start } = trying;
     const finished = finishedAmong(tries);
     const results = finished.map(({ result }) => result);
     const why = whyItEnds(trying, results);
     if (why !== undefined) return this.moves.end(experiment, resultOf(results), why);
-    if ((await this.alarm.isOn()) || !(await isItsTurn())) return WAITS_ITS_TURN;
+    if (await this.alarm.isOn()) return WAITS_ITS_TURN;
+    const hold = await whatHoldsIt();
+    if (hold) return { kind: "held", hold };
     const nobody = await this.heldWithNobody(experiment);
     if (nobody) return nobody;
     const best = bestAmong(tries)?.commit ?? start.commit;
@@ -126,7 +129,8 @@ export class Tries {
   private async heldWithNobody(experiment: Experiment): Promise<Stopped | undefined> {
     if ((await this.people.staffing(experiment.projectId, experiment)).person) return undefined;
     const until = new Date(this.clock.now().getTime() + NOBODY_WAIT_MS);
-    return { kind: "held", hold: { reason: "Nobody fills the Role that makes its tries", until } };
+    const reason = "Nobody fills the Role that makes its tries";
+    return { kind: "held", hold: { reason, until, heldFor: null } };
   }
 }
 

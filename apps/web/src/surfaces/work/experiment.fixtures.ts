@@ -38,6 +38,9 @@ export function anExperiment(n: number, fields: Partial<Experiment> = {}): Exper
     hasFinalCheck: false,
     cannotStart: [],
     heldBy: null,
+    heldUntil: null,
+    heldFor: null,
+    gaveWay: 0,
     start: null,
     progress: null,
     ...fields,
@@ -126,7 +129,6 @@ export function aProgress(fields: Partial<ExperimentProgress> = {}): ExperimentP
     improvementNeeded: 18.2,
     tokensSpent: 1_100_000,
     stopAfterTry: false,
-    heldUntil: null,
     end: null,
     ...fields,
   };

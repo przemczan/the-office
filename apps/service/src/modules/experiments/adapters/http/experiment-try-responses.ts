@@ -27,7 +27,7 @@ export function experimentProgressResponse({
 }: ExperimentRead): ExperimentProgress | null {
   if (!start?.scoredAt) return null;
   const finished = finishedAmong(tries);
-  const { threadId, varying, spread, tokensSpent, stopAfterTry, heldUntil } = progress;
+  const { threadId, varying, spread, tokensSpent, stopAfterTry } = progress;
   return {
     threadId,
     finished: finished.map(({ number, result, standing }) => ({ number, result, standing })),
@@ -39,7 +39,6 @@ export function experimentProgressResponse({
     improvementNeeded: improvementNeeded(experiment.smallestImprovement, { varying, spread }),
     tokensSpent,
     stopAfterTry,
-    heldUntil: experiment.state === "held" ? (heldUntil?.toISOString() ?? null) : null,
     end: endResponse(progress),
   };
 }

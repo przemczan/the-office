@@ -48,6 +48,10 @@ export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
     };
   }
 
+  freeRunEnvironment(experiment: Experiment): Promise<void> {
+    return this.worktrees.stopRunEnvironment(experiment);
+  }
+
   remove(experiment: Experiment): Promise<void> {
     return this.worktrees.remove(experiment);
   }

@@ -31,6 +31,8 @@ import { NodeWorkstationFolders } from "./adapters/workstation/node-workstation-
 import { ChangeableFiles } from "./application/changeable-files.js";
 import { ExperimentLocks } from "./application/experiment-locks.js";
 import { ExperimentMoves } from "./application/experiment-moves.js";
+import { ExperimentTurns } from "./application/experiment-turns.js";
+import { UsageHolds } from "./application/usage-holds.js";
 import { Experiments } from "./application/experiments.js";
 import { FinalCheckFolders } from "./application/final-check-folders.js";
 import { FinalChecks } from "./application/final-checks.js";
@@ -50,12 +52,16 @@ import {
   ExperimentFireAlarmStandIn,
   ExperimentPeopleStandIn,
   ExperimentProjectsStandIn,
+  ExperimentRoomStandIn,
+  ExperimentUsageCapsStandIn,
 } from "./experiments.fixtures.js";
 import { ExperimentAgents } from "./ports/experiment-agents.js";
 import { ExperimentCheckouts } from "./ports/experiment-checkouts.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
+import { ExperimentRoom } from "./ports/experiment-room.js";
+import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
 import { FinalCheckRepository } from "./ports/final-check-repository.js";
 import { ScoringRunRepository } from "./ports/scoring-run-repository.js";
@@ -73,6 +79,8 @@ export function experimentsApp() {
   const checkouts = new ExperimentCheckoutsStandIn();
   const agents = new ExperimentAgentsStandIn();
   const alarm = new ExperimentFireAlarmStandIn();
+  const room = new ExperimentRoomStandIn();
+  const usageCaps = new ExperimentUsageCapsStandIn();
   const refusedFolders = new RefusedFolders();
   let database: FreshTestDatabase;
   let app: INestApplication;
@@ -113,7 +121,11 @@ export function experimentsApp() {
         { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
         { provide: ExperimentCheckouts, useValue: checkouts },
         { provide: ExperimentFireAlarm, useValue: alarm },
+        { provide: ExperimentRoom, useValue: room },
+        { provide: ExperimentUsageCaps, useValue: usageCaps },
         ExperimentLocks,
+        ExperimentTurns,
+        UsageHolds,
         { provide: TryRepository, useClass: PostgresTryRepository },
         { provide: ExperimentAgents, useValue: agents },
         {
@@ -145,6 +157,7 @@ export function experimentsApp() {
         ExperimentOfficeTools,
       ],
     }));
+    await app.get(RunningExperiments).takeUp();
   });
 
   afterAll(async () => {
@@ -166,6 +179,9 @@ export function experimentsApp() {
     agents.opened.length = 0;
     agents.sent.length = 0;
     alarm.on = false;
+    room.takeFor(undefined);
+    usageCaps.heldEngine = undefined;
+    usageCaps.holdAll(undefined);
     triesOf = undefined;
     projectId = `project-${randomUUID()}`;
     projects.projects.clear();
@@ -183,6 +199,8 @@ export function experimentsApp() {
   afterEach(async () => {
     app.get<ManualSchedule>(Schedule).followSystemTime();
     alarm.on = false;
+    room.takeFor(undefined);
+    usageCaps.holdAll(undefined);
     for (const { experiment } of await app.get(Experiments).list()) {
       await app.get(RunningExperiments).remove(experiment.id, { byAgent: false });
     }
@@ -296,6 +314,8 @@ export function experimentsApp() {
     checkouts,
     agents,
     alarm,
+    room,
+    usageCaps,
     refusedFolders,
     get app() {
       return app;

@@ -188,6 +188,17 @@ export function stopExperiment({
   return callOfficeAction(STOP_EXPERIMENT_ACTION, { experimentId, way }, experimentRefusalSchema);
 }
 
+/** Lets one its usage cap holds go on past it, until the cap next resets; the user's alone. */
+export function goOnPastUsageCap(experimentId: string): Promise<Experiment> {
+  return sendToApiRefusedAs(
+    "POST",
+    `/experiments/${experimentId}/past-usage-cap`,
+    {},
+    experimentSchema,
+    experimentRefusalSchema,
+  );
+}
+
 export function removeExperiment(experimentId: string): Promise<void> {
   return callOfficeAction(REMOVE_EXPERIMENT_ACTION, { experimentId });
 }

@@ -24,6 +24,7 @@ import {
   type ExperimentSetup,
   type SetUpBy,
 } from "../domain/experiment.js";
+import type { Hold } from "../domain/experiment-hold.js";
 import { holderOf, startedAmong, type ScoringRun } from "../domain/experiment-start.js";
 import type { Try } from "../domain/experiment-try.js";
 import { matchesPattern } from "../domain/file-patterns.js";
@@ -35,15 +36,15 @@ import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
 import { TryRepository } from "../ports/try-repository.js";
 import { ExperimentLocks } from "./experiment-locks.js";
 
-type ExperimentProgress = Pick<ExperimentRead, "heldBy" | "startRuns" | "tries">;
+type ExperimentProgress = Pick<ExperimentRead, "hold" | "startRuns" | "tries">;
 
 /** An Experiment with what its page shows of it now. */
 export interface ExperimentRead extends KeptExperiment {
   readonly personName: string | undefined;
   readonly engine: ExperimentEngine | undefined;
   readonly cannotStart: readonly ExperimentProblem[];
-  /** What a Held one waits for; null while it isn't Held. */
-  readonly heldBy: string | null;
+  /** What a Held one waits for, its turn and the fire alarm included; null while it isn't Held. */
+  readonly hold: Hold | null;
   /** The runs of its start so far, in order. */
   readonly startRuns: readonly ScoringRun[];
   /** As they came. */
@@ -206,7 +207,7 @@ export class Experiments {
     const ids = startedAmong(kept).map(({ experiment }) => experiment.id);
     const [runs, tries] = await Promise.all([this.runs.of(ids), this.tries.ofEach(ids)]);
     return (each) => ({
-      heldBy: holderOf(each, started, { alarmIsOn, now }),
+      hold: holderOf(each, started, { alarmIsOn, now }),
       startRuns: runs.get(each.experiment.id) ?? [],
       tries: tries.get(each.experiment.id) ?? [],
     });

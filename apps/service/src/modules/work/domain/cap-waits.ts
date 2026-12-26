@@ -71,17 +71,22 @@ export interface DailyCapsAtStart {
 }
 
 /**
- * A Routine's own cap, on the engines its Task runs on (spec §2.20, "Usage cap"): each engine's
- * windows, or its Daily caps on one with none, with the Routine's caps in place of the engine's own.
+ * A cap of a Routine's or an Experiment's own (spec §2.20, "Usage cap"), on the engines it runs on:
+ * each engine's windows, or its Daily caps on one with none, with its own caps in place of the
+ * engine's.
  */
-export interface RoutineCapAtStart {
+export interface OwnCapAtStart {
   readonly windows: readonly WindowsAtStart[];
-  /** Each cap is the Routine's share of the engine's Daily cap. */
+  /** Each cap is its share of the engine's Daily cap. */
   readonly daily: readonly DailyCapsAtStart[];
   /** That share, in %. */
   readonly dailyPercent: number;
-  /** The engines with no usage windows and no Daily cap, on which nothing would cap the Routine. */
+  /** The engines with no usage windows and no Daily cap, on which nothing would cap it. */
   readonly uncappedEngines: readonly EngineId[];
+}
+
+/** A Routine's own cap, on the engines its Task runs on. */
+export interface RoutineCapAtStart extends OwnCapAtStart {
   /** Whether it holds a Parked Task's resume, whose short reason says when it resumes. */
   readonly resuming: boolean;
 }
@@ -352,27 +357,96 @@ export function pastRoutineCap(
   engineId: EngineId,
 ): boolean {
   if (!routineCap) return false;
-  const onWindows = routineCap.windows
-    .filter((windows) => windows.engineId === engineId)
-    .some(({ caps, reading }) =>
-      (["fiveHour", "sevenDay"] as const).some((name) => {
-        const cap = caps[name];
-        const read = reading?.[name];
-        if (cap === undefined || !read?.resetsAt || read.resetsAt <= now) return false;
-        return read.percentUsed > cap;
-      }),
-    );
-  return (
-    onWindows ||
-    routineCap.daily
-      .filter((daily) => daily.engineId === engineId)
-      .some(({ caps, today }) =>
-        DAILY_MEASURES.some(({ of }) => {
-          const cap = caps[of];
-          return cap !== undefined && today[of] > cap;
-        }),
-      )
+  return weighedCaps(routineCap, now).some(
+    (weighed) => weighed.engineId === engineId && weighed.used > weighed.cap,
   );
+}
+
+/** One cap with the use counted against it, in % of a window, tokens or dollars. */
+export interface WeighedCap {
+  readonly engineId: EngineId;
+  /** What it is a cap of. */
+  readonly of: UsageMeasure;
+  readonly cap: number;
+  /** The use alone, as last read. */
+  readonly used: number;
+  /** What the Tasks started or in progress are expected to use beside it. */
+  readonly expected: number;
+  readonly resetsAt: Date;
+}
+
+/** Each cap set, but for a window with no reading, not begun or whose reset has passed. */
+export function weighedCaps(
+  { windows, daily }: Pick<OwnCapAtStart, "windows" | "daily">,
+  now: Date,
+): WeighedCap[] {
+  const ofWindows = windows.flatMap(({ engineId, caps, reading, startedSinceReading }) =>
+    (["fiveHour", "sevenDay"] as const).flatMap((name): WeighedCap[] => {
+      const cap = caps[name];
+      const read = reading?.[name];
+      if (cap === undefined || !read?.resetsAt || read.resetsAt <= now) return [];
+      const { percentUsed: used, resetsAt } = read;
+      const expected = startedSinceReading[name];
+      return [{ engineId, of: WINDOW_MEASURES[name], cap, used, expected, resetsAt }];
+    }),
+  );
+  const ofDays = daily.flatMap(({ engineId, caps, today, inProgress }) =>
+    DAILY_MEASURES.flatMap(({ measure, of }): WeighedCap[] => {
+      const cap = caps[of];
+      if (cap === undefined) return [];
+      const [used, expected] = [today[of], inProgress[of]];
+      return [{ engineId, of: measure, cap, used, expected, resetsAt: nextMidnight(now) }];
+    }),
+  );
+  return [...ofWindows, ...ofDays];
+}
+
+/** A window's own cap; none at 100%. */
+function windowCap(cap: number): number | undefined {
+  return cap >= 100 ? undefined : cap;
+}
+
+/** The percentages of a Routine's or an Experiment's own cap. */
+export interface OwnCapPercentages {
+  readonly fiveHour: number;
+  readonly sevenDay: number;
+  readonly dailyCap: number;
+}
+
+/**
+ * Its own cap on each of `engines`: of the engine's windows, or of its Daily caps, among `daily`,
+ * on one with none. At 100% only the engine's own caps hold it (spec §2.20 Defaults).
+ */
+export function ownCapAtStart(
+  { fiveHour, sevenDay, dailyCap }: OwnCapPercentages,
+  engines: readonly { readonly engineId: EngineId; readonly hasWindows: boolean }[],
+  daily: readonly DailyCapsAtStart[],
+  windowsUnder: (engineId: EngineId, caps: WindowCaps) => WindowsAtStart,
+): OwnCapAtStart {
+  const windowless = engines.filter(({ hasWindows }) => !hasWindows).map((each) => each.engineId);
+  const capped = daily
+    .filter(({ caps }) => caps.tokens !== undefined || caps.dollars !== undefined)
+    .map(({ engineId }) => engineId);
+  const shareOf = (cap: number | undefined): number | undefined =>
+    cap === undefined || dailyCap >= 100 ? undefined : (cap * dailyCap) / 100;
+  return {
+    windows: engines
+      .filter(({ hasWindows }) => hasWindows)
+      .map(({ engineId }) =>
+        windowsUnder(engineId, { fiveHour: windowCap(fiveHour), sevenDay: windowCap(sevenDay) }),
+      ),
+    daily: daily
+      .filter(({ engineId }) => windowless.includes(engineId))
+      .map((engineDaily) => ({
+        ...engineDaily,
+        caps: {
+          tokens: shareOf(engineDaily.caps.tokens),
+          dollars: shareOf(engineDaily.caps.dollars),
+        },
+      })),
+    dailyPercent: dailyCap,
+    uncappedEngines: windowless.filter((engineId) => !capped.includes(engineId)),
+  };
 }
 
 function resetVerb(resuming: boolean): "resumes" | "resets" {

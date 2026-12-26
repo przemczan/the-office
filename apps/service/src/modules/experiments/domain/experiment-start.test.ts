@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { firstReady, holderOf, nextHoldOver, type StartedExperiment } from "./experiment-start.js";
+import { goingOnInOrder, holderOf, type StartedExperiment } from "./experiment-start.js";
+import { NO_HOLD } from "./experiment-hold.js";
 import type { ExperimentState } from "./experiment.js";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
@@ -15,39 +16,32 @@ function started(
     experiment: { id, title: id, state },
     start: { startedAt: at(minutes) },
     progress: {
-      heldReason: heldUntil === undefined ? null : "Usage window used up",
-      heldUntil: heldUntil === undefined ? null : at(heldUntil),
+      hold:
+        heldUntil === undefined
+          ? NO_HOLD
+          : { reason: "Usage window used up", until: at(heldUntil), heldFor: null },
     },
   } as StartedExperiment;
 }
 
-describe("whose turn it is", () => {
-  it("is the one started first of those going on that nothing else holds", () => {
+describe("those going on", () => {
+  it("come in the order they were started", () => {
     const all = [
       started("ended", -50, { state: "ended" }),
       started("waiting on its window", -40, { heldUntil: 5 }),
       started("later", -10),
       started("earlier", -20, { state: "running" }),
     ];
-    expect(firstReady(all, NOW)?.experiment.id).toBe("earlier");
-    expect(firstReady(all, at(5))?.experiment.id).toBe("waiting on its window");
-    expect(firstReady([], NOW)).toBeUndefined();
-  });
-
-  it("is waited for until the first of the holds is over", () => {
-    const all = [
-      started("later", -30, { heldUntil: 60 }),
-      started("sooner", -20, { heldUntil: 5 }),
-      started("running", -10, { state: "running", heldUntil: 1 }),
-      started("free", -5),
-    ];
-    expect(nextHoldOver(all)).toEqual(at(5));
-    expect(nextHoldOver([started("free", -5)])).toBeUndefined();
+    expect(goingOnInOrder(all).map(({ experiment }) => experiment.id)).toEqual([
+      "waiting on its window",
+      "earlier",
+      "later",
+    ]);
   });
 });
 
 function holder(of: StartedExperiment, all: StartedExperiment[], alarmIsOn = false) {
-  return holderOf(of, all, { alarmIsOn, now: NOW });
+  return holderOf(of, all, { alarmIsOn, now: NOW })?.reason ?? null;
 }
 
 describe("what holds an Experiment", () => {

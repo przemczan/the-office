@@ -10,14 +10,9 @@ import { OfficeTestInstance } from "../../../platform/test-instance/office-test-
 import { ProjectNotFound } from "../../projects/index.js";
 import { ExperimentNotFound } from "../domain/experiment-not-found.js";
 import { ExperimentRefused } from "../domain/experiment-refused.js";
-import {
-  firstReady,
-  nextHoldOver,
-  startedAmong,
-  startingPlan,
-  type StartedExperiment,
-} from "../domain/experiment-start.js";
+import { startingPlan } from "../domain/experiment-start.js";
 import { NO_PROGRESS, finishedAmong, runningAmong } from "../domain/experiment-try.js";
+import { NO_HOLD, type Hold } from "../domain/experiment-hold.js";
 import type { Experiment } from "../domain/experiment.js";
 import { resultOf } from "../domain/tries-end.js";
 import { ExperimentAgents } from "../ports/experiment-agents.js";
@@ -25,10 +20,14 @@ import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
 import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
+import { ExperimentRoom } from "../ports/experiment-room.js";
+import { ExperimentUsageCaps } from "../ports/experiment-usage-caps.js";
 import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
 import { TryRepository } from "../ports/try-repository.js";
 import { ChangeableFiles } from "./changeable-files.js";
 import { ExperimentLocks } from "./experiment-locks.js";
+import { ExperimentTurns } from "./experiment-turns.js";
+import { UsageHolds } from "./usage-holds.js";
 import { ExperimentMoves, WAITS_ITS_TURN, type Stopped } from "./experiment-moves.js";
 import { Experiments, type ExperimentRead } from "./experiments.js";
 import { FinalChecks } from "./final-checks.js";
@@ -40,13 +39,15 @@ export type StopWay = "after-try" | "now";
 
 /** The Experiment going on now. */
 interface GoingExperiment {
-  readonly experimentId: string;
+  readonly experiment: Experiment;
   /** Stops it at its next safe point; a scoring at once. */
   readonly yield: AbortController;
   /** Cuts the Agent's turn too. */
   readonly cut: AbortController;
   /** Set by who stops it for good, who then records what comes of it. */
   takenOver: boolean;
+  /** Set when a normal Task needs its place: what it is then held by. */
+  gaveWay: Hold | undefined;
   /** Resolves once it runs nothing and, unless taken over, has recorded how it stopped. */
   over: Promise<void>;
 }
@@ -72,6 +73,8 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
   /** For the first hold to be over while every Experiment is held. */
   private holdOver: Wait | undefined;
   private shuttingDown = false;
+  /** Until then the record isn't yet what a restart leaves, so no change of room starts one. */
+  private takenUp = false;
 
   constructor(
     private readonly experiments: Experiments,
@@ -83,6 +86,10 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     private readonly checkouts: ExperimentCheckouts,
     private readonly agents: ExperimentAgents,
     private readonly alarm: ExperimentFireAlarm,
+    private readonly room: ExperimentRoom,
+    private readonly usageCaps: ExperimentUsageCaps,
+    private readonly turns: ExperimentTurns,
+    private readonly usage: UsageHolds,
     private readonly startScoring: StartScoring,
     private readonly tries: Tries,
     private readonly changeable: ChangeableFiles,
@@ -99,13 +106,21 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       );
     });
     this.alarm.onAllClear(() => this.goOnWithNext());
+    this.room.onChange(() => {
+      if (!this.takenUp) return;
+      this.inBackground("The Experiment going on didn't give way.", () => this.weighRoom());
+    });
+    // The one going on looks at its cap itself, as each turn of its Agent ends.
+    this.usageCaps.onChange(() => {
+      if (this.takenUp && !this.going) this.goOnWithNext();
+    });
   }
 
   /** Cuts off the one going on, which `takeUp` goes on with. */
   async onModuleDestroy(): Promise<void> {
     this.shuttingDown = true;
     this.holdOver?.cancel();
-    if (this.going) await this.takeOver(this.going.experimentId);
+    if (this.going) await this.takeOver(this.going.experiment.id);
     await this.settled();
   }
 
@@ -116,6 +131,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
         if (kept.experiment.state === "running") await this.holdAfterRestart(kept);
       }
     });
+    this.takenUp = true;
     this.goOnWithNext();
   }
 
@@ -185,6 +201,26 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     if (state === "ended") throw new ExperimentRefused(["It has already ended."]);
   }
 
+  /**
+   * Lets it go on past the usage caps holding it, once, until the first of them resets. Refused
+   * unless one holds it.
+   */
+  async goOnPastUsageCap(id: string): Promise<ExperimentRead> {
+    await this.locks.run(id, async () => {
+      const kept = await this.kept(id);
+      const { experiment, progress } = kept;
+      if (experiment.state !== "held" || progress.hold.heldFor !== "usage-cap") {
+        throw new ExperimentRefused(["No usage cap holds it now."]);
+      }
+      // Undefined when the use went under the caps just now: it goes on as it is.
+      const capLiftedUntil = (await this.usage.nextResetOf(kept)) ?? null;
+      await this.repository.saveProgress(id, { capLiftedUntil, hold: NO_HOLD });
+      await this.moves.changed(experiment);
+    });
+    this.goOnWithNext();
+    return this.experiments.read(id);
+  }
+
   /** With its tries, versions and Thread, stopped first when it goes on. */
   async remove(id: string, by: { readonly byAgent: boolean }): Promise<void> {
     await this.locks.run(id, async () => {
@@ -243,7 +279,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       await this.moves.end(experiment, "stopped", "it was stopped at once");
       return;
     }
-    if (!runningAmong(tries) && this.going?.experimentId !== id) {
+    if (!runningAmong(tries) && this.going?.experiment.id !== id) {
       const results = finishedAmong(tries).map(({ result }) => result);
       await this.moves.end(experiment, resultOf(results), "it was stopped");
       return;
@@ -285,23 +321,18 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     this.holdOver?.cancel();
     this.holdOver = undefined;
     if (this.shuttingDown || this.going || (await this.alarm.isOn())) return;
-    const started = await this.started();
-    const next = firstReady(started, this.clock.now());
+    const { next, holdOver } = await this.turns.choose();
     if (!next) {
-      this.waitForHoldOver(nextHoldOver(started));
+      this.waitForHoldOver(holdOver);
       return;
     }
-    const { id } = next.experiment;
+    const { id } = next;
     await this.locks.run(id, async () => {
       const kept = await this.repository.find(id);
       // Stopped or removed since it was chosen, which chooses again itself.
       if (kept?.experiment.state !== "held" || !kept.start) return;
       const { experiment } = kept;
-      await this.repository.saveProgress(id, {
-        state: "running",
-        heldReason: null,
-        heldUntil: null,
-      });
+      await this.repository.saveProgress(id, { state: "running", hold: NO_HOLD });
       await this.moves.changed(experiment);
       // Shut down meanwhile, which found nothing to cut off: `takeUp` goes on with it.
       if (this.shuttingDown) return;
@@ -311,10 +342,11 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
 
   private begin(experiment: Experiment): void {
     const going: GoingExperiment = {
-      experimentId: experiment.id,
+      experiment,
       yield: new AbortController(),
       cut: new AbortController(),
       takenOver: false,
+      gaveWay: undefined,
       over: Promise.resolve(),
     };
     this.going = going;
@@ -332,7 +364,12 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
   private async goOn(experiment: Experiment, going: GoingExperiment): Promise<void> {
     const stopped = await this.untilStopped(experiment, going);
     if (going.takenOver || stopped.kind !== "held") return;
-    await this.moves.hold(experiment, stopped.hold);
+    const hold = stopped.hold.reason === null ? (going.gaveWay ?? stopped.hold) : stopped.hold;
+    if (hold.heldFor === "gave-way") {
+      const { gaveWay } = (await this.kept(experiment.id)).progress;
+      await this.repository.saveProgress(experiment.id, { gaveWay: gaveWay + 1 });
+    }
+    await this.moves.hold(experiment, hold);
   }
 
   private async untilStopped(experiment: Experiment, going: GoingExperiment): Promise<Stopped> {
@@ -349,7 +386,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
           return WAITS_ITS_TURN;
         }
       }
-      return await this.tries.goOn(id, signals, () => this.isItsTurn(id));
+      return await this.tries.goOn(id, signals, () => this.whatHolds(id));
     } catch (error) {
       this.logger.error(`The Experiment ${id} broke off.`, error);
       if (going.takenOver || signals.yield.aborted) return WAITS_ITS_TURN;
@@ -358,8 +395,29 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async isItsTurn(id: string): Promise<boolean> {
-    return firstReady(await this.started(), this.clock.now())?.experiment.id === id;
+  /** Undefined while it is still its turn, as asked between two of its tries. */
+  private async whatHolds(id: string): Promise<Hold | undefined> {
+    const { next, holds } = await this.turns.choose();
+    return next?.id === id ? undefined : (holds.get(id) ?? NO_HOLD);
+  }
+
+  /** The one going on gives way as soon as its room is taken; with none, the next one may go on. */
+  private weighRoom(): Promise<void> {
+    return this.locks.runDetached(NEXT_EXPERIMENT, async () => {
+      const { going } = this;
+      if (!going) return this.beginNext();
+      const hold = await this.turns.roomHoldOf(going.experiment);
+      if (!hold) return;
+      if (!going.yield.signal.aborted) {
+        going.gaveWay = hold;
+        going.yield.abort();
+      }
+      // At once, as whoever waits for it would otherwise wait for the Agent's turn too; and again
+      // for each one that comes to wait, as a command of that turn starts it anew.
+      this.inBackground("The run environment wasn't freed.", () =>
+        this.moves.freeRunEnvironment(going.experiment),
+      );
+    });
   }
 
   private waitForHoldOver(at: Date | undefined): void {
@@ -388,16 +446,12 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
   /** Cuts it off at once when it goes on; the caller then records what comes of it. */
   private async takeOver(id: string): Promise<void> {
     const { going } = this;
-    if (going?.experimentId !== id) return;
+    if (going?.experiment.id !== id) return;
     going.takenOver = true;
     going.yield.abort();
     going.cut.abort();
     // Its failure is logged by the background work that follows it.
     await going.over.catch(() => undefined);
-  }
-
-  private async started(): Promise<StartedExperiment[]> {
-    return startedAmong(await this.repository.list());
   }
 
   private async kept(id: string): Promise<KeptExperiment> {

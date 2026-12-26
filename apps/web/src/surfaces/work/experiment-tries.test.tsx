@@ -78,6 +78,10 @@ function openTry(page: HTMLElement): Element | null {
   return page.querySelector("article");
 }
 
+function budgetWords(page: HTMLElement): string {
+  return page.querySelector('section[aria-label="Budget"]')?.textContent ?? "";
+}
+
 async function press(name: string): Promise<void> {
   await until(() => expect(buttonNamed(document.body, name)).toBeDefined());
   await act(async () => buttonNamed(document.body, name)?.click());
@@ -103,6 +107,35 @@ describe("the tries", () => {
       "Try 3–Quote in parallelExited with code 1.No score",
     ]);
     expect(page.textContent).toContain("Try 1 is the best so far: Cache the prices.");
+  });
+
+  it.each([
+    [3, "Gave way 3 times so far. No finished try was lost."],
+    [1, "Gave way once so far. No finished try was lost."],
+  ])("says in the Budget card that it gave way %i times", async (gaveWay, words) => {
+    const { page } = await open(PAGE, {
+      [`GET ${ONE}`]: () => ({ status: 200, body: { ...running(), gaveWay } }),
+    });
+    await until(() => expect(budgetWords(page)).toContain(words));
+  });
+
+  it("says nothing of giving way when it never did, or once it ended", async () => {
+    const end = {
+      at: "2026-11-10T12:00:00.000Z",
+      result: "better-found",
+      reason: "its budget is spent",
+      agentsWords: null,
+    } as const;
+    let experiment: Experiment = running();
+    const { page, queryClient } = await open(PAGE, {
+      [`GET ${ONE}`]: () => ({ status: 200, body: experiment }),
+    });
+    await until(() => expect(budgetWords(page)).toContain("3 of 10"));
+    expect(budgetWords(page)).not.toContain("Gave way");
+    experiment = { ...running({ end }), state: "ended", gaveWay: 3 };
+    await act(() => queryClient.invalidateQueries());
+    await until(() => expect(budgetWords(page)).toContain("Scoring uses no tokens."));
+    expect(budgetWords(page)).not.toContain("Gave way");
   });
 
   it("opens a try from its dot, with why it was undone and everything up to it", async () => {

@@ -99,7 +99,7 @@
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useEventStreamSubscriptions, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
 - `experiment-keys.ts`: EXPERIMENTS
-- `experiments.ts`: experimentQueries, createExperiment, changeExperiment, copyExperiment, startExperiment, stopExperiment, removeExperiment, saveFinalCheck, removeFinalCheck, useExperimentChange, experimentEventInvalidations
+- `experiments.ts`: experimentQueries, createExperiment, changeExperiment, copyExperiment, startExperiment, stopExperiment, goOnPastUsageCap, removeExperiment, saveFinalCheck, removeFinalCheck, useExperimentChange, experimentEventInvalidations
 - `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient

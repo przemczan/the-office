@@ -1,3 +1,4 @@
+import { NO_HOLD, type Hold } from "./experiment-hold.js";
 import type { ScoringRun } from "./experiment-start.js";
 import type { ExperimentResult, TryResult } from "./tries-end.js";
 import type { Measured } from "./scoring.js";
@@ -57,9 +58,11 @@ export interface TriesProgress {
   readonly tokensSpent: number;
   /** Whether the Agent's session passed the Soft limit, so the next try starts a fresh one. */
   readonly sessionFull: boolean;
-  /** What holds it by itself, and until when; null while nothing but its turn or the alarm does. */
-  readonly heldReason: string | null;
-  readonly heldUntil: Date | null;
+  readonly hold: Hold;
+  /** How often it was stopped to give way (spec 2.21, "Giving way"). */
+  readonly gaveWay: number;
+  /** Until when a user let it go on past its usage cap; null while nobody did. */
+  readonly capLiftedUntil: Date | null;
   /** Why the Agent has no idea left, in its words. */
   readonly endWords: string | null;
   readonly result: ExperimentResult | null;
@@ -74,8 +77,9 @@ export const NO_PROGRESS: TriesProgress = {
   stopAfterTry: false,
   tokensSpent: 0,
   sessionFull: false,
-  heldReason: null,
-  heldUntil: null,
+  hold: NO_HOLD,
+  gaveWay: 0,
+  capLiftedUntil: null,
   endWords: null,
   result: null,
   endReason: null,

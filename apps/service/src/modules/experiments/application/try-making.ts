@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { usageWindowWords } from "../../engine/index.js";
 import { ExperimentRefused } from "../domain/experiment-refused.js";
 import { finishedAmong, type Try } from "../domain/experiment-try.js";
 import type { Experiment } from "../domain/experiment.js";
@@ -12,6 +13,7 @@ import { TryRepository } from "../ports/try-repository.js";
 import { ChangeableFiles } from "./changeable-files.js";
 import { ExperimentMoves, WAITS_ITS_TURN, type Stopped } from "./experiment-moves.js";
 import { TryBriefs, type TryTexts } from "./try-briefs.js";
+import { UsageHolds } from "./usage-holds.js";
 import type { TryingExperiment } from "./try-scoring.js";
 import { TrySession } from "./try-session.js";
 
@@ -88,6 +90,7 @@ export class TryMaking {
     private readonly agents: ExperimentAgents,
     private readonly briefs: TryBriefs,
     private readonly changeable: ChangeableFiles,
+    private readonly usage: UsageHolds,
     private readonly moves: ExperimentMoves,
     private readonly clock: Schedule,
   ) {}
@@ -129,7 +132,7 @@ export class TryMaking {
     const fresh = justBegun && (trying.progress.sessionFull || needsAFreshLook(results));
     try {
       await session.open({ fresh, work: justBegun ? texts.next : texts.goOn(undefined) });
-      return await this.untilOver(work, session, texts, signals);
+      return await this.untilOver(trying, work, session, texts, signals);
     } finally {
       timeUp.cancel();
       signals.cut.removeEventListener("abort", cut);
@@ -160,6 +163,7 @@ export class TryMaking {
   }
 
   private async untilOver(
+    trying: TryingExperiment,
     work: TryAtWork,
     session: TrySession,
     texts: TryTexts,
@@ -176,6 +180,8 @@ export class TryMaking {
       if (session.outOfTime) {
         return this.undo(work, `No change in ${TRY_MINUTES} minutes.`);
       }
+      const hold = await this.usage.of(trying, { underWay: true });
+      if (hold) return { kind: "held", hold };
       if (session.isPastHardLimit()) {
         await session.restart();
         continue;
@@ -187,8 +193,8 @@ export class TryMaking {
         continue;
       }
       if (usedUpWindow) {
-        const reason = `Usage window used up (${usedUpWindow.window})`;
-        return { kind: "held", hold: { reason, until: usedUpWindow.resetsAt } };
+        const reason = `Usage window used up (${usageWindowWords(usedUpWindow.window)})`;
+        return { kind: "held", hold: { reason, until: usedUpWindow.resetsAt, heldFor: null } };
       }
       if (problem !== undefined) {
         failures += 1;

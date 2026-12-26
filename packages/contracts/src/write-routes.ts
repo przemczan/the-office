@@ -77,9 +77,13 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   // Routines: one Confirm stands for every Task a Routine makes.
   { route: "POST /routines/:id/confirmation", specHeading: "2.20-routines.md#confirming" },
 
-  // Experiments: the final check, which no Agent sees.
+  // Experiments: the final check, which no Agent sees, and going on past the usage cap.
   { route: "PUT /experiments/:id/final-check", specHeading: FINAL_CHECK },
   { route: "DELETE /experiments/:id/final-check", specHeading: FINAL_CHECK },
+  {
+    route: "POST /experiments/:id/past-usage-cap",
+    specHeading: "2.21-experiments.md#the-usage-cap",
+  },
 
   // Connected devices: the browser's device picker, or a pairing code typed from the phone.
   { route: "POST /tasks/:taskId/devices", specHeading: THE_USERS_ALONE },

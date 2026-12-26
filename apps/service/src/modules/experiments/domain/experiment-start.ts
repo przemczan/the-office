@@ -1,3 +1,4 @@
+import { holdsNow, type Hold } from "./experiment-hold.js";
 import type { ExperimentProject } from "./experiment-problems.js";
 import type { TriesProgress } from "./experiment-try.js";
 import type { Experiment, ExperimentSetup } from "./experiment.js";
@@ -48,7 +49,7 @@ export interface ScoringRunEnd {
 export interface StartedExperiment {
   readonly experiment: Experiment;
   readonly start: ExperimentStart;
-  readonly progress: Pick<TriesProgress, "heldReason" | "heldUntil">;
+  readonly progress: Pick<TriesProgress, "hold" | "capLiftedUntil">;
 }
 
 /** What starting the set-up on the Project scores; throws when a command it names is gone. */
@@ -91,23 +92,11 @@ export function startedAmong<
   );
 }
 
-/** The one whose turn it is: started first of those going on that nothing else holds. */
-export function firstReady(
-  started: readonly StartedExperiment[],
-  now: Date,
-): StartedExperiment | undefined {
+/** Those Running or Held, the one started first before the others. */
+export function goingOnInOrder(started: readonly StartedExperiment[]): StartedExperiment[] {
   return started
     .filter(({ experiment }) => experiment.state === "running" || experiment.state === "held")
-    .filter(({ progress }) => !isHeldByItself(progress, now))
-    .toSorted((one, other) => one.start.startedAt.getTime() - other.start.startedAt.getTime())[0];
-}
-
-/** When the first of the holds is over; undefined with none. */
-export function nextHoldOver(started: readonly StartedExperiment[]): Date | undefined {
-  return started
-    .filter(({ experiment }) => experiment.state === "held")
-    .flatMap(({ progress }) => progress.heldUntil ?? [])
-    .toSorted((one, other) => one.getTime() - other.getTime())[0];
+    .toSorted((one, other) => one.start.startedAt.getTime() - other.start.startedAt.getTime());
 }
 
 /** What holds the Experiment (spec 2.21, "States"); null while it isn't Held, or is next. */
@@ -115,18 +104,18 @@ export function holderOf(
   { experiment, progress }: Pick<StartedExperiment, "experiment" | "progress">,
   started: readonly StartedExperiment[],
   { alarmIsOn, now }: { readonly alarmIsOn: boolean; readonly now: Date },
-): string | null {
+): Hold | null {
   if (experiment.state !== "held") return null;
-  if (alarmIsOn) return "Held by the fire alarm";
-  if (isHeldByItself(progress, now)) return progress.heldReason;
-  const first = firstReady(started, now);
+  if (alarmIsOn) return waitingFor("Held by the fire alarm");
+  if (holdsNow(progress.hold, now)) return progress.hold;
+  const first = goingOnInOrder(started).find((other) => !holdsNow(other.progress.hold, now));
   if (first && first.experiment.id !== experiment.id) {
-    return `Waiting for ${first.experiment.title}, which started first`;
+    return waitingFor(`Waiting for ${first.experiment.title}, which started first`);
   }
   const running = started.find((other) => other.experiment.state === "running");
-  return running ? `Waiting for ${running.experiment.title} to finish its try` : null;
+  return running ? waitingFor(`Waiting for ${running.experiment.title} to finish its try`) : null;
 }
 
-function isHeldByItself({ heldUntil }: StartedExperiment["progress"], now: Date): boolean {
-  return heldUntil !== null && heldUntil > now;
+function waitingFor(reason: string): Hold {
+  return { reason, until: null, heldFor: null };
 }

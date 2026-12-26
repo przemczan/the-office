@@ -71,8 +71,8 @@ export function cannotStartWords({ experiment, cannotStart }: ExperimentRead): s
 
 /** How far it is, in a line: what holds it, its starting score, or why it couldn't start. */
 export function progressWords(read: ExperimentRead): string {
-  const { experiment, heldBy, start, startRuns, tries } = read;
-  if (experiment.state === "held") return heldBy ?? "Waiting for its turn";
+  const { experiment, hold, start, startRuns, tries } = read;
+  if (experiment.state === "held") return heldWords(hold);
   if (!start) return "Never started";
   // Whoever reads the line ends it.
   if (start.failure) return `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`;
@@ -85,6 +85,11 @@ export function progressWords(read: ExperimentRead): string {
   if (tries.length > 0) return `Between two tries, ${triesWords(tries.length)} made`;
   const score = measured(readingsOf(startRuns), null);
   return `The start is scored${score ? `: ${measuredWords(score)}` : ""}. No try is made yet`;
+}
+
+function heldWords(hold: ExperimentRead["hold"]): string {
+  if (!hold?.reason) return "Waiting for its turn";
+  return hold.until ? `${hold.reason}, goes on ${hold.until.toISOString()}` : hold.reason;
 }
 
 function triesWords(count: number): string {

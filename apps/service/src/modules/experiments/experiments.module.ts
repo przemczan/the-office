@@ -15,6 +15,8 @@ import { ProjectsExperimentProjects } from "./adapters/projects/projects-experim
 import { ExperimentsGoingOnRegistration } from "./adapters/run-environments/experiments-going-on-registration.js";
 import { ExperimentWebEvents } from "./adapters/websocket/experiment-web-events.js";
 import { WorkExperimentFireAlarm } from "./adapters/work/work-experiment-fire-alarm.js";
+import { WorkExperimentRoom } from "./adapters/work/work-experiment-room.js";
+import { WorkExperimentUsageCaps } from "./adapters/work/work-experiment-usage-caps.js";
 import { NodeWorkstationFolders } from "./adapters/workstation/node-workstation-folders.js";
 import { StageThreadsExperimentAgents } from "./adapters/conversations/stage-threads-experiment-agents.js";
 import { TryOfficeTools } from "./adapters/office-tools/try-office-tools.js";
@@ -32,11 +34,15 @@ import { TryMaking } from "./application/try-making.js";
 import { TryReads } from "./application/try-reads.js";
 import { TryScoring } from "./application/try-scoring.js";
 import { ExperimentMoves } from "./application/experiment-moves.js";
+import { ExperimentTurns } from "./application/experiment-turns.js";
+import { UsageHolds } from "./application/usage-holds.js";
 import { Scorer } from "./application/scorer.js";
 import { ExperimentCheckouts } from "./ports/experiment-checkouts.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
+import { ExperimentRoom } from "./ports/experiment-room.js";
+import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
 import { FinalCheckRepository } from "./ports/final-check-repository.js";
 import { ScoringRunRepository } from "./ports/scoring-run-repository.js";
@@ -47,7 +53,8 @@ import { WorkstationFolders } from "./ports/workstation-folders.js";
 export interface ExperimentsModuleOptions {
   /**
    * Projects' `ProjectService`, `CommittedFiles`, `ExperimentWorktrees` and `SessionPeople`; Work's
-   * `EngineUses` and `FireAlarmService`; Run environments' `ExperimentsGoingOn`;
+   * `EngineUses`, `FireAlarmService`, `FreeDesks`, `OwnCapHolds` and `TaskService`; Run
+   * environments' `ExperimentsGoingOn` and `RunEnvironmentRoom`;
    * Conversations' `WorkRecords`, `StageThreads`, `SessionThreads`, `ExperimentThreadRemoval` and
    * `ContextPolicySettingsService`; Prompt templates' `PromptTemplates` and `PromptTemplateCatalog`; People's `RoleCards` and `EngineCascade`; the Engine's
    * `OfficeToolRegistry` and `RefusedFolders`.
@@ -73,12 +80,15 @@ export class ExperimentsModule {
         { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
         { provide: TryRepository, useClass: PostgresTryRepository },
         { provide: ExperimentAgents, useClass: StageThreadsExperimentAgents },
+        { provide: ExperimentRoom, useClass: WorkExperimentRoom },
+        { provide: ExperimentUsageCaps, useClass: WorkExperimentUsageCaps },
         ChangeableFiles,
         ExperimentLocks,
         ExperimentMoves,
         ExperimentOfficeActions,
         ExperimentOfficeTools,
         Experiments,
+        ExperimentTurns,
         ExperimentsGoingOnRegistration,
         RunningExperiments,
         ExperimentsPromptTemplates,
@@ -94,6 +104,7 @@ export class ExperimentsModule {
         TryOfficeTools,
         TryReads,
         TryScoring,
+        UsageHolds,
       ],
     };
   }

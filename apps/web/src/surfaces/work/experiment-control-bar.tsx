@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Experiment, ExperimentTryRun } from "@the-office/contracts";
 import { useState, type ReactNode } from "react";
-import { experimentQueries, startExperiment, useExperimentChange } from "../../api/experiments.ts";
+import {
+  experimentQueries,
+  goOnPastUsageCap,
+  startExperiment,
+  useExperimentChange,
+} from "../../api/experiments.ts";
 import { namedTimeWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
@@ -33,10 +38,12 @@ export function ExperimentControlBar({
   readonly experiment: Experiment;
   readonly onChange: () => void;
 }): ReactNode {
-  const { id, state, cannotStart } = experiment;
+  const { id, state, cannotStart, heldFor } = experiment;
   const [stopping, setStopping] = useState(false);
   const showToast = useToast();
   const starting = useExperimentChange(startExperiment);
+  const goingOnPastCap = useExperimentChange(goOnPastUsageCap);
+  const heldByItsCap = state === "held" && heldFor === "usage-cap";
   const { copySetup, isCopying } = useCopySetup(id);
   const scoringRun = useScoringRun(experiment);
   const draftActions: RecordAction[] = [
@@ -52,6 +59,14 @@ export function ExperimentControlBar({
       onSelect: () => starting.mutate(id, { onSuccess: () => showToast(STARTED) }),
     },
   ];
+  const pastCapAction: RecordAction = {
+    key: "past-usage-cap",
+    label: "Go on past the cap once",
+    icon: "play",
+    tone: "go",
+    pending: goingOnPastCap.isPending,
+    onSelect: () => goingOnPastCap.mutate(id),
+  };
   const goingOnActions: RecordAction[] = [
     {
       key: "stop",
@@ -61,6 +76,7 @@ export function ExperimentControlBar({
       zone: "hold",
       onSelect: () => setStopping(true),
     },
+    ...(heldByItsCap ? [pastCapAction] : []),
   ];
   const endedActions: RecordAction[] = [
     {
@@ -83,6 +99,12 @@ export function ExperimentControlBar({
           <ExperimentReasons
             title="The Experiment wasn't started"
             reasons={experimentReasons(starting.error)}
+          />
+        )}
+        {heldByItsCap && goingOnPastCap.error && (
+          <ExperimentReasons
+            title="The Experiment didn't go on"
+            reasons={experimentReasons(goingOnPastCap.error)}
           />
         )}
         {state === "draft" && cannotStart.length > 0 && (
@@ -136,7 +158,7 @@ function wordsNow(
   experiment: Experiment,
   scoringRun: ExperimentTryRun | undefined,
 ): ControlBarWords {
-  const { state, start, heldBy, progress } = experiment;
+  const { state, start, heldBy, heldUntil, progress } = experiment;
   switch (state) {
     case "draft":
       return start?.failure
@@ -155,7 +177,7 @@ function wordsNow(
     case "held":
       return {
         lead: heldBy ?? NEXT_IN_TURN,
-        words: goesOnWords(progress?.heldUntil ?? null),
+        words: goesOnWords(heldUntil),
         icon: "hourglass",
       };
     case "paused":

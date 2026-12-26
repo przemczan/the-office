@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
+import type { Hold } from "../../domain/experiment-hold.js";
 import type { ExperimentStart } from "../../domain/experiment-start.js";
 import type { TriesProgress } from "../../domain/experiment-try.js";
 import { setupOf, type Experiment, type ExperimentState } from "../../domain/experiment.js";
@@ -67,9 +68,15 @@ export class PostgresExperimentRepository extends ExperimentRepository {
 
   async saveProgress(
     id: string,
-    changes: Partial<Omit<TriesProgress, "tokensSpent">> & { readonly state?: ExperimentState },
+    {
+      hold,
+      ...changes
+    }: Partial<Omit<TriesProgress, "tokensSpent">> & { readonly state?: ExperimentState },
   ): Promise<void> {
-    await this.database.update(experiments).set(changes).where(eq(experiments.id, id));
+    await this.database
+      .update(experiments)
+      .set({ ...changes, ...(hold && holdColumns(hold)) })
+      .where(eq(experiments.id, id));
   }
 
   async addTokens(id: string, tokens: number): Promise<void> {
@@ -111,6 +118,10 @@ function keptOf({
   return { experiment, hasFinalCheck, start: startOf(row), progress: progressOf(row) };
 }
 
+function holdColumns({ reason, until, heldFor }: Hold) {
+  return { heldReason: reason, heldUntil: until, heldFor };
+}
+
 function startOf(row: typeof experiments.$inferSelect): ExperimentStart | undefined {
   const { startedAt, startPlan, startCommit, startScoredAt, startFailure } = row;
   if (!startedAt || !startPlan) return undefined;
@@ -131,8 +142,9 @@ function progressOf(row: typeof experiments.$inferSelect): TriesProgress {
     stopAfterTry: row.stopAfterTry,
     tokensSpent: row.tokensSpent,
     sessionFull: row.sessionFull,
-    heldReason: row.heldReason,
-    heldUntil: row.heldUntil,
+    hold: { reason: row.heldReason, until: row.heldUntil, heldFor: row.heldFor },
+    gaveWay: row.gaveWay,
+    capLiftedUntil: row.capLiftedUntil,
     endWords: row.endWords,
     result: row.result,
     endReason: row.endReason,

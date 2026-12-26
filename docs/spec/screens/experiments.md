@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Tries tab in the order the tries came, with the open try and its page, the Set-up and Thread tabs, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Go on past the cap once**, **Raise…** and "Gave way 3 times" in the Budget card, the Final check card and its lines on a try, **Ranking** and a try's place, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Tries tab in the order the tries came, with the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Raise…** in the Budget card, the Final check card and its lines on a try, **Ranking** and a try's place, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -51,6 +51,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 - A Draft whose set-up [can't start yet](../2.21-experiments.md#the-start) lists every reason under the bar's words, after "Before it can start:", and **Start** is disabled meanwhile; the final check's own are in its card alone.
 - A start refused all the same shows the alert "The Experiment wasn't started" with every reason under the bar.
 - Scored, with no try made yet, it says "The start is scored: 61.2 s" and "The score every try has to beat."
+- **Go on past the cap once** refused, as when no cap holds it any more, shows the alert "The Experiment didn't go on" with every reason under the bar.
 - A Draft whose start failed shows the alert "Couldn't start: <reason>" under the bar, with the command, how it exited, the end of its output and **Change the set-up**, or **Change the label** when no line had it.
 - When it was the final check that failed, the alert says only "Couldn't start: its final check didn't run through.", and the Final check card under it has the command, why and the output, to users alone.
 
@@ -86,7 +87,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 - Beside the Score card, under it while the page is narrower than 960px.
 - A bar each for Tries, Tokens ("1.1M of 3M", or "1.5M, no limit"), In a row with nothing better ("2 of 10", left out while switched off) and, while it goes on, the engine's window nearest its usage cap, the cap marked on it.
 - A bar turns amber from 90% of the tries, from 8 of 10 in a row, and at the usage cap.
-- While it goes on: **Raise…**, and "Gave way 3 times so far. No finished try was lost." Once Ended: "Scoring uses no tokens."
+- While it goes on: **Raise…**, and "Gave way 3 times so far. No finished try was lost." ("once" for one, left out for none). Once Ended: "Scoring uses no tokens."
 
 ### Final check card
 

@@ -209,6 +209,11 @@ export class ExperimentWorktrees {
     return { outcome, exitCode, output: mask.mask(output) };
   }
 
+  /** Stops its run environment, its data kept, which starts again at its next command. */
+  stopRunEnvironment({ id }: ExperimentInProject): Promise<void> {
+    return this.runEnvironments.stop(id);
+  }
+
   /** Removes it with its run environment; nothing when neither is there. */
   async remove(experiment: ExperimentInProject): Promise<void> {
     this.installs.delete(experiment.id);

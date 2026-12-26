@@ -12,6 +12,12 @@ import {
   type AgentTurn,
 } from "./ports/experiment-agents.js";
 import { ExperimentCheckouts, type VersionChanges } from "./ports/experiment-checkouts.js";
+import { ExperimentRoom } from "./ports/experiment-room.js";
+import {
+  ExperimentUsageCaps,
+  type UsageHold,
+  type UsageWeighing,
+} from "./ports/experiment-usage-caps.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
@@ -61,6 +67,7 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
   readonly outputs = new Map<string, readonly (string | CommandEnd)[]>();
   readonly ran: string[] = [];
   readonly removed: string[] = [];
+  readonly freed: string[] = [];
   /** What each version changed since the one it was recorded on; a version not named, `src/a.ts`. */
   readonly changed = new Map<string, readonly string[]>();
   /** While set, a version recorded has changed nothing. */
@@ -120,6 +127,11 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
     };
   }
 
+  freeRunEnvironment({ id }: Experiment): Promise<void> {
+    this.freed.push(id);
+    return Promise.resolve();
+  }
+
   remove({ id }: Experiment): Promise<void> {
     this.removed.push(id);
     return Promise.resolve();
@@ -151,6 +163,52 @@ export class ExperimentFireAlarmStandIn extends ExperimentFireAlarm {
   giveAllClear(): void {
     this.on = false;
     this.allClear();
+  }
+}
+
+/** Room for every Experiment until a test takes it. */
+export class ExperimentRoomStandIn extends ExperimentRoom {
+  private taker: string | undefined;
+  private changed: () => void = () => undefined;
+
+  takenBy(): Promise<string | undefined> {
+    return Promise.resolve(this.taker);
+  }
+
+  onChange(listener: () => void): void {
+    this.changed = listener;
+  }
+
+  /** Undefined gives the room back. */
+  takeFor(taker: string | undefined): void {
+    this.taker = taker;
+    this.changed();
+  }
+}
+
+/** Under every cap until a test passes one; a cap a user let it go on past holds nothing. */
+export class ExperimentUsageCapsStandIn extends ExperimentUsageCaps {
+  hold: UsageHold | undefined;
+  /** The one engine it holds; undefined for every one. */
+  heldEngine: string | undefined;
+  private changed: () => void = () => undefined;
+
+  holdOn(
+    engineId: string,
+    _usageCap: unknown,
+    { pastCaps }: UsageWeighing,
+  ): Promise<UsageHold | undefined> {
+    const isUnder = pastCaps || (this.heldEngine ?? engineId) !== engineId;
+    return Promise.resolve(isUnder ? undefined : this.hold);
+  }
+
+  onChange(listener: () => void): void {
+    this.changed = listener;
+  }
+
+  holdAll(hold: UsageHold | undefined): void {
+    this.hold = hold;
+    this.changed();
   }
 }
 

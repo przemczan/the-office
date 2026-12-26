@@ -10,6 +10,7 @@ import { PostgresScoringRunRepository } from "./postgres-scoring-run-repository.
 import { PostgresTryRepository } from "./postgres-try-repository.js";
 
 const NOW = new Date("2026-12-26T10:00:00Z");
+const HOLD = { reason: "Used up", until: NOW, heldFor: null };
 
 let app: INestApplication;
 let experiments: PostgresExperimentRepository;
@@ -97,7 +98,7 @@ it("saves only the progress given, and adds up the tokens", async () => {
   const id = await anExperiment();
   await Promise.all([
     experiments.saveProgress(id, { stopAfterTry: true }),
-    experiments.saveProgress(id, { state: "held", heldReason: "Used up", heldUntil: NOW }),
+    experiments.saveProgress(id, { state: "held", hold: HOLD }),
     experiments.addTokens(id, 1_000),
     experiments.addTokens(id, 500),
   ]);
@@ -107,8 +108,7 @@ it("saves only the progress given, and adds up the tokens", async () => {
     progress: {
       ...NO_PROGRESS,
       stopAfterTry: true,
-      heldReason: "Used up",
-      heldUntil: NOW,
+      hold: HOLD,
       tokensSpent: 1_500,
     },
   });

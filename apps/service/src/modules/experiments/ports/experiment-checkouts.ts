@@ -45,6 +45,8 @@ export abstract class ExperimentCheckouts {
   ): Promise<VersionChanges>;
   /** Where its commands run. */
   abstract placeOf(experiment: Experiment): ScoringPlace;
+  /** Stops its run environment once no command runs in it, its worktree kept; nothing when none runs. */
+  abstract freeRunEnvironment(experiment: Experiment): Promise<void>;
   /** Removes it with its run environment, its versions kept; nothing when there is neither. */
   abstract remove(experiment: Experiment): Promise<void>;
   abstract removeVersions(experiment: Experiment): Promise<void>;

@@ -6,6 +6,7 @@ import { TaskRefused } from "./task-refused.js";
 import {
   startReasons,
   startTask,
+  waitsForADesk,
   type HeldAtStart,
   type StartConditions,
   type StartReasons,
@@ -393,6 +394,20 @@ describe("startReasons", () => {
         short: "Office-wide limit reached (1)",
       }),
     );
+  });
+
+  it("waits for a desk only while the Office-wide limit is among what holds it", () => {
+    const busyProject = { ...conditions, project: { name: "Admin panel", projectLimit: 1 } };
+    const others = held([started("a", { projectId: "admin-panel" })]);
+    const [atBoth, atItsProject] = [1, 2].map((officeWideLimit) =>
+      startReasons(ready, { ...busyProject, officeWideLimit }, others).waits.map(
+        ({ short }) => short,
+      ),
+    );
+
+    expect(waitsForADesk({ shortReasons: atBoth ?? [] })).toBe(true);
+    expect(atItsProject).toHaveLength(1);
+    expect(waitsForADesk({ shortReasons: atItsProject ?? [] })).toBe(false);
   });
 
   it("waits while its person is at the Task limit, naming them", () => {

@@ -7,7 +7,18 @@ import { TryRepository } from "../ports/try-repository.js";
 import { RunningExperiments } from "./running-experiments.js";
 
 const office = experimentsApp();
-const { checkouts, agents, alarm, send, ready, called, experimentNow, alarmHolds } = office;
+const {
+  checkouts,
+  agents,
+  alarm,
+  room,
+  usageCaps,
+  send,
+  ready,
+  called,
+  experimentNow,
+  alarmHolds,
+} = office;
 const { startedTrying, ended, triesNow } = office;
 
 const WORDS = { change: "Cache it", reason: "Less is read." };
@@ -33,6 +44,26 @@ async function trying(fields: object = {}): Promise<string> {
   const { id } = await ready(fields);
   office.triesOf = id;
   expect((await send("POST", `/experiments/${id}/start`)).status).toBe(200);
+  return id;
+}
+
+function capPassed(until: Date) {
+  const words = "Usage cap (50% of the 5-hour window)";
+  return { kind: "cap", words, until, nextReset: until } as const;
+}
+
+/** One whose cap is passed in its first turn; its next one finishes the try. */
+async function heldByItsCap(until: Date): Promise<string> {
+  let turns = 0;
+  agents.onTurn = async () => {
+    turns += 1;
+    if (turns > 1) return finishTry();
+    usageCaps.hold = capPassed(until);
+    return undefined;
+  };
+  const id = await trying({ tries: 1 });
+  await vi.waitFor(async () => expect((await experimentNow(id)).state).toBe("held"));
+  await settled();
   return id;
 }
 
@@ -282,12 +313,124 @@ describe("the tries", () => {
     await vi.waitFor(async () => expect((await experimentNow(id)).state).toBe("held"));
     await settled();
     expect(await experimentNow(id)).toMatchObject({
-      heldBy: "Usage window used up (five-hour)",
-      progress: { heldUntil: resetsAt.toISOString() },
+      heldBy: "Usage window used up (5-hour window)",
+      heldUntil: resetsAt.toISOString(),
+      heldFor: null,
     });
     await clock().advanceTo(resetsAt);
     await ended(id);
     expect(await triesNow(id)).toMatchObject([{ number: 1, state: "finished" }]);
+  });
+
+  it("gives way as the Agent's turn ends, its try kept, and goes on by itself", async () => {
+    checkouts.outputs.set("run test", ["score: 10"]);
+    const turn = gate();
+    let turns = 0;
+    agents.onTurn = async () => {
+      turns += 1;
+      if (turns > 1) return finishTry();
+      await turn.opened;
+      return undefined;
+    };
+    const id = await trying({ tries: 1 });
+    await vi.waitFor(() => expect(turns).toBe(1));
+    checkouts.freed.length = 0;
+    room.takeFor("Fix the login");
+    // Freed at once, for the Task that waits for it, while the Agent still finishes its turn.
+    await vi.waitFor(() => expect(checkouts.freed).toContain(id));
+    expect((await experimentNow(id)).state).toBe("running");
+    checkouts.freed.length = 0;
+    // A command of that turn may have started it again by the time another Task waits for it.
+    room.takeFor("Faster quotes");
+    await vi.waitFor(() => expect(checkouts.freed).toContain(id));
+    turn.open();
+    await vi.waitFor(async () =>
+      expect(await experimentNow(id)).toMatchObject({
+        state: "held",
+        heldBy: "Gave way to Faster quotes",
+        heldFor: "gave-way",
+        heldUntil: null,
+        gaveWay: 1,
+      }),
+    );
+    await settled();
+    room.takeFor(undefined);
+    await ended(id);
+    expect(await triesNow(id)).toMatchObject([{ number: 1, state: "finished" }]);
+    expect((await experimentNow(id)).gaveWay).toBe(1);
+  });
+
+  it("stops a scoring at once to give way, and does it again without counting the try twice", async () => {
+    checkouts.outputs.set("run test", ["score: 10", "score: 10", "score: 8"]);
+    agents.onTurn = () => {
+      checkouts.hangs = true;
+      return finishTry();
+    };
+    const id = await trying({ tries: 1 });
+    await vi.waitFor(() => expect(checkouts.ran).toHaveLength(4));
+    room.takeFor("Fix the login");
+    await vi.waitFor(async () => expect((await experimentNow(id)).state).toBe("held"));
+    await settled();
+    expect(await triesNow(id)).toMatchObject([{ number: 1, state: "scoring", commit: "try-1" }]);
+    checkouts.hangs = false;
+    // A scoring spends nothing on the engine, so its usage cap doesn't hold it.
+    usageCaps.hold = capPassed(new Date(Date.now() + 3_600_000));
+    room.takeFor(undefined);
+    await ended(id);
+    expect(await triesNow(id)).toHaveLength(1);
+    expect(agents.opened).toHaveLength(1);
+  });
+
+  it("is held by its usage cap as the turn ends, and goes on once the use is under it", async () => {
+    checkouts.outputs.set("run test", ["score: 10"]);
+    const resetsAt = new Date(Date.now() + 3_600_000);
+    const id = await heldByItsCap(resetsAt);
+    expect(await experimentNow(id)).toMatchObject({
+      heldBy: "Usage cap (50% of the 5-hour window)",
+      heldFor: "usage-cap",
+      heldUntil: resetsAt.toISOString(),
+      gaveWay: 0,
+      progress: { running: { number: 1, state: "making" } },
+    });
+    expect((await called("read_experiment", { experimentId: id })).text).toContain(
+      `Usage cap (50% of the 5-hour window), goes on ${resetsAt.toISOString()}`,
+    );
+    usageCaps.holdAll(undefined);
+    await ended(id);
+    expect(await triesNow(id)).toMatchObject([{ number: 1, state: "finished" }]);
+  });
+
+  it("scores no start while its usage cap holds it, and does once the use is under it", async () => {
+    checkouts.outputs.set("run test", ["score: 10"]);
+    agents.onTurn = finishTry;
+    usageCaps.hold = capPassed(new Date(Date.now() + 3_600_000));
+    const id = await trying({ tries: 1 });
+    await settled();
+    expect(await experimentNow(id)).toMatchObject({ state: "held", heldFor: "usage-cap" });
+    expect(checkouts.ran).toEqual([]);
+    usageCaps.holdAll(undefined);
+    await ended(id);
+    expect(await triesNow(id)).toMatchObject([{ number: 1, state: "finished" }]);
+  });
+
+  it("goes on past its usage cap once a user lets it, until the next reset", async () => {
+    checkouts.outputs.set("run test", ["score: 10"]);
+    const id = await heldByItsCap(new Date(Date.now() + 3_600_000));
+    expect((await send("POST", `/experiments/${id}/past-usage-cap`)).status).toBe(200);
+    await ended(id);
+    expect(await triesNow(id)).toMatchObject([{ number: 1, state: "finished" }]);
+    expect((await send("POST", `/experiments/${id}/past-usage-cap`)).status).toBe(422);
+  });
+
+  it("doesn't hold up one started later while its own cap holds it", async () => {
+    checkouts.outputs.set("run test", ["score: 10"]);
+    const first = await heldByItsCap(new Date(Date.now() + 3_600_000));
+    // The one behind it runs on another engine, which no cap holds.
+    usageCaps.heldEngine = "claude-max";
+    const second = await trying({ tries: 1, engineId: "claude-api", tokens: 100_000 });
+    await ended(second);
+    await settled();
+    expect((await experimentNow(first)).heldFor).toBe("usage-cap");
   });
 
   it("undoes a try at the third restart during it, and begins the next", async () => {

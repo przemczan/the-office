@@ -14,7 +14,7 @@ export function ExperimentBudgetCard({
 }: {
   readonly tried: TriedExperiment;
 }): ReactNode {
-  const { tries, tokens, endAfterNothingBetter } = experiment;
+  const { tries, tokens, endAfterNothingBetter, gaveWay } = experiment;
   const { finished, tokensSpent, nothingBetterInARow, end } = progress;
   const done = finished.length;
   const window = end ? undefined : windowNearestItsCap(experiment);
@@ -61,6 +61,11 @@ export function ExperimentBudgetCard({
             />
           )}
         </div>
+        {!end && gaveWay > 0 && (
+          <p className="experiment-hint">
+            Gave way {gaveWay === 1 ? "once" : `${gaveWay} times`} so far. No finished try was lost.
+          </p>
+        )}
         {end && <p className="experiment-hint">Scoring uses no tokens.</p>}
       </Card>
     </section>

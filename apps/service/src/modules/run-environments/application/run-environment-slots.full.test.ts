@@ -56,3 +56,27 @@ describe("RunEnvironmentSlots, as Settings changes Run environments at once", ()
     expect(slots.holds("task-3")).toBe(true);
   });
 });
+
+describe("RunEnvironmentSlots, for an Experiment that gives way", () => {
+  it("has no room while another waits, even with a slot of its own, and tells as that changes", async () => {
+    const changed = vi.fn<() => void>();
+    slots.onChange(changed);
+    expect(await slots.takenFrom("experiment")).toBeUndefined();
+    await take("experiment").taken;
+    expect(await slots.takenFrom("experiment")).toBeUndefined();
+
+    const task = take("task-1");
+    await vi.waitFor(() => expect(task.waited()).toBe(true));
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(await slots.takenFrom("experiment")).toBe("task-1");
+
+    await slots.release("experiment");
+    await task.taken;
+    expect(await slots.takenFrom("experiment")).toBe("task-1");
+
+    changed.mockClear();
+    await slots.release("task-1");
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(await slots.takenFrom("experiment")).toBeUndefined();
+  });
+});

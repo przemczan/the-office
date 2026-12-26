@@ -6,6 +6,7 @@
 - Each Project's image (`the-office/<project>:<key>`, `imageKeyOf`, `RunEnvironmentImages`), each Task's run environment (compose project, override under `run-environments/tasks/<task id>/`), the slots (`RunEnvironmentSlots`), the idle stop, the sweeps.
 - The Office-wide limits and Run environments at once (`run_environment_settings`, `serviceCpusOf`, `HostCores`).
 - The Run environment routes and Set up (`ProjectRunEnvironments`, `SetUpTasks`), `RunEnvironmentDefinitions` (Pipelines' writes), `DevcontainerServices`.
+- Whether one is free for an Experiment, which gives way to whoever waits for one (`RunEnvironmentRoom`).
 - Hosted and Install on a device test instances' environments (`HostedServices`), Action runs' (`ActionRunEnvironments`), pairing environments (`PairingEnvironments`), `RunEnvironments.attach`, the device helper's files (`DeviceHelperFiles`).
 
 ## Talks to
@@ -50,7 +51,7 @@
 
 ## Public entry (`index.ts`)
 
-RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, ExperimentsGoingOn, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
+RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, RunEnvironmentRoom, ExperimentsGoingOn, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
 
 ## Domain events
 
@@ -142,6 +143,7 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, E
 - `run-environment-folders.ts`: RunEnvironmentFolders
 - `run-environment-images.ts`: RunEnvironmentImages, note
 - `run-environment-office-limits.ts`: OfficeLimitsOnThisComputer, RunEnvironmentOfficeLimits
+- `run-environment-room.ts`: RunEnvironmentRoom
 - `run-environment-slots.ts`: RunEnvironmentSlots
 - `run-environments.fixtures.ts`: KnownTasksForTests, SetUpTasksForTests, RunEnvironmentsTestbed, runEnvironmentsTestbed, restartedTestbed, writeFiles, taskIn
 - `run-environments.ts`: NO_VALID_DEFINITION, NO_VALID_EXPERIMENT_DEFINITION, SlotOptions, RunEnvironmentCommand, StageRunsFile, STAGE_RUNS_NOT_MOUNTED, CommandEnd, RunEnvironments, RunEnvironmentAttachment

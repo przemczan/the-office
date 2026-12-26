@@ -8,6 +8,7 @@ import {
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Post,
   Put,
   Query,
   UseFilters,
@@ -66,7 +67,8 @@ const matchingFilesQuerySchema = z.object({
 });
 
 /**
- * The Experiments (spec §2.21) as their pages read them, and the final check, the users' alone.
+ * The Experiments (spec §2.21) as their pages read them, and the users' alone: the final check
+ * and going on past the usage cap.
  * Setting one up, changing, copying, starting, stopping and removing it are Office actions
  * (`ExperimentOfficeActionsController`).
  */
@@ -142,6 +144,12 @@ export class ExperimentsController {
     { patterns }: z.output<typeof matchingFilesQuerySchema>,
   ): Promise<ExperimentMatchingFiles> {
     return { counts: await this.experiments.matchingFiles(projectId, patterns) };
+  }
+
+  @Post("experiments/:id/past-usage-cap")
+  @HttpCode(200)
+  async goOnPastUsageCap(@Param("id", ParseUUIDPipe) id: string): Promise<Experiment> {
+    return experimentResponse(await this.running.goOnPastUsageCap(id));
   }
 
   @Get("experiments/:id/final-check")

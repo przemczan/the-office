@@ -34,6 +34,7 @@ import { RunEnvironmentDefinitions } from "./application/run-environment-definit
 import { RunEnvironmentOfficeLimits } from "./application/run-environment-office-limits.js";
 import { RunEnvironmentFolders } from "./application/run-environment-folders.js";
 import { RunEnvironmentImages } from "./application/run-environment-images.js";
+import { RunEnvironmentRoom } from "./application/run-environment-room.js";
 import { RunEnvironmentSlots } from "./application/run-environment-slots.js";
 import { RunEnvironments } from "./application/run-environments.js";
 import { ServiceOwner, serviceOwnerOf } from "./application/service-owner.js";
@@ -118,6 +119,7 @@ export class RunEnvironmentsModule {
         RunEnvironmentCommandVariables,
         RunEnvironmentFolders,
         RunEnvironmentImages,
+        RunEnvironmentRoom,
         RunEnvironmentSlots,
         RunEnvironments,
         RunEnvironmentDefinitions,
@@ -134,6 +136,7 @@ export class RunEnvironmentsModule {
         ProjectsTaskRunEnvironments,
       ],
       exports: [
+        RunEnvironmentRoom,
         RunEnvironments,
         RunEnvironmentDefinitions,
         HostedServices,

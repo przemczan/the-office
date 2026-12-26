@@ -274,6 +274,35 @@ describe("an Experiment's page", () => {
     await until(() => expect(document.body.textContent).toContain("Experiment 1 stopped."));
   });
 
+  it("offers to go on past the cap once only while its usage cap holds it", async () => {
+    let experiment = anExperiment(1, {
+      state: "held",
+      heldBy: "Usage cap (50% of the 5-hour window)",
+      heldFor: "usage-cap",
+    });
+    const reason = "No usage cap holds it now.";
+    let refusals = 1;
+    const page = await open(`/work/experiments/${eid(1)}`, {
+      [`GET ${ONE}`]: () => ({ status: 200, body: experiment }),
+      [`POST ${ONE}/past-usage-cap`]: () => {
+        if (refusals-- > 0) return refused([reason]);
+        experiment = anExperiment(1, {
+          state: "held",
+          heldBy: "Gave way to Faster quotes",
+          heldFor: "gave-way",
+        });
+        return { status: 200, body: experiment };
+      },
+    });
+    await press("Go on past the cap once");
+    await until(() => expect(page.textContent).toContain(reason));
+
+    await press("Go on past the cap once");
+    await until(() => expect(page.textContent).toContain("Gave way to Faster quotes."));
+    expect(buttonNamed(page, "Go on past the cap once")).toBeUndefined();
+    expect(buttonNamed(page, "Stop…")).toBeDefined();
+  });
+
   it("shows the final check only where a shared tab hides it", async () => {
     const page = await open(`/work/experiments/${eid(1)}`, {
       ...shown(anExperiment(1, { hasFinalCheck: true })),

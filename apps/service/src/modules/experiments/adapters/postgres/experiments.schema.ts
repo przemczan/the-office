@@ -17,6 +17,7 @@ import type {
   ExperimentState,
   SetUpBy,
 } from "../../domain/experiment.js";
+import type { HeldFor } from "../../domain/experiment-hold.js";
 import type { StartFailure } from "../../domain/experiment-start.js";
 import type { TryState } from "../../domain/experiment-try.js";
 import type { Measured, Reading, ScoringPlan, ScoringStep } from "../../domain/scoring.js";
@@ -69,6 +70,9 @@ export const experiments = pgTable(
     sessionFull: boolean("session_full").notNull().default(false),
     heldReason: text("held_reason"),
     heldUntil: timestamp("held_until", { withTimezone: true }),
+    heldFor: text("held_for").$type<HeldFor>(),
+    gaveWay: integer("gave_way").notNull().default(0),
+    capLiftedUntil: timestamp("cap_lifted_until", { withTimezone: true }),
     endWords: text("end_words"),
     result: text("result").$type<ExperimentResult>(),
     endReason: text("end_reason"),
