@@ -9,6 +9,12 @@ export const READ_ONLY_GIT_COMMANDS: readonly string[] = [
   "ls-files",
   "check-ignore",
   "grep",
+  "merge-base",
+  "rev-parse",
+  "ls-tree",
+  "rev-list",
+  "show-ref",
+  "for-each-ref",
 ];
 
 /** git's own options that take a value as the next word. */
@@ -35,7 +41,10 @@ interface ChangingOption {
   readonly pattern: RegExp;
 }
 
-/** Writes to a file what the command would show. */
+/**
+ * Writes to a file what the command would show. `rev-list` reads its options as `log` does, so it
+ * takes this one too, though its manual page doesn't name it.
+ */
 const OUTPUT: ChangingOption = { name: "--output", pattern: /^--output(=|$)/ };
 
 /**
@@ -53,6 +62,7 @@ const CHANGING_OPTIONS: Readonly<Record<string, ChangingOption>> = {
   diff: OUTPUT,
   log: OUTPUT,
   show: OUTPUT,
+  "rev-list": OUTPUT,
   grep: OPEN_FILES_IN_PAGER,
 };
 

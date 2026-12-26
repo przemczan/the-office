@@ -113,6 +113,14 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
       "git -C sub checkout main",
       "git -c core.pager=less log",
       "git log --output=log.txt",
+      "git rev-list --output=commits.txt HEAD",
+      "git rev-list --output commits.txt HEAD",
+      "git tag",
+      "git branch",
+      "git remote -v",
+      "git config --get user.name",
+      "git stash list",
+      "git fetch origin",
       "git grep -O TODO",
       "git grep -Oless TODO",
       "git grep -nO TODO",
@@ -140,6 +148,13 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
       "git check-ignore -v dist",
       "git grep -n TODO -- src",
       "git grep --only-matching -eOffice",
+      "git merge-base HEAD main",
+      "git rev-parse --show-toplevel",
+      "git ls-tree -r HEAD src",
+      "git rev-list --count HEAD",
+      "git show-ref --heads",
+      "git for-each-ref --format='%(refname)' refs/heads",
+      "git ls-tree -r --name-only HEAD | head -20",
       `grep -rn "git commit" .`,
       `echo "git push"`,
       "npm run git-hooks",
@@ -491,11 +506,28 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
         }
       });
 
+      it.each([
+        "git merge-base HEAD main",
+        "git rev-parse HEAD",
+        "git ls-tree -r HEAD src",
+        "git rev-list --count HEAD",
+        "git show-ref --heads",
+        "git for-each-ref refs/heads",
+      ])("runs %s for read-only git, alone or piped into read-only git only", (commandLine) => {
+        expect(planner.decide(command(commandLine))).toEqual({ allowed: true });
+        expect(planner.decide(command(`${commandLine} | git grep -f - HEAD`))).toEqual({
+          allowed: true,
+        });
+        expect(planner.decide(command(`${commandLine} | head -5`))).toMatchObject({
+          allowed: false,
+        });
+      });
+
       it("says a pipe is refused too, and to read and search with Read and Grep", () => {
         expect(planner.decide(command("git show HEAD:README.md | head -20"))).toEqual({
           allowed: false,
           reason:
-            "Not allowed in this session: commands other than read-only git (status, diff, log, show, ls-files, check-ignore, grep), alone or in a pipe; read files with Read and search them with Grep instead.",
+            "Not allowed in this session: commands other than read-only git (status, diff, log, show, ls-files, check-ignore, grep, merge-base, rev-parse, ls-tree, rev-list, show-ref, for-each-ref), alone or in a pipe; read files with Read and search them with Grep instead.",
         });
       });
 
