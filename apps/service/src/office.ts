@@ -7,6 +7,7 @@ import { FilesSpaceBin, FilesSpaceCopies } from "./modules/files/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
+import { RoutineClock } from "./modules/routines/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -153,8 +154,8 @@ function logUnhandledRejections(): void {
  * Tasks (spec §2.4), wakes the planner in each planning Thread
  * the restart cut short (spec §2.4), sets again the resume of each Task the usage window paused,
  * resuming one whose reset passed meanwhile (spec §2.1), then puts the kept queue's blockers first and releases it (spec §2.1),
- * since a desk may have been freed while the service was down; the release holds while the alarm is on. Last, it starts the
- * daily archiving of finished Tasks and ended Initiatives and the test-instance proxy's listeners, here only so a test app never runs them, sweeps the Connected devices and the pairings of Project devices (spec §2.13), the run
+ * since a desk may have been freed while the service was down; the release holds while the alarm is on. Last, it starts
+ * the look for Routines' due runs (spec §2.20), the daily archiving of finished Tasks and ended Initiatives and the test-instance proxy's listeners, here only so a test app never runs them, sweeps the Connected devices and the pairings of Project devices (spec §2.13), the run
  * environments and the test instances the last run left (spec §5.5, §2.12), copies the Office device helper into the Office data directory (spec §5.5) and starts or stops the bundled Grafana as the
  * telemetry setting wants it, both in the background, as the container runtime may be slow or not
  * there. After every module's start, so the walks the release starts aren't taken for
@@ -192,6 +193,7 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
   await app.get(UsageWindowResumes).start();
   await app.get(QueueService).putBlockersFirst();
   await app.get(QueueService).release();
+  app.get(RoutineClock).start();
   app.get(TaskArchiving).start();
   app.get(InitiativeArchiving).start();
   app.get(BranchCleanup).start();

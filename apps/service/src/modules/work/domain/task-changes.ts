@@ -179,6 +179,7 @@ export function createTask(
     targetBranch: undefined,
     sourceBranch: undefined,
     publishBranch: undefined,
+    routineRun: undefined,
     blockedBy: [],
     originIdeaId: setting.originIdeaId,
     initiativeId: setting.initiativeId,

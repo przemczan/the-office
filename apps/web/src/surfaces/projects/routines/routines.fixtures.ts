@@ -1,4 +1,4 @@
-import type { Routine } from "@the-office/contracts";
+import type { Routine, RoutineRun } from "@the-office/contracts";
 
 /** A Routine of the Project "admin-panel", confirmed and On unless `fields` says otherwise. */
 export function aRoutine(fields: Partial<Routine> = {}): Routine {
@@ -31,6 +31,28 @@ export function aRoutine(fields: Partial<Routine> = {}): Routine {
         measure: { kind: "usage-windows", fiveHour: 56, sevenDay: 38 },
       },
     ],
+    lastRun: null,
+    openRun: null,
+    ...fields,
+  };
+}
+
+/** A run that came due and published by merge, unless `fields` says otherwise. */
+export function aRoutineRun(fields: Partial<RoutineRun> = {}): RoutineRun {
+  return {
+    id: "00000000-0000-4000-8000-000000000101",
+    number: 12,
+    dueAt: "2026-12-14T06:00:00.000Z",
+    dueTimes: 1,
+    ranBy: null,
+    task: { id: "00000000-0000-4000-8000-000000000201", title: "Update the dependencies" },
+    result: {
+      kind: "published",
+      published: { kind: "merged", commit: "4f1c2ab9d0", pullRequestUrl: null },
+    },
+    startedAt: "2026-12-14T06:00:05.000Z",
+    endedAt: "2026-12-14T06:24:05.000Z",
+    tokens: 182_000,
     ...fields,
   };
 }

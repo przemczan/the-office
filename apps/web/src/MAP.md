@@ -122,7 +122,7 @@
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `routine-keys.ts`: ROUTINES
-- `routines.ts`: routineQueries, addRoutine, changeRoutine, switchRoutine, confirmRoutine, removeRoutine, useRoutineChange, routineEventInvalidations
+- `routines.ts`: routineQueries, addRoutine, changeRoutine, switchRoutine, confirmRoutine, runRoutineNow, removeRoutine, useRoutineChange, routineEventInvalidations
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
@@ -652,7 +652,7 @@
 - `gate-card-words.ts`: gateQuestion, gateHeading, linesChanged, testsBeforeGate, testsFact, definitionOfDoneFact, YourStatement, StatementsAtTheCheck, statementsAtTheCheck, continueAtGateLabel, gateFactsLine, attachmentsOfThisRound, autoModeGateLines
 - `gate-card.tsx`: GateCard
 - `gate-statements.tsx`: GateStatements
-- `gate-window.tsx`: GateWindow
+- `gate-window.tsx`: GateStep, GateWindow
 - `gate-words.ts`: WaitingGate, waitingGateOf, defaultSendBackTarget, SEND_BACK_WITH_NOTES, sendBackWords, CONTINUE_WITH_NOTES, continueNotesPlaceholder, continueLabel
 - `idea-fields.tsx`: IdeaFields
 - `initiative-progress.ts`: blockersOf, blockingTasksOf, canHoldBack, InitiativeProgress, initiativeProgress, progressWords

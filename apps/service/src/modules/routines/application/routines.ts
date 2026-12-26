@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule as OfficeClock } from "../../../platform/schedule/schedule.js";
 import { ProjectNotFound, type SettingChangedBy } from "../../projects/index.js";
 import { RoutineChanged } from "../domain/routine-events.js";
@@ -31,6 +30,8 @@ import { nextDueTimes, scheduleProblems, type Schedule } from "../domain/schedul
 import { RoutinePipelines } from "../ports/routine-pipelines.js";
 import { RoutineProjects } from "../ports/routine-projects.js";
 import { RoutineRepository } from "../ports/routine-repository.js";
+import { RoutineLocks } from "./routine-locks.js";
+import { RoutineRunReader, type LatestRuns } from "./routine-run-reader.js";
 
 /** How many due times a Routine and its editor show. */
 const DUE_TIMES_SHOWN = 3;
@@ -54,22 +55,23 @@ export interface RoutineRead {
   readonly nextDue: readonly Date[];
   readonly switchOnProblems: readonly RoutineProblem[];
   readonly cannotRun: readonly RoutineProblem[];
+  readonly runs: LatestRuns;
 }
 
 /**
  * A Project's Routines (spec 2.20): what the user and Agents set up. A Project's changes run one at
- * a time, so two can't take one title. Nothing here starts a run.
+ * a time, so two can't take one title. Its runs are `RoutineRuns`'.
  */
 @Injectable()
 export class Routines {
-  private readonly changes = new KeyedLocks();
-
   constructor(
     private readonly repository: RoutineRepository,
     private readonly projects: RoutineProjects,
     private readonly pipelines: RoutinePipelines,
     private readonly clock: OfficeClock,
     private readonly events: EventBus,
+    private readonly changes: RoutineLocks,
+    private readonly runs: RoutineRunReader,
   ) {}
 
   /** The Project's, by title; throws ProjectNotFound. */
@@ -101,6 +103,16 @@ export class Routines {
   /** The Routines of every Project that name the Pipeline, On or Off. */
   namingPipeline(pipelineId: string): Promise<readonly Routine[]> {
     return this.repository.namingPipeline(pipelineId);
+  }
+
+  /** Every Project's that are On. */
+  on(): Promise<readonly Routine[]> {
+    return this.repository.listOn();
+  }
+
+  /** Why a run of the Routine would fail to start now; empty when nothing here refuses it. */
+  async whyItCannotRun(routine: Routine): Promise<readonly RoutineProblem[]> {
+    return whyItCannotRun(await this.surroundings(routine));
   }
 
   /** The engines the Pipeline's Stages would run on in the Project, for the editor's Usage cap. */
@@ -161,7 +173,7 @@ export class Routines {
       const now = this.clock.now();
       const confirmed = confirmedRoutine(routine, { by: user, at: now }, readPartsSavedAt);
       return {
-        changed: switchOn ? await this.on(confirmed) : confirmed,
+        changed: switchOn ? await this.switchedOn(confirmed) : confirmed,
         by: { kind: "user", user },
         summary: `confirmed the Routine ${routine.title}${switchOn ? " and switched it On" : ""}`,
       };
@@ -170,7 +182,7 @@ export class Routines {
 
   switch(id: string, on: boolean, { by }: RoutineChangeAsker): Promise<RoutineRead> {
     return this.changeOne(id, async (routine) => ({
-      changed: on ? await this.on(routine) : switchedOff(routine),
+      changed: on ? await this.switchedOn(routine) : switchedOff(routine),
       by,
       summary: `switched the Routine ${routine.title} ${on ? "On" : "Off"}`,
     }));
@@ -201,7 +213,7 @@ export class Routines {
   /** Throws what `switch` would refuse, saving nothing. */
   async checkSwitch(id: string, on: boolean): Promise<void> {
     const routine = await this.find(id);
-    if (on) await this.on(routine);
+    if (on) await this.switchedOn(routine);
   }
 
   /** Reads and saves the Routine under its Project's lock; nothing is kept when nothing changed. */
@@ -244,7 +256,7 @@ export class Routines {
     return changed;
   }
 
-  private async on(routine: Routine): Promise<Routine> {
+  private async switchedOn(routine: Routine): Promise<Routine> {
     if (routine.onSince) return routine;
     const problems = whyNotSwitchedOn(routine, await this.surroundings(routine));
     if (problems.length > 0) throw new RoutineRefused(problems.map(({ reason }) => reason));
@@ -276,7 +288,10 @@ export class Routines {
   }
 
   private async readIn(project: RoutineProject, routine: Routine): Promise<RoutineRead> {
-    const surroundings = await this.surroundings(routine, project);
+    const [surroundings, runs] = await Promise.all([
+      this.surroundings(routine, project),
+      this.runs.latestOf(routine.id),
+    ]);
     const { schedule, scheduleSavedAt, onSince } = routine;
     return {
       routine,
@@ -287,6 +302,7 @@ export class Routines {
         : [],
       switchOnProblems: whyNotSwitchedOn(routine, surroundings),
       cannotRun: whyItCannotRun(surroundings),
+      runs,
     };
   }
 

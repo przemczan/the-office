@@ -14,7 +14,7 @@ import {
 } from "../../../shell/page.fixtures.tsx";
 import { routineQueries } from "../../../api/routines.ts";
 import { ProjectRoutinesSection } from "./project-routines-section.tsx";
-import { aRoutine, NOT_CONFIRMED } from "./routines.fixtures.ts";
+import { aRoutine, aRoutineRun, NOT_CONFIRMED } from "./routines.fixtures.ts";
 
 vi.mock("../project-page.tsx", async () => {
   const { PROJECT } = await import("../actions/actions.fixtures.ts");
@@ -28,6 +28,12 @@ function serving(routines: readonly Routine[], more: Answers = {}) {
   return stubService({
     [`GET /api${LIST}`]: () => ({ status: 200, body: { routines, timeZone: "Europe/Warsaw" } }),
     "GET /api/account": () => ({ status: 404 }),
+    ...Object.fromEntries(
+      routines.map(({ id }) => [
+        `GET /api/routines/${id}/runs`,
+        () => ({ status: 200, body: { runs: [] } }),
+      ]),
+    ),
     ...more,
   });
 }
@@ -162,6 +168,87 @@ describe("the Project page's Routines", () => {
 
     expect(shownText(page)).toContain(reason);
     expect(page.querySelector('a[href="/settings/office-limits"]')).not.toBeNull();
+  });
+
+  it("lists its runs with what came of each, Skipped ones next to each other as one line", async () => {
+    const openTask = { id: "00000000-0000-4000-8000-000000000209", title: "The task before" };
+    const skipped = { task: null, startedAt: null, endedAt: null, tokens: 0 } as const;
+    const runs = [
+      aRoutineRun({
+        ...skipped,
+        id: "00000000-0000-4000-8000-000000000115",
+        number: 15,
+        result: { kind: "could-not-start", reasons: ["Nobody is the Reviewer."] },
+      }),
+      aRoutineRun({
+        ...skipped,
+        id: "00000000-0000-4000-8000-000000000114",
+        number: 14,
+        result: { kind: "skipped", openTask },
+      }),
+      aRoutineRun({
+        ...skipped,
+        id: "00000000-0000-4000-8000-000000000113",
+        number: 13,
+        result: { kind: "skipped", openTask },
+      }),
+      aRoutineRun(),
+    ];
+    serving([aRoutine({ lastRun: runs[0] ?? null })], {
+      [`GET /api/routines/${UPDATES.id}/runs`]: () => ({ status: 200, body: { runs } }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+    await until(() => expect(page.querySelector(".routine-runs")).not.toBeNull());
+
+    expect(shownText(page.querySelector(".pick-list-row") ?? page)).toContain("Couldn't start");
+    const rows = () => [...page.querySelectorAll(".routine-runs > li")].map(shownText);
+    expect(rows()).toHaveLength(3);
+    expect(rows()[0]).toContain("Nobody is the Reviewer.");
+    expect(rows()[2]).toContain("Merged as 4f1c2ab");
+    expect(rows()[2]).toContain("24 min · 182k tokens");
+
+    press(page, "2 runs skipped");
+    expect(rows()).toHaveLength(5);
+    expect(page.querySelector(`.routine-runs a[href="/tasks/${openTask.id}"]`)).not.toBeNull();
+  });
+
+  it("runs one now and says when that couldn't start", async () => {
+    const sent = serving([UPDATES], {
+      [`POST /api/routines/${UPDATES.id}/runs`]: () => ({
+        status: 201,
+        body: aRoutineRun({
+          number: 13,
+          task: null,
+          result: { kind: "could-not-start", reasons: ["Nobody is the Reviewer."] },
+        }),
+      }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+
+    press(page, "Run now");
+
+    await until(() =>
+      expect(shownText(document.body)).toContain(
+        "Update the dependencies, run 13, couldn't start: Nobody is the Reviewer.",
+      ),
+    );
+    expect(sent.some(({ request }) => request.startsWith("POST"))).toBe(true);
+  });
+
+  it("holds Run now off while its last Task is open, which it shows with what holds it", async () => {
+    const openRun = aRoutineRun({
+      result: { kind: "queued", reasons: ["The fire alarm is on."] },
+      startedAt: null,
+      endedAt: null,
+    });
+    serving([aRoutine({ openRun, lastRun: openRun })]);
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+
+    const run = buttonNamed(page, "Run now");
+    expect(run?.disabled).toBe(true);
+    const line = page.querySelector('[aria-label="Its open Task"]');
+    expect(line && shownText(line)).toContain("The fire alarm is on.");
+    expect(line?.querySelector("a")?.getAttribute("href")).toBe(`/tasks/${openRun.task?.id}`);
   });
 
   it("removes one only after asking, then goes back to the list", async () => {

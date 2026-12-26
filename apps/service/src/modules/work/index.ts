@@ -63,6 +63,10 @@ export {
   type TaskConnectedDevice,
   type TaskConnectedDevicesLister,
 } from "./application/task-connected-devices.js";
+export { RoutineTasks, type RoutineTaskOpened } from "./application/routine-tasks.js";
+export type { RoutineTaskOpening } from "./domain/routine-task.js";
+export { RoutineTaskStandings } from "./application/routine-task-standings.js";
+export type { RoutineTaskStanding, RoutineTaskStatus } from "./domain/routine-task-standing.js";
 export { TaskRecords } from "./application/task-records.js";
 export type { EngineStandIn } from "./domain/stand-ins-at-start.js";
 export { TaskParks, type TaskParkRefusals } from "./application/task-parks.js";
@@ -121,6 +125,7 @@ export {
   TaskQueueReasonsChanged,
 } from "./domain/queue-events.js";
 export {
+  RoutineTaskNotStarted,
   TaskAddedToInitiative,
   TaskCreated,
   TaskDiscarded,

@@ -1,6 +1,7 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { TaskLeftQueue, TaskNotStartedInAutoMode } from "../domain/queue-events.js";
+import { hasNeverMoved } from "../domain/routine-task.js";
 import { BY_AUTO_MODE } from "../domain/state-change.js";
 import { isPublishingTask } from "../domain/task.js";
 import {
@@ -53,11 +54,18 @@ export class AutoStarts implements OnModuleInit {
     this.events.subscribe(TaskAddedToInitiative, ({ taskId }) => this.startByItself(taskId));
     // A queued Task's turn that met a refusal left the queue, still Ready.
     this.events.subscribe(TaskLeftQueue, async ({ taskId, why, refusals }) => {
-      if (why !== "refused") return;
+      if (why !== "refused" || (await this.isEndedByItsRoutine(taskId))) return;
       if ((await this.autoModes.ofTask(taskId)).on) {
         await this.events.publish(new TaskNotStartedInAutoMode(taskId, refusals));
       }
     });
+  }
+
+  /** A Routine's Task that never started is Dropped and told as its run's (`RoutineTasks`). */
+  private async isEndedByItsRoutine(taskId: string): Promise<boolean> {
+    const task = await this.tasks.find(taskId);
+    if (!task?.routineRun) return false;
+    return task.state === "dropped" || hasNeverMoved(await this.tasks.stateChangesOf(taskId));
   }
 
   /** Starts or queues the Task when it is Ready, not queued and in Auto mode; else does nothing. */

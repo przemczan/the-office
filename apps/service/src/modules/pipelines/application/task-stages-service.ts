@@ -30,6 +30,11 @@ import { stagesProgress, type TaskProgress } from "../domain/stage-progress.js";
 import type { StageRun } from "../domain/stage-run.js";
 import { runsOfLatestStart } from "../domain/start-over.js";
 import { staffingProblems } from "../domain/stage-staffing.js";
+import {
+  waitsBeforePublishing,
+  withWaitBeforePublishing,
+  type TaskWithRoutine,
+} from "../domain/wait-before-publishing.js";
 import { StagesEditRefused } from "../domain/stages-edit-refused.js";
 import { untickedStageKeys } from "../domain/unticked-stages.js";
 import {
@@ -49,7 +54,7 @@ import { commandsWords, missingCommandsOnStages } from "../domain/stage-commands
 import { ProjectDefaults } from "../ports/project-defaults.js";
 import { StageRoleEngines, type StageRolesNamed } from "../ports/stage-role-engines.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
-import { StartedTasks } from "../ports/started-tasks.js";
+import { StartedTasks, type StartedTask } from "../ports/started-tasks.js";
 import { TaskStagesRepository } from "../ports/task-stages-repository.js";
 import { PipelineLibrary } from "./pipeline-library.js";
 import { StageRunLogs } from "./stage-run-logs.js";
@@ -103,8 +108,8 @@ export class TaskStagesService implements OnModuleInit {
     return this.changes.run(taskId, async () => {
       const existing = await this.repository.find(taskId);
       if (existing && followsPipeline(existing, pipelineId)) return existing;
-      const { projectId } = await this.tasks.read(taskId);
-      const pipeline = await this.pipeline(taskId, pipelineId, projectId);
+      const task = await this.tasks.read(taskId);
+      const pipeline = await this.pipeline(task, pipelineId);
       const { taskStages, event } = makeTaskStages(taskId, pipeline, new Date());
       await this.repository.save(taskStages);
       await this.events.publish(event);
@@ -168,9 +173,9 @@ export class TaskStagesService implements OnModuleInit {
     endPosition?: StagePosition,
   ): Promise<TaskProgress> {
     return this.changes.run(taskId, async () => {
-      const { own, allRuns, problems } = await this.review(taskId, edited);
+      const { own, weighed, allRuns, problems } = await this.review(taskId, edited);
       if (problems.length > 0) throw new StagesEditRefused(problems);
-      const { taskStages, event } = editTaskStages(own, edited, endPosition);
+      const { taskStages, event } = editTaskStages(own, weighed, endPosition);
       await this.repository.save(taskStages);
       await this.events.publish(event);
       return this.progressOf(taskStages, allRuns);
@@ -249,14 +254,18 @@ export class TaskStagesService implements OnModuleInit {
     await this.changes.run(taskId, async () => {
       const own = await this.repository.find(taskId);
       if (!own) return;
-      const { projectId } = await this.tasks.read(taskId);
-      const found = await this.library.forTask(own.pipelineId, projectId);
+      const task = await this.tasks.read(taskId);
+      const found = await this.library.forTask(own.pipelineId, task.projectId);
       if (found.kind !== "found") {
         await this.repository.remove(taskId);
         await this.events.publish(new TaskStagesReset(taskId, own.pipelineId));
         return;
       }
-      const { taskStages, event } = makeTaskStages(taskId, found.pipeline, new Date());
+      const { taskStages, event } = makeTaskStages(
+        taskId,
+        { ...found.pipeline, stages: stagesFor(task, found.pipeline.stages) },
+        new Date(),
+      );
       await this.repository.save({ ...taskStages, trace: own.trace });
       await this.events.publish(event);
     });
@@ -268,8 +277,8 @@ export class TaskStagesService implements OnModuleInit {
     shown: readonly Stage[],
     followed?: string,
   ): Promise<ReviewedEdit> {
-    const edited = asFlow(shown);
     const task = await this.tasks.read(taskId);
+    const edited = asFlow(stagesFor(task, shown));
     const { state, projectId } = task;
     const pipelineId = followed ?? task.pipelineId;
     if (pipelineId === undefined) {
@@ -277,7 +286,7 @@ export class TaskStagesService implements OnModuleInit {
         pipelineProblem("The Task has no Pipeline yet: choose one first."),
       ]);
     }
-    const own = await this.ownOrCopied(taskId, pipelineId, projectId);
+    const own = await this.ownOrCopied(task, pipelineId);
     const allRuns = await this.runs.list(taskId);
     const runs = runsOfLatestStart(allRuns);
     // A Stage left unticked runs nothing, so it is weighed as one that started already.
@@ -291,7 +300,7 @@ export class TaskStagesService implements OnModuleInit {
           ...(await this.roleEngineProblems(taskId, edited, own, projectId)),
           ...(await this.missingCommandProblems(edited, started, projectId)),
         ];
-    return { own, allRuns, problems };
+    return { own, weighed: edited, allRuns, problems };
   }
 
   /** The commands the Stages not started yet name that the Task's Project lacks. */
@@ -348,31 +357,29 @@ export class TaskStagesService implements OnModuleInit {
    * built now; undefined while it has no Pipeline, or one Broken or not found.
    */
   async stagesToWork(taskId: string): Promise<readonly Stage[] | undefined> {
-    const { pipelineId, projectId } = await this.tasks.read(taskId);
+    const task = await this.tasks.read(taskId);
+    const { pipelineId, projectId } = task;
     if (pipelineId === undefined) return undefined;
     const own = await this.repository.find(taskId);
     if (own && followsPipeline(own, pipelineId)) return own.stages;
     const found = await this.library.forTask(pipelineId, projectId);
-    return found.kind === "found" ? found.pipeline.stages : undefined;
+    return found.kind === "found" ? stagesFor(task, found.pipeline.stages) : undefined;
   }
 
-  private async ownOrCopied(
-    taskId: string,
-    pipelineId: string,
-    projectId: string,
-  ): Promise<TaskStages> {
-    const own = await this.repository.find(taskId);
+  private async ownOrCopied(task: StartedTask, pipelineId: string): Promise<TaskStages> {
+    const own = await this.repository.find(task.id);
     if (own && followsPipeline(own, pipelineId)) return own;
-    const pipeline = await this.pipeline(taskId, pipelineId, projectId);
-    return makeTaskStages(taskId, pipeline, new Date()).taskStages;
+    const pipeline = await this.pipeline(task, pipelineId);
+    return makeTaskStages(task.id, pipeline, new Date()).taskStages;
   }
 
   /** The Pipeline the Task copies its Stages from: an office-wide one, or one of its Project's. */
-  private async pipeline(taskId: string, pipelineId: string, projectId: string): Promise<Pipeline> {
+  private async pipeline(task: StartedTask, pipelineId: string): Promise<Pipeline> {
+    const { id: taskId, projectId } = task;
     const found = await this.library.forTask(pipelineId, projectId);
     switch (found.kind) {
       case "found":
-        return found.pipeline;
+        return { ...found.pipeline, stages: stagesFor(task, found.pipeline.stages) };
       case "broken": {
         const project = (await this.projects.list()).find(({ id }) => id === projectId);
         throw new StagesEditRefused([
@@ -392,6 +399,11 @@ export class TaskStagesService implements OnModuleInit {
   }
 }
 
+/** The Stages as the Task works them: with the wait before publishing its Routine asks for, if any. */
+function stagesFor(task: TaskWithRoutine, stages: readonly Stage[]): readonly Stage[] {
+  return waitsBeforePublishing(task) ? withWaitBeforePublishing(stages) : stages;
+}
+
 /** Whom Stage workers name, as People's capability check takes them. */
 export function namedRoles(workers: StageWorkers): StageRolesNamed {
   return { roleKeys: [...workers.roles], dutyKeys: [...workers.duties] };
@@ -400,6 +412,8 @@ export function namedRoles(workers: StageWorkers): StageRolesNamed {
 /** The user's edit weighed against the Task's own Stages and their runs. */
 interface ReviewedEdit {
   readonly own: TaskStages;
+  /** The edited Stages as the Task would work them, with the wait before publishing its Routine asks for. */
+  readonly weighed: readonly Stage[];
   /** Every run of the Task, those of earlier starts included. */
   readonly allRuns: readonly StageRun[];
   readonly problems: readonly StageProblem[];

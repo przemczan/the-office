@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { routineScheduleWords, type Project, type Routine } from "@the-office/contracts";
-import { Badge, Button, Card, Dialog, Icon, PickList, PickListItem } from "@the-office/ui";
+import { Button, Card, Dialog, Icon, PickList, PickListItem } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import {
   removeRoutine,
@@ -14,7 +14,7 @@ import { useToast } from "../../../shell/toasts.tsx";
 import { useOpenProject } from "../project-page.tsx";
 import { OpenRoutine } from "./open-routine.tsx";
 import { RoutineEditorDialog } from "./routine-editor-dialog.tsx";
-import { RoutineStandingBadge, RoutineSwitch } from "./routine-parts.tsx";
+import { LastResultBadge, RoutineStandingBadge, RoutineSwitch } from "./routine-parts.tsx";
 import { nextDueLine, NO_ROUTINES, ROUTINES_NOTE } from "./routine-words.ts";
 // The list beside the open Routine lays out as Actions do.
 import "../actions/project-actions.css";
@@ -171,7 +171,7 @@ function RoutineItem({
           />
           <RoutineSwitch routine={routine} switching={switching} onSwitch={onSwitch} />
           <span className="routine-badges">
-            <Badge size="sm">Not run yet</Badge>
+            <LastResultBadge routine={routine} />
             <RoutineStandingBadge routine={routine} />
           </span>
         </>

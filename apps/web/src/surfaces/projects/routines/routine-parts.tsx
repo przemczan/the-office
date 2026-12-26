@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import type { Routine, RoutineProblem } from "@the-office/contracts";
+import type { Routine, RoutineProblem, RoutineRunResult } from "@the-office/contracts";
 import { Badge, Switch, Tooltip } from "@the-office/ui";
 import type { ReactNode } from "react";
+import { NOT_RUN_YET, RUN_RESULT_WORDS } from "./routine-run-words.ts";
 
 /** Its On and Off switch, held off with why while it can't be switched on. */
 export function RoutineSwitch({
@@ -41,6 +42,28 @@ export function RoutineStandingBadge({ routine }: { readonly routine: Routine })
         Not confirmed
       </Badge>
     </Tooltip>
+  );
+}
+
+/** What came of its last run, or that it has none yet. */
+export function LastResultBadge({
+  routine: { lastRun },
+}: {
+  readonly routine: Pick<Routine, "lastRun">;
+}): ReactNode {
+  return lastRun ? (
+    <RunResultBadge result={lastRun.result} />
+  ) : (
+    <Badge size="sm">{NOT_RUN_YET}</Badge>
+  );
+}
+
+export function RunResultBadge({ result }: { readonly result: RoutineRunResult }): ReactNode {
+  const { label, tone } = RUN_RESULT_WORDS[result.kind];
+  return (
+    <Badge tone={tone} size="sm">
+      {label}
+    </Badge>
   );
 }
 

@@ -107,6 +107,18 @@ describe("startOrQueue", () => {
     });
   });
 
+  it("names a Routine's run as the one who started its Task", () => {
+    const starting = startOrQueue(ready("a"), developer, NOTHING_HELD, [], {
+      ...NO_CHOICE,
+      by: { kind: "routine", title: "Updates", runNumber: 12 },
+    });
+
+    expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual({
+      kind: "office",
+      reason: "for the Routine Updates, run 12",
+    });
+  });
+
   it("queues a Task by Auto mode, keeping Auto mode as who queued it, and starts it as its turn comes", () => {
     const held = {
       startedTasks: [started("x", "developer")],

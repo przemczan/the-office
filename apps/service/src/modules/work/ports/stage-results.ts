@@ -1,5 +1,6 @@
 import type { OffBoardStageRun } from "../domain/off-board-task.js";
 import type { AllStageResults } from "../domain/record-words.js";
+import type { RoutineStageRun } from "../domain/routine-task-standing.js";
 
 /** What a Task's Stages did, for the Brief of a person's Thread on it. */
 export interface TaskStageResults {
@@ -9,13 +10,13 @@ export interface TaskStageResults {
   readonly handoverNotes: readonly string[];
 }
 
-/** A Task's own Stages and its Stage runs, outlined for its Off-board Task's card. */
+/** A Task's own Stages and its Stage runs, outlined for its Off-board Task's card or its Routine's runs. */
 export interface TaskStageRunsOutline {
   readonly taskId: string;
   /** The Task's own Stage names in order; undefined before its Stages are made. */
   readonly stages: readonly string[] | undefined;
   /** In the order they ran. */
-  readonly runs: readonly OffBoardStageRun[];
+  readonly runs: readonly (OffBoardStageRun & RoutineStageRun)[];
 }
 
 /**

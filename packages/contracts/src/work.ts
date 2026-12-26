@@ -466,6 +466,17 @@ export const publishBranchTaskSchema = z.object({
 });
 export type PublishBranchTask = z.infer<typeof publishBranchTaskSchema>;
 
+/** The Routine's run a Task was made for, as its mark names it (spec §2.20, "The Routine's Task"). */
+export const taskRoutineRunSchema = z.object({
+  routineId: z.uuid(),
+  /** The Routine's title as the Task was made. */
+  title: z.string(),
+  number: z.int().min(1),
+  /** Whether the Task waits for the user before publishing, or publishes on its own. */
+  publishing: z.enum(["waits-for-you", "on-its-own"]),
+});
+export type TaskRoutineRun = z.infer<typeof taskRoutineRunSchema>;
+
 /** What The Office makes a Task for (spec §2.1, "Tasks The Office makes"). */
 export const TASK_MADE_FOR = [
   "onboard",
@@ -591,6 +602,8 @@ export const taskSchema = newTaskSchema.extend({
   targetBranch: z.string().nullable(),
   /** What a Publish a branch Task publishes and how (spec §2.1.3); null for any other Task. */
   publishBranch: publishBranchTaskSchema.nullable(),
+  /** The Routine's run it was made for; null for any other Task. */
+  routineRun: taskRoutineRunSchema.nullable(),
   /** Each Move to another Project, oldest first. */
   projectMoves: z.array(projectMoveSchema),
   /** Who created it: an Author, or The Office for a Task it made (or imported by itself). */

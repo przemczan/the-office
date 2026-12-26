@@ -47,7 +47,7 @@ import { GateStatements } from "./gate-statements.tsx";
 import { CONTINUE_WITH_NOTES, SEND_BACK_WITH_NOTES, type WaitingGate } from "./gate-words.ts";
 import { RECORD_ELEMENT_ID } from "./record-tab.ts";
 
-type GateStep = "continue-with-notes" | "send-back" | "drop";
+export type GateStep = "continue-with-notes" | "send-back" | "drop";
 
 /**
  * The Gate's details (spec 4.1): what the work came to in four facts and the Attachments of this
@@ -59,15 +59,18 @@ export function GateWindow({
   taskStages,
   waiting,
   roles,
+  openedAt,
   onClose,
 }: {
   readonly task: Task;
   readonly taskStages: TaskStages;
   readonly waiting: WaitingGate;
   readonly roles: readonly Role[] | undefined;
+  /** The step it opens at, for an action pressed on the card; its facts alone otherwise. */
+  readonly openedAt?: GateStep | undefined;
   readonly onClose: () => void;
 }): ReactNode {
-  const [step, setStep] = useState<GateStep>();
+  const [step, setStep] = useState(openedAt);
   const continuing = useContinuingAtGate(task, waiting);
   const continuingWithNotes = useContinuingWithNotes(task, waiting, roles, onClose);
   const sending = useSendingBack(task, waiting.sendBackTargets, roles, onClose);
@@ -119,10 +122,12 @@ export function GateWindow({
       {continueWords}
     </Button>
   );
+  // A Routine's wait is only let through, sent back or dropped (spec task-page.md, "Gate").
+  const takesNotes = waiting.nextAgentStage !== undefined && !waiting.readyToPublish;
   // On a phone the bar holds Continue, More and Close: the rest are the More sheet's rows.
   const moreActions: DialogMoreAction[] = [
     { label: "Open Changes", onSelect: openChanges },
-    ...(waiting.nextAgentStage
+    ...(takesNotes
       ? [
           {
             label: CONTINUE_WITH_NOTES,
@@ -154,7 +159,7 @@ export function GateWindow({
               <>
                 {continueButton}
                 <OpenChanges taskId={task.id} onOpen={onClose} />
-                {waiting.nextAgentStage && (
+                {takesNotes && (
                   <Button
                     variant="secondary"
                     disabled={busy}

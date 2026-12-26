@@ -41,6 +41,7 @@ import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js
 import { CiFailureLimitReached, CiFailureNotTheCodes } from "../../projects/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
+import { RoutineCouldNotStart } from "../../routines/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   GateContinued,
@@ -990,6 +991,35 @@ describe("NotificationService", () => {
       expect(await filesSpaceOpen(docs)).toEqual([]);
       expect(await filesSpaceOpen(archive)).toHaveLength(1);
       await events.publish(new FilesSpaceRemoved(archive, "Archive", BY_USER));
+    });
+  });
+
+  describe("a Routine that couldn't start", () => {
+    it("tells why, unbatched, leaving the latest reason until the user opens the Routine", async () => {
+      const routineId = randomUUID();
+      const couldNotStart = (reason: string) =>
+        events.publish(new RoutineCouldNotStart("the-office", routineId, "Updates", [reason]));
+      const openOnes = async () =>
+        (await openNotifications()).filter(
+          ({ pointsTo }) => pointsTo.kind === "routine" && pointsTo.routineId === routineId,
+        );
+
+      await couldNotStart("Its Pipeline is Broken.");
+      await couldNotStart("Nobody fills the Role reviewer, which its Pipeline names.");
+
+      expect(raised.map(({ notification }) => notification.line)).toEqual([
+        "Updates couldn't start: Its Pipeline is Broken.",
+        "Updates couldn't start: Nobody fills the Role reviewer, which its Pipeline names.",
+      ]);
+      expect(await openOnes()).toMatchObject([
+        {
+          kind: "outcomes.routine-could-not-start",
+          pointsTo: { kind: "routine", projectId: "the-office", routineId },
+          channels: ["in-app", "desktop"],
+        },
+      ]);
+      await reportActivity({ kind: "routine", projectId: "the-office", routineId });
+      expect(await openOnes()).toEqual([]);
     });
   });
 

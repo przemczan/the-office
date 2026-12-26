@@ -28,6 +28,15 @@
   font: var(--type-label);
 }
 
+/* Two rows on a phone, so the title beside them keeps room for its words. */
+@container page (max-width: 480px) {
+  .routine-tools {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 10.5rem;
+  }
+}
+
 .routine-confirm {
   display: flex;
   flex-wrap: wrap;
@@ -135,4 +144,48 @@
 .routine-made-from section > ul {
   margin: 0;
   padding-left: 18px;
+}
+
+/* Its open Task, over the facts, and the runs under them. */
+.routine-open-task,
+.routine-run-head,
+.routine-run-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  font: var(--type-body-sm);
+}
+
+.routine-open-task {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.routine-runs {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.routine-runs > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.routine-run {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.routine-run-cost {
+  margin-left: auto;
+}
+
+.routine-run-outcome {
+  color: var(--fg-2);
 }

@@ -1,4 +1,4 @@
-import type { Stage, TaskStage } from "@the-office/contracts";
+import type { Stage, Task, TaskStage, TaskStages } from "@the-office/contracts";
 
 /** The Gate a started Task waits at, with what Continue moves on to and where Send back may go. */
 export interface WaitingGate {
@@ -17,10 +17,22 @@ export interface WaitingGate {
   readonly sendBackTargets: readonly Stage[];
   /** The Stages before the Gate that have run, whose results the Gate shows. */
   readonly earlier: readonly TaskStage[];
+  /**
+   * Whether it is the wait before publishing of a Routine's Task (spec §2.20): Ready to publish, or
+   * the Pipeline's own Gate just before Publish in its place.
+   */
+  readonly readyToPublish: boolean;
 }
 
 /** Undefined while the Task waits at no Gate. */
-export function waitingGateOf(taskStages: readonly TaskStage[]): WaitingGate | undefined {
+export function waitingGateOf(
+  { routineRun }: Pick<Task, "routineRun">,
+  {
+    stages,
+    gatesCheckingDefinitionOfDone,
+  }: Pick<TaskStages, "stages" | "gatesCheckingDefinitionOfDone">,
+): WaitingGate | undefined {
+  const taskStages = stages ?? [];
   // Acted on, a Gate may still wait on you for a Decision the walk opened on its run, such as the
   // Definition of Done's at the last Stage: that is the Decision's to answer.
   const index = taskStages.findIndex(
@@ -36,6 +48,9 @@ export function waitingGateOf(taskStages: readonly TaskStage[]): WaitingGate | u
     nextAgentStage: taskStages.slice(index + 1).find(({ stage }) => stage.kind === "agent")?.stage,
     sendBackTargets: before.map(({ stage }) => stage).filter(isSendBackTarget),
     earlier: before.filter(({ state }) => state !== "pending"),
+    readyToPublish:
+      routineRun?.publishing === "waits-for-you" &&
+      gatesCheckingDefinitionOfDone.includes(waiting.stage.key),
   };
 }
 
@@ -79,7 +94,8 @@ export function continueNotesPlaceholder(personName: string): string {
   return `What should ${personName} know as the work goes on?`;
 }
 
-/** "Continue to Publish" (prototypes/app/now.js), or "Continue" at the last Stage. */
-export function continueLabel({ next }: WaitingGate): string {
+/** "Continue to Publish" (prototypes/app/now.js), or "Continue" at the last Stage; "Publish" at a Routine's wait. */
+export function continueLabel({ next, readyToPublish }: WaitingGate): string {
+  if (readyToPublish) return "Publish";
   return next ? `Continue to ${next.name}` : "Continue";
 }

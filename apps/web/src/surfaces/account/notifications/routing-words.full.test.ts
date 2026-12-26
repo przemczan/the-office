@@ -14,13 +14,14 @@ describe("cellTitle", () => {
 });
 
 describe("ROUTING_GROUPS", () => {
-  it("lists a test instance's, an Action run's and a failed CI run's kinds as one Outcomes row each, after Initiative done", () => {
+  it("lists a test instance's, an Action run's, a failed CI run's and a Routine's kinds as one Outcomes row each, after Initiative done", () => {
     const outcomes = ROUTING_GROUPS.find(({ level }) => level === "outcomes");
-    expect(outcomes?.kinds.map(({ level }) => level).slice(-4)).toEqual([
+    expect(outcomes?.kinds.map(({ level }) => level).slice(-5)).toEqual([
       "outcomes.initiative-done",
       "outcomes.test-instance",
       "outcomes.action-run",
       "outcomes.ci-failure",
+      "outcomes.routine-could-not-start",
     ]);
   });
 });

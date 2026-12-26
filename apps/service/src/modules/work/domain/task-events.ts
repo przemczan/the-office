@@ -42,6 +42,19 @@ export class TaskArchived extends DomainEvent {
   }
 }
 
+/**
+ * A Routine's Task was refused as its turn in the queue came, before it ever started: The Office
+ * Dropped and archived it, for the reasons in `reasons` (spec 2.20, "When it can't run").
+ */
+export class RoutineTaskNotStarted extends DomainEvent {
+  constructor(
+    readonly taskId: string,
+    readonly reasons: readonly string[],
+  ) {
+    super();
+  }
+}
+
 /** The Task came back from the Archive to the board, in the state it had. */
 export class TaskRestored extends DomainEvent {
   constructor(

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -16,6 +17,7 @@ import type {
   RoutineUser,
   UsageCap,
 } from "../../domain/routine.js";
+import type { RoutineRunStart, RunNowBy } from "../../domain/routine-run.js";
 import type { Schedule } from "../../domain/schedule.js";
 
 /**
@@ -48,9 +50,39 @@ export const routines = pgTable(
       withTimezone: true,
     }).notNull(),
     scheduleSavedAt: timestamp("schedule_saved_at", { withTimezone: true }).notNull(),
+    /** Its runs' (`RoutineRunRepository`), not a save's: null until it was first due. */
+    lastDueAt: timestamp("last_due_at", { withTimezone: true }),
+    /** Why it couldn't start, as the user was last told; null once a run has started. */
+    toldCouldNotStart: text("told_could_not_start"),
   },
   (table) => [
     uniqueIndex("routines_project_title").on(table.projectId, sql`lower(${table.title})`),
     index("routines_pipeline").on(table.pipelineId),
+  ],
+);
+
+/** The runs of each Routine (spec §2.20, "Runs"). A Task is Work's record, named by id alone. */
+export const routineRuns = pgTable(
+  "routine_runs",
+  {
+    id: uuid("id").primaryKey(),
+    routineId: uuid("routine_id")
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    dueTimes: integer("due_times").notNull(),
+    /** Null for a run that came due. */
+    ranBy: jsonb("ran_by").$type<RunNowBy>(),
+    start: text("start").$type<RoutineRunStart["kind"]>().notNull(),
+    taskId: uuid("task_id"),
+    /** The Task a Skipped run found open; null for any other. */
+    openTaskId: uuid("open_task_id"),
+    /** Why it couldn't start; null for any other. */
+    reasons: jsonb("reasons").$type<readonly string[]>(),
+  },
+  (table) => [
+    uniqueIndex("routine_runs_routine_number").on(table.routineId, table.number),
+    uniqueIndex("routine_runs_task").on(table.taskId),
   ],
 );

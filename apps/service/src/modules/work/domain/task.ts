@@ -76,6 +76,23 @@ export interface PublishBranchChoices {
   readonly skippedStageKeys: readonly string[];
 }
 
+/**
+ * What a Routine's Task keeps of the run it was made for (spec 2.20, "The Routine's Task"): a copy,
+ * so changing or removing the Routine doesn't change the Task.
+ */
+export interface RoutineRunOfTask {
+  readonly routineId: string;
+  readonly title: string;
+  readonly number: number;
+  readonly publishing: "waits-for-you" | "on-its-own";
+  /** In % of the measure each engine has. */
+  readonly usageCap: {
+    readonly fiveHour: number;
+    readonly sevenDay: number;
+    readonly dailyCap: number;
+  };
+}
+
 /** One unit of work in one Project, done when its Definition of Done is met. */
 export interface Task {
   readonly id: string;
@@ -202,6 +219,8 @@ export interface Task {
   readonly sourceBranch: string | undefined;
   /** What a Publish a branch Task does with its source branch; undefined for any other Task. */
   readonly publishBranch: PublishBranchChoices | undefined;
+  /** The Routine's run it was made for; undefined for any other Task. */
+  readonly routineRun: RoutineRunOfTask | undefined;
   /**
    * The Tasks that must be Done before it can start, in any Project, in the order they were added
    * (task-dependencies.ts); a Dropped one stays listed but no longer blocks.

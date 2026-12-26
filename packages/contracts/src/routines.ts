@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
+import { publishedWorkSchema } from "./pipelines.js";
 import { userRefSchema } from "./users.js";
 import { prioritySchema, taskKindSchema } from "./work.js";
 
@@ -105,6 +106,58 @@ export const routineEngineSchema = z.object({
 });
 export type RoutineEngine = z.infer<typeof routineEngineSchema>;
 
+const runTaskSchema = z.object({ id: z.uuid(), title: z.string() });
+
+/** What came of a run (spec §2.20, "Runs"): its Task's state while that is open, then its end. */
+export const routineRunResultSchema = z.discriminatedUnion("kind", [
+  /** `reasons` say what holds its Task in the queue. */
+  z.object({ kind: z.literal("queued"), reasons: z.array(z.string()) }),
+  z.object({ kind: z.literal("running") }),
+  z.object({ kind: z.literal("waiting-on-you") }),
+  /** `reasons` say what holds its resume; none while that isn't queued. */
+  z.object({ kind: z.literal("parked"), reasons: z.array(z.string()) }),
+  z.object({ kind: z.literal("paused") }),
+  /** Taken out of the queue by the user. */
+  z.object({ kind: z.literal("ready") }),
+  z.object({ kind: z.literal("failed") }),
+  z.object({
+    kind: z.literal("published"),
+    published: publishedWorkSchema.omit({ branch: true }),
+  }),
+  z.object({ kind: z.literal("done") }),
+  z.object({ kind: z.literal("dropped") }),
+  /** The Routine's last Task was still open; null once that Task is gone. */
+  z.object({ kind: z.literal("skipped"), openTask: runTaskSchema.nullable() }),
+  z.object({ kind: z.literal("could-not-start"), reasons: z.array(z.string()) }),
+]);
+export type RoutineRunResult = z.infer<typeof routineRunResultSchema>;
+
+/** One time a Routine was due, or was run by hand. */
+export const routineRunSchema = z.object({
+  id: z.uuid(),
+  /** From 1 within its Routine. */
+  number: z.int().positive(),
+  /** When it was due; for Run now, when it was pressed. */
+  dueAt: z.iso.datetime(),
+  /** How many due times it stands for: over 1 for a catch-up run. */
+  dueTimes: z.int().positive(),
+  /** Who pressed Run now; null for a run that came due. */
+  ranBy: z.object({ name: z.string() }).nullable(),
+  /** Null when it made none, or its Task is gone. */
+  task: runTaskSchema.nullable(),
+  result: routineRunResultSchema,
+  /** When its Task first started, and when it was Done or Dropped. */
+  startedAt: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
+  /** What its Task's Stages used: input, output and cache writes. */
+  tokens: z.int().nonnegative(),
+});
+export type RoutineRun = z.infer<typeof routineRunSchema>;
+
+/** GET /routines/:id/runs: the runs kept, newest first. */
+export const routineRunsSchema = z.object({ runs: z.array(routineRunSchema) });
+export type RoutineRuns = z.infer<typeof routineRunsSchema>;
+
 export const routineSchema = routineFieldsSchema.extend({
   id: z.uuid(),
   projectId: z.string(),
@@ -121,6 +174,10 @@ export const routineSchema = routineFieldsSchema.extend({
   /** What a due run would fail to start for, read live. */
   cannotRun: z.array(routineProblemSchema),
   engines: z.array(routineEngineSchema),
+  /** Null before its first run. */
+  lastRun: routineRunSchema.nullable(),
+  /** The run whose Task is still open, which Skips a due run and refuses Run now. */
+  openRun: routineRunSchema.nullable(),
 });
 export type Routine = z.infer<typeof routineSchema>;
 
@@ -163,7 +220,7 @@ export const routineRefusalSchema = z.object({
 });
 export type RoutineRefusal = z.infer<typeof routineRefusalSchema>;
 
-/** A Project's Routine was added, changed, confirmed, switched or removed. */
+/** A Project's Routine was added, changed, confirmed, switched or removed, or a run of it moved. */
 export const routineWebEventSchema = webEventSchema.extend({
   type: z.literal("routine.changed"),
   projectId: z.string(),
@@ -234,10 +291,26 @@ export const REMOVE_ROUTINE_ACTION = officeAction({
   subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
 });
 
+/** Office action: Run now, a run by hand that moves no due time. */
+export const RUN_ROUTINE_NOW_ACTION = officeAction({
+  name: "run_routine_now",
+  title: "Run a Routine now",
+  description:
+    "Starts a run of a Routine at once, On or Off: its Task is made and started, or queued when something holds it. It moves no due time. Refused while the user hasn't confirmed the Routine or while its last Task is still open.",
+  input: z.object({ routineId: routineIdInput }),
+  answer: routineRunSchema,
+  route: { method: "POST", path: "/routines/:routineId/runs" },
+  status: 201,
+  area: "work",
+  group: "movingWork",
+  subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
+});
+
 /** Routines' Office actions, each declared above. */
 export const ROUTINES_OFFICE_ACTIONS = [
   CREATE_ROUTINE_ACTION,
   CHANGE_ROUTINE_ACTION,
   SWITCH_ROUTINE_ACTION,
   REMOVE_ROUTINE_ACTION,
+  RUN_ROUTINE_NOW_ACTION,
 ] as const;

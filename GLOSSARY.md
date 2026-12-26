@@ -789,7 +789,7 @@ How a Routine's run ends when it reached End and its branch holds no change: its
 _Avoid_: Silent success, no-op, empty run
 
 **Ready to publish**:
-The card a Routine's Task waits at before its first Publish Stage when it has a change to publish: a Gate The Office puts there, which always reaches the user, with Publish, Send back with notes… and Drop. Not Ready, a Task's state before it starts. See [2.20](docs/spec/2.20-routines.md#the-wait-before-publishing).
+The card a Routine's Task waits at before a Publish Stage when it has a change to publish that the user hasn't let through: a Gate The Office puts there, which always reaches the user, with Publish, Send back with notes… and Drop. Not Ready, a Task's state before it starts. See [2.20](docs/spec/2.20-routines.md#the-wait-before-publishing).
 _Avoid_: Approval, publish request, release gate
 
 **Waiting for the run environment**:

@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Project, Routine } from "@the-office/contracts";
-import { Badge } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { routineQueries } from "../../../api/routines.ts";
-import { RoutineStandingBadge } from "../routines/routine-parts.tsx";
+import { LastResultBadge, RoutineStandingBadge } from "../routines/routine-parts.tsx";
 import {
   moreUnderRoutinesWords,
   nextDueFirst,
@@ -77,7 +76,7 @@ function RoutineRow({ routine }: { readonly routine: Routine }): ReactNode {
         >
           {routine.title}
         </Link>
-        <Badge size="sm">Not run yet</Badge>
+        <LastResultBadge routine={routine} />
         {cannotRun && <RoutineStandingBadge routine={routine} />}
       </span>
       <span className="project-overview-empty">

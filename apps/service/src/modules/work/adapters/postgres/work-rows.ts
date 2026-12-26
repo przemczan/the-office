@@ -469,9 +469,9 @@ export function authorOf(row: AuthorRow): Author {
   return { kind: "user", user: row.user ?? null, ...(proposedBy !== undefined && { proposedBy }) };
 }
 
-/** Who asked for a Start, from its row: Auto mode as is, an Author through `authorOf`. */
+/** Who asked for a Start, from its row: Auto mode and a Routine as is, an Author through `authorOf`. */
 export function starterOf(row: StarterRow): Starter {
-  return row.kind === "auto-mode" ? row : authorOf(row);
+  return row.kind === "auto-mode" || row.kind === "routine" ? row : authorOf(row);
 }
 
 function causeOf(row: StateChangeCauseRow): StateChangeCause {
@@ -659,6 +659,7 @@ export function toTaskRow(task: Task): WrittenTaskRow {
     publishBranch: task.publishBranch
       ? { ...task.publishBranch, skippedStageKeys: [...task.publishBranch.skippedStageKeys] }
       : null,
+    routineRun: task.routineRun ?? null,
     blockedBy: [...task.blockedBy],
     originIdeaId: task.originIdeaId ?? null,
     initiativeId: task.initiativeId ?? null,
@@ -867,6 +868,7 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     targetBranch: row.targetBranch ?? undefined,
     sourceBranch: row.sourceBranch ?? undefined,
     publishBranch: row.publishBranch ?? undefined,
+    routineRun: row.routineRun ?? undefined,
     blockedBy: row.blockedBy,
     originIdeaId: row.originIdeaId ?? undefined,
     initiativeId: row.initiativeId ?? undefined,

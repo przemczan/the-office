@@ -8,11 +8,14 @@ import {
   projectRoutinesSchema,
   routineDueTimesSchema,
   routineEnginesSchema,
+  routineRunSchema,
+  routineRunsSchema,
   routineSchema,
   routineWebEventSchema,
   type Routine,
   type RoutineConfirmation,
   type RoutineFields,
+  type RoutineRun,
   type RoutineSchedule,
   type RoutineWebEvent,
 } from "@the-office/contracts";
@@ -38,6 +41,12 @@ export const routineQueries = {
       queryKey: [...ROUTINES, "one", routineId],
       queryFn: ({ signal }) => getFromApi(`/routines/${routineId}`, routineSchema, signal),
       retry: false,
+    }),
+  /** A Routine's runs kept, newest first. */
+  runs: (routineId: string) =>
+    queryOptions({
+      queryKey: [...ROUTINES, "runs", routineId],
+      queryFn: ({ signal }) => getFromApi(`/routines/${routineId}/runs`, routineRunsSchema, signal),
     }),
   /** The engines a Pipeline's Stages would run on, for the editor's Usage cap. */
   engines: (projectId: string, pipelineId: string) =>
@@ -88,6 +97,11 @@ export function confirmRoutine(
   return sendToApi("POST", `/routines/${routineId}/confirmation`, confirmation, routineSchema);
 }
 
+/** Starts a run by hand; one that can't start is answered as such a run, not refused. */
+export function runRoutineNow(routineId: string): Promise<RoutineRun> {
+  return sendToApi("POST", `/routines/${routineId}/runs`, undefined, routineRunSchema);
+}
+
 export function removeRoutine(routineId: string): Promise<void> {
   return deleteFromApi(`/routines/${routineId}`);
 }
@@ -113,6 +127,7 @@ export const routineEventInvalidations: Readonly<
     return [
       routineQueries.ofProject(projectId).queryKey,
       routineQueries.one(routineId).queryKey,
+      routineQueries.runs(routineId).queryKey,
       // An unchanged schedule's due times count from its last save.
       [...ROUTINES, "due-times", projectId],
       // Each change is a Project setting change, which Recent activity shows.

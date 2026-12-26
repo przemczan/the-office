@@ -65,7 +65,9 @@ export type Pointer =
    * A Files space, opened at its root: an Unreachable or full one's (spec §2.17, "Notifications").
    * A release before the one that leaves out unknown pointers can't read it.
    */
-  | { readonly kind: "files-space"; readonly filesSpaceId: string };
+  | { readonly kind: "files-space"; readonly filesSpaceId: string }
+  /** A Routine, open in its Project's Routines section. */
+  | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string };
 
 /**
  * A Notification that stands for others rather than for a kind (spec §2.7 Defaults): Outcomes
@@ -99,6 +101,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "action-run": true,
   "ci-run": true,
   "files-space": true,
+  routine: true,
 };
 
 /**
@@ -596,6 +599,24 @@ function actionRunOutcome(
   };
 }
 
+/** A Routine's run couldn't start, for reasons somebody must settle (spec §2.20). */
+export function routineCouldNotStart(
+  {
+    projectId,
+    routineId,
+    title,
+  }: { readonly projectId: string; readonly routineId: string; readonly title: string },
+  reasons: readonly string[],
+): NotificationDraft {
+  return {
+    kind: "outcomes.routine-could-not-start",
+    roleKey: undefined,
+    line: `${title} couldn't start: ${reasons.join(" ")}`,
+    shortLine: undefined,
+    pointsTo: { kind: "routine", projectId, routineId },
+  };
+}
+
 /** The failed CI run a Notification is about. */
 export interface CiRunWords {
   readonly projectId: string;
@@ -917,6 +938,8 @@ export type Handling =
     }
   /** The user opened Work › CI runs, where each failed run says what came of it. */
   | { readonly kind: "ci-runs-opened" }
+  /** The user opened the Routine, whose page says why it can't run, or a newer reason was told. */
+  | { readonly kind: "routine-opened"; readonly routineId: string }
   /** The user opened Now, where the 5-hour window shows. */
   | { readonly kind: "now-opened" }
   | { readonly kind: "window-reset"; readonly engineId: string }
@@ -984,6 +1007,8 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       );
     case "ci-runs-opened":
       return pointsTo.kind === "ci-run";
+    case "routine-opened":
+      return pointsTo.kind === "routine" && pointsTo.routineId === handling.routineId;
     case "now-opened":
       return levelsOf(kind).includes("office.window");
     case "window-reset":

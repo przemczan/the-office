@@ -5,7 +5,7 @@
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, a select in the Project's head at 1224px and under, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
-- Routines (`routines/`): the list, an open one and its editor (`routine-editor-dialog.tsx`, whose draft is `routine-draft.ts`); its Overview tile.
+- Routines (`routines/`): the list, an open one and its editor (`routine-editor-dialog.tsx`, whose draft is `routine-draft.ts`), its runs and Run now (`routine-runs.tsx`); its Overview tile.
 - Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`).
 - Installed apps, what Agents may do: `permissions-tab.tsx`. Full access: its windows (`full-access-dialogs.tsx`) and its cards on Server setup (`full-access-cards.tsx`).
 - CI: the two CI failure settings (`ci-failures-block.tsx`).
@@ -211,7 +211,9 @@
 - `project-routines-section.tsx`: ProjectRoutinesSection
 - `routine-draft.ts`: RoutineDraft, NEW_ROUTINE_DRAFT, routineDraftOf, scheduleOf, routineFieldsOf, losesConfirmation, MONTH_DAY_CHOICES, EVERY_WEEKS_CHOICES, EVERY_MONTHS_CHOICES
 - `routine-editor-dialog.tsx`: RoutineEditorDialog
-- `routine-parts.tsx`: RoutineSwitch, RoutineStandingBadge, RoutineProblems
+- `routine-parts.tsx`: RoutineSwitch, RoutineStandingBadge, LastResultBadge, RunResultBadge, RoutineProblems
+- `routine-run-words.ts`: NOT_RUN_YET, NEWEST_RUNS_KEPT, RUN_RESULT_WORDS, runName, runDueWords, runCostWords, runReasons, publishedAs, RunsRow, runsRowsOf, whyNotRunNow, ranNowToast
+- `routine-runs.tsx`: RunNow, OpenTaskLine, RoutineRuns
 - `routine-words.ts`: NO_ROUTINES, ROUTINES_NOTE, READ_THEN_CONFIRM, AUTO_MODE_ON_NOTE, NO_ENGINE, PUBLISHING_WORDS, weekdayMomentWords, dueWords, nextDueLine, lacksWhatConfirmCovers, CapReading, capReadingsOf, capStandingWords, uncappedEngines, NO_ROUTINES_TILE, moreUnderRoutinesWords, nextDueFirst
-- `routines.fixtures.ts`: aRoutine, NOT_CONFIRMED
-- Tests: project-routines-section.test.tsx, routine-draft.test.ts, routine-subject-link.test.tsx, routine-words.test.ts
+- `routines.fixtures.ts`: aRoutine, aRoutineRun, NOT_CONFIRMED
+- Tests: project-routines-section.test.tsx, routine-draft.test.ts, routine-run-words.test.ts, routine-subject-link.test.tsx, routine-words.test.ts

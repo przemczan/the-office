@@ -45,4 +45,14 @@ describe("pageAt", () => {
     });
     expect(pageAt("/projects/billing/actions")).toEqual({ kind: "elsewhere" });
   });
+
+  it("tells an open Routine from the Routines section", () => {
+    const routineId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
+    expect(pageAt(`/projects/billing/routines/${routineId}`)).toEqual({
+      kind: "routine",
+      projectId: "billing",
+      routineId,
+    });
+    expect(pageAt("/projects/billing/routines")).toEqual({ kind: "elsewhere" });
+  });
 });

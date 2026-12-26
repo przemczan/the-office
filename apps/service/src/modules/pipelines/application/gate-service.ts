@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
-import { asFlow } from "../domain/flow.js";
+import { asFlow, type FlowStage } from "../domain/flow.js";
 import { gateActionProblems, gateEvent, waitingGateRun } from "../domain/gate.js";
 import { GateRefused } from "../domain/gate-refused.js";
 import type { TaskProgress } from "../domain/stage-progress.js";
@@ -9,6 +9,8 @@ import { keepGateAction } from "../domain/stage-run-changes.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { StartedTasks } from "../ports/started-tasks.js";
 import { OpenGateDecisions } from "./open-gate-decisions.js";
+import { ONLY_THE_USER_PUBLISHES } from "../domain/wait-before-publishing.js";
+import { WaitsBeforePublishing } from "./waits-before-publishing.js";
 import { StageInterpreter } from "./stage-interpreter.js";
 import { TaskStagesService } from "./task-stages-service.js";
 import { runsOfLatestStart } from "../domain/start-over.js";
@@ -27,6 +29,7 @@ export class GateService {
     private readonly events: EventBus,
     private readonly tasks: StartedTasks,
     private readonly openGateDecisions: OpenGateDecisions,
+    private readonly waits: WaitsBeforePublishing,
   ) {}
 
   /** Blank notes are plain Continue. */
@@ -92,13 +95,28 @@ export class GateService {
     const problems = gateActionProblems(stages, runs, action);
     const gate = waitingGateRun(stages, runs);
     if (problems.length > 0 || !gate) throw new GateRefused(problems);
-    if (!(await this.runs.update(gate.id, (run) => keepGateAction(run, action)))) {
+    const kept = await this.letThrough(taskId, stages, gate.stageKey, action);
+    if (!(await this.runs.update(gate.id, (run) => keepGateAction(run, kept)))) {
       throw new GateRefused(["The Gate was already passed: the Task has gone on."]);
     }
     await this.openGateDecisions.close([gate], `${gateActionWords(action)} at the Gate themselves`);
     await this.events.publish(gateEvent(taskId, gate.stageKey, action));
     await this.interpreter.goOn(taskId);
     return this.taskStages.progress(taskId);
+  }
+
+  /** Continue at a wait before publishing keeps the commit let through, and is the user's alone. */
+  private async letThrough(
+    taskId: string,
+    stages: readonly FlowStage[],
+    gateKey: string,
+    action: GateAction,
+  ): Promise<GateAction> {
+    if (action.kind !== "continue" || !(await this.waits.isAt(taskId, stages, gateKey))) {
+      return action;
+    }
+    if (action.person) throw new GateRefused([ONLY_THE_USER_PUBLISHES]);
+    return { ...action, commit: await this.waits.commitOf(taskId) };
   }
 }
 

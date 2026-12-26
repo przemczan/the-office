@@ -42,6 +42,10 @@ export type NotificationTarget =
       readonly params: { readonly projectId: string; readonly actionKey: string };
       readonly search: { readonly run: string };
     }
+  | {
+      readonly to: "/projects/$projectId/routines/$routineId";
+      readonly params: { readonly projectId: string; readonly routineId: string };
+    }
   | { readonly to: "/work/ci" }
   | { readonly to: "/now"; readonly search?: { readonly chat: string } }
   | { readonly to: "/settings/updates" }
@@ -96,6 +100,10 @@ export function targetOf({
       params: { projectId, actionKey },
       search: { run: runId },
     };
+  }
+  if (pointsTo.kind === "routine") {
+    const { projectId, routineId } = pointsTo;
+    return { to: "/projects/$projectId/routines/$routineId", params: { projectId, routineId } };
   }
   if (pointsTo.taskId === undefined) return { to: "/work/ci" };
   return { to: "/tasks/$taskId", params: { taskId: pointsTo.taskId } };

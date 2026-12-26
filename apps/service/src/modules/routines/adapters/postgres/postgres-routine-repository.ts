@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { asc, eq, sql } from "drizzle-orm";
+import { asc, eq, isNotNull, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { recordSettingChange } from "../../../projects/index.js";
 import { fieldsOf, type Routine } from "../../domain/routine.js";
@@ -30,6 +30,11 @@ export class PostgresRoutineRepository extends RoutineRepository {
       .from(routines)
       .where(eq(routines.pipelineId, pipelineId))
       .orderBy(asc(sql`lower(${routines.title})`));
+    return rows.map(routineOf);
+  }
+
+  async listOn(): Promise<readonly Routine[]> {
+    const rows = await this.database.select().from(routines).where(isNotNull(routines.onSince));
     return rows.map(routineOf);
   }
 

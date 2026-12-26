@@ -75,11 +75,18 @@ function at(
   return { stage, state, tokens: NO_TOKENS, wentBack: null, runs: [aRun(gateAction)] };
 }
 
+const NO_ROUTINE = { routineRun: null };
+
+/** The Gate waited at in Stages none of which is the Definition of Done check. */
+function gateIn(stages: TaskStage[]) {
+  return waitingGateOf(NO_ROUTINE, { stages, gatesCheckingDefinitionOfDone: [] });
+}
+
 describe("waitingGateOf", () => {
   it("is the Gate the Task waits at, with the Stage after it and the Stages it may send back to", () => {
     const firstLook: Stage = { ...look, key: "first-look", name: "First look" };
     const earlyPublish: Stage = { ...publish, key: "early-publish" };
-    const waiting = waitingGateOf([
+    const waiting = gateIn([
       at(implement, "done"),
       at(tests, "done"),
       at(firstLook, "done", { kind: "continue" }),
@@ -103,26 +110,48 @@ describe("waitingGateOf", () => {
     expect(waiting && continueLabel(waiting)).toBe("Continue to Publish");
   });
 
+  it("is a Routine's wait at its Definition of Done check alone, when it waits for the user", () => {
+    const run = {
+      routineId: "00000000-0000-4000-8000-000000000001",
+      title: "Update the dependencies",
+      number: 12,
+    };
+    const readyWith = (publishing: "waits-for-you" | "on-its-own", checks: string[]) =>
+      waitingGateOf(
+        { routineRun: { ...run, publishing } },
+        {
+          stages: [at(implement, "done"), at(look, "waiting-on-you"), at(publish, "pending")],
+          gatesCheckingDefinitionOfDone: checks,
+        },
+      );
+
+    const ready = readyWith("waits-for-you", ["look"]);
+    expect(ready?.readyToPublish).toBe(true);
+    expect(ready && continueLabel(ready)).toBe("Publish");
+    expect(readyWith("on-its-own", ["look"])?.readyToPublish).toBe(false);
+    expect(readyWith("waits-for-you", [])?.readyToPublish).toBe(false);
+  });
+
   it("is undefined for a Gate acted on whose run waits on a Decision", () => {
     expect(
-      waitingGateOf([at(implement, "done"), at(look, "waiting-on-you", { kind: "continue" })]),
+      gateIn([at(implement, "done"), at(look, "waiting-on-you", { kind: "continue" })]),
     ).toBeUndefined();
   });
 
   it("is undefined while no Gate waits, and Continue names nothing after the last Stage", () => {
-    expect(waitingGateOf([at(implement, "running"), at(look, "pending")])).toBeUndefined();
-    const last = waitingGateOf([at(implement, "done"), at(look, "waiting-on-you")]);
+    expect(gateIn([at(implement, "running"), at(look, "pending")])).toBeUndefined();
+    const last = gateIn([at(implement, "done"), at(look, "waiting-on-you")]);
     expect(last && continueLabel(last)).toBe("Continue");
   });
 
   it("names the first Agent Stage after the Gate, which notes reach, or none when no Agent Stage follows", () => {
-    const beforeReview = waitingGateOf([
+    const beforeReview = gateIn([
       at(implement, "done"),
       at(look, "waiting-on-you"),
       at(tests, "pending"),
       at(review, "pending"),
     ]);
-    const beforePublish = waitingGateOf([
+    const beforePublish = gateIn([
       at(implement, "done"),
       at(look, "waiting-on-you"),
       at(publish, "pending"),

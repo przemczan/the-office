@@ -10,15 +10,25 @@ import { ScheduleModule } from "../../../../platform/schedule/schedule.module.js
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
 import { SessionPeople } from "../../../projects/index.js";
+import { RoutineLocks } from "../../application/routine-locks.js";
+import { RoutineRunReader } from "../../application/routine-run-reader.js";
+import { RoutineRuns } from "../../application/routine-runs.js";
 import { Routines } from "../../application/routines.js";
 import { RoutinePipelines } from "../../ports/routine-pipelines.js";
 import { RoutineProjects } from "../../ports/routine-projects.js";
 import { RoutineRepository } from "../../ports/routine-repository.js";
-import { RoutinePipelinesStandIn, RoutineProjectsStandIn } from "../../routines.fixtures.js";
+import { RoutineRunRepository } from "../../ports/routine-run-repository.js";
+import { RoutineRunTasks } from "../../ports/routine-run-tasks.js";
+import {
+  RoutinePipelinesStandIn,
+  RoutineProjectsStandIn,
+  RoutineRunTasksStandIn,
+} from "../../routines.fixtures.js";
 import { RoutineOfficeActionsController } from "../http/routine-office-actions.controller.js";
 import { RoutinesController } from "../http/routines.controller.js";
 import { RoutineOfficeTools } from "../office-tools/routine-office-tools.js";
 import { PostgresRoutineRepository } from "../postgres/postgres-routine-repository.js";
+import { PostgresRoutineRunRepository } from "../postgres/postgres-routine-run-repository.js";
 import { RoutineOfficeActions } from "./routine-office-actions.js";
 
 const USER = { userId: "user-ann", name: "Ann Lee" };
@@ -26,6 +36,7 @@ const READY = { title: "Updates", plan: "Update them.", definitionOfDone: ["Test
 
 const projects = new RoutineProjectsStandIn();
 const pipelines = new RoutinePipelinesStandIn();
+const tasks = new RoutineRunTasksStandIn();
 let app: INestApplication;
 let url: string;
 let projectId: string;
@@ -51,6 +62,11 @@ beforeAll(async () => {
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       { provide: SessionPeople, useValue: sessionPeople },
       EventBus,
+      { provide: RoutineRunRepository, useClass: PostgresRoutineRunRepository },
+      { provide: RoutineRunTasks, useValue: tasks },
+      RoutineLocks,
+      RoutineRunReader,
+      RoutineRuns,
       Routines,
       RoutineOfficeActions,
       RoutineOfficeTools,
@@ -185,6 +201,35 @@ describe("Routines through their routes", () => {
     expect((await dueTimes("monthly")).status).toBe(400);
   });
 
+  it("runs one now for the user, lists the run, and refuses another while its Task is open", async () => {
+    const { id } = await confirmed();
+
+    const started = await send("POST", `/routines/${id}/runs`);
+
+    expect(started.status).toBe(201);
+    const run = await started.json();
+    expect(run).toMatchObject({
+      number: 1,
+      ranBy: { name: USER.name },
+      task: { title: "Updates" },
+      result: { kind: "running" },
+    });
+    expect(await (await send("GET", `/routines/${id}/runs`)).json()).toEqual({ runs: [run] });
+    expect(await (await send("GET", `/routines/${id}`)).json()).toMatchObject({
+      lastRun: { number: 1 },
+      openRun: { number: 1 },
+    });
+    const refused = await send("POST", `/routines/${id}/runs`);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      reasons: ['Its last Task, "Updates", is still open.'],
+    });
+  });
+
+  it("answers 404 for the runs of one that was removed", async () => {
+    expect((await send("GET", `/routines/${randomUUID()}/runs`)).status).toBe(404);
+  });
+
   it("answers the engines a Pipeline's Stages run on", async () => {
     const answer = await send(
       "GET",
@@ -219,6 +264,16 @@ describe("Routines through their Office tools", () => {
     const routineId = /\(id ([0-9a-f-]{36})\)/.exec(list.text)?.[1];
     expect((await called("remove_routine", { routineId })).isError).toBe(false);
     expect((await called("list_routines", { projectId })).text).toBe("The Project has no Routine.");
+  });
+
+  it("runs one now for a person, whom the run names", async () => {
+    const { id } = await confirmed();
+
+    expect((await called("run_routine_now", { routineId: id })).text).toContain("Run 1: Running");
+
+    expect(await check("run_routine_now", { routineId: id })).toContain("is still open");
+    const read = await called("read_routine", { routineId: id });
+    expect(read.text).toContain("by Cleo: Running");
   });
 
   it("refuses a call before anyone is asked to approve it", async () => {

@@ -1,5 +1,6 @@
 import { routineScheduleWords } from "@the-office/contracts";
 import type { RoutineEngine, RoutineProblem } from "../domain/routine-problems.js";
+import type { RoutineRunRead } from "../domain/routine-run.js";
 import type { Routine, RoutinePublishing, UsageCap } from "../domain/routine.js";
 
 export const PUBLISHING_WORDS: Readonly<Record<RoutinePublishing, string>> = {
@@ -23,20 +24,79 @@ export interface RoutineToWord {
   readonly nextDue: readonly Date[];
   readonly switchOnProblems: readonly RoutineProblem[];
   readonly cannotRun: readonly RoutineProblem[];
+  readonly runs: { readonly last: RoutineRunRead | undefined };
+}
+
+/** A run by hand as the Agent who asked for it reads it. */
+export function runStartWords(read: RoutineRunRead): string {
+  const { run, task } = read;
+  if (run.start.kind === "could-not-start") {
+    return `Run ${run.number} couldn't start: ${run.start.reasons.join(" ")}`;
+  }
+  return `Run ${run.number}: ${resultWords(read)}${task ? `, its Task "${task.title}" (id ${task.taskId})` : ""}.`;
+}
+
+/** One run on a line of a Routine's record. */
+function runLine(read: RoutineRunRead): string {
+  const { run, task } = read;
+  const { number, dueAt, dueTimes, ranBy } = run;
+  const asked = ranBy
+    ? ` by ${ranBy.kind === "user" ? ranBy.user.name : ranBy.name}`
+    : dueTimes > 1
+      ? `, catch-up for ${dueTimes}`
+      : "";
+  return [
+    `- Run ${number}, ${dueAt.toISOString()}${asked}: ${resultWords(read)}`,
+    ...(task ? [`"${task.title}" (Task id ${task.taskId})`] : []),
+  ].join("; ");
+}
+
+function resultWords({ run: { start }, task }: RoutineRunRead): string {
+  if (start.kind === "skipped") return "Skipped, as the last Task was still open";
+  if (start.kind === "could-not-start") return `Couldn't start: ${start.reasons.join(" ")}`;
+  if (!task) return start.kind === "opening" ? "starting" : "Dropped";
+  const { status } = task;
+  switch (status.state) {
+    case "queued":
+      return `Queued${status.reasons.length > 0 ? ` (${status.reasons.join("; ")})` : ""}`;
+    case "parked":
+      return `Parked${status.reasons.length > 0 ? ` (${status.reasons.join("; ")})` : ""}`;
+    case "published":
+      return `Published, ${status.published.pullRequestUrl ?? `commit ${status.published.commit}`}`;
+    case "ready":
+      return "Ready";
+    case "running":
+      return "Running";
+    case "waiting-on-you":
+      return "Waiting on the user";
+    case "failed":
+      return "Failed";
+    case "paused":
+      return "Paused";
+    case "done":
+      return "Done";
+    case "dropped":
+      return "Dropped";
+  }
 }
 
 /** A Routine on a line of its Project's list. */
-export function routineLine({ routine, nextDue }: RoutineToWord): string {
+export function routineLine({ routine, nextDue, runs }: RoutineToWord): string {
   return [
     `- ${routine.title} (id ${routine.id}): ${onOffWords(routine.onSince !== undefined)}`,
     routine.confirmation ? "confirmed" : "Not confirmed",
     routineScheduleWords(routine.schedule),
     `next due: ${nextDue[0]?.toISOString() ?? "never while it is Off"}`,
+    `last run: ${runs.last ? resultWords(runs.last) : "none yet"}`,
   ].join("; ");
 }
 
 /** A Routine's whole record. */
-export function routineRecord(read: RoutineToWord, timeZone: string): string {
+export function routineRecord(
+  read: RoutineToWord,
+  runs: readonly RoutineRunRead[],
+  timeZone: string,
+): string {
   const { routine, pipelineName, engines, nextDue, switchOnProblems, cannotRun } = read;
   const { confirmation, definitionOfDone, filesToChange } = routine;
   return [
@@ -61,6 +121,8 @@ export function routineRecord(read: RoutineToWord, timeZone: string): string {
     `Plan:\n${routine.plan || "none"}`,
     "",
     `Definition of Done:\n${definitionOfDone.map((statement, index) => `${index + 1}. ${statement}`).join("\n") || "none"}`,
+    "",
+    `Runs, newest first:\n${runs.map(runLine).join("\n") || "none"}`,
   ].join("\n");
 }
 

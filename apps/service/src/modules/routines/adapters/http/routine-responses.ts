@@ -1,10 +1,13 @@
 import type {
   Routine as RoutineResponse,
   RoutineEngine as RoutineEngineResponse,
+  RoutineRun as RoutineRunResponse,
+  RoutineRunResult,
   RoutineSchedule,
 } from "@the-office/contracts";
 import type { RoutineRead } from "../../application/routines.js";
 import type { RoutineEngine } from "../../domain/routine-problems.js";
+import type { RoutineRunRead, RunTaskStatus } from "../../domain/routine-run.js";
 import { fieldsOf } from "../../domain/routine.js";
 
 export function routineResponse(read: RoutineRead): RoutineResponse {
@@ -28,7 +31,57 @@ export function routineResponse(read: RoutineRead): RoutineResponse {
     switchOnProblems: [...read.switchOnProblems],
     cannotRun: [...read.cannotRun],
     engines: read.engines.map(routineEngineResponse),
+    lastRun: read.runs.last ? routineRunResponse(read.runs.last) : null,
+    openRun: read.runs.open ? routineRunResponse(read.runs.open) : null,
   };
+}
+
+export function routineRunResponse(read: RoutineRunRead): RoutineRunResponse {
+  const { run, task } = read;
+  // A Skipped run's Task is another run's, whose times and tokens aren't its own.
+  const own = run.start.kind === "skipped" ? undefined : task;
+  return {
+    id: run.id,
+    number: run.number,
+    dueAt: run.dueAt.toISOString(),
+    dueTimes: run.dueTimes,
+    ranBy: run.ranBy
+      ? { name: run.ranBy.kind === "user" ? run.ranBy.user.name : run.ranBy.name }
+      : null,
+    task: own ? { id: own.taskId, title: own.title } : null,
+    result: resultOf(read),
+    startedAt: own?.startedAt?.toISOString() ?? null,
+    endedAt: own?.endedAt?.toISOString() ?? null,
+    tokens: own?.tokens ?? 0,
+  };
+}
+
+function resultOf({ run: { start }, task }: RoutineRunRead): RoutineRunResult {
+  switch (start.kind) {
+    case "skipped":
+      return { kind: "skipped", openTask: task ? { id: task.taskId, title: task.title } : null };
+    case "could-not-start":
+      return { kind: "could-not-start", reasons: [...start.reasons] };
+    case "opening":
+      return task ? taskResult(task.status) : { kind: "queued", reasons: [] };
+    case "opened":
+      // Its Task is gone only with what it was: nothing of it is open or published.
+      return task ? taskResult(task.status) : { kind: "dropped" };
+  }
+}
+
+function taskResult(status: RunTaskStatus): RoutineRunResult {
+  switch (status.state) {
+    case "queued":
+    case "parked":
+      return { kind: status.state, reasons: [...status.reasons] };
+    case "published": {
+      const { kind, commit, pullRequestUrl = null } = status.published;
+      return { kind: "published", published: { kind, commit, pullRequestUrl } };
+    }
+    default:
+      return { kind: status.state };
+  }
 }
 
 export function routineEngineResponse({

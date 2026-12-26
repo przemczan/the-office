@@ -55,6 +55,7 @@ const DONE_TASK = {
   resolvesTaskId: null,
   targetBranch: null,
   publishBranch: null,
+  routineRun: null,
   projectMoves: [],
   createdBy: { kind: "user", user: null },
   createdAt: AT,

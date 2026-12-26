@@ -17,14 +17,16 @@ import {
   type RoutineConfirmation,
   type RoutineDueTimes,
   type RoutineEngines,
+  type RoutineRuns as RoutineRunsResponse,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
+import { RoutineRuns } from "../../application/routine-runs.js";
 import { Routines } from "../../application/routines.js";
 import { officeTimeZone } from "../office-time-zone.js";
 import { RoutineRefusalsFilter } from "./routine-refusals.filter.js";
-import { routineEngineResponse, routineResponse } from "./routine-responses.js";
+import { routineEngineResponse, routineResponse, routineRunResponse } from "./routine-responses.js";
 
 const enginesQuerySchema = z.object({ pipelineId: z.string().min(1) });
 
@@ -46,12 +48,15 @@ type DueTimesQuery = z.output<typeof dueTimesQuerySchema>;
 
 /**
  * A Project's Routines (spec §2.20) as its page reads them, and Confirm, the users' alone. Adding,
- * changing, switching and removing one are Office actions (`RoutineOfficeActionsController`).
+ * changing, switching, running and removing one are Office actions (`RoutineOfficeActionsController`).
  */
 @Controller()
 @UseFilters(RoutineRefusalsFilter)
 export class RoutinesController {
-  constructor(private readonly routines: Routines) {}
+  constructor(
+    private readonly routines: Routines,
+    private readonly runs: RoutineRuns,
+  ) {}
 
   @Get("projects/:projectId/routines")
   async list(@Param("projectId") projectId: string): Promise<ProjectRoutines> {
@@ -62,6 +67,11 @@ export class RoutinesController {
   @Get("routines/:id")
   async one(@Param("id", ParseUUIDPipe) id: string): Promise<RoutineResponse> {
     return routineResponse(await this.routines.read(id));
+  }
+
+  @Get("routines/:id/runs")
+  async runsOf(@Param("id", ParseUUIDPipe) id: string): Promise<RoutineRunsResponse> {
+    return { runs: (await this.runs.listOf(id)).map(routineRunResponse) };
   }
 
   @Get("projects/:projectId/routines/engines")

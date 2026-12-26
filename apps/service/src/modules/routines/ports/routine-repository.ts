@@ -16,6 +16,8 @@ export abstract class RoutineRepository {
   abstract listOf(projectId: string): Promise<readonly Routine[]>;
   /** The Routines of every Project that name the Pipeline, by title. */
   abstract namingPipeline(pipelineId: string): Promise<readonly Routine[]>;
+  /** Every Project's that are On. */
+  abstract listOn(): Promise<readonly Routine[]>;
   abstract find(id: string): Promise<Routine | undefined>;
   abstract add(routine: Routine, record: RoutineChangeRecord): Promise<void>;
   abstract save(routine: Routine, record: RoutineChangeRecord): Promise<void>;

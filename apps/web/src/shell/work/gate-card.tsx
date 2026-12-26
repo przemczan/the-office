@@ -16,14 +16,14 @@ import {
   testsBeforeGate,
 } from "./gate-card-words.ts";
 import { GateStatements } from "./gate-statements.tsx";
-import { GateWindow } from "./gate-window.tsx";
-import type { WaitingGate } from "./gate-words.ts";
+import { GateWindow, type GateStep } from "./gate-window.tsx";
+import { SEND_BACK_WITH_NOTES, type WaitingGate } from "./gate-words.ts";
 import "./gate.css";
 
 /**
  * The Gate a Task waits at, in the Task's Needs you card, on Now and in the Needs you panel (spec
  * §4): what it waits for, a line of its facts, Continue and Show details. Everything else at the
- * Gate is in its window.
+ * Gate is in its window. A Routine's wait before publishing has Send back and Drop on the card too.
  */
 export function GateCard({
   task,
@@ -36,7 +36,7 @@ export function GateCard({
   readonly waiting: WaitingGate;
   readonly roles: readonly Role[] | undefined;
 }): ReactNode {
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [details, setDetails] = useState<{ readonly openedAt?: GateStep }>();
   const continuing = useContinuingAtGate(task, waiting);
   const changes = useQuery(projectQueries.taskChanges(task.projectId, task.id)).data;
   const stages = taskStages.stages ?? [];
@@ -78,18 +78,39 @@ export function GateCard({
         >
           {continueAtGateLabel(waiting, statements)}
         </Button>
-        <Button variant="secondary" onClick={() => setDetailsOpen(true)}>
+        <Button variant="secondary" onClick={() => setDetails({})}>
           Show details
         </Button>
+        {waiting.readyToPublish && (
+          <>
+            {waiting.sendBackTargets.length > 0 && (
+              <Button
+                variant="secondary"
+                disabled={continuing.isPending}
+                onClick={() => setDetails({ openedAt: "send-back" })}
+              >
+                {SEND_BACK_WITH_NOTES}
+              </Button>
+            )}
+            <Button
+              variant="danger"
+              disabled={continuing.isPending}
+              onClick={() => setDetails({ openedAt: "drop" })}
+            >
+              Drop
+            </Button>
+          </>
+        )}
       </div>
       {continuing.error && <ContinueRefused error={continuing.error} />}
-      {detailsOpen && (
+      {details && (
         <GateWindow
           task={task}
           taskStages={taskStages}
           waiting={waiting}
           roles={roles}
-          onClose={() => setDetailsOpen(false)}
+          openedAt={details.openedAt}
+          onClose={() => setDetails(undefined)}
         />
       )}
     </section>

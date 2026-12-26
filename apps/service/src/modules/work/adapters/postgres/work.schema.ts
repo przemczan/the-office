@@ -29,11 +29,17 @@ import type {
 } from "../../domain/record-edits.js";
 import type { EngineStandIn } from "../../domain/stand-ins-at-start.js";
 import type { TaskPersonEngine } from "../../domain/work-engine.js";
-import type { AutoModeStarter, StateChangeCause, UserWayBack } from "../../domain/state-change.js";
+import type {
+  AutoModeStarter,
+  RoutineStarter,
+  StateChangeCause,
+  UserWayBack,
+} from "../../domain/state-change.js";
 import type {
   Priority,
   ProposedPipeline,
   PublishBranchChoices,
+  RoutineRunOfTask,
   TaskHolder,
   TaskKind,
   TaskMadeFor,
@@ -53,11 +59,11 @@ import { searchVectorOf, taskSearchVector } from "./search-vector.js";
 export type AuthorRow = Author | { readonly kind: "user"; readonly user?: undefined };
 
 /**
- * Who asked for a Start as jsonb keeps it: an `AuthorRow`, or Auto mode on its own. The release
- * before knows no Auto mode here: its `authorOf` passes the row through and `authorWords` names it
+ * Who asked for a Start as jsonb keeps it: an `AuthorRow`, Auto mode on its own, or a Routine. The
+ * release before knows no Routine here: its `authorOf` passes the row through and `authorWords` names it
  * "the user", so a rollback never crashes on it.
  */
-export type StarterRow = AuthorRow | AutoModeStarter;
+export type StarterRow = AuthorRow | AutoModeStarter | RoutineStarter;
 
 /**
  * A state change's cause as jsonb keeps it: an Author's as `AuthorRow`, a way back's with its step,
@@ -329,6 +335,8 @@ export const tasks = pgTable(
     sourceBranch: text("source_branch"),
     /** A Publish a branch Task's other choices; null for any other Task. */
     publishBranch: jsonb("publish_branch").$type<PublishBranchChoices>(),
+    /** What a Routine's Task keeps of the run it was made for; null for any other Task. */
+    routineRun: jsonb("routine_run").$type<RoutineRunOfTask>(),
     /** The Tasks it waits for, in the order added; a Task is dropped, never deleted, so ids hold. */
     blockedBy: uuid("blocked_by")
       .array()

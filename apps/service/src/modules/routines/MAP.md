@@ -5,6 +5,8 @@
 - When a Routine is due (`domain/schedule.ts`): the two forms of a schedule, what is wrong with one, and its next due times on the office's clock.
 - What a Routine holds and its rules (`domain/routine.ts`): a new one's defaults, what a change does to its confirmation, confirming, and why it can't be switched on by itself.
 - The Routines of a Project (`application/routines.ts`, table `routines`): adding, changing, confirming, switching and removing one, what is next due, and why it can't be switched on or can't run now, read live.
+- Its runs (`application/routine-runs.ts`, table `routine_runs`): the due ones, looked for by `RoutineClock` every 30 seconds, catch-up, Skipped, Couldn't start and Run now; and what the user was last told of why it couldn't start.
+- What its list of runs shows (`application/routine-run-reader.ts`): each run's result, read live from its Task, the last run and the one whose Task is open.
 - Its Office actions and the reading tools `list_routines` and `read_routine`; Confirm has a route alone, as it is the users'.
 
 ## Talks to
@@ -12,9 +14,13 @@
 - Projects: a Project's commands and default Pipelines, and `recordSettingChange`, which the Postgres adapter calls so a change and its Project setting change are kept in one transaction; `SessionPeople`, for who an Agent's call is by.
 - Projects and Pipelines the other way, through registries filled at start: `ProjectRoutineLines`, for `list_projects`, and `PipelineRoutines`, which refuses removing a Pipeline a Routine names.
 - Pipelines, People, Work and Engine (`adapters/pipelines/`): a Pipeline's Stages, who works them, their engines in the Project, and each engine's caps and use now.
+- Notifications listens to `RoutineCouldNotStart`.
+- Work (`adapters/work/`): `RoutineTasks` makes and starts a run's Task, `TaskService` says which are open, `RoutineTaskStandings` where each stands, and Work's events tell of one started, moved, or refused in the queue. Work never calls Routines.
 
 ## Traps
 
+- A run is recorded `opening`, with its Task's id, before Work is asked; the next look asks again with that id until it answered. Never ask again after `opened`: the user may have taken the Task out of the queue.
+- What Work's events change of a run is one conditional write each, as they can come while the run is still being opened.
 - A vacant Role or a duty nobody holds makes a Routine unable to run, but doesn't keep it from being switched on, as the spec's two lists differ.
 - Due times are local `Date`s of the service's time zone: step by calendar day, never by 24 hours, as the clocks change.
 - Any change an Agent makes leaves a Routine Not confirmed and Off; a user's only when it changes the Plan, its files to change, the Definition of Done or the Pipeline.
@@ -28,41 +34,42 @@
 
 ## Public entry (`index.ts`)
 
-RoutinesModule, RoutinesModuleOptions
+RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
 
 ## Domain events
 
-- `domain/routine-events.ts`: RoutineChanged
+- `domain/routine-events.ts`: RoutineChanged, RoutineCouldNotStart
 
 ## HTTP routes (under `/api`)
 
 - `GET /projects/:projectId/routines`: RoutinesController.list
 - `GET /routines/:id`: RoutinesController.one
+- `GET /routines/:id/runs`: RoutinesController.runsOf
 - `GET /projects/:projectId/routines/engines`: RoutinesController.engines
 - `GET /projects/:projectId/routines/due-times`: RoutinesController.dueTimes
 - `POST /routines/:id/confirmation`: RoutinesController.confirm
 
 ## Tables
 
-- `adapters/postgres/routines.schema.ts`: routines
+- `adapters/postgres/routines.schema.ts`: routines, routine_runs
 
 ## Files
 
 ### ./
 
-- `routines.fixtures.ts`: CAPPED_ENGINE, UNCAPPED_ENGINE, RoutineProjectsStandIn, RoutinePipelinesStandIn
+- `routines.fixtures.ts`: CAPPED_ENGINE, UNCAPPED_ENGINE, RoutineProjectsStandIn, RoutinePipelinesStandIn, RoutineRunTasksStandIn
 - `routines.module.ts`: RoutinesModuleOptions, RoutinesModule
 
 ### adapters/
 
 - `office-time-zone.ts`: officeTimeZone
-- `routine-words.ts`: PUBLISHING_WORDS, onOffWords, usageCapWords, RoutineToWord, routineLine, routineRecord
+- `routine-words.ts`: PUBLISHING_WORDS, onOffWords, usageCapWords, RoutineToWord, runStartWords, routineLine, routineRecord
 
 ### adapters/http/
 
 - `routine-office-actions.controller.ts`: RoutineOfficeActionsController
 - `routine-refusals.filter.ts`: RoutineRefusalsFilter
-- `routine-responses.ts`: routineResponse, routineEngineResponse
+- `routine-responses.ts`: routineResponse, routineRunResponse, routineEngineResponse
 - `routines.controller.ts`: RoutinesController
 
 ### adapters/office-actions/
@@ -83,7 +90,8 @@ RoutinesModule, RoutinesModuleOptions
 ### adapters/postgres/
 
 - `postgres-routine-repository.ts`: PostgresRoutineRepository
-- `routines.schema.ts`: routines
+- `postgres-routine-run-repository.ts`: PostgresRoutineRunRepository
+- `routines.schema.ts`: routines, routineRuns
 
 ### adapters/projects/
 
@@ -94,17 +102,26 @@ RoutinesModule, RoutinesModuleOptions
 
 - `routine-web-events.ts`: RoutineWebEvents
 
+### adapters/work/
+
+- `work-routine-run-tasks.ts`: WorkRoutineRunTasks
+
 ### application/
 
+- `routine-clock.ts`: RoutineClock
+- `routine-locks.ts`: RoutineLocks
+- `routine-run-reader.ts`: LatestRuns, RoutineRunReader
+- `routine-runs.ts`: RoutineRuns
 - `routines.ts`: NewRoutineFields, RoutineChangeAsker, RoutineRead, Routines
-- Tests: routines.test.ts
+- Tests: routine-runs.test.ts, routines.test.ts
 
 ### domain/
 
-- `routine-events.ts`: RoutineChanged
+- `routine-events.ts`: RoutineChanged, RoutineCouldNotStart
 - `routine-not-found.ts`: RoutineNotFound
 - `routine-problems.ts`: RoutineProblem, DailyMeasure, RoutineEngine, RoutinePipeline, RoutineStaffing, RoutineProject, RoutineSurroundings, whyNotSwitchedOn, whyItCannotRun
 - `routine-refused.ts`: RoutineRefused
+- `routine-run.ts`: RunNowBy, RoutineRun, RoutineRunStart, RunTaskStatus, RunTaskStanding, RoutineRunRead, taskIdOf, madeTaskIdOf, PassedDueTimes, passedDueTimes
 - `routine.ts`: RoutineTaskKind, RoutinePriority, RoutinePublishing, UsageCap, RoutineFields, RoutineUser, Confirmation, Routine, NEW_ROUTINE_FIELDS, newRoutine, changedRoutine, confirmedRoutine, switchedOn, switchedOff, switchOnProblems, fieldsOf
 - `schedule.ts`: Weekday, TimeOfDay, DaysOfTheWeek, DayOfTheMonth, Schedule, EVERY_WEEKS, EVERY_MONTHS, scheduleProblems, nextDueTimes
 - Tests: routine.test.ts, schedule.test.ts
@@ -114,3 +131,5 @@ RoutinesModule, RoutinesModuleOptions
 - `routine-pipelines.ts`: StaffedPipeline, RoutinePipelines
 - `routine-projects.ts`: RoutineProjects
 - `routine-repository.ts`: RoutineChangeRecord, RoutineRepository
+- `routine-run-repository.ts`: RoutineRunRepository
+- `routine-run-tasks.ts`: RoutineRunToOpen, RoutineRunOpened, RoutineRunTasks

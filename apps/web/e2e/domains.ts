@@ -23,6 +23,7 @@ export const E2E_DOMAINS = {
   projects: [
     "projects.e2e.ts",
     "project-engine.e2e.ts",
+    "routines.e2e.ts",
     "test-instances.e2e.ts",
     "installed-apps.e2e.ts",
     "servers.e2e.ts",

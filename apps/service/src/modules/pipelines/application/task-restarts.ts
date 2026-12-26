@@ -10,6 +10,7 @@ import { StartedTasks, type RestartingPerson } from "../ports/started-tasks.js";
 import { TaskRecords } from "../ports/task-records.js";
 import { StageGit } from "./stage-git.js";
 import { TaskStagesService } from "./task-stages-service.js";
+import { WaitsBeforePublishing } from "./waits-before-publishing.js";
 import { OpenGateDecisions } from "./open-gate-decisions.js";
 
 /** What the user restarts a Task from: a Stage of its Pipeline, by key, with optional feedback. */
@@ -34,6 +35,7 @@ export class TaskRestarts {
     private readonly stageGit: StageGit,
     private readonly locks: TaskLocks,
     private readonly openGateDecisions: OpenGateDecisions,
+    private readonly waits: WaitsBeforePublishing,
   ) {}
 
   /**
@@ -76,6 +78,7 @@ export class TaskRestarts {
         ...(await this.tasks.restartProblems(taskId)),
         ...(stage ? [] : [`"${choice.stageKey}" isn't a Stage of the Task's Pipeline.`]),
         ...heldRunProblems(held),
+        ...(stage ? await this.waits.restartProblems(taskId, flow, runs, stage.key) : []),
       ];
       if (problems.length > 0 || !stage || !held) throw new RestartRefused(problems);
       const restart = { stageKey: stage.key, feedback, byUser: by };

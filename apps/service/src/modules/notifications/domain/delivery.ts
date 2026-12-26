@@ -94,8 +94,8 @@ export function shownOf<Open extends Notification>(open: readonly Open[]): Open[
 }
 
 /**
- * An Outcome batching collapses: a test instance's, an Action run's and a failed CI run's are left
- * out, as a collapse opens Since you left, which lists none of them (spec §2.7, "Batching Outcomes").
+ * An Outcome batching collapses: a test instance's, an Action run's, a failed CI run's and a
+ * Routine's are left out, as a collapse opens Since you left, which lists none of them (spec §2.7, "Batching Outcomes").
  */
 export function isOutcome({ kind }: Pick<Notification, "kind">): boolean {
   if (kind === "collapsed-outcomes") return true;
@@ -104,7 +104,8 @@ export function isOutcome({ kind }: Pick<Notification, "kind">): boolean {
     levels.includes("outcomes") &&
     !levels.includes("outcomes.test-instance") &&
     !levels.includes("outcomes.action-run") &&
-    !levels.includes("outcomes.ci-failure")
+    !levels.includes("outcomes.ci-failure") &&
+    !levels.includes("outcomes.routine-could-not-start")
   );
 }
 

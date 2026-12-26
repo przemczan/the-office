@@ -69,8 +69,15 @@ export interface AutoModeStarter {
 
 export const BY_AUTO_MODE: AutoModeStarter = { kind: "auto-mode" };
 
-/** Who asked for a Start: the user or a person, or Auto mode on its own. */
-export type Starter = Author | AutoModeStarter;
+/** A Routine as the one who asked for the Start of the Task its run made (spec 2.20, "A due run"). */
+export interface RoutineStarter {
+  readonly kind: "routine";
+  readonly title: string;
+  readonly runNumber: number;
+}
+
+/** Who asked for a Start: the user or a person, Auto mode on its own, or a Routine. */
+export type Starter = Author | AutoModeStarter | RoutineStarter;
 
 /**
  * Who or what moved a Task between states: the user, or a person, as an Author, either by a way
@@ -145,7 +152,18 @@ export function stateChangeCauseWords(cause: StateChangeCause): string {
 
 /** Who asked for a Start, as a record names them. */
 export function starterWords(starter: Starter): string {
-  return starter.kind === "auto-mode" ? autoModeWords([]) : authorWords(starter);
+  switch (starter.kind) {
+    case "auto-mode":
+      return autoModeWords([]);
+    case "routine":
+      return routineStarterWords(starter);
+    default:
+      return authorWords(starter);
+  }
+}
+
+export function routineStarterWords({ title, runNumber }: RoutineStarter): string {
+  return `the Routine ${title}, run ${runNumber}`;
 }
 
 /** What the way back did, as the History names it after who did it. */

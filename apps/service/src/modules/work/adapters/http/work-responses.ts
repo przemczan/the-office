@@ -203,6 +203,14 @@ export function toTaskSummaryResponse(
             commits: task.publishBranch.commits,
             skippedStageKeys: [...task.publishBranch.skippedStageKeys],
           },
+    routineRun: task.routineRun
+      ? {
+          routineId: task.routineRun.routineId,
+          title: task.routineRun.title,
+          number: task.routineRun.number,
+          publishing: task.routineRun.publishing,
+        }
+      : null,
     projectMoves: task.projectMoves.map((move) => ({
       from: move.from,
       to: move.to,

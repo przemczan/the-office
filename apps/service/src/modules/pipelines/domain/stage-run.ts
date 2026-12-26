@@ -320,7 +320,12 @@ export interface GatePerson {
  * before users existed; `person` is who acted for them, when a person did.
  */
 export type GateAction = (
-  | { readonly kind: "continue"; readonly feedback?: string }
+  | {
+      readonly kind: "continue";
+      readonly feedback?: string;
+      /** The branch's commit the user let through, at a wait before publishing (spec 2.20). */
+      readonly commit?: string;
+    }
   | { readonly kind: "send-back"; readonly stageKey: string; readonly feedback: string }
   | { readonly kind: "drop"; readonly reason?: GateDropReason }
 ) & { readonly byUser?: HoldingUser; readonly person?: GatePerson };

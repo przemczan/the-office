@@ -4,6 +4,7 @@ import {
   CREATE_ROUTINE_ACTION,
   REMOVE_ROUTINE_ACTION,
   ROUTINES_OFFICE_ACTIONS,
+  RUN_ROUTINE_NOW_ACTION,
   SWITCH_ROUTINE_ACTION,
   routineScheduleWords,
   type OfficeAction,
@@ -19,13 +20,15 @@ import {
   type OfficeToolUser,
 } from "../../../engine/index.js";
 import { ProjectNotFound, SessionPeople, type SettingChangedBy } from "../../../projects/index.js";
+import { RoutineRuns } from "../../application/routine-runs.js";
 import { Routines, type RoutineChangeAsker, type RoutineRead } from "../../application/routines.js";
 import { RoutineNotFound } from "../../domain/routine-not-found.js";
 import { RoutineRefused } from "../../domain/routine-refused.js";
-import { onOffWords, PUBLISHING_WORDS, usageCapWords } from "../routine-words.js";
+import type { RoutineRunRead, RunNowBy } from "../../domain/routine-run.js";
+import { onOffWords, PUBLISHING_WORDS, runStartWords, usageCapWords } from "../routine-words.js";
 import { fieldsOf, type Routine, type RoutineFields } from "../../domain/routine.js";
 import { RoutineProjects } from "../../ports/routine-projects.js";
-import { routineResponse } from "../http/routine-responses.js";
+import { routineResponse, routineRunResponse } from "../http/routine-responses.js";
 import { answered, isRoutinesRefusal } from "./routine-tool-answers.js";
 
 const PUBLISHING_SETTINGS_GROUP = "publishingSettings";
@@ -68,13 +71,18 @@ export class RoutineOfficeActions implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly routines: Routines,
+    private readonly runs: RoutineRuns,
     private readonly projects: RoutineProjects,
     private readonly sessionPeople: SessionPeople,
   ) {
     this.handlers = new Map(
-      [this.createRoutine(), this.changeRoutine(), this.switchRoutine(), this.removeRoutine()].map(
-        (each) => [each.action.name, each],
-      ),
+      [
+        this.createRoutine(),
+        this.changeRoutine(),
+        this.switchRoutine(),
+        this.removeRoutine(),
+        this.runRoutineNow(),
+      ].map((each) => [each.action.name, each]),
     );
     const unhandled = ROUTINES_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
     if (unhandled.length > 0) {
@@ -257,6 +265,32 @@ export class RoutineOfficeActions implements OnModuleInit {
       },
     });
   }
+
+  private runRoutineNow(): AnyHandler {
+    return handler({
+      action: RUN_ROUTINE_NOW_ACTION,
+      handle: ({ routineId }, { by }) => this.runs.runNow(routineId, ranBy(by)),
+      response: routineRunResponse,
+      words: (read: RoutineRunRead) => runStartWords(read),
+      draft: async (input) => {
+        const routine = await this.routines.find(input.routineId);
+        return officeActionDraft(RUN_ROUTINE_NOW_ACTION, input, {
+          title: routine.title,
+          decidedBy: { confirmed: stateOf(routine).confirmed },
+          values: {},
+        });
+      },
+      check: ({ routineId }) => this.runs.checkRunNow(routineId),
+    });
+  }
+}
+
+/** Who a run by hand names: an Agent by itself, a Proposal by the user who applied it. */
+function ranBy(by: SettingChangedBy): RunNowBy {
+  if (by.kind === "person") return { kind: "person", roleKey: by.roleKey, name: by.name };
+  // Only a change kept before changes named their user has none.
+  if (!by.user) throw new Error("A run by hand names its user.");
+  return { kind: "user", user: by.user };
 }
 
 /** What a call is decided by besides the fields it writes. */

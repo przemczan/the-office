@@ -77,6 +77,7 @@ function aTask(fields: Partial<Task>): Task {
     resolvesTaskId: null,
     targetBranch: null,
     publishBranch: null,
+    routineRun: null,
     projectMoves: [],
     createdBy: { kind: "user", user: null },
     createdAt: "2026-11-11T10:00:00.000Z",
@@ -265,6 +266,29 @@ describe("the Task page while it loads", () => {
     const problems = problemsIn(page);
     expect(problems).toEqual(["The Pipelines can't be read"]);
     expect(loadersIn(page)).toEqual(["Loading the Task…", "Loading the conversation…"]);
+  });
+});
+
+describe("the Task page of a Routine's Task", () => {
+  it("names the run in the facts line, linking to the Routine", async () => {
+    stubService();
+    const routineId = "00000000-0000-4000-8000-000000000001";
+    const routineRun = {
+      routineId,
+      title: "Update the dependencies",
+      number: 12,
+      publishing: "waits-for-you" as const,
+    };
+
+    const page = await openTaskPage((queryClient) => {
+      taskAndPipelinesArrived(queryClient);
+      queryClient.setQueryData(taskQueries.one(TASK.id).queryKey, aTask({ routineRun }));
+    });
+
+    const link = [...page.querySelectorAll(".task-head-meta a")].find(
+      ({ textContent }) => textContent === "Routine · run 12",
+    );
+    expect(link?.getAttribute("href")).toBe(`/projects/admin-panel/routines/${routineId}`);
   });
 });
 

@@ -48,23 +48,35 @@ function anAttachment(fields: Pick<Attachment, "id" | "kind" | "addedAt">): Atta
 describe("gateQuestion", () => {
   it("says what Continue moves on to", () => {
     const next = { kind: "gate", key: "publish", name: "Publish", optional: false } as const;
-    expect(gateQuestion({ next })).toBe("Look at the changes and let the work continue to Publish");
+    expect(gateQuestion({ next, readyToPublish: false })).toBe(
+      "Look at the changes and let the work continue to Publish",
+    );
   });
 
   it("says the work finishes at the last Stage", () => {
-    expect(gateQuestion({ next: undefined })).toBe("Look at the changes and let the work finish");
+    expect(gateQuestion({ next: undefined, readyToPublish: false })).toBe(
+      "Look at the changes and let the work finish",
+    );
   });
 });
 
 describe("gateHeading", () => {
   const gate = { name: "UI acceptance" } as Stage;
+  const readyToPublish = false;
+
+  it("is Ready to publish at a Routine's wait, the Pipeline's own Gate in its place too", () => {
+    const next = { name: "Publish" } as Stage;
+    expect(gateHeading({ gate, next, readyToPublish: true })).toBe("Ready to publish");
+  });
 
   it("names the Stage the Gate stands before", () => {
-    expect(gateHeading({ gate, next: { name: "Publish" } as Stage })).toBe("Before Publish");
+    expect(gateHeading({ gate, next: { name: "Publish" } as Stage, readyToPublish })).toBe(
+      "Before Publish",
+    );
   });
 
   it("names the Gate itself when it is the last Stage", () => {
-    expect(gateHeading({ gate, next: undefined })).toBe("UI acceptance");
+    expect(gateHeading({ gate, next: undefined, readyToPublish })).toBe("UI acceptance");
   });
 });
 
@@ -227,6 +239,12 @@ describe("continueAtGateLabel", () => {
     expect(continueAtGateLabel(waiting, { unmet: ["It keeps the dates."] })).toBe(
       "Continue and publish anyway",
     );
+  });
+
+  it("says Publish at a Routine's wait", () => {
+    const wait = { ...waiting, readyToPublish: true };
+    expect(continueAtGateLabel(wait, { unmet: [] })).toBe("Publish");
+    expect(continueAtGateLabel(wait, { unmet: ["It keeps the dates."] })).toBe("Publish anyway");
   });
 
   it("names the next Stage with nothing still to meet", () => {

@@ -156,6 +156,8 @@ import { ParkService } from "./application/park-service.js";
 import { TaskWaysBack } from "./application/task-ways-back.js";
 import { TaskEngineChecks } from "./application/task-engine-checks.js";
 import { WorkEngineLevelMoves } from "./application/work-engine-level-moves.js";
+import { RoutineTasks } from "./application/routine-tasks.js";
+import { RoutineTaskStandings } from "./application/routine-task-standings.js";
 import { TaskArchiving } from "./application/task-archiving.js";
 import { InitiativeArchiving } from "./application/initiative-archiving.js";
 import { BranchDeletionsController } from "./adapters/http/branch-deletions.controller.js";
@@ -423,6 +425,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskWaysBack,
         PersonTasks,
         DaySummaries,
+        RoutineTasks,
+        RoutineTaskStandings,
         TaskArchiving,
         InitiativeArchiving,
         BranchCleanup,
@@ -524,6 +528,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         IdeaService,
         InitiativeService,
         TaskService,
+        RoutineTasks,
+        RoutineTaskStandings,
         TaskArchiving,
         InitiativeArchiving,
         BranchCleanup,

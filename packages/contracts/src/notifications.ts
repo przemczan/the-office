@@ -373,6 +373,7 @@ export const notificationKindSchema = z.enum([
   "outcomes.action-run.failed",
   "outcomes.ci-failure.not-the-codes",
   "outcomes.ci-failure.limit-reached",
+  "outcomes.routine-could-not-start",
   "office.window.nearly-used",
   "office.window.used-up",
   "office.window.reset",
@@ -465,6 +466,12 @@ export const pointerSchema = z.discriminatedUnion("kind", [
    * "Notifications"). A release before the one that leaves out unknown pointers can't read it.
    */
   z.object({ kind: z.literal("files-space"), filesSpaceId: z.uuid() }),
+  /** A Routine, open in its Project's Routines section. */
+  z.object({
+    kind: z.literal("routine"),
+    projectId: z.string().min(1),
+    routineId: z.uuid(),
+  }),
 ]);
 export type Pointer = z.infer<typeof pointerSchema>;
 
@@ -580,6 +587,12 @@ export const userActivityReportSchema = z.object({
     }),
     /** Work › CI runs. */
     z.object({ kind: z.literal("ci-runs") }),
+    /** A Routine, open in its Project's Routines section. */
+    z.object({
+      kind: z.literal("routine"),
+      projectId: z.string().min(1),
+      routineId: z.uuid(),
+    }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
   /** The browser's IANA time zone, in which the phone words the times a Notification names. */

@@ -10,6 +10,7 @@ import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { RoutineProblems, RoutineSwitch } from "./routine-parts.tsx";
+import { OpenTaskLine, RoutineRuns, RunNow } from "./routine-runs.tsx";
 import {
   AUTO_MODE_ON_NOTE,
   capReadingsOf,
@@ -52,6 +53,7 @@ export function OpenRoutine({
           <span className="routine-tools">
             {routine.on ? "On" : "Off"}
             <RoutineSwitch routine={routine} switching={switching} onSwitch={onSwitch} />
+            <RunNow routine={routine} />
             <IconButton
               icon={<Icon name="pencil" size={14} />}
               label={`Change ${routine.title}`}
@@ -67,14 +69,10 @@ export function OpenRoutine({
           </span>
         }
       >
+        {routine.openRun && <OpenTaskLine run={routine.openRun} />}
         <RoutineFacts project={project} routine={routine} timeZone={timeZone} />
       </Card>
-      <Card title={<CardTitle icon="history">Runs</CardTitle>}>
-        <p className="routine-text">
-          No runs yet.
-          {!routine.on && " It starts at its first due time after you confirm it and switch it on."}
-        </p>
-      </Card>
+      <RoutineRuns routine={routine} />
       <MadeFrom routine={routine} />
     </>
   );

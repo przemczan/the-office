@@ -49,7 +49,7 @@ export function NeedsYouCard({ task }: { readonly task: Task }): ReactNode {
   const standInChoice = useStandInChoiceWaits(task);
   if (!decisions || !taskStages) return null;
   if (task.state === "dropped") return <NothingWaits task={task} />;
-  const waiting = taskStages.stages ? waitingGateOf(taskStages.stages) : undefined;
+  const waiting = waitingGateOf(task, taskStages);
   const beforeReady = showsBeforeReady(task) ? <BeforeReady task={task} /> : undefined;
   if (decisions.length > 0 || waiting || standInChoice) {
     return (

@@ -13,14 +13,23 @@ import { continueLabel, type WaitingGate } from "./gate-words.ts";
 import { reportedMetCount, YOURS_TO_CHECK, type DefinitionOfDoneReports } from "./work-words.ts";
 
 /** What the Gate asks of the user, as the card and its slim bar say it. */
-export function gateQuestion({ next }: Pick<WaitingGate, "next">): string {
+export function gateQuestion({
+  next,
+  readyToPublish,
+}: Pick<WaitingGate, "next" | "readyToPublish">): string {
+  if (readyToPublish) return "Look at the changes: nothing is published before you let it";
   return next
     ? `Look at the changes and let the work continue to ${next.name}`
     : "Look at the changes and let the work finish";
 }
 
 /** What the card and the window are headed with: the Stage the Gate stands before, or, last, itself. */
-export function gateHeading({ gate, next }: Pick<WaitingGate, "gate" | "next">): string {
+export function gateHeading({
+  gate,
+  next,
+  readyToPublish,
+}: Pick<WaitingGate, "gate" | "next" | "readyToPublish">): string {
+  if (readyToPublish) return "Ready to publish";
   return next ? `Before ${next.name}` : gate.name;
 }
 
@@ -116,7 +125,8 @@ export function continueAtGateLabel(
   waiting: WaitingGate,
   { unmet }: Pick<StatementsAtTheCheck, "unmet">,
 ): string {
-  return unmet.length > 0 ? "Continue and publish anyway" : continueLabel(waiting);
+  if (unmet.length === 0) return continueLabel(waiting);
+  return waiting.readyToPublish ? "Publish anyway" : "Continue and publish anyway";
 }
 
 /** The card's line of what the window shows as facts; the files are left out until they are known. */

@@ -3,7 +3,7 @@ import { PromptTemplates } from "../../prompt-templates/index.js";
 import { earlierResults, stageResultWords } from "../domain/agent-stage-brief.js";
 import { EARLIER_STAGE_RESULT } from "../domain/agent-stage-brief-templates.js";
 import type { Stage } from "../domain/stage.js";
-import type { StageRun } from "../domain/stage-run.js";
+import type { PublishedWork, StageRun } from "../domain/stage-run.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { TaskStagesRepository } from "../ports/task-stages-repository.js";
 
@@ -18,7 +18,7 @@ export interface HandoverNoteWords {
   readonly endedAt: Date | undefined;
 }
 
-/** A Task's own Stages and its runs, outlined for an Off-board Task's card in Work. */
+/** A Task's own Stages and its runs, outlined for an Off-board Task's card and a Routine's runs in Work. */
 export interface TaskStageRunsOutline {
   readonly taskId: string;
   /** The Task's own Stage names in order; undefined before its Stages are made. */
@@ -33,6 +33,10 @@ export interface TaskStageRunsOutline {
     readonly error: string | undefined;
     /** Its Decision on running out of tries while it waits for an answer; undefined otherwise. */
     readonly openOutOfTriesDecisionId: string | undefined;
+    /** Whether its Decision on the Definition of Done not met waits for an answer. */
+    readonly definitionOfDoneNotMet: boolean;
+    /** What it shipped as a Publish; undefined for any other run. */
+    readonly published: PublishedWork | undefined;
   }[];
 }
 
@@ -99,6 +103,10 @@ export class StageResultWords {
               ({ kind, answer }) =>
                 (kind === "no-retries-left" || kind === "route-limit") && answer === undefined,
             )?.id,
+            definitionOfDoneNotMet: run.decisions.some(
+              ({ kind, answer }) => kind === "definition-of-done" && answer === undefined,
+            ),
+            published: run.published,
           })),
       };
     });

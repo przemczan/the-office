@@ -26,6 +26,7 @@ import { autoModeWords } from "./auto-mode-words.ts";
 import { cardMarks, type CardMark } from "./card-marks.ts";
 import { PlanOnCardButton, planningNoteWords } from "./planning-actions.tsx";
 import { QueuedCardMark } from "./queue-parts.tsx";
+import { RoutineCardMark } from "./routine-mark.tsx";
 import { TaskMenu } from "./task-menu.tsx";
 import { WorkingMark, type PersonWorking } from "./working-mark.tsx";
 
@@ -250,6 +251,7 @@ export function BoardCard({
         )}
         {/* What the Task is, on every card, a Done one's too. */}
         <KindMark kind={task.kind} />
+        {task.routineRun && <RoutineCardMark run={task.routineRun} />}
         {marks.map(markOf)}
       </div>
     </article>

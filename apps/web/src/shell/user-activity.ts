@@ -14,10 +14,11 @@ const TASK_PAGE = /^\/tasks\/([^/]+)/;
 const INITIATIVE_PAGE = /^\/work\/initiatives\/([^/]+)/;
 const TEST_TARGETS_PAGE = /^\/projects\/([^/]+)\/test-targets\/?$/;
 const ACTION_HISTORY_PAGE = /^\/projects\/([^/]+)\/actions\/([^/]+)\/?$/;
+const ROUTINE_PAGE = /^\/projects\/([^/]+)\/routines\/([0-9a-f-]{36})\/?$/;
 
 /**
  * The page at a path, as far as Notifications care: Now, a Task's or an Initiative's page, a
- * Project's Test targets or an Action's History, Work › CI runs, Settings › Updates, or another.
+ * Project's Test targets or an Action's History, a Routine, Work › CI runs, Settings › Updates, or another.
  */
 export function pageAt(pathname: string): UserActivityReport["page"] {
   if (pathname === "/now") return { kind: "now" };
@@ -33,6 +34,14 @@ export function pageAt(pathname: string): UserActivityReport["page"] {
       kind: "action-history",
       projectId: decodeURIComponent(history[1]),
       actionKey: decodeURIComponent(history[2]),
+    };
+  }
+  const routine = ROUTINE_PAGE.exec(pathname);
+  if (routine?.[1] && routine[2]) {
+    return {
+      kind: "routine",
+      projectId: decodeURIComponent(routine[1]),
+      routineId: routine[2],
     };
   }
   const projectId = TEST_TARGETS_PAGE.exec(pathname)?.[1];

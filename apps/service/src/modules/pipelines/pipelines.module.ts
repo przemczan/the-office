@@ -34,6 +34,7 @@ import { AlarmResumes } from "./application/alarm-resumes.js";
 import { GateService } from "./application/gate-service.js";
 import { OpenGateDecisions } from "./application/open-gate-decisions.js";
 import { AutoModeGates } from "./application/auto-mode-gates.js";
+import { WaitsBeforePublishing } from "./application/waits-before-publishing.js";
 import { GateStageRunner } from "./application/gate-stage-runner.js";
 import { PipelineLibraryEditor } from "./application/pipeline-library-editor.js";
 import { PublishStage } from "./application/publish-stage.js";
@@ -219,6 +220,7 @@ export class PipelinesModule {
         AutoModeGates,
         OpenGateDecisions,
         GateStageRunner,
+        WaitsBeforePublishing,
         GateService,
         TaskRestarts,
         TaskStartOverWork,

@@ -71,6 +71,7 @@ const TASK: Task = {
   resolvesTaskId: null,
   targetBranch: null,
   publishBranch: null,
+  routineRun: null,
   projectMoves: [],
   createdBy: { kind: "user", user: null },
   createdAt: "2026-11-11T10:00:00.000Z",

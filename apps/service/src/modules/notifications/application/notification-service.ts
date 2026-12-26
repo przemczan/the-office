@@ -38,6 +38,7 @@ import {
   CiFailureLimitReached,
   CiFailureNotTheCodes,
 } from "../../projects/index.js";
+import { RoutineCouldNotStart } from "../../routines/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   DefinitionOfDoneNotMet,
@@ -71,6 +72,7 @@ import {
   notificationOf,
   officeUpdated,
   officeUpdateFailed,
+  routineCouldNotStart,
   samePointer,
   standInChoiceWaiting,
   taskDone,
@@ -135,6 +137,7 @@ export type Page =
   | { readonly kind: "action-history"; readonly projectId: string; readonly actionKey: string }
   /** Work › CI runs. */
   | { readonly kind: "ci-runs" }
+  | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string }
   | { readonly kind: "elsewhere" };
 
 /**
@@ -175,6 +178,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToTestInstances();
     this.subscribeToActionRuns();
     this.subscribeToCiFailures();
+    this.subscribeToRoutines();
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
   }
@@ -202,6 +206,9 @@ export class NotificationService implements OnModuleInit {
     if (page.kind === "action-history") {
       const { projectId, actionKey } = page;
       await this.handle({ kind: "action-history-opened", projectId, actionKey });
+    }
+    if (page.kind === "routine") {
+      await this.handle({ kind: "routine-opened", routineId: page.routineId });
     }
   }
 
@@ -383,6 +390,14 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(CiFailureLimitReached, ({ projectId, run }) =>
       this.raise(ciFailureLimitReached({ projectId, ...run }, CI_FAILURE_TASKS_IN_A_ROW)),
     );
+  }
+
+  /** Told once for each reason by Routines; only the Routine's latest is left open. */
+  private subscribeToRoutines(): void {
+    this.events.subscribe(RoutineCouldNotStart, async (routine) => {
+      await this.handle({ kind: "routine-opened", routineId: routine.routineId });
+      await this.raise(routineCouldNotStart(routine, routine.reasons));
+    });
   }
 
   private async testInstanceOutcome(

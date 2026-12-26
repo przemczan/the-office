@@ -1,4 +1,9 @@
-import { byWayBack, type StateChangeCause, type Starter } from "./state-change.js";
+import {
+  byWayBack,
+  routineStarterWords,
+  type StateChangeCause,
+  type Starter,
+} from "./state-change.js";
 import type { Task, TaskSummary } from "./task.js";
 import { wayBackTakenBy, type TaskChange } from "./task-changes.js";
 import type { TaskResumed, TaskStarted } from "./task-events.js";
@@ -161,6 +166,10 @@ export function startOrQueue(
 /** Who a Start by hand names: the user as is, and for a Parked Task's resume, as Unparking it. */
 function startedBy(task: Task, by: Starter): StateChangeCause {
   if (by.kind === "auto-mode") return { kind: "auto-mode", confirmed: [] };
+  // An `office` cause, which the release before reads too.
+  if (by.kind === "routine") {
+    return { kind: "office", reason: `for ${routineStarterWords(by)}` };
+  }
   if (task.state !== "parked") return by;
   const { user, person } = wayBackTakenBy(by);
   return byWayBack(user, { kind: "unpark" }, person);

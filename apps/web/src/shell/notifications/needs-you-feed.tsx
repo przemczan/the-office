@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Decision, NeedsYouItem, Project, Role, Task } from "@the-office/contracts";
+import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { decisionQueries } from "../../api/conversations.ts";
 import { roleQueries } from "../../api/people.ts";
@@ -180,7 +181,7 @@ function AskedDecision({
 function WaitingGate({ taskId, projects, roles }: ItemProps): ReactNode {
   const task = useQuery(taskQueries.one(taskId)).data;
   const taskStages = useQuery(pipelineQueries.taskStages(taskId)).data;
-  const waiting = taskStages?.stages ? waitingGateOf(taskStages.stages) : undefined;
+  const waiting = task && taskStages && waitingGateOf(task, taskStages);
   if (!task || !taskStages || !waiting) return null;
   return (
     <ItemCard edge="gate" label={`Gate: ${task.title}`}>
@@ -207,6 +208,12 @@ function OnTask({
           {task.title}
         </Link>
         <ProjectChip projectId={task.projectId} projects={projects} />
+        {task.routineRun && (
+          <span className="project-chip" title={`Routine · run ${task.routineRun.number}`}>
+            <Icon name="calendar-clock" size={12} />
+            {task.routineRun.title}
+          </span>
+        )}
       </div>
       <NeedsYouList>{children}</NeedsYouList>
     </div>

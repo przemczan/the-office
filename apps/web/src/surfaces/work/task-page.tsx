@@ -42,6 +42,7 @@ import { TaskEngineBlock } from "./work-engine-block.tsx";
 import { RECORD_ELEMENT_ID, recordTabOf, type RecordTab } from "../../shell/work/record-tab.ts";
 import { useStageHistory } from "./use-stage-history.ts";
 import { usePlannersThreadOpen } from "./use-planning.ts";
+import { RoutineFact } from "./routine-mark.tsx";
 import { StartNotes } from "./start-action.tsx";
 import { useTaskActions } from "./task-actions.ts";
 import { ChangesTab } from "./task-changes.tsx";
@@ -265,6 +266,7 @@ function TaskHead({
             <PriorityGlyph priority={task.priority} size={12} />
             {PRIORITY_NAMES[task.priority]} priority
           </span>
+          {task.routineRun && <RoutineFact projectId={task.projectId} run={task.routineRun} />}
           <HeadPipeline task={task} pipeline={pipeline} editedForTask={editedForTask} />
           {task.estimatedTokens === null ? (
             <TokenCount tokens={tokens} label="tokens" />
