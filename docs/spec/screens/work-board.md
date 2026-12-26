@@ -108,6 +108,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - A queued Task stays Ready; the Queued column only shows it apart.
 - A Task in Shaping has no column, and an archived Task has left the board ([archived.md](archived.md)).
 - An Off-board Task is never on the board: no column, card, column or section count, or search result shows it; its Project page and Now follow it ([2.1.3](../2.1.3-tasks.md#off-board-tasks)). Publishing and Conflict resolution Tasks stay on it.
+- A Routine's Task that ends quietly never shows in Done: it is archived at once ([2.20](../2.20-routines.md#a-quiet-end)).
 - An empty column (grouping off) shows "Nothing here".
 - The column counts include only the Tasks the filters match.
 - The note in the Project filter area, "<n> more Tasks in other Projects" with **Show all projects**, counts the matching Tasks the Project filter hides.
@@ -140,13 +141,16 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ### Marks
 
 - **Kind** (right after the Project's mark, on every card): the Kind's glyph in a 20px box, sparkles for Feature, bug for Bug, wrench for Chore; only Bug is coloured (danger tone), the others muted; hover names it ("Feature", "Bug" or "Chore").
+- **Routine** (calendar-clock icon, neutral, icon only): a Routine's Task; hover: "Routine · run 12" ([2.20](../2.20-routines.md#the-routines-task)).
 - **Waiting on you** (hand icon, warning): the state is Waiting on you, or the Task is in Planning or Paused with a Decision open on the user (one put to a person in Auto mode doesn't count).
 - **Paused** (pause icon, warning): the state is Paused; its hover words follow the Task's Paused words. A Paused Task with a Decision open shows Waiting on you and Paused.
 - **Parked** (icon only, neutral): the state is Parked; hover: "Parked", with the Tasks it waits for or "its resume is queued, place <n>". A queued resume's Queued mark is shown as for a queued Start.
+  - Parked by its Routine's cap, the hover is "Parked · Routine's cap (50% of the 5-hour window) · resumes 14:30" ([2.20](../2.20-routines.md#parked-by-the-cap)).
 - **Dropped** (circle-x icon): the state is Dropped.
 - **Blocked** (lock icon with the number of blocking Tasks): a press opens a popover "Blocked by <n> Task(s)" with "It must be Done first." or "Each must be Done first.", and a line per blocker with its Project mark, its link and its state badge. Hover: "Blocked by <n> Task(s): press for them".
 - **Queued** (clock icon, info): hover "Queued: <short reasons>" or "Queued"; a press opens "Queued, place <n>" with "It starts by itself once nothing holds it." and "Waiting for:", the full reasons, the Tasks it is queued behind as links, and "And its <n> blocker(s), under the lock." The reasons beside its blockers only, as the lock holds those.
   - While only its usage holds it, the popover ends with **Start past usage caps** ([2.1](../2.1.5-planning-and-start.md#start-past-usage-caps)), asking first in the Task page's dialog; disabled, with why under it, while every engine its Stages could run on has a used-up window.
+  - A Routine's cap is a reason like any: "Routine's cap (50% of the 5-hour window) · resets 14:30" ([2.20](../2.20-routines.md#usage-cap)).
 - **Auto mode** (quiet, neutral, icon only): a Task in Auto mode that is not Done or Dropped; zap icon; hover: "Auto mode: set on this Task" or "Auto mode: from its Initiative".
 - **Planning** (map icon): a Task in Planning with no Decision open; hover is the planning note, which says when it plans in Auto mode.
 - **Usage estimate** (gauge icon): on each Ready card, queued ones too; hover is the estimate's words.
@@ -158,7 +162,7 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 - A Parked card shows its queued resume's place only in its marks, as it isn't in the Queued column.
 - There is no Failed mark.
 - The working mark never gets narrower than its live dot, avatars and "+N", and keeps the right end of the row, also when a full row wraps.
-- A Done card shows no marks beyond its Project's and its Kind's.
+- A Done card shows no marks beyond its Project's, its Kind's and its Routine's.
 - A Task's lock counts blockers from every Task, in any Project.
 
 ### Card More menu

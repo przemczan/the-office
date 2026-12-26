@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Routines (the Overview tile, the list, an open Routine with its runs, the editor), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -20,6 +20,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Devices**: `/projects/$projectId/devices`.
   - **Test targets**: `/projects/$projectId/test-targets`, with Test instances in the same section.
   - **Actions**: `/projects/$projectId/actions`, an open Action's History at `/projects/$projectId/actions/$actionKey`, and a run's log opened over it with `?run=<id>`; its tab hidden while the Project's `actions` feature switch is off ([Actions](#actions)).
+  - **Routines**: `/projects/$projectId/routines`, and an open one at `/projects/$projectId/routines/$routineId` ([Routines](#routines)).
   - **Installed apps**: `/projects/$projectId/installed-apps`, and an open one at `/projects/$projectId/installed-apps/$installedAppId`, with its tabs under it ([Installed apps](#installed-apps)).
   - **Engine**: `/projects/$projectId/engine`.
   - **Skills**: `/projects/$projectId/skills`.
@@ -60,17 +61,17 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ## Overview
 
 - The Project's dashboard: how it stands, each tile linking to where its details live.
-- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Installed apps ([Installed apps tile](#installed-apps-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
+- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Routines ([Routines tile](#routines-tile)), Installed apps ([Installed apps tile](#installed-apps-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
 - The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
 - Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
 - At a pane width of 1080px and over, three lanes:
   - Work, Initiatives, Ideas;
-  - Actions, Installed apps, Test instances, CI, Pull requests;
+  - Actions, Routines, Installed apps, Test instances, CI, Pull requests;
   - Onboarding, Environment, Remote sign-in, Recent activity.
 - From 665px to 1079px, two lanes:
   - Work, Initiatives, Ideas, Recent activity;
-  - Onboarding, Actions, Installed apps, Test instances, CI, Pull requests, Environment, Remote sign-in.
-- At 664px and under, one lane: Onboarding, Work, Actions, Installed apps, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
+  - Onboarding, Actions, Routines, Installed apps, Test instances, CI, Pull requests, Environment, Remote sign-in.
+- At 664px and under, one lane: Onboarding, Work, Actions, Routines, Installed apps, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
 - A tile gone with its feature switch leaves no gap: the tiles under it in its lane move up.
 - Each tile is a card with its icon and title, and its link at the title's end.
 - While a tile's reads load it shows a skeleton; a failed read shows its error in that tile only, the others as they are.
@@ -208,6 +209,13 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - It follows `action-run.changed`.
 - Gone while the `actions` feature switch is off.
 - Rules: [2.15](../2.15-actions.md#who-starts-an-action).
+
+### Routines tile
+
+- Card **Routines** (calendar-clock icon) with the link **All Routines** at its end, to the [Routines](#routines) section.
+- Up to 5 Routines, the next due first, one row each: its title, linked, its last result's badge, and under it when it is next due, "Off", or **Can't run** with the reason; with more, "<n> more under Routines", linked.
+- With none: "No Routines yet: work that comes back, such as dependency updates every Monday." with a link "Add one under Routines".
+- Rules: [2.20](../2.20-routines.md#runs).
 
 ### Installed apps tile
 
@@ -652,6 +660,52 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Its bar: **Stop** (danger) while a Project command or Test target run is running, asking nothing (toast "<Action> stopped."), then **Close**.
 - Rules: [2.15](../2.15-actions.md#log), [2.15](../2.15-actions.md#when-a-run-stops).
 
+## Routines
+
+- Layout: the list on the left and the open Routine on the right, as [Actions](#actions) lay out, with the same back link and the same width where only one of them shows: "‹ <Project>'s Routines".
+- Nothing open: "Open a Routine to see its runs."; an id the Project lacks: "<Project> has no such Routine: it may have been removed."
+- Rules: [2.20](../2.20-routines.md).
+
+### The Routines list
+
+- A list named "<Project>'s Routines" with a count and **Add a Routine** at its head.
+- Note: "Tasks that start on a schedule. Each one waits for its own usage cap, so it never takes tokens from work you started."
+- One row per Routine, by title:
+  - its title, and its schedule in words, "Every Monday, 06:00";
+  - when it is next due, or "Off";
+  - its last run's result badge, or "Not run yet";
+  - **Not confirmed** (warning) or **Can't run** (danger), with why on hover;
+  - its On and Off switch, disabled with why while it can't be switched on.
+- With none: "No Routines yet. Add one for work that comes back, such as dependency updates every Monday or a monthly check of the docs.", with **Add a Routine**.
+
+### An open Routine
+
+- Head card: its title, its On and Off switch, **Run now** (play icon), the pencil ("Change <title>") and the trash ("Remove <title>").
+  - Its facts: next due, its schedule with the office's time zone, its cap for each engine its Stages run on with that engine's use now, its publishing, its Auto mode and its Pipeline, linked.
+  - **Run now** is disabled while its last Task is open or while it isn't confirmed, saying which.
+- Above the facts, one alert at most, the first of these that holds:
+  - **Can't run**, with each reason and a link to where it is settled;
+  - **Not confirmed**: "Read the Plan and the Definition of Done below, then confirm them. Nobody plans its Tasks after that." with **Confirm and switch on** (primary) and **Confirm**.
+- While its Task is open, a line on it: its title, linked, its state, and what holds it, such as "Parked · Routine's cap (50% of the 5-hour window) · resumes 14:30".
+- Card **Runs**: the results of [2.20](../2.20-routines.md#runs), newest first, a row each: the result's badge, "Run 12", when it was due, what came of it with its links, how long it took and its tokens.
+  - Skipped runs next to each other are one line, "3 runs skipped", which opens to each.
+  - A run with findings lists each one's Task, linked, marked **New**, **Found again**, **Came back** or **Dropped before**.
+  - Under the first row: "The next run looks at what changed since <short commit>."
+  - Foot: "The newest 50 runs are kept."
+- Card **What its Tasks are made from**: the Description, the Plan with its files to change and the Definition of Done, folded once it is confirmed, with "Confirmed by <user> · <time>".
+- The trash asks first in a step: "Remove <title>? Its list of runs goes with it. Its open Task and the Tasks it found stay."
+
+### The Routine editor
+
+- **Add a Routine** and the pencil open a large window "Add a Routine" or "Change <title>", keeping one height, its parts under each other:
+  - **What to do**: Title, Description, Kind, Priority, Plan, files to change, Definition of Done (hint "Write it so that a run that finds nothing meets it too.") and Pipeline;
+  - **When**: **Days of the week** or **Day of the month**, how often, the time with the office's time zone beside it, and the next three due times as it is chosen;
+  - **Usage cap**: one slider for each measure the engines of its Stages have, the 5-hour and the 7-day window or the Daily cap, with the use now marked on it, and the note "Counts everyone's use of the engine. Past it, the Task is parked and goes on after the reset.";
+  - **Before publishing**: **Wait for you** ("You see the changes first. A run with nothing to publish doesn't ask.") or **Publish on its own**;
+  - **Questions during a run**: the switch **Auto mode**, "A person answers in your place; critical ones still reach you. Its work lands by merge."
+- Its bar: **Add the Routine** or **Save**, and **Close**. A Save that changes the Plan, the Definition of Done or the Pipeline says beside it: "It is switched off until you confirm it again."
+- A refusal shows in the window as the service words it (**The Routine wasn't saved**).
+
 ## Installed apps
 
 - Where the Project's app runs: a list, and an open Installed app alone in the section, since its logs, commands and record need the width a list beside it would take.
@@ -902,4 +956,5 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Test instances, their branch and Initiative link: [2.12](../2.12-test-instances.md#test-instance), [2.12](../2.12-test-instances.md#linking-to-an-initiative).
 - Install on a device: [2.12](../2.12-test-instances.md#install-on-a-device).
 - Project devices, pairing one, one environment at a time: [2.13](../2.13-connected-devices.md#a-projects-device), [2.13](../2.13-connected-devices.md#pairing-a-project-device), [2.13](../2.13-connected-devices.md#one-environment-at-a-time).
+- Routines, their schedule, cap, publishing, findings and runs: [2.20](../2.20-routines.md).
 - Actions, their runs, their Proposal and the `actions` feature switch: [2.15](../2.15-actions.md); their safety: [6](../6-permissions-and-safety.md#actions).

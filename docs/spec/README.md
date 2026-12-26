@@ -290,6 +290,9 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Role, Role card**: [2.2 Role](2.2-people.md#role); [2.2 Role card](2.2-people.md#role-card); screen: [People › Role card tab](screens/people.md#role-card-tab)
 - **Route back, Route limit, When a limit runs out**: [2.3.2 A route's limit](2.3.2-flows.md#a-routes-limit); [2.3.2 When a limit runs out](2.3.2-flows.md#when-a-limit-runs-out); screen: [Pipeline flow editor › Routes out](screens/pipeline-flow-editor.md#routes-out)
 - **Route drawing (Right angles, Curves)**: screen: [Pipeline flow editor › Route drawing](screens/pipeline-flow-editor.md#route-drawing)
+- **Routine, its schedule, its runs (Skipped, catch-up, Run now), confirming one, Couldn't start, Can't run**: [2.20 Routine](2.20-routines.md#routine); [2.20 Schedule](2.20-routines.md#schedule); [2.20 A due run](2.20-routines.md#a-due-run); [2.20 When it can't run](2.20-routines.md#when-it-cant-run); [2.20 Runs](2.20-routines.md#runs); screen: [Project page › Routines](screens/project-page.md#routines)
+- **Routine's usage cap, Parked by the cap**: [2.20 Usage cap](2.20-routines.md#usage-cap)
+- **Routine's publishing, Ready to publish, a quiet end, findings, finding key, `open_finding`**: [2.20 Publishing](2.20-routines.md#publishing); [2.20 A quiet end](2.20-routines.md#a-quiet-end); [2.20 Findings](2.20-routines.md#findings)
 - **Run environment (On or Off), Set up run environment, a Task's run environment from its own branch, run environments after a restart**: [2.3.1 Script Stages in the run environment](2.3.1-stages.md#script-stages-in-the-run-environment); [5.5 Run environments after a restart](5.5-git-and-isolation.md#run-environments-after-a-restart); [2.1.3 Setting up the run environment](2.1.3-tasks.md#setting-up-the-run-environment); [5.5 Writing the run environment definition](5.5-git-and-isolation.md#writing-the-run-environment-definition); screen: [Project page › Run environment](screens/project-page.md#run-environment)
 - **Run environment definition (what it may set), a run environment's image and its key, the compose CLI's environment**: [5.5 What a run environment definition may set](5.5-git-and-isolation.md#what-a-run-environment-definition-may-set); [5.5 A run environment's image](5.5-git-and-isolation.md#a-run-environments-image); [5.5 The compose CLI's environment](5.5-git-and-isolation.md#the-compose-clis-environment)
 - **Run environment mounts, container path, git data in a run environment**: [5.5 A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment); [5.5 The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
@@ -463,6 +466,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
 - [2.17 Files space](2.17-files-space.md): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, the storage port, the index, the connection check, storage credentials, Agents in the Files space, the work's places, the Files space's Office tools, reaching a Files space from a worktree, two writers on one file, Threads that write, linking files and folders, where they are linked, what a link shows, folder links, Agents and links, a full storage, versions, search, preview, editing a text file, a Files space's History, changes on the work's History, notifications, System health, what the first release leaves out, and its Defaults; the decisions behind it, every group settled, are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
 - [2.18 Servers and Installed apps](2.18-installed-apps.md): Server and its host key, Installed app, operations and their commands, version and health, logs and masking, Notes, updating with a backup first, permissions and levels, the setup on the Server, keys, Full access, the record, example commands for three apps.
+- [2.20 Routines](2.20-routines.md): Routine, confirming it, schedule, due, skipped and catch-up runs, usage cap, the wait before publishing, quiet ends, findings, what a run knows of the last one, when it can't run, its runs, its Office tools.
 
 ### 4. UX
 
@@ -784,6 +788,11 @@ Where each default lives, by page:
   - [How long the record is kept](2.18-installed-apps.md#how-long-the-record-is-kept)
   - [Authority on Installed apps](2.18-installed-apps.md#authority-on-installed-apps)
   - [Not in the first release](2.18-installed-apps.md#not-in-the-first-release)
+- 2.20 Routines
+  - [A new Routine](2.20-routines.md#a-new-routine)
+  - [The Routine's usage cap](2.20-routines.md#the-routines-usage-cap)
+  - [Looking for due runs](2.20-routines.md#looking-for-due-runs)
+  - [Runs kept](2.20-routines.md#runs-kept)
 - 4 UX direction
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)

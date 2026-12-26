@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), and the Task's conversation.
 
 ## Where it is
 
@@ -29,6 +29,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A Task Stopped at its current Stage shows the state "Stopped" while the Task itself stays Paused; a Paused Task shown without its Stages reads "Paused".
 - Stand-in mark: while a started Task's run works on Stand-in Engines, an info badge "On a Stand-in Engine: <stand-in> for <engine>" (several joined), the reasons on hover; a Stage's switch mid-run refreshes it.
 - Facts line: on an Off-board Task, the badge **Off-board Task** first ([2.1.3](../2.1.3-tasks.md#off-board-tasks)); the Kind's glyph with its name ("Feature", "Bug" or "Chore", [2.1.3](../2.1.3-tasks.md#task-kind)); the priority glyph with "<High|Normal|Low> priority"; "Pipeline <name>"; the Task's tokens; its Tags.
+- Routine mark: on a Routine's Task, the facts line has "Routine · run 12" (calendar-clock icon), linking to the Routine on its Project's page ([project-page.md](project-page.md#an-open-routine), [2.20](../2.20-routines.md#the-routines-task)).
 - Pipeline fact: the Pipeline's name, with the "edited for this Task" label once the Task has its own Stages; "Pipeline Not chosen yet" while none is chosen, never "removed".
 - Tokens: a plain count labelled "tokens", or a meter against the Planner's estimate when the Task has one.
 - Tags: the shell's tags input, saved as each is added or removed, in any state; the last change sent wins.
@@ -45,6 +46,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - The head holds only the Go to icons and **More**: the places the Task leads to, each a link drawn as a ghost icon button, with its words in its tooltip and no tone.
 - The control bar is a card under the head: an icon and a sentence on where the Task is, then its buttons; it wraps the buttons under the sentence, at its end, on a narrow page and shows the sentence alone when the Task offers no button, as on a Done Task.
 - The sentence, by state: "Shaping.", "Backlog. Plan it with <Planner>, or mark it Ready as it stands." (while the Planner's Thread is open: "Backlog. Talk it through with <Planner>, who moves it to Planning when you ask, or mark it Ready as it stands."), "Planning. <Planner> is making its plan.", "Ready. Start it to begin its Pipeline.", "Queued, place <n>.", "In progress. Pause holds it once the Agent's turn ends; Stop interrupts it now.", "Waiting on you. A Decision or a Gate needs you; Pause or Stop hold it meanwhile.", "Paused. Resume goes on from where you paused it, or pick another way back from its menu.", "Parked. It counts against no limit until you unpark it." (waiting for Tasks: "Parked until \"<title>\" is Done.", or "until <n> Tasks are Done"; its resume queued: "Parked, its resume queued, place <n>."; before the turn ends: "Parking once the Agent's current turn ends.") (a Task The Office holds: "The Office holds it and goes on by itself when it can."), "Done.", "Dropped."
+  - Parked by its Routine's cap: "Parked · Routine's cap (50% of the 5-hour window) · resumes 14:30" ([2.20](../2.20-routines.md#parked-by-the-cap)).
 - The Start notes (see Start and the queue) sit in the bar under the sentence.
 - Hold zone: **Pause** (a split button with **Park…** in its menu), **Park…** (on a Paused Task), **Stop**, **Queue behind it**, **Move up**, **Take out of the queue**, **Back to Backlog** (on a Planning Task, or a Ready one that hasn't started); amber and red, Back to Backlog secondary with no tone. Next step: **Start**, **Start despite overlap**, **Start past usage caps**, **Start past the limit**, **Mark Ready**, **Plan with <Planner>**, **Resume**, **Unpark**, **Reopen…**, **Restore**; the one primary, always last.
 - Go to icons: **Open pull request**, **Browse files**; the planning Thread isn't one on a Task.
@@ -116,6 +118,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A queued Task shows, instead of Start: **Move up** (a split button whose menu holds **Move to top**; none for the first place), and **Take out of the queue**.
 - Move up and Move to top bring its queued blockers along ([2.1.5](../2.1.5-planning-and-start.md#blockers-first-in-the-queue)); they toast "Moved up in the queue." or "Moved to the top of the queue.", or name what moved along, such as "Moved with its blocker, <title>."
 - While only its usage holds it ([2.1](../2.1.5-planning-and-start.md#start-past-usage-caps)), **Start past usage caps** (primary) comes first; disabled, with why on hover, while every engine its Stages could run on has a used-up window.
+  - A Routine's cap is one it passes, on a queued Start or in **Unpark**'s menu on a queued resume ([2.20](../2.20-routines.md#parked-by-the-cap)).
   - It asks first in a dialog, "Start <title> past usage caps?": the caps it passes ("It starts now, past these usage caps:", one per line, such as "Personal: 5-hour window cap (90%) · resets 14:30"), the engines it runs on ("Its Stages run on Personal, standing in for Work."), and that its Usage estimate counts as usual; **Start past usage caps** starts it and toasts "<title> started.", and a refusal shows in the dialog.
 - While the Office-wide limit or its Project limit holds it ([2.1](../2.1.5-planning-and-start.md#start-past-the-limit)), queued or not, **Start past the limit** (secondary, next step zone) follows the other Start buttons; disabled, with why on hover, while anything else holds it.
   - It asks first in a dialog, "Start <title> past the limit?", naming each limit it passes, one per line, such as "Office-wide limit reached (3)", and each Overlap not yet answered ("Overlap with “<title>”"); **Start past the limit** starts it at once, past the queue, and toasts "<title> started.", and a refusal shows in the dialog.
@@ -151,7 +154,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Park window: title "Park <title>?"; the optional field **Wait for Tasks**, one or several, with the Add window's "Find a Task by its title" search and its candidates (archived Tasks and those already waiting for it left out) as checkboxes; no candidates: "No other Task can hold it back: the rest are Done, Dropped, or already wait for it."; no match: "No Task's title has “<search>”."; button **Park the Task**.
   - A refusal, such as a pick that closes a cycle, shows in the window as "The Task can't be parked" with the reason; a redundant wait is left out and the window says which Task it already waits through.
   - Summary: "It waits for no Task: it stays parked until you unpark it." / "It waits for 1 Task. Once it's Done, it resumes by itself." / "It waits for <n> Tasks. Once each is Done, it resumes by itself."
-- **Unpark** (play, primary, a split button): on a Parked Task; its menu keeps the ways back, **Restart from…** and **Start over**, and **Start past the limit** or **Take out of the queue** while its resume is queued; toast "Resumed." when nothing holds it, else the queue's own "<title> is queued, place <n>: <reasons>"; taking it out of the queue: "Taken out of the queue; it stays Parked." **Resume** isn't offered on a Parked Task.
+- **Unpark** (play, primary, a split button): on a Parked Task; its menu keeps the ways back, **Restart from…** and **Start over**, and **Start past the limit**, **Start past usage caps** or **Take out of the queue** while its resume is queued; toast "Resumed." when nothing holds it, else the queue's own "<title> is queued, place <n>: <reasons>"; taking it out of the queue: "Taken out of the queue; it stays Parked." **Resume** isn't offered on a Parked Task.
 - Dependencies stay editable while Parked ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)).
 - History reads "Parked by <who>" (", waiting for “<title>”"), "Unparked by <who>" (": its resume is queued, place <n>" when it didn't start at once) and "Rejoined the queue: “<title>” is Done".
 - **Resume** (play, primary, a split button): on a Paused Task; its label and hint say how the Task goes on (from the latest run, its Thread's context and whether a Decision is open); toast "Resumed."
@@ -308,6 +311,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A waiting Gate shows in Needs you as the Gate card ("Gate · <name>"): what it waits for, a line of its facts (files changed, tests, Definition of Done) and the buttons **Continue** (or **Continue and publish anyway** while Definition of Done statements are still to meet) and **Show details**.
 - At the Gate that is the Definition of Done check, the card and the window list the statements still to meet under "Not reported met" and, apart, the user's own under "Yours to check once it is done", an Out of reach one with "Out of reach: <why>".
 - In Auto mode ([2.3.3](../2.3.3-gates-and-checks.md#gates-in-auto-mode)) the Gate card adds lines: "In Auto mode, <Name> decides here in your place"; "<Reviewer> worked a Stage of this Task, so it passed to <Name>" for each person passed over; and "Nobody could decide in your place: <reasons>" when none could, as the Gate then waits on you. Your own Continue or Send back works at any time and closes the Decision. While it is put to a person, Needs you shows no Gate card for it.
+- **Ready to publish**: a Routine's Task that waits before publishing shows this card, with a Gate's facts, statements, **Show details** and window ([2.20](../2.20-routines.md#the-wait-before-publishing)):
+  - its actions are **Publish**, **Send back with notes…** and **Drop**;
+  - it is never put to a person, so it shows here in Auto mode too.
+  - the Pipeline rail shows it as a Gate of that name before the Publish Stage, while it waits and once passed.
 - Show details opens the large Gate window: the four facts (Files changed, Lines, Tests, Definition of Done), the statements as the card lists them, the Attachments of this round, and in the bar **Continue**, **Open Changes**, **Continue with notes…** (when an Agent Stage follows), **Send back with notes…** (when targets exist) and **Drop**.
 - Continue with notes and Send back (fields "Send back to", "Your feedback") and Drop's confirmation, which holds the same Reason as the Drop window (see Task menu), are steps over the window; their buttons stay disabled until the notes are written ("Write your notes first", "Write your feedback first").
 - On a phone the Gate window is full screen:
@@ -395,6 +402,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 - Section "Found while working on", on a Task of any Kind that has one: the Task it was found while working on, linked with its Kind, Project and state badge; never changed, so never editable ([2.1.3](../2.1.3-tasks.md#found-while-working-on)).
 - A Task with none shows no section.
+- On a finding's Task ([2.20](../2.20-routines.md#findings)), under the Task:
+  - "Found by Routine <title>, run 13", linking to the Routine;
+  - "Found again by run 13", a line for each later run that found it again;
+  - **Came back**: the Done Task the same finding had before, linked.
 
 ### Conflict resolution
 
@@ -656,4 +667,5 @@ The Attachments' Files space links ([2.1.2 Files space link](../2.1.2-ideas-and-
 - [Park and Unpark](../2.4.5-stopping-and-restarts.md#park-and-unpark)
 - [A worktree per Task](../5.5-git-and-isolation.md#a-worktree-per-task), [Deleting merged branches](../5.5-git-and-isolation.md#deleting-merged-branches)
 - [Connected devices](../2.13-connected-devices.md)
+- [Routines](../2.20-routines.md)
 - Related screens: [work-board.md](work-board.md), [initiative-page.md](initiative-page.md), [thread.md](thread.md), [decision-card.md](decision-card.md), [pull-requests.md](pull-requests.md)

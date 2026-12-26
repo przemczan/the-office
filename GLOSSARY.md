@@ -201,7 +201,7 @@ The release a Bug was seen in: one of the Project's `v*` tags, or free text.
 _Avoid_: Affected version
 
 **Found while working on**:
-The Task a Task of any Kind, or an Idea, was found while working on: the Task whose Agent proposed it as a Bug Task, or the Task whose Thread it was created or captured in. Set only as the record is made, never changed. See [2.1.3](docs/spec/2.1.3-tasks.md#found-while-working-on).
+The Task a Task of any Kind, or an Idea, was found while working on: the Task whose Agent proposed it as a Bug Task or opened it as a finding, or the Task whose Thread it was created or captured in. Set only as the record is made, never changed. See [2.1.3](docs/spec/2.1.3-tasks.md#found-while-working-on).
 _Avoid_: Parent, Origin task
 
 **GitHub issue**:
@@ -285,7 +285,7 @@ A calendar day on the service's clock, from local midnight to the next, which To
 _Avoid_: Today (alone), 24 hours
 
 **Archive** (a Task or Initiative):
-Taking a Done or Dropped Task or Initiative off its board (the Work board, or the Initiatives section), by the user or automatically once it has been finished for the Archive period.
+Taking a Done or Dropped Task or Initiative off its board (the Work board, or the Initiatives section), by the user or automatically once it has been finished for the Archive period, or at once after a Routine's quiet end.
 _Avoid_: Hide, delete, clean up
 
 **Archive period**:
@@ -329,7 +329,7 @@ The top bar's choice of which Projects every surface shows; it also narrows the 
 _Avoid_: Scope, workspace switcher, Project picker (for the choice itself)
 
 **Queue**:
-The one Office-wide line of Tasks that Start couldn't run yet because a blocker wasn't Done or Dropped yet, a desk, their Project limit or their person's Task limit wasn't free or a Window cap or Daily cap would be passed (a Window cap only when no Stand-in Engine has room either, which its reason then says; a Task with an Engine override gets no stand-in, so it waits for the reset), each with its reason; they start by themselves, in the queue's order, and hold no desk until they do. They stay Ready, and the board shows them in a Queued column of their own.
+The one Office-wide line of Tasks that Start couldn't run yet because a blocker wasn't Done or Dropped yet, a desk, their Project limit or their person's Task limit wasn't free or a Window cap, a Daily cap or its Routine's usage cap would be passed (a Window cap only when no Stand-in Engine has room either, which its reason then says; a Task with an Engine override gets no stand-in, so it waits for the reset), each with its reason; they start by themselves, in the queue's order, and hold no desk until they do. They stay Ready, and the board shows them in a Queued column of their own.
 _Avoid_: Backlog (a Task state), waiting list, pending
 
 **Short reason**:
@@ -349,7 +349,7 @@ The action that holds a Task In progress, Waiting on you or Paused once the Agen
 _Avoid_: Shelve, freeze, suspend
 
 **Parked**:
-The side state of a Task after Park. It resumes by Unpark, or by itself once the Tasks it waits for are Done.
+The side state of a Task after Park. It resumes by Unpark, or by itself once the Tasks it waits for are Done or, for one parked by its Routine's usage cap, once the use is under that cap again.
 _Avoid_: Shelved, on hold
 
 **Unpark**:
@@ -767,6 +767,30 @@ _Avoid_: job run, execution, Stage run (a Stage run is a Stage of a Task's Pipel
 **Leaves the workstation**:
 The mark on an Action whose run pushes, publishes, deploys or releases: anything that reaches people or systems outside this Office. The user sets and clears it; a Workflow Action has it when added; a Proposal may set it, never clear it. Such an Action runs from the base branch only. See [2.15](docs/spec/2.15-actions.md#leaves-the-workstation).
 _Avoid_: external, dangerous, production Action
+
+**Routine**:
+A Task template with a schedule, belonging to one Project: each time it is due, The Office makes a Task from it and starts it. The user confirms its Plan, Definition of Done and Pipeline once, and it is switched On and Off. It has a usage cap of its own. Not an Action, which a user runs on demand outside the Task queue. See [2.20](docs/spec/2.20-routines.md#routine).
+_Avoid_: Scheduled Task, recurring Task, cron job, automation
+
+**Run** (a Routine's):
+One time a Routine was due, or was run by hand with **Run now**: numbered, with the Task it made and its result, such as Nothing found, Findings, Published or Failed; a Skipped run and one that Couldn't start made no Task. "Run" alone means this only where the Routine is named. See [2.20](docs/spec/2.20-routines.md#runs).
+_Avoid_: Execution, job run; Stage run, Action run and CI run, which are other things
+
+**Finding**:
+Something a Routine's run found that isn't a change to publish, such as a flaky test it can't fix. Its Agent opens it with `open_finding`, and it becomes a Task in Backlog at once, or is noted as found again. See [2.20](docs/spec/2.20-routines.md#findings).
+_Avoid_: Issue, report, alert; Bug Task Decision (which waits on the user)
+
+**Finding key**:
+The few words an Agent gives a finding to name what it is about, the same from run to run, so the same finding isn't opened twice. See [2.20](docs/spec/2.20-routines.md#findings).
+_Avoid_: Fingerprint, hash, finding id
+
+**Quiet end**:
+How a Routine's run ends when it reached End and its branch holds no change: its Task is Done and archived at once, with no Notification. One that opened findings ends quietly too. See [2.20](docs/spec/2.20-routines.md#a-quiet-end).
+_Avoid_: Silent success, no-op, empty run
+
+**Ready to publish**:
+The card a Routine's Task waits at before its first Publish Stage when it has a change to publish: a Gate The Office puts there, which always reaches the user, with Publish, Send back with notes… and Drop. Not Ready, a Task's state before it starts. See [2.20](docs/spec/2.20-routines.md#the-wait-before-publishing).
+_Avoid_: Approval, publish request, release gate
 
 **Waiting for the run environment**:
 The state of a Connected device whose Task's run environment isn't running; it comes back when the environment starts. Connecting a device never starts one, except pairing a phone over wireless debugging. Not "Waiting for a run environment", a Stage's wait for a free slot.

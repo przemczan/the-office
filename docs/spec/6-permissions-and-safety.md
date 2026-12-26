@@ -164,6 +164,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Sharing a tab with a Thread, and stopping it:** a share shows a person the user's own page, so it starts only with the user's click in the tab, and an Agent never starts or stops one ([Page bridge](#page-bridge), [2.16](2.16-page-bridge.md#starting-and-stopping)).
 - **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)).
 - **Ticking a statement on a Done Task's Check yourself list:** a tick is the user's word that they checked what no Agent could, so an Agent's would say nothing ([2.1.3](2.1.3-tasks.md#check-yourself)).
+- **Confirming a Routine:** nobody plans its Tasks after that, so the user's one Confirm stands for each of them ([2.20](2.20-routines.md#confirming)).
+- **Publish on a Routine's Ready to publish card:** it lets the work leave the workstation, so no Agent continues there, whatever its Authority ([2.20](2.20-routines.md#the-wait-before-publishing)).
 - **Not the user's alone:** these are in Authority, each with a preset default ([Authority by role](#authority-by-role)):
   - Reopen a Dropped Task, Restart from a Stage (Skip a Stage among it) and Start over: Work › Gates and runs;
   - a Gate's Continue on others' work, and Send back and Drop at a Gate: Work › Gates and runs;
@@ -176,6 +178,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - the Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met, GitHub issues write-back, the CI failure settings and Actions that leave the workstation: Projects and settings › Publishing settings, under [the trust anchor's cap](#the-trust-anchor), as they decide what leaves the workstation; each is an Office action, ruled Proposal, Ask me or Never, never Allowed but on the Caretaker's card;
   - a Project's other settings: Projects and settings › Project settings, which holds the Project limit, the mark, the feature switches, Use this Project's skills and a skill's use, Icon and Logo from the repository (and removing one), the Engine, the Default Pipeline (and per Kind), Project Pipelines (create, change, delete), Server values that aren't secret, Onboard again and Set up run environment;
   - looking after a Project: Projects and settings › Project upkeep, which holds fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow;
+  - adding, changing, switching and removing a Routine: Projects and settings › Routines; starting a run of one: Work › Moving work ([2.20](2.20-routines.md#who-may-do-what));
   - releasing a Task's worktree, fast-forwarding a branch and detaching The Office's own clone: Work › Branches and worktrees;
   - discarding uncommitted changes: Work › Discard uncommitted changes, under [the destructive cap](#the-destructive-cap).
 
@@ -189,7 +192,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)); Branches and worktrees; Discard uncommitted changes ([the destructive cap](#the-destructive-cap)) ([Git state by Agents](#git-state-by-agents)) |
   | Initiatives | Initiative records; Running an Initiative; Roadmaps ([2.1.7](2.1.7-roadmaps.md#office-actions-on-a-roadmap)) |
   | Ideas | Ideas; `capture_idea` (a single row; the tool loads with Core) |
-  | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Secret values (trust anchor) |
+  | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Routines; Secret values (trust anchor) |
   | People and Roles | Change Roles (a Hard switch, trust anchor); Memory and Avatar |
   | Library | Skills; MCP servers (their Secret values in the trust anchor); Pipelines and Stage templates; Prompt templates |
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
@@ -212,6 +215,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `create_roadmap`, `change_roadmap`, `archive_roadmap`, `restore_roadmap`, `add_to_roadmap` and `take_out_of_roadmap` are the group Initiatives › Roadmaps;
   - `capture_idea` with a Roadmap and waits is ruled by its own row alone, as the Idea it makes is new ([2.1.2](2.1.2-ideas-and-attachments.md#capturing-into-a-roadmap));
   - `list_roadmaps` and `read_roadmap` are reading tools in Core.
+- **Routines** ([2.20](2.20-routines.md#who-may-do-what)):
+  - `create_routine`, `change_routine`, `switch_routine` and `remove_routine` are the group Projects and settings › Routines; a call that makes a Routine publish on its own is ruled by Publishing settings too;
+  - `run_routine_now` is in Work › Moving work;
+  - `list_routines` and `read_routine` are reading tools in Core.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
   - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them, and `list_files_spaces`, while reading a Files space's folders and files is its Read files group ([The Files space by Agents](#the-files-space-by-agents));
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
@@ -219,7 +226,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
   - `capture_idea`, whose setting is its single row in Ideas;
   - the Caretaker's `query_database`, which changes nothing, so no setting rules it ([Reading the database](#reading-the-database));
-  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools, and `report_ci_failure_not_the_codes` before the start of a Task a failed CI run opened ([CI logs](#ci-logs)).
+  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` (in a Routine's Task `open_finding` instead, [2.20](2.20-routines.md#findings)) and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools, and `report_ci_failure_not_the_codes` before the start of a Task a failed CI run opened ([CI logs](#ci-logs)).
 - Reading and `consult` are always on; the rest of Core follows the settings above, or comes with its Thread or Stage.
 - **Loading:** a session loads Core and its home's areas from the start, and each other area its Authority allows when the Agent loads it, on each engine as [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area) says; a tool at Never is never offered.
 - The Brief names each loaded area, and lists each other area with its allowed tools' names ([2.5](2.5-context-policy.md#the-brief)).
@@ -259,9 +266,10 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Settings outside the group, each an Office action sharing its route's handler:**
   - Publishing settings: `change_publishing_mode`, `change_before_publishing_command`, `change_after_publishing_command`, `change_delete_merged_branches`, `change_ask_when_not_reported_met`, `change_issue_settings` and `change_ci_failure_settings` ([2.1.1](2.1.1-projects.md#ci-failure-tasks)), capped ([The user's alone](#the-users-alone));
   - Secret values: `change_server_values` given a secret value, besides the group of its own ([the trust anchor](#the-trust-anchor));
-  - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone").
+  - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone");
+  - Routines: `create_routine`, `change_routine`, `switch_routine` and `remove_routine` ([Tool areas](#tool-areas)).
 - `propose_project_commands`, `propose_test_targets` and `propose_actions` are retired: their sections of `change_project_settings` draft the same changes as one Proposal wherever its group rules Proposal; Proposals of their kinds that are open still apply ([5.4.1](5.4.1-engine-kinds.md#office-actions)).
-- **The record:** every change of a Project's commands, test targets, Actions, environment, Pipeline for publishing a branch, Run environment or CI failure settings is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and an Agent's call alike.
+- **The record:** every change of a Project's commands, test targets, Actions, Routines, environment, Pipeline for publishing a branch, Run environment or CI failure settings is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and an Agent's call alike.
   - It holds the Project, the setting, a short summary naming what changed by name only (never a Secret variable's value), who made it and when.
   - Who made it is a user; a Proposal a user applied, with the person who proposed it; or a person by Role, name and title, with the Task (none from a chat), the user who asked beside them and, for a call held at Ask me or Consult _person_, the user who allowed it, as History names them ([2.1.3](2.1.3-tasks.md#history)).
   - The "Set up the run environment" Task's Done turning Run environment On ([2.1.3](2.1.3-tasks.md#setting-up-the-run-environment)) records nothing.
@@ -503,6 +511,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;
   - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
+  - making a Routine's run, in Routines ([2.20](2.20-routines.md#a-due-run));
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
@@ -623,6 +632,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Projects and settings › Publishing settings (capped) | Never | Never | Never | Never | Proposal | Never | Never |
 | Projects and settings › Project settings | Never | Never | Never | Never | Proposal | Never | Ask me |
 | Projects and settings › Project upkeep | Never | Never | Never | Never | Allowed | Never | Ask me |
+| Projects and settings › Routines | Proposal | Never | Never | Proposal | Proposal | Never | Ask me |
 | Projects and settings › Secret values (capped) | Never | Never | Never | Never | Never | Never | Never |
 | **People and Roles** › Change Roles (capped) | Never | Never | Never | Never | Never | Proposal | Never |
 | People and Roles › Memory and Avatar | Ask me | Never | Never | Ask me | Ask me | Ask me | Ask me |
@@ -654,6 +664,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **`publish_branch`** is Ask me wherever the preset has it, so the user approves each Publish a branch Task on its card; the Reviewer, who never starts work, has it Never.
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
 - **Initiatives › Roadmaps** has Initiative records' preset values, as a row of its own a card sets apart: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
+- **Projects and settings › Routines** is Proposal for the presets that have it, and a Routine an Agent made or changed still waits for the user's Confirm ([2.20](2.20-routines.md#who-may-do-what)).
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).

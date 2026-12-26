@@ -38,6 +38,7 @@ Covers: the Days section of Work, the day picker, the counts line, the groups (I
 - Each is a heading with its count over compact rows, newest first, the time at the row's end.
 - **Initiatives done**: the Initiative's name (link), a Project chip for each Project its Tasks are in, "N Tasks".
 - **Tasks done**: the title (link), its Project chip, its Kind, and its pull request's number when it has one.
+  - A Routine's Task that ended quietly isn't listed or counted ([2.20](../2.20-routines.md#a-quiet-end)).
 - **Pull requests merged**: "#N" (to the code host), the Task's title (link), its Project chip, and who merged it ("by you", a name, or "on GitHub").
 - **Failed or dropped**: a badge, **Failed** or **Dropped**; the title (link), the Project chip; "Failed at <Stage>" for a failure, the reason's words, as written, for a Dropped Task (an older "Won't fix" or "Can't reproduce" reads as it did).
 

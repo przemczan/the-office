@@ -32,6 +32,8 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
   - **Retry**, hover "Retry runs <Stage> again, with the failure in its Brief.", which answers the Decision with its first option and no guidance; a refusal toasts the service's words;
   - **Open the Decision**: the Task page at the Decision, for guidance, a failed Script Stage's send-back to the last Agent Stage ([2.3.2](../2.3.2-flows.md#sending-a-failed-script-stage-back)), Continue with the issues or Drop.
 - A **Gate**: the Task's title and Project chip over the Gate's card, which reads the Task's changes and its Stages ([task-page.md](task-page.md)); none while the Gate is put to a person in Auto mode, and the Decision's card shows instead once it waits on you.
+- **Ready to publish**: a Routine's Task that waits before publishing, as a Gate, in Auto mode too ([2.20](../2.20-routines.md#the-wait-before-publishing)).
+- A card on a Routine's Task, a failed run's Decision among them, names the Routine beside its Project chip ([2.20](../2.20-routines.md#a-failed-run)).
 - A **Stand-in choice**: The Office's own Decision on the Stages Paused by a used-up usage window whose context is over Settings › Engines' size; one card for all of them, its rows read from `GET /stand-in-choices` and narrowed by each Task's Project. Each row has **Switch now** and, with two or more, **Switch all now**; each run's result shows beside its row while the row is still listed.
 - Counted once in the tab and the strip.
 - Empty: "Nothing needs you. Enjoy it." or, while other Projects have items, "Nothing needs you in these Projects."
@@ -88,6 +90,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Shown only while a Task is queued; heading: list-ordered icon, **Queue**, the count.
 - A Task is queued for Start, or for the resume of an Unpark; it starts by itself once a desk and its person are free and its caps allow it.
 - One compact row per queued Task, on one line: its place as a small muted figure (read as "Place N"), its title (link, cut with an ellipsis, the full title on hover), the **Off-board Task** badge on an Off-board Task, its Project chip, its short reasons joined with " · " (muted, the full reasons in their tooltip), then its Usage estimate (from Work's `GET /usage-estimates`).
+- A Routine's cap is a reason as any: "Routine's cap (50% of the 5-hour window) · resets 14:30", or, on the resume of a Task it parked, "Parked · Routine's cap (50% of the 5-hour window) · resumes 14:30" ([2.20](../2.20-routines.md#usage-cap)).
 - A row has no Queued badge: the heading says Queue. It keeps the card's warning edge, with less padding and a smaller gap between rows than the cards above.
 - A row with no reasons or no Usage estimate leaves them out, with no separator; a narrow window wraps the row.
 - The reasons' reset times are in the reader's time zone ([shell](shell.md), "an instant a text names").
@@ -108,6 +111,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 
 - Heading: moon icon, **Since you left**, and "since 22:00" (today) or "since 25 Oct, 22:00"; nothing until the user is first seen. Its action **See today** opens [Days](days.md) on today (`/work/days`).
 - One card per Task finished since the user left: an outcome badge (**Done**, **Failed** or **Paused**), its title (link), its Project chip, and the time of the outcome at the card's end.
+- A Routine's Task that ended quietly isn't listed ([2.20](../2.20-routines.md#a-quiet-end)).
 - Left edge by outcome.
 - Empty: "Nothing finished since you left." or, in a narrowed view, "Nothing finished in these Projects since you left."
 - Note: "N more Tasks in other Projects."
@@ -158,3 +162,4 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Queue for Start: [2.1.5](../2.1.5-planning-and-start.md).
 - Fire alarm: [2.8](../2.8-fire-alarm.md); Context policy's moves: [2.5](../2.5-context-policy.md).
 - Stand-in choice: [5.4.6](../5.4.6-stand-in-engines-and-usage-windows.md).
+- Routines: [2.20](../2.20-routines.md).
