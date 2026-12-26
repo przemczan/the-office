@@ -1,4 +1,5 @@
 import type { ExperimentStart } from "../domain/experiment-start.js";
+import type { TriesProgress } from "../domain/experiment-try.js";
 import type { Experiment, ExperimentState } from "../domain/experiment.js";
 
 /** An Experiment as kept; of its final check, only that it has one. */
@@ -7,6 +8,7 @@ export interface KeptExperiment {
   readonly hasFinalCheck: boolean;
   /** Its last start; undefined while it was never started. */
   readonly start: ExperimentStart | undefined;
+  readonly progress: TriesProgress;
 }
 
 export abstract class ExperimentRepository {
@@ -23,6 +25,13 @@ export abstract class ExperimentRepository {
     state: ExperimentState,
     start: ExperimentStart | undefined,
   ): Promise<void>;
-  /** With its final check. */
+  /** Writes only the fields given, as a Stop and the running tries write at the same time. */
+  abstract saveProgress(
+    id: string,
+    changes: Partial<Omit<TriesProgress, "tokensSpent">> & { readonly state?: ExperimentState },
+  ): Promise<void>;
+  /** Adds to the tokens it spent. */
+  abstract addTokens(id: string, tokens: number): Promise<void>;
+  /** With its final check, its tries and their runs. */
   abstract remove(id: string): Promise<void>;
 }

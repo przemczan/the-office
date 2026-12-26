@@ -22,6 +22,14 @@ export function matchesPattern(pattern: string, path: string): boolean {
   );
 }
 
+/** Whether `pattern` starts at `folder` or inside it: its names before the first wildcard say so. */
+export function startsWithin(pattern: string, folder: string): boolean {
+  const names = namesOf(pattern);
+  const wildcardAt = names.findIndex((name) => /[*?]/.test(name));
+  const fixed = wildcardAt < 0 ? names : names.slice(0, wildcardAt);
+  return namesOf(folder).every((name, index) => name === fixed[index]);
+}
+
 function namesOf(pattern: string): string[] {
   return pattern.split("/").filter((name) => name !== "" && name !== ".");
 }

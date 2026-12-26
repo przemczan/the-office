@@ -20,10 +20,15 @@ import {
   type OfficeToolUser,
 } from "../../../engine/index.js";
 import { ProjectNotFound, SessionPeople } from "../../../projects/index.js";
-import { ExperimentStarts } from "../../application/experiment-starts.js";
+import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments, type ExperimentRead } from "../../application/experiments.js";
 import { ExperimentRefused } from "../../domain/experiment-refused.js";
-import { setupOf, type ExperimentSetup, type SetUpBy } from "../../domain/experiment.js";
+import {
+  setupOf,
+  type ExperimentSetup,
+  type ExperimentState,
+  type SetUpBy,
+} from "../../domain/experiment.js";
 import { ExperimentProjects } from "../../ports/experiment-projects.js";
 import {
   cannotStartWords,
@@ -75,7 +80,7 @@ export class ExperimentOfficeActions implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly experiments: Experiments,
-    private readonly starts: ExperimentStarts,
+    private readonly running: RunningExperiments,
     private readonly projects: ExperimentProjects,
     private readonly sessionPeople: SessionPeople,
   ) {
@@ -211,7 +216,7 @@ export class ExperimentOfficeActions implements OnModuleInit {
   private remove(): AnyHandler {
     return handler({
       action: REMOVE_EXPERIMENT_ACTION,
-      handle: ({ experimentId }) => this.starts.remove(experimentId),
+      handle: ({ experimentId }, { byAgent }) => this.running.remove(experimentId, { byAgent }),
       response: () => undefined,
       words: () => "Removed the Experiment.",
       draft: async (input) => {
@@ -222,31 +227,31 @@ export class ExperimentOfficeActions implements OnModuleInit {
           values: {},
         });
       },
-      check: ({ experimentId }) => this.experiments.find(experimentId),
+      check: ({ experimentId }) => this.running.checkRemove(experimentId, { byAgent: true }),
     });
   }
 
   private start(): AnyHandler {
     return handler({
       action: START_EXPERIMENT_ACTION,
-      handle: ({ experimentId }) => this.starts.start(experimentId),
+      handle: ({ experimentId }) => this.running.start(experimentId),
       response: experimentResponse,
       words: (read: ExperimentRead) =>
         `Started the Experiment ${read.experiment.title}. ${progressWords(read)}. The code as it is is scored first; read_experiment tells how it went.`,
       draft: (input) => this.moveDraft(START_EXPERIMENT_ACTION, input),
-      check: ({ experimentId }) => this.starts.checkStart(experimentId),
+      check: ({ experimentId }) => this.running.checkStart(experimentId),
     });
   }
 
   private stop(): AnyHandler {
     return handler({
       action: STOP_EXPERIMENT_ACTION,
-      handle: ({ experimentId }) => this.starts.stop(experimentId),
+      handle: ({ experimentId, way }) => this.running.stop(experimentId, way),
       response: experimentResponse,
       words: ({ experiment }: ExperimentRead) =>
-        `Stopped the Experiment ${experiment.title}. It is a Draft again.`,
+        `Stopped the Experiment ${experiment.title}. ${stoppedWords(experiment.state)}`,
       draft: (input) => this.moveDraft(STOP_EXPERIMENT_ACTION, input),
-      check: ({ experimentId }) => this.starts.checkStop(experimentId),
+      check: ({ experimentId }) => this.running.checkStop(experimentId),
     });
   }
 
@@ -266,6 +271,12 @@ export class ExperimentOfficeActions implements OnModuleInit {
       title,
     };
   }
+}
+
+function stoppedWords(state: ExperimentState): string {
+  if (state === "draft") return "It had made no try, so it is a Draft again.";
+  if (state === "ended") return "It has ended.";
+  return "It ends once its running try is finished and scored.";
 }
 
 type GivenFields = {

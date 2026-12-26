@@ -1,4 +1,5 @@
 import type { ExperimentProject } from "./experiment-problems.js";
+import type { TriesProgress } from "./experiment-try.js";
 import type { Experiment, ExperimentSetup } from "./experiment.js";
 import {
   LEAST_RUNS_AT_THE_START,
@@ -47,6 +48,7 @@ export interface ScoringRunEnd {
 export interface StartedExperiment {
   readonly experiment: Experiment;
   readonly start: ExperimentStart;
+  readonly progress: Pick<TriesProgress, "heldReason" | "heldUntil">;
 }
 
 /** What starting the set-up on the Project scores; throws when a command it names is gone. */
@@ -56,7 +58,11 @@ export function startingPlan(setup: ExperimentSetup, project: ExperimentProject)
     if (!command) throw new Error(`${project.name} has no command "${key}".`);
     return { name: command.name, commandLine: command.commandLine };
   };
-  const install = { name: "Install", commandLine: project.installCommand };
+  const install = {
+    name: "Install",
+    commandLine: project.installCommand,
+    isInstall: true,
+  } as const;
   return {
     commandsBefore: [
       ...(install.commandLine.trim() === "" ? [] : [install]),
@@ -73,34 +79,54 @@ export function startingPlan(setup: ExperimentSetup, project: ExperimentProject)
   };
 }
 
-export function startedAmong(
-  experiments: readonly {
+export function startedAmong<
+  Kept extends {
     readonly experiment: Experiment;
     readonly start: ExperimentStart | undefined;
-  }[],
-): StartedExperiment[] {
-  return experiments.flatMap(({ experiment, start }) => (start ? [{ experiment, start }] : []));
+    readonly progress: StartedExperiment["progress"];
+  },
+>(experiments: readonly Kept[]): StartedExperiment[] {
+  return experiments.flatMap(({ experiment, start, progress }) =>
+    start ? [{ experiment, start, progress }] : [],
+  );
 }
 
-/** The started ones whose start is still to be scored, the one started first on top. */
-export function startsToScore(started: readonly StartedExperiment[]): StartedExperiment[] {
+/** The one whose turn it is: started first of those going on that nothing else holds. */
+export function firstReady(
+  started: readonly StartedExperiment[],
+  now: Date,
+): StartedExperiment | undefined {
   return started
-    .filter(
-      ({ experiment, start }) =>
-        (experiment.state === "running" || experiment.state === "held") && start.scoredAt === null,
-    )
-    .toSorted((one, other) => one.start.startedAt.getTime() - other.start.startedAt.getTime());
+    .filter(({ experiment }) => experiment.state === "running" || experiment.state === "held")
+    .filter(({ progress }) => !isHeldByItself(progress, now))
+    .toSorted((one, other) => one.start.startedAt.getTime() - other.start.startedAt.getTime())[0];
+}
+
+/** When the first of the holds is over; undefined with none. */
+export function nextHoldOver(started: readonly StartedExperiment[]): Date | undefined {
+  return started
+    .filter(({ experiment }) => experiment.state === "held")
+    .flatMap(({ progress }) => progress.heldUntil ?? [])
+    .toSorted((one, other) => one.getTime() - other.getTime())[0];
 }
 
 /** What holds the Experiment (spec 2.21, "States"); null while it isn't Held, or is next. */
 export function holderOf(
-  experiment: Experiment,
+  { experiment, progress }: Pick<StartedExperiment, "experiment" | "progress">,
   started: readonly StartedExperiment[],
-  alarmIsOn: boolean,
+  { alarmIsOn, now }: { readonly alarmIsOn: boolean; readonly now: Date },
 ): string | null {
   if (experiment.state !== "held") return null;
   if (alarmIsOn) return "Held by the fire alarm";
-  const [first] = startsToScore(started);
-  if (!first || first.experiment.id === experiment.id) return null;
-  return `Waiting for ${first.experiment.title}, which started first`;
+  if (isHeldByItself(progress, now)) return progress.heldReason;
+  const first = firstReady(started, now);
+  if (first && first.experiment.id !== experiment.id) {
+    return `Waiting for ${first.experiment.title}, which started first`;
+  }
+  const running = started.find((other) => other.experiment.state === "running");
+  return running ? `Waiting for ${running.experiment.title} to finish its try` : null;
+}
+
+function isHeldByItself({ heldUntil }: StartedExperiment["progress"], now: Date): boolean {
+  return heldUntil !== null && heldUntil > now;
 }

@@ -328,6 +328,11 @@ export class SessionPlaces {
         return this.task(thread, home.taskId, held, logBefore);
       case "initiative":
         return this.initiative(thread, home.initiativeId, held);
+      case "experiment":
+        // Its session starts and resumes as a Stage's does, never from a user's message.
+        throw new Error(
+          `Thread ${thread.id} is an Experiment's: \`StageThreads\` runs its session.`,
+        );
     }
   }
 
@@ -608,10 +613,11 @@ export class SessionPlaces {
   }
 }
 
-/** A Thread's work, as the Brief's Files spaces and Installed apps parts read it: none for a chat's. */
+/** A Thread's work, as the Brief's Files spaces and Installed apps parts read it: none for a chat's or an Experiment's. */
 function briefWorkOf({ home }: Thread): BriefWork | undefined {
   switch (home.kind) {
     case "chat":
+    case "experiment":
       return undefined;
     case "task":
       return { kind: "task", id: home.taskId };

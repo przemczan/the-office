@@ -74,7 +74,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - Each earlier session folds into a closed block: "Earlier session · 12 messages · ended at 85k context"; its messages stay in the DOM, and a fold holding a linked Decision card opens itself.
 - A Thread with one session shows as a plain log.
 - Context lines (Details on): "Continuing · cache warm · 41k context", "Fresh · cache expired, 48k context · brief ~3k"; one that started with a Brief opens to show it.
-- Reasons read: "new Thread", "another person", "cache warm", "cache expired, small context", "cache expired, 48k context", "<name>'s session default", "you chose it", "as the Stage declares", "context full, Handover note written", "engine changed", "Allow changes switched", "duties changed".
+- Reasons read: "new Thread", "another person", "cache warm", "cache expired, small context", "cache expired, 48k context", "<name>'s session default", "you chose it", "as the Stage declares", "fresh for the next try", "context full, Handover note written", "engine changed", "Allow changes switched", "duties changed".
 - See [2.5](../2.5-context-policy.md#what-a-thread-shows).
 
 ### Lines and cards in the log

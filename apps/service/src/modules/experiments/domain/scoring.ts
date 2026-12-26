@@ -5,6 +5,8 @@ import { medianOf, readScore, type Score } from "./score.js";
 export interface PlannedCommand {
   readonly name: string;
   readonly commandLine: string;
+  /** Set on the Project's install command, which is skipped while what it installed still stands. */
+  readonly isInstall?: true;
 }
 
 /** What scores a version of the code (spec 2.21, "The score command", "Checks"). */
@@ -53,12 +55,16 @@ export interface ScoringPlace {
     readonly timeoutMs: number;
     readonly signal: AbortSignal;
   }): Promise<Omit<StepEnd, "outcome"> & { readonly outcome: StepEnd["outcome"] | "stopped" }>;
+  /** Told right after the install command passed, before anything else runs. */
+  installed(): Promise<void>;
 }
 
 export interface StepFailure {
   readonly reason: string;
   /** The label no line of the output had; undefined when something else went wrong. */
   readonly labelNotFound?: string;
+  /** The place in the plan of the check that failed; undefined when there is no score. */
+  readonly check?: number;
 }
 
 /** What the runs of one number say together. */
@@ -74,33 +80,48 @@ export const LEAST_RUNS_AT_THE_START = 2;
 /** For the install and each command before the score command, whatever the score's own limit. */
 const TIME_LIMIT_BEFORE_MINUTES = 30;
 
-/** Every command a scoring runs, in order. */
+/** Every command the scoring of the start runs, in order. */
 export function stepsOf(plan: ScoringPlan): ScoringStep[] {
-  const repeated = (
-    step: Pick<ScoringStep, "kind" | "check" | "command">,
-    runs: number,
-    timeLimitMinutes = plan.timeLimitMinutes,
-  ): ScoringStep[] =>
-    Array.from({ length: runs }, (_, index) => ({
-      ...step,
-      run: index + 1,
-      runs,
-      timeLimitMinutes,
-    }));
+  return [...scoreStepsOf(plan), ...checkStepsOf(plan, plan.runs)];
+}
+
+/** What gives the score alone: the commands before the score command, then its runs. */
+export function scoreStepsOf(plan: ScoringPlan): ScoringStep[] {
   return [
     ...plan.commandsBefore.flatMap((command) =>
       repeated({ kind: "before", check: null, command }, 1, TIME_LIMIT_BEFORE_MINUTES),
     ),
-    ...repeated({ kind: "score", check: null, command: plan.scoreCommand }, plan.runs),
-    ...plan.checks.flatMap(({ check, command }, index) =>
-      command === null
-        ? []
-        : repeated(
-            { kind: "check", check: index, command },
-            check.kind === "must-pass" ? 1 : plan.runs,
-          ),
+    ...repeated(
+      { kind: "score", check: null, command: plan.scoreCommand },
+      plan.runs,
+      plan.timeLimitMinutes,
     ),
   ];
+}
+
+/** The checks with a command of their own; one that prints a number runs `runs` times. */
+export function checkStepsOf(plan: ScoringPlan, runs: number): ScoringStep[] {
+  return plan.checks.flatMap(({ check, command }, index) =>
+    command === null
+      ? []
+      : repeated(
+          { kind: "check", check: index, command },
+          check.kind === "must-pass" ? 1 : runs,
+          plan.timeLimitMinutes,
+        ),
+  );
+}
+
+/** The start's plan as a try, or the best beside it, is scored by. */
+export function planOfATry(
+  plan: ScoringPlan,
+  runsPerTry: number,
+  { installStands }: { readonly installStands: boolean },
+): ScoringPlan {
+  const commandsBefore = plan.commandsBefore.filter(
+    ({ isInstall }) => !(isInstall && installStands),
+  );
+  return { ...plan, runs: runsPerTry, commandsBefore };
 }
 
 /**
@@ -114,14 +135,20 @@ export function judgedStep(
   earlier: readonly Reading[],
 ): { readonly readings: readonly Reading[]; readonly failure?: StepFailure } {
   const ended = endedBadly(step, end);
-  if (ended !== undefined) return { readings: [], failure: { reason: ended } };
+  if (ended !== undefined) {
+    return { readings: [], failure: { reason: ended, ...ofCheck(step.check) } };
+  }
   const readings: Reading[] = [];
   for (const { check, label } of numbersIn(plan, step)) {
     const score = readScore(end.output, label);
     if (!score) {
       return {
         readings,
-        failure: { reason: `Printed no line with “${label}” and a number.`, labelNotFound: label },
+        failure: {
+          reason: `Printed no line with “${label}” and a number.`,
+          labelNotFound: label,
+          ...ofCheck(check),
+        },
       };
     }
     const first = earlier.find((reading) => reading.check === check);
@@ -130,6 +157,7 @@ export function judgedStep(
         readings,
         failure: {
           reason: `Printed “${label}” in ${unitWords(score.unit)} after ${unitWords(first.unit)}, and the two can't be compared.`,
+          ...ofCheck(check),
         },
       };
     }
@@ -175,6 +203,24 @@ export function checkResult(
   if (failed) return "failed";
   const passed = own.filter(({ end }) => end?.failed === false).length;
   return passed === stepsOf(plan).filter(runsIt).length ? "passed" : "to-come";
+}
+
+/** The failure's `check`, left out for the score's own. */
+function ofCheck(check: number | null): Pick<StepFailure, "check"> {
+  return check === null ? {} : { check };
+}
+
+function repeated(
+  step: Pick<ScoringStep, "kind" | "check" | "command">,
+  runs: number,
+  timeLimitMinutes: number,
+): ScoringStep[] {
+  return Array.from({ length: runs }, (_, index) => ({
+    ...step,
+    run: index + 1,
+    runs,
+    timeLimitMinutes,
+  }));
 }
 
 function endedBadly(step: ScoringStep, { outcome, exitCode }: StepEnd): string | undefined {

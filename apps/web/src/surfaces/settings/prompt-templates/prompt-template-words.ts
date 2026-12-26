@@ -14,6 +14,7 @@ export const DOMAIN_LABELS: Readonly<Record<PromptTemplateDomain, string>> = {
   work: "Work",
   pipelines: "Pipelines",
   engine: "Engine",
+  experiments: "Experiments",
 };
 
 /** How each kind of variable is named beside it. */

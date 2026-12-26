@@ -5,24 +5,33 @@ import { Alert, Badge, Button, EmptyState, Icon } from "@the-office/ui";
 import { useId, useState, type ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { tokensShort } from "../../shell/conversation/context-words.ts";
 import { ProjectChip } from "../../shell/project-chip.tsx";
 import { InOtherProjectsNote } from "../../shell/project-filter/in-other-projects-note.tsx";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
+import { ScoresInSmall } from "./experiment-chart.tsx";
+import { StartToBest } from "./experiment-score-card.tsx";
 import { NewExperimentWindow } from "./experiment-setup-window.tsx";
+import { triedExperiment } from "./experiment-try-words.ts";
 import {
   doingWords,
   EXPERIMENTS_HEAD_LINE,
   NO_EXPERIMENT_IN_PROJECTS_SHOWN,
+  RESULT_NAMES,
+  RESULT_TONES,
   STATE_NAMES,
   STATE_TONES,
+  triesSpentWords,
 } from "./experiment-words.ts";
+import { lastEndedFirst } from "./last-ended-first.ts";
 import "./experiments.css";
+import "./experiment-tries.css";
 
 /**
  * Work › Experiments (spec screens/experiments.md): those going on in the Projects shown, the one
- * started first on top, their Drafts, the one changed last on top, and New Experiment. Nothing is
- * drawn until the Experiments are read.
+ * started first on top, their Drafts, the one changed last on top, those Ended, the last one on top,
+ * and New Experiment. Nothing is drawn until the Experiments are read.
  */
 export function ExperimentsPage(): ReactNode {
   const list = useQuery(experimentQueries.list());
@@ -42,6 +51,7 @@ export function ExperimentsPage(): ReactNode {
   const shown = experiments.filter(({ projectId }) => projectFilter.shows([projectId]));
   const goingOn = shown.filter(isGoingOn).toSorted(byStart);
   const drafts = shown.filter(({ state }) => state === "draft");
+  const ended = shown.filter(({ state }) => state === "ended").toSorted(byEnd);
   const newExperiment = (
     <Button size="sm" iconLeft={<Icon name="plus" size={14} />} onClick={() => setSettingUp(true)}>
       New Experiment
@@ -67,6 +77,7 @@ export function ExperimentsPage(): ReactNode {
       )}
       <ExperimentsGroup name="Going on" experiments={goingOn} projects={projects} />
       <ExperimentsGroup name="Drafts" experiments={drafts} projects={projects} />
+      <ExperimentsGroup name="Ended" experiments={ended} projects={projects} />
       <InOtherProjectsNote
         count={experiments.length - shown.length}
         one="Experiment"
@@ -86,6 +97,13 @@ export function ExperimentsPage(): ReactNode {
 
 function byStart(one: Experiment, other: Experiment): number {
   return (one.start?.startedAt ?? "").localeCompare(other.start?.startedAt ?? "");
+}
+
+function byEnd(one: Experiment, other: Experiment): number {
+  return lastEndedFirst(
+    { endedAt: one.progress?.end?.at ?? null },
+    { endedAt: other.progress?.end?.at ?? null },
+  );
 }
 
 /** One group with its count, left out while empty. */
@@ -123,20 +141,46 @@ function ExperimentRow({
   readonly experiment: Experiment;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
-  const { id, title, state, projectId } = experiment;
+  const { id, title, state, projectId, progress } = experiment;
+  const result = progress?.end?.result;
   return (
     <article className="experiment-row" aria-label={title}>
-      <div className="experiment-row-title">
-        <Link to="/work/experiments/$experimentId" params={{ experimentId: id }}>
-          <Icon name="flask-conical" size={14} />
-          {title}
-        </Link>
-        <Badge tone={STATE_TONES[state]}>{STATE_NAMES[state]}</Badge>
+      <div className="experiment-row-words">
+        <div className="experiment-row-title">
+          <Link to="/work/experiments/$experimentId" params={{ experimentId: id }}>
+            <Icon name="flask-conical" size={14} />
+            {title}
+          </Link>
+          <Badge tone={result ? RESULT_TONES[result] : STATE_TONES[state]}>
+            {result ? RESULT_NAMES[result] : STATE_NAMES[state]}
+          </Badge>
+        </div>
+        <div className="experiment-meta">
+          <ProjectChip projectId={projectId} projects={projects} />
+          <span>{doingWords(experiment)}</span>
+        </div>
       </div>
-      <div className="experiment-meta">
-        <ProjectChip projectId={projectId} projects={projects} />
-        <span>{doingWords(experiment)}</span>
-      </div>
+      <RowScores experiment={experiment} />
     </article>
+  );
+}
+
+/** What the tries came to so far, at a row's end once one has finished. */
+function RowScores({ experiment }: { readonly experiment: Experiment }): ReactNode {
+  const tried = triedExperiment(experiment);
+  if (!tried || tried.progress.finished.length === 0) return null;
+  const { best, tokensSpent } = tried.progress;
+  return (
+    <>
+      <ScoresInSmall tried={tried} />
+      <div className="experiment-row-figures">
+        <StartToBest tried={tried} />
+        {!best && <span>nothing better</span>}
+      </div>
+      <div className="experiment-row-figures spent">
+        <b className="experiment-figure">{triesSpentWords(experiment)}</b>
+        <span className="experiment-row-tokens">{tokensShort(tokensSpent)} tokens</span>
+      </div>
+    </>
   );
 }

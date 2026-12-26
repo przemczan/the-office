@@ -1,0 +1,415 @@
+import {
+  Injectable,
+  Logger,
+  Optional,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from "@nestjs/common";
+import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
+import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
+import { ProjectNotFound } from "../../projects/index.js";
+import { ExperimentNotFound } from "../domain/experiment-not-found.js";
+import { ExperimentRefused } from "../domain/experiment-refused.js";
+import {
+  firstReady,
+  nextHoldOver,
+  startedAmong,
+  startingPlan,
+  type StartedExperiment,
+} from "../domain/experiment-start.js";
+import { NO_PROGRESS, finishedAmong, runningAmong } from "../domain/experiment-try.js";
+import type { Experiment } from "../domain/experiment.js";
+import { resultOf } from "../domain/tries-end.js";
+import { ExperimentAgents } from "../ports/experiment-agents.js";
+import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
+import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
+import { ExperimentProjects } from "../ports/experiment-projects.js";
+import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
+import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
+import { TryRepository } from "../ports/try-repository.js";
+import { ChangeableFiles } from "./changeable-files.js";
+import { ExperimentLocks } from "./experiment-locks.js";
+import { ExperimentMoves, WAITS_ITS_TURN, type Stopped } from "./experiment-moves.js";
+import { Experiments, type ExperimentRead } from "./experiments.js";
+import { FinalChecks } from "./final-checks.js";
+import { StartScoring } from "./start-scoring.js";
+import { Tries } from "./tries.js";
+
+/** Stop's two ways (spec 2.21, "Pause and Stop"). */
+export type StopWay = "after-try" | "now";
+
+/** The Experiment going on now. */
+interface GoingExperiment {
+  readonly experimentId: string;
+  /** Stops it at its next safe point; a scoring at once. */
+  readonly yield: AbortController;
+  /** Cuts the Agent's turn too. */
+  readonly cut: AbortController;
+  /** Set by who stops it for good, who then records what comes of it. */
+  takenOver: boolean;
+  /** Resolves once it runs nothing and, unless taken over, has recorded how it stopped. */
+  over: Promise<void>;
+}
+
+/** Held to choose which Experiment goes on next; no Experiment's id is this. */
+const NEXT_EXPERIMENT = "next-experiment";
+
+/** Restarts of The Office during one try after which it is undone (spec 2.21). */
+const RESTARTS_THAT_UNDO = 3;
+
+/**
+ * Starting, stopping and removing Experiments, and which one goes on: one at a time, Office-wide,
+ * the one started first before the others (spec 2.21).
+ *
+ * The one going on records its own moves without the Experiment's lock, as whoever stops it holds
+ * that lock while waiting for it. `NEXT_EXPERIMENT` is always taken before an Experiment's lock.
+ */
+@Injectable()
+export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RunningExperiments.name);
+  private readonly background = new Set<Promise<void>>();
+  private going: GoingExperiment | undefined;
+  /** For the first hold to be over while every Experiment is held. */
+  private holdOver: Wait | undefined;
+  private shuttingDown = false;
+
+  constructor(
+    private readonly experiments: Experiments,
+    private readonly finalChecks: FinalChecks,
+    private readonly repository: ExperimentRepository,
+    private readonly tryRecords: TryRepository,
+    private readonly runs: ScoringRunRepository,
+    private readonly projects: ExperimentProjects,
+    private readonly checkouts: ExperimentCheckouts,
+    private readonly agents: ExperimentAgents,
+    private readonly alarm: ExperimentFireAlarm,
+    private readonly startScoring: StartScoring,
+    private readonly tries: Tries,
+    private readonly changeable: ChangeableFiles,
+    private readonly moves: ExperimentMoves,
+    private readonly locks: ExperimentLocks,
+    private readonly clock: Schedule,
+    @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
+  ) {}
+
+  onModuleInit(): void {
+    this.alarm.onSoundedAsap((hardStopAt) => {
+      this.inBackground("The fire alarm didn't stop the Experiment going on.", () =>
+        this.yieldToAlarm(hardStopAt),
+      );
+    });
+    this.alarm.onAllClear(() => this.goOnWithNext());
+  }
+
+  /** Cuts off the one going on, which `takeUp` goes on with. */
+  async onModuleDestroy(): Promise<void> {
+    this.shuttingDown = true;
+    this.holdOver?.cancel();
+    if (this.going) await this.takeOver(this.going.experimentId);
+    await this.settled();
+  }
+
+  /** As The Office starts: an Experiment the restart cut off goes on from its record. */
+  async takeUp(): Promise<void> {
+    await this.locks.run(NEXT_EXPERIMENT, async () => {
+      for (const kept of await this.repository.list()) {
+        if (kept.experiment.state === "running") await this.holdAfterRestart(kept);
+      }
+    });
+    this.goOnWithNext();
+  }
+
+  /** Refused, with every reason, for what can't work; it goes on in the background. */
+  async start(id: string): Promise<ExperimentRead> {
+    await this.locks.run(id, async () => {
+      const { experiment } = await this.checkStart(id);
+      const project = await this.projects.find(experiment.projectId);
+      if (!project) throw new ProjectNotFound(experiment.projectId);
+      await this.runs.removeAll(id);
+      const { tokensSpent: _, ...noProgress } = NO_PROGRESS;
+      await this.repository.saveProgress(id, noProgress);
+      await this.repository.saveStart(id, "held", {
+        startedAt: this.clock.now(),
+        plan: startingPlan(experiment, project),
+        commit: null,
+        scoredAt: null,
+        failure: null,
+      });
+      await this.moves.changed(experiment);
+    });
+    this.goOnWithNext();
+    return this.experiments.read(id);
+  }
+
+  /** Throws what `start` would refuse, starting nothing. */
+  async checkStart(id: string): Promise<ExperimentRead> {
+    const read = await this.experiments.read(id);
+    if (read.experiment.state !== "draft") {
+      throw new ExperimentRefused(["It has already started."]);
+    }
+    const finalCheck = await this.finalChecks.read(id);
+    const reasons = [
+      ...(this.testInstance.on ? ["A test instance of The Office starts no Experiment."] : []),
+      ...((await this.alarm.isOn()) ? ["The fire alarm is on: start it after the all clear."] : []),
+      ...read.cannotStart.map(({ reason }) => reason),
+      // Without its problems, as an Agent may read this (spec 2.21, "How it stays hidden").
+      ...(finalCheck.problems.length > 0
+        ? ["Its final check can't run as set up: a user sees why on its page."]
+        : []),
+    ];
+    if (reasons.length > 0) throw new ExperimentRefused(reasons, read.cannotStart);
+    const allLocked = await this.changeable.whyAllLocked(read.experiment);
+    if (allLocked !== undefined) throw new ExperimentRefused([allLocked]);
+    return read;
+  }
+
+  /**
+   * Stops it after its running try, or at once. With no try made yet it goes back to Draft, either
+   * way. Refused unless it has started.
+   */
+  async stop(id: string, way: StopWay): Promise<ExperimentRead> {
+    await this.locks.run(id, async () => {
+      await this.checkStop(id);
+      const cutsOff = way === "now" || (await this.tryRecords.of(id)).length === 0;
+      if (cutsOff) await this.takeOver(id);
+      await this.recordStop(await this.kept(id), way, { cutsOff });
+    });
+    this.goOnWithNext();
+    return this.experiments.read(id);
+  }
+
+  /** Throws what `stop` would refuse, stopping nothing. */
+  async checkStop(id: string): Promise<void> {
+    const { state } = (await this.kept(id)).experiment;
+    if (state === "draft") throw new ExperimentRefused(["It hasn't started."]);
+    if (state === "ended") throw new ExperimentRefused(["It has already ended."]);
+  }
+
+  /** With its tries, versions and Thread, stopped first when it goes on. */
+  async remove(id: string, by: { readonly byAgent: boolean }): Promise<void> {
+    await this.locks.run(id, async () => {
+      await this.checkRemove(id, by);
+      const { experiment } = await this.kept(id);
+      await this.takeOver(id);
+      await this.moves.removeCheckout(experiment);
+      await this.checkouts.removeVersions(experiment).catch((error: unknown) => {
+        this.logger.error(`The versions of the Experiment ${id} weren't removed.`, error);
+      });
+      await this.agents.removeThread(id).catch((error: unknown) => {
+        this.logger.error(`The Thread of the Experiment ${id} wasn't removed.`, error);
+      });
+      await this.repository.remove(id);
+      await this.moves.changed(experiment);
+    });
+    this.goOnWithNext();
+  }
+
+  /** Throws what `remove` would refuse, removing nothing: an Agent removes none with a try. */
+  async checkRemove(id: string, { byAgent }: { readonly byAgent: boolean }): Promise<void> {
+    await this.kept(id);
+    if (byAgent && (await this.tryRecords.of(id)).length > 0) {
+      throw new ExperimentRefused(["It has made tries, so only a user removes it, on its page."]);
+    }
+  }
+
+  /** The end of what a run of its scorings printed; throws ExperimentNotFound. */
+  async outputOf(id: string, runId: string): Promise<string | undefined> {
+    await this.kept(id);
+    return this.runs.output(id, runId);
+  }
+
+  /** Waits until nothing goes on in the background. */
+  async settled(): Promise<void> {
+    while (this.background.size > 0) await Promise.all(this.background);
+  }
+
+  private async recordStop(
+    { experiment }: KeptExperiment,
+    way: StopWay,
+    { cutsOff }: { readonly cutsOff: boolean },
+  ): Promise<void> {
+    const { id, state } = experiment;
+    // It ended, or its start failed, just before it was stopped: that is told instead.
+    if (state === "draft" || state === "ended") return;
+    const tries = await this.tryRecords.of(id);
+    if (tries.length === 0) {
+      await this.moves.removeCheckout(experiment);
+      await this.runs.removeAll(id);
+      await this.repository.saveStart(id, "draft", undefined);
+      await this.moves.changed(experiment);
+      return;
+    }
+    if (way === "now") {
+      await this.moves.end(experiment, "stopped", "it was stopped at once");
+      return;
+    }
+    if (!runningAmong(tries) && this.going?.experimentId !== id) {
+      const results = finishedAmong(tries).map(({ result }) => result);
+      await this.moves.end(experiment, resultOf(results), "it was stopped");
+      return;
+    }
+    await this.repository.saveProgress(id, { stopAfterTry: true });
+    // Its first try began just as it was cut off: it goes on with that one.
+    if (cutsOff) await this.moves.hold(experiment, WAITS_ITS_TURN.hold);
+    else await this.moves.changed(experiment);
+  }
+
+  private async holdAfterRestart({ experiment, start }: KeptExperiment): Promise<void> {
+    const { id } = experiment;
+    await this.locks.run(id, async () => {
+      if (start && start.scoredAt === null) await this.startScoring.drop(experiment, start);
+      const running = runningAmong(await this.tryRecords.of(id));
+      if (running) {
+        const restarts = running.restarts + 1;
+        await this.tryRecords.save(id, running.number, {
+          restarts,
+          ...(restarts >= RESTARTS_THAT_UNDO && {
+            state: "finished",
+            result: "undone",
+            why: "The Office restarted three times during it.",
+            finishedAt: this.clock.now(),
+          }),
+        });
+      }
+      await this.moves.hold(experiment, WAITS_ITS_TURN.hold);
+    });
+  }
+
+  private goOnWithNext(): void {
+    this.inBackground("The next Experiment didn't go on.", () =>
+      this.locks.runDetached(NEXT_EXPERIMENT, () => this.beginNext()),
+    );
+  }
+
+  private async beginNext(): Promise<void> {
+    this.holdOver?.cancel();
+    this.holdOver = undefined;
+    if (this.shuttingDown || this.going || (await this.alarm.isOn())) return;
+    const started = await this.started();
+    const next = firstReady(started, this.clock.now());
+    if (!next) {
+      this.waitForHoldOver(nextHoldOver(started));
+      return;
+    }
+    const { id } = next.experiment;
+    await this.locks.run(id, async () => {
+      const kept = await this.repository.find(id);
+      // Stopped or removed since it was chosen, which chooses again itself.
+      if (kept?.experiment.state !== "held" || !kept.start) return;
+      const { experiment } = kept;
+      await this.repository.saveProgress(id, {
+        state: "running",
+        heldReason: null,
+        heldUntil: null,
+      });
+      await this.moves.changed(experiment);
+      // Shut down meanwhile, which found nothing to cut off: `takeUp` goes on with it.
+      if (this.shuttingDown) return;
+      this.begin(experiment);
+    });
+  }
+
+  private begin(experiment: Experiment): void {
+    const going: GoingExperiment = {
+      experimentId: experiment.id,
+      yield: new AbortController(),
+      cut: new AbortController(),
+      takenOver: false,
+      over: Promise.resolve(),
+    };
+    this.going = going;
+    going.over = this.goOn(experiment, going);
+    this.inBackground(`The Experiment ${experiment.id} broke off.`, async () => {
+      try {
+        await going.over;
+      } finally {
+        this.going = undefined;
+        this.goOnWithNext();
+      }
+    });
+  }
+
+  private async goOn(experiment: Experiment, going: GoingExperiment): Promise<void> {
+    const stopped = await this.untilStopped(experiment, going);
+    if (going.takenOver || stopped.kind !== "held") return;
+    await this.moves.hold(experiment, stopped.hold);
+  }
+
+  private async untilStopped(experiment: Experiment, going: GoingExperiment): Promise<Stopped> {
+    const { id } = experiment;
+    const signals = { yield: going.yield.signal, cut: going.cut.signal };
+    try {
+      const { start } = await this.kept(id);
+      if (!start) throw new Error("Its start is gone.");
+      if (start.scoredAt === null) {
+        const scored = await this.startScoring.score(experiment, start, signals.yield);
+        if (scored === "back-to-draft") return { kind: "ended" };
+        if (scored === "stopped") {
+          if (!going.takenOver) await this.startScoring.drop(experiment, start);
+          return WAITS_ITS_TURN;
+        }
+      }
+      return await this.tries.goOn(id, signals, () => this.isItsTurn(id));
+    } catch (error) {
+      this.logger.error(`The Experiment ${id} broke off.`, error);
+      if (going.takenOver || signals.yield.aborted) return WAITS_ITS_TURN;
+      const reason = error instanceof Error ? error.message : String(error);
+      return this.moves.end(experiment, "failed", `The Office couldn't go on: ${reason}`);
+    }
+  }
+
+  private async isItsTurn(id: string): Promise<boolean> {
+    return firstReady(await this.started(), this.clock.now())?.experiment.id === id;
+  }
+
+  private waitForHoldOver(at: Date | undefined): void {
+    if (!at) return;
+    this.holdOver = this.clock.once("The next Experiment's hold to be over", at, () => {
+      this.goOnWithNext();
+      return Promise.resolve();
+    });
+  }
+
+  private yieldToAlarm(hardStopAt: Date): Promise<void> {
+    return this.locks.runDetached(NEXT_EXPERIMENT, async () => {
+      const { going } = this;
+      // Turned off again meanwhile: it goes on as it is.
+      if (!going || !(await this.alarm.isOn())) return;
+      going.yield.abort();
+      const hardStop = this.clock.once("The hard stop of an Experiment", hardStopAt, () => {
+        going.cut.abort();
+        return Promise.resolve();
+      });
+      const cancel = () => hardStop.cancel();
+      going.over.then(cancel, cancel);
+    });
+  }
+
+  /** Cuts it off at once when it goes on; the caller then records what comes of it. */
+  private async takeOver(id: string): Promise<void> {
+    const { going } = this;
+    if (going?.experimentId !== id) return;
+    going.takenOver = true;
+    going.yield.abort();
+    going.cut.abort();
+    // Its failure is logged by the background work that follows it.
+    await going.over.catch(() => undefined);
+  }
+
+  private async started(): Promise<StartedExperiment[]> {
+    return startedAmong(await this.repository.list());
+  }
+
+  private async kept(id: string): Promise<KeptExperiment> {
+    const kept = await this.repository.find(id);
+    if (!kept) throw new ExperimentNotFound(id);
+    return kept;
+  }
+
+  private inBackground(failure: string, work: () => Promise<void>): void {
+    const running = work()
+      .catch((error: unknown) => this.logger.error(failure, error))
+      .finally(() => this.background.delete(running));
+    this.background.add(running);
+  }
+}

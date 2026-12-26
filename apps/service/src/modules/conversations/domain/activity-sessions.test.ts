@@ -67,6 +67,17 @@ describe("activeSessionsOf", () => {
     expect(session?.waitingOn?.kind).toBe("consultant");
   });
 
+  it("lists an Experiment's Thread on its Experiment, titled by the Thread", () => {
+    const home = { kind: "experiment", experimentId: "experiment-1" } as const;
+    const [session] = activeSessionsOf([aStageThread({ home, title: "Faster quotes" })], [], USER);
+    expect(session).toMatchObject({
+      roleKey: "developer",
+      subject: { ...home, title: "Faster quotes" },
+      sessionKind: "experiment",
+      state: "working",
+    });
+  });
+
   it("leaves out a Thread that isn't answering and holds no Decision", () => {
     expect(activeSessionsOf([aStageThread({ state: "waiting" })], [], USER)).toEqual([]);
   });

@@ -20,6 +20,7 @@ export class ProjectsExperimentProjects extends ExperimentProjects {
         name: project.name,
         commands: project.commands,
         installCommand: project.installCommand,
+        installInputs: project.installInputs,
       }
     );
   }
@@ -31,5 +32,9 @@ export class ProjectsExperimentProjects extends ExperimentProjects {
   async baseBranchFiles(projectId: string): Promise<readonly string[]> {
     const commit = await this.committedFiles.lastFetchedBase(projectId);
     return commit === undefined ? [] : this.committedFiles.filePathsAt(projectId, commit);
+  }
+
+  filesAt(projectId: string, commit: string): Promise<readonly string[]> {
+    return this.committedFiles.filePathsAt(projectId, commit);
   }
 }

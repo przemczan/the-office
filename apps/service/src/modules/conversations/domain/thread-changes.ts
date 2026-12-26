@@ -56,6 +56,7 @@ import {
   type Thread,
   type ThreadSession,
   type TokenTotals,
+  isExperimentThread,
 } from "./thread.js";
 import { ThreadRefused } from "./thread-refused.js";
 import { titleFrom, titleProblems } from "./thread-title.js";
@@ -160,6 +161,37 @@ export function startStageThread(
   return threadOnTask(id, start, startedAt, { stageThread: true, consultation: undefined });
 }
 
+/** Which Experiment a Thread is on, who makes its tries, and what it is called. */
+export interface ExperimentThreadStart {
+  readonly experimentId: string;
+  readonly roleKey: string;
+  readonly title: string;
+}
+
+/**
+ * The Thread an Agent makes an Experiment's tries in (spec §2.21, "Who runs the tries"): a Stage
+ * Thread, as The Office sends its messages, titled by The Office.
+ */
+export function startExperimentThread(
+  id: string,
+  { experimentId, roleKey, title }: ExperimentThreadStart,
+  startedAt: Date,
+): { readonly thread: Thread; readonly event: ThreadStarted } {
+  return titledThread(id, { kind: "experiment", experimentId }, { roleKey, title }, startedAt, {
+    stageThread: true,
+    consultation: undefined,
+  });
+}
+
+/**
+ * Refuses what the user writes into an Experiment's Thread, or changes of it: they read it on the
+ * Experiment's page and don't write in it (spec §2.21, "Who runs the tries").
+ */
+export function refuseUserInExperimentThread(thread: Thread): void {
+  if (!isExperimentThread(thread)) return;
+  throw new ThreadRefused(["Only The Office and the person making the tries write here."]);
+}
+
 /** Where a Consultation is, whose it is and what it is called. */
 export interface ConsultationThreadStart {
   /** The asker's Task, or the callee's chat for a call made outside a Task (spec §2.4). */
@@ -249,6 +281,7 @@ export function renameThread(
   title: string,
   renamedAt: Date,
 ): ThreadChange<ThreadRenamed> | undefined {
+  refuseUserInExperimentThread(thread);
   const problems = titleProblems(title);
   if (problems.length > 0) throw new ThreadRefused(problems);
   const trimmed = title.trim();
@@ -520,12 +553,17 @@ export function openDecision(
   };
 }
 
+/** What the Agent making an Experiment's tries reads when it asks, or needs an approval. */
+export const NOBODY_ANSWERS_IN_AN_EXPERIMENT =
+  "Nobody watches an Experiment's Thread, so nothing is asked or approved here: go on without it.";
+
 /**
  * The Task a Decision opened in the Thread is on, refused where none may be opened. A person's chat
  * opens one on no Task, put to someone or waiting on the user inline there (spec §2.4, §2.7), one at
  * a time; a Consultation sitting in a chat opens only a call, on no Task. In an Initiative's Thread
  * one naming no Task, asked of the user or a call, is on no Task, about the Initiative as a whole,
- * and one at a time; in its planning Thread one naming a Task is on it, one per Task.
+ * and one at a time; in its planning Thread one naming a Task is on it, one per Task. An
+ * Experiment's Thread opens none, a call or an approval included, as nobody watches it.
  */
 function decisionTaskOf(
   thread: Thread,
@@ -535,6 +573,8 @@ function decisionTaskOf(
 ): string | undefined {
   const { home, openDecisions } = thread;
   switch (home.kind) {
+    case "experiment":
+      throw new ThreadRefused([NOBODY_ANSWERS_IN_AN_EXPERIMENT]);
     case "chat": {
       if (named !== undefined) {
         throw new ThreadRefused([
@@ -1538,6 +1578,7 @@ export function chooseOverride(
   override: ContextOverride | undefined,
   chosenAt: Date,
 ): ThreadChange<ContextOverrideChosen> | undefined {
+  refuseUserInExperimentThread(thread);
   if (override === thread.override) return undefined;
   const chosen: Thread = { ...thread, override };
   return { thread: chosen, logged: [], event: new ContextOverrideChosen(chosen, chosenAt) };

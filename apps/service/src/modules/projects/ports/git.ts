@@ -650,6 +650,33 @@ export abstract class Git {
   abstract head(worktreePath: string): Promise<Head>;
 
   /**
+   * Stages everything that differs in the worktree from `commit`, untracked files included and
+   * ignored ones not, and returns the tree of it; undefined when nothing does. HEAD is left
+   * detached at `commit`, whatever it was, so no branch moves; the files stay as they are.
+   */
+  abstract stageOnto(
+    worktreePath: string,
+    commit: string,
+    variables: GitVariables,
+  ): Promise<string | undefined>;
+
+  /** Points the worktree's HEAD, detached, at `commit`; its index and files stay as they are. */
+  abstract moveDetachedHead(worktreePath: string, commit: string): Promise<void>;
+
+  /**
+   * The paths that differ between two commits, relative to the top level, both the old and the new
+   * path of a rename, exactly as git holds them (never quoted).
+   */
+  abstract pathsBetween(
+    repositoryPath: string,
+    from: string,
+    to: string,
+  ): Promise<readonly string[]>;
+
+  /** `branchChanges` between two commits as they are, neither forked from the other. */
+  abstract changesBetween(repositoryPath: string, from: string, to: string): Promise<BranchChanges>;
+
+  /**
    * git's summary, read in `folder`, of what `revision`'s commits changed since they forked from its
    * bases, each a revision, such as the base branch as its upstream has it (spec §9), without
    * fetching: a line per file, the first ones only when there are many, and a total. Empty when
@@ -695,4 +722,20 @@ export abstract class Git {
    * stay. Returns the dropped paths.
    */
   abstract discard(worktreePath: string, variables: GitVariables): Promise<readonly string[]>;
+
+  /**
+   * The worktree's ignored files, each by itself rather than as a whole folder, relative to it with
+   * "/" between folders; a repository of its own inside is one entry, ending in "/".
+   */
+  abstract ignoredFiles(worktreePath: string, variables: GitVariables): Promise<readonly string[]>;
+
+  /**
+   * Removes the worktree's untracked files and folders, empty ones and repositories of their own
+   * included; ignored ones only with `ignoredToo`.
+   */
+  abstract clean(
+    worktreePath: string,
+    options: { readonly ignoredToo: boolean },
+    variables: GitVariables,
+  ): Promise<void>;
 }

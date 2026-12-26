@@ -29,6 +29,7 @@ export { decisionSummary } from "./domain/decision.js";
 export {
   StageThreads,
   type StageSessionSettings,
+  type ExperimentThreadRequest,
   type StageThread,
   type StageThreadRequest,
   type StageTurn,
@@ -88,6 +89,7 @@ export type {
 } from "./domain/activity-sessions.js";
 export { ThreadsAtWork } from "./application/threads-at-work.js";
 export { AllowChanges } from "./application/allow-changes.js";
+export { ExperimentThreadRemoval } from "./application/experiment-thread-removal.js";
 export { ThreadService } from "./application/thread-service.js";
 export { WaitingOnTheUser, type InitiativeReply } from "./application/waiting-on-the-user.js";
 export {

@@ -25,15 +25,17 @@ import {
   type SetUpBy,
 } from "../domain/experiment.js";
 import { holderOf, startedAmong, type ScoringRun } from "../domain/experiment-start.js";
+import type { Try } from "../domain/experiment-try.js";
 import { matchesPattern } from "../domain/file-patterns.js";
 import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "../ports/experiment-people.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
 import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
+import { TryRepository } from "../ports/try-repository.js";
 import { ExperimentLocks } from "./experiment-locks.js";
 
-type ExperimentProgress = Pick<ExperimentRead, "heldBy" | "startRuns">;
+type ExperimentProgress = Pick<ExperimentRead, "heldBy" | "startRuns" | "tries">;
 
 /** An Experiment with what its page shows of it now. */
 export interface ExperimentRead extends KeptExperiment {
@@ -44,11 +46,13 @@ export interface ExperimentRead extends KeptExperiment {
   readonly heldBy: string | null;
   /** The runs of its start so far, in order. */
   readonly startRuns: readonly ScoringRun[];
+  /** As they came. */
+  readonly tries: readonly Try[];
 }
 
 /**
  * The Experiments' set-ups (spec 2.21) but for their final checks, which are `FinalChecks`';
- * `ExperimentStarts` moves them on from Draft and removes them.
+ * `RunningExperiments` moves them on from Draft and removes them.
  */
 @Injectable()
 export class Experiments {
@@ -57,6 +61,7 @@ export class Experiments {
     private readonly projects: ExperimentProjects,
     private readonly people: ExperimentPeople,
     private readonly runs: ScoringRunRepository,
+    private readonly tries: TryRepository,
     private readonly alarm: ExperimentFireAlarm,
     private readonly clock: Schedule,
     private readonly events: EventBus,
@@ -197,10 +202,13 @@ export class Experiments {
   ): Promise<(kept: KeptExperiment) => ExperimentProgress> {
     const started = startedAmong(every);
     const alarmIsOn = await this.alarm.isOn();
-    const runs = await this.runs.of(startedAmong(kept).map(({ experiment }) => experiment.id));
-    return ({ experiment }) => ({
-      heldBy: holderOf(experiment, started, alarmIsOn),
-      startRuns: runs.get(experiment.id) ?? [],
+    const now = this.clock.now();
+    const ids = startedAmong(kept).map(({ experiment }) => experiment.id);
+    const [runs, tries] = await Promise.all([this.runs.of(ids), this.tries.ofEach(ids)]);
+    return (each) => ({
+      heldBy: holderOf(each, started, { alarmIsOn, now }),
+      startRuns: runs.get(each.experiment.id) ?? [],
+      tries: tries.get(each.experiment.id) ?? [],
     });
   }
 

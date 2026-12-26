@@ -129,6 +129,16 @@ function ThreadLink({
           {children}
         </Link>
       );
+    case "experiment":
+      return (
+        <Link
+          to="/work/experiments/$experimentId"
+          params={{ experimentId: target.experimentId }}
+          className="now-item-title"
+        >
+          {children}
+        </Link>
+      );
     case "chat":
       return (
         <Link

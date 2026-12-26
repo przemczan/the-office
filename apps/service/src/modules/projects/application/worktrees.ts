@@ -145,6 +145,14 @@ export class Worktrees {
     this.refuseTooLong(path);
     const variables = this.variablesOf(project);
     const { commit } = await this.freshBase(project, variables);
+    await this.addAt(project, path, commit);
+    return commit;
+  }
+
+  /** Makes `path` a detached worktree at `commit`, replacing whatever is there; fetches nothing. */
+  async addAt(project: Project, path: string, commit: string): Promise<void> {
+    this.refuseTooLong(path);
+    const variables = this.variablesOf(project);
     await mkdir(dirname(path), { recursive: true });
     await this.git.removeWorktree(project.path, path, variables);
     await this.git.addWorktree(
@@ -152,7 +160,6 @@ export class Worktrees {
       { path, checkout: { kind: "detached", startPoint: commit } },
       variables,
     );
-    return commit;
   }
 
   /** `<office-data>/worktrees/<project>/<task>`. */

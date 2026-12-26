@@ -40,6 +40,7 @@ export function sessionOfficeRules(
       ...(options.readableFolders ?? []),
     ],
     profile: options.profile,
+    editRefusal: options.editRefusal,
     workstation: options.workstation === true,
     secrets: [...operatingSystem.secretPaths, ...officeSecrets(officeData)],
     readableInSecrets: [{ secret: officeData.folder("engines"), folder: ENGINE_TRANSCRIPTS }],

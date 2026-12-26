@@ -395,6 +395,8 @@ describe("the whole app, signed out", () => {
         "capture_idea",
         "choose_route",
         "consult",
+        "end_tries",
+        "finish_try",
         "list_experiments",
         "list_files_spaces",
         "list_ideas",

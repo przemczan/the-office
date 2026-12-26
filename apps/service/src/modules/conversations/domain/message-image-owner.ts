@@ -12,7 +12,7 @@ export type MessageImageOwner =
 /**
  * Where a Thread's images are kept: on its Task (a person's Thread, a Stage Thread or a
  * Consultation there) or its Initiative, as anything about them is; on the Thread itself in a chat,
- * a Consultation in a chat included.
+ * a Consultation in a chat included, and in an Experiment's Thread, which takes none.
  */
 export function imageOwnerOf({ id, home }: Thread): MessageImageOwner {
   switch (home.kind) {
@@ -21,6 +21,7 @@ export function imageOwnerOf({ id, home }: Thread): MessageImageOwner {
     case "initiative":
       return { kind: "initiative", initiativeId: home.initiativeId };
     case "chat":
+    case "experiment":
       return { kind: "thread", threadId: id };
   }
 }

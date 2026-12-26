@@ -21,6 +21,11 @@ export function workLinkOptions(target: WorkTarget) {
         params: { initiativeId: target.initiativeId },
         search: { initiativeThread: target.threadId },
       });
+    case "experiment":
+      return linkOptions({
+        to: "/work/experiments/$experimentId",
+        params: { experimentId: target.experimentId },
+      });
     case "chat":
       // The shell opens the chat drawer from the address and takes these out of it again.
       return linkOptions({
@@ -38,6 +43,7 @@ export function workLinkOptions(target: WorkTarget) {
 const TARGET_ICONS: Record<WorkTarget["kind"], string> = {
   task: "square-check",
   initiative: "flag",
+  experiment: "flask-conical",
   chat: "message-circle",
   person: "user",
 };

@@ -2,8 +2,12 @@ import {
   NEW_EXPERIMENT_SETUP,
   type Experiment,
   type ExperimentFinalCheck,
+  type ExperimentProgress,
   type ExperimentStart,
   type ExperimentStartRun,
+  type ExperimentTry,
+  type ExperimentTryDetail,
+  type ExperimentTryRun,
   type Project,
 } from "@the-office/contracts";
 import { aProject } from "../../shell/work/publish-a-branch.fixtures.ts";
@@ -35,6 +39,7 @@ export function anExperiment(n: number, fields: Partial<Experiment> = {}): Exper
     cannotStart: [],
     heldBy: null,
     start: null,
+    progress: null,
     ...fields,
   };
 }
@@ -101,5 +106,86 @@ export function aRun(n: number, fields: Partial<ExperimentStartRun> = {}): Exper
     exitCode: 0,
     readings: [{ check: null, value: 9 + n, unit: "s" }],
     ...fields,
+  };
+}
+
+/** Three finished tries of one started with `aStart`: try 1 kept, try 2 undone, try 3 no score. */
+export function aProgress(fields: Partial<ExperimentProgress> = {}): ExperimentProgress {
+  return {
+    threadId: eid(80),
+    finished: [
+      { number: 1, result: "kept", standing: 8.8 },
+      { number: 2, result: "undone", standing: 9.9 },
+      { number: 3, result: "no-score", standing: null },
+    ],
+    running: null,
+    best: { number: 1, change: "Cache the prices", standing: 8.8 },
+    nothingBetterInARow: 2,
+    varying: true,
+    spread: 18.2,
+    improvementNeeded: 18.2,
+    tokensSpent: 1_100_000,
+    stopAfterTry: false,
+    heldUntil: null,
+    end: null,
+    ...fields,
+  };
+}
+
+/** The n-th try, kept at 8.8 s beside the start's 11. */
+export function aTry(n: number, fields: Partial<ExperimentTry> = {}): ExperimentTry {
+  return {
+    number: n,
+    state: "finished",
+    result: "kept",
+    startedAt: "2026-11-10T11:00:00.000Z",
+    finishedAt: "2026-11-10T11:20:00.000Z",
+    change: "Cache the prices",
+    reason: "Every basket reads them again.",
+    why: null,
+    score: { value: 9.6, unit: "s", spread: 2, varying: true },
+    best: { value: 12, unit: "s", spread: 2, varying: true },
+    standing: 8.8,
+    checks: [{ state: "passed", number: null }],
+    ...fields,
+  };
+}
+
+/** The tries `aProgress` counts. */
+export function threeTries(): ExperimentTry[] {
+  return [
+    aTry(1),
+    aTry(2, {
+      result: "undone",
+      change: "Sort the baskets first",
+      why: "Didn't beat 8.8 s.",
+      standing: 9.9,
+      checks: [],
+    }),
+    aTry(3, {
+      result: "no-score",
+      change: "Quote in parallel",
+      why: "Exited with code 1.",
+      score: null,
+      standing: null,
+      checks: [],
+    }),
+  ];
+}
+
+/** The try as its page reads it: scored in one run, beside the best's. */
+export function tryDetail(made: ExperimentTry): ExperimentTryDetail {
+  return { ...made, runs: [aTryRun(60, true), aTryRun(61, false)] };
+}
+
+function aTryRun(n: number, ofBest: boolean): ExperimentTryRun {
+  const { value, unit } = ofBest ? { value: 12, unit: "s" } : { value: 9.6, unit: "s" };
+  return {
+    ...aRun(1),
+    id: eid(n),
+    ofBest,
+    state: "done",
+    startedAt: "2026-11-10T11:10:00.000Z",
+    readings: [{ check: null, value, unit }],
   };
 }

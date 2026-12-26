@@ -33,6 +33,12 @@ export interface SessionRules {
   readonly readableFolders: readonly string[];
   readonly profile: PermissionProfile;
   /**
+   * Why the session may not edit the file at `path`, from its working folder's root, undefined when
+   * it may: for a session held to some of the worktree's files, as an Experiment's (spec §2.21,
+   * "What may change"). Asked at each edit; left out for one that edits the whole worktree.
+   */
+  readonly editRefusal?: (path: string) => string | undefined;
+  /**
    * Whether the session reaches the whole workstation: a Caretaker Thread with changes allowed
    * (spec §6). It then reads and edits anywhere and runs any git command; only the secrets hold.
    */

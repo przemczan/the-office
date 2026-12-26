@@ -111,6 +111,12 @@ class FakeGit extends Git {
   restore = notUsed;
   untracked = notUsed;
   discard = notUsed;
+  stageOnto = notUsed;
+  moveDetachedHead = notUsed;
+  pathsBetween = notUsed;
+  changesBetween = notUsed;
+  ignoredFiles = notUsed;
+  clean = notUsed;
 }
 
 function notUsed(): never {

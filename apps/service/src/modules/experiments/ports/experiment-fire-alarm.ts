@@ -2,7 +2,10 @@
 export abstract class ExperimentFireAlarm {
   /** Whether it is on, whichever the way. */
   abstract isOn(): Promise<boolean>;
-  /** Sounded under Safe pause ASAP, which stops a scoring at once. */
-  abstract onSoundedAsap(listener: () => void): void;
+  /**
+   * Sounded under Safe pause ASAP, which stops a scoring at once, and the Agent as its turn ends or
+   * at `hardStopAt`.
+   */
+  abstract onSoundedAsap(listener: (hardStopAt: Date) => void): void;
   abstract onAllClear(listener: () => void): void;
 }

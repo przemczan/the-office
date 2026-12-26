@@ -13,10 +13,14 @@ import {
   createTemporaryRepository,
   type TemporaryRepository,
 } from "./temporary-repository.ts";
+import { experimentWorktreePath } from "./office-data.ts";
+import { screenshotScenario } from "./task-screenshots.ts";
 
 // Work › Experiments (docs/spec/screens/experiments.md): a Draft set up in its window, what can't
-// work refused, its final check, and the Draft changed, found again, copied and removed; then one
-// started, The Office running its commands for real. No try is made, so no test here opens a session.
+// work refused, its final check, and the Draft changed, found again, copied and removed; then ones
+// started, The Office running their commands for real. The tries' sessions replay the scripts of
+// sessions.jsonl whose Brief holds "Scored quotes"; a script's edits aren't made, so the test makes
+// each try's change in the Experiment's worktree and then lets the script finish the try.
 
 let repository: TemporaryRepository;
 
@@ -163,7 +167,12 @@ test(
 );
 
 /** A Draft that can start: the Caretaker would run its tries, the one person sure to be there. */
-async function readyDraft(page: Page, project: Project, title: string): Promise<Experiment> {
+async function readyDraft(
+  page: Page,
+  project: Project,
+  title: string,
+  tries: number | null = null,
+): Promise<Experiment> {
   const response = await page.request.post(`/api/projects/${project.id}/experiments`, {
     data: {
       title,
@@ -171,6 +180,7 @@ async function readyDraft(page: Page, project: Project, title: string): Promise<
       scoreCommand: "bench",
       checks: [{ kind: "must-pass", command: "test" }],
       filesThatMayChange: ["src/pricing/**"],
+      tries,
       tokens: 100_000,
       roleKey: "caretaker",
     },
@@ -181,65 +191,148 @@ async function readyDraft(page: Page, project: Project, title: string): Promise<
   return experiment;
 }
 
-test(
-  "a started Experiment scores the code as it is, shows every run and its output, and is stopped",
-  { tag: "@smoke" },
-  async ({ page }) => {
-    // The score command waits for this file, so the page is read while it runs.
-    const goAhead = path.join(repository.folder, "go-ahead");
-    await rm(goAhead, { force: true });
-    await commitFiles(repository, {
-      "bench/score.mjs": [
-        'import { existsSync } from "node:fs";',
-        `while (!existsSync(${JSON.stringify(goAhead)})) await new Promise((go) => setTimeout(go, 50));`,
-        'console.log("Quoted 1000 baskets");',
-        'console.log("score: 12.5s");',
-        "",
-      ].join("\n"),
-    });
-    const project = await addedProject(page, {
-      install: "node --version",
-      bench: "node bench/score.mjs",
-      test: "node --version",
-    });
-    const title = `Scored quotes ${crypto.randomUUID().slice(0, 8)}`;
-    const { id } = await readyDraft(page, project, title);
-    try {
-      await page.goto(`/work/experiments/${id}`);
-      await page.getByRole("button", { name: "Start", exact: true }).click();
-      await expect(page.getByText("Started. The start is scored first.")).toBeVisible();
-      await expect(page.getByText("Scoring the start, run 1 of 2.")).toBeVisible();
+/** The file whose number the score command prints as its time. */
+function quoteTaking(seconds: number): string {
+  return `export const quoteSeconds = ${seconds};\n`;
+}
+
+/** Lets the script of a try go on to its `finish_try`. */
+async function releaseTry(page: Page, number: number): Promise<void> {
+  await page.request.post(`/api/e2e/marks/experiment-try-${number}-changed`);
+}
+
+/** Makes the running try's change as its Agent would, then lets its script call `finish_try`. */
+async function finishTry(
+  page: Page,
+  experimentId: string,
+  number: number,
+  change: { readonly file: string; readonly content: string },
+): Promise<void> {
+  await expect(page.getByText(`Making try ${number}.`)).toBeVisible();
+  await writeFile(path.join(experimentWorktreePath(experimentId), change.file), change.content);
+  // A mark reaches only an open session, and the try begins before its session opens.
+  await expect(async () => {
+    await releaseTry(page, number);
+    const response = await page.request.get(`/api/experiments/${experimentId}`);
+    const { progress } = experimentSchema.parse(await response.json());
+    expect(progress?.running ?? {}).not.toMatchObject({ number, state: "making" });
+  }).toPass({ timeout: 30_000 });
+}
+
+test.describe("a started Experiment", () => {
+  // Each try's script is handed out once, so a retry would find none.
+  test.describe.configure({ retries: 0 });
+
+  test(
+    "scores the start, then keeps or undoes each try until its budget is spent",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      test.slow();
+      // The score command waits for this file, so the page is read while it runs.
+      const goAhead = path.join(repository.folder, "go-ahead");
+      await rm(goAhead, { force: true });
+      await commitFiles(repository, {
+        "bench/score.mjs": [
+          'import { existsSync, readFileSync } from "node:fs";',
+          `while (!existsSync(${JSON.stringify(goAhead)})) await new Promise((go) => setTimeout(go, 50));`,
+          'const [seconds] = readFileSync("src/pricing/quote.ts", "utf8").match(/[\\d.]+/);',
+          'console.log("Quoted 1000 baskets");',
+          "console.log(`score: ${seconds}s`);",
+          "",
+        ].join("\n"),
+        "src/pricing/quote.ts": quoteTaking(12.5),
+      });
+      const project = await addedProject(page, {
+        install: "node --version",
+        bench: "node bench/score.mjs",
+        test: "node --version",
+      });
+      const title = `Scored quotes ${crypto.randomUUID().slice(0, 8)}`;
+      const { id } = await readyDraft(page, project, title, 3);
+      const undoneWhy = "The score didn't improve: 11s against the best's 10s.";
+      const start = page.getByRole("button", { name: "Start", exact: true });
+      const stop = page.getByRole("button", { name: "Stop…", exact: true });
+      const stopWindow = page.getByRole("dialog", { name: `Stop ${title}?` });
       const runs = page.getByRole("list", { name: "Runs of the start" }).getByRole("listitem");
-      await expect(runs).toHaveCount(4);
-      await expect(runs.nth(2)).toContainText("Next");
+      try {
+        await page.goto(`/work/experiments/${id}`);
+        await start.click();
+        await expect(page.getByText("Started. The start is scored first.")).toBeVisible();
+        await expect(page.getByText("Scoring the start, run 1 of 2.")).toBeVisible();
+        await expect(runs).toHaveCount(4);
+        await expect(runs.nth(2)).toContainText("Next");
 
-      await page.goto("/work/experiments");
-      const row = page.getByRole("article", { name: title, exact: true });
-      await expect(row).toContainText("Running");
-      await expect(row).toContainText("Scoring the start");
-      await row.getByRole("link", { name: title }).click();
+        await stop.click();
+        await expect(stopWindow).toContainText("No try was made, so it goes back to Draft");
+        await stopWindow.getByRole("button", { name: "Stop the Experiment", exact: true }).click();
+        await expect(page.getByText("Never started.")).toBeVisible();
+        await expect(runs).toHaveCount(0);
 
-      await writeFile(goAhead, "");
-      await expect(page.getByText("The start is scored: 12.5 s.")).toBeVisible();
-      await expect(page.getByText("Steady: every run gave the same.")).toBeVisible();
-      await expect(
-        page.getByRole("list", { name: "Checks at the start" }).getByText("Passed"),
-      ).toBeVisible();
-      await runs.nth(1).getByRole("button", { name: "Show the output" }).click();
-      await expect(runs.nth(1)).toContainText("Quoted 1000 baskets");
+        await start.click();
+        await expect(page.getByText("Scoring the start, run 1 of 2.")).toBeVisible();
+        await page.goto("/work/experiments");
+        const row = page.getByRole("article", { name: title, exact: true });
+        await expect(row).toContainText("Running");
+        await expect(row).toContainText("Scoring the start");
+        await row.getByRole("link", { name: title }).click();
 
-      await page.getByRole("button", { name: "Stop…", exact: true }).click();
-      await page
-        .getByRole("dialog", { name: `Stop ${title}?` })
-        .getByRole("button", { name: "Stop the Experiment", exact: true })
-        .click();
-      await expect(page.getByText("Never started.")).toBeVisible();
-      await expect(runs).toHaveCount(0);
-    } finally {
-      await page.request.delete(`/api/experiments/${id}`);
-    }
-  },
-);
+        await writeFile(goAhead, "");
+        await expect(page.getByText("Making try 1.")).toBeVisible();
+        await expect(page.getByText("Steady: every run gave the same.")).toBeVisible();
+        await expect(
+          page.getByRole("list", { name: "Checks at the start" }).getByText("Passed"),
+        ).toBeVisible();
+        await runs.nth(1).getByRole("button", { name: "Show the output" }).click();
+        await expect(runs.nth(1)).toContainText("Quoted 1000 baskets");
+
+        await finishTry(page, id, 1, { file: "src/pricing/quote.ts", content: quoteTaking(10) });
+        const tries = page.getByRole("region", { name: "As they came" }).getByRole("listitem");
+        await expect(tries.nth(1)).toContainText("Quote 20% faster");
+        await expect(tries.nth(1)).toContainText("Kept");
+        await expect(tries.nth(1)).toContainText("−20%");
+        await expect(page.getByText("Try 1 is the best so far: Quote 20% faster.")).toBeVisible();
+
+        await finishTry(page, id, 2, { file: "src/pricing/quote.ts", content: quoteTaking(11) });
+        await expect(tries.nth(2)).toContainText(undoneWhy);
+        await expect(tries.nth(2)).toContainText("Undone");
+
+        await expect(page.getByText("Making try 3.")).toBeVisible();
+        await stop.click();
+        await expect(stopWindow.getByRole("radio", { name: /^Stop after this try/ })).toBeChecked();
+        await expect(stopWindow).toContainText("Try 3 is cut off and is Not finished.");
+        await screenshotScenario(page, "experiment-stop");
+        await page.keyboard.press("Escape");
+
+        await finishTry(page, id, 3, { file: "README.md", content: "# Quotes\n" });
+        await expect(
+          page.getByText("Ended after 3 tries: its budget in tries is spent."),
+        ).toBeVisible();
+        await expect(tries.nth(3)).toContainText("README.md");
+        await expect(tries.nth(3)).toContainText("Undone");
+        await expect(page.getByText("Better found", { exact: true })).toBeVisible();
+
+        await tries.nth(2).getByRole("link").click();
+        await expect(page).toHaveURL(new RegExp(`/work/experiments/${id}/tries/2$`));
+        const openTry = page.getByRole("article", { name: "Try 2", exact: true });
+        await expect(openTry).toContainText(undoneWhy);
+        await expect(openTry).toContainText("src/pricing/quote.ts");
+        await screenshotScenario(page, "experiment-tries", { fullPage: true });
+
+        await page.getByRole("tab", { name: "Thread", exact: true }).click();
+        await expect(page.getByText("I told of it in the README.")).toBeVisible();
+        await screenshotScenario(page, "experiment-thread");
+
+        await page.goto("/work/experiments");
+        await expect(row).toContainText("Better found");
+        await screenshotScenario(page, "experiments-list");
+      } finally {
+        // Failed halfway, a script still at its wait would never take the stop of the removal.
+        for (const number of [1, 2, 3]) await releaseTry(page, number);
+        await page.request.delete(`/api/experiments/${id}`);
+      }
+    },
+  );
+});
 
 test("an Experiment whose command prints no score couldn't start, and says why", async ({
   page,

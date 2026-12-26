@@ -6,8 +6,14 @@ import type { CommandOutcome } from "../domain/command-run.js";
 import { OutputMask } from "../domain/output-mask.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
-import { Git } from "../ports/git.js";
+import { Git, type BranchChanges, type GitVariables } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
+import {
+  installedFiles,
+  removeNewSince,
+  stillStands,
+  type InstalledFiles,
+} from "./installed-files.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import { runEnvironmentInstallOf, TaskRunEnvironments } from "./task-run-environments.js";
 import { Worktrees } from "./worktrees.js";
@@ -18,6 +24,14 @@ export interface ExperimentInProject {
   readonly id: string;
   readonly projectId: string;
   readonly title: string;
+}
+
+export interface ExperimentSessionPlace {
+  readonly projectName: string;
+  readonly folder: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly useProjectSkills: boolean;
+  readonly projectSkillsOff: readonly string[];
 }
 
 export interface ExperimentCommand {
@@ -46,6 +60,12 @@ const EXPERIMENT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
  */
 @Injectable()
 export class ExperimentWorktrees {
+  /**
+   * By Experiment id, the ignored files as its install left them. In memory only: after a restart
+   * nothing says what was touched since, so it installs again.
+   */
+  private readonly installs = new Map<string, InstalledFiles>();
+
   constructor(
     private readonly projects: ProjectRepository,
     private readonly worktrees: Worktrees,
@@ -57,7 +77,109 @@ export class ExperimentWorktrees {
 
   /** Makes it anew at the tip of the base branch, fetched first, and answers that commit. */
   async openAtBase(experiment: ExperimentInProject): Promise<string> {
-    return this.worktrees.addFreshAt(await this.projectOf(experiment), this.pathOf(experiment.id));
+    const project = await this.projectOf(experiment);
+    this.installs.delete(experiment.id);
+    return this.worktrees.addFreshAt(project, this.pathOf(experiment.id));
+  }
+
+  /** Where the session of its tries works, with the Project's environment and skills. */
+  async sessionPlaceOf(experiment: ExperimentInProject): Promise<ExperimentSessionPlace> {
+    const { folder, project, variables } = await this.placeOf(experiment);
+    const { name: projectName, useProjectSkills, projectSkillsOff } = project;
+    return { projectName, folder, environment: variables, useProjectSkills, projectSkillsOff };
+  }
+
+  /** Whether its worktree is there, as a restart may find it gone. */
+  async isOpen(experiment: ExperimentInProject): Promise<boolean> {
+    // Its `.git` file too: a folder git didn't make is no worktree.
+    return exists(join(this.pathOf(experiment.id), ".git"));
+  }
+
+  /** Makes the worktree anew, detached at `commit`, without fetching, such as when it was lost. */
+  async openAt(experiment: ExperimentInProject, commit: string): Promise<void> {
+    const project = await this.projectOf(experiment);
+    this.installs.delete(experiment.id);
+    await this.worktrees.addAt(project, this.pathOf(experiment.id), commit);
+  }
+
+  /**
+   * Records everything changed in the worktree as one commit on `parent`, whatever HEAD is, under
+   * `refs/office/experiments/<experiment id>/<name>`, replacing what that named. The files stay as
+   * they are, HEAD detached at the commit. Answers `parent`'s commit when nothing changed since.
+   */
+  async recordVersion(
+    experiment: ExperimentInProject,
+    { name, parent, message }: { name: string; parent: string; message: string },
+  ): Promise<string> {
+    const { folder, project, variables } = await this.placeOf(experiment);
+    const base = await this.git.findCommit(project.path, parent);
+    if (base === undefined) throw new Error(`The repository has no commit ${parent}.`);
+    const tree = await this.git.stageOnto(folder, base, variables);
+    let commit = base;
+    if (tree !== undefined) {
+      commit = await this.git.writeCommit(project.path, tree, [base], message, variables);
+      await this.git.moveDetachedHead(folder, commit);
+    }
+    await this.git.setRef(project.path, `${this.versionsOf(experiment)}${name}`, commit);
+    return commit;
+  }
+
+  /** The paths changed between two commits, both the old and the new path of a rename. */
+  async changedPaths(
+    experiment: ExperimentInProject,
+    from: string,
+    to: string,
+  ): Promise<readonly string[]> {
+    return this.git.pathsBetween((await this.projectOf(experiment)).path, from, to);
+  }
+
+  /** What changed between two commits, read from the repository, so it needs no worktree. */
+  async changesBetween(
+    experiment: ExperimentInProject,
+    from: string,
+    to: string,
+  ): Promise<BranchChanges> {
+    return this.git.changesBetween((await this.projectOf(experiment)).path, from, to);
+  }
+
+  /** Remembers the ignored files as the install just left them, for `setTo` to tell by. */
+  async rememberInstall(experiment: ExperimentInProject): Promise<void> {
+    const { folder, variables } = await this.placeOf(experiment);
+    const ignored = await this.git.ignoredFiles(folder, variables);
+    this.installs.set(experiment.id, await installedFiles(folder, ignored));
+  }
+
+  /**
+   * Sets the worktree exactly to `commit`: tracked files reset, untracked ones removed, and so are
+   * the ignored files that weren't there after the install. The install no longer stands when a
+   * file it made was changed or removed since, or none is remembered: then every ignored file is
+   * removed too, and the caller installs again.
+   */
+  async setTo(
+    experiment: ExperimentInProject,
+    commit: string,
+  ): Promise<{ readonly installStands: boolean }> {
+    const { folder, variables } = await this.placeOf(experiment);
+    const installed = this.installs.get(experiment.id);
+    await this.git.checkoutDetached(folder, commit, variables);
+    await this.git.clean(folder, { ignoredToo: false }, variables);
+    if (installed) {
+      await removeNewSince(installed, folder, await this.git.ignoredFiles(folder, variables));
+      // Again: a removed ignore file may have hidden others.
+      await this.git.clean(folder, { ignoredToo: false }, variables);
+      if (await stillStands(installed, folder)) return { installStands: true };
+      this.installs.delete(experiment.id);
+    }
+    await this.git.clean(folder, { ignoredToo: true }, variables);
+    return { installStands: false };
+  }
+
+  /** Removes the refs of its versions, which outlive its worktree. */
+  async removeVersions(experiment: ExperimentInProject): Promise<void> {
+    const { path } = await this.projectOf(experiment);
+    for (const { ref, commit } of await this.git.refsUnder(path, this.versionsOf(experiment))) {
+      await this.git.removeRef(path, ref, commit);
+    }
   }
 
   /** Runs the command in it with the Project's environment. */
@@ -89,6 +211,7 @@ export class ExperimentWorktrees {
 
   /** Removes it with its run environment; nothing when neither is there. */
   async remove(experiment: ExperimentInProject): Promise<void> {
+    this.installs.delete(experiment.id);
     try {
       await this.runEnvironments.remove(experiment.id);
     } finally {
@@ -106,6 +229,23 @@ export class ExperimentWorktrees {
       path,
       this.commands.variablesFor(project.environment),
     );
+  }
+
+  private async placeOf(
+    experiment: ExperimentInProject,
+  ): Promise<{ folder: string; project: Project; variables: GitVariables }> {
+    const project = await this.projectOf(experiment);
+    return {
+      folder: this.pathOf(experiment.id),
+      project,
+      variables: this.commands.variablesFor(project.environment),
+    };
+  }
+
+  /** The prefix of its versions' refs, which `pathOf`'s check of the id keeps to its own. */
+  private versionsOf({ id }: ExperimentInProject): string {
+    this.pathOf(id);
+    return `refs/office/experiments/${id}/`;
   }
 
   private pathOf(id: string): string {

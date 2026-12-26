@@ -294,7 +294,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `devcontainer-services.ts`: DevcontainerServicesReader, DevcontainerServices
 - `engine-levels-checks.ts`: EngineLevelsSave, EngineLevelsCheck, EngineLevelsChecks
 - `environment-checks.ts`: EnvironmentCheckOptions, AwaitedEnvironmentCheckOptions, EnvironmentChecks
-- `experiment-worktrees.ts`: ExperimentInProject, ExperimentCommand, ExperimentCommandEnd, ExperimentWorktrees
+- `experiment-worktrees.ts`: ExperimentInProject, ExperimentSessionPlace, ExperimentCommand, ExperimentCommandEnd, ExperimentWorktrees
 - `external-call-projects.ts`: ExternalCallProjects
 - `fetched-commits.ts`: FetchedCommits
 - `first-commits.ts`: FIRST_COMMIT_MESSAGE, FirstCommits
@@ -302,6 +302,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `git-state-operations.ts`: GitStateOperationRequest, ReleaseWorktreeInput, DiscardChangesInput, DetachOfficeCloneInput, FastForwardBranchInput, TaskGitStateOperationRecordStart, GitStateOperationAnswer, GitStateOperations
 - `git-states.ts`: GitStateReadOptions, GitStates
 - `initiative-branches.ts`: InitiativeBranchMaking, InitiativeBranchRemoval, InitiativeBranches
+- `installed-files.ts`: InstalledFiles, installedFiles, stillStands, removeNewSince
 - `issue-fixes.ts`: IssueFixes
 - `issue-import.ts`: OPEN_ISSUES_LISTED, MOST_IMPORTED_AT_ONCE, OpenIssue, IssueImportResult, IssueLinkRecord, IssueImport
 - `issue-tasks.ts`: NewIssueTask, IssueTaskCreator, InitiativeTasksLookup, IssueTasks

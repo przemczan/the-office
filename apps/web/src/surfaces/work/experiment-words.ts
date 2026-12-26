@@ -4,6 +4,7 @@ import type {
   ExperimentCheck,
   ExperimentMeasured,
   ExperimentRefusal,
+  ExperimentResult,
   ExperimentStart,
   ExperimentStartRun,
   ExperimentState,
@@ -11,6 +12,8 @@ import type {
 } from "@the-office/contracts";
 import { RefusedAs } from "../../api/api-client.ts";
 import { refusalReasons } from "../../shell/refusal-alert.tsx";
+import { momentWords } from "../../shell/time.ts";
+import { counted } from "../../shell/pipelines/pipeline-words.ts";
 
 export const EXPERIMENTS_HEAD_LINE =
   "An Agent tries one change after another, and only what improves the score is kept.";
@@ -37,6 +40,20 @@ export const STATE_TONES: Readonly<Record<ExperimentState, "neutral" | "success"
   held: "warning",
   paused: "warning",
   ended: "neutral",
+};
+
+export const RESULT_NAMES: Readonly<Record<ExperimentResult, string>> = {
+  "better-found": "Better found",
+  "nothing-better": "Nothing better",
+  stopped: "Stopped",
+  failed: "Failed",
+};
+
+export const RESULT_TONES: Readonly<Record<ExperimentResult, "neutral" | "success" | "danger">> = {
+  "better-found": "success",
+  "nothing-better": "neutral",
+  stopped: "neutral",
+  failed: "danger",
 };
 
 export const BETTER_NAMES: Readonly<Record<BetterScore, string>> = {
@@ -81,7 +98,11 @@ export function couldNotStartWords(start: ExperimentStart | null): string | unde
 }
 
 /** A run by its command: "Unit tests", or "Unit tests, run 2" of several. */
-export function runName({ commandName: name, run, runs }: ExperimentStartRun): string {
+export function runName({
+  commandName: name,
+  run,
+  runs,
+}: Pick<ExperimentStartRun, "commandName" | "run" | "runs">): string {
   return runs === 1 ? name : `${name}, run ${run}`;
 }
 
@@ -102,20 +123,44 @@ export function varyingWords({ varying, spread }: ExperimentMeasured): string {
 }
 
 /** What it is doing, in the list's one line. */
-export function doingWords({ state, start, heldBy }: Experiment): string {
+export function doingWords({ state, start, heldBy, progress }: Experiment): string {
   switch (state) {
     case "draft":
       return couldNotStartWords(start) ?? NEVER_STARTED;
     case "running":
-      return start?.scoredAt && start.score
-        ? `The start is scored: ${figureWords(start.score)}`
-        : scoringWords(start);
+      return triesNowWords(progress) ?? startNowWords(start);
     case "held":
       return heldBy ?? NEXT_IN_TURN;
-    case "paused":
     case "ended":
-      return STATE_NAMES[state];
+      return progress?.end ? `Ended ${momentWords(progress.end.at)}` : STATE_NAMES.ended;
+    case "paused":
+      return STATE_NAMES.paused;
   }
+}
+
+/** What a Running one does with its tries: "Making try 17"; undefined before the first. */
+export function triesNowWords(progress: Experiment["progress"]): string | undefined {
+  if (progress?.running) {
+    const { state, number } = progress.running;
+    return `${state === "making" ? "Making" : "Scoring"} try ${number}`;
+  }
+  return progress && progress.finished.length > 0 ? "Between two tries" : undefined;
+}
+
+function startNowWords(start: ExperimentStart | null): string {
+  return start?.scoredAt && start.score
+    ? `The start is scored: ${figureWords(start.score)}`
+    : scoringWords(start);
+}
+
+/** "16 of 24 tries", or "16 tries" with no budget in tries. */
+export function triesSpentWords({ tries, progress }: Experiment): string {
+  const done = progress?.finished.length ?? 0;
+  return tries === null ? triesWords(done) : `${done} of ${triesWords(tries)}`;
+}
+
+export function triesWords(count: number): string {
+  return counted(count, "try", "tries");
 }
 
 export function runsWords(runs: number, minutes: number): string {
@@ -125,7 +170,7 @@ export function runsWords(runs: number, minutes: number): string {
 
 export function budgetWords({ tries, tokens }: Pick<Experiment, "tries" | "tokens">): string {
   const parts = [
-    ...(tries === null ? [] : [tries === 1 ? "1 try" : `${tries} tries`]),
+    ...(tries === null ? [] : [triesWords(tries)]),
     ...(tokens === null ? [] : [`${tokens.toLocaleString("en-US")} tokens`]),
   ];
   return parts.length === 0 ? "None" : parts.join(" or ");

@@ -1,0 +1,619 @@
+/* An Experiment's scores, budget and tries (spec screens/experiments.md, from "Score card" on). */
+.experiment-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.experiment-cards > section {
+  min-width: 0;
+}
+
+.experiment-figure {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.experiment-figure-from {
+  font-weight: 400;
+  color: var(--fg-3);
+}
+
+.experiment-better-by {
+  font-variant-numeric: tabular-nums;
+  color: var(--success-fg);
+}
+
+.experiment-hint {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-score-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.experiment-score-top .experiment-figure {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.experiment-score-top .experiment-better-by {
+  font: 600 var(--text-lg) / 1.2 var(--font-sans);
+}
+
+.experiment-score-top p {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---- the chart */
+.experiment-chart {
+  position: relative;
+  height: 250px;
+  margin: 14px 8px 0 72px;
+}
+
+.experiment-chart-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.experiment-chart-lines .gain {
+  fill: var(--success-subtle);
+}
+
+.experiment-chart-lines .best {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.experiment-chart-lines .start {
+  stroke: var(--fg-3);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.experiment-chart-small {
+  position: relative;
+  min-width: 0;
+  height: 34px;
+}
+
+.experiment-chart-left {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 6px 8px;
+  overflow: hidden;
+  border-left: 1px dashed var(--border-strong);
+  background: var(--surface-sunken);
+  font: var(--type-caption);
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+/* The best goes up, so the words keep to the foot's other side. */
+.experiment-chart-left.higher {
+  align-items: flex-start;
+}
+
+.experiment-chart-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  transform: translateY(-50%);
+  font: 400 var(--text-2xs) / 1.25 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.experiment-chart-label b {
+  font-size: var(--text-xs);
+  color: var(--fg-1);
+}
+
+.experiment-chart-tick {
+  position: absolute;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+  font: 400 var(--text-2xs) / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+
+.experiment-dot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--fg-3);
+}
+
+button.experiment-dot {
+  cursor: pointer;
+}
+
+.experiment-dot i {
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--fg-3);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.experiment-dot.kept i {
+  width: 11px;
+  height: 11px;
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.experiment-dot.open {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--fg-1);
+}
+
+button.experiment-dot:hover i {
+  border-color: var(--fg-1);
+}
+
+.experiment-dot:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--border-focus);
+}
+
+.experiment-dot.now i {
+  border-color: var(--success);
+  border-top-color: transparent;
+  animation: experiment-dot-spin 1.1s linear infinite;
+  animation-play-state: var(--endless-play-state);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experiment-dot.now i {
+    animation: none;
+  }
+}
+
+@keyframes experiment-dot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.experiment-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 32px 0 10px;
+  padding: 0;
+  list-style: none;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.experiment-legend .experiment-dot {
+  position: static;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+}
+
+.experiment-legend-start {
+  width: 16px;
+  border-top: 1px dashed var(--fg-3);
+}
+
+.experiment-legend-better {
+  margin-left: auto;
+}
+
+/* ---- the budget */
+.experiment-measures {
+  display: grid;
+  gap: 16px;
+}
+
+.experiment-measures + .experiment-hint {
+  margin-top: 14px;
+}
+
+.experiment-measure {
+  position: relative;
+  min-width: 0;
+}
+
+/* On the bar, the last 6px of the measure. */
+.experiment-measure-cap {
+  position: absolute;
+  bottom: -3px;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--fg-1);
+}
+
+/* ---- the tries beside the open one */
+.experiment-tries-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  align-items: start;
+}
+
+/* It stays in view while a long try is read, and scrolls inside itself. */
+.experiment-tries-list {
+  position: sticky;
+  top: 0;
+  max-height: 100cqh;
+  overflow: auto;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+}
+
+.experiment-tries-list h3 {
+  margin: 0;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  font: var(--type-card-title);
+}
+
+.experiment-tries-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.experiment-try-row {
+  display: grid;
+  grid-template-columns: 26px 84px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 10px;
+  padding: 9px 12px 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font: var(--type-body-sm);
+  color: var(--fg-1);
+  text-decoration: none;
+}
+
+a.experiment-try-row:hover {
+  background: var(--surface-hover);
+}
+
+a.experiment-try-row.open {
+  background: var(--surface-selected);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+a.experiment-try-row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.experiment-try-row.start {
+  background: var(--surface-sunken);
+}
+
+.experiment-try-number {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+}
+
+.experiment-try-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+
+.experiment-try-figure b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.experiment-try-figure .better {
+  color: var(--success-fg);
+}
+
+.experiment-try-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-try-words small {
+  display: block;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-open-try {
+  align-self: stretch;
+  min-width: 0;
+  padding: 14px 18px 20px;
+  border-left: 1px solid var(--border);
+}
+
+.experiment-all-tries {
+  display: none;
+}
+
+.experiment-try {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-try > section {
+  min-width: 0;
+}
+
+.experiment-try-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-try h3 {
+  margin: 6px 0 0;
+  font: var(--type-section-title);
+}
+
+.experiment-try h4 {
+  margin: 0 0 8px;
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.experiment-try-reason {
+  max-width: 72ch;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+  white-space: pre-line;
+}
+
+.experiment-held-against,
+.experiment-runs {
+  display: grid;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.experiment-held-against {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.experiment-runs {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.experiment-held-against dd,
+.experiment-runs b {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.experiment-runs + .experiment-hint {
+  margin-top: 8px;
+}
+
+.experiment-run-dots {
+  position: relative;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.experiment-run-dots i {
+  position: absolute;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--fg-3);
+}
+
+.experiment-run-dots.own i {
+  background: var(--success);
+}
+
+/* The median. */
+.experiment-run-dots u {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 18px;
+  margin-left: -1px;
+  background: var(--fg-1);
+}
+
+.experiment-changes-of {
+  max-width: 100%;
+  margin-bottom: 8px;
+  overflow-x: auto;
+}
+
+.experiment-try .fold-button {
+  gap: 10px;
+  padding: 6px 4px;
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+
+.experiment-try-output {
+  max-height: 360px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.experiment-try-output mark {
+  background: var(--success-subtle);
+  color: var(--success-fg);
+}
+
+/* ---- the Stop window */
+.experiment-stop-way {
+  display: flex;
+  flex-direction: column;
+}
+
+.experiment-stop-way b {
+  font-weight: 600;
+}
+
+.experiment-stop-way small {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+@container page (max-width: 960px) {
+  .experiment-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .experiment-measures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+}
+
+/* Only the list or the open try shows. */
+@container page (max-width: 900px) {
+  .experiment-tries-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .experiment-tries-list {
+    position: static;
+    max-height: none;
+  }
+
+  .experiment-tries.opened .experiment-tries-list,
+  .experiment-tries:not(.opened) .experiment-open-try {
+    display: none;
+  }
+
+  .experiment-open-try {
+    border-left: 0;
+  }
+
+  .experiment-all-tries {
+    display: inline-flex;
+    margin-bottom: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .experiment-measures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .experiment-chart {
+    height: 200px;
+    margin-left: 60px;
+  }
+
+  .experiment-legend-better {
+    margin-left: 0;
+  }
+
+  .experiment-try-row {
+    grid-template-columns: 22px 74px minmax(0, 1fr);
+    min-height: 48px;
+    box-sizing: border-box;
+  }
+
+  /* The result, the row's only badge, goes under the words. */
+  .experiment-try-row > :nth-child(4) {
+    grid-column: 3;
+    justify-self: start;
+  }
+
+  .experiment-open-try {
+    padding-inline: 12px;
+  }
+
+  .experiment-all-tries,
+  .experiment-try .fold-button {
+    min-height: 44px;
+  }
+
+  /* !important: the design system sizes its segments inline. */
+  .experiment-changes-of [role="tablist"] {
+    height: 44px !important;
+  }
+
+  .experiment-runs {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* The dots get a line of their own, under the name and the figure. */
+  .experiment-run-dots {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .experiment-runs > :nth-child(n + 4) {
+    order: 2;
+  }
+
+  .experiment-runs > .experiment-run-dots:nth-child(5) {
+    order: 3;
+  }
+}

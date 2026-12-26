@@ -12,7 +12,10 @@ import {
   logMessages,
   moveSessionBack,
   moveSessionToEngine,
+  openDecision,
+  renameThread,
   startChatThread,
+  startExperimentThread,
 } from "./thread-changes.js";
 import { aThread, aUserMessage } from "./thread.fixtures.js";
 import { ThreadRefused } from "./thread-refused.js";
@@ -20,6 +23,36 @@ import { ANN_LEE } from "./user.fixtures.js";
 
 const AT = new Date("2026-10-25T10:00:00.000Z");
 const JAN = { roleKey: "planner", name: "Jan", chat: true };
+
+describe("an Experiment's Thread", () => {
+  const start = { experimentId: "experiment-1", roleKey: "developer", title: "Faster quotes" };
+  const { thread, event } = startExperimentThread("thread-1", start, AT);
+
+  it("is a Stage Thread on its Experiment, titled by The Office", () => {
+    expect(thread).toMatchObject({
+      home: { kind: "experiment", experimentId: "experiment-1" },
+      roleKey: "developer",
+      title: "Faster quotes",
+      stageThread: true,
+      consultation: undefined,
+    });
+    expect(event).toEqual(new ThreadStarted(thread));
+  });
+
+  it("takes no title from the user, and opens no Decision", () => {
+    expect(() => renameThread(thread, "Mine", AT)).toThrow(
+      "Only The Office and the person making the tries write here.",
+    );
+    expect(() =>
+      openDecision(thread, {
+        id: "decision-1",
+        askedAt: AT,
+        context: "Two ways.",
+        questions: [{ kind: "open", question: "Which way?" }],
+      }),
+    ).toThrow("Nobody watches an Experiment's Thread");
+  });
+});
 
 describe("a chat Thread", () => {
   it("starts untitled and waiting in the person's chat, with no session yet", () => {

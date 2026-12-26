@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its Going on and Drafts groups, New Experiment and Change the set-up with **Save and start**, an Experiment's page with its head, control bar, **Start**, **Stop…** and its confirmation, the card The start and the Set-up tab, Copy the set-up, and Remove. Not built yet: a try's page, the Ended group, the Tries and Thread tabs, the Score, Budget and Final check cards, **Pause**, and the windows Make a Task, Stop with its two ways and Raise the budget. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Tries tab in the order the tries came, with the open try and its page, the Set-up and Thread tabs, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Go on past the cap once**, **Raise…** and "Gave way 3 times" in the Budget card, the Final check card and its lines on a try, **Ranking** and a try's place, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -78,7 +78,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
   - a spinner at the try being made or scored, and the tries left of the budget shaded, with "8 left".
 - A dot is a button named "Try 14, 41.8 s, Kept" that opens its try; the open try's dot is ringed.
 - The legend names the marks and says "Lower is better" or "Higher is better".
-- The foot says whether the score is [steady or varying](../2.21-experiments.md#steady-and-varying-scores), and from how much an improvement counts.
+- The foot says whether the score is [steady or varying](../2.21-experiments.md#steady-and-varying-scores), from how much an improvement counts, and, while it varies, that a try takes twice the time and, from a spread of 5%, that more runs per try would lower it.
 - The ranking holds all the chart shows, in words.
 
 ### Budget card
@@ -99,7 +99,8 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 ### Tabs
 
-- **Tries** with its count, **Set-up** and **Thread**; before the first finished try only Set-up.
+- **Tries** with its count of finished tries, **Set-up** and **Thread**; before the first try begins only Set-up.
+- Tries and Thread stay when the Experiment ends during its first try.
 
 ### Tries tab
 
@@ -118,7 +119,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 - **Score**: this try's score beside what it was held against; while the score varies, each run as a dot on one scale, the median as a line, for the best and the try, with "Beside the start, 45.1 s stands at 41.8 s."
 - **Final check**: its final score, Holds up or Doesn't hold up, and the start's, once it ran.
 - **Checks**: each with its figures ("412 → 366") and **Passed**, **Didn't pass**, **No worse**, **Got worse** or **Not run**.
-- **Changes**: **This try alone** or **Everything up to it, 4 tries**, the files with their lines added and removed, and their diff.
+- **Changes**: **This try alone** or **Everything up to it, 4 tries**, the files with their lines added and removed, and their diff; "No change was finished, so none is kept." for a try cut off before that.
 - **Output of <command>**, folded, with the line the score was read from marked; "Its output was removed 30 days after the Experiment ended." once it was.
 
 ### Set-up tab

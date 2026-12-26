@@ -42,6 +42,8 @@ export interface ExperimentProject {
   }[];
   /** Blank for none. */
   readonly installCommand: string;
+  /** What the install reads, which no try may change. */
+  readonly installInputs: readonly string[];
 }
 
 /** Who and what the tries would run with now. */

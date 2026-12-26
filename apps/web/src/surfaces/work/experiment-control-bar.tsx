@@ -1,22 +1,29 @@
-import type { Experiment } from "@the-office/contracts";
-import { Button, Dialog } from "@the-office/ui";
+import { useQuery } from "@tanstack/react-query";
+import type { Experiment, ExperimentTryRun } from "@the-office/contracts";
 import { useState, type ReactNode } from "react";
-import { startExperiment, stopExperiment, useExperimentChange } from "../../api/experiments.ts";
+import { experimentQueries, startExperiment, useExperimentChange } from "../../api/experiments.ts";
+import { namedTimeWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
 import { ExperimentReasons } from "./experiment-reasons.tsx";
 import { TimeSoFar } from "./experiment-start-card.tsx";
+import { StopExperimentWindow } from "./experiment-stop-window.tsx";
+import { asSentence } from "./experiment-try-words.ts";
 import {
   COULD_NOT_START,
   experimentReasons,
   figureWords,
   NEVER_STARTED,
   NEXT_IN_TURN,
+  runName,
   scoringWords,
   STARTED,
   STATE_NAMES,
+  triesNowWords,
+  triesWords,
 } from "./experiment-words.ts";
 import { ControlBar, type ControlBarWords, type RecordAction } from "./record-actions.tsx";
+import { useCopySetup } from "./use-copy-setup.ts";
 
 /** What is happening, and what can be done about it (spec screens/experiments.md, "Control bar"). */
 export function ExperimentControlBar({
@@ -30,6 +37,8 @@ export function ExperimentControlBar({
   const [stopping, setStopping] = useState(false);
   const showToast = useToast();
   const starting = useExperimentChange(startExperiment);
+  const { copySetup, isCopying } = useCopySetup(id);
+  const scoringRun = useScoringRun(experiment);
   const draftActions: RecordAction[] = [
     { key: "change", label: "Change the set-up", icon: "pencil", onSelect: onChange },
     {
@@ -53,13 +62,22 @@ export function ExperimentControlBar({
       onSelect: () => setStopping(true),
     },
   ];
+  const endedActions: RecordAction[] = [
+    {
+      key: "copy",
+      label: "Copy the set-up",
+      icon: "copy",
+      pending: isCopying,
+      onSelect: copySetup,
+    },
+  ];
   const goingOn = isGoingOn(experiment);
   return (
     <div className={`experiment-control-bar ${state}`}>
       <ControlBar
         size="sm"
-        words={controlBarWords(experiment)}
-        actions={state === "draft" ? draftActions : goingOn ? goingOnActions : []}
+        words={controlBarWords(experiment, scoringRun)}
+        actions={state === "draft" ? draftActions : goingOn ? goingOnActions : endedActions}
       >
         {state === "draft" && starting.error && (
           <ExperimentReasons
@@ -80,19 +98,45 @@ export function ExperimentControlBar({
       </ControlBar>
       {/* Its start may end while the window is open, which leaves nothing to stop. */}
       {stopping && goingOn && (
-        <StopExperimentDialog experiment={experiment} onClose={() => setStopping(false)} />
+        <StopExperimentWindow experiment={experiment} onClose={() => setStopping(false)} />
       )}
     </div>
   );
 }
 
-/** The bar reads its lead and its words as one line, so the lead ends as a sentence. */
-function controlBarWords(experiment: Experiment): ControlBarWords {
-  const { lead, ...rest } = wordsNow(experiment);
-  return { lead: `${lead}.`, ...rest };
+/** The command that runs now for the try being scored, which only the open try's record names. */
+function useScoringRun({ id, state, progress }: Experiment): ExperimentTryRun | undefined {
+  const scored = state === "running" && progress?.running?.state === "scoring";
+  const { data } = useQuery({
+    ...experimentQueries.oneTry(id, progress?.running?.number ?? 0),
+    enabled: scored,
+  });
+  return scored ? data?.runs.findLast((run) => run.state === "running") : undefined;
 }
 
-function wordsNow({ state, start, heldBy }: Experiment): ControlBarWords {
+/** The bar reads its lead and its words as one line, so the lead ends as a sentence. */
+function controlBarWords(
+  experiment: Experiment,
+  scoringRun: ExperimentTryRun | undefined,
+): ControlBarWords {
+  const { lead, words, ...rest } = wordsNow(experiment, scoringRun);
+  return {
+    lead: asSentence(lead),
+    words:
+      isGoingOn(experiment) && experiment.progress?.stopAfterTry ? (
+        <>{words} It stops after this try.</>
+      ) : (
+        words
+      ),
+    ...rest,
+  };
+}
+
+function wordsNow(
+  experiment: Experiment,
+  scoringRun: ExperimentTryRun | undefined,
+): ControlBarWords {
+  const { state, start, heldBy, progress } = experiment;
   switch (state) {
     case "draft":
       return start?.failure
@@ -106,72 +150,95 @@ function wordsNow({ state, start, heldBy }: Experiment): ControlBarWords {
             words: "Starting scores the code as it is, before any change.",
             icon: "flask-conical",
           };
-    case "running": {
-      if (start?.scoredAt && start.score) {
-        return {
-          lead: `The start is scored: ${figureWords(start.score)}`,
-          words: "The score every try has to beat. No try was made yet.",
-          icon: "circle-check",
-        };
-      }
-      const since = start?.runs.find((run) => run.state === "running")?.startedAt;
-      return {
-        lead: scoringWords(start),
-        words: <>The code as it is, before any change. {since && <TimeSoFar since={since} />}</>,
-        icon: "loader-circle",
-      };
-    }
+    case "running":
+      return tryWordsNow(experiment, scoringRun) ?? startWordsNow(experiment);
     case "held":
-      return { lead: heldBy ?? NEXT_IN_TURN, words: "It goes on by itself.", icon: "hourglass" };
+      return {
+        lead: heldBy ?? NEXT_IN_TURN,
+        words: goesOnWords(progress?.heldUntil ?? null),
+        icon: "hourglass",
+      };
     case "paused":
+      return { lead: STATE_NAMES.paused, icon: "flask-conical" };
     case "ended":
-      return { lead: STATE_NAMES[state], icon: "flask-conical" };
+      return endWords(progress);
   }
 }
 
-function StopExperimentDialog({
-  experiment: { id, title },
-  onClose,
-}: {
-  readonly experiment: Experiment;
-  readonly onClose: () => void;
-}): ReactNode {
-  const showToast = useToast();
-  const stopping = useExperimentChange(stopExperiment);
-  return (
-    <Dialog
-      size="small"
-      title={`Stop ${title}?`}
-      onClose={onClose}
-      actions={
-        <Button
-          variant="danger"
-          loading={stopping.isPending}
-          onClick={() =>
-            stopping.mutate(id, {
-              onSuccess: () => {
-                showToast(`${title} stopped.`);
-                onClose();
-              },
-            })
-          }
-        >
-          Stop the Experiment
-        </Button>
-      }
-    >
-      <div className="dialog-stack">
-        {stopping.error && (
-          <ExperimentReasons
-            title="The Experiment wasn't stopped"
-            reasons={experimentReasons(stopping.error)}
-          />
-        )}
-        <p className="dialog-text">
-          No try was made, so it goes back to Draft and the scores of its start are dropped. It can
-          be started again.
-        </p>
-      </div>
-    </Dialog>
-  );
+/** The try being made or scored, with how long; undefined before the first. */
+function tryWordsNow(
+  { progress, personName }: Experiment,
+  scoringRun: ExperimentTryRun | undefined,
+): ControlBarWords | undefined {
+  const lead = triesNowWords(progress);
+  if (lead === undefined) return undefined;
+  const icon = "loader-circle";
+  const running = progress?.running;
+  if (!running) return { lead, words: "The next one begins by itself.", icon };
+  if (running.state === "making") {
+    return {
+      lead,
+      words: (
+        <>
+          {personName ?? "The Agent"} is at it, <TimeSoFar since={running.startedAt} />.
+        </>
+      ),
+      icon,
+    };
+  }
+  if (!scoringRun) return { lead, icon };
+  return {
+    lead: `${lead}: ${scoringRunWords(scoringRun)}`,
+    words: (
+      <>
+        This run, <TimeSoFar since={scoringRun.startedAt} />.
+      </>
+    ),
+    icon,
+  };
+}
+
+/** "the best beside it, run 2 of 3", "run 1 of 3", or the command that isn't the score's. */
+function scoringRunWords(run: ExperimentTryRun): string {
+  const which = run.kind === "score" ? `run ${run.run} of ${run.runs}` : runName(run);
+  return run.ofBest ? `the best beside it, ${which}` : which;
+}
+
+function startWordsNow({ start }: Experiment): ControlBarWords {
+  if (start?.scoredAt && start.score) {
+    return {
+      lead: `The start is scored: ${figureWords(start.score)}`,
+      words: "The score every try has to beat. No try was made yet.",
+      icon: "circle-check",
+    };
+  }
+  const since = start?.runs.find((run) => run.state === "running")?.startedAt;
+  return {
+    lead: scoringWords(start),
+    words: <>The code as it is, before any change. {since && <TimeSoFar since={since} />}</>,
+    icon: "loader-circle",
+  };
+}
+
+function goesOnWords(heldUntil: string | null): string {
+  return heldUntil !== null && Date.parse(heldUntil) > Date.now()
+    ? `It goes on ${namedTimeWords(heldUntil)}, by itself.`
+    : "It goes on by itself.";
+}
+
+const END_ICONS = {
+  "better-found": "circle-check",
+  "nothing-better": "circle-check",
+  stopped: "square",
+  failed: "circle-alert",
+} as const;
+
+function endWords(progress: Experiment["progress"]): ControlBarWords {
+  if (!progress?.end) return { lead: STATE_NAMES.ended, icon: "flask-conical" };
+  const { result, reason, agentsWords } = progress.end;
+  return {
+    lead: `Ended after ${triesWords(progress.finished.length)}: ${reason}`,
+    words: agentsWords === null ? undefined : `“${agentsWords}”`,
+    icon: END_ICONS[result],
+  };
 }

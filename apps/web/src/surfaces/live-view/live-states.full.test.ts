@@ -703,6 +703,24 @@ describe("words and links", () => {
     );
   });
 
+  it("names an Experiment's session by its Thread's title and links the Experiment", () => {
+    const home = { kind: "experiment", experimentId: "experiment-1" } as const;
+    const person = working("developer", [
+      {
+        threadId: THREAD,
+        home,
+        experimentTitle: "Faster quotes",
+        kind: "thread",
+        consultation: null,
+        engine: null,
+        since: null,
+      },
+    ]);
+    expect(workLinksOf(person, TITLES, NAMES)).toEqual([
+      { words: 'The Experiment "Faster quotes"', target: home },
+    ]);
+  });
+
   it("links the Decision first, then each session's Thread", () => {
     const person = officePerson("developer", {
       state: "waiting-on-you",

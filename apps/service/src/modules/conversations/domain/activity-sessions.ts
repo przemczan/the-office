@@ -12,10 +12,19 @@ export interface ActiveSessionWaitingOn {
   readonly decisionId: string | undefined;
 }
 
-/** What an active session is about: a Task, an Initiative, or the chat Thread of the user's it sits in. */
+/**
+ * What an active session is about: a Task, an Initiative, an Experiment, or the chat Thread of the
+ * user's it sits in.
+ */
 export type ActiveSessionSubject =
   | { readonly kind: "task"; readonly taskId: string }
   | { readonly kind: "initiative"; readonly initiativeId: string }
+  | {
+      readonly kind: "experiment";
+      readonly experimentId: string;
+      /** Its Thread's, as The Office titled it. */
+      readonly title: string;
+    }
   | {
       readonly kind: "chat";
       readonly threadId: string;
@@ -28,7 +37,7 @@ export interface ActiveSession {
   readonly threadId: string;
   readonly roleKey: string;
   readonly subject: ActiveSessionSubject;
-  readonly sessionKind: "stage" | "consultation" | "thread" | "chat";
+  readonly sessionKind: "stage" | "consultation" | "thread" | "chat" | "experiment";
   readonly state: "working" | "waiting";
   readonly waitingOn: ActiveSessionWaitingOn | undefined;
   /** When its turn began, its Decision was asked, or its reply arrived. */
@@ -94,6 +103,13 @@ function subjectOf(
   const { home } = root;
   if (home.kind === "task") return { kind: "task", taskId: home.taskId };
   if (home.kind === "initiative") return { kind: "initiative", initiativeId: home.initiativeId };
+  if (home.kind === "experiment") {
+    return {
+      kind: "experiment",
+      experimentId: home.experimentId,
+      title: root.title ?? "An Experiment",
+    };
+  }
   return {
     kind: "chat",
     threadId: root.id,
@@ -134,5 +150,6 @@ function sessionOf(thread: Thread, subject: ActiveSessionSubject): ActiveSession
 function sessionKindOf(thread: Thread): ActiveSession["sessionKind"] {
   if (thread.consultation) return "consultation";
   if (thread.home.kind === "chat") return "chat";
+  if (thread.home.kind === "experiment") return "experiment";
   return thread.stageThread ? "stage" : "thread";
 }

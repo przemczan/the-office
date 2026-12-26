@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -17,7 +18,10 @@ import type {
   SetUpBy,
 } from "../../domain/experiment.js";
 import type { StartFailure } from "../../domain/experiment-start.js";
-import type { Reading, ScoringPlan, ScoringStep } from "../../domain/scoring.js";
+import type { TryState } from "../../domain/experiment-try.js";
+import type { Measured, Reading, ScoringPlan, ScoringStep } from "../../domain/scoring.js";
+import type { ExperimentResult, TryResult } from "../../domain/tries-end.js";
+import type { TryCheck } from "../../domain/try-judgement.js";
 
 /** Each Experiment (spec §2.21). Its Project, Role and engine are other modules' records, by id alone. */
 export const experiments = pgTable(
@@ -56,11 +60,54 @@ export const experiments = pgTable(
     startCommit: text("start_commit"),
     startScoredAt: timestamp("start_scored_at", { withTimezone: true }),
     startFailure: jsonb("start_failure").$type<StartFailure>(),
+    /** How far its tries are; its Thread is Conversations' record, by id alone. */
+    threadId: uuid("thread_id"),
+    varying: boolean("varying").notNull().default(false),
+    spread: doublePrecision("spread"),
+    stopAfterTry: boolean("stop_after_try").notNull().default(false),
+    tokensSpent: doublePrecision("tokens_spent").notNull().default(0),
+    sessionFull: boolean("session_full").notNull().default(false),
+    heldReason: text("held_reason"),
+    heldUntil: timestamp("held_until", { withTimezone: true }),
+    endWords: text("end_words"),
+    result: text("result").$type<ExperimentResult>(),
+    endReason: text("end_reason"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
   },
   (table) => [index("experiments_project").on(table.projectId)],
 );
 
-/** Each command run of an Experiment's start (spec §2.21, "The start"); the final check's never is here. */
+/** Each try (spec §2.21, "A try"), numbered from 1 in its Experiment. */
+export const experimentTries = pgTable(
+  "experiment_tries",
+  {
+    experimentId: uuid("experiment_id")
+      .notNull()
+      .references(() => experiments.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    state: text("state").$type<TryState>().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    parent: text("parent").notNull(),
+    commit: text("commit"),
+    change: text("change").notNull(),
+    reason: text("reason").notNull(),
+    sentBack: boolean("sent_back").notNull(),
+    restarts: integer("restarts").notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    result: text("result").$type<TryResult>(),
+    why: text("why"),
+    score: jsonb("score").$type<Measured>(),
+    best: jsonb("best").$type<Measured>(),
+    standing: doublePrecision("standing"),
+    checks: jsonb("checks").$type<readonly TryCheck[]>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.experimentId, table.number] })],
+);
+
+/**
+ * Each command run of a scoring (spec §2.21, "The score command"): of an Experiment's start, or of a
+ * try with the best beside it. The final check's never is here.
+ */
 export const experimentScores = pgTable(
   "experiment_scores",
   {
@@ -68,7 +115,11 @@ export const experimentScores = pgTable(
     experimentId: uuid("experiment_id")
       .notNull()
       .references(() => experiments.id, { onDelete: "cascade" }),
-    /** Its place among the plan's steps, from 0. */
+    /** The number of the try it was run for; null for the start's. */
+    tryNumber: integer("try_number"),
+    /** Whether it scored the best beside that try. */
+    ofBest: boolean("of_best").notNull().default(false),
+    /** Its place among the runs of the start, or of the try, from 0. */
     position: integer("position").notNull(),
     step: jsonb("step").$type<ScoringStep>().notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),

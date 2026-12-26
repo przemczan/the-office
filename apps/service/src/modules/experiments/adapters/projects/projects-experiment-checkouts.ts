@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { ExperimentWorktrees } from "../../../projects/index.js";
 import type { Experiment } from "../../domain/experiment.js";
 import type { ScoringPlace } from "../../domain/scoring.js";
-import { ExperimentCheckouts } from "../../ports/experiment-checkouts.js";
+import { ExperimentCheckouts, type VersionChanges } from "../../ports/experiment-checkouts.js";
 
 @Injectable()
 export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
@@ -14,11 +14,45 @@ export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
     return this.worktrees.openAtBase(experiment);
   }
 
+  openAt(experiment: Experiment, commit: string): Promise<void> {
+    return this.worktrees.openAt(experiment, commit);
+  }
+
+  isOpen(experiment: Experiment): Promise<boolean> {
+    return this.worktrees.isOpen(experiment);
+  }
+
+  setTo(experiment: Experiment, commit: string): Promise<{ readonly installStands: boolean }> {
+    return this.worktrees.setTo(experiment, commit);
+  }
+
+  recordVersion(
+    experiment: Experiment,
+    version: { readonly name: string; readonly parent: string; readonly message: string },
+  ): Promise<string> {
+    return this.worktrees.recordVersion(experiment, version);
+  }
+
+  changedPaths(experiment: Experiment, from: string, to: string): Promise<readonly string[]> {
+    return this.worktrees.changedPaths(experiment, from, to);
+  }
+
+  changesBetween(experiment: Experiment, from: string, to: string): Promise<VersionChanges> {
+    return this.worktrees.changesBetween(experiment, from, to);
+  }
+
   placeOf(experiment: Experiment): ScoringPlace {
-    return { run: (command) => this.worktrees.run(experiment, command) };
+    return {
+      run: (command) => this.worktrees.run(experiment, command),
+      installed: () => this.worktrees.rememberInstall(experiment),
+    };
   }
 
   remove(experiment: Experiment): Promise<void> {
     return this.worktrees.remove(experiment);
+  }
+
+  removeVersions(experiment: Experiment): Promise<void> {
+    return this.worktrees.removeVersions(experiment);
   }
 }

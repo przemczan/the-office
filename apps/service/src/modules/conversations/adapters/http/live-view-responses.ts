@@ -33,6 +33,7 @@ function toLivePersonResponse(person: LivePerson): LivePersonResponse {
 function toLiveAgentResponse({
   threadId,
   home,
+  experimentTitle,
   kind,
   consultation,
   engine,
@@ -41,6 +42,7 @@ function toLiveAgentResponse({
   return {
     threadId,
     home,
+    ...(experimentTitle !== undefined && { experimentTitle }),
     kind,
     consultation: consultation
       ? { decisionId: consultation.decisionId, askerRoleKey: consultation.askerRoleKey ?? null }

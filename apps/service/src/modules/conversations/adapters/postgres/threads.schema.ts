@@ -127,8 +127,8 @@ export interface ThreadSessionRow {
 }
 
 /**
- * Each Thread, keyed by its home: `chat` with the Role's key, `task` with the Task's id, or
- * `initiative` with the Initiative's.
+ * Each Thread, keyed by its home: `chat` with the Role's key, `task` with the Task's id,
+ * `initiative` with the Initiative's, or `experiment` with the Experiment's.
  */
 export const threads = pgTable(
   "threads",

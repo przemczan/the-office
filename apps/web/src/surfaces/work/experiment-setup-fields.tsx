@@ -125,7 +125,7 @@ export function ScoreFields({ draft, change, errors, project }: SetupFieldsProps
         <Input
           label="Runs per try"
           inputMode="numeric"
-          hint="The median counts."
+          hint="The median counts. A score that varies takes twice the time."
           {...errorOf(errors["runsPerTry"])}
           value={draft.runsPerTry}
           onChange={(event) => change({ runsPerTry: event.target.value })}
@@ -285,7 +285,7 @@ export function WhatMayChangeFields({
       )}
       <PathsField
         label="Never these"
-        hint="Lock the code and data that do the measuring. The install inputs, the Agents' own settings and every file a command line names are locked already."
+        hint="Lock the code and data that do the measuring, and the tests. The install inputs, the Agents' own settings and every file a command line names are locked already; a folder it names is open only to a path that starts inside it."
         error={errors["lockedFiles"]}
         addLabel="Add a path that never changes"
         paths={draft.lockedFiles}
@@ -293,8 +293,9 @@ export function WhatMayChangeFields({
       />
       <Alert tone="info" title="What The Office can't tell">
         The score command runs the code that may change, so a change could please the score without
-        being better, such as skipping the work it times. Lock what does the measuring, add checks,
-        and read the winner&apos;s change.
+        being better, such as skipping the work it times. Lock what does the measuring and the test
+        files the commands run, as a path that reaches them leaves them open. Add checks, and read
+        the winner&apos;s change.
       </Alert>
     </>
   );

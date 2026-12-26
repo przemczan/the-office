@@ -18,6 +18,7 @@ import {
   aFinalCheck,
   anExperiment,
   aProjectWithCommands,
+  aProgress,
   aRun,
   aStart,
   eid,
@@ -56,6 +57,18 @@ function listed(experiments: readonly Experiment[]): Answers {
 
 function shown(experiment: Experiment): Answers {
   return { [`GET ${ONE}`]: () => ({ status: 200, body: experiment }) };
+}
+
+function ended(n: number, at: string, fields: Parameters<typeof aProgress>[0]): Experiment {
+  return anExperiment(n, {
+    state: "ended",
+    tries: 24,
+    start: aStart(),
+    progress: aProgress({
+      end: { at, result: "better-found", reason: "its budget is spent", agentsWords: null },
+      ...fields,
+    }),
+  });
 }
 
 /** The Project filter as this browser keeps it; null for every Project. */
@@ -133,6 +146,21 @@ describe("the list", () => {
     expect(rows[0]).toContain("Scoring the start, run 2 of 3");
     expect(rows[1]).toContain("Waiting for Experiment 2, which started first");
     expect(rows[2]).toContain("Couldn't start: Exited with code 1.");
+  });
+
+  it("lists the Ended ones with their result, the last one on top, and what the tries came to", async () => {
+    const page = await open(
+      "/work/experiments",
+      listed([
+        ended(1, "2026-11-10T12:00:00.000Z", { best: null }),
+        ended(2, "2026-11-11T12:00:00.000Z", {}),
+      ]),
+    );
+    await until(() => expect(page.querySelector("h3")?.textContent).toBe("Ended 2"));
+    const [last, first] = [...page.querySelectorAll("article")].map((row) => row.textContent);
+    expect(last).toContain("Experiment 2Better found");
+    expect(last).toContain("11 s → 8.8 s−20%3 of 24 tries1.1M tokens");
+    expect(first).toContain("11 snothing better");
   });
 
   it("says there is none yet", async () => {

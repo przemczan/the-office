@@ -119,6 +119,15 @@ describe("workingAgentsOf", () => {
     expect(active[0]?.badge).toBe("Planning");
   });
 
+  it("words an Experiment's tries by the Thread's title, leading to the Experiment", () => {
+    const home = { kind: "experiment", experimentId: "experiment-1" } as const;
+    const agent = anAgent({ threadId: "t1", home, experimentTitle: "Faster quotes" });
+
+    expect(workingAgentsOf(viewOf(aPerson("dev", [agent])), NO_RECORDS)).toMatchObject([
+      { badge: "Experiment", title: "Faster quotes", target: home },
+    ]);
+  });
+
   it("words a Consultation for whoever asked, and a chat with the user", () => {
     const consultation = anAgent({
       threadId: "t1",

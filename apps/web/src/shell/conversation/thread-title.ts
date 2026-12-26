@@ -7,6 +7,8 @@ import type { Thread } from "@the-office/contracts";
 export function threadTitle(thread: Thread, personName: string): string {
   // A Consultation's title already names both people.
   if (thread.consultation !== null && thread.title !== null) return thread.title;
+  // One person makes an Experiment's tries, and its page names them.
+  if (thread.home.kind === "experiment") return thread.title ?? "Experiment";
   if (thread.home.kind === "chat") return thread.title ?? "New thread";
   return thread.title === null ? `With ${personName}` : `${thread.title} · ${personName}`;
 }

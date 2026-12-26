@@ -13,6 +13,7 @@ import {
   INITIATIVE_ID,
   OFF_BOARD_TASK_ID,
   offBoardTaskItem,
+  runningExperiment,
   sessionOf,
   subjectActivity,
   testInstanceItem,
@@ -115,6 +116,34 @@ describe("the Activity feed", () => {
     expect(sectionTitles(page)).toEqual(["Background runs1"]);
     expect(card?.querySelector("a")?.getAttribute("href")).toBe(`/tools/${run.toolId}`);
     expect(card?.querySelector(".project-chip")).toBeNull();
+  });
+
+  it("narrows an Experiment by its Project, and counts it as elsewhere", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["admin"]));
+    const going = [
+      runningExperiment({ id: INITIATIVE_ID, projectId: "billing", title: "Faster quotes" }),
+      runningExperiment({ id: CHAT_ID, projectId: "admin", title: "Smaller pages" }),
+    ];
+    const activities = going.map(({ id, title }) =>
+      subjectActivity({
+        id: `experiment:${id}`,
+        subject: { kind: "experiment", experimentId: id, title },
+        link: { kind: "experiment", experimentId: id },
+      }),
+    );
+    stubService({
+      "GET /api/activity": () => ({ status: 200, body: activityOf([], activities) }),
+      "GET /api/experiments": () => ({ status: 200, body: { experiments: going } }),
+    });
+
+    const { page } = await openPage("/now", { now: ActivityWithChat });
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+
+    await until(() => expect(cards(page)).toHaveLength(1));
+    expect(cards(page)[0]?.textContent).toContain("Smaller pages");
+    expect(page.textContent).toContain("1 more item in other Projects");
   });
 
   it("shows The Office by its icon, in the version for the palette shown", async () => {

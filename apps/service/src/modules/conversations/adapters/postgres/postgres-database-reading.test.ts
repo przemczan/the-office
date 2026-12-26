@@ -109,7 +109,7 @@ describe("PostgresDatabaseReading", () => {
  */
 const HARMLESS_LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
   engine_caps: ["daily_tokens"],
-  experiments: ["tokens"],
+  experiments: ["tokens", "tokens_spent"],
   stage_runs: ["tokens"],
   sub_agents_and_processes: ["total_tokens"],
   tasks: ["estimated_tokens"],

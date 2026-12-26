@@ -294,6 +294,7 @@ export type WorkTarget =
       readonly decisionId: string | null;
     }
   | { readonly kind: "initiative"; readonly initiativeId: string; readonly threadId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "chat"; readonly roleKey: string; readonly threadId: string | null }
   | { readonly kind: "person"; readonly roleKey: string };
 

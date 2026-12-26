@@ -173,6 +173,23 @@ describe("activityOf, the activities", () => {
     expect(activity.activities[0]?.sessions[0]).toMatchObject({ stageName: "Implement" });
   });
 
+  it("titles an Experiment's activity by its Thread and leads to the Experiment", () => {
+    const home = { kind: "experiment", experimentId: "experiment-1" } as const;
+    const { activities } = activityOf(
+      partsWith({
+        threadSessions: [
+          threadSession({
+            subject: { ...home, title: "Faster quotes" },
+            sessionKind: "experiment",
+          }),
+        ],
+      }),
+    );
+    expect(activities).toMatchObject([
+      { id: "experiment:experiment-1", subject: { title: "Faster quotes" }, link: home },
+    ]);
+  });
+
   it("groups an Initiative's Threads on the Initiative, and a chat on its Thread", () => {
     const activity = activityOf(
       partsWith({

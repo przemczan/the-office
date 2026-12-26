@@ -370,6 +370,13 @@ const experimentRoute = createRoute({
   staticData: { title: "Work" },
 });
 
+// An open try is the same page, which reads the number itself and so stays as another opens.
+const experimentTryRoute = createRoute({
+  getParentRoute: () => experimentRoute,
+  path: "tries/$tryNumber",
+  staticData: { title: "Work" },
+});
+
 const roadmapsRoute = createRoute({
   getParentRoute: () => workRoute,
   path: "roadmaps",
@@ -1351,7 +1358,7 @@ export const router = createRouter({
       archivedRoute,
     ]),
     initiativeRoute,
-    experimentRoute,
+    experimentRoute.addChildren([experimentTryRoute]),
     roadmapRoute,
     taskRoute,
     peopleRoute,

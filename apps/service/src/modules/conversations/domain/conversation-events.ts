@@ -37,7 +37,7 @@ export class ThreadSeen extends DomainEvent {
   }
 }
 
-/** A chat Thread was deleted, with everything kept in it but the records made there. */
+/** A chat Thread or an Experiment's was deleted, with everything kept in it but the records made there. */
 export class ThreadDeleted extends DomainEvent {
   constructor(
     /** The Thread as it was, its home and person included. */

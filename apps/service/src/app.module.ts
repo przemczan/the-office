@@ -365,7 +365,8 @@ export class AppModule {
     });
     // Experiments: Projects' commands, committed files and worktrees, Work's fire alarm, the startup
     // sweep of the run environments, which keeps theirs, who makes the tries and on which engine,
-    // its use from Work, Conversations' own-work check, and Engine's refusal of the final checks' data.
+    // its use from Work, Conversations' own-work check and the tries' Thread, their Prompt templates,
+    // and Engine's refusal of the final checks' data.
     const experiments = ExperimentsModule.register({
       imports: [
         projects,
@@ -375,6 +376,7 @@ export class AppModule {
         engineCascade,
         PeopleModule,
         EngineModule,
+        PromptTemplatesModule,
       ],
     });
     // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's

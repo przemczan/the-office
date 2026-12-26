@@ -221,6 +221,70 @@ export const experimentStartSchema = z.object({
 });
 export type ExperimentStart = z.infer<typeof experimentStartSchema>;
 
+/** What came of a finished try (spec §2.21, "A try's result"). */
+export const experimentTryResultSchema = z.enum(["kept", "undone", "no-score"]);
+export type ExperimentTryResult = z.infer<typeof experimentTryResultSchema>;
+
+/** How an Experiment ended (spec §2.21, "States"). */
+export const experimentResultSchema = z.enum([
+  "better-found",
+  "nothing-better",
+  "stopped",
+  "failed",
+]);
+export type ExperimentResult = z.infer<typeof experimentResultSchema>;
+
+/** How far the tries are; every score here is as it stands beside the start's, in its unit. */
+export const experimentProgressSchema = z.object({
+  /** The Thread of the Agent that makes them; null before the first try. */
+  threadId: z.uuid().nullable(),
+  /** The finished tries, as they came. */
+  finished: z.array(
+    z.object({
+      number: z.int().positive(),
+      result: experimentTryResultSchema,
+      /** Null for one with no score, or undone before it was compared. */
+      standing: z.number().nullable(),
+    }),
+  ),
+  /** The try being made or scored; null between two, and once ended. */
+  running: z
+    .object({
+      number: z.int().positive(),
+      state: z.enum(["making", "scoring"]),
+      startedAt: z.iso.datetime(),
+    })
+    .nullable(),
+  /** The last try kept; null while the start is still the best. */
+  best: z
+    .object({ number: z.int().positive(), change: z.string(), standing: z.number() })
+    .nullable(),
+  nothingBetterInARow: z.int().nonnegative(),
+  /** Whether runs of the same code differ, and by how much in %; null when that can't be told. */
+  varying: z.boolean(),
+  spread: z.number().nullable(),
+  /** By how much a try must beat the best to be kept, in %. */
+  improvementNeeded: z.number(),
+  /** Cache reads left out. */
+  tokensSpent: z.int().nonnegative(),
+  /** Whether it stops once the running try is finished. */
+  stopAfterTry: z.boolean(),
+  /** When what holds it is over, when that is known; null otherwise. */
+  heldUntil: z.iso.datetime().nullable(),
+  /** Null until it has ended. */
+  end: z
+    .object({
+      at: z.iso.datetime(),
+      result: experimentResultSchema,
+      /** Goes on from "Ended after 16 tries: ". */
+      reason: z.string(),
+      /** Why the Agent had no idea left, in its words; null when it ended otherwise. */
+      agentsWords: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type ExperimentProgress = z.infer<typeof experimentProgressSchema>;
+
 /** GET /experiments/:id/runs/:runId/output: the end of what a run printed, secrets masked. */
 export const experimentRunOutputSchema = z.object({ output: z.string() });
 export type ExperimentRunOutput = z.infer<typeof experimentRunOutputSchema>;
@@ -244,6 +308,8 @@ export const experimentSchema = experimentSetupSchema.extend({
   heldBy: z.string().nullable(),
   /** Its start, going on, done or failed; null while it was never started. */
   start: experimentStartSchema.nullable(),
+  /** Its tries; null until its start is scored. */
+  progress: experimentProgressSchema.nullable(),
 });
 export type Experiment = z.infer<typeof experimentSchema>;
 
@@ -386,13 +452,22 @@ export const START_EXPERIMENT_ACTION = officeAction({
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
+/** Stop's two ways (spec §2.21, "Pause and Stop"). */
+export const experimentStopWaySchema = z.enum(["after-try", "now"]);
+export type ExperimentStopWay = z.infer<typeof experimentStopWaySchema>;
+
 /** Office action: a started Experiment stopped; with no try made, it is a Draft again. */
 export const STOP_EXPERIMENT_ACTION = officeAction({
   name: "stop_experiment",
   title: "Stop an Experiment",
   description:
-    "Stops a started Experiment at once. As it has made no try, it goes back to Draft and its starting score is dropped.",
-  input: z.object({ experimentId: experimentIdInput }),
+    "Stops a started Experiment: after its running try, which is finished and scored first, or now, which cuts that try off. Its finished tries stay, and it can't be started again. With no try made yet it goes back to Draft either way, and its starting score is dropped.",
+  input: z.object({
+    experimentId: experimentIdInput,
+    way: experimentStopWaySchema
+      .default("after-try")
+      .describe("after-try finishes and scores the running try first; now cuts it off."),
+  }),
   answer: experimentSchema,
   route: { method: "POST", path: "/experiments/:experimentId/stop" },
   area: "work",

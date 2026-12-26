@@ -15,6 +15,9 @@ import {
   experimentRunOutputSchema,
   experimentSchema,
   experimentsSchema,
+  experimentTriesSchema,
+  experimentTryChangesSchema,
+  experimentTryDetailSchema,
   experimentWebEventSchema,
   REMOVE_EXPERIMENT_ACTION,
   START_EXPERIMENT_ACTION,
@@ -23,6 +26,8 @@ import {
   type ExperimentFinalCheck,
   type ExperimentFinalCheckAnswer,
   type ExperimentSetup,
+  type ExperimentStopWay,
+  type ExperimentTryChangesOf,
   type ExperimentWebEvent,
 } from "@the-office/contracts";
 import { callOfficeAction, deleteFromApi, getFromApi, sendToApiRefusedAs } from "./api-client.ts";
@@ -31,6 +36,14 @@ import { EXPERIMENTS } from "./experiment-keys.ts";
 
 function projectPath(projectId: string): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/experiments`;
+}
+
+/** Every Experiment read alone. */
+const EACH = [...EXPERIMENTS, "one"];
+
+/** Every open try of the Experiment, whichever its number. */
+function tryKey(experimentId: string): readonly unknown[] {
+  return [...EXPERIMENTS, "try", experimentId];
 }
 
 export const experimentQueries = {
@@ -43,7 +56,7 @@ export const experimentQueries = {
   /** One Experiment by its id; refused once it is removed. */
   one: (experimentId: string) =>
     queryOptions({
-      queryKey: [...EXPERIMENTS, "one", experimentId],
+      queryKey: [...EACH, experimentId],
       queryFn: ({ signal }) => getFromApi(`/experiments/${experimentId}`, experimentSchema, signal),
     }),
   /** The hidden final check: whatever shows it is marked `data-private`. */
@@ -57,7 +70,37 @@ export const experimentQueries = {
           signal,
         ),
     }),
-  /** The end of what an ended run of the start printed, which never changes. */
+  /** Its tries, as they came. */
+  tries: (experimentId: string) =>
+    queryOptions({
+      queryKey: [...EXPERIMENTS, "tries", experimentId],
+      queryFn: ({ signal }) =>
+        getFromApi(`/experiments/${experimentId}/tries`, experimentTriesSchema, signal),
+    }),
+  /** One try by its number, with every run of its scoring. */
+  oneTry: (experimentId: string, number: number) =>
+    queryOptions({
+      queryKey: [...tryKey(experimentId), number],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/experiments/${experimentId}/tries/${number}`,
+          experimentTryDetailSchema,
+          signal,
+        ),
+    }),
+  /** What a try changed, alone or with every try kept before it: fixed once it is made. */
+  tryChanges: (experimentId: string, number: number, of: ExperimentTryChangesOf) =>
+    queryOptions({
+      queryKey: [...EXPERIMENTS, "try-changes", experimentId, number, of],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/experiments/${experimentId}/tries/${number}/changes?of=${of}`,
+          experimentTryChangesSchema,
+          signal,
+        ),
+      staleTime: Infinity,
+    }),
+  /** The end of what an ended run printed, at the start or in a try; it never changes. */
   runOutput: (experimentId: string, runId: string) =>
     queryOptions({
       queryKey: [...EXPERIMENTS, "run-output", experimentId, runId],
@@ -134,8 +177,15 @@ export function startExperiment(experimentId: string): Promise<Experiment> {
   return callOfficeAction(START_EXPERIMENT_ACTION, { experimentId }, experimentRefusalSchema);
 }
 
-export function stopExperiment(experimentId: string): Promise<Experiment> {
-  return callOfficeAction(STOP_EXPERIMENT_ACTION, { experimentId }, experimentRefusalSchema);
+/** After its running try, which is finished and scored first, or now, which cuts that try off. */
+export function stopExperiment({
+  experimentId,
+  way,
+}: {
+  readonly experimentId: string;
+  readonly way: ExperimentStopWay;
+}): Promise<Experiment> {
+  return callOfficeAction(STOP_EXPERIMENT_ACTION, { experimentId, way }, experimentRefusalSchema);
 }
 
 export function removeExperiment(experimentId: string): Promise<void> {
@@ -179,8 +229,11 @@ export const experimentEventInvalidations: Readonly<
     const { experimentId } = parsed.data;
     return [
       experimentQueries.list().queryKey,
-      experimentQueries.one(experimentId).queryKey,
+      // A held Experiment names the one it waits for, so it changes with another's.
+      EACH,
       experimentQueries.finalCheck(experimentId).queryKey,
+      experimentQueries.tries(experimentId).queryKey,
+      tryKey(experimentId),
     ];
   },
 };

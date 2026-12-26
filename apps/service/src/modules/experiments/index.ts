@@ -1,2 +1,2 @@
 export { ExperimentsModule, type ExperimentsModuleOptions } from "./experiments.module.js";
-export { ExperimentStarts } from "./application/experiment-starts.js";
+export { RunningExperiments } from "./application/running-experiments.js";

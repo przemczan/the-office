@@ -4,11 +4,12 @@ import type { Response } from "express";
 import { ProjectNotFound } from "../../../projects/index.js";
 import { ExperimentNotFound } from "../../domain/experiment-not-found.js";
 import { ExperimentRefused } from "../../domain/experiment-refused.js";
+import { TryNotFound } from "../../domain/try-not-found.js";
 
-type Refusal = ExperimentRefused | ExperimentNotFound | ProjectNotFound;
+type Refusal = ExperimentRefused | ExperimentNotFound | ProjectNotFound | TryNotFound;
 
 /** What can't work answers 422 with every reason; no such record 404. */
-@Catch(ExperimentRefused, ExperimentNotFound, ProjectNotFound)
+@Catch(ExperimentRefused, ExperimentNotFound, ProjectNotFound, TryNotFound)
 export class ExperimentRefusalsFilter implements ExceptionFilter<Refusal> {
   catch(error: Refusal, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();

@@ -3,6 +3,7 @@ import type { ExperimentRead } from "../../application/experiments.js";
 import type { FinalCheckRead } from "../../application/final-checks.js";
 import type { ExperimentEngine } from "../../domain/experiment-problems.js";
 import { setupOf } from "../../domain/experiment.js";
+import { experimentProgressResponse } from "./experiment-try-responses.js";
 import { experimentStartResponse } from "./experiment-start-response.js";
 
 export function experimentResponse(read: ExperimentRead): Experiment {
@@ -26,6 +27,7 @@ export function experimentResponse(read: ExperimentRead): Experiment {
     cannotStart: [...cannotStart],
     heldBy,
     start: experimentStartResponse(read),
+    progress: experimentProgressResponse(read),
   };
 }
 

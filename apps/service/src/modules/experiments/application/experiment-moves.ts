@@ -1,0 +1,77 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { EventBus } from "../../../platform/events/event-bus.js";
+import { Schedule } from "../../../platform/schedule/schedule.js";
+import { ExperimentChanged } from "../domain/experiment-events.js";
+import { runningAmong } from "../domain/experiment-try.js";
+import type { Experiment } from "../domain/experiment.js";
+import type { ExperimentResult } from "../domain/tries-end.js";
+import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
+import { ExperimentRepository } from "../ports/experiment-repository.js";
+import { TryRepository } from "../ports/try-repository.js";
+
+/** What holds an Experiment by itself; both null when only its turn or the fire alarm does. */
+export interface Hold {
+  readonly reason: string | null;
+  readonly until: Date | null;
+}
+
+/** How a part of a going Experiment stopped: it is to be Held, or it has ended. */
+export type Stopped = { readonly kind: "held"; readonly hold: Hold } | { readonly kind: "ended" };
+
+export const WAITS_ITS_TURN: Extract<Stopped, { readonly kind: "held" }> = {
+  kind: "held",
+  hold: { reason: null, until: null },
+};
+
+/** What moves a started Experiment on, shared by all that runs it. */
+@Injectable()
+export class ExperimentMoves {
+  private readonly logger = new Logger(ExperimentMoves.name);
+
+  constructor(
+    private readonly repository: ExperimentRepository,
+    private readonly tries: TryRepository,
+    private readonly checkouts: ExperimentCheckouts,
+    private readonly clock: Schedule,
+    private readonly events: EventBus,
+  ) {}
+
+  async hold(experiment: Experiment, { reason, until }: Hold): Promise<void> {
+    await this.repository.saveProgress(experiment.id, {
+      state: "held",
+      heldReason: reason,
+      heldUntil: until,
+    });
+    await this.changed(experiment);
+  }
+
+  /** Ends it, a try still going on Not finished; `reason` goes on from "Ended after 16 tries: ". */
+  async end(experiment: Experiment, result: ExperimentResult, reason: string): Promise<Stopped> {
+    const running = runningAmong(await this.tries.of(experiment.id));
+    if (running) {
+      await this.tries.save(experiment.id, running.number, { state: "not-finished" });
+    }
+    await this.removeCheckout(experiment);
+    await this.repository.saveProgress(experiment.id, {
+      state: "ended",
+      heldReason: null,
+      heldUntil: null,
+      result,
+      endReason: reason,
+      endedAt: this.clock.now(),
+    });
+    await this.changed(experiment);
+    return { kind: "ended" };
+  }
+
+  /** A worktree left behind is replaced by the Experiment's next start. */
+  async removeCheckout(experiment: Experiment): Promise<void> {
+    await this.checkouts.remove(experiment).catch((error: unknown) => {
+      this.logger.error(`The worktree of the Experiment ${experiment.id} wasn't removed.`, error);
+    });
+  }
+
+  changed({ projectId, id }: Experiment): Promise<void> {
+    return this.events.publish(new ExperimentChanged(projectId, id));
+  }
+}

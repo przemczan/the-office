@@ -6,6 +6,7 @@ import {
   HttpCode,
   NotFoundException,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Put,
   Query,
@@ -13,30 +14,42 @@ import {
 } from "@nestjs/common";
 import {
   experimentFinalCheckSchema,
+  experimentTryChangesOfSchema,
   type Experiment,
   type ExperimentEngine,
   type ExperimentFinalCheck,
   type ExperimentFinalCheckAnswer,
   type ExperimentMatchingFiles,
   type ExperimentRunOutput,
+  type ExperimentTries,
+  type ExperimentTryChanges,
+  type ExperimentTryDetail,
   type Experiments as ExperimentsResponse,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
-import { ExperimentStarts } from "../../application/experiment-starts.js";
+import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments } from "../../application/experiments.js";
 import { FinalChecks } from "../../application/final-checks.js";
+import { TryReads } from "../../application/try-reads.js";
 import { ExperimentRefusalsFilter } from "./experiment-refusals.filter.js";
 import {
   experimentEngineResponse,
   experimentResponse,
   finalCheckResponse,
 } from "./experiment-responses.js";
+import {
+  experimentTryChangesResponse,
+  experimentTryDetailResponse,
+  experimentTryResponse,
+} from "./experiment-try-responses.js";
 
 const engineQuerySchema = z.object({
   roleKey: z.string().min(1).optional(),
   engineId: z.string().min(1).optional(),
 });
+
+const tryChangesQuerySchema = z.object({ of: experimentTryChangesOfSchema.default("try") });
 
 const matchingFilesQuerySchema = z.object({
   patterns: z
@@ -62,8 +75,9 @@ const matchingFilesQuerySchema = z.object({
 export class ExperimentsController {
   constructor(
     private readonly experiments: Experiments,
-    private readonly starts: ExperimentStarts,
+    private readonly running: RunningExperiments,
     private readonly finalChecks: FinalChecks,
+    private readonly tryReads: TryReads,
   ) {}
 
   @Get("experiments")
@@ -76,12 +90,34 @@ export class ExperimentsController {
     return experimentResponse(await this.experiments.read(id));
   }
 
+  @Get("experiments/:id/tries")
+  async tries(@Param("id", ParseUUIDPipe) id: string): Promise<ExperimentTries> {
+    return { tries: (await this.tryReads.all(id)).map(experimentTryResponse) };
+  }
+
+  @Get("experiments/:id/tries/:number")
+  async oneTry(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("number", ParseIntPipe) number: number,
+  ): Promise<ExperimentTryDetail> {
+    return experimentTryDetailResponse(await this.tryReads.one(id, number));
+  }
+
+  @Get("experiments/:id/tries/:number/changes")
+  async tryChanges(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("number", ParseIntPipe) number: number,
+    @Query(new ContractPipe(tryChangesQuerySchema)) { of }: z.output<typeof tryChangesQuerySchema>,
+  ): Promise<ExperimentTryChanges> {
+    return experimentTryChangesResponse(await this.tryReads.changes(id, number, of));
+  }
+
   @Get("experiments/:id/runs/:runId/output")
   async runOutput(
     @Param("id", ParseUUIDPipe) id: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ): Promise<ExperimentRunOutput> {
-    const output = await this.starts.outputOf(id, runId);
+    const output = await this.running.outputOf(id, runId);
     if (output === undefined) throw new NotFoundException("The Experiment has no such run.");
     return { output };
   }

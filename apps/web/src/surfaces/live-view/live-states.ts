@@ -541,6 +541,8 @@ function homeWords(home: Home, titles: RecordTitles): string {
       const title = quoted(titles.initiatives.get(home.initiativeId));
       return title ? `the Initiative ${title}` : "an Initiative";
     }
+    case "experiment":
+      return "an Experiment";
     case "chat":
       return "a chat";
   }
@@ -551,11 +553,13 @@ function askerWords(askerRoleKey: string | null, names: PersonNames): string {
   return names.get(askerRoleKey) ?? "a colleague";
 }
 
-/** One running session, named by its Task or Initiative, or "a chat". */
+/** One running session, named by its Task, Initiative or Experiment, or "a chat". */
 export function agentWords(agent: LiveAgent, titles: RecordTitles, names: PersonNames): string {
   if (agent.kind === "consultation") {
     return `a Consultation for ${askerWords(agent.consultation?.askerRoleKey ?? null, names)}`;
   }
+  const experiment = quoted(agent.experimentTitle);
+  if (experiment) return `the Experiment ${experiment}`;
   const home = homeWords(agent.home, titles);
   return agent.kind === "stage" ? `a Stage of ${home}` : home;
 }
@@ -667,6 +671,8 @@ function homeTarget(home: Home, threadId: string, decisionId: string | null): Wo
       return { kind: "task", taskId: home.taskId, threadId, decisionId };
     case "initiative":
       return { kind: "initiative", initiativeId: home.initiativeId, threadId };
+    case "experiment":
+      return { kind: "experiment", experimentId: home.experimentId };
     case "chat":
       return { kind: "chat", roleKey: home.roleKey, threadId };
   }

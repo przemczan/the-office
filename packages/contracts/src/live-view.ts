@@ -16,6 +16,8 @@ export type LiveViewState = z.infer<typeof liveViewStateSchema>;
 export const liveAgentSchema = z.object({
   threadId: z.uuid(),
   home: homeSchema,
+  /** The Experiment's Thread's title, in an Experiment's Thread only. */
+  experimentTitle: z.string().optional(),
   kind: z.enum(["stage", "thread", "consultation"]),
   consultation: z.object({ decisionId: z.uuid(), askerRoleKey: z.string().nullable() }).nullable(),
   /**

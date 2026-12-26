@@ -37,6 +37,12 @@ describe("the Context policy", () => {
     });
   });
 
+  it("starts fresh for an Experiment's next try, however warm the cache", () => {
+    const warm = aContinuation(5, 40_000, { declared: "fresh-for-try" });
+
+    expect(decideContext(warm)).toMatchObject({ move: "fresh", reason: "fresh-for-try" });
+  });
+
   it("says when a warm cache goes cold, and nothing once it has or with no session", () => {
     const settings = { ...DEFAULT_CONTEXT_POLICY_SETTINGS, cacheLifetimeMs: 10 * MINUTE };
 

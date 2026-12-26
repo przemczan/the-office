@@ -15,11 +15,12 @@ import { routeSchema, stagePositionSchema, stageProblemSchema, stageSchema } fro
 import { userRefSchema } from "./users.js";
 import { prioritySchema } from "./work.js";
 
-/** Where a conversation lives: a person's chat, by the Role's key, a Task's or an Initiative's. */
+/** Where a conversation lives: a person's chat, by the Role's key, a Task's, an Initiative's or an Experiment's. */
 export const homeSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("chat"), roleKey: z.string() }),
   z.object({ kind: z.literal("task"), taskId: z.string() }),
   z.object({ kind: z.literal("initiative"), initiativeId: z.string() }),
+  z.object({ kind: z.literal("experiment"), experimentId: z.string() }),
 ]);
 export type Home = z.infer<typeof homeSchema>;
 
@@ -59,6 +60,7 @@ export const contextReasonSchema = z.enum([
   "session-default",
   "your-choice",
   "stage-declared",
+  "fresh-for-try",
   "context-full",
   "engine-changed",
   "changes-switched",
@@ -205,7 +207,10 @@ export type TaskConversation = z.infer<typeof taskConversationSchema>;
 export const firstBriefSchema = z.object({ tokens: z.number().int().nonnegative() });
 export type FirstBrief = z.infer<typeof firstBriefSchema>;
 
-/** GET /tasks/:taskId/threads and GET /initiatives/:initiativeId/threads: the newest started first. */
+/**
+ * GET /tasks/:taskId/threads, GET /initiatives/:initiativeId/threads and
+ * GET /experiments/:experimentId/threads: the newest started first.
+ */
 export const threadListSchema = z.array(threadSchema);
 
 /**
@@ -1543,7 +1548,7 @@ export const threadWebEventSchema = z.discriminatedUnion("type", [
     ...threadWebEventFields,
     threadChanged: z.boolean(),
   }),
-  /** A chat Thread was deleted: every browser drops its row, its tab and an open Thread says so. */
+  /** A chat Thread or an Experiment's was deleted: every browser drops its row, its tab and an open Thread says so. */
   webEventSchema.extend({ type: z.literal("thread.deleted"), ...threadWebEventFields }),
   webEventSchema.extend({ type: z.literal("thread.turn-ended"), ...threadWebEventFields }),
   /** The running turn counted more tokens: the Thread's tokens now, as GET /threads/:id has them. */

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import type { Experiment, Project } from "@the-office/contracts";
+import type { Experiment, ExperimentTry, Project } from "@the-office/contracts";
 import {
   Alert,
   Badge,
@@ -12,15 +12,11 @@ import {
   Menu,
   Tabs,
   type MenuItem,
+  type TabItem,
 } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { ApiError } from "../../api/api-client.ts";
-import {
-  copyExperiment,
-  experimentQueries,
-  removeExperiment,
-  useExperimentChange,
-} from "../../api/experiments.ts";
+import { experimentQueries, removeExperiment } from "../../api/experiments.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { useCopyText } from "../../shell/copy-text.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
@@ -29,21 +25,38 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
+import { ExperimentBudgetCard } from "./experiment-budget-card.tsx";
 import { ExperimentControlBar } from "./experiment-control-bar.tsx";
+import { ExperimentScoreCard } from "./experiment-score-card.tsx";
 import { ExperimentSetupFacts } from "./experiment-setup-facts.tsx";
 import { ChangeSetupWindow } from "./experiment-setup-window.tsx";
-import { COPIED_AS_A_DRAFT, setUpByWords, STATE_NAMES, STATE_TONES } from "./experiment-words.ts";
 import { CouldNotStartAlert, ExperimentStartCard } from "./experiment-start-card.tsx";
+import { ExperimentThreadTab } from "./experiment-thread-tab.tsx";
+import { ExperimentTriesTab, firstOpenTry, useOpenTry } from "./experiment-tries-tab.tsx";
+import { triedExperiment } from "./experiment-try-words.ts";
+import {
+  RESULT_NAMES,
+  RESULT_TONES,
+  setUpByWords,
+  STATE_NAMES,
+  STATE_TONES,
+} from "./experiment-words.ts";
+import { useCopySetup } from "./use-copy-setup.ts";
 import "./work.css";
 import "./experiments.css";
+import "./experiment-tries.css";
 
 /**
  * An Experiment's page (spec screens/experiments.md, "An Experiment's page"), whatever the Project
- * filter: its head, its control bar, its start and its set-up.
+ * filter: its head, its control bar, its scores and budget, its start and its tabs. The address of
+ * an open try is the same page.
  */
 export function ExperimentPage(): ReactNode {
-  const { experimentId } = useParams({ from: "/work/experiments/$experimentId" });
+  const { experimentId = "", tryNumber } = useParams({ strict: false });
   const experiment = useQuery(experimentQueries.one(experimentId));
+  const hasTries = experiment.data !== undefined && triedExperiment(experiment.data) !== undefined;
+  // Read before there is any, so the page stays as it is while the first try begins.
+  const tries = useQuery(experimentQueries.tries(experimentId));
   const projects = useQuery(projectQueries.list()).data;
   usePageHeading({
     title: experiment.data?.title ?? "Work",
@@ -51,26 +64,63 @@ export function ExperimentPage(): ReactNode {
     crumb: experiment.data?.title,
   });
   if (experiment.error) return <MissingExperiment error={experiment.error} />;
-  if (!experiment.data) return <div className="experiment-page" />;
-  return <ExperimentShown experiment={experiment.data} projects={projects} />;
+  if (hasTries && tries.error) return <MissingExperiment error={tries.error} />;
+  if (!experiment.data || (hasTries && !tries.data)) return <div className="experiment-page" />;
+  return (
+    <ExperimentShown
+      key={experimentId}
+      experiment={experiment.data}
+      tries={tries.data?.tries ?? []}
+      openedNumber={tryNumberOf(tryNumber)}
+      projects={projects}
+    />
+  );
 }
+
+function tryNumberOf(param: string | undefined): number | undefined {
+  return param !== undefined && /^[1-9]\d*$/.test(param) ? Number(param) : undefined;
+}
+
+type ExperimentTab = "tries" | "set-up" | "thread";
 
 function ExperimentShown({
   experiment,
+  tries,
+  openedNumber,
   projects,
 }: {
   readonly experiment: Experiment;
+  readonly tries: readonly ExperimentTry[];
+  /** The try the address names. */
+  readonly openedNumber: number | undefined;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const [changing, setChanging] = useState(false);
+  const [chosenTab, setChosenTab] = useState<ExperimentTab>("tries");
+  const openTry = useOpenTry(experiment.id);
   const change = (): void => setChanging(true);
   const project = projects?.find(({ id }) => id === experiment.projectId);
+  const tried = triedExperiment(experiment);
+  const tab = tried ? chosenTab : "set-up";
   return (
     <div className="experiment-page">
       <ExperimentHead experiment={experiment} projects={projects} />
       <ExperimentControlBar experiment={experiment} onChange={change} />
       {experiment.state === "draft" && (
         <CouldNotStartAlert experiment={experiment} onChange={change} />
+      )}
+      {tried && tried.progress.finished.length > 0 && (
+        <div className="experiment-cards">
+          <ExperimentScoreCard
+            tried={tried}
+            openNumber={openedNumber ?? firstOpenTry(tried, tries)}
+            onOpen={(number) => {
+              setChosenTab("tries");
+              openTry(number);
+            }}
+          />
+          <ExperimentBudgetCard tried={tried} />
+        </div>
       )}
       {experiment.start && (
         <ExperimentStartCard
@@ -81,11 +131,44 @@ function ExperimentShown({
           project={project}
         />
       )}
-      <Tabs tabs={[{ value: "set-up", label: "Set-up" }]} value="set-up" />
-      <ExperimentSetupFacts experiment={experiment} project={project} onChange={change} />
+      <Tabs
+        tabs={tabsOf(tried?.progress.finished.length)}
+        value={tab}
+        onChange={(chosen) =>
+          setChosenTab(chosen === "tries" || chosen === "thread" ? chosen : "set-up")
+        }
+      />
+      {tried && tab === "tries" && (
+        <ExperimentTriesTab
+          tried={tried}
+          tries={tries}
+          openedNumber={openedNumber}
+          project={project}
+        />
+      )}
+      {tab === "set-up" && (
+        <ExperimentSetupFacts experiment={experiment} project={project} onChange={change} />
+      )}
+      {tried && tab === "thread" && (
+        <ExperimentThreadTab
+          experimentId={experiment.id}
+          personName={experiment.personName ?? "the Agent"}
+        />
+      )}
       {changing && <ChangeSetupWindow experiment={experiment} onClose={() => setChanging(false)} />}
     </div>
   );
+}
+
+/** Only Set-up before the first try. */
+function tabsOf(finishedTries: number | undefined): TabItem[] {
+  const setUp = { value: "set-up", label: "Set-up" };
+  if (finishedTries === undefined) return [setUp];
+  return [
+    { value: "tries", label: "Tries", count: finishedTries },
+    setUp,
+    { value: "thread", label: "Thread" },
+  ];
 }
 
 function ExperimentHead({
@@ -97,18 +180,9 @@ function ExperimentHead({
 }): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const showToast = useToast();
   const copyText = useCopyText();
-  const navigate = useNavigate();
-  const copying = useExperimentChange(copyExperiment);
-  const copySetup = (): void =>
-    copying.mutate(experiment.id, {
-      onSuccess: ({ id }) => {
-        showToast(COPIED_AS_A_DRAFT);
-        void navigate({ to: "/work/experiments/$experimentId", params: { experimentId: id } });
-      },
-      onError: (error) => showToast(error.message),
-    });
+  const { copySetup, isCopying } = useCopySetup(experiment.id);
+  const result = experiment.progress?.end?.result;
   const menu: MenuItem[] = [
     {
       icon: <Icon name="link" size={14} />,
@@ -124,7 +198,7 @@ function ExperimentHead({
     {
       icon: <Icon name="copy" size={14} />,
       label: "Copy the set-up",
-      disabled: copying.isPending,
+      disabled: isCopying,
       onSelect: copySetup,
     },
     {
@@ -140,6 +214,7 @@ function ExperimentHead({
         <div className="experiment-head-title">
           <h2>{experiment.title}</h2>
           <Badge tone={STATE_TONES[experiment.state]}>{STATE_NAMES[experiment.state]}</Badge>
+          {result && <Badge tone={RESULT_TONES[result]}>{RESULT_NAMES[result]}</Badge>}
         </div>
         {experiment.goal !== "" && <p className="experiment-goal">{experiment.goal}</p>}
         <div className="experiment-meta">
@@ -177,6 +252,7 @@ function RemoveExperimentDialog({
   readonly onClose: () => void;
 }): ReactNode {
   const { id, title } = experiment;
+  const hasTries = triedExperiment(experiment) !== undefined;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const showToast = useToast();
@@ -206,7 +282,8 @@ function RemoveExperimentDialog({
         )}
         <p className="dialog-text">
           {isGoingOn(experiment) && "It is stopped first. "}
-          Its set-up goes with it, its final check included, and can&apos;t be brought back.
+          Its set-up{hasTries && ", its tries, its Thread"} and its final check go with it, and
+          can&apos;t be brought back.
         </p>
       </div>
     </Dialog>

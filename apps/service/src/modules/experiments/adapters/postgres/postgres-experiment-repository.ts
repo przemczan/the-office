@@ -1,7 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { desc, eq, isNotNull } from "drizzle-orm";
+import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { ExperimentStart } from "../../domain/experiment-start.js";
+import type { TriesProgress } from "../../domain/experiment-try.js";
 import { setupOf, type Experiment, type ExperimentState } from "../../domain/experiment.js";
 import { ExperimentRepository, type KeptExperiment } from "../../ports/experiment-repository.js";
 import { experimentFinalChecks, experiments } from "./experiments.schema.js";
@@ -64,6 +65,20 @@ export class PostgresExperimentRepository extends ExperimentRepository {
       .where(eq(experiments.id, id));
   }
 
+  async saveProgress(
+    id: string,
+    changes: Partial<Omit<TriesProgress, "tokensSpent">> & { readonly state?: ExperimentState },
+  ): Promise<void> {
+    await this.database.update(experiments).set(changes).where(eq(experiments.id, id));
+  }
+
+  async addTokens(id: string, tokens: number): Promise<void> {
+    await this.database
+      .update(experiments)
+      .set({ tokensSpent: sql`${experiments.tokensSpent} + ${tokens}` })
+      .where(eq(experiments.id, id));
+  }
+
   async remove(id: string): Promise<void> {
     await this.database.delete(experiments).where(eq(experiments.id, id));
   }
@@ -93,7 +108,7 @@ function keptOf({
 }): KeptExperiment {
   const { id, projectId, state, setUpBy, createdAt, changedAt } = row;
   const experiment = { ...setupOf(row), id, projectId, state, setUpBy, createdAt, changedAt };
-  return { experiment, hasFinalCheck, start: startOf(row) };
+  return { experiment, hasFinalCheck, start: startOf(row), progress: progressOf(row) };
 }
 
 function startOf(row: typeof experiments.$inferSelect): ExperimentStart | undefined {
@@ -105,5 +120,22 @@ function startOf(row: typeof experiments.$inferSelect): ExperimentStart | undefi
     commit: startCommit,
     scoredAt: startScoredAt,
     failure: startFailure,
+  };
+}
+
+function progressOf(row: typeof experiments.$inferSelect): TriesProgress {
+  return {
+    threadId: row.threadId,
+    varying: row.varying,
+    spread: row.spread,
+    stopAfterTry: row.stopAfterTry,
+    tokensSpent: row.tokensSpent,
+    sessionFull: row.sessionFull,
+    heldReason: row.heldReason,
+    heldUntil: row.heldUntil,
+    endWords: row.endWords,
+    result: row.result,
+    endReason: row.endReason,
+    endedAt: row.endedAt,
   };
 }

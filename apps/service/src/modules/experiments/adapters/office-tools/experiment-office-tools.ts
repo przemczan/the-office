@@ -1,9 +1,15 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
+import { SessionThreads } from "../../../conversations/index.js";
 import { CORE_AREA, OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
-import { ExperimentStarts } from "../../application/experiment-starts.js";
+import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments } from "../../application/experiments.js";
-import { experimentLine, experimentRecord, failedOutputWords } from "../experiment-words.js";
+import {
+  experimentLine,
+  experimentRecord,
+  failedOutputWords,
+  type Telling,
+} from "../experiment-words.js";
 import { answered } from "../office-actions/experiment-tool-answers.js";
 
 const LIST_INPUT = z.object({
@@ -23,7 +29,8 @@ export class ExperimentOfficeTools implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly experiments: Experiments,
-    private readonly starts: ExperimentStarts,
+    private readonly running: RunningExperiments,
+    private readonly sessions: SessionThreads,
   ) {}
 
   onModuleInit(): void {
@@ -31,19 +38,29 @@ export class ExperimentOfficeTools implements OnModuleInit {
     this.registry.register(this.readExperiment());
   }
 
+  /** An Experiment's own session isn't even told that there are final checks. */
+  private async tellingTo(sessionId: string): Promise<Telling> {
+    const makesTries = (await this.sessions.experimentInSession(sessionId)) !== undefined;
+    return { ofFinalChecks: !makesTries };
+  }
+
   private listExperiments(): OfficeTool<typeof LIST_INPUT> {
     return {
       name: "list_experiments",
       area: CORE_AREA,
       description:
-        "Lists the Experiments, in which an Agent tries changes against a score, the one changed last first: each one's id, title, Project, state, how far it is or why it couldn't start, and whether it has a final check.",
+        "Lists the Experiments, in which an Agent tries changes against a score, the one changed last first: each one's id, title, Project, state, and how far it is or why it couldn't start.",
       input: LIST_INPUT,
-      run: ({ projectId }) =>
+      run: ({ projectId }, { sessionId }) =>
         answered(async () => {
           const experiments = (await this.experiments.list()).filter(
             ({ experiment }) => projectId === undefined || experiment.projectId === projectId,
           );
-          return experiments.map(experimentLine).join("\n") || "There is no Experiment.";
+          const telling = await this.tellingTo(sessionId);
+          return (
+            experiments.map((read) => experimentLine(read, telling)).join("\n") ||
+            "There is no Experiment."
+          );
         }),
     };
   }
@@ -53,16 +70,18 @@ export class ExperimentOfficeTools implements OnModuleInit {
       name: "read_experiment",
       area: CORE_AREA,
       description:
-        "Reads an Experiment whole: its goal, score command, checks, files that may change, budget, runs per try, who makes the tries and on which engine, usage cap, why it can't start yet, and its start: every score, the checks' results and the output of the command that failed. Of its final check it says only whether there is one.",
+        "Reads an Experiment whole: its goal, score command, checks, files that may change, budget, runs per try, who makes the tries and on which engine, usage cap, why it can't start yet, and its start: every score, the checks' results and the output of the command that failed.",
       input: READ_INPUT,
-      run: ({ experimentId }) =>
+      run: ({ experimentId }, { sessionId }) =>
         answered(async () => {
           const read = await this.experiments.read(experimentId);
           const failedRunId = read.start?.failure?.runId;
-          const output = failedRunId && (await this.starts.outputOf(experimentId, failedRunId));
-          return [experimentRecord(read), ...(output ? [failedOutputWords(output)] : [])].join(
-            "\n",
-          );
+          const output = failedRunId && (await this.running.outputOf(experimentId, failedRunId));
+          const telling = await this.tellingTo(sessionId);
+          return [
+            experimentRecord(read, telling),
+            ...(output ? [failedOutputWords(output)] : []),
+          ].join("\n");
         }),
     };
   }

@@ -52,6 +52,11 @@ export class ThreadService {
     return this.repository.listIn({ kind: "initiative", initiativeId });
   }
 
+  /** The Threads of an Experiment's tries, the newest first; none for one The Office doesn't know. */
+  listOnExperiment(experimentId: string): Promise<readonly Thread[]> {
+    return this.repository.listIn({ kind: "experiment", experimentId });
+  }
+
   async read(id: string): Promise<Thread> {
     const thread = await this.repository.find(id);
     if (!thread) throw new ThreadNotFound(id);

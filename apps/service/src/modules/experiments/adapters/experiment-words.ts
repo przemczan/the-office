@@ -1,7 +1,20 @@
 import type { ExperimentRead } from "../application/experiments.js";
 import { checkResult, measured, type Measured, type Reading } from "../domain/scoring.js";
 import type { ExperimentStart } from "../domain/experiment-start.js";
+import {
+  bestAmong,
+  finishedAmong,
+  runningAmong,
+  type Try,
+  type TryState,
+} from "../domain/experiment-try.js";
+import type { TryResult } from "../domain/tries-end.js";
 import type { ExperimentCheck, ExperimentSetup, ExperimentState } from "../domain/experiment.js";
+
+/** Whether the answer says which Experiments have a final check (spec 2.21, "How it stays hidden"). */
+export interface Telling {
+  readonly ofFinalChecks: boolean;
+}
 
 const STATE_WORDS: Readonly<Record<ExperimentState, string>> = {
   draft: "Draft",
@@ -10,6 +23,22 @@ const STATE_WORDS: Readonly<Record<ExperimentState, string>> = {
   paused: "Paused",
   ended: "Ended",
 };
+
+const TRY_RESULT_WORDS: Readonly<Record<TryResult, string>> = {
+  kept: "kept",
+  undone: "undone",
+  "no-score": "no score",
+};
+
+const TRY_STATE_WORDS: Readonly<Record<TryState, string>> = {
+  making: "being made",
+  scoring: "being scored",
+  finished: "finished",
+  "not-finished": "not finished",
+};
+
+/** An Experiment makes up to 500 tries, and the last ones tell where it is. */
+const TRIES_TOLD = 50;
 
 /** Of the 256 KB kept, as much as tells why a command failed. */
 const FAILED_OUTPUT_CHARACTERS = 6000;
@@ -42,14 +71,57 @@ export function cannotStartWords({ experiment, cannotStart }: ExperimentRead): s
 
 /** How far it is, in a line: what holds it, its starting score, or why it couldn't start. */
 export function progressWords(read: ExperimentRead): string {
-  const { experiment, heldBy, start, startRuns } = read;
+  const { experiment, heldBy, start, startRuns, tries } = read;
   if (experiment.state === "held") return heldBy ?? "Waiting for its turn";
   if (!start) return "Never started";
   // Whoever reads the line ends it.
   if (start.failure) return `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`;
-  const score = measured(readingsOf(startRuns), null);
   if (start.scoredAt === null) return "Scoring the start";
+  const { endReason } = read.progress;
+  if (endReason !== null)
+    return `Ended after ${triesWords(finishedAmong(tries).length)}: ${endReason}`;
+  const running = runningAmong(tries);
+  if (running) return `${running.state === "scoring" ? "Scoring" : "Making"} try ${running.number}`;
+  if (tries.length > 0) return `Between two tries, ${triesWords(tries.length)} made`;
+  const score = measured(readingsOf(startRuns), null);
   return `The start is scored${score ? `: ${measuredWords(score)}` : ""}. No try is made yet`;
+}
+
+function triesWords(count: number): string {
+  return `${count} ${count === 1 ? "try" : "tries"}`;
+}
+
+/** The best, what was spent and the last tries; no line before the first try. */
+function tryLines({ startRuns, progress, tries }: ExperimentRead): string[] {
+  if (tries.length === 0) return [];
+  const best = bestAmong(tries);
+  const unit = measured(readingsOf(startRuns), null)?.unit ?? "";
+  const told = tries.slice(-TRIES_TOLD);
+  const left = tries.length - told.length;
+  return [
+    "",
+    `The tries, ${finishedAmong(tries).length} finished, ${progress.tokensSpent} tokens spent:`,
+    best
+      ? `- The best: try ${best.number}, ${figure(best.standing, unit)} beside the start. Why it should help: ${best.reason}`
+      : "- The best: still the start, as no try was kept",
+    ...(progress.endWords === null
+      ? []
+      : [`- Why the Agent had no idea left: ${progress.endWords}`]),
+    ...(left > 0 ? [`- ${triesWords(left)} before these left out`] : []),
+    ...told.map((made) => tryLine(made, unit)),
+  ];
+}
+
+function tryLine({ number, state, result, standing, change, why }: Try, unit: string): string {
+  const came = result === null ? TRY_STATE_WORDS[state] : TRY_RESULT_WORDS[result];
+  const score = standing === null ? "" : `, ${figure(standing, unit)}`;
+  return `- Try ${number}, ${came}${score}${change ? `: ${change}` : ""}${why ? ` (${why})` : ""}`;
+}
+
+/** Rounded, as a score that stands beside the start is worked out, though never its whole part. */
+function figure(value: number | null, unit: string): string {
+  if (value === null) return "no score";
+  return `${Math.abs(value) >= 1e5 ? Math.round(value) : Number(value.toPrecision(6))}${unit}`;
 }
 
 function measuredWords({ value, unit, spread, varying }: Measured): string {
@@ -82,18 +154,18 @@ function startLines({ startRuns }: ExperimentRead, start: ExperimentStart): stri
 }
 
 /** An Experiment on a line of the list. */
-export function experimentLine(read: ExperimentRead): string {
+export function experimentLine(read: ExperimentRead, { ofFinalChecks }: Telling): string {
   const { experiment, hasFinalCheck } = read;
   return [
     `- ${experiment.title} (id ${experiment.id}): ${STATE_WORDS[experiment.state]}`,
     progressWords(read),
     `Project ${experiment.projectId}`,
-    ...(hasFinalCheck ? ["has a final check"] : []),
+    ...(ofFinalChecks && hasFinalCheck ? ["has a final check"] : []),
   ].join("; ");
 }
 
 /** An Experiment's whole record, but its final check, of which it says only that there is one. */
-export function experimentRecord(read: ExperimentRead): string {
+export function experimentRecord(read: ExperimentRead, { ofFinalChecks }: Telling): string {
   const { experiment, hasFinalCheck, personName, engine } = read;
   const { tries, tokens, endAfterNothingBetter } = experiment;
   return [
@@ -113,12 +185,15 @@ export function experimentRecord(read: ExperimentRead): string {
     `- Who makes the tries: ${personName ?? "nobody"} (Role ${experiment.roleKey ?? "none"})`,
     `- Engine: ${engine ? `${engine.name} (id ${engine.engineId})` : "none"}`,
     `- Usage cap: ${usageCapWords(experiment.usageCap)}`,
-    `- Final check: ${hasFinalCheck ? "it has one, which only users see" : "none"}`,
+    ...(ofFinalChecks
+      ? [`- Final check: ${hasFinalCheck ? "it has one, which only users see" : "none"}`]
+      : []),
     "",
     `Goal:\n${experiment.goal || "none"}`,
     "",
     `Checks:\n${checksWords(experiment.checks) || "none"}`,
     ...(read.start ? startLines(read, read.start) : []),
+    ...tryLines(read),
   ].join("\n");
 }
 

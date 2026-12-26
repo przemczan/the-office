@@ -30,8 +30,21 @@ export interface ScoringLog {
 /** How a scoring ended; one that was stopped left its last run with no end. */
 export type ScoringEnd =
   | { readonly kind: "scored"; readonly readings: readonly Reading[] }
-  | { readonly kind: "failed"; readonly runId: string; readonly failure: StepFailure }
+  | {
+      readonly kind: "failed";
+      readonly runId: string;
+      readonly failure: StepFailure;
+      /** What was read before it failed. */
+      readonly readings: readonly Reading[];
+    }
   | { readonly kind: "stopped" };
+
+/** Some of a plan's steps. */
+export interface ScoringPart {
+  readonly steps: readonly ScoringStep[];
+  /** Readings from before, such as the start's, whose units these must keep. */
+  readonly earlier: readonly Reading[];
+}
 
 /** The end of a run's output that is kept (spec 2.21, "Output kept"). */
 const KEPT_OUTPUT_BYTES = 256 * 1024;
@@ -39,7 +52,7 @@ const MINUTE_MS = 60_000;
 
 /**
  * Scores a version of the code (spec 2.21, "The score command"): runs every command of the plan in
- * order and stops at the first that fails or prints no score.
+ * order, or the `part` of them asked for, and stops at the first that fails or prints no score.
  */
 @Injectable()
 export class Scorer {
@@ -50,9 +63,10 @@ export class Scorer {
     place: ScoringPlace,
     log: ScoringLog,
     signal: AbortSignal,
+    { steps, earlier }: ScoringPart = { steps: stepsOf(plan), earlier: [] },
   ): Promise<ScoringEnd> {
     const readings: Reading[] = [];
-    for (const [position, step] of stepsOf(plan).entries()) {
+    for (const [position, step] of steps.entries()) {
       if (signal.aborted) return { kind: "stopped" };
       const runId = await log.began(position, step);
       const end = await place
@@ -64,7 +78,10 @@ export class Scorer {
         .catch((error: unknown) => this.couldNotRun(step, error));
       const { outcome, exitCode, output } = end;
       if (outcome === "stopped" || signal.aborted) return { kind: "stopped" };
-      const judged = judgedStep(plan, step, { outcome, exitCode, output }, readings);
+      const judged = judgedStep(plan, step, { outcome, exitCode, output }, [
+        ...earlier,
+        ...readings,
+      ]);
       readings.push(...judged.readings);
       await log.ended(runId, {
         exitCode: exitCode ?? null,
@@ -72,7 +89,8 @@ export class Scorer {
         failed: judged.failure !== undefined,
         output: keptOutput(output),
       });
-      if (judged.failure) return { kind: "failed", runId, failure: judged.failure };
+      if (judged.failure) return { kind: "failed", runId, failure: judged.failure, readings };
+      if (step.command.isInstall) await place.installed();
     }
     return { kind: "scored", readings };
   }

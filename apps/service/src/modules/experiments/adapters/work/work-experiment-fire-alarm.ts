@@ -16,9 +16,9 @@ export class WorkExperimentFireAlarm extends ExperimentFireAlarm {
     return (await this.alarm.read()).on;
   }
 
-  onSoundedAsap(listener: () => void): void {
-    this.events.subscribe(AlarmSounded, ({ way }) => {
-      if (way === "asap") listener();
+  onSoundedAsap(listener: (hardStopAt: Date) => void): void {
+    this.events.subscribe(AlarmSounded, ({ way, hardStopAt, occurredAt }) => {
+      if (way === "asap") listener(hardStopAt ?? occurredAt);
     });
   }
 

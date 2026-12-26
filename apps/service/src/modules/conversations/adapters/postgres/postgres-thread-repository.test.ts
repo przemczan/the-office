@@ -12,6 +12,7 @@ import {
   logMessages,
   openDecision,
   recordDecisionAnswer,
+  startExperimentThread,
 } from "../../domain/thread-changes.js";
 import type { LoggedMessagesRange } from "../../ports/thread-repository.js";
 import { aUserMessage } from "../../domain/thread.fixtures.js";
@@ -60,6 +61,23 @@ function sessionEndingAt(roleKey: string, lastCallAt: Date | undefined): ThreadS
 const at = (time: string) => new Date(`2031-03-04T${time}:00.000Z`);
 
 describe("PostgresThreadRepository", () => {
+  it("keeps an Experiment's Thread, listed on that Experiment alone", async () => {
+    const experimentId = randomUUID();
+    const start = { experimentId, roleKey: "developer", title: "Faster quotes" };
+    const { thread } = startExperimentThread(randomUUID(), start, AT);
+    await repository.add(thread);
+
+    expect(await repository.find(thread.id)).toMatchObject({
+      home: { kind: "experiment", experimentId },
+      title: "Faster quotes",
+      stageThread: true,
+    });
+    const listed = await repository.listIn({ kind: "experiment", experimentId });
+    expect(listed.map(({ id }) => id)).toEqual([thread.id]);
+    expect(await repository.listIn({ kind: "experiment", experimentId: randomUUID() })).toEqual([]);
+    expect(await repository.listIn({ kind: "task", taskId: experimentId })).toEqual([]);
+  });
+
   it("reads a person's chat newest first from where a page ends, each Thread once, with the total", async () => {
     const roleKey = `role-${randomUUID()}`;
     const chat = Array.from({ length: 7 }, (_, minute) =>

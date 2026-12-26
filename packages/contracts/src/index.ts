@@ -58,6 +58,7 @@ export * from "./actions.js";
 export * from "./action-runs.js";
 export * from "./routine-words.js";
 export * from "./routines.js";
+export * from "./experiment-tries.js";
 export * from "./experiments.js";
 export * from "./users.js";
 export * from "./work.js";

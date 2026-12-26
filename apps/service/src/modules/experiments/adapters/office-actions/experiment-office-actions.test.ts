@@ -1,157 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, mkdir, rm, symlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { INestApplication } from "@nestjs/common";
-import type { Experiment, ExperimentFinalCheck, ExperimentRefusal } from "@the-office/contracts";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { startTestApplication } from "../../../../../test/test-application.js";
-import { EventBus } from "../../../../platform/events/event-bus.js";
-import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { ScheduleModule } from "../../../../platform/schedule/schedule.module.js";
-import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
-import { OfficeToolRegistry, RefusedFolders } from "../../../engine/index.js";
-import { SessionPeople } from "../../../projects/index.js";
-import { ExperimentLocks } from "../../application/experiment-locks.js";
-import { ExperimentStarts } from "../../application/experiment-starts.js";
-import { Experiments } from "../../application/experiments.js";
-import { FinalCheckFolders } from "../../application/final-check-folders.js";
-import { FinalChecks } from "../../application/final-checks.js";
-import { Scorer } from "../../application/scorer.js";
-import {
-  commandsOf,
-  ExperimentCheckoutsStandIn,
-  ExperimentFireAlarmStandIn,
-  ExperimentPeopleStandIn,
-  ExperimentProjectsStandIn,
-} from "../../experiments.fixtures.js";
-import { ExperimentCheckouts } from "../../ports/experiment-checkouts.js";
-import { ExperimentFireAlarm } from "../../ports/experiment-fire-alarm.js";
-import { ExperimentPeople } from "../../ports/experiment-people.js";
-import { ExperimentProjects } from "../../ports/experiment-projects.js";
+import type { Experiment, ExperimentRefusal } from "@the-office/contracts";
+import { describe, expect, it, vi } from "vitest";
+import { RunningExperiments } from "../../application/running-experiments.js";
+import { experimentsApp, SECRET_COMMAND } from "../../experiments-app.fixtures.js";
 import { ExperimentRepository } from "../../ports/experiment-repository.js";
 import { FinalCheckRepository } from "../../ports/final-check-repository.js";
-import { ScoringRunRepository } from "../../ports/scoring-run-repository.js";
-import { WorkstationFolders } from "../../ports/workstation-folders.js";
-import { ExperimentOfficeActionsController } from "../http/experiment-office-actions.controller.js";
-import { ExperimentsController } from "../http/experiments.controller.js";
-import { ExperimentOfficeTools } from "../office-tools/experiment-office-tools.js";
-import { PostgresExperimentRepository } from "../postgres/postgres-experiment-repository.js";
-import { PostgresFinalCheckRepository } from "../postgres/postgres-final-check-repository.js";
-import { PostgresScoringRunRepository } from "../postgres/postgres-scoring-run-repository.js";
-import { NodeWorkstationFolders } from "../workstation/node-workstation-folders.js";
-import { ExperimentOfficeActions } from "./experiment-office-actions.js";
 
-const SECRET_COMMAND = "node hidden-score.js --year 2031";
-
-const projects = new ExperimentProjectsStandIn();
-const checkouts = new ExperimentCheckoutsStandIn();
-const alarm = new ExperimentFireAlarmStandIn();
-const refusedFolders = new RefusedFolders();
-let app: INestApplication;
-let url: string;
-let projectId: string;
-let root: string;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "experiments-"));
-  for (const folder of ["office", "repository", "held-back"]) await mkdir(join(root, folder));
-  await symlink(join(root, "held-back"), join(root, "link"));
-  const sessionPeople = new SessionPeople();
-  sessionPeople.provide({
-    personInSession: () => Promise.resolve("cto"),
-    cardInSession: () => Promise.resolve({ name: "Cleo", title: "CTO" }),
-    taskInSession: () => Promise.resolve(undefined),
-    threadInSession: () => Promise.resolve(undefined),
-    askedByInSession: () => Promise.resolve(undefined),
-  });
-  ({ app, url } = await startTestApplication({
-    database: true,
-    imports: [ScheduleModule],
-    controllers: [ExperimentsController, ExperimentOfficeActionsController],
-    providers: [
-      { provide: ExperimentRepository, useClass: PostgresExperimentRepository },
-      { provide: FinalCheckRepository, useClass: PostgresFinalCheckRepository },
-      { provide: ExperimentProjects, useValue: projects },
-      { provide: ExperimentPeople, useClass: ExperimentPeopleStandIn },
-      { provide: WorkstationFolders, useClass: NodeWorkstationFolders },
-      { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
-      { provide: RefusedFolders, useValue: refusedFolders },
-      { provide: SessionPeople, useValue: sessionPeople },
-      { provide: OfficeDataDirectory, useValue: new OfficeDataDirectory(join(root, "office")) },
-      EventBus,
-      { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
-      { provide: ExperimentCheckouts, useValue: checkouts },
-      { provide: ExperimentFireAlarm, useValue: alarm },
-      ExperimentLocks,
-      ExperimentStarts,
-      Scorer,
-      Experiments,
-      FinalCheckFolders,
-      FinalChecks,
-      ExperimentOfficeActions,
-      ExperimentOfficeTools,
-    ],
-  }));
-});
-
-afterAll(async () => {
-  await app.close();
-  await rm(root, { recursive: true });
-});
-
-beforeEach(() => {
-  checkouts.outputs.clear();
-  checkouts.ran.length = 0;
-  checkouts.hangs = false;
-  projectId = `project-${randomUUID()}`;
-  projects.projects.clear();
-  projects.projects.set(projectId, {
-    id: projectId,
-    name: "App",
-    commands: commandsOf("build", "test"),
-    installCommand: "npm ci",
-    folder: join(root, "repository"),
-  });
-});
-
-function send(method: string, path: string, body?: unknown): Promise<Response> {
-  return fetch(`${url}/api${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    ...(body !== undefined && { body: JSON.stringify(body) }),
-  });
-}
-
-async function setUp(fields: object = {}): Promise<Experiment> {
-  const response = await send("POST", `/projects/${projectId}/experiments`, {
-    title: "Faster unit tests",
-    ...fields,
-  });
-  expect(response.status).toBe(201);
-  return (await response.json()) as Experiment;
-}
-
-function finalCheck(fields: Partial<ExperimentFinalCheck> = {}): ExperimentFinalCheck {
-  return {
-    commandLine: SECRET_COMMAND,
-    better: "higher",
-    label: "profit",
-    timeLimitMinutes: 30,
-    dataFolder: join(root, "link"),
-    ...fields,
-  };
-}
-
-async function saveFinalCheck(id: string): Promise<void> {
-  expect((await send("PUT", `/experiments/${id}/final-check`, finalCheck())).status).toBe(200);
-}
-
-async function called(name: string, input: object) {
-  const [tool] = app.get(OfficeToolRegistry).named([name], RUN_EVERY_CALL);
-  if (!tool) throw new Error(`${name} is not registered.`);
-  return tool.run(tool.input.parse(input), anOfficeToolCall("session-cto"));
-}
+const office = experimentsApp();
+const { projects, checkouts, alarm, refusedFolders, send, setUp, ready, finalCheck } = office;
+const { saveFinalCheck, called, experimentNow, startEnded, started, alarmHolds } = office;
 
 async function refusal(response: Response): Promise<ExperimentRefusal> {
   expect(response.status).toBe(422);
@@ -196,7 +54,7 @@ describe("an Experiment's set-up", () => {
 
   it("is refused what can't work, with every reason at its field", async () => {
     const { problems, reasons } = await refusal(
-      await send("POST", `/projects/${projectId}/experiments`, {
+      await send("POST", `/projects/${office.projectId}/experiments`, {
         title: " ",
         scoreCommand: "bench",
         commandsBefore: ["install"],
@@ -232,7 +90,7 @@ describe("an Experiment's set-up", () => {
 
   it("is refused a Role nobody fills", async () => {
     const { problems } = await refusal(
-      await send("POST", `/projects/${projectId}/experiments`, {
+      await send("POST", `/projects/${office.projectId}/experiments`, {
         title: "Faster unit tests",
         roleKey: "develper",
       }),
@@ -242,12 +100,13 @@ describe("an Experiment's set-up", () => {
 
   it("still changes once a command it names is gone, and can't start until that is settled", async () => {
     const { id } = await setUp({ scoreCommand: "test" });
-    projects.projects.set(projectId, {
-      id: projectId,
+    projects.projects.set(office.projectId, {
+      id: office.projectId,
       name: "App",
       commands: [],
       installCommand: "",
-      folder: join(root, "repository"),
+      installInputs: [],
+      folder: join(office.root, "repository"),
     });
     const changed = (await (
       await send("PUT", `/experiments/${id}`, { title: "Quicker" })
@@ -266,7 +125,7 @@ describe("an Experiment's set-up", () => {
     const query = new URLSearchParams({ patterns: JSON.stringify(["src", "*.md"]) });
     const response = await send(
       "GET",
-      `/projects/${projectId}/experiments/matching-files?${query}`,
+      `/projects/${office.projectId}/experiments/matching-files?${query}`,
     );
     expect(await response.json()).toEqual({
       counts: [
@@ -277,26 +136,7 @@ describe("an Experiment's set-up", () => {
   });
 });
 
-const starts = () => app.get(ExperimentStarts);
-
-function ready(fields: object = {}): Promise<Experiment> {
-  return setUp({
-    goal: "Make them faster.",
-    scoreCommand: "test",
-    filesThatMayChange: ["src/**"],
-    ...fields,
-  });
-}
-
-async function experimentNow(id: string): Promise<Experiment> {
-  return (await (await send("GET", `/experiments/${id}`)).json()) as Experiment;
-}
-
-async function started(id: string): Promise<Experiment> {
-  expect((await send("POST", `/experiments/${id}/start`)).status).toBe(200);
-  await starts().settled();
-  return experimentNow(id);
-}
+const starts = () => office.app.get(RunningExperiments);
 
 describe("the start", () => {
   it("scores the code as it is, keeping every score, and runs every check", async () => {
@@ -390,8 +230,7 @@ describe("the start", () => {
     checkouts.hangs = false;
     checkouts.outputs.set("run test", ["score: 5"]);
     alarm.giveAllClear();
-    await starts().settled();
-    expect(await experimentNow(id)).toMatchObject({
+    expect(await startEnded(id)).toMatchObject({
       state: "running",
       start: { score: { value: 5 } },
     });
@@ -402,17 +241,18 @@ describe("the start", () => {
     checkouts.outputs.set("run test", ["score: 5"]);
     const { id } = await ready();
     const first = await started(id);
+    await alarmHolds(id);
     // As the restart left it: running, the start not scored yet.
-    const repository = app.get(ExperimentRepository);
+    const repository = office.app.get(ExperimentRepository);
     const cutOff = (await repository.find(id))?.start;
     if (!cutOff) throw new Error("It has started.");
     await repository.saveStart(id, "running", { ...cutOff, scoredAt: null });
     checkouts.ran.length = 0;
 
+    alarm.on = false;
     await starts().takeUp();
-    await starts().settled();
+    const again = await startEnded(id);
     expect(checkouts.ran).toEqual(["npm ci", "run test", "run test"]);
-    const again = await experimentNow(id);
     expect(again).toMatchObject({ state: "running", start: { score: { value: 5 } } });
     expect(again.start?.runs).toHaveLength(3);
     expect(again.start?.runs[0]?.id).not.toBe(first.start?.runs[0]?.id);
@@ -421,10 +261,12 @@ describe("the start", () => {
 
   it("is refused what can't work, telling nothing of a final check that can't run", async () => {
     const { id } = await ready({ goal: "" });
-    await app.get(FinalCheckRepository).save(id, finalCheck({ dataFolder: join(root, "gone") }));
+    await office.app
+      .get(FinalCheckRepository)
+      .save(id, finalCheck({ dataFolder: join(office.root, "gone") }));
     const { reasons } = await refusal(await send("POST", `/experiments/${id}/start`));
     expect(reasons).toHaveLength(2);
-    expect(reasons.join(" ")).not.toContain(root);
+    expect(reasons.join(" ")).not.toContain(office.root);
     expect(checkouts.ran).toEqual([]);
     await refusal(await send("POST", `/experiments/${id}/stop`));
     await send("DELETE", `/experiments/${id}`);
@@ -437,7 +279,10 @@ describe("the final check", () => {
     await saveFinalCheck(id);
     const read = await send("GET", `/experiments/${id}/final-check`);
     expect(await read.json()).toEqual({ finalCheck: finalCheck(), problems: [] });
-    expect(refusedFolders.secretFolders()).toEqual([join(root, "link"), join(root, "held-back")]);
+    expect(refusedFolders.secretFolders()).toEqual([
+      join(office.root, "link"),
+      join(office.root, "held-back"),
+    ]);
 
     expect((await send("DELETE", `/experiments/${id}/final-check`)).status).toBe(204);
     expect(refusedFolders.secretFolders()).toEqual([]);
@@ -449,7 +294,7 @@ describe("the final check", () => {
       await send(
         "PUT",
         `/experiments/${id}/final-check`,
-        finalCheck({ commandLine: " ", dataFolder: join(root, "repository") }),
+        finalCheck({ commandLine: " ", dataFolder: join(office.root, "repository") }),
       ),
     );
     expect(reasons).toHaveLength(2);
@@ -468,7 +313,7 @@ describe("the final check", () => {
       await called("change_experiment", { experimentId: id, goal: "Faster." }),
     ].map(({ text }) => text);
     expect(answers[0]).toContain("has a final check");
-    for (const hidden of [SECRET_COMMAND, "profit", root]) {
+    for (const hidden of [SECRET_COMMAND, "profit", office.root]) {
       expect(answers.join("\n")).not.toContain(hidden);
     }
   });
@@ -486,7 +331,7 @@ describe("the final check", () => {
   });
 
   it("is in no failure of its table", async () => {
-    const failed = app
+    const failed = office.app
       .get(FinalCheckRepository)
       .save(randomUUID(), finalCheck())
       .catch((error: unknown) => error);

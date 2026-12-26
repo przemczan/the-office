@@ -135,6 +135,17 @@ export const threadQueries = {
           signal,
         ),
     }),
+  /** The Threads of an Experiment's tries, the newest first. */
+  onExperiment: (experimentId: string) =>
+    queryOptions({
+      queryKey: [...THREADS, "experiment", experimentId],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/experiments/${encodeURIComponent(experimentId)}/threads`,
+          threadListSchema,
+          signal,
+        ),
+    }),
   /** The person's Threads on every Task, the newest first, a page at a time, each with its Task. */
   onTasksWith: (roleKey: string) =>
     pagedQueryOptions(
@@ -500,6 +511,8 @@ function listsShowing(home: Home, stateMayChange: boolean): QueryKey[] {
       ];
     case "initiative":
       return [threadQueries.onInitiative(home.initiativeId).queryKey];
+    case "experiment":
+      return [threadQueries.onExperiment(home.experimentId).queryKey];
   }
 }
 
@@ -543,7 +556,14 @@ export const threadEventCacheUpdates: Readonly<
   },
   "thread.deleted": (event, queryClient) => {
     const deleted = readEvent(threadWebEventSchema, event, queryClient, [THREADS]);
-    if (deleted?.type !== "thread.deleted" || deleted.home.kind !== "chat") return;
+    if (deleted?.type !== "thread.deleted") return;
+    if (deleted.home.kind === "experiment") {
+      // It goes with its Experiment: its list is read again, the Thread itself never.
+      void queryClient.cancelQueries({ queryKey: [...THREADS, deleted.threadId] });
+      void queryClient.invalidateQueries(threadQueries.onExperiment(deleted.home.experimentId));
+      return;
+    }
+    if (deleted.home.kind !== "chat") return;
     dropDeletedThreads(queryClient, deleted.home.roleKey, [deleted.threadId]);
   },
   "thread.context-read": (event, queryClient) => {
@@ -684,6 +704,11 @@ function changeThread(
       queryClient.setQueryData(threadQueries.onInitiative(home.initiativeId).queryKey, (threads) =>
         changedIn(threads, change.thread),
       );
+      break;
+    case "experiment":
+      queryClient.setQueryData(threadQueries.onExperiment(home.experimentId).queryKey, (threads) =>
+        changedIn(threads, change.thread),
+      );
   }
 }
 
@@ -696,6 +721,8 @@ export function homeThreadsKey(home: Home): QueryKey {
       return threadQueries.onTask(home.taskId).queryKey;
     case "initiative":
       return threadQueries.onInitiative(home.initiativeId).queryKey;
+    case "experiment":
+      return threadQueries.onExperiment(home.experimentId).queryKey;
   }
 }
 

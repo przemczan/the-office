@@ -5,7 +5,13 @@ import type {
 } from "./domain/experiment-problems.js";
 import type { Experiment } from "./domain/experiment.js";
 import type { ScoringPlace } from "./domain/scoring.js";
-import { ExperimentCheckouts } from "./ports/experiment-checkouts.js";
+import {
+  ExperimentAgents,
+  type AgentAtWork,
+  type AgentRequest,
+  type AgentTurn,
+} from "./ports/experiment-agents.js";
+import { ExperimentCheckouts, type VersionChanges } from "./ports/experiment-checkouts.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
@@ -37,6 +43,10 @@ export class ExperimentProjectsStandIn extends ExperimentProjects {
   baseBranchFiles(): Promise<readonly string[]> {
     return Promise.resolve(this.files);
   }
+
+  filesAt(): Promise<readonly string[]> {
+    return Promise.resolve(this.files);
+  }
 }
 
 /** Commands of a Project by their keys, each command line `run <key>`. */
@@ -51,6 +61,10 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
   readonly outputs = new Map<string, readonly (string | CommandEnd)[]>();
   readonly ran: string[] = [];
   readonly removed: string[] = [];
+  /** What each version changed since the one it was recorded on; a version not named, `src/a.ts`. */
+  readonly changed = new Map<string, readonly string[]>();
+  /** While set, a version recorded has changed nothing. */
+  unchanged = false;
   /** While set, a command runs until it is stopped. */
   hangs = false;
 
@@ -58,8 +72,41 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
     return Promise.resolve("c0ffee");
   }
 
+  openAt(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  isOpen(): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  setTo(): Promise<{ readonly installStands: boolean }> {
+    return Promise.resolve({ installStands: true });
+  }
+
+  /** The version's commit is `try-<name>`. */
+  recordVersion(
+    _experiment: Experiment,
+    { name, parent }: { readonly name: string; readonly parent: string },
+  ): Promise<string> {
+    return Promise.resolve(this.unchanged ? parent : `try-${name}`);
+  }
+
+  changedPaths(_experiment: Experiment, _from: string, to: string): Promise<readonly string[]> {
+    return Promise.resolve(this.changed.get(to) ?? ["src/a.ts"]);
+  }
+
+  changesBetween(_experiment: Experiment, from: string, to: string): Promise<VersionChanges> {
+    return Promise.resolve({ files: [], diff: `${from}..${to}`, diffCut: false });
+  }
+
+  removeVersions(): Promise<void> {
+    return Promise.resolve();
+  }
+
   placeOf(): ScoringPlace {
     return {
+      installed: () => Promise.resolve(),
       run: async ({ commandLine, signal }) => {
         this.ran.push(commandLine);
         if (this.hangs) {
@@ -81,14 +128,14 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
 
 export class ExperimentFireAlarmStandIn extends ExperimentFireAlarm {
   on = false;
-  private asap: () => void = () => undefined;
+  private asap: (hardStopAt: Date) => void = () => undefined;
   private allClear: () => void = () => undefined;
 
   isOn(): Promise<boolean> {
     return Promise.resolve(this.on);
   }
 
-  onSoundedAsap(listener: () => void): void {
+  onSoundedAsap(listener: (hardStopAt: Date) => void): void {
     this.asap = listener;
   }
 
@@ -96,9 +143,9 @@ export class ExperimentFireAlarmStandIn extends ExperimentFireAlarm {
     this.allClear = listener;
   }
 
-  soundAsap(): void {
+  soundAsap(hardStopAt = new Date(Date.now() + 60_000)): void {
     this.on = true;
-    this.asap();
+    this.asap(hardStopAt);
   }
 
   giveAllClear(): void {
@@ -109,6 +156,9 @@ export class ExperimentFireAlarmStandIn extends ExperimentFireAlarm {
 
 /** Dana, the developer, who edits files, and Rae, the reviewer, who doesn't. */
 export class ExperimentPeopleStandIn extends ExperimentPeople {
+  /** Whether nobody fills any Role. */
+  static nobody = false;
+
   implementer(): Promise<string | undefined> {
     return Promise.resolve("developer");
   }
@@ -123,8 +173,71 @@ export class ExperimentPeopleStandIn extends ExperimentPeople {
     ]);
     const engines = [WINDOWS_ENGINE, UNCAPPED_ENGINE];
     return Promise.resolve({
-      person: roleKey === null ? undefined : people.get(roleKey),
+      person: ExperimentPeopleStandIn.nobody || roleKey === null ? undefined : people.get(roleKey),
       engine: engines.find((each) => each.engineId === (engineId ?? WINDOWS_ENGINE.engineId)),
     });
+  }
+}
+
+/** What an Agent does in one turn; the turn ends as it resolves, with what it gives. */
+export type ScriptedTurn = (request: AgentRequest) => Promise<Partial<AgentTurn> | undefined>;
+
+/** Runs no engine: each turn does what `onTurn` says, if anything, until it is interrupted. */
+export class ExperimentAgentsStandIn extends ExperimentAgents {
+  readonly opened: AgentRequest[] = [];
+  readonly sent: string[] = [];
+  readonly removedThreads: string[] = [];
+  onTurn: ScriptedTurn | undefined;
+  lastWords: string | undefined;
+  /** How many of the next sessions can't be opened. */
+  cannotOpen = 0;
+  /** Whether every session is past the Hard limit, and none can be restarted. */
+  stuckAtHardLimit = false;
+
+  open(request: AgentRequest): Promise<AgentAtWork> {
+    this.opened.push(request);
+    if (this.cannotOpen > 0) {
+      this.cannotOpen -= 1;
+      return Promise.reject(new Error("The engine didn't start."));
+    }
+    let interrupt: (() => void) | undefined;
+    const turn = async (): Promise<AgentTurn> => {
+      const interrupted = new Promise<undefined>((resolve) => {
+        interrupt = () => resolve(undefined);
+      });
+      const ended = await Promise.race([
+        interrupted,
+        ...(this.onTurn ? [this.onTurn(request)] : []),
+      ]);
+      return { tokens: 0, problem: undefined, usedUpWindow: undefined, ...ended };
+    };
+    let running = turn();
+    return Promise.resolve({
+      threadId: request.threadId ?? "11111111-1111-4111-8111-111111111111",
+      nextTurn: () => running,
+      send: (text) => {
+        this.sent.push(text);
+        running = turn();
+        return running;
+      },
+      interrupt: () => {
+        interrupt?.();
+        return Promise.resolve();
+      },
+      isPastSoftLimit: () => false,
+      isPastHardLimit: () => this.stuckAtHardLimit,
+      restart: () => {
+        if (this.stuckAtHardLimit) return Promise.reject(new Error("The engine didn't start."));
+        running = turn();
+        return Promise.resolve();
+      },
+      lastWords: () => Promise.resolve(this.lastWords),
+      end: () => Promise.resolve(),
+    });
+  }
+
+  removeThread(experimentId: string): Promise<void> {
+    this.removedThreads.push(experimentId);
+    return Promise.resolve();
   }
 }

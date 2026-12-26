@@ -22,11 +22,19 @@ describe("a scoring", () => {
         return Promise.resolve();
       },
     };
-    const place = { run: () => Promise.reject(new Error("The worktree is gone.")) };
+    const place = {
+      run: () => Promise.reject(new Error("The worktree is gone.")),
+      installed: () => Promise.resolve(),
+    };
 
     const end = await new Scorer().score(plan, place, log, new AbortController().signal);
 
-    expect(end).toEqual({ kind: "failed", runId: "run-0", failure: { reason: "Couldn't run." } });
+    expect(end).toEqual({
+      kind: "failed",
+      runId: "run-0",
+      readings: [],
+      failure: { reason: "Couldn't run." },
+    });
     expect(ended).toEqual([
       ["run-0", { exitCode: null, readings: [], failed: true, output: "The worktree is gone." }],
     ]);
