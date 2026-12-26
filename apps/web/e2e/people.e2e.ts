@@ -666,6 +666,8 @@ test(
     await page.getByRole("button", { name: "Edit Authority" }).click();
     await expect(page.getByText("Change a cell to save it.")).toBeInViewport({ ratio: 1 });
     await namesStayInView();
+    // A read still in the route as the test ends would fail the next one.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
 );
 

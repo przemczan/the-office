@@ -1,5 +1,6 @@
 import type {
   CiRun,
+  Experiment,
   Idea,
   Initiative,
   PullRequest,
@@ -52,6 +53,20 @@ export function openPullRequestsCount(
 /** The Ideas section's count: the new Ideas in the Projects the Project filter shows. */
 export function newIdeasCount(ideas: readonly Idea[], shows: ShownByProjectFilter): number {
   return ideas.filter((idea) => idea.state === "new" && shows(projectIdsOfIdea(idea))).length;
+}
+
+/** Whether an Experiment is Running, Held or Paused. */
+export function isGoingOn({ state }: Pick<Experiment, "state">): boolean {
+  return state !== "draft" && state !== "ended";
+}
+
+/** The Experiments section's count: those going on, in the Projects the Project filter shows. */
+export function goingOnExperimentsCount(
+  experiments: readonly Pick<Experiment, "state" | "projectId">[],
+  shows: ShownByProjectFilter,
+): number {
+  return experiments.filter((experiment) => isGoingOn(experiment) && shows([experiment.projectId]))
+    .length;
 }
 
 /**

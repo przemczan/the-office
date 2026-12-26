@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Injectable, Logger, Optional, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
-import { FilesSpaceRoots } from "../../engine/index.js";
+import { RefusedFolders, type FolderSource } from "../../engine/index.js";
 import {
   FilesSpaceAdded,
   FilesSpaceRemoved,
@@ -22,9 +22,9 @@ import { StorageAdapters, type StoragePlace } from "../ports/storage-adapters.js
  * the same.
  */
 @Injectable()
-export class FilesSpaceLocalRoots implements OnModuleInit {
+export class FilesSpaceLocalRoots implements OnModuleInit, FolderSource {
   private readonly logger = new Logger(FilesSpaceLocalRoots.name);
-  private folders: readonly string[] = [];
+  private read: readonly string[] = [];
 
   constructor(
     private readonly repository: FilesSpaceRepository,
@@ -33,11 +33,11 @@ export class FilesSpaceLocalRoots implements OnModuleInit {
     private readonly events: EventBus,
     private readonly copies: FilesSpaceCopyRepository,
     // Engine's, which a test app's stand-in Engine may leave out: then no hook reads the folders.
-    @Optional() private readonly hookRoots?: FilesSpaceRoots,
+    @Optional() private readonly refusedFolders?: RefusedFolders,
   ) {}
 
   async onModuleInit(): Promise<void> {
-    this.hookRoots?.register(this);
+    this.refusedFolders?.registerFilesSpaceRoots(this);
     this.events.subscribe(FilesSpaceAdded, () => this.refresh());
     this.events.subscribe(FilesSpaceRemoved, () => this.refresh());
     this.events.subscribe(FilesSpaceStorageChanged, () => this.refresh());
@@ -45,8 +45,8 @@ export class FilesSpaceLocalRoots implements OnModuleInit {
   }
 
   /** Each local-disk Files space's root folder, by its absolute path, as it was last read. */
-  roots(): readonly string[] {
-    return this.folders;
+  folders(): readonly string[] {
+    return this.read;
   }
 
   /**
@@ -72,7 +72,7 @@ export class FilesSpaceLocalRoots implements OnModuleInit {
         folders.add(folder);
         folders.add(await this.adapters.resolveLocalFolder(folder));
       }
-      this.folders = [...folders];
+      this.read = [...folders];
     } catch (error) {
       this.logger.warn(`The local-disk Files spaces' folders couldn't be read: ${String(error)}`);
     }

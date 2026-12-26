@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
 
 ## Where it is
 
@@ -30,6 +30,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Stand-in mark: while a started Task's run works on Stand-in Engines, an info badge "On a Stand-in Engine: <stand-in> for <engine>" (several joined), the reasons on hover; a Stage's switch mid-run refreshes it.
 - Facts line: on an Off-board Task, the badge **Off-board Task** first ([2.1.3](../2.1.3-tasks.md#off-board-tasks)); the Kind's glyph with its name ("Feature", "Bug" or "Chore", [2.1.3](../2.1.3-tasks.md#task-kind)); the priority glyph with "<High|Normal|Low> priority"; "Pipeline <name>"; the Task's tokens; its Tags.
 - Routine mark: on a Routine's Task, the facts line has "Routine · run 12" (calendar-clock icon), linking to the Routine on its Project's page ([project-page.md](project-page.md#an-open-routine), [2.20](../2.20-routines.md#the-routines-task)).
+- Experiment mark: on a Task made from a try, the facts line has "From the Experiment <title>, try 9" (flask icon), linking to `/work/experiments/<id>/tries/9` ([2.21](../2.21-experiments.md#a-task-from-a-try)); once the Experiment is removed, the title stays with no link.
 - Pipeline fact: the Pipeline's name, with the "edited for this Task" label once the Task has its own Stages; "Pipeline Not chosen yet" while none is chosen, never "removed".
 - Tokens: a plain count labelled "tokens", or a meter against the Planner's estimate when the Task has one.
 - Tags: the shell's tags input, saved as each is added or removed, in any state; the last change sent wins.
@@ -668,4 +669,5 @@ The Attachments' Files space links ([2.1.2 Files space link](../2.1.2-ideas-and-
 - [A worktree per Task](../5.5-git-and-isolation.md#a-worktree-per-task), [Deleting merged branches](../5.5-git-and-isolation.md#deleting-merged-branches)
 - [Connected devices](../2.13-connected-devices.md)
 - [Routines](../2.20-routines.md)
+- [Experiments](../2.21-experiments.md)
 - Related screens: [work-board.md](work-board.md), [initiative-page.md](initiative-page.md), [thread.md](thread.md), [decision-card.md](decision-card.md), [pull-requests.md](pull-requests.md)

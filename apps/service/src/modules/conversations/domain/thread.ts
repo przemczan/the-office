@@ -3,14 +3,15 @@ import type { Decision } from "./decision.js";
 import type { StageContextLimits } from "./stage-context-limits.js";
 
 /**
- * Where a conversation lives (spec §2.4): a person's chat, a Task's conversation, or an
- * Initiative's, where whoever shapes Initiatives shapes it with the user and whoever plans
- * plans its Tasks.
+ * Where a conversation lives (spec §2.4): a person's chat, a Task's conversation, an Initiative's,
+ * where whoever shapes Initiatives shapes it with the user and whoever plans plans its Tasks, or an
+ * Experiment's, where an Agent makes its tries and only The Office writes (spec §2.21).
  */
 export type Home =
   | { readonly kind: "chat"; readonly roleKey: string }
   | { readonly kind: "task"; readonly taskId: string }
-  | { readonly kind: "initiative"; readonly initiativeId: string };
+  | { readonly kind: "initiative"; readonly initiativeId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string };
 
 /** Where the engine cascade is resolved for a session (spec §5.4), as `EngineCascade` takes it. */
 export interface SessionCascadeLocation {
@@ -23,7 +24,8 @@ export interface SessionCascadeLocation {
  * Where a session in a Thread at `home` resolves the engine cascade: a Task's Threads (its Stage
  * Threads, its planning Thread and the Consultations on it) at the Task, whose Initiative's engine
  * override comes with it; an Initiative's shaping and planning Threads at the Initiative; a chat, a
- * Consultation there included, at no Task and no Initiative. `projectId` is the Project it runs in.
+ * Consultation there included, at no Task and no Initiative; an Experiment's Thread at its Project
+ * alone. `projectId` is the Project it runs in.
  */
 export function cascadeLocationOf(
   home: Home,
@@ -36,6 +38,7 @@ export function cascadeLocationOf(
     case "initiative":
       return { ...project, initiativeId: home.initiativeId };
     case "chat":
+    case "experiment":
       return project;
   }
 }
@@ -76,6 +79,11 @@ export function isPersonsThread({ home, stageThread, consultation }: Thread): bo
  */
 export function isPersonsChat({ home, consultation }: Thread): boolean {
   return home.kind === "chat" && !consultation;
+}
+
+/** The Thread an Agent makes an Experiment's tries in: the user reads it and never writes there. */
+export function isExperimentThread({ home }: Pick<Thread, "home">): boolean {
+  return home.kind === "experiment";
 }
 
 /** The Thread's tokens as the user sees them: its ended turns and the running turn's so far. */
@@ -192,8 +200,8 @@ export interface Thread {
    */
   readonly openDecisions: readonly Decision[];
   /**
-   * A Stage Thread: an Agent works one of the Task's Stages in it, and The Office, not the user,
-   * sends its messages.
+   * A Stage Thread: an Agent works one of the Task's Stages in it, or makes an Experiment's tries,
+   * and The Office, not the user, sends its messages.
    */
   readonly stageThread: boolean;
   /** Undefined unless this is a Consultation. */

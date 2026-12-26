@@ -22,6 +22,7 @@ export const NOTIFICATION_KINDS = [
   "outcomes.ci-failure.not-the-codes",
   "outcomes.ci-failure.limit-reached",
   "outcomes.routine-could-not-start",
+  "outcomes.experiment",
   "office.window.nearly-used",
   "office.window.used-up",
   "office.window.reset",

@@ -46,7 +46,12 @@ import {
   type StageContextLimit,
   type StageContextLimits,
 } from "../domain/stage-context-limits.js";
-import { decisionSummary, onlyChoice, type Recommendation } from "../domain/decision.js";
+import {
+  decisionSummary,
+  onlyChoice,
+  type Decision,
+  type Recommendation,
+} from "../domain/decision.js";
 import type {
   Message,
   MessageDelivery,
@@ -77,7 +82,9 @@ import {
 } from "../domain/session-instruction-templates.js";
 import {
   addTokens,
+  cascadeLocationOf,
   NO_TOKENS,
+  type Home,
   type SessionStandIn,
   type Thread,
   type ThreadSession,
@@ -96,6 +103,7 @@ import {
   moveSessionBack,
   readRunningContext,
   restartStageSession,
+  startExperimentThread,
   startStageThread,
   type StageWorkEnding,
   type ThreadChange,
@@ -160,7 +168,7 @@ export interface StageThreadRequest {
   readonly effort: Effort | undefined;
   /** The session the Stage declares, which wins at a Stage boundary (spec §2.5). */
   /** Undefined lets the Context policy decide, as inside a Thread. */
-  readonly declared: "fresh" | "continue" | undefined;
+  readonly declared: "fresh" | "continue" | "fresh-for-try" | undefined;
   /** The Stage Thread of the Task's previous Stage run, when an Agent worked it. */
   readonly previousThreadId: string | undefined;
   /**
@@ -206,6 +214,74 @@ type StageSessionRequest = Pick<
   "taskId" | "projectId" | "roleKey" | "declared" | "previousThreadId" | "record" | "engineStandIns"
 > &
   Partial<Pick<StageThreadRequest, "effort" | "session">>;
+
+/**
+ * An Agent beginning, or going on with, a try of an Experiment (spec §2.21, "Who runs the tries"):
+ * the session goes on in the Experiment's one Thread, with no Stand-in Engine and no MCP server.
+ */
+export interface ExperimentThreadRequest {
+  readonly experimentId: string;
+  /** The Experiment's title, which names its Thread. */
+  readonly title: string;
+  readonly projectId: string;
+  readonly projectName: string;
+  readonly roleKey: string;
+  /** The engine set on the Experiment; undefined for the cascade's. */
+  readonly engineId: EngineId | undefined;
+  /** The Experiment's Thread; undefined before its first try. */
+  readonly threadId: string | undefined;
+  /** Starts a fresh session in the Thread; otherwise the Context policy decides. */
+  readonly fresh: boolean;
+  /** What a new session's Brief starts with. */
+  readonly record: string;
+  /** What the person is asked now: after the Brief, or alone in a continued session. */
+  readonly work: string;
+  readonly folder: string;
+  readonly environment: Readonly<Record<string, string>>;
+  readonly useProjectSkills: boolean;
+  readonly projectSkillsOff: readonly string[];
+  readonly session: Pick<StageSessionSettings, "instructions" | "profile"> & {
+    /** Its whole list: the person's Authority narrows it and adds nothing. */
+    readonly officeTools: readonly string[];
+    readonly editRefusal: NonNullable<SessionSettings["editRefusal"]>;
+  };
+  /** The context at which its session is replaced during a try; undefined for No limit. */
+  readonly hardContextLimit: number | undefined;
+  /** What the person is asked once their turn was stopped at that limit, before `restart`. */
+  readonly hardLimitMessage: string;
+  /** Told as the running turn's tokens grow, for the budget. */
+  readonly onTurnTokens: (soFar: TokenTotals) => void;
+}
+
+/** What a session in a Stage Thread works on: a Stage of a Task, or an Experiment's tries. */
+type WorkHome = Extract<Home, { kind: "task" | "experiment" }>;
+
+/** A Stage's request, or an Experiment's in the same terms. */
+type WorkRequest = Omit<StageThreadRequest, "taskId" | "session"> & {
+  readonly home: WorkHome;
+  readonly session: Omit<StageSessionSettings, "outputSchema"> &
+    Partial<Pick<StageSessionSettings, "outputSchema">>;
+  /** Set for an Experiment's tries alone. */
+  readonly experiment?: Pick<
+    ExperimentThreadRequest,
+    "engineId" | "hardLimitMessage" | "onTurnTokens"
+  > &
+    Pick<ExperimentThreadRequest["session"], "editRefusal">;
+};
+
+/** What decides the session of a `WorkRequest`. */
+type WorkSessionRequest = Pick<
+  WorkRequest,
+  | "home"
+  | "projectId"
+  | "roleKey"
+  | "declared"
+  | "previousThreadId"
+  | "record"
+  | "engineStandIns"
+  | "experiment"
+> &
+  Partial<Pick<WorkRequest, "effort" | "session">>;
 
 /** What a Stage's session would be were it to begin now. */
 export interface StageSessionAhead {
@@ -363,10 +439,15 @@ export class StageThreads {
   private async withOtherModulesParts(
     prompts: PromptTexts,
     brief: Brief,
-    request: Pick<StageThreadRequest, "taskId" | "roleKey"> &
-      Partial<Pick<StageThreadRequest, "session">>,
+    {
+      home,
+      roleKey,
+      session,
+    }: Pick<WorkRequest, "home" | "roleKey"> & Partial<Pick<WorkRequest, "session">>,
     authority: AuthorityInEffect,
   ): Promise<Brief> {
+    if (home.kind === "experiment") return brief;
+    const request = { taskId: home.taskId, roleKey, session };
     const routine = await this.routines?.forTask(request.taskId);
     return this.withInstalledApps(
       prompts,
@@ -384,7 +465,9 @@ export class StageThreads {
   private async withFilesSpaces(
     prompts: PromptTexts,
     brief: Brief,
-    request: Pick<StageThreadRequest, "taskId"> & Partial<Pick<StageThreadRequest, "session">>,
+    request: Pick<StageThreadRequest, "taskId"> & {
+      readonly session: WorkRequest["session"] | undefined;
+    },
     authority: AuthorityInEffect,
   ): Promise<Brief> {
     if (!isOffered(authority.readFiles) || this.filesSpaces === undefined) return brief;
@@ -412,13 +495,44 @@ export class StageThreads {
     return withInstalledApps(prompts, brief, apps);
   }
 
-  /** The Projects the Stage's session reads at their base branch: every one but the Task's own. */
-  private async otherProjects(ownProjectId: string) {
+  /**
+   * The Projects the session reads at their base branch: every one but the Task's own, and none in an
+   * Experiment, whose tries are about its worktree alone.
+   */
+  private async otherProjects({
+    home,
+    projectId: ownProjectId,
+  }: Pick<WorkRequest, "home" | "projectId">) {
+    if (home.kind === "experiment") return [];
     return (await this.bases.list()).filter(({ projectId }) => projectId !== ownProjectId);
   }
 
+  /** The Decisions the Brief lists; an Experiment has none. */
+  private async answeredIn(home: WorkHome): Promise<readonly Decision[]> {
+    return home.kind === "task" ? this.repository.answeredOn(home.taskId) : [];
+  }
+
   /** Throws RoleNotFound when nobody fills the Stage's Role. */
-  async open(request: StageThreadRequest): Promise<StageThread> {
+  open(request: StageThreadRequest): Promise<StageThread> {
+    return this.openWork(onTask(request));
+  }
+
+  /**
+   * Opens the session of an Experiment's tries, in its Thread: a fresh one too, as an Experiment has
+   * one Thread. Throws RoleNotFound when nobody fills the Role.
+   */
+  openForExperiment(request: ExperimentThreadRequest): Promise<StageThread> {
+    return this.openWork(onExperiment(request));
+  }
+
+  /** The person's last words in the Thread since `since`; undefined while they wrote none. */
+  async lastWordsIn(threadId: string, since: Date): Promise<string | undefined> {
+    const messages = await this.repository.messages(threadId);
+    return messages.filter((message) => message.kind === "person").findLast(({ at }) => at >= since)
+      ?.text;
+  }
+
+  private async openWork(request: WorkRequest): Promise<StageThread> {
     const now = new Date();
     const { current, held, applying, standInFor, previous, brief, move, prompts } =
       await this.decide(request, now);
@@ -449,6 +563,8 @@ export class StageThreads {
     }
     return this.startIn(
       carrying,
+      // A Task's next Stage opens a Thread of its own.
+      request.home.kind === "experiment" ? previous?.id : undefined,
       current,
       { held, applying, standInFor, move, brief, prompts },
       now,
@@ -465,7 +581,7 @@ export class StageThreads {
   }
 
   async sessionAhead(request: StageSessionRequest): Promise<StageSessionAhead> {
-    const { brief, move } = await this.decide(request, new Date());
+    const { brief, move } = await this.decide(onTask(request), new Date());
     return {
       move: move.move,
       cacheWarm: move.cacheWarm,
@@ -482,7 +598,7 @@ export class StageThreads {
    * Office's levels); a changed engine starts the session fresh, a changed model alone resumes it.
    */
   private async decide(
-    request: StageSessionRequest,
+    request: WorkSessionRequest,
     now: Date,
   ): Promise<
     StageSessionDecision & {
@@ -492,9 +608,13 @@ export class StageThreads {
   > {
     const current = await this.roleCards.forNewSession(request.roleKey);
     const held = await this.duties.heldBy(request.roleKey);
-    const location = { projectId: request.projectId, taskId: request.taskId };
+    const location = cascadeLocationOf(request.home, request.projectId);
     const work = { stageEffort: request.effort };
-    const cascade = await this.engineCascade.of(request.roleKey, location, work);
+    const chosen = request.experiment?.engineId;
+    const cascade =
+      chosen === undefined
+        ? await this.engineCascade.of(request.roleKey, location, work)
+        : await this.engineCascade.onEngine(request.roleKey, chosen, location, work);
     // Mapped before the Context policy compares it with the session's engine, so a session is
     // never resumed on another engine; a stand-in removed since, or no longer in the list that
     // applies, gives the cascade's back. Under an engine override no list applies (spec §5.4.6),
@@ -537,13 +657,13 @@ export class StageThreads {
       taskThreadBrief(prompts, {
         record: request.record,
         continuing: false,
-        answered: await this.repository.answeredOn(request.taskId),
+        answered: await this.answeredIn(request.home),
         open: undefined,
         memory: await this.memory.forBrief(request.roleKey, {
           kind: "project",
           projectId: request.projectId,
         }),
-        otherProjects: await this.otherProjects(request.projectId),
+        otherProjects: await this.otherProjects(request),
       }),
       request,
       current.authority,
@@ -690,9 +810,9 @@ export class StageThreads {
         model: applying.model,
         folder: request.folder,
         mask: combinedMask(await this.masks.outputMaskOf(request.projectId), this.filesSpaceMasks),
-        taskId: request.taskId,
+        home: request.home,
         began: now,
-        subAgentsLabel: `${role.card.name}'s Sub-agents in the Stage ${request.stageName}`,
+        subAgentsLabel: `${role.card.name}'s Sub-agents ${placeWords(request)}`,
       },
       move,
       opened,
@@ -701,30 +821,23 @@ export class StageThreads {
     );
   }
 
-  /** A new Stage Thread, whose new session starts with the Brief and the Stage's work. */
+  /**
+   * A new session, which starts with the Brief and the work, in the Thread `goingOnIn`, or in a new
+   * Stage Thread.
+   */
   private async startIn(
     { request, images, carried }: Carrying,
+    goingOnIn: string | undefined,
     role: SessionRole,
     { held, applying, standInFor, move, brief, prompts }: StageSessionDecision,
     now: Date,
   ): Promise<StageThread> {
-    const { thread, event } = startStageThread(
-      randomUUID(),
-      {
-        taskId: request.taskId,
-        roleKey: request.roleKey,
-        // As the planning Thread's "Planning": the web adds the person, as "Implement · Ada".
-        title: request.stageName,
-      },
-      now,
-    );
-    await this.repository.add(thread);
-    await this.events.publish(event);
+    const threadId = goingOnIn ?? (await this.addThread(request, now));
     const contextLimits = await this.contextLimitsOn(applying.engineId, request.contextLimits);
     const started = await this.startSession(
-      { threadId: thread.id, request, role, held, applying, standInFor, prompts },
+      { threadId, request, role, held, applying, standInFor, prompts },
       (session) =>
-        this.change(thread.id, (latest) =>
+        this.change(threadId, (latest) =>
           beginStageWork(
             latest,
             {
@@ -740,10 +853,10 @@ export class StageThreads {
       { text: openingMessage(brief.text, request.work), images },
       now,
     );
-    await this.sayModelGaveWay(thread.id, role.card.name, applying);
+    await this.sayModelGaveWay(threadId, role.card.name, applying);
     return this.live(
       {
-        threadId: thread.id,
+        threadId,
         roleKey: role.roleKey,
         personName: role.card.name,
         engine: applying.engineId,
@@ -756,15 +869,33 @@ export class StageThreads {
         model: applying.model,
         folder: request.folder,
         mask: combinedMask(await this.masks.outputMaskOf(request.projectId), this.filesSpaceMasks),
-        taskId: request.taskId,
+        home: request.home,
         began: now,
-        subAgentsLabel: `${role.card.name}'s Sub-agents in the Stage ${request.stageName}`,
+        subAgentsLabel: `${role.card.name}'s Sub-agents ${placeWords(request)}`,
       },
       move,
       started.opened,
       started.start,
       carried(started.firstMessageId),
     );
+  }
+
+  private async addThread(
+    { home, roleKey, stageName: title }: WorkRequest,
+    now: Date,
+  ): Promise<string> {
+    const { thread, event } =
+      home.kind === "task"
+        ? // As the planning Thread's "Planning": the web adds the person, as "Implement · Ada".
+          startStageThread(randomUUID(), { taskId: home.taskId, roleKey, title }, now)
+        : startExperimentThread(
+            randomUUID(),
+            { experimentId: home.experimentId, roleKey, title },
+            now,
+          );
+    await this.repository.add(thread);
+    await this.events.publish(event);
+    return thread.id;
   }
 
   /**
@@ -784,7 +915,7 @@ export class StageThreads {
       prompts,
     }: Pick<StageSessionDecision, "held" | "applying" | "standInFor" | "prompts"> & {
       readonly threadId: string;
-      readonly request: StageThreadRequest;
+      readonly request: WorkRequest;
       readonly role: SessionRole;
     },
     record: (session: ThreadSession) => Promise<unknown>,
@@ -812,7 +943,7 @@ export class StageThreads {
     const opened = await this.opening(start, threadId, session, async (opening) => {
       canInterrupt = (await this.engine.capabilitiesOf(applying.engineId)).interrupt;
       opening.check();
-      this.refreshBasesMeanwhile(threadId);
+      if (!request.experiment) this.refreshBasesMeanwhile(threadId);
       const skills = await this.sessionSkills.prepare({
         sessionId: session.id,
         roleKey: role.roleKey,
@@ -825,12 +956,14 @@ export class StageThreads {
       });
       opening.check();
       start.at("preparing MCP servers");
-      const servers = await this.sessionMcpServers.prepare({
-        sessionId: session.id,
-        roleKey: role.roleKey,
-        projectId: request.projectId,
-        workingFolder: request.folder,
-      });
+      const servers = request.experiment
+        ? NO_MCP_SERVERS
+        : await this.sessionMcpServers.prepare({
+            sessionId: session.id,
+            roleKey: role.roleKey,
+            projectId: request.projectId,
+            workingFolder: request.folder,
+          });
       opening.check();
       start.at("starting on the engine");
       const started = await this.engine.start({
@@ -974,11 +1107,13 @@ export class StageThreads {
     // Loaded again, as a Stand-in switch resumes a session long after the Stage opened it.
     const prompts = await this.promptTemplates.textsOf(SESSION_INSTRUCTION_TEMPLATES);
     opening.check();
-    this.refreshBasesMeanwhile(threadId);
+    if (!request.experiment) this.refreshBasesMeanwhile(threadId);
     const skills = await this.sessionSkills.rebuild(session.id);
     opening.check();
     start.at("preparing MCP servers");
-    const servers = await this.sessionMcpServers.rebuild(session.id, request.folder);
+    const servers = request.experiment
+      ? NO_MCP_SERVERS
+      : await this.sessionMcpServers.rebuild(session.id, request.folder);
     opening.check();
     start.at("starting on the engine");
     const opened = await this.engine.resume(
@@ -1003,7 +1138,7 @@ export class StageThreads {
     prompts: PromptTexts,
     threadId: string,
     { id, engineId }: ThreadSession,
-    request: StageThreadRequest,
+    request: WorkRequest,
     {
       roleKey,
       card,
@@ -1021,7 +1156,7 @@ export class StageThreads {
       model: applying.model,
       folder: request.folder,
       // The other Projects' base branches, read-only: the fence refuses a write outside the worktree.
-      readableFolders: [this.bases.folder],
+      readableFolders: request.experiment ? [] : [this.bases.folder],
       environment: request.environment,
       effort: effort ?? undefined,
       instructions: workThreadInstructions(
@@ -1040,14 +1175,17 @@ export class StageThreads {
         ...request.session.profile,
         mcpTools: mcpToolSettingsFor(request.session.profile.mcpTools, mcpServers, mcpToolDefault),
       },
-      officeTools: sessionOfficeTools(
-        [
-          ...stageListTools(request.session, authority),
-          ...stageAuthorityTools(authority),
-          ...stageCapabilityOfficeTools(card.capabilities),
-        ],
-        { card },
-      ),
+      ...(request.experiment && { editRefusal: request.experiment.editRefusal }),
+      officeTools: request.experiment
+        ? narrowedStageTools(request.session.officeTools, authority)
+        : sessionOfficeTools(
+            [
+              ...stageListTools(request.session, authority),
+              ...stageAuthorityTools(authority),
+              ...stageCapabilityOfficeTools(card.capabilities),
+            ],
+            { card },
+          ),
       // A Stage loads every tool its list holds (spec 2.5 › The Brief).
       homeAreas: "all",
       mcpServers,
@@ -1056,8 +1194,11 @@ export class StageThreads {
       subAgentsInForeground: true,
       approvalHold: this.approvalHolds.of(id, mcpServers),
       officeToolRuling: this.approvalHolds.ruling,
-      turnLabel: `${card.name} in the Stage ${request.stageName}`,
-      telemetry: stageThreadTelemetry(threadId, roleKey, request),
+      turnLabel: `${card.name} ${placeWords(request)}`,
+      telemetry:
+        request.home.kind === "task"
+          ? stageThreadTelemetry(threadId, roleKey, { ...request, taskId: request.home.taskId })
+          : experimentThreadTelemetry(threadId, roleKey, request.home, request.projectName),
     };
   }
 
@@ -1081,7 +1222,7 @@ export class StageThreads {
       model,
       folder,
       mask,
-      taskId,
+      home,
       began,
       subAgentsLabel,
     }: StageWorkPlace,
@@ -1115,7 +1256,7 @@ export class StageThreads {
     let leftOut: readonly LeftOutMcpServer[] = [];
     const followed = (sessionId: string): FollowedSession => ({
       threadId,
-      home: { kind: "task", taskId },
+      home,
       sessionId,
       folder,
       mask,
@@ -1134,6 +1275,7 @@ export class StageThreads {
       session.send({ id: officeMessageId, text }, priority);
     };
     const limitMessage = async (passed: StageContextLimit, limit: number): Promise<string> =>
+      openedWith.request.experiment?.hardLimitMessage ??
       stageLimitMessage(
         await this.promptTemplates.textsOf([STAGE_SOFT_LIMIT, STAGE_HARD_LIMIT]),
         passed,
@@ -1226,6 +1368,7 @@ export class StageThreads {
         }
         if (next.value.kind === "turn-tokens") {
           const { soFar } = next.value;
+          openedWith.request.experiment?.onTurnTokens(soFar);
           await this.change(threadId, (thread) => countRunningTurn(thread, soFar, new Date()));
           continue;
         }
@@ -1341,13 +1484,13 @@ export class StageThreads {
           taskThreadBrief(prompts, {
             record: fresh.record,
             continuing: true,
-            answered: await this.repository.answeredOn(request.taskId),
+            answered: await this.answeredIn(request.home),
             open: undefined,
             memory: await this.memory.forBrief(roleKey, {
               kind: "project",
               projectId: request.projectId,
             }),
-            otherProjects: await this.otherProjects(request.projectId),
+            otherProjects: await this.otherProjects(request),
           }),
           request,
           role.authority,
@@ -1649,7 +1792,7 @@ interface StageWorkPlace {
   readonly folder: string;
   /** Hides the Project's Secret variables in what the session writes into the Thread. */
   readonly mask: TextMask;
-  readonly taskId: string;
+  readonly home: WorkHome;
   readonly began: Date;
   /** As a scheduled Office update lists the session's background Sub-agents. */
   readonly subAgentsLabel: string;
@@ -1686,7 +1829,7 @@ interface StageEngine extends EngineModel {
  */
 interface Reopening {
   readonly threadId: string;
-  readonly request: StageThreadRequest;
+  readonly request: WorkRequest;
   readonly person: SessionRole & Pick<SessionPerson, "officeInstructions">;
   readonly effort: Effort | null;
 }
@@ -1712,7 +1855,7 @@ interface Reopened {
 
 /** A Stage's request with its work carrying the user's undelivered messages, if any. */
 interface Carrying {
-  readonly request: StageThreadRequest;
+  readonly request: WorkRequest;
   /** The images those messages carried, which go with the work. */
   readonly images: readonly MessageImageContent[];
   readonly carried: (carrierId: string) => CarriedMessages | undefined;
@@ -1764,6 +1907,83 @@ export function stageThreadTelemetry(
     },
   };
 }
+
+/** What the engine calls of an Experiment's tries carry, in the terms of a Stage's. */
+function experimentThreadTelemetry(
+  threadId: string,
+  roleKey: string,
+  { experimentId }: Extract<WorkHome, { kind: "experiment" }>,
+  projectName: string,
+): NonNullable<SessionSettings["telemetry"]> {
+  return {
+    span: {
+      "office.experiment": experimentId,
+      "office.thread": threadId,
+      "office.role": roleKey,
+      "office.project": projectName,
+    },
+    metric: {
+      "office.conversation.home": "experiment",
+      "office.role": roleKey,
+      "office.project": projectName,
+    },
+  };
+}
+
+function onTask<Request extends StageSessionRequest>({
+  taskId,
+  ...request
+}: Request): Omit<Request, "taskId"> & { readonly home: WorkHome } {
+  return { ...request, home: { kind: "task", taskId } };
+}
+
+function onExperiment(request: ExperimentThreadRequest): WorkRequest {
+  const { experimentId, title, threadId, fresh, hardContextLimit, session } = request;
+  const { editRefusal, ...settings } = session;
+  return {
+    home: { kind: "experiment", experimentId },
+    projectId: request.projectId,
+    projectName: request.projectName,
+    roleKey: request.roleKey,
+    stageName: title,
+    initiativeId: undefined,
+    stageRun: 0,
+    pipelineName: "",
+    effort: undefined,
+    declared: fresh ? "fresh-for-try" : undefined,
+    previousThreadId: threadId,
+    carryMessagesSince: undefined,
+    record: request.record,
+    work: request.work,
+    folder: request.folder,
+    environment: request.environment,
+    useProjectSkills: request.useProjectSkills,
+    projectSkillsOff: request.projectSkillsOff,
+    session: settings,
+    engineStandIns: [],
+    // One limit alone: its session starts fresh past the soft one only between two tries.
+    contextLimits:
+      hardContextLimit === undefined
+        ? undefined
+        : { soft: hardContextLimit, hard: hardContextLimit },
+    experiment: {
+      engineId: request.engineId,
+      hardLimitMessage: request.hardLimitMessage,
+      onTurnTokens: request.onTurnTokens,
+      editRefusal,
+    },
+  };
+}
+
+/** Where the person works, after their name. */
+function placeWords({ home, stageName }: Pick<WorkRequest, "home" | "stageName">): string {
+  return home.kind === "task" ? `in the Stage ${stageName}` : `on the Experiment ${stageName}`;
+}
+
+const NO_MCP_SERVERS: Awaited<ReturnType<SessionMcpServers["rebuild"]>> = {
+  servers: [],
+  leftOut: [],
+};
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

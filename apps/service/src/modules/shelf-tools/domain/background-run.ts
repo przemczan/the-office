@@ -20,6 +20,12 @@ export type RunEvent = Omit<ToolEvent, "at"> & { readonly at: string; readonly t
 export type ReadKind = "projects" | "tasks" | "initiatives" | "roadmaps" | "ideas" | "stats";
 export type ReadCounts = Readonly<Partial<Record<ReadKind, number>>>;
 
+/** How often a run read one repository on GitHub, by its `owner/name`. */
+export interface RepositoryCount {
+  readonly name: string;
+  readonly reads: number;
+}
+
 /** A run's requests to one site, or one device of the home network. */
 export interface RequestCount {
   readonly site: string;
@@ -46,6 +52,7 @@ export interface RunWork {
   readonly log: readonly string[];
   readonly logLinesLeftOut: number;
   readonly reads: ReadCounts;
+  readonly repositories: readonly RepositoryCount[];
   readonly requests: readonly RequestCount[];
   readonly files: FileCounts;
 }

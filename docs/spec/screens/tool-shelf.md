@@ -98,7 +98,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
     - its error in a red block with the file and line;
     - When, with how long it took, and Version;
     - What set it off: each event, a link to its record (a request's to its entry here), with the states before and after and when;
-    - What it read, "3 Projects, 14 Tasks", or "Nothing";
+    - What it read, "3 Projects, 14 Tasks, acme/radar", each repository by its name, or "Nothing";
     - Its files, only when it changed any: "3 written, 1 deleted";
     - Internet: a line per site, "2 requests, 12 KB, 1 failed", with "1 refused, as it didn't name this site", or "Nothing";
     - Tries: whether its events were given the first time or the second;
@@ -111,6 +111,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 - What the version in use asks for, in **groups**, each a card, only those with a row but the last, which always shows:
   - **Reads:** Projects, Tasks, Initiatives and Roadmaps, Ideas, Stats;
+  - **Private things it reads:** repositories, with their Projects;
   - **Creates, changes and starts:** Ideas, Tasks;
   - **Files:** its own folder, with Off, Read only and Read and write, none past what the version asks for; under it "Its folder: NAS › tools/Release radar", a link, and what keeps it from its files, with **Choose one in Settings** or **See its Data tab**;
   - **When it runs:** Runs in the background;
@@ -143,7 +144,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 > **Built in part** ([the design](../../design/tool-powers.html)): **Tells and opens**, the [schedule](#its-schedule) in **When it runs**, and nothing else here. It adds to the tab above.
 
 - **More groups,** in this order among the others:
-  - **Private things it reads,** after Reads: repositories, Threads, Attachments, the status and the logs of Installed apps;
+  - in **Private things it reads:** Threads, Attachments, the status and the logs of Installed apps;
   - in **Creates, changes and starts:** changes and starts;
   - **People and tokens:** Ask people, then the [daily token limit](#daily-token-limit), which Starts shares;
   - **Tells and opens:** Notifications, opening records;

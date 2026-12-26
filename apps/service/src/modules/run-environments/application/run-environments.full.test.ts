@@ -580,6 +580,24 @@ describe("RunEnvironments.sweep", () => {
     expect(await exists(testbed.folders.taskFolder("only-files"))).toBe(false);
   });
 
+  it("stops the run environment of an Experiment going on, and removes any other Experiment's", async () => {
+    const instance = testbed.folders.instance;
+    for (const id of ["ended", "going-on"]) {
+      // The testbed has one slot, which the one before frees as it stops.
+      await testbed.environments.stop("ended");
+      const experiment = { ...(await taskWithDefinition(id)), isExperiment: true };
+      await testbed.environments.prepare(experiment, outputOf(id));
+    }
+    const restarted = await restartedTestbed(testbed, runtime);
+    restarted.experimentsGoingOn.provide(() => Promise.resolve(["going-on"]));
+
+    await restarted.environments.sweep();
+
+    expect(runtime.projects.get(composeProjectNameOf(instance, "going-on"))?.state).toBe("stopped");
+    expect(await exists(testbed.folders.taskFolder("going-on"))).toBe(true);
+    expect(await exists(testbed.folders.taskFolder("ended"))).toBe(false);
+  });
+
   it("leaves a run environment started since the service started as it is, its check run in it", async () => {
     const live = await taskWithDefinition("live");
     await testbed.environments.prepare(live, outputOf("live"));

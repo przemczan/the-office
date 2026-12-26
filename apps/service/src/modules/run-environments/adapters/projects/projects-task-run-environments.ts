@@ -121,17 +121,23 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
     return this.environments.stop(taskId);
   }
 
+  remove(id: string): Promise<void> {
+    return this.environments.remove(id);
+  }
+
   private async taskInWorktree(task: TaskInRunEnvironment): Promise<TaskInWorktree> {
-    const { title } = await this.knownTasks.read(task.taskId);
+    const title = task.experimentTitle ?? (await this.knownTasks.read(task.taskId)).title;
     return {
       taskId: task.taskId,
       taskTitle: title,
+      isExperiment: task.experimentTitle !== undefined,
       projectId: task.projectId,
       worktree: task.worktree,
       repositoryGitFolder: task.repositoryGitFolder,
       worktreeGitFolder: task.worktreeGitFolder,
       autocrlf: task.autocrlf,
       stageRunsFolder: task.stageRunsFolder,
+      ...(task.readOnlyFolder !== undefined && { readOnlyFolder: task.readOnlyFolder }),
       installCommand: task.installCommand.trim() === "" ? undefined : task.installCommand,
       installInputs: task.installInputs,
       installVariables: task.installVariables,

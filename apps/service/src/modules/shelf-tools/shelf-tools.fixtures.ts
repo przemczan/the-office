@@ -8,6 +8,7 @@ import {
 import { OfficeAlarm } from "./ports/office-alarm.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
+import type { RepositoryRead } from "./domain/repository-read.js";
 import { ROWS_WITH_PROJECTS, type RowProjects, type ToolProjects } from "./domain/row-projects.js";
 import type { AccessKey, AccessSetting } from "./domain/tool-access.js";
 import type { ToolCallRefused, ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
@@ -24,6 +25,7 @@ import {
   type TasksQuery,
   type WholeTaskRecord,
 } from "./ports/office-records.js";
+import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SessionMakers, type SessionMaker } from "./ports/session-makers.js";
 import { ToolFileStore } from "./ports/tool-file-store.js";
@@ -315,9 +317,37 @@ export function officeRecords(
   return { projects: new RecordedProjects(), work: new RecordedWork(tasks), stats };
 }
 
+/** GitHub, holding what is at example.com as `a/b`; each list has 2 pages of one tag. */
+export class RecordedRepositories extends OfficeRepositories {
+  readonly asked: RepositoryRead[] = [];
+  /** What the next read fails with. */
+  failure: Error | undefined;
+
+  nameOf(repositoryUrl: string): string | undefined {
+    return new URL(repositoryUrl).hostname === "example.com" ? "a/b" : undefined;
+  }
+
+  read(_repositoryUrl: string, asked: RepositoryRead): Promise<object> {
+    this.asked.push(asked);
+    const { failure } = this;
+    this.failure = undefined;
+    if (failure) return Promise.reject(failure);
+    if (asked.call === "repository.files") return Promise.resolve({ entries: [] });
+    if (asked.call === "repository.file") {
+      const file = asked.path === "gone.md" ? null : { bytes: Buffer.from("# Radar"), size: 7 };
+      return Promise.resolve({ file });
+    }
+    return Promise.resolve({
+      tags: [{ name: `v${asked.page}`, commit: "c0ffee" }],
+      nextPage: asked.page === 1 ? 2 : null,
+    });
+  }
+}
+
 export function officeRecordStandIns(
   given?: OfficeStats,
   creates: OfficeCreates = new RecordedCreates(),
+  repositories: OfficeRepositories = new RecordedRepositories(),
 ) {
   const { projects, work, stats } = officeRecords(given);
   return [
@@ -325,6 +355,7 @@ export function officeRecordStandIns(
     { provide: OfficeWork, useValue: work },
     { provide: OfficeStats, useValue: stats },
     { provide: OfficeCreates, useValue: creates },
+    { provide: OfficeRepositories, useValue: repositories },
   ];
 }
 

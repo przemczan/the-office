@@ -5,7 +5,8 @@ import { threadQueries } from "../../api/conversations.ts";
 
 /**
  * The way to a Thread wherever it is: a chat opens in the chat drawer, through the address's way in;
- * a Thread on a Task on the Task's page, and an Initiative's on the Initiative's. Plain words until
+ * a Thread on a Task on the Task's page, an Initiative's on the Initiative's, and
+ * an Experiment's on the Experiment's. Plain words until
  * the Thread is read.
  */
 export function ThreadLink({
@@ -46,6 +47,12 @@ export function ThreadLink({
           params={{ initiativeId: home.initiativeId }}
           search={{ initiativeThread: threadId }}
         >
+          {children}
+        </Link>
+      );
+    case "experiment":
+      return (
+        <Link to="/work/experiments/$experimentId" params={{ experimentId: home.experimentId }}>
           {children}
         </Link>
       );

@@ -10,7 +10,13 @@ export const PROMPT_TEMPLATE_MAX_CHARACTERS = 50_000;
  * The Settings tab a Prompt template sits in: one per module that owns prompts. Adding one is a
  * deliberate contract change.
  */
-export const promptTemplateDomainSchema = z.enum(["conversations", "work", "pipelines", "engine"]);
+export const promptTemplateDomainSchema = z.enum([
+  "conversations",
+  "work",
+  "pipelines",
+  "engine",
+  "experiments",
+]);
 export type PromptTemplateDomain = z.infer<typeof promptTemplateDomainSchema>;
 
 /**

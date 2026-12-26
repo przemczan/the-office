@@ -14,7 +14,8 @@ export function ItemCard({
   ref,
   children,
 }: {
-  readonly edge: CardEdge;
+  /** None leaves the plain border. */
+  readonly edge?: CardEdge;
   /** What the card is, for assistive technology, such as "Running: Add a filter". */
   readonly label?: string;
   /** The page's own class beside the card's, such as one marking it unseen. */
@@ -25,7 +26,7 @@ export function ItemCard({
   return (
     <article
       ref={ref}
-      className={`item-card edge-${edge}${className ? ` ${className}` : ""}`}
+      className={`item-card${edge ? ` edge-${edge}` : ""}${className ? ` ${className}` : ""}`}
       aria-label={label}
     >
       {children}

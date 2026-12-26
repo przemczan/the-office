@@ -22,3 +22,6 @@ export class ToolRequestsChanged extends DomainEvent {
     super();
   }
 }
+
+/** An Experiment's outcome was kept, so Since you left has a new line. */
+export class ExperimentOutcomeKept extends DomainEvent {}

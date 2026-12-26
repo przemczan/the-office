@@ -5,6 +5,7 @@ type AccessGroupKey = ReturnType<typeof shelfToolAccessEntry>["group"];
 /** In the order the Access tab and a review show them. */
 const GROUP_TITLES: Readonly<Record<AccessGroupKey, string>> = {
   reads: "Reads",
+  "private-reads": "Private things it reads",
   creates: "Creates, changes and starts",
   files: "Files",
   tells: "Tells and opens",

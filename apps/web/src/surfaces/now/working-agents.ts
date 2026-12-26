@@ -11,6 +11,7 @@ import type {
 export type WorkingAgentTarget =
   | { readonly kind: "task"; readonly taskId: string; readonly threadId: string }
   | { readonly kind: "initiative"; readonly initiativeId: string; readonly threadId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "chat"; readonly roleKey: string; readonly threadId: string };
 
 /** One Agent session answering now, worded for Now's Agents section. */
@@ -18,9 +19,9 @@ export interface WorkingAgent {
   readonly threadId: string;
   readonly roleKey: string;
   readonly personName: string;
-  /** What kind of work it is: the Stage's name, Planning, Shaping, Consultation, Chat or Thread. */
+  /** What kind of work it is: the Stage's name, Planning, Shaping, Consultation, Experiment, Chat or Thread. */
   readonly badge: string;
-  /** The Task's title, the Initiative's name, or who a Consultation is for. */
+  /** The Task's title, the Initiative's name, the Experiment's Thread's title, or who a Consultation is for. */
   readonly title: string;
   readonly target: WorkingAgentTarget;
   /** The Task's `madeFor`, for the Off-board Task badge; null for any other work. */
@@ -108,6 +109,13 @@ function workingAgentOf(
         badge: initiative?.state === "shaping" ? "Shaping" : "Planning",
         title: initiative?.name ?? "an Initiative",
       };
+    case "experiment":
+      return {
+        ...common,
+        target,
+        badge: "Experiment",
+        title: agent.experimentTitle ?? "an Experiment",
+      };
     case "chat":
       return { ...common, target, badge: "Chat", title: "with you" };
   }
@@ -119,6 +127,8 @@ function targetOf({ home, threadId }: LiveAgent): WorkingAgentTarget {
       return { kind: "task", taskId: home.taskId, threadId };
     case "initiative":
       return { kind: "initiative", initiativeId: home.initiativeId, threadId };
+    case "experiment":
+      return { kind: "experiment", experimentId: home.experimentId };
     case "chat":
       return { kind: "chat", roleKey: home.roleKey, threadId };
   }

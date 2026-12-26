@@ -216,6 +216,24 @@ describe("composeOverrideOf", () => {
     ).toHaveProperty("services.app.volumes.1.source", `${TASK.worktree}-git`);
   });
 
+  it("mounts a final check's data read-only beside a checkout that has no .git", () => {
+    const data = "/data/final-checks/1.data";
+    const task = {
+      ...TASK,
+      repositoryGitFolder: undefined,
+      stageRunsFolder: undefined,
+      readOnlyFolder: data,
+    };
+
+    expect(
+      composeOverrideOf(DEFINITION, task, "the-office/shop:key", "abc", LIMITS, HOST_CORES, MOUNTS),
+    ).toHaveProperty("services.app.volumes", [
+      { type: "bind", source: TASK.worktree, target: TASK.worktree },
+      { type: "bind", source: data, target: data, read_only: true },
+      DEVICE_HELPER_MOUNT,
+    ]);
+  });
+
   it("labels every service, network and volume, the default network among them", () => {
     expect(override).toMatchObject({
       services: { app: { labels: LABELS }, postgres: { labels: LABELS } },

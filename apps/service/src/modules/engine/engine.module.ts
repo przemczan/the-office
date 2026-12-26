@@ -24,7 +24,7 @@ import { PostgresModelLists } from "./adapters/postgres/postgres-model-lists.js"
 import { ModelListRepository } from "./ports/model-list-repository.js";
 import { EngineSessions } from "./application/engine-sessions.js";
 import { OfficeToolRegistry } from "./application/office-tool-registry.js";
-import { FilesSpaceRoots } from "./application/files-space-roots.js";
+import { RefusedFolders } from "./application/refused-folders.js";
 import { ChangedAccountUsage } from "./application/changed-account-usage.js";
 import { RemovedEngineUsage } from "./application/removed-engine-usage.js";
 import { UsageWindowSamples } from "./application/usage-window-samples.js";
@@ -94,7 +94,7 @@ export const ENGINE_ADAPTERS = {
       ],
     },
     OfficeToolRegistry,
-    FilesSpaceRoots,
+    RefusedFolders,
     UsageWindowState,
     { provide: DayUsageRepository, useClass: PostgresDayUsage },
     DayUsage,
@@ -117,7 +117,7 @@ export const ENGINE_ADAPTERS = {
   exports: [
     EngineSessions,
     OfficeToolRegistry,
-    FilesSpaceRoots,
+    RefusedFolders,
     UsageWindowState,
     UsageWindowSamples,
     UsageWindowsNow,

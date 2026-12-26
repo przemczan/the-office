@@ -46,6 +46,12 @@ export class SessionThreads {
     return home?.kind === "task" ? home.taskId : undefined;
   }
 
+  /** The Experiment whose tries the engine session `sessionId` makes now; undefined for any other. */
+  async experimentInSession(sessionId: string): Promise<string | undefined> {
+    const home = (await this.repository.findBySession(sessionId))?.home;
+    return home?.kind === "experiment" ? home.experimentId : undefined;
+  }
+
   /**
    * What keeps the images the user sent in the Thread that has the engine session `sessionId` now
    * (`imageOwnerOf`), for the Office tool that attaches one to a Task; undefined for an unknown session.

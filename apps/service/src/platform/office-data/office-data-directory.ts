@@ -23,7 +23,8 @@ export type OfficeDataFolder =
   | "test-builds"
   | "device-helper"
   | "action-runs"
-  | "files";
+  | "files"
+  | "final-checks";
 
 /** Where The Office keeps its files outside the database: OFFICE_DATA_DIR or the system's default. */
 export class OfficeDataDirectory {
@@ -31,6 +32,11 @@ export class OfficeDataDirectory {
 
   folder(name: OfficeDataFolder): string {
     return join(this.path, name);
+  }
+
+  /** Holds each Experiment's worktree (spec §5.5, "An Experiment's worktree and refs"). */
+  experimentWorktrees(): string {
+    return join(this.folder("worktrees"), "experiments");
   }
 
   /**

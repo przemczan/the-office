@@ -109,6 +109,7 @@ describe("PostgresDatabaseReading", () => {
  */
 const HARMLESS_LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
   engine_caps: ["daily_tokens"],
+  experiments: ["tokens", "tokens_spent"],
   stage_runs: ["tokens"],
   sub_agents_and_processes: ["total_tokens"],
   tasks: ["estimated_tokens"],
@@ -119,7 +120,7 @@ const HARMLESS_LOOKALIKES: Readonly<Record<string, readonly string[]>> = {
 /**
  * The columns that hold secrets though their names don't say so, by table: Secret variables'
  * values in a Project's environment and its test targets, Server values, an engine's key; and what
- * no Agent sees of a Server.
+ * no Agent sees of a Server or of an Experiment's final check.
  */
 const SECRETS_BY_TABLE: Readonly<Record<string, readonly string[]>> = {
   projects: ["environment"],
@@ -128,6 +129,7 @@ const SECRETS_BY_TABLE: Readonly<Record<string, readonly string[]>> = {
   mcp_servers: ["server_values"],
   project_server_values: ["value"],
   engines: ["key"],
+  experiment_final_checks: ["command_line", "label", "data_folder"],
   servers: ["address", "port", "confirmed_host_key", "host_key_to_confirm"],
 };
 

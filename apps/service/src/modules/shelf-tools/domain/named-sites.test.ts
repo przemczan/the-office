@@ -76,3 +76,11 @@ describe("the sites of tool.json", () => {
     expect(OTHER_SITES).toBe(SHELF_TOOL_OTHER_SITES);
   });
 });
+
+describe("a version that asks to read repositories", () => {
+  it("names its sites, or is refused", () => {
+    const access = { "read-repository": "To list the releases." };
+    expect(declared({ access }).declaration).toBeUndefined();
+    expect(declared({ access, sites: {} }).declaration).toBeDefined();
+  });
+});

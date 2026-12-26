@@ -30,6 +30,7 @@ import {
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { RepositoryReads } from "./repository-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
@@ -87,6 +88,7 @@ beforeAll(async () => {
       ...officeRecordStandIns(stats),
       ...toolFilesProviders(),
       OfficeReads,
+      RepositoryReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,
@@ -136,6 +138,9 @@ function read(toolId: string, call: OfficeRead, version = 1): Promise<unknown> {
   return calls.answer({ toolId, version, page: PAGE, openedBy: ANN.user }, call);
 }
 
+const tagsOf = (project: string) => ({ call: "repository.tags", project, page: 1 }) as const;
+const opened = (toolId: string) => ({ toolId, version: 1, page: PAGE, openedBy: ANN.user });
+
 /** A tool allowed every reading, kept to these Projects. */
 async function narrowed(projects: readonly string[] = ["shown"]): Promise<string> {
   const id = await aTool();
@@ -182,6 +187,51 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
         expect(outcome).toBe(key === allowed ? "answered" : "not-allowed");
       }
     }
+  });
+
+  it("lets a tool read the repositories of the Projects picked for it alone", async () => {
+    const files = declaring([]).files;
+    const declaration = JSON.stringify({
+      format: 1,
+      page: "index.html",
+      access: { "read-repository": "To list the tags." },
+      sites: {},
+    });
+    const details = { name: "Radar", whatItDoes: "Shows it.", icon: "table", colour: "teal" };
+    const write = [{ path: "tool.json", text: declaration }, ...files.write.slice(1)];
+    const { id } = await tools.create(
+      details,
+      { changed: "Made it.", files: { ...files, write } },
+      BY_CTO,
+    );
+    await tools.useReviewed(id, 1, { access: {}, projects: {} });
+    await expect(calls.answer(opened(id), tagsOf("shown"))).rejects.toMatchObject({
+      code: "not-allowed",
+      message: "This tool may not read a Project's repository.",
+    });
+
+    const access = { "read-repository": "allowed" } as const;
+    const { id: allowed } = await tools.create(
+      { ...details, name: "Radar 2" },
+      { changed: "Made it.", files: { ...files, write } },
+      BY_CTO,
+    );
+    await tools.useReviewed(allowed, 1, {
+      access,
+      projects: pickedForAll(access, inProjects("shown")),
+    });
+    expect(await calls.answer(opened(allowed), tagsOf("shown"))).toMatchObject({
+      repository: "a/b",
+      content: { nextPage: 2 },
+    });
+    await expect(calls.answer(opened(allowed), tagsOf("outside"))).rejects.toMatchObject({
+      code: "not-available",
+    });
+
+    await tools.setProjects(allowed, ["read-repository"], inProjects());
+    await expect(calls.answer(opened(allowed), tagsOf("shown"))).rejects.toMatchObject({
+      code: "no-projects",
+    });
   });
 
   it("is gone from the next call on once a user took it back", async () => {

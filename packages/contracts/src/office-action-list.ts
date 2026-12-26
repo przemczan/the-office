@@ -4,6 +4,7 @@ import { CONVERSATIONS_SETTINGS_OFFICE_ACTIONS } from "./conversations.js";
 import { DEVICE_OFFICE_ACTIONS } from "./devices.js";
 import { GITHUB_OFFICE_ACTIONS } from "./github.js";
 import { ENGINES_OFFICE_ACTIONS } from "./engines.js";
+import { EXPERIMENTS_OFFICE_ACTIONS } from "./experiments.js";
 import { FILES_SPACE_OFFICE_ACTIONS } from "./files-spaces.js";
 import type { OfficeAction } from "./office-actions.js";
 import { MCP_SERVERS_OFFICE_ACTIONS } from "./mcp-servers.js";
@@ -39,6 +40,7 @@ export const OFFICE_ACTIONS: readonly OfficeAction[] = [
   ...RUN_ENVIRONMENTS_OFFICE_ACTIONS,
   ...ACTION_SETTINGS_OFFICE_ACTIONS,
   ...ROUTINES_OFFICE_ACTIONS,
+  ...EXPERIMENTS_OFFICE_ACTIONS,
   ...ENGINES_OFFICE_ACTIONS,
   ...FILES_SPACE_OFFICE_ACTIONS,
   ...SHELF_TOOL_OFFICE_ACTIONS,

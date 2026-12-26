@@ -365,7 +365,7 @@ The action on a paused Initiative's page that resumes exactly the Tasks its Paus
 _Avoid_: Unpause, unfreeze, restart the Initiative
 
 **Budget** (a Stage's):
-An Agent Stage's limit on its own tokens (input, output and cache writes) over all its runs since the Task's latest Start over, with the Consultations it asked for; reaching it asks the user to raise it. See [2.3.1](docs/spec/2.3.1-stages.md#a-stages-budget).
+An Agent Stage's limit on its own tokens (input, output and cache writes) over all its runs since the Task's latest Start over, with the Consultations it asked for; reaching it asks the user to raise it. See [2.3.1](docs/spec/2.3.1-stages.md#a-stages-budget). Not an Experiment's budget of tries and tokens ([2.21](docs/spec/2.21-experiments.md#the-budget)).
 _Avoid_: Token limit, cap, quota
 
 **Usage estimate**:
@@ -792,6 +792,50 @@ _Avoid_: Silent success, no-op, empty run
 The card a Routine's Task waits at before a Publish Stage when it has a change to publish that the user hasn't let through: a Gate The Office puts there, which always reaches the user, with Publish, Send back with notes… and Drop. Not Ready, a Task's state before it starts. See [2.20](docs/spec/2.20-routines.md#the-wait-before-publishing).
 _Avoid_: Approval, publish request, release gate
 
+**Experiment**:
+A search for a better version of a Project's code where "better" can be measured: an Agent makes one change at a time, and The Office scores each and keeps it only when the score improves. Its states are Draft, Running, Held, Paused and Ended. Not a Task, a Pipeline or a Routine. See [2.21](docs/spec/2.21-experiments.md#experiment).
+_Avoid_: Optimisation run, research loop, benchmark job
+
+**Try**:
+One change an Experiment's Agent makes to the code, numbered from 1, which The Office scores and then keeps or undoes. See [2.21](docs/spec/2.21-experiments.md#a-try).
+_Avoid_: Attempt, iteration, trial; Run (a Routine's), Stage run and Action run, which are other things
+
+**Score**:
+The number The Office reads from the output of an Experiment's score command, by its label; higher or lower is better, as the Experiment says. See [2.21](docs/spec/2.21-experiments.md#reading-a-score).
+_Avoid_: Metric, result, fitness
+
+**Score command**:
+The Project command an Experiment runs to score a version of the code. The Office runs it, never the Agent. See [2.21](docs/spec/2.21-experiments.md#the-score-command).
+_Avoid_: Benchmark command, eval, metric command
+
+**Starting score**:
+The score of the base branch's tip as an Experiment starts, which every try has to beat. See [2.21](docs/spec/2.21-experiments.md#the-start).
+_Avoid_: Baseline, initial score
+
+**Check** (an Experiment's):
+Something a kept try mustn't make worse: a command that must pass, or a second number that must not get worse. Not the Checks of a pull request, nor Check yourself. See [2.21](docs/spec/2.21-experiments.md#checks).
+_Avoid_: Guard (an Installed app's), constraint, test
+
+**Final check**:
+An Experiment's optional second command, run on the start and on the best tries once the tries have ended, which no Agent sees. It changes no try's place in the ranking. See [2.21](docs/spec/2.21-experiments.md#the-final-check).
+_Avoid_: Holdout, validation, Check (which runs on each improving try)
+
+**Locked files**:
+The files an Experiment's try never changes, whatever its files that may change say. See [2.21](docs/spec/2.21-experiments.md#what-may-change).
+_Avoid_: Protected files, frozen files
+
+**Kept** / **Undone**:
+What becomes of an Experiment's try: Kept, its score improved enough and no check got worse, so it is the new best version; else Undone, with why. See [2.21](docs/spec/2.21-experiments.md#a-trys-result).
+_Avoid_: Accepted, rejected, reverted, discarded
+
+**Held** (an Experiment's):
+The state of a started Experiment that waits, such as after giving way or at its usage cap, and goes on by itself. Not Paused, which the user does. See [2.21](docs/spec/2.21-experiments.md#states).
+_Avoid_: Queued, Parked (a Task's), Waiting
+
+**Steady score** / **Varying score**:
+Which kind of score the runs at an Experiment's start show: Steady, all equal; Varying, different, so the best is scored again beside each try. See [2.21](docs/spec/2.21-experiments.md#steady-and-varying-scores).
+_Avoid_: Deterministic, noisy, flaky
+
 **Waiting for the run environment**:
 The state of a Connected device whose Task's run environment isn't running; it comes back when the environment starts. Connecting a device never starts one, except pairing a phone over wireless debugging. Not "Waiting for a run environment", a Stage's wait for a free slot.
 _Avoid_: Offline, Paused device
@@ -801,7 +845,7 @@ The Task page's Overview block, shown while the Project's Run environment is On,
 _Avoid_: Devices panel, device manager
 
 **Activity**:
-Everything The Office is running, in one list: Tasks at a desk, Off-board Tasks (Onboarding runs and Run environment set-ups), Failed and Stopped Tasks with nothing open on them, test instances, CI runs, environment checks, Connected devices and pull requests ready to merge. An ended item stays listed for each user until that user has seen it. Not the user being active, which Now's Since you left reads.
+Everything The Office is running, in one list: Tasks at a desk, Off-board Tasks (Onboarding runs and Run environment set-ups), Failed and Stopped Tasks with nothing open on them, test instances, CI runs, environment checks, Connected devices, Experiments at work and pull requests ready to merge. An ended item stays listed for each user until that user has seen it. Not the user being active, which Now's Since you left reads.
 _Avoid_: running list, jobs, processes, dashboard
 
 **Office device helper**:
@@ -917,7 +961,7 @@ An internet site a Shelf tool's declaration says it uses, by its exact host name
 _Avoid_: allowlist, whitelisted domain, origin
 
 **Private reading**:
-An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Only its folder is built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Only its folder and repositories are built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
 _Avoid_: sensitive scope, secret (a value the user types)
 
 **Tools' folder**, **tool folder**:

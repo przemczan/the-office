@@ -9,6 +9,7 @@ import { testInstanceKindSchema } from "./test-instances.js";
 export const activityLinkSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("task"), taskId: z.uuid() }),
   z.object({ kind: z.literal("initiative"), initiativeId: z.uuid() }),
+  z.object({ kind: z.literal("experiment"), experimentId: z.uuid() }),
   /** A person's chat Thread, which opens the chat drawer. */
   z.object({ kind: z.literal("chat"), roleKey: z.string().min(1), threadId: z.uuid() }),
   z.object({ kind: z.literal("project"), projectId: z.string().min(1) }),
@@ -158,7 +159,7 @@ export const activitySessionSchema = z.object({
   /** Null for The Office's own sessions: a Gate or a Stage with no Agent. */
   threadId: z.uuid().nullable(),
   person: activityPersonSchema,
-  sessionKind: z.enum(["stage", "consultation", "thread", "chat", "gate"]),
+  sessionKind: z.enum(["stage", "consultation", "thread", "chat", "experiment", "gate"]),
   /** The Stage it works or waits at, when it is a Stage's. */
   stageName: z.string().nullable(),
   state: z.enum(["working", "waiting"]),
@@ -167,7 +168,7 @@ export const activitySessionSchema = z.object({
 });
 export type ActivitySession = z.infer<typeof activitySessionSchema>;
 
-/** What an activity is about: a Task, an Initiative or a chat Thread. */
+/** What an activity is about: a Task, an Initiative, an Experiment or a chat Thread. */
 export const activitySubjectSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("task"),
@@ -177,6 +178,7 @@ export const activitySubjectSchema = z.discriminatedUnion("kind", [
     initiativeId: z.uuid().nullable(),
   }),
   z.object({ kind: z.literal("initiative"), initiativeId: z.uuid(), title: z.string() }),
+  z.object({ kind: z.literal("experiment"), experimentId: z.uuid(), title: z.string() }),
   z.object({
     kind: z.literal("chat"),
     threadId: z.uuid(),
@@ -186,7 +188,7 @@ export const activitySubjectSchema = z.discriminatedUnion("kind", [
 ]);
 export type ActivitySubject = z.infer<typeof activitySubjectSchema>;
 
-/** One activity: every active session on one Task, Initiative or chat. */
+/** One activity: every active session on one Task, Initiative, Experiment or chat. */
 export const subjectActivitySchema = z.object({
   /** Stable across reads. */
   id: z.string().min(1),

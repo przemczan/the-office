@@ -242,6 +242,8 @@ export class ThreadHistory {
           (await this.work.initiativeName(initiativeId)) ?? "an Initiative no longer kept";
         return `${person}'s Thread on the Initiative "${name}" (Initiative ${initiativeId})`;
       }
+      case "experiment":
+        return `${person}'s Thread on an Experiment${titled} (Experiment ${thread.home.experimentId})`;
     }
   }
 

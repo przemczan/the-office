@@ -6,6 +6,7 @@ import {
   type RecordedCall,
 } from "../../../../platform/external-calls/external-calls.fixtures.js";
 import { GitHubUnreachable } from "../../ports/github-api.js";
+import { GitHubRequests } from "./github-requests.js";
 import { GitHubRestApi } from "./github-rest-api.js";
 
 const REPOSITORY = { owner: "office", name: "tools" };
@@ -36,7 +37,7 @@ beforeEach(async () => {
     "repository" in hint ? `${hint.repository.owner}/${hint.repository.name}` : undefined,
   );
   recorded = recording.recorded;
-  api = new GitHubRestApi({ web: url, api: url }, recording.externalCalls);
+  api = new GitHubRestApi({ web: url, api: url }, new GitHubRequests(recording.externalCalls));
 });
 
 afterEach(async () => {

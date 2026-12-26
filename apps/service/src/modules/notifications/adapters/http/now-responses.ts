@@ -57,6 +57,7 @@ export function toSinceYouLeftResponse({
   leftAt,
   finished,
   fromTools,
+  experiments,
 }: SinceYouLeft): SinceYouLeftResponse {
   return {
     leftAt: leftAt?.toISOString() ?? null,
@@ -70,6 +71,10 @@ export function toSinceYouLeftResponse({
         ...message,
         raisedAt: raisedAt.toISOString(),
       })),
+    })),
+    experiments: experiments.map(({ occurredAt, ...experiment }) => ({
+      ...experiment,
+      occurredAt: occurredAt.toISOString(),
     })),
   };
 }

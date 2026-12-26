@@ -11,7 +11,7 @@ export type ShelfToolFilesSetting = (typeof SHELF_TOOL_FILES_SETTINGS)[number];
 
 interface AccessListEntry {
   /** The card of the Access tab its row is in. */
-  readonly group: "reads" | "creates" | "files" | "tells" | "runs" | "sends";
+  readonly group: "reads" | "private-reads" | "creates" | "files" | "tells" | "runs" | "sends";
   /** What it is, as a row's title and a badge say it. */
   readonly title: string;
   /** Short, as it fits after "It asks for". */
@@ -129,6 +129,32 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isPrivate: false,
     // No Office tool reads the Stats page, so nobody may do this themselves.
     maker: { needs: "nothing-is-enough", lacks: "read the Stats figures" },
+  },
+  "read-repository": {
+    group: "private-reads",
+    title: "Read repositories",
+    label: "your Projects' repositories",
+    letsTheTool:
+      "Read releases, tags, commits, pull requests, issues, CI runs and files of a Project's GitHub repository, private or not. It changes nothing there.",
+    mayNot: "read a Project's repository",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects",
+    calls: [
+      "repository.releases",
+      "repository.tags",
+      "repository.commits",
+      "repository.pull-requests",
+      "repository.issues",
+      "repository.ci-runs",
+      "repository.files",
+      "repository.file",
+    ],
+    events: [],
+    isReading: true,
+    isPrivate: true,
+    maker: null,
   },
   "create-ideas": {
     group: "creates",

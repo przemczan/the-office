@@ -41,6 +41,12 @@ describe("threadTitle", () => {
     expect(threadTitle(aThread({ title: null }), "Jan")).toBe("With Jan");
   });
 
+  it("shows an Experiment's Thread by its title alone, as one person makes its tries", () => {
+    const home = { kind: "experiment", experimentId: "experiment-1" } as const;
+
+    expect(threadTitle(aThread({ home, title: "Faster quotes" }), "Oscar")).toBe("Faster quotes");
+  });
+
   it("shows a chat's Thread by its title alone, as the chat is with one person", () => {
     const home = { kind: "chat", roleKey: "planner" } as const;
 

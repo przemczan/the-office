@@ -15,6 +15,7 @@ interface Waiter {
 export class RunEnvironmentSlots {
   private readonly holders = new Set<string>();
   private readonly waiting: Waiter[] = [];
+  private readonly listeners = new Set<() => void>();
 
   constructor(private readonly settings: RunEnvironmentSettings) {}
 
@@ -49,6 +50,7 @@ export class RunEnvironmentSlots {
       }
       signal?.addEventListener("abort", stop, { once: true });
       this.waiting.push(waiter);
+      this.changed();
     });
   }
 
@@ -66,10 +68,27 @@ export class RunEnvironmentSlots {
     const limit = await this.limit();
     while (this.holders.size < limit) {
       const next = this.waiting.shift();
-      if (next === undefined) return;
+      if (next === undefined) break;
       this.holders.add(next.taskId);
       next.resolve();
     }
+    this.changed();
+  }
+
+  /**
+   * What keeps `id` from a slot it would have at once: whoever waits first, else, with none free,
+   * whoever took one last. Undefined while there is one for it, its own included.
+   */
+  async takenFrom(id: string): Promise<string | undefined> {
+    const waiter = this.waiting.find(({ taskId }) => taskId !== id);
+    if (waiter) return waiter.taskId;
+    if (this.holders.has(id) || this.holders.size < (await this.limit())) return undefined;
+    return [...this.holders].at(-1);
+  }
+
+  /** Told when one begins to wait, a slot is freed or the limit may have changed. */
+  onChange(listener: () => void): void {
+    this.listeners.add(listener);
   }
 
   /** How many run environments hold a slot now: those Run environments at once counts. */
@@ -79,6 +98,10 @@ export class RunEnvironmentSlots {
 
   holds(taskId: string): boolean {
     return this.holders.has(taskId);
+  }
+
+  private changed(): void {
+    for (const listener of this.listeners) listener();
   }
 
   private async limit(): Promise<number> {

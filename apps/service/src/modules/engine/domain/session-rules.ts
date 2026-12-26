@@ -33,6 +33,12 @@ export interface SessionRules {
   readonly readableFolders: readonly string[];
   readonly profile: PermissionProfile;
   /**
+   * Why the session may not edit the file at `path`, from its working folder's root, undefined when
+   * it may: for a session held to some of the worktree's files, as an Experiment's (spec §2.21,
+   * "What may change"). Asked at each edit; left out for one that edits the whole worktree.
+   */
+  readonly editRefusal?: (path: string) => string | undefined;
+  /**
    * Whether the session reaches the whole workstation: a Caretaker Thread with changes allowed
    * (spec §6). It then reads and edits anywhere and runs any git command; only the secrets hold.
    */
@@ -65,6 +71,12 @@ export interface SessionRules {
    * folder saved a moment ago is refused at once; none when left out.
    */
   readonly filesSpaceRoots?: () => readonly string[];
+  /**
+   * The folders a user keeps from every Agent, absolute: a final check's data folder (spec §2.21,
+   * "How it stays hidden"). Refused as `secrets` are, to a session reaching the workstation too, and
+   * read at each check, never kept; none when left out.
+   */
+  readonly secretFolders?: () => readonly string[];
   /**
    * The folders inside The Office's files that hold Projects' clones (spec §5.5 Defaults): not The
    * Office's own, so a session reads them as it reads a path-added Project's folder.

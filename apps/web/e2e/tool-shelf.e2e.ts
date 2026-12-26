@@ -16,6 +16,7 @@ import {
 } from "@the-office/contracts";
 import { createTemporaryRepository } from "./temporary-repository.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
+import { screenshotScenario } from "./task-screenshots.ts";
 import { seedShelfTool, TIP_SPLITTER_FILES, type ToolFiles } from "./shelf-tool.ts";
 
 // The Tool shelf (docs/spec/screens/tool-shelf.md) and the isolation of a tool's page
@@ -551,6 +552,64 @@ test(
   },
 );
 
+const TAG_LIST_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "read-repository": "To list the tags." },
+    sites: {},
+  }),
+  "index.html": `<!doctype html>
+<title>Tags</title>
+<script src="office.js"></script>
+<label>Project <input id="project" /></label>
+<button id="list">List</button>
+<pre id="outcome"></pre>
+<script type="module" src="tags.js"></script>`,
+  "tags.js": `document.querySelector("#list").addEventListener("click", async () => {
+  document.querySelector("#outcome").textContent = await office.repository
+    .tags(document.querySelector("#project").value)
+    .then(({ tags }) => tags.length + " tags", ({ code, message }) => code + ": " + message);
+});`,
+};
+
+test(
+  "a tool allowed to read repositories shows why one can't be read",
+  { tag: "@full" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    const projectId = await addProject(page, repository.path);
+    const name = uniqueName("Tags");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Lists a repository's tags.",
+      versions: [{ changed: "Lists tags.", files: TAG_LIST_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}`);
+    await button(page, "Review").click();
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByText("Private things it reads")).toBeVisible();
+    await button(review, "Allow 1 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await button(page, "Read repositories: In no Project yet").click();
+    await pickAndSave(page, "every");
+    await expect(button(page, "Read repositories: In every Project, later ones too")).toBeVisible();
+    await screenshotScenario(page, "access-repositories");
+
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    const tool = toolPage(page, name);
+    await tool.getByLabel("Project").fill(projectId);
+    await tool.getByRole("button", { name: "List" }).click();
+    await expect(tool.locator("#outcome")).toHaveText(
+      "not-available: This Project's repository isn't on GitHub.",
+    );
+    await repository.remove();
+  },
+);
+
 const TELLER_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,
@@ -845,10 +904,31 @@ office.on("idea.captured", async (event) => {
 });`,
 };
 
+// Other tests' Ideas and Tasks reach a tool's background part too: one may start a run just before
+// the test's own, whose event then waits 30 seconds for the next (spec 2.19, "Background limits").
+const AFTER_ANOTHER_RUN = { timeout: 50_000 };
+const BACKGROUND_TEST_MS = 120_000;
+
+/** Waits until the tool's background run told of this record is done, and answers the run's id. */
+async function backgroundRunDone(toolId: string, record: string): Promise<string> {
+  const runsToldOfIt = () =>
+    queryOfficeDatabase(
+      `select id, state from shelf_tool_runs
+       where tool_id = $1 and events @> jsonb_build_array(jsonb_build_object('record', $2::text))`,
+      [toolId, record],
+    );
+  await expect
+    .poll(runsToldOfIt, AFTER_ANOTHER_RUN)
+    .toEqual([{ id: expect.any(String), state: "done" }]);
+  const [run] = await runsToldOfIt();
+  return String(run?.["id"]);
+}
+
 test(
   "a tool hears of a new Idea, open and in the background, where what it asks waits in Needs you",
   { tag: "@smoke" },
   async ({ page }) => {
+    test.setTimeout(BACKGROUND_TEST_MS);
     const name = uniqueName("Idea watch");
     const title = uniqueName("Watched idea");
     const toolId = await seedShelfTool({
@@ -877,22 +957,15 @@ test(
 
     await page.goto("/now");
     const asks = page.getByRole("article", { name: `The tool ${name} asks to capture an Idea` });
-    await expect(asks).toContainText(`Goes with ${title}`);
+    await expect(asks).toContainText(`Goes with ${title}`, AFTER_ANOTHER_RUN);
     await button(asks, "Create the Idea").click();
     await expect(asks).toBeHidden();
     const made = await page.request.get("/api/ideas");
     expect(await made.text()).toContain(`Goes with ${title}`);
 
-    const runs = await queryOfficeDatabase(
-      "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
-      [toolId],
-    );
-    expect(runs).toEqual([{ state: "done", record: idea.id }]);
+    const runId = await backgroundRunDone(toolId, idea.id);
     await page.goto(`/tools/${toolId}/record`);
-    await page
-      .getByRole("link", { name: /background/i })
-      .first()
-      .click();
+    await page.locator(`a[href$="/record/${runId}"]`).click();
     await expect(page.getByText(`Looked at ${title}`)).toBeVisible();
   },
 );
@@ -959,6 +1032,7 @@ test(
   "Release radar, added from Examples, makes the update Task of a new release and ticks it off once the Task is Done, while closed",
   { tag: "@smoke" },
   async ({ page }) => {
+    test.setTimeout(BACKGROUND_TEST_MS);
     const example = page
       .getByRole("list", { name: "Examples" })
       .getByRole("listitem")
@@ -1026,14 +1100,7 @@ test(
       // The tool is closed as the Task ends, so only its background part can tick the release off.
       await page.goto("/now");
       await workToDone(page, projectId, taskId);
-      await expect
-        .poll(() =>
-          queryOfficeDatabase(
-            "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
-            [toolId],
-          ),
-        )
-        .toEqual([{ state: "done", record: taskId }]);
+      await backgroundRunDone(toolId, taskId);
       const saved = await queryOfficeDatabase(
         "select name from shelf_tool_values where tool_id = $1 and name like 't%' order by name",
         [toolId],

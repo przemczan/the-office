@@ -25,6 +25,7 @@ import { CARETAKER } from "./known-roles.js";
 const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   taskRecords: ["A·Q", "A·Q", "A·N", "A·Q", "A·Q", "N", "Q"],
   movingWork: ["Q", "N", "N", "Q", "N", "Q", "Q"],
+  experiments: ["A·Q", "A·Q", "A·N", "A·Q", "A·Q", "N", "Q"],
   publishBranch: ["Q", "Q", "N", "Q", "Q", "Q", "Q"],
   gatesAndRuns: ["N", "N", "N", "Q", "N", "Q", "Q"],
   continueAtGateOnOwnWork: ["N", "N", "N", "Q", "N", "N", "N"],

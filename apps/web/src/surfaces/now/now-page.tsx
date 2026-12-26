@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type {
+  FinishedExperiment,
   FinishedTask,
   Now,
   Project,
@@ -404,20 +405,34 @@ function SinceYouLeftFeed({
   readonly projects: readonly Project[] | undefined;
   readonly clock: Date;
 }): ReactNode {
-  const { shown, elsewhere } = useNarrowedByProject(sinceYouLeft.finished);
+  const tasks = useNarrowedByProject(sinceYouLeft.finished);
+  const experiments = useNarrowedByProject(sinceYouLeft.experiments);
+  const shown = [...tasks.shown, ...experiments.shown].toSorted((one, other) =>
+    other.occurredAt.localeCompare(one.occurredAt),
+  );
   return (
     <>
       {shown.length === 0 && (
         <EmptyCard>
-          {elsewhere > 0
+          {tasks.elsewhere + experiments.elsewhere > 0
             ? "Nothing finished in these Projects since you left."
             : "Nothing finished since you left."}
         </EmptyCard>
       )}
-      {shown.map((task) => (
-        <FinishedCard key={task.taskId} task={task} projects={projects} clock={clock} />
-      ))}
-      <InOtherProjectsNote count={elsewhere} one="Task" many="Tasks" />
+      {shown.map((item) =>
+        "taskId" in item ? (
+          <FinishedCard key={item.taskId} task={item} projects={projects} clock={clock} />
+        ) : (
+          <ExperimentOutcomeCard
+            key={item.experimentId}
+            experiment={item}
+            projects={projects}
+            clock={clock}
+          />
+        ),
+      )}
+      <InOtherProjectsNote count={tasks.elsewhere} one="Task" many="Tasks" />
+      <InOtherProjectsNote count={experiments.elsewhere} one="Experiment" many="Experiments" />
       {sinceYouLeft.fromTools.map((told) => (
         <ToldByToolCard key={told.tool.id} told={told} clock={clock} />
       ))}
@@ -457,6 +472,37 @@ function FinishedCard({
       </div>
       <time className="now-item-time" dateTime={task.occurredAt}>
         {momentWords(task.occurredAt, clock)}
+      </time>
+    </ItemCard>
+  );
+}
+
+function ExperimentOutcomeCard({
+  experiment,
+  projects,
+  clock,
+}: {
+  readonly experiment: FinishedExperiment;
+  readonly projects: readonly Project[] | undefined;
+  readonly clock: Date;
+}): ReactNode {
+  return (
+    <ItemCard label={`Experiment: ${experiment.line}`}>
+      <div className="now-item">
+        <div className="now-item-heading">
+          <Badge>Experiment</Badge>
+          <Link
+            to="/work/experiments/$experimentId"
+            params={{ experimentId: experiment.experimentId }}
+            className="now-item-title"
+          >
+            {experiment.line}
+          </Link>
+          <ProjectChip projectId={experiment.projectId} projects={projects} />
+        </div>
+      </div>
+      <time className="now-item-time" dateTime={experiment.occurredAt}>
+        {momentWords(experiment.occurredAt, clock)}
       </time>
     </ItemCard>
   );

@@ -29,6 +29,8 @@ export type ContextReason =
   | "your-choice"
   /** A Stage begins: the session it declares wins (spec §2.5). */
   | "stage-declared"
+  /** An Experiment's next try starts its session fresh (spec §2.21, "When its session starts fresh"). */
+  | "fresh-for-try"
   /** The context neared its limit and the person wrote a Handover note: never resumed. */
   | "context-full"
   /** The person's Role card picks another engine than the session runs on, which can't resume it. */
@@ -94,9 +96,10 @@ export interface Continuation {
   readonly override: ContextOverride | undefined;
   /**
    * At a Stage boundary, the session the Stage declares: fresh, or continuing the previous Stage's
-   * when the same person worked it. Undefined inside a Thread.
+   * when the same person worked it. Between an Experiment's tries, a fresh one for the next try.
+   * Undefined inside a Thread.
    */
-  readonly declared?: "fresh" | "continue";
+  readonly declared?: "fresh" | "continue" | "fresh-for-try";
   /** What a Brief for a fresh session takes, estimated. */
   readonly briefTokens: number;
   /** Whether changes are allowed in the Thread now (a Caretaker's, spec §2.4); undefined is no. */
@@ -238,6 +241,7 @@ function choose(
   cacheWarm: boolean,
   settings: ContextPolicySettings,
 ): { readonly move: "resume" | "fresh"; readonly reason: ContextReason } {
+  if (declared === "fresh-for-try") return { move: "fresh", reason: "fresh-for-try" };
   if (declared)
     return { move: declared === "continue" ? "resume" : "fresh", reason: "stage-declared" };
   if (override) {

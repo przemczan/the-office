@@ -72,7 +72,12 @@ import { aPlannerCard } from "./session-role.fixtures.js";
 import { SessionPlaces } from "./session-places.js";
 import { CallChains } from "./call-chains.js";
 import { STAGE_AUTHORITY_OFFICE_TOOLS } from "../domain/session-instructions.js";
-import { StageThreads, type StageThread, type StageThreadRequest } from "./stage-threads.js";
+import {
+  StageThreads,
+  type ExperimentThreadRequest,
+  type StageThread,
+  type StageThreadRequest,
+} from "./stage-threads.js";
 import { SwitchFailed } from "../domain/switch-failed.js";
 import { TaskTokens } from "./task-tokens.js";
 import { InitiativeThreadSetups } from "./initiative-thread-setups.js";
@@ -729,6 +734,91 @@ describe("StageThreads", () => {
 });
 
 /** The same person's next Stage on the Task, declared to go on in the Thread `first` ran in. */
+const aTry = (fields: Partial<ExperimentThreadRequest>): ExperimentThreadRequest => ({
+  experimentId: randomUUID(),
+  title: "Faster unit tests",
+  projectId: "admin-panel",
+  projectName: "Admin panel",
+  roleKey: "unset",
+  engineId: undefined,
+  threadId: undefined,
+  fresh: false,
+  record: "## The Experiment\n\nMake the tests faster.",
+  work: "Make try 1.",
+  folder: join(officeData, "worktrees", "experiment"),
+  environment: {},
+  useProjectSkills: false,
+  projectSkillsOff: [],
+  session: {
+    instructions: "You make tries.",
+    profile: PROFILE,
+    officeTools: [],
+    editRefusal: (path) => (path.startsWith("src/") ? undefined : "It may not change."),
+  },
+  hardContextLimit: undefined,
+  hardLimitMessage: "Say what you changed.",
+  onTurnTokens: () => undefined,
+  ...fields,
+});
+
+async function made(request: ExperimentThreadRequest): Promise<StageThread> {
+  const thread = await stageThreads.openForExperiment(request);
+  await thread.nextTurn();
+  await thread.end({ handoverNote: undefined, closing: undefined });
+  return thread;
+}
+
+describe("an Experiment's tries", () => {
+  it("go on in one Thread on the Experiment, in a fresh session too", async () => {
+    await startWith(
+      started(...aTurn(undefined, "Cached the fixtures.")),
+      resumed(...aTurn(undefined, "Ran them in parallel.")),
+      started(...aTurn(undefined, "Looked somewhere else.")),
+    );
+    const ada = aPerson("Ada");
+    const card = people.get(ada);
+    if (card) {
+      people.set(ada, { ...card, card: { ...card.card, sessionDefault: "context-policy" } });
+    }
+    const request = aTry({ roleKey: ada });
+    const began = new Date();
+
+    const first = await made(request);
+    const second = await made({ ...request, threadId: first.threadId, work: "Make try 2." });
+    const third = await made({ ...request, threadId: first.threadId, fresh: true });
+
+    expect([first, second, third].map(({ move }) => move.move)).toEqual([
+      "fresh",
+      "resume",
+      "fresh",
+    ]);
+    expect(new Set([first, second, third].map(({ threadId }) => threadId)).size).toBe(1);
+    expect(await threadOf(first.threadId)).toMatchObject({
+      home: { kind: "experiment", experimentId: request.experimentId },
+      title: "Faster unit tests",
+      state: "waiting",
+      stageThread: true,
+    });
+    expect(await stageThreads.lastWordsIn(first.threadId, began)).toBe("Looked somewhere else.");
+    expect(await stageThreads.lastWordsIn(first.threadId, new Date(Date.now() + 1_000))).toBe(
+      undefined,
+    );
+  });
+
+  it("get the Office tools given alone, no MCP server and no other Project, their edits judged", async () => {
+    await startWith(started(...aTurn(undefined)));
+
+    await made(aTry({ roleKey: aPerson("Ada") }));
+
+    const options = engine.sessions[0]?.options;
+    expect(options).toMatchObject({ officeTools: [], mcpServers: [], readableFolders: [] });
+    expect(options?.outputSchema).toBe(undefined);
+    expect(options?.editRefusal?.("package.json")).toBe("It may not change.");
+    expect(options?.editRefusal?.("src/a.ts")).toBe(undefined);
+    expect(refreshedBases).toBe(0);
+  });
+});
+
 function theNextStage(first: { readonly stageThread: StageThread }, request: StageThreadRequest) {
   return {
     ...request,

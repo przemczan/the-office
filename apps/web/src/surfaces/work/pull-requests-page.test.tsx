@@ -60,6 +60,7 @@ const TASK: Task = {
   targetBranch: null,
   publishBranch: null,
   routineRun: null,
+  fromTry: null,
   projectMoves: [],
   createdBy: { kind: "user", user: null },
   createdAt: "2026-11-10T10:00:00.000Z",

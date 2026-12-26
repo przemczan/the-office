@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import type { PermissionProfile } from "../../domain/permission-profile.js";
 import type { SessionOptions } from "../../ports/session-options.js";
@@ -25,8 +25,8 @@ const ANYTHING: PermissionProfile = {
 
 /** A Task's session in its worktree, with the local-disk Files spaces' `roots`. */
 function decide(roots: readonly string[], tool: string, input: unknown) {
-  const filesSpaceRoots = new FilesSpaceRoots();
-  filesSpaceRoots.register({ roots: () => roots });
+  const refusedFolders = new RefusedFolders();
+  refusedFolders.registerFilesSpaceRoots({ folders: () => roots });
   const options: SessionOptions = {
     deferredOfficeTools: [],
     folder: WORKTREE,
@@ -48,7 +48,7 @@ function decide(roots: readonly string[], tool: string, input: unknown) {
     SESSION_ID,
     options,
     { readableFolders: [], environment: {} },
-    filesSpaceRoots,
+    refusedFolders,
   );
   return toolDecision(rules, {}, tool, input);
 }

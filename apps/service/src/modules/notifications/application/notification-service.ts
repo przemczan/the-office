@@ -39,6 +39,7 @@ import {
   CiFailureLimitReached,
   CiFailureNotTheCodes,
 } from "../../projects/index.js";
+import { ExperimentCameOut } from "../../experiments/index.js";
 import { RoutineCouldNotStart } from "../../routines/index.js";
 import {
   CREATES_AN_HOUR,
@@ -83,6 +84,7 @@ import {
   officeUpdated,
   officeUpdateFailed,
   routineCouldNotStart,
+  experimentCameOut,
   samePointer,
   shelfToolBackgroundStopped,
   shelfToolCreateLimit,
@@ -125,7 +127,11 @@ import {
 } from "../domain/delivery.js";
 import { NotificationsCleared } from "../domain/notification-events.js";
 import { channelsOf, type Channel } from "../domain/notification-kinds.js";
-import { ToolMessagesChanged, ToolRequestsChanged } from "../domain/now-events.js";
+import {
+  ExperimentOutcomeKept,
+  ToolMessagesChanged,
+  ToolRequestsChanged,
+} from "../domain/now-events.js";
 import { KnownPeople } from "../ports/known-people.js";
 import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import { NotificationRepository } from "../ports/notification-repository.js";
@@ -160,6 +166,7 @@ export type Page =
   | { readonly kind: "ci-runs" }
   | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string }
   | { readonly kind: "shelf-tool"; readonly toolId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "elsewhere" };
 
 /**
@@ -203,6 +210,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToActionRuns();
     this.subscribeToCiFailures();
     this.subscribeToRoutines();
+    this.subscribeToExperiments();
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
     this.subscribeToShelfTools();
@@ -235,6 +243,9 @@ export class NotificationService implements OnModuleInit {
     if (page.kind === "action-history") {
       const { projectId, actionKey } = page;
       await this.handle({ kind: "action-history-opened", projectId, actionKey });
+    }
+    if (page.kind === "experiment") {
+      await this.handle({ kind: "experiment-opened", experimentId: page.experimentId });
     }
     if (page.kind === "routine") {
       await this.handle({ kind: "routine-opened", routineId: page.routineId });
@@ -438,6 +449,18 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(RoutineCouldNotStart, async (routine) => {
       await this.handle({ kind: "routine-opened", routineId: routine.routineId });
       await this.raise(routineCouldNotStart(routine, routine.reasons));
+    });
+  }
+
+  /**
+   * One Outcome each; only the Experiment's latest is left open. Since you left reads them, so it
+   * is read again once one is kept.
+   */
+  private subscribeToExperiments(): void {
+    this.events.subscribe(ExperimentCameOut, async (experiment) => {
+      await this.handle({ kind: "experiment-opened", experimentId: experiment.experimentId });
+      await this.raise(experimentCameOut(experiment));
+      await this.events.publish(new ExperimentOutcomeKept());
     });
   }
 

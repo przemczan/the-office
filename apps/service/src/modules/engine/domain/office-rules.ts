@@ -144,7 +144,15 @@ export class OfficeRules {
         `Refused by The Office: ${path} is outside the worktree; edit only inside ${workingFolder}.`,
       );
     }
-    return this.protectedPathRefusal(resolved);
+    return this.protectedPathRefusal(resolved) ?? this.sessionEditRefusal(resolved);
+  }
+
+  /** Why the session itself may not edit the file at `resolved`, a path inside the worktree. */
+  private sessionEditRefusal(resolved: string): string | undefined {
+    const { paths, workingFolder, editRefusal } = this.rules;
+    const names = paths.names(resolved).slice(paths.names(workingFolder).length);
+    const reason = editRefusal?.(names.join("/"));
+    return reason === undefined ? undefined : this.advised(`Refused by The Office: ${reason}`);
   }
 
   /**

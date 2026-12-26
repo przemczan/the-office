@@ -42,6 +42,19 @@ describe("a call behind Change Project settings", () => {
     });
   });
 
+  it("is refused at once in an Experiment's Thread, which nobody watches", async () => {
+    const { heldCalls, opened } = heldCallsWith({
+      setting: { kind: "ask-me" },
+      thread: { home: { kind: "experiment", experimentId: "experiment-1" }, stageThread: true },
+    });
+
+    await expect(heldCalls.hold(request)).resolves.toMatchObject({
+      kind: "refused",
+      reason: expect.stringContaining("Nobody watches an Experiment's Thread"),
+    });
+    expect(opened).toEqual([]);
+  });
+
   it('runs once after "Allow once", and waits again for the next call', async () => {
     const { heldCalls, opened } = heldCallsWith({
       setting: { kind: "ask-me" },

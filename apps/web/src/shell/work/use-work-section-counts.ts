@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ciRunQueries } from "../../api/ci-runs.ts";
+import { experimentQueries } from "../../api/experiments.ts";
 import { pullRequestQueries } from "../../api/pull-requests.ts";
 import { roadmapQueries } from "../../api/roadmaps.ts";
 import { ideaQueries, initiativeQueries, taskQueries } from "../../api/work.ts";
@@ -7,6 +8,7 @@ import { useProjectFilter } from "../project-filter/use-project-filter.ts";
 import type { Section, WorkSectionKey } from "../surfaces.ts";
 import {
   activeRoadmapsCount,
+  goingOnExperimentsCount,
   newIdeasCount,
   openInitiativesCount,
   openPullRequestsCount,
@@ -25,6 +27,7 @@ export function useWorkSectionCounts(): WorkSectionCounts {
   const tasks = useQuery(taskQueries.list());
   const ideas = useQuery(ideaQueries.list());
   const initiatives = useQuery(initiativeQueries.list());
+  const experiments = useQuery(experimentQueries.list());
   const roadmaps = useQuery(roadmapQueries.list());
   const pullRequests = useQuery(pullRequestQueries.list());
   const ciRuns = useQuery(ciRunQueries.list());
@@ -33,6 +36,7 @@ export function useWorkSectionCounts(): WorkSectionCounts {
     tasks: openTasksCount(tasks.data ?? [], shows),
     ideas: newIdeasCount(ideas.data ?? [], shows),
     initiatives: openInitiativesCount(initiatives.data ?? [], shows),
+    experiments: goingOnExperimentsCount(experiments.data?.experiments ?? [], shows),
     roadmaps: activeRoadmapsCount(roadmaps.data?.roadmaps ?? [], shows),
     "pull-requests": openPullRequestsCount(pullRequests.data?.pullRequests ?? [], shows),
     "ci-runs": runningCiRunsCount(ciRuns.data?.runs ?? [], shows),

@@ -1,6 +1,7 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Injectable } from "@nestjs/common";
+import { RefusedFolders } from "../../engine/index.js";
 import { ProjectRefused } from "../domain/project-refused.js";
 import { Git, type LocalBranch } from "../ports/git.js";
 import { ProjectChecks } from "./project-checks.js";
@@ -29,12 +30,14 @@ export class LocalRepositories {
   constructor(
     private readonly checks: ProjectChecks,
     private readonly git: Git,
+    private readonly refusedFolders: RefusedFolders,
   ) {}
 
   async read(path: string, folder = ""): Promise<LocalRepository> {
     const problem = await this.checks.repositoryFolderProblem(path);
     if (problem !== undefined) throw new ProjectRefused([problem]);
     const target = await folderInside(path, folder);
+    await this.refuseSecretFolder(target);
     const names = (await readdir(target, { withFileTypes: true }))
       .filter(({ name }) => name !== ".git")
       .toSorted(byName);
@@ -53,6 +56,14 @@ export class LocalRepositories {
       manifests,
       branches: await this.git.localBranches(path),
     };
+  }
+
+  /** A folder kept from every Agent is refused here as the hook refuses it to a session's own tools. */
+  private async refuseSecretFolder(target: string): Promise<void> {
+    const real = await realpath(target);
+    const secret = this.refusedFolders.secretFolders().find((folder) => isWithin(real, folder));
+    if (secret === undefined) return;
+    throw new ProjectRefused([`${secret} holds secrets, which Agents never read.`]);
   }
 }
 

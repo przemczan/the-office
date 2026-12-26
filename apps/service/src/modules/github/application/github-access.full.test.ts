@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
+import { GitHubRequests } from "../adapters/github/github-requests.js";
 import { GitHubRestApi } from "../adapters/github/github-rest-api.js";
 import { GitHubSignedOut } from "../domain/github-events.js";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
@@ -28,7 +29,7 @@ let access: GitHubAccess;
 beforeEach(async () => {
   github = await FakeGitHub.start();
   githubClosed = false;
-  api = new GitHubRestApi(github.urls, externalCallsForTests());
+  api = new GitHubRestApi(github.urls, new GitHubRequests(externalCallsForTests()));
   apps = new GitHubAppForTests();
   signIns = new GitHubSignInForTests();
   const events = new EventBus();

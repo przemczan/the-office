@@ -97,6 +97,8 @@
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useEventStreamSubscriptions, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
+- `experiment-keys.ts`: EXPERIMENTS, EXPERIMENT_TRIES, EXPERIMENT_TRY
+- `experiments.ts`: ExperimentOutputQuery, experimentQueries, createExperiment, changeExperiment, copyExperiment, startExperiment, stopExperiment, createTaskFromTry, goOnPastUsageCap, removeExperiment, saveFinalCheck, removeFinalCheck, runFinalCheck, stopFinalCheck, useExperimentChange, experimentEventInvalidations
 - `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
@@ -264,6 +266,7 @@
 - `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
 - `user.fixtures.ts`: SIGNED_IN, BY_YOU, BY_ANN, signIn
+- `window-part.tsx`: WindowPart, ChoiceWords, SwitchChoice, PathsField
 - `workflow-inputs.tsx`: CHOOSE_OPTION, WorkflowInputControl, workflowInputValuesOf
 - Tests: ask-devops.test.tsx, code-host-words.full.test.ts, duty-unheld-note.test.tsx, duty-words.full.test.ts, engine-words.full.test.ts, figures-sheet.full.test.tsx, floating-menu.full.test.tsx, folded-list.test.tsx, mark-colours.full.test.ts, markdown-copy.test.ts, markdown-text.full.test.tsx, markdown-text.test.tsx, menu-placement.full.test.ts, more-sheet.test.tsx, motion-when-seen.test.tsx, office-mark.test.tsx, on-screen-keyboard.test.tsx, person-avatar.full.test.tsx, project-mark.full.test.tsx, project-picker.test.tsx, rail-store.full.test.ts, rail.test.tsx, role-card-words.full.test.ts, secret-value.test.ts, section-layout.test.tsx, side-panel-layout.test.ts, side-panels.test.tsx, skill-uses.full.test.ts, stand-in-engine-rows.test.tsx, status-strip.full.test.tsx, tab-bar.test.tsx, text-diff.test.ts, time.full.test.ts, token-words.full.test.ts, try-again-words.full.test.ts, unified-diff.full.test.ts, usage-window-words.test.ts, use-page-scroll-reset.test.tsx, user-activity.full.test.ts, user-menu.test.tsx
 
@@ -277,7 +280,7 @@
 - `activity-sessions-words.ts`: SessionStateWords, sessionStateWords, sessionKindWords, sessionTimeWords, sessionQuestionWords
 - `activity-sessions.ts`: PersonActivity, PersonSessions, THE_OFFICE_KEY, personKey, byPerson, bySubject
 - `activity-words.ts`: ActivityGroup, ACTIVITY_GROUPS, GroupedActivity, groupedActivity, StateWords, stateWords, kindWords, inStateWords, spanWords, detailWords, ActivityPlace, placeOfSubject, activityPlaceOf, activityCountWords, NOTHING_RUNNING, NOTHING_RUNNING_HERE, WHAT_SHOWS_HERE
-- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
+- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, runningExperiment, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
 - `use-activity-panel.ts`: ActivityPanelControls, useActivityPanel
 - Tests: activity-feed.test.tsx, activity-figure.test.tsx, activity-grouping-store.test.ts, activity-sessions-words.test.ts, activity-sessions.test.ts, activity-words.full.test.ts
 
@@ -402,7 +405,7 @@
 - `thread-view.tsx`: PhoneMore, ThreadView, ThreadLog, ThreadLoader, ThreadTitle
 - `thread-writing.ts`: takesMessages, writingPlaceholder
 - `use-answering.ts`: ProposalAnswering, useAnswering
-- Tests: allow-changes.test.tsx, bug-task-card.test.tsx, composer-images.full.test.tsx, composer-images.test.tsx, composer-mention.test.tsx, context-reading-words.full.test.ts, context-reading.full.test.tsx, context-words.full.test.ts, decision-card.full.test.tsx, decision-drafts.full.test.tsx, decision-form-words.full.test.ts, decision-on-task.full.test.tsx, decision-words.full.test.ts, details-store.full.test.ts, devops-proposal-changes.full.test.tsx, held-call-input.test.ts, link-card-words.full.test.ts, message-field.full.test.tsx, message-groups.full.test.ts, message-list-images.full.test.tsx, message-list-kinds.full.test.tsx, message-list.full.test.tsx, message-visibility.full.test.ts, office-status-words.full.test.ts, proposal-card.full.test.tsx, proposal-on-flow.full.test.tsx, stop-button.test.tsx, stopped-messages.test.ts, thread-drafts.test.tsx, thread-sessions.full.test.ts, thread-title.full.test.ts, thread-writing.full.test.ts
+- Tests: allow-changes.test.tsx, bug-task-card.test.tsx, composer-images.full.test.tsx, composer-images.test.tsx, composer-mention.test.tsx, context-reading-words.full.test.ts, context-reading.full.test.tsx, context-words.full.test.ts, decision-card.full.test.tsx, decision-drafts.full.test.tsx, decision-form-words.full.test.ts, decision-on-task.full.test.tsx, decision-words.full.test.ts, details-store.full.test.ts, devops-proposal-changes.full.test.tsx, experiment-subject-link.test.tsx, held-call-input.test.ts, link-card-words.full.test.ts, message-field.full.test.tsx, message-groups.full.test.ts, message-list-images.full.test.tsx, message-list-kinds.full.test.tsx, message-list.full.test.tsx, message-visibility.full.test.ts, office-status-words.full.test.ts, proposal-card.full.test.tsx, proposal-on-flow.full.test.tsx, stop-button.test.tsx, stopped-messages.test.ts, thread-drafts.test.tsx, thread-sessions.full.test.ts, thread-title.full.test.ts, thread-writing.full.test.ts
 
 ### shell/devices/
 
@@ -522,7 +525,7 @@
 - `target.ts`: ElementSummary, summaryOf, resolveTarget
 - `type-text.ts`: typeText
 - `use-shared-tab.ts`: useThisTabsShareId, useThisTabsConnectionState, useThisTabsShare, useTabIsSharedWith, useSharedTabConnection
-- Tests: console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts, share-tab.test.tsx, use-shared-tab.test.tsx
+- Tests: app-state.test.ts, console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts, share-tab.test.tsx, use-shared-tab.test.tsx
 
 ### shell/pipelines/
 
@@ -666,6 +669,11 @@
 - `use-test-instance-log.ts`: ReadLog, useTestInstanceLog
 - Tests: test-instance-words.full.test.ts
 
+### shell/usage-cap/
+
+- `cap-readings.ts`: CapReading, capReadingsOf, uncappedEngines
+- `usage-cap-sliders.tsx`: UsageCapSliders
+
 ### shell/work/
 
 - `capture-idea-form.tsx`: CaptureIdeaForm, useCaptureIdea, CaptureIdeaActions, CaptureIdeaBody
@@ -699,7 +707,7 @@
 - `use-planner.ts`: usePlanner
 - `use-work-section-counts.ts`: WorkSectionCounts, useWorkSectionCounts, sectionCountWords
 - `waiting-on-you.ts`: waitsOnYou, waitsOnYouInItsState, useWaitingOnYou, useWaitingOnYouInItsState
-- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount, activeRoadmapsCount, runningCiRunsCount
+- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount, isGoingOn, goingOnExperimentsCount, activeRoadmapsCount, runningCiRunsCount
 - `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, isOnBoard, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, DefinitionOfDoneReports, reportedMetCount, YOURS_TO_CHECK, projectIdsOfIdea, statementsOf
 - Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-section-counts.full.test.ts, work-words.full.test.ts
 

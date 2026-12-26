@@ -585,6 +585,8 @@ function homeColumns(home: Home): { readonly kind: Home["kind"]; readonly id: st
       return { kind: "task", id: home.taskId };
     case "initiative":
       return { kind: "initiative", id: home.initiativeId };
+    case "experiment":
+      return { kind: "experiment", id: home.experimentId };
   }
 }
 
@@ -619,6 +621,8 @@ function toHome(kind: Home["kind"], id: string): Home {
       return { kind: "task", taskId: id };
     case "initiative":
       return { kind: "initiative", initiativeId: id };
+    case "experiment":
+      return { kind: "experiment", experimentId: id };
   }
 }
 

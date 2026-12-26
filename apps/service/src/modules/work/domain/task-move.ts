@@ -56,6 +56,11 @@ export function moveProblems(task: Task, { stateChanges, hasWorktree }: MoveGrou
     ];
   }
   const problems: string[] = [];
+  if (task.fromTry) {
+    problems.push(
+      "Its branch starts with the change of an Experiment's try, which only its Project has, so it can't move to another.",
+    );
+  }
   // Planning is refused by the Task's history, below.
   if (!NOT_STARTED_STATES.includes(task.state)) {
     problems.push(

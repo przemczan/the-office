@@ -5,6 +5,7 @@ import type { AgentAction } from "./agent-action.js";
 import type { OfficeReach } from "./office-reach-commands.js";
 import { OfficeRules } from "./office-rules.js";
 import type { PermissionProfile } from "./permission-profile.js";
+import type { SessionRules } from "./session-rules.js";
 
 interface Platform {
   readonly name: string;
@@ -49,6 +50,7 @@ interface SessionReach {
   readonly refusalAdvice?: string;
   readonly officeReach?: OfficeReach;
   readonly officeToolsAdvice?: string;
+  readonly editRefusal?: SessionRules["editRefusal"];
 }
 
 /** A chat's: it only reads (spec §6). */
@@ -68,6 +70,7 @@ function rulesOn(
     refusalAdvice,
     officeReach,
     officeToolsAdvice,
+    editRefusal,
   }: SessionReach = {},
 ): OfficeRules {
   const { paths } = platform.system;
@@ -94,6 +97,7 @@ function rulesOn(
     environment: { HOME: platform.home },
     paths,
     refusalAdvice,
+    editRefusal,
     ...(officeReach && { officeReach }),
     ...(officeToolsAdvice && { officeToolsAdvice }),
   });
@@ -386,6 +390,23 @@ describe.each([LINUX])("OfficeRules on $name paths", (platform) => {
         allowed: false,
         reason:
           "Refused by The Office: .devcontainer/ is written only with write_run_environment_definition, which checks the run environment definition first; only Roles with the Run environment capability have it, in an Agent Stage or a Consultation on a Task.",
+      });
+    });
+
+    it("refuses what the session itself may not edit, protected paths still first", () => {
+      const held = rulesOn(platform, {
+        editRefusal: (path) => (path === "src/a.ts" ? undefined : `${path} may not change.`),
+      });
+      const edit = (path: string) =>
+        held.decide({ kind: "edit", paths: [join(platform.worktree, path)] });
+
+      expect(edit("src/a.ts")).toEqual({ allowed: true });
+      expect(edit("src/../src/b.ts")).toEqual({
+        allowed: false,
+        reason: "Refused by The Office: src/b.ts may not change.",
+      });
+      expect(edit(".git/config")).toMatchObject({
+        reason: expect.stringContaining("The Office's to change"),
       });
     });
 

@@ -121,6 +121,12 @@ export interface SessionOptions {
   readonly skills: SessionSkills | undefined;
   readonly profile: PermissionProfile;
   /**
+   * Why the session may not edit the file at `path`, from its folder's root, undefined when it may;
+   * left out for a session whose profile alone says what it edits. Commands aren't judged by it, so
+   * such a session's profile lets none write.
+   */
+  readonly editRefusal?: (path: string) => string | undefined;
+  /**
    * Whether the session reaches the whole workstation, refused only the secrets: a Caretaker
    * Thread with changes allowed, working in the home folder (spec §6). Undefined for every other.
    */

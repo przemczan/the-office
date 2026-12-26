@@ -11,6 +11,7 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { EventStreamModule } from "../../../platform/websocket/event-stream.module.js";
 import { DecisionOpened } from "../../conversations/index.js";
+import { ExperimentCameOut } from "../../experiments/index.js";
 import { ShelfToolNotified } from "../../shelf-tools/index.js";
 import { TaskPaused, TaskStateChanged } from "../../work/index.js";
 import { RecordingPhonePush } from "../adapters/phone/recording-phone-push.js";
@@ -153,6 +154,36 @@ describe("Since you left, for each user", () => {
       messages.map(({ line }) => line),
     ]);
   }
+  it("has each Experiment's latest outcome since then, opened or not", async () => {
+    const ann = aUser("Ann Lee");
+    const experimentId = randomUUID();
+    await activeAt(ann, minutes(0));
+    for (const [at, reason] of [
+      [1, "No score"],
+      [2, "No command"],
+    ] as const) {
+      vi.setSystemTime(minutes(at));
+      await events.publish(
+        new ExperimentCameOut("p1", experimentId, "Faster unit tests", {
+          kind: "could-not-start",
+          reason,
+        }),
+      );
+    }
+    await activeAt(ann, minutes(20));
+
+    const { experiments, finished } = await sinceYouLeftOf(ann);
+
+    expect(finished).toEqual([]);
+    expect(experiments).toEqual([
+      {
+        experimentId,
+        projectId: "p1",
+        line: "Faster unit tests couldn't start: No command.",
+        occurredAt: minutes(2).toISOString(),
+      },
+    ]);
+  });
 
   it("leaves out a Routine's run that ended quietly", async () => {
     const ann = aUser("Ann Lee");
@@ -266,6 +297,7 @@ describe("Since you left, for each user", () => {
     expect(await sinceYouLeftOf(aUser("Cy Moss"))).toEqual({
       leftAt: null,
       finished: [],
+      experiments: [],
       fromTools: [],
     });
   });

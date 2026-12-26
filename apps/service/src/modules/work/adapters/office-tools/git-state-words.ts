@@ -24,6 +24,7 @@ const INITIATIVE_STATE_NAMES: Readonly<Record<InitiativeState, string>> = {
 const CHECKOUT_KIND_WORDS: Readonly<Record<CheckoutKind, string>> = {
   "task-worktree": "a Task's worktree",
   throwaway: "a throwaway worktree, such as the environment check's",
+  "experiment-worktree": "an Experiment's worktree, which its tries are made in",
   "base-checkout": "the base branch's read-only checkout",
   "initiative-base-checkout": "an Initiative's read-only checkout",
   "test-instance-checkout": "a test instance's checkout",

@@ -28,11 +28,13 @@ import { ActionRunEnvironments } from "./application/action-run-environments.js"
 import { HostedServices } from "./application/hosted-services.js";
 import { PairingEnvironments } from "./application/pairing-environments.js";
 import { ProjectRunEnvironments } from "./application/project-run-environments.js";
+import { ExperimentsGoingOn } from "./application/experiments-going-on.js";
 import { RunEnvironmentCommandVariables } from "./application/run-environment-command-variables.js";
 import { RunEnvironmentDefinitions } from "./application/run-environment-definitions.js";
 import { RunEnvironmentOfficeLimits } from "./application/run-environment-office-limits.js";
 import { RunEnvironmentFolders } from "./application/run-environment-folders.js";
 import { RunEnvironmentImages } from "./application/run-environment-images.js";
+import { RunEnvironmentRoom } from "./application/run-environment-room.js";
 import { RunEnvironmentSlots } from "./application/run-environment-slots.js";
 import { RunEnvironments } from "./application/run-environments.js";
 import { ServiceOwner, serviceOwnerOf } from "./application/service-owner.js";
@@ -113,9 +115,11 @@ export class RunEnvironmentsModule {
         HostedServices,
         ActionRunEnvironments,
         PairingEnvironments,
+        ExperimentsGoingOn,
         RunEnvironmentCommandVariables,
         RunEnvironmentFolders,
         RunEnvironmentImages,
+        RunEnvironmentRoom,
         RunEnvironmentSlots,
         RunEnvironments,
         RunEnvironmentDefinitions,
@@ -132,11 +136,13 @@ export class RunEnvironmentsModule {
         ProjectsTaskRunEnvironments,
       ],
       exports: [
+        RunEnvironmentRoom,
         RunEnvironments,
         RunEnvironmentDefinitions,
         HostedServices,
         ActionRunEnvironments,
         PairingEnvironments,
+        ExperimentsGoingOn,
         RunEnvironmentCommandVariables,
         DeviceHelperFiles,
         ProjectRunEnvironments,

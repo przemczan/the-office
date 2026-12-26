@@ -26,6 +26,7 @@ export type GitStateQuery = z.infer<typeof gitStateQuerySchema>;
 export const checkoutKindSchema = z.enum([
   "task-worktree",
   "throwaway",
+  "experiment-worktree",
   "base-checkout",
   "initiative-base-checkout",
   "test-instance-checkout",

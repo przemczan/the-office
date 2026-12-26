@@ -37,13 +37,14 @@ import {
   type Decision,
   type DecisionAnswer,
 } from "../domain/decision.js";
-import { isPersonsChat, type Thread } from "../domain/thread.js";
+import { isExperimentThread, isPersonsChat, type Thread } from "../domain/thread.js";
 import {
   logMessages,
   passDecisionOn,
   putDecisionToUser,
   startConsultationThread,
   type ConsultationThreadStart,
+  NOBODY_ANSWERS_IN_AN_EXPERIMENT,
 } from "../domain/thread-changes.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
@@ -105,6 +106,7 @@ export class Consultations implements OnModuleInit {
    * (spec §2.7). Refused as a request to the asker's own Role, which they do themselves; for someone
    * already in the chain of calls, once it has asked `CALL_STEPS` people; and from a Consultation in a chat or an Initiative's Thread on no Task naming nobody
    * who can be called, which has nowhere to ask the user: the caller asks the user in their answer.
+   * Refused from an Experiment's Thread, an approval of a held call included, as nobody watches it.
    * Returns the Consultant, undefined when the user is asked.
    */
   async put(
@@ -114,6 +116,7 @@ export class Consultations implements OnModuleInit {
   ): Promise<ConsultantPerson | undefined> {
     const asker = await this.repository.findBySession(sessionId);
     if (!asker) throw new ThreadRefused(["The Office doesn't know this session's Thread."]);
+    if (isExperimentThread(asker)) throw new ThreadRefused([NOBODY_ANSWERS_IN_AN_EXPERIMENT]);
     const askerRoleKey = asker.session?.roleKey ?? asker.roleKey;
     const ownRefusal = await this.requestToOneself(consult, askerRoleKey);
     if (ownRefusal !== undefined) throw new ThreadRefused([ownRefusal]);
@@ -510,6 +513,8 @@ function consultationHome(
       return decision.taskId === undefined
         ? { kind: "chat", roleKey: consultantKey }
         : { kind: "task", taskId: decision.taskId };
+    case "experiment":
+      throw new Error(`Thread ${asker.id} is an Experiment's, which consults nobody.`);
   }
 }
 

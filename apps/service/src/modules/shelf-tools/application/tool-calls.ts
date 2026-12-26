@@ -3,6 +3,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { RECEIVED_BYTES } from "../domain/internet-limits.js";
 import type { OfficeRead } from "../domain/office-read.js";
+import type { RepositoryRead } from "../domain/repository-read.js";
 import {
   convertsDataTo,
   refuseBadName,
@@ -32,6 +33,7 @@ import {
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { OfficeReads } from "./office-reads.js";
 import { RefusedSites } from "./refused-sites.js";
+import { RepositoryReads } from "./repository-reads.js";
 import { RequestLimits } from "./request-limits.js";
 import { refuseGone, runningTool } from "./running-tool.js";
 import { ToldCauses } from "./told-causes.js";
@@ -67,6 +69,7 @@ export class ToolCalls {
     private readonly data: SavedDataRepository,
     private readonly internet: Internet,
     private readonly office: OfficeReads,
+    private readonly repositories: RepositoryReads,
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
     private readonly files: ToolFileCalls,
@@ -111,6 +114,15 @@ export class ToolCalls {
         return null;
       case "open-record":
         return this.openRecord(opened);
+      case "repository.releases":
+      case "repository.tags":
+      case "repository.commits":
+      case "repository.pull-requests":
+      case "repository.issues":
+      case "repository.ci-runs":
+      case "repository.files":
+      case "repository.file":
+        return this.readRepository(opened, call);
       default:
         return this.readOffice(opened, call);
     }
@@ -225,6 +237,12 @@ export class ToolCalls {
   private async readOffice(opened: OpenedTool, read: OfficeRead): Promise<unknown> {
     const tool = await this.allowed(opened, read.call);
     return this.office.answer(read, pickedFor(tool, accessOfCall(read.call).key));
+  }
+
+  private async readRepository(opened: OpenedTool, asked: RepositoryRead): Promise<unknown> {
+    const tool = await this.allowed(opened, asked.call);
+    const picked = pickedFor(tool, accessOfCall(asked.call).key);
+    return this.repositories.answer(tool.id, asked, picked);
   }
 
   /** Whether the user's page may open a record: the one it names isn't looked at, so nothing is said of it. */

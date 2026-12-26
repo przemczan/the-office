@@ -17,7 +17,7 @@ import {
   type AuthorityGroup,
   type HardSwitchValue,
 } from "../../people/index.js";
-import type { Thread } from "../domain/thread.js";
+import { isExperimentThread, type Thread } from "../domain/thread.js";
 import {
   officeToolCallWords,
   ownWorkValue,
@@ -89,6 +89,9 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
       thread.stageThread &&
       subjects.some(({ kind, id }) => kind === "task" && id !== taskOf(thread))
     ) {
+      if (isExperimentThread(thread)) {
+        return hold(`${name} acts on a Task, and an Experiment's tries change none.`);
+      }
       return hold(
         `${name} acts on this Stage's own Task only. Ask the user to do it from another Thread.`,
       );
@@ -252,17 +255,18 @@ function approvalContext(name: string, lines: readonly string[]): string {
 }
 
 /**
- * Where a Write files call writes, as its tool says: a Thread on no work, a chat's, writes
- * elsewhere only, whatever the tool answers (spec §2.17 › The work's places). A tool that doesn't
+ * Where a Write files call writes, as its tool says: a Thread on no work, a chat's or an
+ * Experiment's, writes elsewhere only, whatever the tool answers (spec §2.17 › The work's places). A tool that doesn't
  * say is ruled as elsewhere.
  */
 async function writePlaces(
-  { home }: Thread,
+  thread: Thread,
   authority: NonNullable<Parameters<OfficeToolRuling["rule"]>[1]["authority"]>,
   input: unknown,
   call: OfficeToolCall,
 ): Promise<readonly WritePlace[]> {
-  if (home.kind === "chat" || authority.placesOf === undefined) return ["elsewhere"];
+  const onNoWork = thread.home.kind === "chat" || isExperimentThread(thread);
+  if (onNoWork || authority.placesOf === undefined) return ["elsewhere"];
   return authority.placesOf(input, call);
 }
 

@@ -1358,6 +1358,8 @@ test("Settings › Engines' rows hold one line each, a long name cut beside the 
   await page.screenshot({
     path: path.join(SCREENSHOTS, "light-1600-settings-engines-empty.png"),
   });
+  // A read still in the route as the test ends would fail the next one.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 /** The one saved engine shown beside a test's own, the Office default's: other files save engines too. */

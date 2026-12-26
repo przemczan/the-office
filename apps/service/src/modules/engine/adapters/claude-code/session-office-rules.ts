@@ -1,6 +1,6 @@
 import type { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
-import type { FilesSpaceRootSource } from "../../application/files-space-roots.js";
+import type { RefusedFolderSource } from "../../application/refused-folders.js";
 import type { OfficeRules } from "../../domain/office-rules.js";
 import type { SessionOptions } from "../../ports/session-options.js";
 import { sessionOfficeRules } from "../office-rules/session-office-rules.js";
@@ -24,7 +24,7 @@ export function claudeCodeOfficeRules(
   officeData: OfficeDataDirectory,
   { sessionId, configFolder }: ClaudeCodeSessionPlaces,
   options: SessionOptions,
-  filesSpaceRoots: FilesSpaceRootSource | undefined,
+  refusedFolders: RefusedFolderSource | undefined,
 ): OfficeRules {
   return sessionOfficeRules(
     operatingSystem,
@@ -38,6 +38,6 @@ export function claudeCodeOfficeRules(
       ],
       environment: sessionEnvironment(options.environment, configFolder),
     },
-    filesSpaceRoots,
+    refusedFolders,
   );
 }

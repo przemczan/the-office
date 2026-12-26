@@ -10,6 +10,10 @@ import {
   type ShelfToolTellingAnswers,
 } from "./shelf-tool-notifications.js";
 import { shelfToolReadCallSchemas, type ShelfToolReadAnswers } from "./shelf-tool-reads.js";
+import {
+  shelfToolRepositoryCallSchemas,
+  type ShelfToolRepositoryAnswers,
+} from "./shelf-tool-repository.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
 // makes, what it answers, and why it may be refused. `office.js` speaks it, and the service checks it.
@@ -61,6 +65,7 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
     body: z.base64().nullable().default(null),
   }),
   ...shelfToolReadCallSchemas,
+  ...shelfToolRepositoryCallSchemas,
   ...shelfToolCreateCallSchemas,
   ...shelfToolFilesCallSchemas,
   ...shelfToolTellingCallSchemas,
@@ -71,6 +76,7 @@ export type ShelfToolCall = z.infer<typeof shelfToolCallSchema>;
 export interface ShelfToolCallAnswers
   extends
     ShelfToolReadAnswers,
+    ShelfToolRepositoryAnswers,
     ShelfToolCreateAnswers,
     ShelfToolFilesAnswers,
     ShelfToolTellingAnswers {
@@ -105,6 +111,8 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "not-allowed",
   /** The access is allowed, but no user picked a Project for it yet. */
   "no-projects",
+  /** What it asked to read can't be read, such as a Project not on GitHub; the words say why. */
+  "not-available",
   /** The tool names its sites, and this one isn't among those it may reach. */
   "site-not-named",
   /** The user answered Don't create it, or didn't answer. */

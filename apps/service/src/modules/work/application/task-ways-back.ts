@@ -5,7 +5,7 @@ import { TaskLocks } from "./task-locks.js";
 import type { Author } from "../domain/author.js";
 import type { Initiative } from "../domain/initiative.js";
 import { isInitiativePaused } from "../domain/initiative-pause.js";
-import type { Task } from "../domain/task.js";
+import type { Task, TaskSummary } from "../domain/task.js";
 import {
   reopenTask,
   startTaskOver,
@@ -151,12 +151,25 @@ export class TaskWaysBack {
   }
 
   private async reopenGrounds(task: Task): Promise<ReopenGrounds> {
-    if (task.initiativeId === undefined) return { initiative: undefined, initiativeTasks: [] };
+    const otherTaskOfItsTry = await this.otherTaskOfItsTry(task);
+    if (task.initiativeId === undefined) {
+      return { initiative: undefined, initiativeTasks: [], otherTaskOfItsTry };
+    }
     const [initiative, initiativeTasks] = await Promise.all([
       this.initiatives.find(task.initiativeId),
       this.repository.inInitiatives([task.initiativeId]),
     ]);
-    return { initiative, initiativeTasks };
+    return { initiative, initiativeTasks, otherTaskOfItsTry };
+  }
+
+  /** The Task made from the same Experiment's try once this one was Dropped, unless Dropped too. */
+  private async otherTaskOfItsTry({ id, fromTry }: Task): Promise<TaskSummary | undefined> {
+    if (fromTry?.experimentId === undefined) return undefined;
+    const tasks = await this.repository.fromExperiment(fromTry.experimentId);
+    return tasks.find(
+      (each) =>
+        each.id !== id && each.fromTry?.number === fromTry.number && each.state !== "dropped",
+    );
   }
 
   /** Holding its Initiative first, when it has one, so a Pause of it is read as it stays. */

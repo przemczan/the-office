@@ -362,6 +362,7 @@ function scriptedSessionRules(options: SessionOptions): OfficeRules {
     workingFolder: options.folder,
     readableFolders: options.readableFolders ?? [],
     profile: options.profile,
+    editRefusal: options.editRefusal,
     workstation: false,
     secrets: [],
     readableInSecrets: [],

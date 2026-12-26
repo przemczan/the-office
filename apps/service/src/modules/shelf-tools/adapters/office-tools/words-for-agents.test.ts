@@ -89,6 +89,7 @@ describe("the record as read_shelf_tool_record answers it", () => {
       openedBy: { userId: "user-ann", name: "Ann Lee" },
       at: AT,
       firstAt: new Date("2026-12-24T08:30:00Z"),
+      repositories: [{ name: "acme/radar", reads: 3 }],
       files: { written: 3, moved: 0, deleted: 1 },
     };
     expect(recordWords([{ kind: "files", changes }], null)).toContain(

@@ -25,9 +25,15 @@ export function runEnvironmentInstallOf(project: Project): RunEnvironmentInstall
   };
 }
 
-/** A Task whose commands run in its run environment, and what its image is made from. */
+/**
+ * A Task, or an Experiment, whose commands run in its run environment, and what its image is made
+ * from.
+ */
 export interface TaskInRunEnvironment extends RunEnvironmentInstall {
+  /** The Task's id, or the Experiment's. */
   readonly taskId: string;
+  /** Set for an Experiment alone, which is no Task and has no Stage runs. */
+  readonly experimentTitle?: string;
   readonly projectId: string;
   /**
    * The Task's worktree, mounted at its container path (spec §5.5, "A host folder's path in a run
@@ -36,9 +42,10 @@ export interface TaskInRunEnvironment extends RunEnvironmentInstall {
   readonly worktree: string;
   /**
    * The git folder the worktree's repository shares, as git on the host names it, mounted
-   * read-only at its container path so git reads the worktree's history there.
+   * read-only at its container path so git reads the worktree's history there. None for a final
+   * check's checkout, which has no `.git`.
    */
-  readonly repositoryGitFolder: string;
+  readonly repositoryGitFolder: string | undefined;
   /**
    * A linked worktree's own git folder, inside `repositoryGitFolder`, as git on the host's records
    * of the repository's worktrees name it: the run environment's own `.git` file inside leads
@@ -50,8 +57,11 @@ export interface TaskInRunEnvironment extends RunEnvironmentInstall {
   /**
    * The folder of the file of the Task's earlier Stage runs, which a condition command reads
    * (spec §2.3): made before the run environment starts, mounted read-only at its container path.
+   * None for an Experiment.
    */
-  readonly stageRunsFolder: string;
+  readonly stageRunsFolder: string | undefined;
+  /** Mounted read-only at its container path too: the data of an Experiment's final check. */
+  readonly readOnlyFolder?: string;
 }
 
 /**
@@ -118,6 +128,11 @@ export interface TaskRunEnvironmentRunner {
    * it mounted.
    */
   stop(taskId: string): Promise<void>;
+  /**
+   * Removes a run environment with its data, for an Experiment's; a Task's goes by itself once the
+   * Task is Done or Dropped.
+   */
+  remove(id: string): Promise<void>;
 }
 
 /**
@@ -150,6 +165,10 @@ export class TaskRunEnvironments implements TaskRunEnvironmentRunner {
 
   stop(taskId: string): Promise<void> {
     return this.runner().stop(taskId);
+  }
+
+  remove(id: string): Promise<void> {
+    return this.runner().remove(id);
   }
 
   private runner(): TaskRunEnvironmentRunner {

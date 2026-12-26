@@ -27,6 +27,19 @@ export {
   type IssueStateOnGitHub,
   type OpenIssuesOnGitHub,
 } from "./application/github-issues.js";
+export { GitHubRepositoryReads } from "./application/github-repository-reads.js";
+export { RepositoryNotRead, type RepositoryNotReadWhy } from "./domain/repository-not-read.js";
+export type {
+  CiRunInRepository,
+  CommitInRepository,
+  EntryInRepository,
+  FileInRepository,
+  IssueInRepository,
+  PageOnGitHub,
+  PullRequestInRepository,
+  ReleaseInRepository,
+  TagInRepository,
+} from "./ports/github-repository-api.js";
 export type { DispatchInput, DispatchInputType } from "./domain/workflow-dispatch.js";
 export type { FailedJobOnGitHub } from "./ports/github-api.js";
 export type { GitHubCiRunStatus } from "./domain/ci-run-status.js";

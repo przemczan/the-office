@@ -5,6 +5,7 @@ import type {
   ActivityPerson,
   ActivitySession,
   ActivitySubject,
+  Experiment,
   Project,
   Role,
   SubjectActivity,
@@ -12,6 +13,7 @@ import type {
 import { Badge, Icon, SegmentedControl, TextButton } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { activityQueries } from "../../api/activity.ts";
+import { experimentQueries } from "../../api/experiments.ts";
 import { roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { useChat } from "../chat/use-chat.tsx";
@@ -52,21 +54,22 @@ import {
 import "./activity.css";
 
 /**
- * What The Office is running: the activities, one row per Task, Initiative or chat with active
+ * What The Office is running: the activities, one row per Task, Initiative, Experiment or chat with active
  * sessions, then the other running work by kind (spec 2.14); narrowed by the Project filter.
  */
 export function ActivityFeed(): ReactNode {
   const activity = useQuery(activityQueries.list()).data;
   const projects = useQuery(projectQueries.list()).data;
   const roles = useQuery(roleQueries.list()).data;
+  const experiments = useQuery(experimentQueries.list()).data?.experiments;
   const { shows } = useProjectFilter();
   const clock = useClock();
   const [grouping, chooseGrouping] = useActivityGrouping();
   if (!activity) return <BlockLoader shape="rows" label="Loading Activity…" />;
-  // An Initiative's or a chat's activity belongs to no one Project, so the filter keeps it.
-  const activities = activity.activities.filter(
-    ({ subject }) => subject.kind !== "task" || shows([subject.projectId]),
-  );
+  const activities = activity.activities.filter(({ subject }) => {
+    const projectId = projectIdOf(subject, experiments);
+    return projectId === undefined || shows([projectId]);
+  });
   const otherWork = activity.otherWork.filter(({ projectId }) =>
     shows(projectId === null ? [] : [projectId]),
   );
@@ -127,6 +130,22 @@ export function ActivityFeed(): ReactNode {
       <InOtherProjectsNote count={elsewhere} one="item" many="items" />
     </div>
   );
+}
+
+/** The one Project it is in; undefined for an Initiative or a chat, which the filter keeps. */
+function projectIdOf(
+  subject: ActivitySubject,
+  experiments: readonly Experiment[] | undefined,
+): string | undefined {
+  switch (subject.kind) {
+    case "task":
+      return subject.projectId;
+    case "experiment":
+      return experiments?.find(({ id }) => id === subject.experimentId)?.projectId;
+    case "initiative":
+    case "chat":
+      return undefined;
+  }
 }
 
 interface RowContext {
@@ -411,6 +430,16 @@ function PlaceLink({
           </Link>
           <CodeHostLink url={place.url} />
         </>
+      );
+    case "experiment":
+      return (
+        <Link
+          to="/work/experiments/$experimentId"
+          params={{ experimentId: place.experimentId }}
+          className={className}
+        >
+          {children}
+        </Link>
       );
     case "chat":
       return (

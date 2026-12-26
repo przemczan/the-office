@@ -48,6 +48,7 @@ import {
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { RepositoryReads } from "./repository-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { TOLD_CAUSES_MS, ToldCauses } from "./told-causes.js";
@@ -130,6 +131,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       ...officeRecordStandIns(undefined, creates),
       ...toolFilesProviders(),
       OfficeReads,
+      RepositoryReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,
@@ -171,7 +173,10 @@ async function aTool(
     "read-ideas": "To see.",
     "create-tasks": "To plan.",
     "create-ideas": "To note.",
+    ...(access["read-repository"] && { "read-repository": "To see its tags." }),
   };
+  // Reading a repository is private, so such a tool names its sites.
+  const sites = access["read-repository"] && {};
   const background = { file: "radar.js", events, why: "To react." };
   const { id } = await tools.create(
     { name: "Release radar", whatItDoes: "Watches.", icon: "radar", colour: "green" },
@@ -181,7 +186,13 @@ async function aTool(
         write: [
           {
             path: "tool.json",
-            text: JSON.stringify({ format: 1, page: "index.html", access: asked, background }),
+            text: JSON.stringify({
+              format: 1,
+              page: "index.html",
+              access: asked,
+              sites,
+              background,
+            }),
           },
           { path: "index.html", text: "<p>Hi</p>" },
           { path: "radar.js", text: "office.on('task.created', () => {});" },
@@ -276,6 +287,18 @@ describe("the background runs", { timeout: 60_000 }, () => {
     expect(program?.files.map(({ path }) => path)).toContain("radar.js");
     expect(program?.events[0]).not.toHaveProperty("projectIds");
     expect(office.told.map(({ event }) => event.kind)).toEqual(["task.state-changed", "task.done"]);
+  });
+
+  it("records the repositories a run read", async () => {
+    office.containers.script = async (_program, reached) => {
+      await reached.answer({ call: "repository.tags", project: "shown", page: 1 });
+      return { kind: "done" };
+    };
+    const id = await aTool(["task.created"], { ...EVERYTHING, "read-repository": "allowed" });
+    await taskCreated();
+
+    const [run] = await ended(id, 1);
+    expect(run).toMatchObject({ state: "done", repositories: [{ name: "a/b", reads: 1 }] });
   });
 
   it("tells a tool only of records it may read", async () => {

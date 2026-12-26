@@ -209,6 +209,8 @@ function reasonWords(
       return "you chose it";
     case "stage-declared":
       return "as the Stage declares";
+    case "fresh-for-try":
+      return "fresh for the next try";
     case "context-full":
       return "context full, Handover note written";
     case "engine-changed":

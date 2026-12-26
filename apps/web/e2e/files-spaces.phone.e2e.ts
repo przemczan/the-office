@@ -89,6 +89,8 @@ test("a Files space's long name without a space wraps in the Places", async ({ p
   await page.goto("/files-spaces");
   await expect(places(page).getByRole("link", { name: longName })).toBeVisible();
   await expectNoSidewaysScroll(page);
+  // A read still in the route as the test ends would fail the next one.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a folder's and a file's page name them in the top bar, with Back to their parent folder", async ({

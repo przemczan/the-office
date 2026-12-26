@@ -15,6 +15,7 @@ import {
   type Priority,
   type Task,
   type TaskKind,
+  type TryOfTask,
 } from "./task.js";
 import {
   TaskBugDetailsChanged,
@@ -128,6 +129,8 @@ export interface NewTaskOrigin {
   readonly createdByTheOffice?: boolean;
   readonly causedBy?: string;
   readonly foundWhileWorkingOn?: string;
+  /** The Experiment's try it is made from. */
+  readonly fromTry?: TryOfTask;
   /** The Check yourself statement a Bug Task is opened from. */
   readonly openedFrom?: CheckYourselfPlace;
 }
@@ -185,6 +188,7 @@ export function createTask(
     sourceBranch: undefined,
     publishBranch: undefined,
     routineRun: undefined,
+    fromTry: setting.fromTry,
     blockedBy: [],
     originIdeaId: setting.originIdeaId,
     initiativeId: setting.initiativeId,

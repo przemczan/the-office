@@ -176,6 +176,13 @@ export class ThreadsController {
     return this.toResponses(await this.threads.listOnInitiative(initiativeId));
   }
 
+  @Get("experiments/:experimentId/threads")
+  async listOnExperiment(
+    @Param("experimentId", ParseUUIDPipe) experimentId: string,
+  ): Promise<ThreadResponse[]> {
+    return this.toResponses(await this.threads.listOnExperiment(experimentId));
+  }
+
   /** A page of the person's Threads on every Task, the newest started first, each with its Task. */
   @Get("roles/:roleKey/task-threads")
   async listOnTasksWith(

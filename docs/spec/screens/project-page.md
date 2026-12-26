@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Routines (the Overview tile, the list, an open Routine with its runs, the editor), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Experiments, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Routines (the Overview tile, the list, an open Routine with its runs, the editor), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -61,17 +61,17 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 ## Overview
 
 - The Project's dashboard: how it stands, each tile linking to where its details live.
-- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Routines ([Routines tile](#routines-tile)), Installed apps ([Installed apps tile](#installed-apps-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
+- Its tiles: Actions (while the `actions` feature switch is on, [Actions tile](#actions-tile)), Routines ([Routines tile](#routines-tile)), Experiments ([Experiments tile](#experiments-tile)), Installed apps ([Installed apps tile](#installed-apps-tile)), Onboarding, Work, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in, Recent activity.
 - The tiles stand in lanes: equally wide columns, each a stack of its own, so a tall tile moves down only the tiles under it.
 - Every tile is one lane wide; the Overview is 1440px at most wide, from the pane's left.
 - At a pane width of 1080px and over, three lanes:
   - Work, Initiatives, Ideas;
-  - Actions, Routines, Installed apps, Test instances, CI, Pull requests;
+  - Actions, Routines, Experiments, Installed apps, Test instances, CI, Pull requests;
   - Onboarding, Environment, Remote sign-in, Recent activity.
 - From 665px to 1079px, two lanes:
   - Work, Initiatives, Ideas, Recent activity;
-  - Onboarding, Actions, Routines, Installed apps, Test instances, CI, Pull requests, Environment, Remote sign-in.
-- At 664px and under, one lane: Onboarding, Work, Actions, Routines, Installed apps, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
+  - Onboarding, Actions, Routines, Experiments, Installed apps, Test instances, CI, Pull requests, Environment, Remote sign-in.
+- At 664px and under, one lane: Onboarding, Work, Actions, Routines, Experiments, Installed apps, Initiatives, Ideas, Test instances, CI, Pull requests, Environment, Remote sign-in, Recent activity.
 - A tile gone with its feature switch leaves no gap: the tiles under it in its lane move up.
 - Each tile is a card with its icon and title, and its link at the title's end.
 - While a tile's reads load it shows a skeleton; a failed read shows its error in that tile only, the others as they are.
@@ -216,6 +216,16 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Up to 5 Routines, the next due first, one row each: its title, linked, its last result's badge, and under it when it is next due, "Off", or **Can't run** with the reason; with more, "<n> more under Routines", linked.
 - With none: "No Routines yet: work that comes back, such as dependency updates every Monday." with a link "Add one under Routines".
 - Rules: [2.20](../2.20-routines.md#runs).
+
+### Experiments tile
+
+- Not built yet.
+- Card **Experiments** (flask icon) with the link **All Experiments** at its end: it narrows the Project filter to this Project, then goes to [Work › Experiments](experiments.md#experiments-list).
+- Up to 5 of the Project's Experiments, those going on first, then the newest ended.
+- One row each: its title, linked, its state's or result's badge, its scores and tries, and the chart in small.
+- Empty: "No Experiments for <Project> yet."
+- It follows the Experiments' events.
+- Rules: [2.21](../2.21-experiments.md#where-it-shows).
 
 ### Installed apps tile
 
@@ -957,4 +967,5 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Install on a device: [2.12](../2.12-test-instances.md#install-on-a-device).
 - Project devices, pairing one, one environment at a time: [2.13](../2.13-connected-devices.md#a-projects-device), [2.13](../2.13-connected-devices.md#pairing-a-project-device), [2.13](../2.13-connected-devices.md#one-environment-at-a-time).
 - Routines, their schedule, cap, publishing, findings and runs: [2.20](../2.20-routines.md).
+- Experiments: [2.21](../2.21-experiments.md).
 - Actions, their runs, their Proposal and the `actions` feature switch: [2.15](../2.15-actions.md); their safety: [6](../6-permissions-and-safety.md#actions).

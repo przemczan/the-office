@@ -139,6 +139,12 @@ export type ActivitySessionSubject =
   | { readonly kind: "task"; readonly taskId: string }
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | {
+      readonly kind: "experiment";
+      readonly experimentId: string;
+      /** Its Thread's. */
+      readonly title: string;
+    }
+  | {
       readonly kind: "chat";
       readonly threadId: string;
       readonly roleKey: string;
@@ -150,7 +156,7 @@ export interface ActivityThreadSession {
   readonly threadId: string;
   readonly roleKey: string;
   readonly subject: ActivitySessionSubject;
-  readonly sessionKind: "stage" | "consultation" | "thread" | "chat";
+  readonly sessionKind: "stage" | "consultation" | "thread" | "chat" | "experiment";
   readonly state: "working" | "waiting";
   readonly waitingOn:
     | {
@@ -188,6 +194,7 @@ export interface ActivityParts {
 export type ActivityLink =
   | { readonly kind: "task"; readonly taskId: string }
   | { readonly kind: "initiative"; readonly initiativeId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "chat"; readonly roleKey: string; readonly threadId: string }
   | { readonly kind: "project"; readonly projectId: string }
   | { readonly kind: "shelf-tool"; readonly toolId: string }
@@ -282,6 +289,7 @@ export type ActivitySubject =
       readonly initiativeId: string | undefined;
     }
   | { readonly kind: "initiative"; readonly initiativeId: string; readonly title: string }
+  | { readonly kind: "experiment"; readonly experimentId: string; readonly title: string }
   | {
       readonly kind: "chat";
       readonly threadId: string;
@@ -289,7 +297,7 @@ export type ActivitySubject =
       readonly title: string;
     };
 
-/** Every active session on one Task, Initiative or chat. */
+/** Every active session on one Task, Initiative, Experiment or chat. */
 export interface SubjectActivity {
   readonly id: string;
   readonly subject: ActivitySubject;
@@ -427,6 +435,8 @@ function subjectOf(
         ? undefined
         : { kind: "initiative", initiativeId: subject.initiativeId, title };
     }
+    case "experiment":
+      return subject;
     case "chat":
       return {
         kind: "chat",
@@ -443,6 +453,8 @@ function subjectIdOf(subject: ActivitySubject): string {
       return `task:${subject.taskId}`;
     case "initiative":
       return `initiative:${subject.initiativeId}`;
+    case "experiment":
+      return `experiment:${subject.experimentId}`;
     case "chat":
       return `chat:${subject.threadId}`;
   }
@@ -454,6 +466,8 @@ function linkOf(subject: ActivitySubject): ActivityLink {
       return taskLink(subject.taskId);
     case "initiative":
       return { kind: "initiative", initiativeId: subject.initiativeId };
+    case "experiment":
+      return { kind: "experiment", experimentId: subject.experimentId };
     case "chat":
       return { kind: "chat", roleKey: subject.roleKey, threadId: subject.threadId };
   }

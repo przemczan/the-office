@@ -4,6 +4,7 @@ import type { EngineSession } from "../../engine/index.js";
 import type { Message, MessageImage } from "../domain/message.js";
 import { imageOwnerOf } from "../domain/message-image-owner.js";
 import type { Thread } from "../domain/thread.js";
+import { refuseUserInExperimentThread } from "../domain/thread-changes.js";
 import { ThreadNotFound } from "../domain/thread-not-found.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import type { UserRef } from "../domain/user.js";
@@ -55,6 +56,7 @@ export class ThreadImages {
   async keep(threadId: string, image: PastedImage, addedBy: UserRef): Promise<MessageImage> {
     const thread = await this.repository.find(threadId);
     if (!thread) throw new ThreadNotFound(threadId);
+    refuseUserInExperimentThread(thread);
     // A pasted picture may come with no name of its own; an Attachment needs one.
     const name = image.name.trim() || "Pasted image";
     const mediaType = pictureMediaTypeOf(image.content);

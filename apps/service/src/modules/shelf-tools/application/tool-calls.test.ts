@@ -49,6 +49,7 @@ import {
   toolFilesProviders,
 } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { RepositoryReads } from "./repository-reads.js";
 import { REFUSED_SITES_SWEEP, RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
@@ -116,6 +117,7 @@ beforeAll(async () => {
       ...officeRecordStandIns(),
       ...toolFilesProviders(files, toolsFolder),
       OfficeReads,
+      RepositoryReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,

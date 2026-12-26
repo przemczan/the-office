@@ -197,6 +197,19 @@ export class PostgresTaskRepository extends TaskRepository {
     );
   }
 
+  async fromExperiment(experimentId: string): Promise<readonly TaskSummary[]> {
+    return this.summariesWhere(eq(tasks.fromExperimentId, experimentId));
+  }
+
+  async forgetExperiment(experimentId: string): Promise<void> {
+    await forgettingReads(() =>
+      this.database
+        .update(tasks)
+        .set({ fromExperimentId: null })
+        .where(eq(tasks.fromExperimentId, experimentId)),
+    );
+  }
+
   async tagsInUse(): Promise<readonly string[]> {
     const rows = await this.database
       .selectDistinct({ tag: sql<string>`unnest(${tasks.tags})` })

@@ -75,6 +75,7 @@ import { PostgresDatabaseReading } from "./adapters/postgres/postgres-database-r
 import { PostgresChatActivityRepository } from "./adapters/postgres/postgres-chat-activity-repository.js";
 import { ChatActivity } from "./application/chat-activity.js";
 import { ChatThreadDeletions } from "./application/chat-thread-deletions.js";
+import { ExperimentThreadRemoval } from "./application/experiment-thread-removal.js";
 import { ChatActivityRepository } from "./ports/chat-activity-repository.js";
 import { ChangesAllowedRepository } from "./ports/changes-allowed-repository.js";
 import { DatabaseReading } from "./ports/database-reading.js";
@@ -214,6 +215,7 @@ export class ConversationsModule implements NestModule {
         SessionStops,
         ChatActivity,
         ChatThreadDeletions,
+        ExperimentThreadRemoval,
         ContextPolicySettingsService,
         OfficeInstructions,
         ThreadService,
@@ -309,6 +311,7 @@ export class ConversationsModule implements NestModule {
         ContextPolicySettingsService,
         ConsultationsOnTasks,
         DecisionService,
+        ExperimentThreadRemoval,
         FireAlarmInThreads,
         InterruptedAnswers,
         SubAgentsAndProcesses,

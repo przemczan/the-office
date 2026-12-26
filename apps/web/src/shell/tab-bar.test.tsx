@@ -174,6 +174,7 @@ describe("the section sheet on a phone", () => {
       "Tasks",
       "Ideas",
       "Initiatives",
+      "Experiments",
       "Roadmaps",
       "Pull requests",
       "CI runs",

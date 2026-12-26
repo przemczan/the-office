@@ -11,12 +11,13 @@ import {
   type StandInEngineSettings,
 } from "../../engine/index.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
-import type {
-  DailyCapsAtStart,
-  RoutineCapAtStart,
-  UsageAtStart,
-  UsedUpAtStart,
-  WindowsAtStart,
+import {
+  ownCapAtStart,
+  type DailyCapsAtStart,
+  type RoutineCapAtStart,
+  type UsageAtStart,
+  type UsedUpAtStart,
+  type WindowsAtStart,
 } from "../domain/cap-waits.js";
 import type { StandInEngineAtStart, StandInsAtStart } from "../domain/stand-ins-at-start.js";
 import { stagesTheTaskRuns } from "../domain/branch-publication.js";
@@ -46,8 +47,6 @@ import { withDutiesHeld } from "./duty-holders.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
 import { TaskStageEdits } from "./task-stage-edits.js";
 import { UsageEstimates, type TaskCascade, type TaskEstimator } from "./usage-estimates.js";
-
-const NOTHING_SINCE_READING = { fiveHour: 0, sevenDay: 0 };
 
 /**
  * What a Stand-in Engine needs to take on a Task's Agent Stages (spec §5.4.5): each gives its
@@ -279,41 +278,20 @@ export class StartConditionsReader {
     };
   }
 
-  /**
-   * The cap of the Task's Routine on each of its engines: of the engine's windows, or of its Daily
-   * caps on one with none. At 100% only the engine's own caps hold it (spec §2.20 Defaults).
-   */
+  /** The cap of the Task's Routine on each of its engines, once no user lifted it. */
   private routineCapOf(
     { routineRun, state }: Task,
     engineIds: readonly EngineId[],
     { daily, standIns }: Pick<OfficeUsageAtStart, "daily" | "standIns">,
   ): RoutineCapAtStart | undefined {
     if (!routineRun || routineRun.usageCapLifted) return undefined;
-    const { fiveHour, sevenDay, dailyCap } = routineRun.usageCap;
-    const engines = standIns.engines.filter(({ id }) => engineIds.includes(id));
-    const windowless = engines.filter((engine) => !hasUsageWindows(engine)).map(({ id }) => id);
-    const capped = daily
-      .filter(({ caps }) => caps.tokens !== undefined || caps.dollars !== undefined)
-      .map(({ engineId }) => engineId);
-    const shareOf = (cap: number | undefined): number | undefined =>
-      cap === undefined || dailyCap >= 100 ? undefined : (cap * dailyCap) / 100;
+    const engines = standIns.engines
+      .filter(({ id }) => engineIds.includes(id))
+      .map((engine) => ({ engineId: engine.id, hasWindows: hasUsageWindows(engine) }));
     return {
-      windows: engines
-        .filter(hasUsageWindows)
-        .map(({ id }) =>
-          this.windowsUnder(id, { fiveHour: windowCap(fiveHour), sevenDay: windowCap(sevenDay) }),
-        ),
-      daily: daily
-        .filter(({ engineId }) => windowless.includes(engineId))
-        .map((engineDaily) => ({
-          ...engineDaily,
-          caps: {
-            tokens: shareOf(engineDaily.caps.tokens),
-            dollars: shareOf(engineDaily.caps.dollars),
-          },
-        })),
-      dailyPercent: dailyCap,
-      uncappedEngines: windowless.filter((engineId) => !capped.includes(engineId)),
+      ...ownCapAtStart(routineRun.usageCap, engines, daily, (engineId, caps) =>
+        this.windowsUnder(engineId, caps),
+      ),
       resuming: state === "parked",
     };
   }
@@ -340,11 +318,7 @@ export class StartConditionsReader {
   }
 
   private windowsUnder(engineId: EngineId, caps: WindowCaps): WindowsAtStart {
-    const reading = this.windows.of(engineId);
-    const startedSinceReading = reading
-      ? this.startsSinceReading.expectedOf(engineId, reading.readAt)
-      : NOTHING_SINCE_READING;
-    return { engineId, caps, reading, startedSinceReading };
+    return this.startsSinceReading.windowsUnder(engineId, caps, this.windows.of(engineId));
   }
 
   private usedUpOf(engineId: EngineId): UsedUpAtStart | undefined {
@@ -353,9 +327,4 @@ export class StartConditionsReader {
       ? undefined
       : { engineId, windowWords: usageWindowWords(window.window), until: window.until };
   }
-}
-
-/** A Routine's cap of a window; none at 100%. */
-function windowCap(cap: number): number | undefined {
-  return cap >= 100 ? undefined : cap;
 }

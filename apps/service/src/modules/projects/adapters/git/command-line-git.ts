@@ -1221,6 +1221,75 @@ export class CommandLineGit extends Git {
     return { commit, branch: symbolicRef.exitCode === 0 ? symbolicRef.stdout.trim() : undefined };
   }
 
+  async stageOnto(
+    worktreePath: string,
+    commit: string,
+    variables: GitVariables,
+  ): Promise<string | undefined> {
+    return this.locked(worktreePath, async () => {
+      await this.moveHead(worktreePath, commit);
+      // The index as `commit` has it, so nothing staged or committed since counts by itself.
+      await this.process.output({
+        folder: worktreePath,
+        gitArguments: ["reset", "--quiet"],
+        variables,
+        timeoutMs: LONG_TIMEOUT_MS,
+      });
+      await this.process.output({
+        folder: worktreePath,
+        gitArguments: ["add", "--all"],
+        variables,
+        timeoutMs: LONG_TIMEOUT_MS,
+      });
+      const staged = await this.process.run({
+        folder: worktreePath,
+        gitArguments: ["diff", "--cached", "--quiet", "--ignore-submodules=none"],
+        variables,
+      });
+      if (staged.exitCode === 0) return undefined;
+      const tree = await this.process.output({
+        folder: worktreePath,
+        gitArguments: ["write-tree"],
+        variables,
+      });
+      return tree.trim();
+    });
+  }
+
+  async moveDetachedHead(worktreePath: string, commit: string): Promise<void> {
+    await this.locked(worktreePath, () => this.moveHead(worktreePath, commit));
+  }
+
+  /** `--no-deref` moves HEAD itself, never a branch it may name. */
+  private async moveHead(worktreePath: string, commit: string): Promise<void> {
+    await this.process.output({
+      folder: worktreePath,
+      gitArguments: ["update-ref", "--no-deref", "HEAD", commit],
+    });
+  }
+
+  async pathsBetween(repositoryPath: string, from: string, to: string): Promise<readonly string[]> {
+    // Without rename detection a rename is its old path deleted and its new one added.
+    const names = await this.process.output({
+      folder: repositoryPath,
+      gitArguments: [
+        "diff",
+        "--no-renames",
+        "--ignore-submodules=none",
+        "--name-only",
+        "-z",
+        from,
+        to,
+        "--",
+      ],
+    });
+    return nulSeparated(names);
+  }
+
+  async changesBetween(repositoryPath: string, from: string, to: string): Promise<BranchChanges> {
+    return this.changesOf(repositoryPath, [from, to]);
+  }
+
   async diffSummary(
     folder: string,
     bases: readonly string[],
@@ -1248,7 +1317,17 @@ export class CommandLineGit extends Git {
     forkPoints?: readonly string[],
   ): Promise<BranchChanges> {
     const revision = branch.startsWith("refs/") ? branch : `refs/heads/${branch}`;
-    const range = await this.sinceForked(repositoryPath, bases, revision, forkPoints);
+    return this.changesOf(
+      repositoryPath,
+      await this.sinceForked(repositoryPath, bases, revision, forkPoints),
+    );
+  }
+
+  /** The files, line counts and diff of what `diff` compares given `range`. */
+  private async changesOf(
+    repositoryPath: string,
+    range: readonly string[],
+  ): Promise<BranchChanges> {
     const [numbers, deleted, diff] = await Promise.all([
       this.process.output({
         folder: repositoryPath,
@@ -1363,6 +1442,31 @@ export class CommandLineGit extends Git {
       });
     }
     return paths;
+  }
+
+  async ignoredFiles(worktreePath: string, variables: GitVariables): Promise<readonly string[]> {
+    const listed = await this.process.output({
+      folder: worktreePath,
+      // Without --directory, so a folder ignored whole still lists its files.
+      gitArguments: ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"],
+      variables,
+      timeoutMs: LONG_TIMEOUT_MS,
+    });
+    return nulSeparated(listed);
+  }
+
+  async clean(
+    worktreePath: string,
+    { ignoredToo }: { readonly ignoredToo: boolean },
+    variables: GitVariables,
+  ): Promise<void> {
+    await this.process.output({
+      folder: worktreePath,
+      // Twice -f takes repositories of their own inside, which once leaves.
+      gitArguments: ["clean", "--quiet", "-ffd", ...(ignoredToo ? ["-x"] : [])],
+      variables,
+      timeoutMs: LONG_TIMEOUT_MS,
+    });
   }
 
   private async locked<Result>(folder: string, work: () => Promise<Result>): Promise<Result> {

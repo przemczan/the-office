@@ -63,6 +63,10 @@ export class Briefs {
             roleKey: thread.roleKey,
           }),
         );
+      case "experiment":
+        // Whoever runs the tries words their Brief, from the tries so far (spec §2.21): this one is
+        // read only to show where a user's message would go on, and none is taken there.
+        return { text: "", tokens: 0 };
     }
   }
 

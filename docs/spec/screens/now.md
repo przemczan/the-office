@@ -38,6 +38,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - A **tool's version that waits** and a **tool's request** to create a Task or an Idea from the background, each a card named after the tool, answered here ([tool-shelf.md](tool-shelf.md#elsewhere)); Office-wide, so shown whatever the Project filter.
   - Designed, not built yet: a tool's request to change or start a Task or to ask a person, alike; and a Decision or a held call in a Thread a tool started, under "In a Thread the tool <name> started with <person>", with **Open the Thread**, until a user writes there ([tool-shelf.md](tool-shelf.md#elsewhere-with-the-new-powers)).
 - Counted once in the tab and the strip.
+- An Experiment never waits on the user, so it has no item here ([2.21](../2.21-experiments.md#what-ends-it)).
 - Empty: "Nothing needs you. Enjoy it." or, while other Projects have items, "Nothing needs you in these Projects."
 - The note "N more need you in other Projects" ("1 more needs you…") with **Show all projects** ([shell.md](shell.md#project-filter)).
 
@@ -66,6 +67,8 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Second line: "Starting" before a Stage exists; else the person's avatar and name (or "No Agent"), a badge with the Stage's name, and "<time> in Stage" counted from the Stage's latest run.
 - Left edge: running while In progress, paused otherwise, dashed and neutral for a Parked Task.
 - A Parked Task is listed last, its badge **Parked** with what it waits for ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)).
+- Not built yet: an Experiment's card comes after the Tasks, with what it is doing ("Making try 17 of 24. Best 41.8 s, from 61.2 s"); while Held its edge is amber and it says why ([2.21](../2.21-experiments.md#where-it-shows)).
+- An Experiment holds no desk, so it isn't counted in "N of M desks" ([2.21](../2.21-experiments.md#giving-way)).
 - Empty: "Nothing is running." or "Nothing is running in these Projects."
 - Note: "N more Tasks in other Projects."
 
@@ -81,6 +84,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
     - an Initiative's Thread: **Shaping** while the Initiative is in Shaping, else **Planning**, the Initiative's name, the link opening its page at that Thread;
     - a Consultation: **Consultation**, "for <asker>" (or "for The Office"), the link opening its Task, Initiative or chat at that Thread;
     - a chat: **Chat**, "with you", the link opening that person's chat drawer.
+    - an Experiment's Agent: **Experiment** (**Try <n>** isn't built yet), the Experiment's title, the link opening its page.
 - Second line: "on <engine>" (", standing in for <engine>" on a Stand-in Engine), then "<time> working" counted from when its turn began; no time for a turn running before it was kept.
 - A chat, and an Initiative with no Tasks yet, are in no Project, so the Project filter always shows them.
 - Empty (narrowed): "No Agent works in these Projects."
@@ -114,11 +118,12 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Heading: moon icon, **Since you left**, and "since 22:00" (today) or "since 25 Oct, 22:00"; nothing until the user is first seen. Its action **See today** opens [Days](days.md) on today (`/work/days`).
 - One card per Task finished since the user left: an outcome badge (**Done**, **Failed** or **Paused**), its title (link), its Project chip, and the time of the outcome at the card's end.
 - A Routine's Task that ended quietly isn't listed ([2.20](../2.20-routines.md#a-quiet-end)).
+- An Experiment that ended, couldn't start or failed has a line here, never one still going on ([2.21](../2.21-experiments.md#what-ends-it)): an **Experiment** badge, its Outcome's line (link to its page), its Project chip and the time, with no coloured edge.
 - Left edge by outcome.
 - Under the outcomes, a folded card for each tool that told the user something since then which nobody opened: its mark and "Release radar · 3". Unfolded, each of its lines with its time, and the site's name when it opens one; pressing a line opens [what the tool named](../2.7-notifications.md#a-tools-own-notifications). A muted tool isn't listed, and the Project filter doesn't narrow these.
 - Empty: "Nothing finished since you left." or, in a narrowed view, "Nothing finished in these Projects since you left."
-- Note: "N more Tasks in other Projects."
-- The status strip's "done since you left" reads the same list.
+- Note: "N more Tasks in other Projects.", and "N more Experiments in other Projects." for Experiments.
+- The status strip's "done since you left" reads the same list, but for its Experiments, as none is a Task done.
 
 ## Today's tokens
 
@@ -144,6 +149,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - One row per paused Task: Project chip, title, Stage and person, then how it goes on: a pill (**Continues**, **Fresh**, **Script**) and a line.
 - Lines: "Continues the same session · cache still warm · 41k read from cache"; "Continues the same session · cache expired · re-caches 41k"; "Starts fresh · brief and Handover note ~3k"; "Runs the <Stage> script again · no model call"; "Its push finished during the alarm; Publish records the result · no model call"; "Waits on you again · no model call"; "Goes on with <Stage> · no model call".
 - Each row has a group named "What happens to <title>": **Resume** (the default), **Hold**, **Drop**, joined, each a little taller than a control with room on either side of its word; a row not resuming is dimmed.
+- Not built yet: an Experiment Held by the fire alarm is listed too, with **Pause** and **Stop…**; it goes on by itself ([2.21](../2.21-experiments.md#the-fire-alarm-and-restarts)).
 - Empty: "Nothing to resume."
 - The foot: "N to resume · about 41k tokens before work continues" plus " · N held or dropped"; the buttons **Keep the alarm on** (secondary) and **All clear: resume N** (or **All clear** when none resume), with room between the summary and each button.
 - A refusal shows "The all clear wasn't given". On success the toast "All clear. N Tasks resume." ("1 Task resumes") and the review closes.
@@ -166,3 +172,4 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Fire alarm: [2.8](../2.8-fire-alarm.md); Context policy's moves: [2.5](../2.5-context-policy.md).
 - Stand-in choice: [5.4.6](../5.4.6-stand-in-engines-and-usage-windows.md).
 - Routines: [2.20](../2.20-routines.md).
+- Experiments: [2.21](../2.21-experiments.md).

@@ -82,10 +82,11 @@ export class BranchUpdates {
 
   /**
    * Resets the Task's branch to its first fresh base, its Target branch, its Initiative's branch or
-   * else the base branch, for a Start over (spec §2.4.5) or a changed Target branch: its head now is
-   * kept under the local ref `keptRef` first. In the Task's worktree, when it has one, uncommitted
-   * changes go (refused with UncommittedChangesInWorktree when `refuseUncommittedChanges`) and
-   * ignored files stay; without one, only the branch moves. Answers the base branch's name and the branch's commit now.
+   * else the base branch, with its starting change again (`Worktrees.startPointOn`), for a Start
+   * over (spec §2.4.5) or a changed Target branch: its head now is kept under the local ref
+   * `keptRef` first. In the Task's worktree, when it has one, uncommitted changes go (refused with
+   * UncommittedChangesInWorktree when `refuseUncommittedChanges`) and ignored files stay; without
+   * one, only the branch moves. Answers the base's name and the commit the branch is at now.
    */
   async resetToBase(
     project: Project,
@@ -108,21 +109,22 @@ export class BranchUpdates {
       }
       const [base] = await this.worktrees.freshBases(project, taskId, variables);
       if (!base) throw new Error(`The Task ${taskId} has no base to reset its branch to.`);
+      const commit = await this.worktrees.startPointOn(project, taskId, base);
       const head = await this.git.findCommit(project.path, branchRef);
       if (head === undefined) {
-        await this.git.setRef(project.path, branchRef, base.commit);
+        await this.git.setRef(project.path, branchRef, commit);
       } else {
         // A ref already kept under this name (a second reset with no Stage run between) keeps the
         // head it named: the branch is at its base since.
         if ((await this.git.findCommit(project.path, keptRef)) === undefined) {
           await this.git.createRef(project.path, keptRef, head);
         }
-        await this.git.moveRef(project.path, branchRef, base.commit, head);
+        await this.git.moveRef(project.path, branchRef, commit, head);
       }
       // With the branch moved, the worktree's files differ from its HEAD: discarding them takes
       // the worktree to the base, as a hard reset would.
       if (worktree) await this.git.discard(worktree, variables);
-      return { resetTo: base.name.branch, commit: base.commit };
+      return { resetTo: base.name.branch, commit };
     });
   }
 

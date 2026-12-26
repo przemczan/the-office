@@ -29,6 +29,8 @@ export interface TaskInWorktree {
   readonly taskId: string;
   /** For what The Office is busy with, in the UI's words. */
   readonly taskTitle: string;
+  /** Whether it is an Experiment rather than a Task, whose id and title these then are. */
+  readonly isExperiment?: boolean;
   readonly projectId: string;
   /**
    * The Task's worktree, an absolute path: mounted at its container path (spec §5.5, "A host
@@ -37,9 +39,10 @@ export interface TaskInWorktree {
   readonly worktree: string;
   /**
    * The git folder the worktree's repository shares, an absolute path as git on the host names it:
-   * mounted read-only at its container path, where the worktree's `.git` file leads.
+   * mounted read-only at its container path, where the worktree's `.git` file leads. None for a
+   * final check's checkout, which has no `.git`.
    */
-  readonly repositoryGitFolder: string;
+  readonly repositoryGitFolder: string | undefined;
   /**
    * A linked worktree's own git folder, inside `repositoryGitFolder`, as git on the host's records
    * of the repository's worktrees name it; none for a main checkout. The Office's own `.git` file
@@ -52,8 +55,11 @@ export interface TaskInWorktree {
    * The folder of the file of the Task's earlier Stage runs, which a condition command reads
    * (spec §2.3), an absolute path: mounted read-only at its container path. The folder, never the
    * file, since a file's bind mount keeps the inode it started with and the file is written anew.
+   * None for an Experiment.
    */
-  readonly stageRunsFolder: string;
+  readonly stageRunsFolder: string | undefined;
+  /** An absolute path, mounted read-only too: the data of an Experiment's final check. */
+  readonly readOnlyFolder?: string;
   readonly installCommand: string | undefined;
   /** The Project's Install inputs, relative to the worktree. */
   readonly installInputs: readonly string[];
@@ -807,7 +813,7 @@ function checksServiceOverride(
   const { worktree } = task;
   return devcontainerServiceOverride(definition, worktree, image, [
     folderMount(task.worktree, false),
-    ...(isInside(task.repositoryGitFolder, task.worktree)
+    ...(task.repositoryGitFolder === undefined || isInside(task.repositoryGitFolder, task.worktree)
       ? []
       : // Read-only: checks read the history, but every git change is The Office's (spec §5.5).
         [folderMount(task.repositoryGitFolder, true)]),
@@ -815,7 +821,8 @@ function checksServiceOverride(
       ? []
       : [bindMount(worktreeGitFile, posix.join(worktree, ".git"), true)]),
     // Read-only: The Office writes the file, condition commands only read it.
-    folderMount(task.stageRunsFolder, true),
+    ...(task.stageRunsFolder === undefined ? [] : [folderMount(task.stageRunsFolder, true)]),
+    ...(task.readOnlyFolder === undefined ? [] : [folderMount(task.readOnlyFolder, true)]),
     deviceHelperMount(deviceHelperFolder),
   ]);
 }

@@ -1,10 +1,6 @@
-import type {
-  Routine,
-  RoutineEngine,
-  RoutinePublishing,
-  RoutineUsageCap,
-} from "@the-office/contracts";
+import type { Routine, RoutinePublishing } from "@the-office/contracts";
 import { clockOf, dayAndClockOf, sameDay } from "../../../shell/time.ts";
+import type { CapReading } from "../../../shell/usage-cap/cap-readings.ts";
 
 export const NO_ROUTINES =
   "No Routines yet. Add one for work that comes back, such as dependency updates every Monday or a monthly check of the docs.";
@@ -53,83 +49,10 @@ export function lacksWhatConfirmCovers({
   return plan === "" || definitionOfDone.length === 0;
 }
 
-/** One measure of an engine's use, against the Routine's cap on it. */
-export interface CapReading {
-  /** The part of the Routine's cap it is held to. */
-  readonly part: keyof RoutineUsageCap;
-  /** "Claude Code · 5-hour window". */
-  readonly label: string;
-  /** In %; null while it isn't read yet. */
-  readonly used: number | null;
-  readonly cap: number;
-}
-
-/** Every measure the Routine's engines are capped by; none for an engine nothing caps. */
-export function capReadingsOf(
-  engines: readonly RoutineEngine[],
-  usageCap: RoutineUsageCap,
-): CapReading[] {
-  return engines.flatMap(({ name, measure }): CapReading[] => {
-    if (measure.kind === "usage-windows") {
-      return [
-        {
-          part: "fiveHour",
-          label: `${name} · 5-hour window`,
-          used: measure.fiveHour,
-          cap: usageCap.fiveHour,
-        },
-        {
-          part: "sevenDay",
-          label: `${name} · 7-day window`,
-          used: measure.sevenDay,
-          cap: usageCap.sevenDay,
-        },
-      ];
-    }
-    const { tokens, dollars } = measure;
-    return [
-      ...(tokens
-        ? [
-            {
-              part: "dailyCap" as const,
-              label: `${name} · Daily cap on tokens`,
-              used: shareOf(tokens),
-              cap: usageCap.dailyCap,
-            },
-          ]
-        : []),
-      ...(dollars
-        ? [
-            {
-              part: "dailyCap" as const,
-              label: `${name} · Daily cap on dollars`,
-              used: shareOf(dollars),
-              cap: usageCap.dailyCap,
-            },
-          ]
-        : []),
-    ];
-  });
-}
-
-function shareOf({ used, cap }: { readonly used: number; readonly cap: number }): number {
-  return cap > 0 ? (used / cap) * 100 : 100;
-}
-
 /** "Past the cap" from the cap on, as a Task waits at or over it. */
 export function capStandingWords({ used, cap }: CapReading): string {
   if (used === null) return "Not read yet";
   return used >= cap ? "Past the cap" : "Under the cap";
-}
-
-/** The engines with no usage windows and no Daily cap, on which nothing would cap the Routine. */
-export function uncappedEngines(engines: readonly RoutineEngine[]): string[] {
-  return engines
-    .filter(
-      ({ measure }) =>
-        measure.kind === "daily-cap" && measure.tokens === null && measure.dollars === null,
-    )
-    .map(({ name }) => name);
 }
 
 /** The Overview's Routines tile, with none and with more than it shows. */

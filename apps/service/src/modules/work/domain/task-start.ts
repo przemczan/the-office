@@ -336,13 +336,24 @@ export function limitWaits(
   ];
 }
 
+const OFFICE_WIDE_LIMIT_REACHED = "Office-wide limit reached";
+
+/** Whether a queued Task waited for a desk at its last turn, whatever else held it. */
+export function waitsForADesk({
+  shortReasons,
+}: {
+  readonly shortReasons: readonly string[];
+}): boolean {
+  return shortReasons.some((short) => short.startsWith(OFFICE_WIDE_LIMIT_REACHED));
+}
+
 function officeWideLimitWaits(limit: number, others: readonly TaskSummary[]): Wait[] {
   if (others.length < limit) return [];
   const desks = limit === 1 ? "the only desk is" : `all ${limit} desks are`;
   return [
     {
       reason: `The Office-wide limit is reached: ${desks} in use.`,
-      short: `Office-wide limit reached (${limit})`,
+      short: `${OFFICE_WIDE_LIMIT_REACHED} (${limit})`,
     },
   ];
 }

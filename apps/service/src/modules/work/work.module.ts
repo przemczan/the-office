@@ -138,11 +138,14 @@ import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
 import { AttachmentContentsOfWork } from "./application/attachment-contents.js";
+import { FreeDesks } from "./application/free-desks.js";
+import { OwnCapHolds } from "./application/own-cap-holds.js";
 import { RoutineCapParks } from "./application/routine-cap-parks.js";
 import { UsageWindowResumes } from "./application/usage-window-resumes.js";
 import { QueueService } from "./application/queue-service.js";
 import { StartConditionsReader } from "./application/start-conditions.js";
 import { DailyCaps } from "./application/daily-caps.js";
+import { EngineUses } from "./application/engine-uses.js";
 import { StartsSinceReading } from "./application/starts-since-reading.js";
 import { StartService } from "./application/start-service.js";
 import { UsageEstimates } from "./application/usage-estimates.js";
@@ -463,6 +466,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TargetBranches,
         StartConditionsReader,
         DailyCaps,
+        EngineUses,
         StartsSinceReading,
         StartService,
         ParkService,
@@ -473,6 +477,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         FireAlarmService,
         UsageWindowResumes,
         RoutineCapParks,
+        OwnCapHolds,
+        FreeDesks,
         TaskConnectedDevices,
         TaskRecords,
         TaskStageEdits,
@@ -540,6 +546,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         PlanningAfterRestart,
         OfficeLimits,
         DailyCaps,
+        EngineUses,
         AutoModes,
         OffBoardTaskReader,
         OffBoardTasks,
@@ -547,6 +554,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         QueueService,
         UsageWindowResumes,
         RoutineCapParks,
+        OwnCapHolds,
+        FreeDesks,
         RunEnvironmentSetUps,
         TaskConnectedDevices,
         TaskRecords,

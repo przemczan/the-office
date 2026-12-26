@@ -47,6 +47,7 @@ import { KnownTasks } from "../ports/known-tasks.js";
 import { RunEnvironmentSettings } from "../ports/run-environment-settings.js";
 import { ComposeProjectLifecycle } from "./compose-project-lifecycle.js";
 import { readDefinitionIn } from "./definition-files.js";
+import { ExperimentsGoingOn } from "./experiments-going-on.js";
 import { HostCores } from "./host-cores.js";
 import { RunEnvironmentCommandVariables } from "./run-environment-command-variables.js";
 import { RunEnvironmentFolders } from "./run-environment-folders.js";
@@ -65,6 +66,8 @@ import { ServiceOwner } from "./service-owner.js";
  */
 export const NO_VALID_DEFINITION =
   "This Task's checks run in its run environment, but its branch has no valid .devcontainer/; they don't run on this computer instead.";
+export const NO_VALID_EXPERIMENT_DEFINITION =
+  "An Experiment's commands run in its run environment, but its version of the code has no valid .devcontainer/; they don't run on this computer instead.";
 
 /** The name of the compose file The Office puts over the repository's, in the Task's folder. */
 const OVERRIDE_FILE = "office-override.yaml";
@@ -139,7 +142,7 @@ interface RunningEnvironment {
    * The Stage runs' folder its override mounted as it started, which a condition command checks
    * before it runs (`stageRunsFile`): a running container never gains a mount.
    */
-  readonly stageRunsFolder: string;
+  readonly stageRunsFolder: string | undefined;
   idleStop: Wait | undefined;
   /** The checks' user's `<uid>:<gid>`, once asked: it can't change while the containers run. */
   checksUser: Promise<string> | undefined;
@@ -181,6 +184,7 @@ export class RunEnvironments implements OnModuleInit {
     private readonly schedule: Schedule,
     private readonly busyWork: BusyWork,
     private readonly events: EventBus,
+    private readonly experiments: ExperimentsGoingOn,
   ) {
     this.lifecycle = new ComposeProjectLifecycle(runtime, folders.instance, this.logger);
   }
@@ -214,7 +218,7 @@ export class RunEnvironments implements OnModuleInit {
    */
   prepare(task: TaskInWorktree, outputFile: string, options: SlotOptions = {}): Promise<void> {
     return this.exclusively(task.taskId, () =>
-      this.busyWork.during(this.busyItem(task), async () => {
+      this.whileBusy(task, async () => {
         await this.started(task, outputFile, options);
       }),
     );
@@ -227,7 +231,7 @@ export class RunEnvironments implements OnModuleInit {
    */
   run(task: TaskInWorktree, command: RunEnvironmentCommand): Promise<CommandEnd> {
     return this.exclusively(task.taskId, () =>
-      this.busyWork.during(this.busyItem(task), async () => {
+      this.whileBusy(task, async () => {
         const problems = projectVariableNameProblems(
           command.environment.set.map(({ name }) => name),
         );
@@ -468,16 +472,19 @@ export class RunEnvironments implements OnModuleInit {
 
   /**
    * As The Office starts (spec §5.5, "Lifecycle"): removes what carries this Office's label, and
-   * the files, of Tasks not open, and stops the open Tasks' run environments, which start again at
-   * their next check; then the images no Project's current key uses. It runs while Stages start:
-   * a Task's run environment started since is left as it is, and one Task's failure is only
-   * logged, the others swept all the same.
+   * the files, of Tasks not open and Experiments not going on, and stops the others' run
+   * environments, which start again at their next check; then the images no Project's current key
+   * uses. It runs while Stages start: a Task's run environment started since is left as it is, and
+   * one Task's failure is only logged, the others swept all the same.
    */
   async sweep(): Promise<void> {
     const labelled = await this.lifecycle.labelled(LABEL.task);
     const withFiles = await this.lifecycle.withFiles(this.folders.tasks);
     // Read after what is there: a Task made since, with a run environment already, reads as open.
-    const open = new Set((await this.knownTasks.open()).map(({ id }) => id));
+    const open = new Set([
+      ...(await this.knownTasks.open()).map(({ id }) => id),
+      ...(await this.experiments.goingOn()),
+    ]);
     await this.lifecycle.eachOf(
       new Set([...labelled, ...withFiles]),
       (taskId) => `The run environment of the Task ${taskId}`,
@@ -517,7 +524,10 @@ export class RunEnvironments implements OnModuleInit {
     }
     const reading = await readDefinitionIn(task.worktree);
     if (reading.value === undefined) {
-      throw new RunEnvironmentRefused([NO_VALID_DEFINITION, ...reading.problems]);
+      throw new RunEnvironmentRefused([
+        task.isExperiment === true ? NO_VALID_EXPERIMENT_DEFINITION : NO_VALID_DEFINITION,
+        ...reading.problems,
+      ]);
     }
     const definition = reading.value;
 
@@ -606,7 +616,7 @@ export class RunEnvironments implements OnModuleInit {
     await mkdir(folder, { recursive: true });
     // A long-syntax bind mount fails to start when its source is missing, and Pipelines writes the
     // file only before a condition command.
-    await mkdir(task.stageRunsFolder, { recursive: true });
+    if (task.stageRunsFolder !== undefined) await mkdir(task.stageRunsFolder, { recursive: true });
     // Mounted whether or not the helper is built or copied yet: a copy later is seen inside.
     await mkdir(this.folders.deviceHelper, { recursive: true });
     const worktreeGitFile = join(folder, WORKTREE_GIT_FILE);
@@ -697,6 +707,14 @@ export class RunEnvironments implements OnModuleInit {
       if (this.steps.get(taskId) === settled) this.steps.delete(taskId);
     });
     return next;
+  }
+
+  /**
+   * Runs the step as busy work a scheduled restart waits for, but for an Experiment's: a restart
+   * stops its scoring, which runs again later (spec §5.1.2, "Updating The Office").
+   */
+  private whileBusy<Result>(task: TaskInWorktree, step: () => Promise<Result>): Promise<Result> {
+    return task.isExperiment === true ? step() : this.busyWork.during(this.busyItem(task), step);
   }
 
   private busyItem(task: TaskInWorktree) {

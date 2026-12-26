@@ -1,4 +1,10 @@
-import type { ActivityItem, ActivitySession, SubjectActivity } from "@the-office/contracts";
+import {
+  NEW_EXPERIMENT_SETUP,
+  type ActivityItem,
+  type ActivitySession,
+  type Experiment,
+  type SubjectActivity,
+} from "@the-office/contracts";
 
 /** The item of one kind. */
 type ItemOf<Kind extends ActivityItem["kind"]> = Extract<ActivityItem, { readonly kind: Kind }>;
@@ -32,6 +38,36 @@ export function subjectActivity(overrides: Partial<SubjectActivity> = {}): Subje
       },
     ],
     ...overrides,
+  };
+}
+
+/** An Experiment making its tries, as the list of them answers it. */
+export function runningExperiment(
+  fields: Pick<Experiment, "id" | "projectId" | "title">,
+): Experiment {
+  return {
+    ...NEW_EXPERIMENT_SETUP,
+    commandsBefore: [],
+    checks: [],
+    filesThatMayChange: ["src/**"],
+    lockedFiles: [],
+    state: "running",
+    setUpBy: { name: "Ann Lee" },
+    createdAt: minutesAgo(60),
+    changedAt: minutesAgo(18),
+    roleKey: "developer",
+    personName: "Ada",
+    engine: null,
+    hasFinalCheck: false,
+    finalCheckHasRun: false,
+    cannotStart: [],
+    heldBy: null,
+    heldUntil: null,
+    heldFor: null,
+    gaveWay: 0,
+    start: null,
+    progress: null,
+    ...fields,
   };
 }
 

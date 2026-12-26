@@ -96,7 +96,12 @@ import {
 } from "../domain/now.js";
 import { RoutingChanged } from "../domain/notification-events.js";
 import { channelsOf } from "../domain/notification-kinds.js";
-import { NowChanged, ToolMessagesChanged, ToolRequestsChanged } from "../domain/now-events.js";
+import {
+  ExperimentOutcomeKept,
+  NowChanged,
+  ToolMessagesChanged,
+  ToolRequestsChanged,
+} from "../domain/now-events.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { addTokenKinds } from "../domain/office-day.js";
 import type { TaskOutcomeKind } from "../domain/task-outcome.js";
@@ -219,6 +224,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   private announced: Now | undefined;
 
   constructor(
+    private readonly notifications: NotificationRepository,
     private readonly tasks: OfficeTasks,
     private readonly initiatives: OfficeInitiatives,
     private readonly people: KnownPeople,
@@ -240,7 +246,6 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly conversations: WaitingInConversations,
     private readonly offBoardTasks: OfficeOffBoardTasks,
     private readonly ready: ReadyAfterWaits,
-    private readonly notifications: NotificationRepository,
     private readonly routing: NotificationRoutingRepository,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
@@ -396,8 +401,9 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   async sinceYouLeft(userId: string): Promise<SinceYouLeft> {
     const activity = await this.activity.find(userId);
     if (!activity) return NEVER_LEFT;
-    const [outcomes, received, routing] = await Promise.all([
+    const [outcomes, experiments, received, routing] = await Promise.all([
       this.outcomes.since(activity.leftAt),
+      this.notifications.raisedSince("outcomes.experiment", activity.leftAt),
       this.notifications.listReceived(userId),
       this.routing.read(userId),
     ]);
@@ -406,7 +412,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     const reaching = received.filter(
       ({ kind, channels }) => channels.length > 0 && channelsOf(kind, routing).length > 0,
     );
-    return sinceYouLeftOf(activity.leftAt, outcomes, tasks, reaching);
+    return sinceYouLeftOf(activity.leftAt, outcomes, tasks, experiments, reaching);
   }
 
   /**
@@ -422,6 +428,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   }
 
   private subscribeToOutcomes(): void {
+    this.events.subscribe(ExperimentOutcomeKept, () => this.announceInBackground(true));
     this.events.subscribe(TaskStateChanged, ({ taskId, to, occurredAt, quiet }) =>
       to === "done" && !quiet
         ? this.keepOutcome(taskId, "done", occurredAt)

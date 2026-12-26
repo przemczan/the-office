@@ -498,3 +498,27 @@
 {"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["message-page-bridge-operate-again"],"usage":{"input":3,"output":40,"cacheRead":0,"cacheCreation":30000},"sessionCostUsd":0.01,"output":null,"errors":[]}}
 {"step":"read-context-usage","usage":{"tokens":30200,"window":1000000}}
 {"step":"end"}
+{"step":"start","brief":{"id":"brief-experiment-try-1","text":"Try 1 of the Experiment"},"briefIncludes":"Scored quotes"}
+{"step":"wait","mark":"experiment-try-1-changed"}
+{"step":"event","event":{"kind":"tool-call","callId":"experiment-try-1","tool":"finish_try","officeTool":true,"input":{"change":"Quote 20% faster","reason":"The quote does less work."},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"experiment-try-1","text":"","isError":false}}
+{"step":"event","event":{"kind":"text","text":"The quote does less work now.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-experiment-try-1"],"usage":{"input":3,"output":400,"cacheRead":0,"cacheCreation":1200},"sessionCostUsd":0.01,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":120000,"window":1000000}}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-experiment-try-2","text":"Try 2 of the Experiment"},"briefIncludes":"Scored quotes"}
+{"step":"wait","mark":"experiment-try-2-changed"}
+{"step":"event","event":{"kind":"tool-call","callId":"experiment-try-2","tool":"finish_try","officeTool":true,"input":{"change":"Quote 10% faster another way","reason":"A second way may be faster still."},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"experiment-try-2","text":"","isError":false}}
+{"step":"event","event":{"kind":"text","text":"I tried a second way.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-experiment-try-2"],"usage":{"input":3,"output":400,"cacheRead":0,"cacheCreation":1200},"sessionCostUsd":0.01,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":120000,"window":1000000}}
+{"step":"end"}
+{"step":"start","brief":{"id":"brief-experiment-try-3","text":"Try 3 of the Experiment"},"briefIncludes":"Scored quotes"}
+{"step":"wait","mark":"experiment-try-3-changed"}
+{"step":"event","event":{"kind":"tool-call","callId":"experiment-try-3","tool":"finish_try","officeTool":true,"input":{"change":"Tell of the quote in the README","reason":"A reader finds it sooner."},"withinToolCall":null}}
+{"step":"event","event":{"kind":"tool-result","callId":"experiment-try-3","text":"","isError":false}}
+{"step":"event","event":{"kind":"text","text":"I told of it in the README.","withinToolCall":null}}
+{"step":"event","event":{"kind":"turn-ended","outcome":"completed","consumedMessageIds":["brief-experiment-try-3"],"usage":{"input":3,"output":400,"cacheRead":0,"cacheCreation":1200},"sessionCostUsd":0.01,"output":null,"errors":[]}}
+{"step":"read-context-usage","usage":{"tokens":120000,"window":1000000}}
+{"step":"end"}

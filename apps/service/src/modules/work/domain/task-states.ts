@@ -322,6 +322,8 @@ export interface ReopenGrounds {
   readonly initiative: Pick<Initiative, "state"> | undefined;
   /** The Initiative's Tasks, the Task among them; empty for a Task in none. */
   readonly initiativeTasks: readonly Task[];
+  /** Another Task, not Dropped, made from the same try of an Experiment; none by default. */
+  readonly otherTaskOfItsTry?: Pick<Task, "title"> | undefined;
 }
 
 /** Why a Publishing Task isn't reopened: The Office adds another when it is needed. */
@@ -342,10 +344,10 @@ export const OFFICE_TASK_NOT_REOPENED =
 
 /**
  * Why the user can't Reopen… the Task to `to`: it isn't Dropped; it is a Task The Office made (a
- * Publishing Task, a Conflict resolution Task, an Off-board Task); its Initiative is Done or
- * Dropped, or active with its Publishing Task in the Task's Project started; and, to Ready, its
- * Plan, Definition of Done and Pipeline aren't all confirmed, or its Initiative is still being
- * shaped. Empty when they can.
+ * Publishing Task, a Conflict resolution Task, an Off-board Task); the Experiment's try it was made
+ * from has another Task; its Initiative is Done or Dropped, or active with its Publishing Task in
+ * the Task's Project started; and, to Ready, its Plan, Definition of Done and Pipeline aren't all
+ * confirmed, or its Initiative is still being shaped. Empty when they can.
  */
 export function reopenProblems(task: Task, to: ReopenTo, grounds: ReopenGrounds): string[] {
   if (task.state !== "dropped") {
@@ -353,7 +355,12 @@ export function reopenProblems(task: Task, to: ReopenTo, grounds: ReopenGrounds)
   }
   const madeFor = madeForProblems(task);
   if (madeFor.length > 0) return madeFor;
-  const { initiative } = grounds;
+  const { initiative, otherTaskOfItsTry } = grounds;
+  if (otherTaskOfItsTry) {
+    return [
+      `The Experiment's try it was made from has another Task, "${otherTaskOfItsTry.title}": a try has one Task at a time.`,
+    ];
+  }
   if (initiative?.state === "done" || initiative?.state === "dropped") {
     const name = initiative.state === "done" ? "Done" : "Dropped";
     return [`Its Initiative is ${name}, so its Tasks stay as they ended.`];

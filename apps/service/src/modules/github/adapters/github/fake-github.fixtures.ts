@@ -8,6 +8,7 @@ import { FakeInstallations, type ApiAnswer } from "./fake-github-installations.f
 import { FakeIssues, issueControlSchema } from "./fake-github-issues.fixtures.js";
 import { FakeJobLogHost, FakeJobs } from "./fake-github-jobs.fixtures.js";
 import { FakePullRequests, pullRequestControlSchema } from "./fake-github-pulls.fixtures.js";
+import { FakeRepositoryContents } from "./fake-github-repository-contents.fixtures.js";
 import { FakeWorkflowRuns, runControlSchema } from "./fake-github-runs.fixtures.js";
 import { FakeWorkflows, workflowControlSchema } from "./fake-github-workflows.fixtures.js";
 
@@ -185,6 +186,12 @@ export class FakeGitHub {
    * comments and closes taken (`comments`, `closes`), each needing `issues: write`.
    */
   readonly issues: FakeIssues;
+  /** The releases, commits and files: `addRelease`, `addCommit`, `addFile`. */
+  readonly contents: FakeRepositoryContents;
+  /** What every answer says of the hour's requests, in GitHub's `x-ratelimit-*` headers; none when undefined. */
+  requestsLeft: { readonly limit: number; readonly remaining: number } | undefined;
+  /** The refusal a read as a user gets in place of its answer; none when undefined. */
+  readRefusal: ApiAnswer | undefined;
   private readonly appsByCode = new Map<string, FakeGitHubApp>();
   private readonly registeredApps = new Map<string, RegisteredApp>();
   private readonly signInCodes = new Map<string, SignInCode>();
@@ -205,6 +212,7 @@ export class FakeGitHub {
     this.jobs = new FakeJobs(this.installations, this.runs, jobLogHost);
     this.workflows = new FakeWorkflows(urls.web, this.installations, this.runs);
     this.issues = new FakeIssues(urls.web, this.installations);
+    this.contents = new FakeRepositoryContents(urls.web, this.installations);
   }
 
   /**
@@ -315,6 +323,11 @@ export class FakeGitHub {
       grantType: new URLSearchParams(body).get("grant_type") ?? undefined,
     };
     this.requests.push(recorded);
+    if (this.requestsLeft) {
+      response.setHeader("x-ratelimit-limit", this.requestsLeft.limit);
+      response.setHeader("x-ratelimit-remaining", this.requestsLeft.remaining);
+      response.setHeader("x-ratelimit-reset", Math.ceil(Date.now() / 1000) + 3600);
+    }
     const conversion = new RegExp(`^${API_PATH}/app-manifests/([^/]+)/conversions$`).exec(
       url.pathname,
     );
@@ -355,9 +368,11 @@ export class FakeGitHub {
     const dispatch = new RegExp(
       `^${API_PATH}/repos/([^/]+/[^/]+)/actions/workflows/([^/]+)/dispatches$`,
     ).exec(url.pathname);
-    const contents = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/contents/(.+)$`).exec(
+    const contents = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/contents(?:/(.*))?$`).exec(
       url.pathname,
     );
+    const releases = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/releases$`).exec(url.pathname);
+    const commits = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/commits$`).exec(url.pathname);
     const refs = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/(branches|tags)$`).exec(url.pathname);
     const issues = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/issues$`).exec(url.pathname);
     const issue = new RegExp(`^${API_PATH}/repos/([^/]+/[^/]+)/issues/([0-9]+)$`).exec(
@@ -465,9 +480,18 @@ export class FakeGitHub {
     } else if (request.method === "GET" && contents) {
       const repository = decodeURIComponent(contents[1] ?? "");
       const path = decodeURIComponent(contents[2] ?? "");
-      this.readApi(request, recorded, response, () =>
-        this.workflows.contents(repository, path, url),
+      this.readApi(
+        request,
+        recorded,
+        response,
+        () => this.contents.at(repository, path) ?? this.workflows.contents(repository, path, url),
       );
+    } else if (request.method === "GET" && releases) {
+      const repository = decodeURIComponent(releases[1] ?? "");
+      this.readApi(request, recorded, response, () => this.contents.listReleases(repository, url));
+    } else if (request.method === "GET" && commits) {
+      const repository = decodeURIComponent(commits[1] ?? "");
+      this.readApi(request, recorded, response, () => this.contents.listCommits(repository, url));
     } else if (request.method === "GET" && refs) {
       const repository = decodeURIComponent(refs[1] ?? "");
       const kind = refs[2] === "tags" ? "tags" : "branches";
@@ -810,7 +834,7 @@ export class FakeGitHub {
       sendBadCredentials(response);
       return;
     }
-    const answer = read();
+    const answer = this.readRefusal ?? read();
     if (answer.status !== 200) {
       sendJson(response, answer.status, answer.body, answer.headers);
       return;

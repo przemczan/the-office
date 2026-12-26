@@ -1,4 +1,5 @@
 import type { OfficeRead } from "./office-read.js";
+import type { RepositoryRead } from "./repository-read.js";
 import { isNothingPicked, NOTHING_PICKED, type RowProjects } from "./row-projects.js";
 import type { ShelfTool } from "./shelf-tool.js";
 import type { AccessKey } from "./tool-access.js";
@@ -10,6 +11,7 @@ import type { ToolTellingCall } from "./tool-notification.js";
 export type ToolCallRefusalCode =
   | "not-allowed"
   | "no-projects"
+  | "not-available"
   | "site-not-named"
   | "asked-and-declined"
   | "address-refused"
@@ -96,6 +98,7 @@ export type ToolCall =
     }
   | { readonly call: "fetch"; readonly request: ToolRequest }
   | OfficeRead
+  | RepositoryRead
   | OfficeCreate
   | ToolFilesCall
   | ToolTellingCall;

@@ -75,3 +75,23 @@ describe("PostgresNotificationRepository, rows of a newer release", () => {
     }
   });
 });
+
+describe("PostgresNotificationRepository, a kind's Notifications since a time", () => {
+  it("has the cleared ones too, and none raised earlier", async () => {
+    const pointsTo = {
+      kind: "experiment",
+      projectId: "p1",
+      experimentId: randomUUID(),
+    } as const;
+    const since = new Date(RAISED_AT.getTime() + 1000);
+    const earlier = notification({ kind: "outcomes.experiment", pointsTo });
+    const later = notification({ kind: "outcomes.experiment", pointsTo, raisedAt: since });
+    for (const each of [earlier, later]) await repository.add(each);
+    await repository.clear([earlier.id, later.id], since);
+
+    const ids = (await repository.raisedSince("outcomes.experiment", since)).map(({ id }) => id);
+
+    expect(ids).toContain(later.id);
+    expect(ids).not.toContain(earlier.id);
+  });
+});

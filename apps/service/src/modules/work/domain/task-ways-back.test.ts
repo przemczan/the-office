@@ -349,6 +349,21 @@ describe("Reopen…", () => {
     expect(reopenTask(unplanned, "backlog", NO_INITIATIVE, reopening).task.state).toBe("backlog");
   });
 
+  it("refuses a Task whose Experiment's try has another Task by now", () => {
+    const fromTry = { experimentId: "experiment-1", experimentTitle: "Faster exits", number: 9 };
+    const reopen = (grounds: ReopenGrounds) =>
+      reopenTask({ ...dropped, fromTry }, "backlog", grounds, {
+        user: ANN,
+        person: undefined,
+        at: new Date(),
+        startedOver: undefined,
+      });
+    expect(() => reopen({ ...NO_INITIATIVE, otherTaskOfItsTry: { title: "Exit early" } })).toThrow(
+      'has another Task, "Exit early"',
+    );
+    expect(reopen(NO_INITIATIVE).task.state).toBe("backlog");
+  });
+
   it("refuses a Task not Dropped, The Office's own Tasks, and one whose Initiative has moved on", () => {
     const refusal =
       (task = dropped, grounds = NO_INITIATIVE) =>

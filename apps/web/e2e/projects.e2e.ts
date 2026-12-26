@@ -2277,8 +2277,10 @@ test(
   "on a wide page the Projects list sits beside the open Project, and switches it",
   { tag: "@smoke" },
   async ({ page }) => {
-    const first = await addedProject(page, "Listed first");
-    const second = await addedProject(page, "Listed second");
+    // A retry finds the Projects an earlier try left.
+    const stamp = crypto.randomUUID().slice(0, 8);
+    const first = await addedProject(page, `Listed first ${stamp}`);
+    const second = await addedProject(page, `Listed second ${stamp}`);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto("/projects");
 
@@ -2384,6 +2386,8 @@ test(
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
     await expectColumnFillsPage();
+    // A read still in the route as the test ends would fail the next one.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
 );
 
@@ -2391,8 +2395,10 @@ test(
   "on a narrow page the Projects list shows alone, then the Project with the way back and a select of the Projects",
   { tag: "@smoke" },
   async ({ page }) => {
-    const project = await addedProject(page, "Narrow listed");
-    const other = await addedProject(page, "Narrow switched to");
+    // A retry finds the Projects an earlier try left.
+    const stamp = crypto.randomUUID().slice(0, 8);
+    const project = await addedProject(page, `Narrow listed ${stamp}`);
+    const other = await addedProject(page, `Narrow switched to ${stamp}`);
     await page.setViewportSize({ width: 1000, height: 900 });
     await page.goto("/projects");
 

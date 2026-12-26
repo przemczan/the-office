@@ -13,7 +13,7 @@ import {
   type CopilotListedModel,
   type OpenCopilotModelRuntime,
 } from "./copilot-model-list.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 
 const TOKEN = "github_pat_for_the_tests_only";
 
@@ -117,7 +117,7 @@ describe("CopilotSdkEngine.listModels", () => {
     const runtime = standIn(() => Promise.resolve(MODELS));
     const engine = new CopilotSdkEngine(
       new OfficeDataDirectory(officeData),
-      new FilesSpaceRoots(),
+      new RefusedFolders(),
       undefined,
       runtime.open,
     );
@@ -140,7 +140,7 @@ describe("CopilotSdkEngine.listModels", () => {
     const runtime = standIn(() => Promise.resolve([]));
     const engine = new CopilotSdkEngine(
       new OfficeDataDirectory(officeData),
-      new FilesSpaceRoots(),
+      new RefusedFolders(),
       undefined,
       runtime.open,
     );

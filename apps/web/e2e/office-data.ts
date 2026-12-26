@@ -11,3 +11,8 @@ export const E2E_OFFICE_DATA = path.join(tmpdir(), "office-e2e-data");
 export function taskWorktreePath(projectId: string, taskId: string): string {
   return path.join(E2E_OFFICE_DATA, "worktrees", projectId, taskId);
 }
+
+/** Where the Office keeps an Experiment's worktree: `<office-data>/worktrees/experiments/<id>`. */
+export function experimentWorktreePath(experimentId: string): string {
+  return path.join(E2E_OFFICE_DATA, "worktrees", "experiments", experimentId);
+}

@@ -16,6 +16,8 @@ export type CheckoutKind =
   | "task-worktree"
   /** A throwaway worktree, such as the environment check's, `worktrees/<project>/_…`. */
   | "throwaway"
+  /** An Experiment's worktree, under `worktrees/experiments/`: its tries are made in it. */
+  | "experiment-worktree"
   /** A Project's base branch checked out read-only, under `bases/`. */
   | "base-checkout"
   /** An Initiative's branch checked out read-only, under `initiative-bases/`. */

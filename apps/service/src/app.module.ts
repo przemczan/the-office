@@ -30,6 +30,7 @@ import {
   UsageWindowsNow,
   UsageWindowState,
 } from "./modules/engine/index.js";
+import { ExperimentsModule } from "./modules/experiments/index.js";
 import { FilesModule, FilesSpacesHealthReadings } from "./modules/files/index.js";
 import { GitHubAccess, GitHubModule } from "./modules/github/index.js";
 import {
@@ -301,10 +302,19 @@ export class AppModule {
       roleAuthorities: RoleCards,
     });
     // The Tool shelf: Conversations' sessions, Threads and cards, the tabs an Agent operates, and the
-    // Role cards that give Web, for what tools read, Projects and Work, and for the folders tools keep
+    // Role cards that give Web, for what tools read, Projects, Work and GitHub, and for the folders tools keep
     // files in, the Files spaces.
     const shelfTools = ShelfToolsModule.register({
-      imports: [conversations, pageBridge, PeopleModule, EngineModule, projects, work, files],
+      imports: [
+        conversations,
+        pageBridge,
+        PeopleModule,
+        EngineModule,
+        projects,
+        work,
+        github,
+        files,
+      ],
       fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
       examplesFolder: join(officeCheckout, "apps", "service", "shelf-tool-examples"),
     });
@@ -378,6 +388,22 @@ export class AppModule {
         EngineModule,
       ],
     });
+    // Experiments: Projects' commands, committed files and worktrees, Work's fire alarm, the startup
+    // sweep of the run environments, which keeps theirs, who makes the tries and on which engine,
+    // its use from Work, Conversations' own-work check and the tries' Thread, their Prompt templates,
+    // and Engine's refusal of the final checks' data.
+    const experiments = ExperimentsModule.register({
+      imports: [
+        projects,
+        work,
+        runEnvironments,
+        conversations,
+        engineCascade,
+        PeopleModule,
+        EngineModule,
+        PromptTemplatesModule,
+      ],
+    });
     // The Installed apps: Projects' names and Secret variables' masks, Work's fire alarm, and the
     // chats that propose their commands, with who onboards Projects.
     const installedApps = InstalledAppsModule.register({
@@ -419,6 +445,7 @@ export class AppModule {
         engineCascade,
         EngineModule,
         EventsModule,
+        experiments,
         EventStreamModule,
         files,
         github,

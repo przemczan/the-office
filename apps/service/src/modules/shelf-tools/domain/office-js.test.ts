@@ -39,6 +39,19 @@ interface Office {
     stats(): Promise<unknown>;
     statsOverTime(options?: object): Promise<unknown>;
   };
+  readonly repository: Readonly<
+    Record<
+      "releases" | "tags" | "commits" | "pullRequests" | "issues" | "ciRuns",
+      (project: string, options?: object) => Promise<unknown>
+    >
+  > & {
+    files(project: string, folder?: string, options?: object): Promise<unknown>;
+    file(
+      project: string,
+      path: string,
+      options?: object,
+    ): Promise<{ readonly bytes: Uint8Array } | null>;
+  };
   readonly create: {
     idea(idea: object): Promise<string>;
     task(task: object): Promise<string>;
@@ -332,6 +345,50 @@ describe("office.create", () => {
     expect(calls).toEqual([
       { call: "create.idea", title: "Export", project: null },
       { call: "create.task", title: "Fix", project: "p1" },
+    ]);
+  });
+});
+
+describe("office.repository", () => {
+  it("lists by a Project, and passes only the options given", async () => {
+    const page = { releases: [], next: null };
+    const answer = { answer: page };
+    const { office, calls } = opened(answer, answer, answer, answer, answer, answer);
+
+    expect(await office.repository.releases("p1")).toEqual(page);
+    await office.repository.tags("p1", { after: null });
+    await office.repository.commits("p1", { ref: "main", path: "docs", after: "2" });
+    await office.repository.pullRequests("p1", { state: "all" });
+    await office.repository.issues("p1", { state: undefined });
+    await office.repository.ciRuns("p1", { branch: "main" });
+
+    expect(calls).toEqual([
+      { call: "repository.releases", project: "p1" },
+      { call: "repository.tags", project: "p1" },
+      { call: "repository.commits", project: "p1", ref: "main", path: "docs", after: "2" },
+      { call: "repository.pull-requests", project: "p1", state: "all" },
+      { call: "repository.issues", project: "p1" },
+      { call: "repository.ci-runs", project: "p1", branch: "main" },
+    ]);
+  });
+
+  it("answers a folder's list and a file's bytes, or null for none", async () => {
+    const file = { bytes: Buffer.from("# Radar").toString("base64"), size: 7 };
+    const { office, calls } = opened(
+      { answer: { entries: [] } },
+      { answer: { file } },
+      { answer: { file: null } },
+    );
+
+    expect(await office.repository.files("p1")).toEqual([]);
+    const read = await office.repository.file("p1", "README.md", { ref: "v1" });
+    expect(new TextDecoder().decode(read!.bytes)).toBe("# Radar");
+    expect(await office.repository.file("p1", "gone.md")).toBeNull();
+
+    expect(calls).toEqual([
+      { call: "repository.files", project: "p1", folder: "" },
+      { call: "repository.file", project: "p1", path: "README.md", ref: "v1" },
+      { call: "repository.file", project: "p1", path: "gone.md" },
     ]);
   });
 });

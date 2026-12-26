@@ -1,0 +1,1 @@
+ALTER TABLE "shelf_tool_runs" ADD COLUMN "repositories" jsonb DEFAULT '[]'::jsonb NOT NULL;

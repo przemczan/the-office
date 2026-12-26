@@ -122,7 +122,7 @@ function stageThreads(registry: BriefInstalledAppRegistry, routines = new BriefR
 
 describe("the Installed apps in an Agent Stage's Brief", () => {
   const request = {
-    taskId: "task-1",
+    home: { kind: "task", taskId: "task-1" },
     roleKey: "developer",
     session: { officeTools: ["list_files_spaces", "list_installed_apps"], profile: { edit: true } },
   };
@@ -159,10 +159,24 @@ describe("the Installed apps in an Agent Stage's Brief", () => {
     expect(text).not.toContain("## The Installed apps");
     expect(asked).toEqual([]);
   });
+
+  it("leaves every other module's part out of an Experiment's Brief", async () => {
+    const { registry, asked } = registryAsked();
+
+    const brief = await stageThreads(registry).withOtherModulesParts(
+      PROMPTS,
+      BRIEF,
+      { ...request, home: { kind: "experiment", experimentId: "experiment-1" } },
+      authorityInEffect("developer", {}),
+    );
+
+    expect(brief).toBe(BRIEF);
+    expect(asked).toEqual([]);
+  });
 });
 
 describe("the Routine section of an Agent Stage's Brief", () => {
-  const request = { taskId: "task-1", roleKey: "developer" };
+  const request = { home: { kind: "task", taskId: "task-1" }, roleKey: "developer" };
   const run: BriefRoutine = {
     title: "Review the changes",
     runNumber: 13,

@@ -86,6 +86,7 @@ import {
   type SessionStandIn,
   type Thread,
   type ThreadSession,
+  isExperimentThread,
 } from "../domain/thread.js";
 import type { UserRef } from "../domain/user.js";
 import {
@@ -112,6 +113,7 @@ import {
   type Opening,
   type ThreadChange,
   type UnopenedSession,
+  refuseUserInExperimentThread,
 } from "../domain/thread-changes.js";
 import { ThreadNotFound } from "../domain/thread-not-found.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
@@ -389,6 +391,7 @@ export class ThreadRunner implements OnModuleDestroy {
     sent: SentWith = {},
   ): Promise<Thread> {
     const thread = await this.threadOf(threadId);
+    refuseUserInExperimentThread(thread);
     const images = await this.threadImages.carried(thread, sent.images ?? []);
     const { mentions = [], filesSpaceMentions = [], handoverNoteFrom } = sent;
     if (thread.stageThread && thread.state === "answering") {
@@ -1006,6 +1009,9 @@ export class ThreadRunner implements OnModuleDestroy {
    */
   async stop(threadId: string, by: UserRef): Promise<ThreadStop> {
     const thread = await this.threadOf(threadId);
+    if (isExperimentThread(thread)) {
+      throw new ThreadRefused(["An Experiment's Thread is held with the Experiment's own Stop."]);
+    }
     if (thread.stageThread) {
       throw new ThreadRefused(["A Stage's Thread is held with the Task's Stop and Pause."]);
     }
@@ -1098,6 +1104,7 @@ export class ThreadRunner implements OnModuleDestroy {
 
   /** Who answers in the Thread now; refused when nobody may. */
   private async personOf(thread: Thread): Promise<SessionRole> {
+    refuseUserInExperimentThread(thread);
     // The Stage interpreter sends a Stage Thread's messages; the user's come with barge-in.
     if (thread.stageThread) {
       throw new ThreadRefused([
@@ -2237,6 +2244,7 @@ const HOME_WORDS: Readonly<Record<Thread["home"]["kind"], string>> = {
   chat: "a chat",
   task: "a Task's Thread",
   initiative: "an Initiative's Thread",
+  experiment: "an Experiment's Thread",
 };
 
 /** An event of the Agent's own turn: never a Sub-agent's or a Process's, which run between turns too. */

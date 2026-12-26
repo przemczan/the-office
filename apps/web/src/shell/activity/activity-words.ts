@@ -187,6 +187,7 @@ function offBoardDetailWords(
 export type ActivityPlace =
   | { readonly kind: "task"; readonly taskId: string }
   | { readonly kind: "initiative"; readonly initiativeId: string }
+  | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "test-targets"; readonly projectId: string }
   | { readonly kind: "environment"; readonly projectId: string }
   | { readonly kind: "actions"; readonly projectId: string; readonly actionKey: string }
@@ -201,7 +202,7 @@ export type ActivityPlace =
     };
 
 /**
- * Where an activity leads: its Task, its Initiative or its chat, which opens at the Decision
+ * Where an activity leads: its Task, its Initiative, its Experiment or its chat, which opens at the Decision
  * waiting on the user in its own Thread (one put to a Consultant sits in its Consultation).
  */
 export function placeOfSubject(
@@ -213,6 +214,8 @@ export function placeOfSubject(
       return { kind: "task", taskId: subject.taskId };
     case "initiative":
       return { kind: "initiative", initiativeId: subject.initiativeId };
+    case "experiment":
+      return { kind: "experiment", experimentId: subject.experimentId };
     case "chat":
       return {
         kind: "chat",

@@ -24,6 +24,7 @@ import type {
   BackgroundRunState,
   FileCounts,
   ReadCounts,
+  RepositoryCount,
   RequestCount,
   RunEvent,
 } from "../../domain/background-run.js";
@@ -266,6 +267,7 @@ export const shelfToolRuns = pgTable(
     logLines: integer("log_lines").notNull().default(0),
     logLinesLeftOut: integer("log_lines_left_out").notNull().default(0),
     reads: jsonb("reads").$type<ReadCounts>().notNull().default({}),
+    repositories: jsonb("repositories").$type<readonly RepositoryCount[]>().notNull().default([]),
     requests: jsonb("requests").$type<readonly RequestCount[]>().notNull().default([]),
     files: jsonb("files")
       .$type<FileCounts>()

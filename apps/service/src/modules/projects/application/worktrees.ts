@@ -8,7 +8,7 @@ import { currentOperatingSystem } from "../../../platform/os/current-operating-s
 import type { CommandRun } from "../domain/command-run.js";
 import { isCommandSet, type Project } from "../domain/project.js";
 import type { ProjectEnvironment } from "../domain/project-environment.js";
-import { mergedBase } from "../domain/resolve.js";
+import { mergedBase, mergeMessage } from "../domain/resolve.js";
 import {
   existingBranchUnusable,
   type ExistingBranchKind,
@@ -39,6 +39,7 @@ const MOVED_TO_PREFIX = "refs/office/moved-to/";
 const LANDED_PREFIX = "refs/office/landed/";
 const BRANCH_TIP_PREFIX = "refs/office/branch-tip/";
 const STARTED_FROM_PREFIX = "refs/office/started-from/";
+const STARTING_CHANGE_PREFIX = "refs/office/starting-change/";
 /** A throwaway worktree's folder starts with it, which no Task id does. */
 const THROWAWAY_PREFIX = "_";
 const INSTALL_RECORD = "office-install";
@@ -136,6 +137,31 @@ export class Worktrees {
     private readonly officeData: OfficeDataDirectory,
     private readonly taskBases: TaskBases,
   ) {}
+
+  /**
+   * Makes `path` a detached worktree of the freshly fetched base branch, replacing whatever is
+   * there, and answers its commit.
+   */
+  async addFreshAt(project: Project, path: string): Promise<string> {
+    this.refuseTooLong(path);
+    const variables = this.variablesOf(project);
+    const { commit } = await this.freshBase(project, variables);
+    await this.addAt(project, path, commit);
+    return commit;
+  }
+
+  /** Makes `path` a detached worktree at `commit`, replacing whatever is there; fetches nothing. */
+  async addAt(project: Project, path: string, commit: string): Promise<void> {
+    this.refuseTooLong(path);
+    const variables = this.variablesOf(project);
+    await mkdir(dirname(path), { recursive: true });
+    await this.git.removeWorktree(project.path, path, variables);
+    await this.git.addWorktree(
+      project.path,
+      { path, checkout: { kind: "detached", startPoint: commit } },
+      variables,
+    );
+  }
 
   /** `<office-data>/worktrees/<project>/<task>`. */
   pathOf(project: Project, taskId: string): string {
@@ -244,12 +270,20 @@ export class Worktrees {
   }
 
   /**
-   * The base's tip the Task's new branch was made at, which the next run of its Routine counts what
-   * changed from (spec §2.20, "What a run knows of the last one"). A base taken in later, a Start
-   * over's too, doesn't move it.
+   * Where the Task's new branch was made (`startPointOn`), its base's tip for a Routine's Task,
+   * whose next run counts what changed from it (spec §2.20, "What a run knows of the last one"). A
+   * base taken in later, a Start over's too, doesn't move it.
    */
   startedFromRefOf(taskId: string): string {
     return `${STARTED_FROM_PREFIX}${taskId}`;
+  }
+
+  /**
+   * The change the branch of a Task made from an Experiment's try starts with, whenever it is made
+   * anew (spec §2.21, "A Task from a try"): one commit on the version the Experiment started from.
+   */
+  startingChangeRefOf(taskId: string): string {
+    return `${STARTING_CHANGE_PREFIX}${taskId}`;
   }
 
   /** Where the Task's branch started; undefined before it did, or for one made before it was kept. */
@@ -333,6 +367,28 @@ export class Worktrees {
     });
     await ensureScreenshotsFolder(worktree.path);
     return worktree;
+  }
+
+  /**
+   * Where the Task's branch starts when it is made anew on `base`: at `base`, or, for a Task with a
+   * starting change (`startingChangeRefOf`), at that change with `base` merged in. When the two
+   * conflict it starts at the change alone, for its first Agent Stage to resolve.
+   */
+  async startPointOn(project: Project, taskId: string, base: FreshBase): Promise<string> {
+    const change = await this.git.findCommit(project.path, this.startingChangeRefOf(taskId));
+    if (change === undefined || (await this.git.contains(project.path, base.commit, change))) {
+      return base.commit;
+    }
+    if (await this.git.contains(project.path, change, base.commit)) return change;
+    const tree = await this.git.mergedTree(project.path, change, base.commit);
+    if (tree === undefined) return change;
+    return this.git.writeCommit(
+      project.path,
+      tree,
+      [change, base.commit],
+      mergeMessage(base.name, await this.branchOf(project, taskId)),
+      this.variablesOf(project),
+    );
   }
 
   /**
@@ -828,7 +884,7 @@ export class Worktrees {
   /**
    * Makes the Task's worktree. A new branch starts at the freshly fetched Initiative's branch for
    * a Task of an Initiative with a Pipeline, which refuses one that is gone (spec §5.5), and at
-   * the freshly fetched base branch otherwise.
+   * the freshly fetched base branch otherwise, with its starting change if it has one.
    */
   private async add(project: Project, taskId: string, worktree: TaskWorktree): Promise<void> {
     this.refuseTooLong(worktree.path);
@@ -917,16 +973,17 @@ export class Worktrees {
   ): Promise<string> {
     const taskBase = await this.taskBases.of(project, taskId);
     if (taskBase.kind === "existing-branch") {
-      return (
-        await this.taskBases.freshExistingBranch(
-          project,
-          taskBase.branch,
-          variables,
-          taskBase.origin,
-        )
-      ).commit;
+      const { commit, branch, remote } = await this.taskBases.freshExistingBranch(
+        project,
+        taskBase.branch,
+        variables,
+        taskBase.origin,
+      );
+      return this.startPointOn(project, taskId, { commit, name: mergedBase(branch, remote) });
     }
-    return (await this.freshBase(project, variables)).commit;
+    const { commit, fetchedFrom } = await this.freshBase(project, variables);
+    const name = mergedBase(project.baseBranch, fetchedFrom);
+    return this.startPointOn(project, taskId, { commit, name });
   }
 }
 

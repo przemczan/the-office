@@ -8,6 +8,7 @@ import { z } from "zod";
 export const authorityGroupSchema = z.enum([
   "taskRecords",
   "movingWork",
+  "experiments",
   "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
@@ -65,6 +66,7 @@ export const AUTHORITY_AREA_GROUPS = {
   work: [
     "taskRecords",
     "movingWork",
+    "experiments",
     "publishBranch",
     "gatesAndRuns",
     "continueAtGateOnOwnWork",

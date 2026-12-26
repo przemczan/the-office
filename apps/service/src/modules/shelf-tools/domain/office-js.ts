@@ -183,6 +183,25 @@ ${channel}
       (await read("stats-over-time", { range, split })).stats,
   });
 
+  const listOf = (name) => async (project, { after, ...asked } = {}) =>
+    // Null, the "next" of a last page, asks from the first one, as for the Tasks above.
+    send({ ...asJson(asked), call: "repository." + name, project, after: after ?? undefined });
+
+  const repository = Object.freeze({
+    releases: listOf("releases"),
+    tags: listOf("tags"),
+    commits: listOf("commits"),
+    pullRequests: listOf("pull-requests"),
+    issues: listOf("issues"),
+    ciRuns: listOf("ci-runs"),
+    files: async (project, folder = "", { ref } = {}) =>
+      (await send({ call: "repository.files", project, folder, ref })).entries,
+    file: async (project, path, { ref } = {}) => {
+      const { file } = await send({ call: "repository.file", project, path, ref });
+      return file && { ...file, bytes: fromBase64(file.bytes) };
+    },
+  });
+
   // What isn't given is left to The Office; what it doesn't know, such as a state, it refuses.
   const create = async (record, given) => send({ ...asJson(given), call: "create." + record });
 
@@ -207,7 +226,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, create: createOffice, notify, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, create: createOffice, notify, on, ${names.join(", ")} });
 })();
 `;
 

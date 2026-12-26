@@ -300,6 +300,7 @@ describe("nowOf", () => {
       ],
       [TASK, other],
       [],
+      [],
     );
 
     expect(since.leftAt).toEqual(at(0));

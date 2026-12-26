@@ -14,6 +14,7 @@ import type { ContainerRuntime } from "../ports/container-runtime.js";
 import { KnownTasks, type KnownTask } from "../ports/known-tasks.js";
 import { RunEnvironmentSettingsForTests } from "../ports/run-environment-settings.fixtures.js";
 import { SetUpTasks, type SetUpTask } from "../ports/set-up-tasks.js";
+import { ExperimentsGoingOn } from "./experiments-going-on.js";
 import { HostCores } from "./host-cores.js";
 import { RunEnvironmentCommandVariables } from "./run-environment-command-variables.js";
 import {
@@ -82,6 +83,8 @@ export interface RunEnvironmentsTestbed {
   readonly setUpTasks: SetUpTasksForTests;
   readonly schedule: ManualSchedule;
   readonly busyWork: BusyWork;
+  /** The Experiments the sweep keeps the run environments of. */
+  readonly experimentsGoingOn: ExperimentsGoingOn;
   readonly events: EventBus;
   /** Where another module's variables for each check are registered. */
   readonly commandVariables: RunEnvironmentCommandVariables;
@@ -136,6 +139,7 @@ async function testbedIn(
   const commandVariables = new RunEnvironmentCommandVariables();
   const owner =
     serviceOwner instanceof ServiceOwner ? serviceOwner : new ServiceOwner(serviceOwner);
+  const experimentsGoingOn = new ExperimentsGoingOn();
   const environments = new RunEnvironments(
     runtime,
     images,
@@ -149,6 +153,7 @@ async function testbedIn(
     schedule,
     busyWork,
     events,
+    experimentsGoingOn,
   );
   await environments.onModuleInit();
   const hostedServices = new HostedServices(
@@ -186,6 +191,7 @@ async function testbedIn(
     setUpTasks: new SetUpTasksForTests(),
     schedule,
     busyWork,
+    experimentsGoingOn,
     events,
     commandVariables,
     folder,
@@ -208,7 +214,7 @@ export function taskIn(
   testbed: Pick<RunEnvironmentsTestbed, "folder">,
   taskId: string,
   worktree = join(testbed.folder, "worktrees", taskId),
-): TaskInWorktree {
+): TaskInWorktree & { readonly stageRunsFolder: string } {
   return {
     taskId,
     taskTitle: `Task ${taskId}`,

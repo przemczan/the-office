@@ -8,7 +8,7 @@
 
 ## Talks to
 
-- Reacts to the events of Work, Projects (CI failures), Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
+- Reacts to the events of Work, Projects (CI failures), Pipelines, Conversations, People, Engine, Test instances, Actions, Experiments, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
 - Shelf tools: `ToolVersionsWaiting`→`ShelfTools`, read again on `ShelfToolChanged`; `ToolRequestsWaiting`→`ToolCreates`, through `ToolRequestsWatch`; `ShelfToolCreateLimitReached` and `ShelfToolBackgroundStopped`.
 - What a tool tells the users itself: `ShelfToolNotified` raises it, and `ToolsOnShelf`→`ShelfTools` gives its name and mark.
 - Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`, `ReadyAfterWaits`→Work's `WaitService`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
@@ -16,7 +16,8 @@
 ## Traps
 
 - In-app and desktop live in the browser: the service routes per user and sends `notification.raised` to that user's devices alone (`forwardToUser`); the web ignores `phone`.
-- Test instance, Action run and CI failure Outcomes are never batched (`isOutcome`): a new kind Since you left doesn't list joins them there.
+- Test instance, Action run, CI failure, Routine and Experiment Outcomes are never batched (`isOutcome`): a new kind Since you left doesn't list joins them there.
+- Since you left's Experiment lines are the `outcomes.experiment` rows, cleared ones too (`raisedSince`), so handling must never delete them.
 - A `ci-run` pointer has a `taskId` only when it is about one Task: `task-opened` handles that one, `ci-runs-opened` every one.
 - The repository reads only rows of a kind and pointer this release knows (`isKnownNotification`), so a newer release's are left out of every read after a rollback; never clear or rewrite them.
 - Delivery runs on The Office's clock (`Schedule`), never `new Date()`; waits are in memory and set again at boot. The old `notifications.channels`, `held`, `phone_pushed_at`, `notification_routing` and `notification_timing` stay for the previous release, no longer written.
@@ -49,7 +50,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 ## Domain events
 
 - `domain/notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
-- `domain/now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged
+- `domain/now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged, ExperimentOutcomeKept
 
 ## HTTP routes (under `/api`)
 
@@ -127,9 +128,9 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
 - `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, ToolMessageKind, toolMessageKind, isToolMessageKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, withEveryGroup, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset, withToolMuted, isToolMuted
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
-- `notification.ts`: NamedTool, ToolMessageOpens, Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, toolRequestWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, routineCouldNotStart, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, shelfToolCreateLimit, BackgroundStopped, shelfToolBackgroundStopped, toolMessage, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
-- `now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged
-- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, ToolVersionWaiting, ToolVersionWaitReason, WaitingToolVersion, ToolRequestWaiting, WaitingToolRequest, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, ToolMessages, SinceYouLeft, NEVER_LEFT, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
+- `notification.ts`: NamedTool, ToolMessageOpens, Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, toolRequestWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, routineCouldNotStart, experimentCameOut, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, shelfToolCreateLimit, BackgroundStopped, shelfToolBackgroundStopped, toolMessage, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
+- `now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged, ExperimentOutcomeKept
+- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, ToolVersionWaiting, ToolVersionWaitReason, WaitingToolVersion, ToolRequestWaiting, WaitingToolRequest, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, ToolMessages, SinceYouLeft, FinishedExperiment, NEVER_LEFT, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown
 - `office-status.ts`: officeStatusText
 - `task-outcome.ts`: TaskOutcomeKind, TaskOutcome, latestPerTask

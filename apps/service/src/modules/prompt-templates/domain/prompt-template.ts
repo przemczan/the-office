@@ -1,5 +1,6 @@
 /** The Settings tab a Prompt template sits in: one per module that owns prompts. */
-export type PromptTemplateDomain = "conversations" | "work" | "pipelines" | "engine";
+export type PromptTemplateDomain =
+  "conversations" | "work" | "pipelines" | "engine" | "experiments";
 
 /**
  * What a template may use in `{{ }}`, each with a short description for Settings: `text` is written

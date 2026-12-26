@@ -27,6 +27,8 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
   - what it is: its Stage name, else "Consultation", "Planning" or "Chat";
   - how long it has been in that state, "Working for 12 min", ticking with the clock; and a Decision's one-line question under it.
 - The card's left edge is green while any of its sessions works, amber when all wait.
+- An Experiment is an activity of its own, its card titled by it with the badge "Experiment" and linking to its page ([2.21](../2.21-experiments.md#where-it-shows)).
+- Its row is "Working" with its Agent's name; a Held or Paused Experiment isn't listed. Not built yet: the try's number, and a row "Scoring" by The Office.
 
 ## Other running work
 
@@ -53,7 +55,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
 
 ## Project filter
 
-- The [Project filter](shell.md#project-filter) narrows Task activities and other running work; Initiatives, chats and background runs always show.
+- The [Project filter](shell.md#project-filter) narrows Task activities and other running work; Initiatives, chats, background runs and, until it is built for them, Experiments always show.
 - At the panel's foot, the "N more items in other Projects" note counts what it leaves out.
 
 ## States
@@ -65,3 +67,4 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
 ## Domain facts
 
 - What is listed, since and the count: [2.14 Activity](../2.14-activity.md#activity).
+- Experiments: [2.21](../2.21-experiments.md#where-it-shows).

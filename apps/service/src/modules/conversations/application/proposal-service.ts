@@ -20,9 +20,9 @@ import {
 import { ProposalOutOfDate } from "../domain/proposal-out-of-date.js";
 import { ProposalNotFound } from "../domain/proposal-not-found.js";
 import { ProposalRefused } from "../domain/proposal-refused.js";
-import type { Home, Thread } from "../domain/thread.js";
+import { isExperimentThread, type Home, type Thread } from "../domain/thread.js";
 import type { UserRef } from "../domain/user.js";
-import { draftProposal } from "../domain/thread-changes.js";
+import { draftProposal, NOBODY_ANSWERS_IN_AN_EXPERIMENT } from "../domain/thread-changes.js";
 import { ThreadRepository, type ProposalInHome } from "../ports/thread-repository.js";
 import { ProposalAppliers } from "./proposal-appliers.js";
 
@@ -33,8 +33,8 @@ export interface ProposalWaitingOnTheUser {
   /** Who drafted it, by the key of their Role. */
   readonly draftedBy: string;
   readonly draftedAt: Date;
-  /** The home of the Thread it was drafted in. */
-  readonly home: Home;
+  /** The home of the Thread it was drafted in: never an Experiment's, where `draft` refuses one. */
+  readonly home: Exclude<Home, { kind: "experiment" }>;
   /** The skill whose update it drafts, by name, for a skill update; undefined for any other. */
   readonly skillUpdate: string | undefined;
 }
@@ -54,12 +54,13 @@ export class ProposalService {
 
   /**
    * Drafts a Proposal in the Thread whose engine session is `sessionId`, as its card there; the
-   * person goes on without waiting for the user. Refused for a session no Thread has now, and with
-   * every reason the change would be refused if applied now.
+   * person goes on without waiting for the user. Refused for a session no Thread has now, in an
+   * Experiment's Thread, which nobody watches, and with every reason the change would be refused if applied now.
    */
   async draft(sessionId: string, change: ProposedChange): Promise<Proposal> {
     const thread = await this.repository.findBySession(sessionId);
     if (!thread) throw new ProposalRefused(["The Office doesn't know this session's Thread."]);
+    if (isExperimentThread(thread)) throw new ProposalRefused([NOBODY_ANSWERS_IN_AN_EXPERIMENT]);
     const problems = await this.appliers.problemsWith(change);
     if (problems.length > 0) throw new ProposalRefused(problems);
     const id = randomUUID();
@@ -100,14 +101,20 @@ export class ProposalService {
     const unreachable = await this.inClosedConsultations(open);
     return open
       .filter(({ proposal }) => !unreachable.has(proposal.id))
-      .map(({ proposal: { id, threadId, draftedBy, draftedAt, change }, thread: { home } }) => ({
-        id,
-        threadId,
-        draftedBy,
-        draftedAt,
-        home,
-        skillUpdate: change.kind === "skill-update" ? change.name : undefined,
-      }));
+      .flatMap(({ proposal: { id, threadId, draftedBy, draftedAt, change }, thread: { home } }) =>
+        home.kind === "experiment"
+          ? []
+          : [
+              {
+                id,
+                threadId,
+                draftedBy,
+                draftedAt,
+                home,
+                skillUpdate: change.kind === "skill-update" ? change.name : undefined,
+              },
+            ],
+      );
   }
 
   /**

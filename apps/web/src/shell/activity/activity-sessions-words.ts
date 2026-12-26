@@ -45,6 +45,8 @@ export function sessionKindWords({
       return "Planning";
     case "chat":
       return "Chat";
+    case "experiment":
+      return "Experiment";
     case "gate":
       return "Gate";
   }

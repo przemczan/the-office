@@ -160,6 +160,7 @@ export class FakeWorkflows {
       status: 200,
       body: {
         type: "file",
+        size: Buffer.byteLength(text),
         encoding: "base64",
         name: path.slice(path.lastIndexOf("/") + 1),
         path,
@@ -173,8 +174,14 @@ export class FakeWorkflows {
   listRefs(repository: string, kind: "branches" | "tags", request: URL): ApiAnswer {
     if (!this.installations.reaches(repository)) return notFound();
     const { branches, tags } = this.refsOf(repository);
-    const listed = kind === "branches" ? branches : tags.map(({ tag }) => tag);
-    return pageOf(request, listed, (names) => names.map((name) => ({ name })));
+    const listed =
+      kind === "branches"
+        ? branches.map((name) => ({ name }))
+        : tags.map((tag) => ({
+            name: tag.tag,
+            commit: { sha: objectsOf(repository, tag).at(-1)?.sha },
+          }));
+    return pageOf(request, listed, (refs) => refs);
   }
 
   /** `GET /repos/{owner}/{repo}/git/ref/tags/{tag}`. */

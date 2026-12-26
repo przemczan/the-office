@@ -16,7 +16,7 @@
 ## Domains
 
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
-- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `slow-remote.e2e.ts` (a remote that never answers), `days.e2e.ts`, `roadmaps.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
+- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `slow-remote.e2e.ts` (a remote that never answers), `days.e2e.ts`, `roadmaps.e2e.ts`, `experiments.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `routines.e2e.ts`, `test-instances.e2e.ts`, `installed-apps.e2e.ts`, `servers.e2e.ts`, `servers.phone.e2e.ts` (phone project).
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
@@ -41,7 +41,8 @@
 - `phone` runs beside `chromium` on the same Office, so a phone test narrows counts to its own data as any test does.
 - One run at a time per host or run environment: ports 4390/4391, the database and `/tmp` folders are shared and cleared by `serve-office.ts`, which takes 4391 first. In a Task's run environment run e2e through `run_project_command`, never the Agent's own shell on the host. The screenshots run clears the same.
 - Workers come from `idle-cpus.ts`; on one worker files run in name order on one Office, so a test names its own things in full and never assumes it is alone. Titles differ across files (`getByRole` matches substrings); counts and empty states hold only narrowed to the test's own Project.
-- The scripted engine hands out `sessions.jsonl` in the order sessions open, except a script with `briefIncludes` (a Task's title), which only the session whose Brief holds it takes. So every session-opening test lives in `people.e2e.ts`, serial, in order, no retry, 180 s each; Off-board Task tests park their script and drop the Task in `finally` (`dropParkedOffBoardTask`).
+- The scripted engine hands out `sessions.jsonl` in the order sessions open, except a script with `briefIncludes` (a Task's title), which only the session whose Brief holds it takes.
+- Every session-opening test lives in `people.e2e.ts`, serial, in order, no retry, 180 s each, or takes only `briefIncludes` scripts, with no retry (`experiments.e2e.ts`); Off-board Task tests park their script and drop the Task in `finally` (`dropParkedOffBoardTask`).
 - A Ready Task in Auto mode starts by itself and takes the next script: a test that marks one Ready makes it wait for another Task (`POST /api/tasks/:id/dependencies`).
 - Anything the hired people start on opens a session too: shaping an Idea opens the CTO's, so other files make their Initiatives with `seedInitiative` (`seeded-initiative.ts`).
 - In `people.e2e.ts` the smoke run is a prefix of the sessions: a session-opening test is left out of `@smoke` only when every one after it is too. A left-out test that opens none is safe only if no later smoke test needs what it made (the Role card edit renames the Developer to Adam, which the Gate test reads).
@@ -86,6 +87,7 @@
 - `domains.ts`: E2E_DOMAINS, E2eDomain, E2E_DOMAIN_NAMES, E2eLevel, QUEUE_FILE, UPDATES_FILE, HIRING_FILE, DOMAINS_WITHOUT_HIRES, isDomain, domainFiles, filesWithoutDomain
 - `drag-by-mouse.ts`: dragByMouse
 - `e2e-user.ts`: E2E_USER, E2E_STORAGE_STATE, NOT_SIGNED_IN, signInWithPassword
+- `experiments.e2e.ts`
 - `fake-github.ts`: FAKE_GITHUB_URL, FAKE_GITHUB_API_URL, fakeGitHubVariables, InstalledRepository, startFakeGitHub, installApp, PullRequestControl, controlPullRequest, FakeWorkflowRun, addRun, setRun, FakeWorkflow, FakeDispatch, addWorkflow, addRef, dispatches, grantPermissions, issueUserToken, FakeIssue, addIssue
 - `fake-mcp-server.ts`: FAKE_MCP_SERVER, FAKE_MCP_TOOLS, CONNECTING, addFakeMcpServer, addFakeMcpServerTurnedOn
 - `files-space-editing.e2e.ts`
@@ -102,7 +104,7 @@
 - `no-sideways-scroll.phone.e2e.ts`
 - `now.phone.e2e.ts`
 - `office-checkout.ts`: NEWER_SUBJECTS, createOfficeCheckout
-- `office-data.ts`: E2E_OFFICE_DATA, taskWorktreePath
+- `office-data.ts`: E2E_OFFICE_DATA, taskWorktreePath, experimentWorktreePath
 - `office-database.ts`: E2E_ENVIRONMENT, E2E_DATABASE_SERVER, E2E_DATABASE_NAME, E2E_DATABASE_URL, queryOfficeDatabase, required
 - `office-identity.e2e.ts`
 - `own-user.ts`: SignedInState, OwnUser, addOwnUser, asOwnUser

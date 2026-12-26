@@ -1,5 +1,5 @@
 import { receivedBy } from "../domain/delivery.js";
-import type { Channel } from "../domain/notification-kinds.js";
+import type { Channel, NotificationKind } from "../domain/notification-kinds.js";
 import { DEFAULT_TIMING, type NotificationTiming } from "../domain/notification-timing.js";
 import type { Delivery, Notification, ReceivedNotification } from "../domain/notification.js";
 import type { UserActivity } from "../domain/user-activity.js";
@@ -49,6 +49,8 @@ export class UserActivityForTests extends UserActivityRepository {
  */
 export class NotificationsForTests extends NotificationRepository {
   private readonly open = new Map<string, Notification>();
+  /** Cleared ones too. */
+  private readonly kept: Notification[] = [];
   /** Each delivery, by the user's id, then by the Notification's. */
   private readonly deliveries = new Map<string, Map<string, Delivery>>();
 
@@ -66,6 +68,7 @@ export class NotificationsForTests extends NotificationRepository {
   }: Notification): Promise<void> {
     const notification = { id, kind, roleKey, line, shortLine, at, pointsTo, raisedAt, gathers };
     this.open.set(id, { ...notification, forUser });
+    this.kept.push({ ...notification, forUser });
   }
 
   async deliver(delivery: Delivery): Promise<void> {
@@ -78,6 +81,12 @@ export class NotificationsForTests extends NotificationRepository {
     return [...this.open.values()].toSorted(
       (one, other) => one.raisedAt.getTime() - other.raisedAt.getTime(),
     );
+  }
+
+  async raisedSince(kind: NotificationKind, since: Date): Promise<readonly Notification[]> {
+    return this.kept
+      .filter((each) => each.kind === kind && each.raisedAt >= since)
+      .toSorted((one, other) => one.raisedAt.getTime() - other.raisedAt.getTime());
   }
 
   async listReceived(userId: string): Promise<readonly ReceivedNotification[]> {

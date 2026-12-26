@@ -17,6 +17,9 @@ export type LiveViewState = "working" | "consulting" | "waiting-on-you" | "idle"
 export interface LiveAgent {
   readonly threadId: string;
   readonly home: Home;
+  /** The Experiment's Thread's title; undefined elsewhere, where the home's record names the work. */
+  readonly experimentTitle: string | undefined;
+  /** An Experiment's is a `thread`: no Stage runs in it. */
   readonly kind: "stage" | "thread" | "consultation";
   /** The Decision a Consultation answers and who asked it, undefined when The Office did. */
   readonly consultation:
@@ -135,13 +138,19 @@ function livePerson(
 }
 
 function liveAgent(
-  { id, home, stageThread, consultation, session, answeringSince }: Thread,
+  { id, home, title, stageThread, consultation, session, answeringSince }: Thread,
   engineNames: ReadonlyMap<string, string>,
 ): LiveAgent {
   return {
     threadId: id,
     home,
-    kind: stageThread ? "stage" : consultation ? "consultation" : "thread",
+    experimentTitle: home.kind === "experiment" ? title : undefined,
+    kind:
+      stageThread && home.kind !== "experiment"
+        ? "stage"
+        : consultation
+          ? "consultation"
+          : "thread",
     consultation: consultation && {
       decisionId: consultation.decisionId,
       askerRoleKey: consultation.askerRoleKey,

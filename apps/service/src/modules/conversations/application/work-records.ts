@@ -68,6 +68,9 @@ export interface ProjectWork {
   readonly initiativeIds: readonly string[];
 }
 
+/** Whether the record `id` is the own work of the person filling `roleKey`. */
+export type OwnWorkCheck = (roleKey: string, id: string) => Promise<boolean>;
+
 /**
  * Where the module keeping Tasks, Initiatives and Ideas gives Conversations their records, for the ones the user
  * mentions in a message, the Tasks a Link card is about, the Attachments a Decision names, and the
@@ -77,10 +80,17 @@ export interface ProjectWork {
 @Injectable()
 export class WorkRecords implements WorkRecordSource {
   private source: WorkRecordSource | undefined;
+  private readonly ownWork = new Map<OfficeToolSubject["kind"], OwnWorkCheck>();
 
   provide(source: WorkRecordSource): void {
     if (this.source) throw new Error("Work's records come from one module only.");
     this.source = source;
+  }
+
+  /** Says whose own work a subject of `kind` is, for a module other than Work that keeps such records. */
+  provideOwnWork(kind: OfficeToolSubject["kind"], isOwnWork: OwnWorkCheck): void {
+    if (this.ownWork.has(kind)) throw new Error(`Own work of ${kind} comes from one module only.`);
+    this.ownWork.set(kind, isOwnWork);
   }
 
   taskRecord(taskId: string): Promise<string | undefined> {
@@ -147,7 +157,8 @@ export class WorkRecords implements WorkRecordSource {
   }
 
   isOwnWork(roleKey: string, subject: OfficeToolSubject): Promise<boolean> {
-    return this.registered().isOwnWork(roleKey, subject);
+    const check = this.ownWork.get(subject.kind);
+    return check ? check(roleKey, subject.id) : this.registered().isOwnWork(roleKey, subject);
   }
 
   private registered(): WorkRecordSource {

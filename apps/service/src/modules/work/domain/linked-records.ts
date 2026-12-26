@@ -1,6 +1,6 @@
 import type { Idea } from "./idea.js";
 import type { Initiative } from "./initiative.js";
-import type { Task } from "./task.js";
+import type { Task, TryOfTask } from "./task.js";
 import { isArchived } from "./task-archive.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
 
@@ -27,6 +27,8 @@ export interface TaskLinks {
   readonly duplicates?: readonly Task[];
   /** The Task it was found while working on, whatever its Kind; none by default. */
   readonly foundWhileWorkingOn?: Task | undefined;
+  /** The Experiment's try it was made from; none by default. */
+  readonly fromTry?: TryOfTask | undefined;
 }
 
 /**
@@ -62,7 +64,16 @@ export function linkedRecordLines(links: TaskLinks): string[] {
     ...(links.foundWhileWorkingOn
       ? [`- Found while working on: ${linkedTaskWords(links.foundWhileWorkingOn)}`]
       : []),
+    ...(links.fromTry ? [`- Made from: ${tryWords(links.fromTry)}`] : []),
   ];
+}
+
+function tryWords({ experimentId, experimentTitle, number }: TryOfTask): string {
+  const experiment =
+    experimentId === undefined
+      ? `${experimentTitle}, removed since`
+      : `${experimentTitle} (Experiment ${experimentId}); read_experiment reads it`;
+  return `try ${number} of the Experiment ${experiment}. The Task's branch starts with the try's change`;
 }
 
 /** A linked Task in a few words, marked when it is archived; `note` follows its state. */

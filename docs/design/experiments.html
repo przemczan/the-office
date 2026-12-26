@@ -1,0 +1,4225 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Experiments · The Office design</title>
+    <style>
+      /* ---------- Tokens: design-system/tokens, as test-instances.html draws them ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--ember-50);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-300);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-hover: var(--ember-600);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --control-press: var(--gray-100);
+        --switch-off: var(--gray-200);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --backdrop: rgba(15, 15, 14, 0.36);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-label: 500 var(--text-sm) / 1.3 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --type-mono-sm: 400 var(--text-xs) / 1.6 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --radius-control: var(--radius-md);
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+      }
+      :root[data-palette="dark"] {
+        color-scheme: dark;
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --surface-selected: color-mix(in oklab, var(--ember-500) 12%, var(--gray-900));
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --fg-disabled: var(--gray-600);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: var(--gray-850);
+        --control-press: var(--gray-800);
+        --switch-off: var(--gray-700);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --neutral-border: var(--gray-700);
+        --backdrop: rgba(0, 0, 0, 0.56);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      code,
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 0.93em;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .i {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      .i.s16 {
+        width: 16px;
+        height: 16px;
+      }
+      .trunc {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* ---------- The design's frame ---------- */
+      .doc {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 28px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .doc-head h1 {
+        margin: 6px 0 4px;
+        font: 600 22px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .doc-head p {
+        margin: 0;
+        max-width: 84ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .doc-control {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .doc-control-label {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .views {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 4px 0 2px;
+        border-bottom: 1px solid var(--border);
+        background: color-mix(in oklab, var(--bg) 92%, transparent);
+        backdrop-filter: blur(6px);
+      }
+      .views button {
+        position: relative;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        height: 36px;
+        padding: 0 11px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .views button:hover {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"] {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -3px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .views .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 var(--text-2xs) / 1 var(--font-sans);
+        color: var(--fg-3);
+      }
+      .views .notes-tab {
+        margin-left: auto;
+      }
+      .view {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .stage-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .stage-bar .doc-control-label {
+        font-weight: 500;
+      }
+      .stage-caption {
+        flex: 1 1 360px;
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stage-caption b {
+        color: var(--fg-2);
+        font-weight: 600;
+      }
+
+      /* ---------- packages/ui look-alikes ---------- */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        min-height: var(--control-sm);
+        padding: 2px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+      }
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow:
+          var(--shadow-1),
+          0 0 0 1px var(--border);
+      }
+      .btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        font: 500 var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background var(--duration-fast) var(--ease-out),
+          border-color var(--duration-fast) var(--ease-out);
+      }
+      .btn-md {
+        height: var(--control-md);
+        padding: 0 12px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--white);
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .btn-secondary:hover {
+        background: var(--control-hover);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn-ghost:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .btn-danger {
+        background: var(--surface);
+        border-color: var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .btn-danger:hover {
+        background: var(--danger-subtle);
+      }
+      .btn-danger-solid {
+        background: var(--danger);
+        color: var(--white);
+      }
+      .btn-danger-solid:hover {
+        background: var(--red-700);
+      }
+      .btn[aria-disabled="true"] {
+        border-color: var(--border);
+        background: var(--surface-sunken);
+        color: var(--fg-disabled);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .icon-btn {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--control-sm);
+        height: var(--control-sm);
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .icon-btn[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        background: transparent;
+        cursor: not-allowed;
+      }
+      .badge {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 6px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge.mono {
+        font-family: var(--font-mono);
+        font-weight: 400;
+      }
+      .badge-info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge-success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .spinner {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+      .switch {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: 18px;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: var(--switch-off);
+        cursor: pointer;
+        transition: background var(--duration-fast) var(--ease-out);
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--white);
+        box-shadow: var(--shadow-1);
+        transition: left var(--duration-base) var(--ease-out);
+      }
+      .switch[aria-checked="true"] {
+        background: var(--accent);
+      }
+      .switch[aria-checked="true"]::after {
+        left: 14px;
+      }
+      .alert {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--info-border);
+        border-radius: var(--radius-md);
+        background: var(--info-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .alert > .i {
+        margin-top: 2px;
+        color: var(--info-fg);
+      }
+      .alert b {
+        display: block;
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .alert-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+      }
+      .alert-warning > .i {
+        color: var(--warning-fg);
+      }
+      .alert-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+      }
+      .alert-danger > .i,
+      .alert-danger b {
+        color: var(--danger-fg);
+      }
+      .project-mark {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--mark);
+        color: var(--white);
+        font: 700 10px/1 var(--font-sans);
+      }
+
+      /* ---------- Form fields (Field, TextInput, Select, Radio, Checkbox) ---------- */
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 700px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .field-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .hint {
+        margin: 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .hint.error {
+        color: var(--danger-fg);
+      }
+      .text-input,
+      .select {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 400 var(--text-sm) / 1 var(--font-sans);
+      }
+      .text-input.mono {
+        font-family: var(--font-mono);
+      }
+      .text-input::placeholder {
+        color: var(--fg-3);
+      }
+      .select {
+        cursor: pointer;
+        text-align: left;
+      }
+      .select .chev {
+        margin-left: auto;
+        color: var(--fg-3);
+      }
+      .select.open {
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .radios {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .radio {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 4px 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+      }
+      .radio:hover {
+        background: var(--surface-hover);
+      }
+      .radio:has(input:checked) {
+        background: var(--surface-selected);
+      }
+      .radio input,
+      .check input {
+        margin: 2px 0 0;
+        accent-color: var(--accent);
+      }
+      .radio b {
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .radio span {
+        grid-column: 2;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .check {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 4px 10px;
+        cursor: pointer;
+      }
+      .check b {
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .check .hint {
+        grid-column: 2;
+      }
+
+      /* ---------- The page: a Project page with its section menu ---------- */
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 14px 18px 22px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--bg);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      /* ---------- Card and PickList ---------- */
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 10px 8px 14px;
+        border-bottom: 1px solid var(--border);
+        font: var(--type-card-title);
+      }
+      .card-head > .i {
+        color: var(--fg-3);
+      }
+      .card-head .count {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .card-head .head-tools {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        align-items: center;
+        margin-left: auto;
+      }
+      .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px 14px;
+      }
+      .card-note {
+        margin: 0;
+        padding: 10px 14px 0;
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+      .card-foot {
+        margin: 0;
+        padding: 9px 14px;
+        border-top: 1px solid var(--border-subtle);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      /* ---------- Window (Dialog), drawn in place over a dimmed backdrop ---------- */
+      .scrim {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding: 28px 20px 32px;
+        border-radius: var(--radius-card);
+        background:
+          linear-gradient(var(--backdrop), var(--backdrop)),
+          repeating-linear-gradient(135deg, var(--surface-sunken) 0 14px, var(--bg) 14px 28px);
+        border: 1px solid var(--border);
+        min-width: 0;
+      }
+      .dialog {
+        display: flex;
+        flex-direction: column;
+        width: min(720px, 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .dialog-head {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 12px 12px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog-head h3 {
+        display: flex;
+        flex: 1;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+        margin: 0;
+        font: var(--type-section-title);
+      }
+      .follow {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--fg-2);
+      }
+      .dialog-body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 18px;
+      }
+      .dialog-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .dialog-bar .spacer {
+        flex: 1;
+      }
+      .dialog-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* ---------- Log ---------- */
+
+      /* ---------- Notes ---------- */
+      .notes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      /* ---------- Toasts ---------- */
+      .toasts {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(400px, calc(100vw - 40px));
+      }
+      .toast {
+        display: flex;
+        gap: 10px;
+        padding: 12px 12px 12px 14px;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--success);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        animation: toast-in var(--duration-base) var(--ease-out);
+      }
+      .toast .i {
+        margin-top: 2px;
+        color: var(--success-fg);
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      /* ---------- This design's own parts ---------- */
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+      }
+      .stage-bar .seg {
+        flex: 0 1 auto;
+      }
+      .page {
+        container-type: inline-size;
+        container-name: page;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .page.w900 {
+        max-width: 900px;
+      }
+      .page.w390 {
+        max-width: 390px;
+        padding: 0 0 18px;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .phone-pad {
+        display: contents;
+      }
+      .page.w390 > .phone-pad {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 0 14px;
+      }
+      .phone-bar {
+        display: none;
+        align-items: center;
+        gap: 4px;
+        height: 52px;
+        padding: 0 8px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        font: var(--type-section-title);
+      }
+      .page.w390 .phone-bar {
+        display: flex;
+      }
+      .page.w390 .crumbs,
+      .page.w390 .back {
+        display: none;
+      }
+      .tabs {
+        display: flex;
+        gap: 18px;
+        min-width: 0;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--border);
+        scrollbar-width: none;
+      }
+      .tab {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: var(--fg-2);
+        font: 500 var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+      }
+      button.tab {
+        cursor: pointer;
+      }
+      button.tab:hover {
+        color: var(--fg-1);
+      }
+      .tab.on {
+        border-color: var(--accent);
+        color: var(--fg-1);
+      }
+      .section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+        max-width: 1100px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        align-self: flex-start;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .back:hover {
+        color: var(--fg-1);
+      }
+      .link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent-subtle-fg);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      .rows > li + li {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .head-tools .link {
+        font: var(--type-label);
+      }
+      .cell small,
+      .small {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 22px 18px 24px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .empty p {
+        margin: 0;
+        max-width: 72ch;
+      }
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      /* The Installed app's head */
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        align-items: center;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .facts b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .split-line {
+        width: 1px;
+        height: 20px;
+        margin: 0 4px;
+        background: var(--border);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+      .output {
+        margin: 0;
+        padding: 10px 12px;
+        overflow: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        color: var(--fg-1);
+        font: var(--type-mono-sm);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .output mark {
+        padding: 0 2px;
+        border-radius: 3px;
+        background: var(--info-subtle);
+        box-shadow: 0 0 0 1px var(--info-border);
+        color: var(--info-fg);
+      }
+      .output mark.bad {
+        background: var(--danger-subtle);
+        box-shadow: 0 0 0 1px var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .output .quiet {
+        color: var(--fg-3);
+      }
+
+      .textarea {
+        width: 100%;
+        min-height: 64px;
+        padding: 8px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: var(--type-mono-sm);
+        resize: vertical;
+      }
+      .textarea.words {
+        min-height: 240px;
+        font: var(--type-body-sm);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        min-height: var(--control-md);
+        padding: 4px 6px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+      }
+      .chip {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        padding: 2px 4px 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        background: var(--surface-sunken);
+        font: var(--type-mono-sm);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .person {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-width: 0;
+      }
+      .avatar {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        color: var(--fg-2);
+        font: 600 10px/1 var(--font-sans);
+      }
+      .dialog.narrow {
+        width: min(480px, 100%);
+      }
+      .dialog p {
+        margin: 0;
+      }
+      .dialog-stack {
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .dialog-stack b {
+        color: var(--fg-1);
+      }
+      .only-narrow {
+        display: none;
+      }
+      .facts-grid {
+        display: grid;
+        grid-template-columns: 124px minmax(0, 1fr);
+        gap: 9px 14px;
+        margin: 0;
+        font: var(--type-body-sm);
+      }
+      .facts-grid dt {
+        color: var(--fg-3);
+      }
+      .facts-grid dd {
+        min-width: 0;
+        margin: 0;
+      }
+      .facts-grid dd .sub {
+        display: block;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .measure {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .measure b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .meter {
+        position: relative;
+        grid-column: 1 / -1;
+        height: 6px;
+        border-radius: var(--radius-full);
+        background: var(--border);
+      }
+      .meter i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: inherit;
+        background: var(--fg-3);
+      }
+      .meter.over i {
+        background: var(--warning);
+      }
+      .meter u {
+        position: absolute;
+        top: -3px;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: var(--fg-1);
+        box-shadow: 0 0 0 1.5px var(--surface);
+      }
+      /* The editor */
+      .part {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: 10px 26px;
+        padding: 20px 0;
+        border-top: 1px solid var(--border);
+      }
+      .part:first-child {
+        padding-top: 2px;
+        border-top: 0;
+      }
+      .part > header h4 {
+        margin: 0 0 4px;
+        font: var(--type-card-title);
+        color: var(--fg-1);
+      }
+      .part > header p {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .part > div {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .textarea.plain {
+        font: var(--type-body-sm);
+        min-height: 84px;
+      }
+      .inline {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        align-items: center;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .inline select,
+      .inline input[type="time"] {
+        height: var(--control-md);
+        padding: 0 8px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 400 var(--text-sm) / 1 var(--font-sans);
+      }
+      :root[data-palette="dark"] .inline input[type="time"] {
+        color-scheme: dark;
+      }
+      .cap {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 12px;
+        align-items: baseline;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .cap b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .cap output {
+        color: var(--fg-1);
+        font: 600 var(--text-md) / 1.3 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .slide {
+        position: relative;
+        grid-column: 1 / -1;
+        padding-bottom: 20px;
+      }
+      .slide input {
+        display: block;
+        width: 100%;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .slide .now-mark {
+        position: absolute;
+        top: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 0;
+        color: var(--fg-3);
+        font: 400 var(--text-2xs) / 1.3 var(--font-sans);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .slide .now-mark::before {
+        content: "";
+        width: 2px;
+        height: 6px;
+        margin-bottom: 1px;
+        background: var(--fg-3);
+      }
+      .switch-line {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 2px 12px;
+        align-items: start;
+      }
+      .switch-line b {
+        font: var(--type-label);
+        font-weight: 600;
+        color: var(--fg-1);
+      }
+      .switch-line .hint {
+        grid-column: 2;
+      }
+      .decide {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px 22px;
+        padding: 16px 18px;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .decide .n {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        font: 600 var(--text-xs) / 1 var(--font-sans);
+      }
+      .decide h3 {
+        margin: 2px 0 5px;
+        color: var(--fg-1);
+        font: var(--type-card-title);
+      }
+      .decide p {
+        margin: 0;
+      }
+      .decide .drawn b,
+      .decide .else b {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--fg-3);
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+      }
+      .decide .else {
+        padding-left: 18px;
+        border-left: 1px solid var(--border);
+      }
+
+      /* ---------- Experiments ---------- */
+      .office {
+        display: grid;
+        grid-template-columns: 208px minmax(0, 1fr);
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+      }
+      .page.w900.office {
+        grid-template-columns: 56px minmax(0, 1fr);
+      }
+      .page.w390.office {
+        display: block;
+      }
+      .office-main {
+        container-type: inline-size;
+        container-name: page;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px 20px 26px;
+        min-width: 0;
+      }
+      .page.w390 .office-main {
+        padding: 14px 14px 0;
+      }
+      .page.w390 .rail-nav {
+        display: none;
+      }
+      .rail-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 14px 8px;
+        border-right: 1px solid var(--border);
+        background: var(--surface);
+        font: var(--type-label);
+        color: var(--fg-2);
+      }
+      .rail-item {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        height: 36px;
+        padding: 0 10px;
+        border-radius: var(--radius-md);
+      }
+      .rail-sections {
+        display: flex;
+        flex-direction: column;
+        margin: 0 0 4px 17px;
+        padding-left: 9px;
+        border-left: 1px solid var(--border);
+      }
+      .rail-section {
+        position: relative;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        height: 32px;
+        padding: 0 8px;
+        border-radius: var(--radius-md);
+      }
+      .rail-section .n {
+        margin-left: auto;
+        color: var(--fg-3);
+        font: var(--type-caption);
+        font-variant-numeric: tabular-nums;
+      }
+      .rail-section.on {
+        background: var(--surface-selected);
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .rail-section.on::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        left: -10px;
+        width: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .w900 .rail-nav {
+        align-items: center;
+        padding: 14px 0;
+      }
+      .w900 .rail-item span,
+      .w900 .rail-section span {
+        display: none;
+      }
+      .w900 .rail-item {
+        padding: 0 11px;
+      }
+      .w900 .rail-sections {
+        margin: 0 0 4px;
+        padding: 3px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .w900 .rail-section {
+        padding: 0 8px;
+      }
+      .w900 .rail-section.on {
+        background: var(--surface-raised);
+        box-shadow:
+          0 0 0 1px var(--border),
+          var(--shadow-1);
+      }
+      .w900 .rail-section.on::before {
+        left: -13px;
+      }
+      .switcher {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
+        padding: 0 6px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+      }
+      .switcher small {
+        color: var(--fg-3);
+        font: 400 var(--text-2xs) / 1.1 var(--font-sans);
+      }
+      .switcher span {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        font: 600 var(--text-lg) / 1.2 var(--font-sans);
+      }
+
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .section-head p {
+        flex: 1 1 260px;
+        margin: 0;
+        max-width: 72ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .group-title {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+        margin: 6px 0 -6px;
+        font: var(--type-card-title);
+      }
+      .group-title span {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+
+      .exp-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 132px 148px 132px;
+        gap: 6px 20px;
+        align-items: center;
+        padding: 12px 16px;
+      }
+      .exp-row:hover {
+        background: var(--surface-hover);
+      }
+      .exp-row + .exp-row {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .exp-words {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .exp-title {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        align-items: center;
+        min-width: 0;
+      }
+      .exp-title button {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--fg-1);
+        font: var(--type-card-title);
+        text-align: left;
+        cursor: pointer;
+      }
+      .exp-title button::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      .exp-title button:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .exp-title button:focus-visible {
+        box-shadow: none;
+      }
+      .exp-title button:focus-visible::after {
+        box-shadow: inset var(--focus-ring);
+      }
+      .exp-says {
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .project {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--fg-2);
+        font: var(--type-caption);
+        white-space: nowrap;
+      }
+      .figure {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        font: var(--type-caption);
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+        min-width: 0;
+      }
+      .figure b {
+        color: var(--fg-1);
+        font: 600 var(--text-sm) / 1.3 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .better {
+        color: var(--success-fg);
+      }
+      .worse {
+        color: var(--fg-3);
+      }
+
+      /* The control bar: what it does now, then the hold zone and the next step */
+      .exp-head {
+        display: flex;
+        gap: 10px 16px;
+        align-items: flex-start;
+      }
+      .exp-head h2 {
+        margin: 0;
+        font: 600 20px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .exp-head-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+      }
+      .exp-goal {
+        margin: 5px 0 7px;
+        max-width: 80ch;
+        color: var(--fg-2);
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+        padding: 10px 12px 10px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+      }
+      .bar-says {
+        display: flex;
+        flex: 1 1 300px;
+        gap: 10px;
+        align-items: flex-start;
+        min-width: 0;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .bar-says > .i,
+      .bar-says > .spinner {
+        margin-top: 3px;
+      }
+      .bar-says > .spinner {
+        width: 12px;
+        height: 12px;
+        color: var(--success-fg);
+      }
+      .bar-says b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .bar-says small {
+        display: block;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .bar.held {
+        border-left: 3px solid var(--warning);
+      }
+      .bar.going {
+        border-left: 3px solid var(--success);
+      }
+      .btn-hold {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .btn-stop {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .btn-hold:hover {
+        background: var(--warning-border);
+      }
+      .btn-stop:hover {
+        background: var(--danger-border);
+      }
+
+      /* The score: a staircase from the start to the best */
+      .lab {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 272px;
+        gap: 16px;
+        align-items: stretch;
+      }
+      .score-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        align-items: baseline;
+        padding: 14px 16px 0;
+      }
+      .score-top strong {
+        font: 600 22px/1.2 var(--font-sans);
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+      }
+      .score-top strong .from {
+        color: var(--fg-3);
+        font-weight: 400;
+      }
+      .score-top .change {
+        font: 600 var(--text-lg) / 1.2 var(--font-sans);
+      }
+      .score-top p {
+        flex-basis: 100%;
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .chart {
+        position: relative;
+        height: 252px;
+        margin: 14px 18px 0 74px;
+      }
+      .chart.short {
+        height: 200px;
+      }
+      .chart svg.lines {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .chart .gain {
+        fill: var(--success-subtle);
+      }
+      .chart .best-line {
+        fill: none;
+        stroke: var(--success);
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
+        stroke-linejoin: round;
+      }
+      .chart .start-line {
+        stroke: var(--fg-3);
+        stroke-width: 1;
+        stroke-dasharray: 4 4;
+        vector-effect: non-scaling-stroke;
+      }
+      .chart .pick-line {
+        stroke: var(--border-strong);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+      .chart .untried {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+        padding: 6px 8px;
+        border-left: 1px dashed var(--border-strong);
+        background: var(--surface-sunken);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .axis {
+        position: absolute;
+        right: calc(100% + 10px);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        transform: translateY(-50%);
+        color: var(--fg-3);
+        font: 400 var(--text-2xs) / 1.25 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .axis b {
+        color: var(--fg-1);
+        font: 600 var(--text-xs) / 1.25 var(--font-sans);
+      }
+      .tick {
+        position: absolute;
+        top: calc(100% + 7px);
+        transform: translateX(-50%);
+        color: var(--fg-3);
+        font: 400 var(--text-2xs) / 1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .point {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        margin: -11px 0 0 -11px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--fg-3);
+        cursor: pointer;
+      }
+      .point i {
+        width: 9px;
+        height: 9px;
+        border: 1.5px solid var(--fg-3);
+        border-radius: 50%;
+        background: var(--surface);
+      }
+      .point.kept i {
+        width: 11px;
+        height: 11px;
+        border-color: var(--surface);
+        background: var(--success);
+        box-shadow: 0 0 0 1px var(--success);
+      }
+      .point.on {
+        background: color-mix(in oklab, var(--fg-1) 14%, transparent);
+      }
+      .point:hover i {
+        border-color: var(--fg-1);
+      }
+      .point.now i {
+        border-color: var(--success);
+        border-top-color: transparent;
+        animation: spin 1.1s linear infinite;
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        align-items: center;
+        margin: 32px 16px 13px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .legend span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .legend .point {
+        position: static;
+        width: 12px;
+        height: 12px;
+        margin: 0;
+        cursor: default;
+      }
+      .legend .dash {
+        width: 16px;
+        border-top: 1px dashed var(--fg-3);
+      }
+      .legend .last {
+        margin-left: auto;
+      }
+      .mini {
+        display: block;
+        width: 100%;
+        height: 34px;
+        overflow: visible;
+      }
+      .mini .gain {
+        fill: var(--success-subtle);
+      }
+      .mini .best-line {
+        fill: none;
+        stroke: var(--success);
+        stroke-width: 1.75;
+        vector-effect: non-scaling-stroke;
+      }
+      .mini .start-line {
+        stroke: var(--fg-3);
+        stroke-width: 1;
+        stroke-dasharray: 3 3;
+        vector-effect: non-scaling-stroke;
+      }
+      .spend {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .spend .measure .meter {
+        margin-top: 2px;
+      }
+      .spend .hint {
+        margin-top: -4px;
+      }
+
+      /* The final check */
+      .final {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+      .final > div {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 16px;
+        border-left: 1px solid var(--border-subtle);
+      }
+      .final > div:first-child {
+        border-left: 0;
+      }
+      .final strong {
+        font: 600 var(--text-lg) / 1.25 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .final small {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .private {
+        display: inline-flex;
+        gap: 5px;
+        align-items: center;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+
+      /* The ranking beside the open try */
+      .pick {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+        align-items: start;
+      }
+      .pick-list {
+        min-width: 0;
+        border-right: 1px solid var(--border);
+        align-self: stretch;
+      }
+      .list-head {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+        padding: 7px 10px 7px 14px;
+        border-bottom: 1px solid var(--border);
+        font: var(--type-card-title);
+      }
+      .try-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 26px 84px minmax(0, 1fr) auto;
+        gap: 2px 10px;
+        align-items: start;
+        width: 100%;
+        padding: 9px 12px 10px 14px;
+        border: 0;
+        border-bottom: 1px solid var(--border-subtle);
+        background: none;
+        font: var(--type-body-sm);
+        text-align: left;
+        cursor: pointer;
+      }
+      .try-row:hover {
+        background: var(--surface-hover);
+      }
+      .try-row.on {
+        background: var(--surface-selected);
+      }
+      .try-row.on::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        background: var(--accent);
+      }
+      .try-row:focus-visible {
+        z-index: 1;
+        box-shadow: inset var(--focus-ring);
+      }
+      .try-row .place {
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .try-row .words {
+        min-width: 0;
+        color: var(--fg-1);
+      }
+      .try-row .words small {
+        display: block;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .try-row.start {
+        background: var(--surface-sunken);
+        cursor: default;
+      }
+      .try-row.start .words {
+        color: var(--fg-2);
+      }
+      .try {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 14px 18px 20px;
+        min-width: 0;
+      }
+      .try h3 {
+        margin: 6px 0 0;
+        font: var(--type-section-title);
+      }
+      .try h4 {
+        margin: 0 0 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .try p {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 72ch;
+      }
+      .try-top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .try-top .go {
+        margin-left: auto;
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px 14px;
+        align-items: center;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .strip b {
+        color: var(--fg-1);
+        font-variant-numeric: tabular-nums;
+      }
+      .strip .track {
+        position: relative;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-sunken);
+      }
+      .strip .track i {
+        position: absolute;
+        top: 5px;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        border-radius: 50%;
+        background: var(--fg-3);
+      }
+      .strip .track.mine i {
+        background: var(--success);
+      }
+      .strip .track u {
+        position: absolute;
+        top: 0;
+        width: 2px;
+        height: 18px;
+        margin-left: -1px;
+        background: var(--fg-1);
+      }
+      .checks {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: var(--type-body-sm);
+      }
+      .checks li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 0;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .checks li:first-child {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .checks span {
+        color: var(--fg-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .files {
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        font: var(--type-mono-sm);
+      }
+      .files li {
+        display: flex;
+        gap: 10px;
+        padding: 3px 0;
+      }
+      .files li > span:first-child {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .plus {
+        color: var(--success-fg);
+      }
+      .minus {
+        color: var(--danger-fg);
+      }
+      .code {
+        margin: 8px 0 0;
+        padding: 8px 0;
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        font: var(--type-mono-sm);
+      }
+      .code span {
+        display: block;
+        padding: 0 12px;
+        white-space: pre;
+      }
+      .code .plus {
+        background: var(--success-subtle);
+      }
+      .code .minus {
+        background: var(--danger-subtle);
+      }
+      .fold-line {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .task-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        align-items: center;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        font: var(--type-body-sm);
+      }
+      .stream {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px 18px 20px;
+        max-width: 760px;
+        font: var(--type-body);
+      }
+      .stream > div > b {
+        display: block;
+        margin-bottom: 2px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .stream p {
+        margin: 0;
+      }
+      .stream .tools {
+        color: var(--fg-3);
+        font: var(--type-mono-sm);
+      }
+      .stream .told {
+        padding: 10px 12px;
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+
+      /* The set-up */
+      .kind-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .kind-row + .kind-row {
+        margin-top: -6px;
+      }
+      .kind-row .inline {
+        color: var(--fg-2);
+      }
+      .short {
+        width: 92px;
+      }
+      .mid {
+        width: 190px;
+      }
+      .inline .text-input,
+      .inline .select {
+        width: auto;
+      }
+      .inline .short {
+        width: 84px;
+      }
+      .inline .mid {
+        width: 188px;
+      }
+      .inline .slim {
+        width: 148px;
+      }
+      .slide input[type="range"] {
+        height: 16px;
+        appearance: none;
+        cursor: pointer;
+        background:
+          linear-gradient(var(--accent), var(--accent)) left center / var(--at) 6px no-repeat,
+          linear-gradient(var(--border-strong), var(--border-strong)) center / 100% 6px no-repeat;
+      }
+      .slide input[type="range"]::-webkit-slider-thumb {
+        width: 16px;
+        height: 16px;
+        appearance: none;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .slide input[type="range"]::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .suffix {
+        display: inline-flex;
+        gap: 10px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .inline input.mid {
+        width: 140px;
+      }
+      .field > .seg {
+        align-self: flex-start;
+      }
+      .chart .untried.top {
+        align-items: flex-start;
+      }
+      .set-dialog {
+        width: min(860px, 100%);
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .now-card {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 11px 14px;
+        border-left: 3px solid var(--success);
+        font: var(--type-body-sm);
+      }
+      .now-card + .now-card {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .now-card.held {
+        border-left-color: var(--warning);
+      }
+      .now-card .line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .now-card .line:first-child {
+        font: var(--type-body-sm);
+        color: var(--fg-1);
+      }
+      .bars {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 120px 52px;
+        gap: 9px 12px;
+        align-items: center;
+        font: var(--type-body-sm);
+      }
+      .bars .meter {
+        grid-column: auto;
+      }
+      .bars > span:nth-child(3n) {
+        text-align: right;
+        color: var(--fg-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .bars small {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .fixed-toast {
+        position: static;
+        animation: none;
+      }
+      .doc-h {
+        margin: 8px 0 -4px;
+        font: var(--type-card-title);
+      }
+      .btn-row-end {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      @container page (max-width: 960px) {
+        .lab {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .spend {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px 24px;
+        }
+      }
+      @container page (max-width: 900px) {
+        .pick {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .pick-list {
+          border-right: 0;
+        }
+        .pick:not(.opened) .try {
+          display: none;
+        }
+        .pick.opened .pick-list {
+          display: none;
+        }
+        .only-narrow {
+          display: inline-flex;
+        }
+        .exp-row {
+          grid-template-columns: minmax(0, 1fr) 110px 132px;
+        }
+        .exp-row .figure.spent {
+          display: none;
+        }
+      }
+      /* Windows on a phone: every control is at least 44px to press */
+      .w390 .dialog .btn,
+      .w390 .dialog .select,
+      .w390 .dialog .field > .text-input,
+      .w390 .dialog .inline .text-input,
+      .w390 .dialog .seg button {
+        min-height: 44px;
+      }
+      .w390 .dialog-head .icon-btn,
+      .w390 .kind-row > .icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .w390 .chip .icon-btn,
+      .w390 .switch {
+        position: relative;
+      }
+      .w390 .chip .icon-btn::before,
+      .w390 .switch::before {
+        position: absolute;
+        inset: -13px;
+        content: "";
+      }
+      .w390 .fields {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @container page (max-width: 760px) {
+        .grid-2 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .part {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @container page (max-width: 520px) {
+        .exp-row {
+          grid-template-columns: minmax(0, 1fr) 112px;
+        }
+        .try .seg button,
+        .try .fold-line {
+          min-height: 44px;
+        }
+        .exp-row .exp-words {
+          grid-column: 1 / -1;
+        }
+        .spend {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .chart {
+          height: 200px;
+          margin: 12px 14px 0 58px;
+        }
+        .chart .untried {
+          padding: 5px 4px;
+        }
+        .legend .last {
+          margin-left: 0;
+        }
+        .bar .btn-row-end {
+          width: 100%;
+        }
+        .bar .btn-row-end .btn {
+          flex: 1;
+          height: 44px;
+        }
+        .bar .btn-row-end .split-line {
+          display: none;
+        }
+        .try-row {
+          grid-template-columns: 22px 74px minmax(0, 1fr);
+          min-height: 48px;
+          padding-right: 10px;
+        }
+        .try-row > .badge {
+          grid-column: 3;
+          justify-self: start;
+        }
+        .try .btn {
+          height: 44px;
+        }
+        .strip {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .strip .track {
+          grid-column: 1 / -1;
+        }
+        .strip:has(.track) > :nth-child(-n + 3) {
+          grid-row: 1;
+        }
+        .strip:has(.track) > :nth-child(n + 4) {
+          grid-row: 3;
+        }
+        .strip:has(.track) > .track:nth-child(2) {
+          grid-row: 2;
+        }
+        .strip:has(.track) > .track:nth-child(5) {
+          grid-row: 4;
+        }
+        .final > div {
+          border-left: 0;
+          border-top: 1px solid var(--border-subtle);
+        }
+        .final > div:first-child {
+          border-top: 0;
+        }
+        .facts-grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 2px;
+        }
+        .facts-grid dd {
+          margin-bottom: 10px;
+        }
+        .bars {
+          grid-template-columns: minmax(0, 1fr) 70px 46px;
+        }
+        .dialog {
+          border: 0;
+        }
+        .dialog-bar {
+          flex-wrap: wrap;
+        }
+        .list-head {
+          flex-wrap: wrap;
+        }
+      }
+      .scrim {
+        container-type: inline-size;
+        container-name: page;
+      }
+      .scrim.w900 {
+        max-width: 900px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .scrim.w390 {
+        max-width: 390px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 0;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .plain-stage {
+        container-type: inline-size;
+        container-name: page;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .plain-stage.w900 {
+        max-width: 900px;
+      }
+      .plain-stage.w390 {
+        max-width: 390px;
+      }
+      @media (max-width: 760px) {
+        .doc {
+          padding: 16px 12px 48px;
+        }
+        .notes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .decide {
+          grid-template-columns: 30px minmax(0, 1fr);
+        }
+        .decide .else {
+          grid-column: 2;
+          padding: 10px 0 0;
+          border: 0;
+          border-top: 1px solid var(--border-subtle);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .point.now i {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24">
+          <path
+            d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"
+          />
+          <path d="m15 5 4 4" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </symbol>
+        <symbol id="i-alert-circle" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
+        </symbol>
+        <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <path d="m3 17 2 2 4-4" />
+          <path d="m3 7 2 2 4-4" />
+          <path d="M13 6h8" />
+          <path d="M13 12h8" />
+          <path d="M13 18h8" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <path d="M9 5v14" />
+          <path d="M15 5v14" />
+        </symbol>
+        <symbol id="i-flask" viewBox="0 0 24 24">
+          <path
+            d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"
+          />
+          <path d="M6.453 15h11.094" />
+          <path d="M8.5 2h7" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="5" y="5" rx="2" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="8" y="8" rx="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect width="18" height="11" x="3" y="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path
+            d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+          />
+          <path d="m9 12 2 2 4-4" />
+        </symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24">
+          <path d="M5 22h14" />
+          <path d="M5 2h14" />
+          <path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22" />
+          <path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2" />
+        </symbol>
+        <symbol id="i-siren" viewBox="0 0 24 24">
+          <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+          <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          <path d="M21 12h1" />
+          <path d="M18.5 4.5 18 5" />
+          <path d="M2 12h1" />
+          <path d="M12 2v1" />
+          <path d="m4.93 4.93.71.71" />
+        </symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24">
+          <path d="m12 14 4-4" />
+          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+        </symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24">
+          <path d="M21 4h-7" />
+          <path d="M10 4H3" />
+          <path d="M21 12h-9" />
+          <path d="M8 12H3" />
+          <path d="M21 20h-5" />
+          <path d="M12 20H3" />
+          <path d="M14 2v4" />
+          <path d="M8 10v4" />
+          <path d="M16 18v4" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></symbol>
+        <symbol id="i-board" viewBox="0 0 24 24">
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M8 7v7" />
+          <path d="M12 7v4" />
+          <path d="M16 7v9" />
+        </symbol>
+        <symbol id="i-bulb" viewBox="0 0 24 24">
+          <path
+            d="M15 14c.2-1 .7-1.7 1.5-2.5A5 5 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+          />
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+        </symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+          <path d="M4 22v-7" />
+        </symbol>
+        <symbol id="i-route" viewBox="0 0 24 24">
+          <circle cx="6" cy="19" r="3" />
+          <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+          <circle cx="18" cy="5" r="3" />
+        </symbol>
+        <symbol id="i-pull" viewBox="0 0 24 24">
+          <circle cx="18" cy="18" r="3" />
+          <circle cx="6" cy="6" r="3" />
+          <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+          <path d="M6 9v12" />
+        </symbol>
+        <symbol id="i-ci" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m10 8 6 4-6 4z" />
+        </symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24">
+          <path d="M8 2v4" />
+          <path d="M16 2v4" />
+          <rect width="18" height="18" x="3" y="4" rx="2" />
+          <path d="M3 10h18" />
+        </symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24">
+          <rect width="20" height="5" x="2" y="3" rx="1" />
+          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path
+            d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+          />
+        </symbol>
+        <symbol id="i-people" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        </symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="M8 17v-3" />
+          <path d="M13 17V9" />
+          <path d="M18 17V5" />
+        </symbol>
+      </defs>
+    </svg>
+    <main class="doc">
+      <header class="doc-head">
+        <div>
+          <h1>Experiments: an Agent tries, The Office measures</h1>
+          <p>
+            An Agent makes one change at a time to a Project’s code. The Office scores each and
+            keeps it only when the score improves. The rules are in
+            <code>docs/spec/2.21-experiments.md</code>, the screens in
+            <code>docs/spec/screens/experiments.md</code>. Where a drawing and a screen page differ,
+            the screen page wins. Names and numbers are made up.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="doc-control">
+            <span class="doc-control-label">Width</span>
+            <div class="seg" role="group" aria-label="Width">
+              <button type="button" data-set="width=wide">Wide</button
+              ><button type="button" data-set="width=900">900</button
+              ><button type="button" data-set="width=390">Phone</button>
+            </div>
+          </div>
+          <div class="doc-control">
+            <span class="doc-control-label">Palette</span>
+            <div class="seg" role="group" aria-label="Palette">
+              <button type="button" data-set="palette=light">Light</button
+              ><button type="button" data-set="palette=dark">Dark</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <nav class="views" role="tablist" aria-label="Screens">
+        <button type="button" role="tab" data-view="list">
+          <span class="num">1</span>The Experiments</button
+        ><button type="button" role="tab" data-view="page">
+          <span class="num">2</span>An Experiment</button
+        ><button type="button" role="tab" data-view="setup">
+          <span class="num">3</span>Set one up</button
+        ><button type="button" role="tab" data-view="windows">
+          <span class="num">4</span>Its windows</button
+        ><button type="button" role="tab" data-view="places">
+          <span class="num">5</span>Elsewhere</button
+        ><button type="button" role="tab" class="notes-tab" data-view="notes">To decide</button>
+      </nav>
+      <section class="view" id="view" role="tabpanel"></section>
+    </main>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const state = {
+          view: "list",
+          width: "wide",
+          palette: "light",
+          list: "some",
+          case: "agent",
+          tab: "tries",
+          picked: "",
+          order: "rank",
+          span: "alone",
+          output: "",
+          form: "filled",
+          better: "higher",
+          finalbetter: "higher",
+          finalcheck: "on",
+          window: "task",
+          fits: "clean",
+          from: "exits-9",
+        };
+        /* ---------- Small pieces ---------- */
+        const icon = (name, size) =>
+          `<svg class="i${size ? ` s${size}` : ""}" aria-hidden="true"><use href="#i-${name}" /></svg>`;
+        const acts = (options) =>
+          `${options.set ? ` data-set="${options.set}"` : ""}${options.toast ? ` data-toast="${options.toast}"` : ""}${options.off ? ` aria-disabled="true" title="${options.off}"` : ""}`;
+        const button = (label, options = {}) =>
+          `<button type="button" class="btn btn-${options.look || "secondary"}"${acts(options)}>${options.icon ? icon(options.icon) : ""}${label}</button>`;
+        const iconButton = (name, label, options = {}) =>
+          `<button type="button" class="icon-btn" aria-label="${label}"${options.off ? "" : ` title="${label}"`}${acts(options)}>${icon(name)}</button>`;
+        const badge = (text, tone, mark) =>
+          `<span class="badge${tone ? ` badge-${tone}` : ""}">${mark ? icon(mark) : ""}${text}</span>`;
+        const link = (text, options = {}) =>
+          `<button type="button" class="link"${acts(options)}>${text}</button>`;
+        const alert = (tone, title, text, action) =>
+          `<div class="alert alert-${tone}">${icon(tone === "danger" ? "alert-circle" : tone === "warning" ? "alert" : "info")}<div class="grow"><b>${title}</b>${text}${action ? `<div class="button-row" style="margin-top:9px">${action}</div>` : ""}</div></div>`;
+        const card = (title, mark, body, options = {}) =>
+          `<section class="card"><div class="card-head">${icon(mark)}<span>${title}</span>${options.count ? `<span class="count">${options.count}</span>` : ""}${options.tools ? `<span class="head-tools">${options.tools}</span>` : ""}</div>${options.note ? `<p class="card-note">${options.note}</p>` : ""}${options.flush ? body : `<div class="card-body">${body}</div>`}${options.foot ? `<p class="card-foot">${options.foot}</p>` : ""}</section>`;
+        const field = (label, control, hint) =>
+          `<div class="field"><span class="field-label">${label}</span>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
+        const select = (value, label) =>
+          `<button type="button" class="select" aria-label="${label}">${value}<span class="chev">${icon("chev-down")}</span></button>`;
+        const choose = (key, options, label) =>
+          `<div class="seg" role="group" aria-label="${label}">${options.map(([value, text]) => `<button type="button" data-set="${key}=${value}" aria-pressed="${state[key] === value}">${text}</button>`).join("")}</div>`;
+        const stageBar = (caption, control) =>
+          `<div class="stage-bar"><p class="stage-caption">${caption}</p>${control || ""}</div>`;
+        const toggle = (on, label, options = {}) =>
+          `<button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}"${acts(options)}></button>`;
+        const person = (name, tint) =>
+          `<span class="avatar" style="background:${tint};color:#262624" title="${name}">${name[0]}</span>`;
+        /* ---------- The Experiments drawn; the figures follow from the scores ---------- */
+        const projects = {
+          notastray: ["NotAstray", "N", "#0f766e"],
+          crypto: ["Crypto Bot", "C", "#6d4fc4"],
+          home: ["NotHomeAlone", "H", "#8a5a12"],
+        };
+        const K = "kept",
+          U = "undone",
+          N = "none";
+        const experiments = {
+          tests: {
+            title: "Faster unit tests",
+            project: "notastray",
+            goal: "Make the unit tests finish sooner without leaving any test out.",
+            unit: " s",
+            digits: 1,
+            lower: true,
+            start: 61.2,
+            startRuns: [59.9, 61.2, 62.4],
+            varying: true,
+            counts: 4.1,
+            runs: 3,
+            budget: 24,
+            tokens: 3,
+            perTry: 0.071,
+            command: "npm run test:unit",
+            commandName: "Unit tests",
+            label: "Duration",
+            before: "Build",
+            may: [
+              ["test/setup/**", 6],
+              ["src/**/*.test.ts", 118],
+              ["vitest.config.ts", 1],
+            ],
+            locked: ["test/fixtures/**"],
+            checks: [
+              ["Type check", "Must pass"],
+              ["Tests passed", "Must not get worse", "412", "0%"],
+            ],
+            tries: [
+              [54.6, K, "Run the test files in four workers instead of one"],
+              [
+                38.9,
+                U,
+                "Skip the map tests when nothing they use has changed",
+                "Tests passed got worse: 412 → 366",
+              ],
+              [54.1, U, "Turn off source maps in the unit tests"],
+              [49.3, K, "Compile the shared package once, before the tests"],
+              [null, N, "Run the tests in threads instead of processes", "Exited with code 1."],
+              [50.8, U, "Give each worker its own cache folder"],
+              [45.6, K, "Load the translations once per worker"],
+              [46.9, U, "Use six workers instead of four"],
+              [44.9, U, "Import icons one by one in the test setup"],
+              [43.0, U, "Cast the sync payloads instead of parsing them", "Type check didn’t pass"],
+              [47.2, U, "Start the largest test files first"],
+              [45.9, U, "Read all fixtures as one file"],
+              [null, U, "Merge the two setup files", "Changed nothing."],
+              [41.8, K, "Use fake timers in the sync tests instead of waiting"],
+              [42.3, U, "Keep the database mock between files"],
+              [41.2, U, "Start the workers before the files are listed"],
+              [43.6, U, "Drop the second render in the list tests"],
+              [42.0, U, "Share one browser window between the component tests"],
+              [null, N, "Run the slow files in their own worker", "Ran out of its 30 minutes."],
+              [41.5, U, "Load the date library only where it is used"],
+              [44.8, U, "Turn off isolation between files"],
+              [42.7, U, "Cut the retry delay in the network mock"],
+              [43.1, U, "Build the test users once per file"],
+              [41.9, U, "Skip the coverage hooks when coverage is off"],
+            ],
+          },
+          exits: {
+            title: "Better exits in the backtest",
+            project: "crypto",
+            goal: "Find exit rules that raise the profit factor. Leave the entries alone.",
+            unit: "",
+            digits: 2,
+            lower: false,
+            start: 1.18,
+            startRuns: [1.18, 1.18],
+            varying: false,
+            counts: 1,
+            runs: 1,
+            budget: 20,
+            tokens: 0,
+            perTry: 0.094,
+            command: "python -m bot.backtest",
+            commandName: "Backtest",
+            label: "profit factor",
+            before: "",
+            may: [["bot/exits/**", 9]],
+            locked: ["data/**", "bot/backtest/**"],
+            checks: [
+              ["Tests", "Must pass"],
+              ["Max drawdown", "Must not get worse", "11.8%", "5%"],
+            ],
+            finalStart: 1.12,
+            finals: { 5: 1.19, 9: 1.27, 12: 1.04 },
+            tries: [
+              [1.17, U, "Close trades after 12 hours"],
+              [1.24, K, "Move the stop to break-even after the first target"],
+              [1.21, U, "Widen the first target"],
+              [
+                null,
+                N,
+                "Set the stop from the last swing low",
+                "Printed no line with “profit factor” and a number.",
+              ],
+              [1.31, K, "Close half at the first target, the rest at the trailing stop"],
+              [
+                1.36,
+                U,
+                "Remove the hard stop on strong trends",
+                "Max drawdown got worse: 11.8% → 14.9%",
+              ],
+              [1.28, U, "Trail from the hourly low instead of the daily one"],
+              [1.3, U, "Close a third at each of three targets"],
+              [1.39, K, "Tighten the trailing stop as volatility falls"],
+              [1.33, U, "Exit when volume drops by half"],
+              [1.4, U, "Trail in steps of half the average range"],
+              [1.46, K, "Hold through the first hour after a news spike"],
+              [1.44, U, "Hold through the first two hours instead"],
+              [1.41, U, "Lower the break-even trigger"],
+              [1.38, U, "Exit on a weekly close below the average"],
+              [1.45, U, "Combine the time stop with the trailing stop"],
+            ],
+          },
+          bundle: {
+            title: "Smaller app bundle",
+            project: "home",
+            goal: "Make the web app’s first load smaller.",
+            unit: " kB",
+            digits: 0,
+            lower: true,
+            start: 1284,
+            startRuns: [1284, 1284],
+            varying: false,
+            counts: 1,
+            runs: 1,
+            budget: 20,
+            tokens: 0,
+            perTry: 0.06,
+            command: "npm run size",
+            commandName: "Bundle size",
+            label: "Total size",
+            before: "Build",
+            may: [["src/**", 342]],
+            locked: [],
+            checks: [["End-to-end tests", "Must pass"]],
+            tries: [
+              [1279, U, "Load the settings page on demand"],
+              [1291, U, "Split the vendor chunk in two"],
+              [1284, U, "Mark the icon package as free of side effects"],
+              [1204, U, "Leave the old-browser code out", "End-to-end tests didn’t pass"],
+              [1276, U, "Import the date functions one by one"],
+              [1288, U, "Inline the small images"],
+              [1282, U, "Drop the unused locales"],
+              [1280, U, "Load the charts on demand"],
+              [null, N, "Replace the form library with a small one", "Exited with code 2."],
+              [1283, U, "Shorten the class names"],
+            ],
+          },
+        };
+        const reasons = {
+          "tests-14":
+            "The sync tests wait for real back-off delays, 0.5 to 2 seconds each. Fake timers move the clock at once, and every assertion stays the same.",
+          "tests-2":
+            "The map tests take 14 seconds and most changes don’t touch the map, so they can be left out when none of its files changed.",
+          "exits-12":
+            "The largest losses come from exits in the first hour after a spike, when the spread is at its widest. Waiting it out keeps those trades open.",
+          "exits-9":
+            "In quiet markets the stop sits too far away and gives back most of the gain. Tying it to volatility keeps more of it.",
+        };
+        const filesOf = {
+          "tests-14": [
+            ["test/setup/clock.ts", 14, 0],
+            ["src/sync/back-off.test.ts", 9, 11],
+            ["src/sync/queue.test.ts", 6, 8],
+          ],
+          "tests-7": [["test/setup/translations.ts", 18, 4]],
+          "tests-4": [
+            ["vitest.config.ts", 5, 1],
+            ["test/setup/shared-build.ts", 21, 0],
+          ],
+          "tests-1": [["vitest.config.ts", 3, 1]],
+          "exits-12": [
+            ["bot/exits/news.py", 31, 0],
+            ["bot/exits/rules.py", 6, 2],
+          ],
+          "exits-9": [["bot/exits/trailing.py", 17, 5]],
+          "exits-5": [["bot/exits/targets.py", 22, 9]],
+          "exits-2": [["bot/exits/stops.py", 12, 3]],
+        };
+        const diffOf = {
+          "tests-14": [
+            '  describe("back-off", () => {',
+            '-   it("tries again after two seconds", async () => {',
+            "-     await wait(2000);",
+            '+   it("tries again after two seconds", () => {',
+            "+     clock.advance(2000);",
+            "      expect(send).toHaveBeenCalledTimes(2);",
+          ],
+          "exits-12": [
+            "  def should_exit(trade, bar):",
+            "+     if minutes_since_spike(bar) < 60:",
+            "+         return False",
+            "      return bar.low <= trade.stop",
+          ],
+          "exits-9": [
+            "  def stop_distance(bar):",
+            "-     return bar.average_range * 2.0",
+            "+     return bar.average_range * clamp(bar.volatility / 1.5, 0.8, 2.0)",
+          ],
+        };
+
+        /* The page's state picks how far the Experiment had got */
+        const reached = {
+          draft: ["tests", 0],
+          failedstart: ["tests", 0],
+          start: ["tests", 0],
+          agent: ["tests", 16],
+          scoring: ["tests", 16],
+          gaveway: ["tests", 16],
+          cap: ["tests", 16],
+          alarm: ["tests", 16],
+          other: ["bundle", 4],
+          paused: ["tests", 16],
+          final: ["exits", 16],
+          better: ["exits", 16],
+          nofinal: ["tests", 24],
+          nothing: ["bundle", 10],
+          stopped: ["exits", 11],
+          failed: ["tests", 7],
+        };
+        const broken = [
+          [null, N, "Run the tests in threads instead of processes", "Exited with code 1."],
+          [null, N, "Give each worker its own cache folder", "Exited with code 1."],
+          [null, N, "Load the translations once per worker", "Exited with code 1."],
+        ];
+        const number = (e, score) => score.toFixed(e.digits) + e.unit;
+        const improvement = (e, score, against) =>
+          ((score - against) / against) * 100 * (e.lower ? -1 : 1);
+        const difference = (e, score) => {
+          const part = ((score - e.start) / e.start) * 100;
+          return `${part < 0 ? "−" : part > 0 ? "+" : ""}${Math.abs(part).toFixed(1)}%`;
+        };
+        /* One Experiment as far as it has got: its tries in order, ranked, and the best */
+        function read(id, count, own) {
+          const e = experiments[id];
+          let best = e.start,
+            bestTry = 0,
+            since = 0;
+          const tries = (own || e.tries.slice(0, count)).map(
+            ([score, result, change, why], index) => {
+              const n = index + 1,
+                before = best;
+              let words = why || "";
+              if (score !== null && result === U && !why) {
+                const by = improvement(e, score, best);
+                words =
+                  by > 0
+                    ? `Better by ${by.toFixed(1)}%, counts from ${e.counts}%`
+                    : `Didn’t beat ${number(e, best)}`;
+              }
+              if (result === K) {
+                best = score;
+                bestTry = n;
+                since = 0;
+              } else since += 1;
+              return {
+                n,
+                score,
+                result,
+                change,
+                why: words,
+                before,
+                id: `${id}-${n}`,
+                final: e.finals?.[n],
+              };
+            },
+          );
+          const ranked = tries
+            .filter((one) => one.score !== null)
+            .sort((a, b) => (e.lower ? a.score - b.score : b.score - a.score) || a.n - b.n);
+          ranked.forEach((one, index) => (one.place = index + 1));
+          return {
+            ...e,
+            id,
+            tries,
+            ranked,
+            unscored: tries.filter((one) => one.score === null),
+            best,
+            bestTry,
+            since,
+          };
+        }
+        const project = (key) => {
+          const [name, letter, tint] = projects[key];
+          return `<span class="project"><span class="project-mark" style="--mark:${tint}">${letter}</span>${name}</span>`;
+        };
+        const words = { kept: ["Kept", "success"], undone: ["Undone", ""], none: ["No score", ""] };
+        const resultBadge = (one) => badge(words[one.result][0], words[one.result][1]);
+
+        /* ---------- The staircase: from the start down, or up, to the best ---------- */
+        function stairs(e, slots, reach) {
+          const all = [
+            e.start,
+            ...e.tries.filter((one) => one.score !== null).map((one) => one.score),
+          ];
+          const low = Math.min(...all),
+            high = Math.max(...all),
+            span = high - low || e.start * 0.1;
+          const y = (score) => 93 - ((score - low) / span) * 86;
+          const x = (n) => (n / slots) * 100;
+          let line = [[0, y(e.start)]],
+            level = y(e.start);
+          e.tries.forEach((one) => {
+            if (one.result !== K) return;
+            line.push([x(one.n), level], [x(one.n), y(one.score)]);
+            level = y(one.score);
+          });
+          line.push([x(reach), level]);
+          const points = (list) =>
+            list.map((pair) => pair.map((value) => value.toFixed(2)).join(",")).join(" ");
+          return { x, y, line: points(line), area: points([...line, [x(reach), y(e.start)]]) };
+        }
+        const mini = (e) => {
+          if (!e.tries.length) return "";
+          const drawn = stairs(e, e.tries.length, e.tries.length),
+            top = drawn.y(e.start);
+          return `<svg class="mini" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="gain" points="${drawn.area}"/><line class="start-line" x1="0" x2="100" y1="${top}" y2="${top}"/>${e.bestTry ? `<polyline class="best-line" points="${drawn.line}"/>` : ""}</svg>`;
+        };
+        function chart(e, options) {
+          const running = options.running,
+            done = e.tries.length;
+          const slots = options.ended ? Math.max(done, 1) : e.budget;
+          const drawn = stairs(e, slots, done),
+            top = drawn.y(e.start),
+            low = drawn.y(e.best);
+          const step = slots > 16 ? 4 : slots > 9 ? 2 : 1;
+          const ticks = Array.from(
+            { length: Math.floor(slots / step) },
+            (_, index) => (index + 1) * step,
+          );
+          const spots = e.tries
+            .map((one) => {
+              const at = one.score === null ? 97 : drawn.y(one.score);
+              const said = `Try ${one.n}, ${words[one.result][0]}${one.score === null ? "" : `, ${number(e, one.score)}`}: ${one.change}`;
+              return `<button type="button" class="point ${one.result}${options.picked === one.n ? " on" : ""}" style="left:${drawn.x(one.n)}%;top:${at}%" data-set="tab=tries;picked=${one.n}" aria-label="${said}" title="${said}">${one.score === null ? icon("x", 12) : "<i></i>"}</button>`;
+            })
+            .join("");
+          const left = 100 - drawn.x(done);
+          return `<div class="chart${options.short ? " short" : ""}">
+            ${left > 0 ? `<div class="untried${e.lower ? "" : " top"}" style="left:${drawn.x(done)}%">${slots - done} left</div>` : ""}
+            <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="gain" points="${drawn.area}"/><line class="start-line" x1="0" x2="100" y1="${top}" y2="${top}"/>${options.picked ? `<line class="pick-line" x1="${drawn.x(options.picked)}" x2="${drawn.x(options.picked)}" y1="0" y2="100"/>` : ""}<polyline class="best-line" points="${drawn.line}"/></svg>
+            <span class="axis" style="top:${top}%">${number(e, e.start)}<br/>start</span>
+            ${e.bestTry ? `<span class="axis" style="top:${low}%"><b>${number(e, e.best)}</b>best</span>` : ""}
+            ${ticks.map((n) => `<span class="tick" style="left:${drawn.x(n)}%">${n}</span>`).join("")}
+            ${spots}
+            ${running ? `<span class="point now" style="left:${drawn.x(done + 1)}%;top:${low}%" title="Try ${done + 1}, being made"><i></i></span>` : ""}
+          </div>
+          <div class="legend"><span><span class="point kept"><i></i></span>Kept</span><span><span class="point"><i></i></span>Undone</span><span><span class="point">${icon("x", 12)}</span>No score</span><span><span class="dash"></span>Start</span><span class="last">${e.lower ? "Lower" : "Higher"} is better</span></div>`;
+        }
+
+        /* ---------- An Experiment's page ---------- */
+        const jim = "Jim, Developer";
+        const says = {
+          draft: {
+            state: ["Draft"],
+            bar: "",
+            mark: "pencil",
+            line: "Never started",
+            small: "Starting scores the code as it is, before any change.",
+          },
+          failedstart: {
+            state: ["Draft"],
+            bar: "",
+            mark: "pencil",
+            line: "It couldn’t start",
+            small: "No try was made and no token was spent.",
+          },
+          start: {
+            state: ["Running", "success"],
+            bar: "going",
+            line: "Scoring the start, run 2 of 3",
+            small: "The code as it is, before any change. 1 min so far.",
+          },
+          agent: {
+            state: ["Running", "success"],
+            bar: "going",
+            line: `Making try 17`,
+            small: `${jim}, has been at it for 6 min.`,
+          },
+          scoring: {
+            state: ["Running", "success"],
+            bar: "going",
+            line: "Scoring try 17: the best beside it, run 2 of 3",
+            small: "Then try 17 itself, 3 runs. 1 min so far.",
+          },
+          gaveway: {
+            state: ["Held", "warning"],
+            bar: "held",
+            mark: "hourglass",
+            line: `Gave way to ${link("Offline maps for a trip")}`,
+            small:
+              "Every desk is taken. It goes on by itself once one is free: try 17 is scored again from its start.",
+          },
+          cap: {
+            state: ["Held", "warning"],
+            bar: "held",
+            mark: "hourglass",
+            line: "Usage cap (50% of the 5-hour window)",
+            small: "Goes on 14:30, when the window resets. Try 17 keeps its edits.",
+          },
+          alarm: {
+            state: ["Held", "warning"],
+            bar: "held",
+            mark: "siren",
+            line: "Held by the fire alarm",
+            small: "On since 11:02. It goes on by itself after the all clear.",
+          },
+          other: {
+            state: ["Held", "warning"],
+            bar: "held",
+            mark: "hourglass",
+            line: `Waiting for ${link("Faster unit tests", { set: "case=agent" })}, which started first`,
+            small: "One Experiment runs at a time, so they don’t slow each other.",
+          },
+          paused: {
+            state: ["Paused", "warning"],
+            bar: "held",
+            mark: "pause",
+            line: "Paused by you at 10:41, while scoring try 17",
+            small: "Try 17 keeps its change and is scored again from its start.",
+          },
+          final: {
+            state: ["Running", "success"],
+            bar: "going",
+            line: "Running the final check on try 9, the 2nd of 3",
+            small: "The tries are over: the Agent had no idea left. 4 min so far.",
+          },
+          better: {
+            state: ["Ended", ""],
+            result: ["Better found", "success"],
+            mark: "check",
+            line: "Ended after 16 tries: the Agent had no idea left",
+            small: "“What is left would change the entries, which the goal leaves alone.”",
+          },
+          nofinal: {
+            state: ["Ended", ""],
+            result: ["Better found", "success"],
+            mark: "check",
+            line: "Ended after 24 tries: its budget of tries is spent",
+            small: "The last 10 tries found nothing better either.",
+          },
+          nothing: {
+            state: ["Ended", ""],
+            result: ["Nothing better", ""],
+            mark: "check",
+            line: "Ended after 10 tries in a row with nothing better",
+            small: "The code is as it was. Copy the set-up to try another goal or other files.",
+          },
+          stopped: {
+            state: ["Ended", ""],
+            result: ["Stopped", ""],
+            mark: "stop",
+            line: "Stopped by you at 09:20",
+            small: "Try 12 is Not finished. The final check wasn’t run.",
+          },
+          failed: {
+            state: ["Ended", ""],
+            result: ["Failed", "danger"],
+            mark: "alert-circle",
+            line: "Failed after 7 tries: the best version has no score any more either",
+            small:
+              "3 tries in a row exited with code 1, and so did the best one, scored again. What runs the command is broken, not the tries.",
+          },
+        };
+        const isEnded = (which) =>
+          ["better", "nofinal", "nothing", "stopped", "failed"].includes(which);
+        const isDraft = (which) => ["draft", "failedstart"].includes(which);
+        /* The next step offers the best try, or the best that holds up once a final check has run */
+        function winner(e, which) {
+          const kept = e.ranked.filter((one) => one.result === K);
+          return (which === "better" && kept.find((one) => one.final > e.finalStart)) || kept[0];
+        }
+        function controlBar(e, which) {
+          const say = says[which],
+            best = winner(e, which);
+          const hold = button("Pause", { look: "hold", icon: "pause", set: "case=paused" });
+          const stop = button("Stop…", {
+            look: "stop",
+            icon: "stop",
+            set: "view=windows;window=stop",
+          });
+          const copy = button("Copy the set-up", {
+            icon: "copy",
+            toast: "Copied as a new Draft, its final check included.",
+          });
+          const make = best
+            ? `<span class="split-line"></span>${button(`Make a Task from try ${best.n}`, { look: "primary", icon: "plus", set: `view=windows;window=task;fits=clean;from=${e.id}-${best.n}` })}`
+            : "";
+          const actions = isDraft(which)
+            ? `${button("Change the set-up", { icon: "pencil", set: "view=setup;form=filled" })}<span class="split-line"></span>${button("Start", { look: "primary", icon: "play", set: "case=start" })}`
+            : which === "paused"
+              ? `${stop}<span class="split-line"></span>${button("Resume", { look: "primary", icon: "play", set: "case=scoring" })}`
+              : which === "cap"
+                ? `${button("Go on past the cap once", { set: "case=agent", toast: "It goes on past the cap until 14:30." })}${hold}${stop}`
+                : isEnded(which)
+                  ? `${which === "stopped" ? button("Run the final check", { icon: "play", toast: "The final check runs on the last 3 kept tries. The Experiment stays Ended." }) : ""}${copy}${make}`
+                  : `${hold}${stop}`;
+          return `<div class="bar ${say.bar || ""}"><div class="bar-says">${say.mark ? icon(say.mark, 16) : '<span class="spinner"></span>'}<div><b>${say.line}</b><small>${say.small}</small></div></div><div class="btn-row-end">${actions}</div></div>`;
+        }
+        const measure = (label, value, part, over, mark) =>
+          `<div class="measure${over ? " over" : ""}"><span>${label}</span><b>${value}</b><span class="meter${over ? " over" : ""}"><i style="width:${Math.min(part, 100)}%"></i>${mark ? `<u style="left:${mark}%"></u>` : ""}</span></div>`;
+        function spendCard(e, which) {
+          const done = e.tries.length,
+            ended = isEnded(which) || which === "final",
+            used = done * e.perTry;
+          const parts = [
+            measure(
+              "Tries",
+              `${done} of ${e.budget}`,
+              (done / e.budget) * 100,
+              done / e.budget >= 0.9 && !ended,
+            ),
+            measure(
+              "Tokens",
+              e.tokens ? `${used.toFixed(1)}M of ${e.tokens}M` : `${used.toFixed(1)}M, no limit`,
+              e.tokens ? (used / e.tokens) * 100 : 0,
+            ),
+            measure(
+              "In a row with nothing better",
+              `${e.since} of 10`,
+              e.since * 10,
+              e.since >= 8 && !ended,
+            ),
+          ];
+          if (!ended)
+            parts.push(
+              measure(
+                "5-hour window, held at 50%",
+                which === "cap" ? "50%" : "34%",
+                which === "cap" ? 50 : 34,
+                which === "cap",
+                50,
+              ),
+            );
+          return card(
+            "Budget",
+            "gauge",
+            `<div class="spend">${parts.join("")}</div><p class="hint">${ended ? "Scoring uses no tokens." : "Gave way 3 times so far. No finished try was lost."}</p>`,
+            {
+              tools: ended
+                ? ""
+                : button("Raise…", { look: "ghost", set: "view=windows;window=budget" }),
+            },
+          );
+        }
+        function scoreCard(e, which) {
+          const gain = e.bestTry
+            ? `<span class="change better">${difference(e, e.best)}</span>`
+            : "";
+          const top = e.tries.length
+            ? e.bestTry
+              ? `<strong><span class="from">${number(e, e.start)} →</span> ${number(e, e.best)}</strong>${gain}<p>Try ${e.bestTry} is the best so far: ${e.tries[e.bestTry - 1].change}.</p>`
+              : `<strong>${number(e, e.start)}</strong><p>No try was kept so far, so the start is still the best.</p>`
+            : "";
+          return `<section class="card" aria-label="Score"><div class="score-top">${isEnded(which) ? top.replace(" so far", "") : top}</div>${chart(e, { picked: opened(e, which)?.n, ended: isEnded(which) || which === "final", running: ["agent", "scoring"].includes(which) })}<p class="card-foot">${e.varying ? `The score varies, so the best is run again beside every try. Counts from ${e.counts}%: runs of the same code differed by that much.` : `The score is steady: runs of the same code gave the same number. Counts from ${e.counts}%.`}</p></section>`;
+        }
+        function finalCard(e, which) {
+          if (!e.finalStart || !e.tries.length) return "";
+          const tools = `<span class="private">${icon("lock", 12)}Only users see this</span>`;
+          if (which === "stopped")
+            return card(
+              "Final check",
+              "shield",
+              `<p class="hint">Not run, as you stopped the Experiment at once. Run it on the last 3 kept tries, and correct its command first if you need to.</p>`,
+              { tools: `${tools}${button("Change…", { look: "ghost" })}` },
+            );
+          const rows = Object.entries(e.finals).map(([n, score]) => {
+            const ready = which === "better" || Number(n) < 9,
+              good = score > e.finalStart,
+              one = e.tries[n - 1];
+            return `<div><small>Try ${n}, scored ${number(e, one.score)}</small><strong>${ready ? score.toFixed(2) : Number(n) === 9 ? "Running…" : "Next"}</strong>${ready ? `<span>${badge(good ? "Holds up" : "Doesn’t hold up", good ? "success" : "warning")}</span>` : ""}</div>`;
+          });
+          return card(
+            "Final check",
+            "shield",
+            `<div class="final"><div><small>The start</small><strong>${e.finalStart.toFixed(2)}</strong><small>the final score to beat</small></div>${rows.join("")}</div>`,
+            {
+              tools,
+              flush: true,
+              foot:
+                which === "better"
+                  ? "Try 12 scored best, and does worse than the start on data the Agent never saw. The ranking stays as it is: you weigh the two."
+                  : "It runs on the last 3 kept tries. The Agent is never told how it went.",
+            },
+          );
+        }
+
+        /* The ranking and the open try */
+        function opened(e, which) {
+          if (!e.tries.length) return null;
+          return e.tries[Number(state.picked) - 1] || winner(e, which) || e.ranked[0] || e.tries[0];
+        }
+        function tryRow(e, one, on) {
+          return `<button type="button" class="try-row${on ? " on" : ""}" data-set="picked=${one.n}" aria-current="${on}"><span class="place">${state.order === "came" ? one.n : one.place || "–"}</span><span class="figure"><b>${one.score === null ? "–" : number(e, one.score)}</b>${one.score === null ? "" : `<span class="${improvement(e, one.score, e.start) > 0 ? "better" : "worse"}">${difference(e, one.score)}</span>`}</span><span class="words">${one.change}<small>${state.order === "came" ? "" : `Try ${one.n}`}${one.why ? `${state.order === "came" ? "" : ". "}${one.why}` : ""}</small></span>${resultBadge(one)}</button>`;
+        }
+        function ranking(e, current) {
+          const start = `<div class="try-row start"><span class="place"></span><span class="figure"><b>${number(e, e.start)}</b></span><span class="words">The start<small>${e.startRuns.length} runs: ${e.startRuns.map((run) => number(e, run)).join(", ")}</small></span></div>`;
+          const row = (one) => tryRow(e, one, one.n === current.n);
+          if (state.order === "came") return start + e.tries.map(row).join("");
+          const above = e.ranked.filter((one) => improvement(e, one.score, e.start) > 0);
+          return (
+            above.map(row).join("") +
+            start +
+            e.ranked
+              .filter((one) => !above.includes(one))
+              .map(row)
+              .join("") +
+            e.unscored.map(row).join("")
+          );
+        }
+        /* The best's score run beside a varying try, and what the try itself measured */
+        const besideOf = (e, one) =>
+          e.varying ? one.before * (1 + ((one.n * 7) % 9) / 100) : one.before;
+        const measuredOf = (e, one) =>
+          e.varying ? (one.score * besideOf(e, one)) / one.before : one.score;
+        function strip(e, one) {
+          const spread = [0.985, 1, 1.021];
+          const beside = besideOf(e, one);
+          const measured = measuredOf(e, one);
+          const lists = [
+            spread.map((part) => beside * part),
+            spread.map((part, index) => measured * (index === 1 ? 1 : 2 - part)),
+          ];
+          const every = lists.flat(),
+            low = Math.min(...every),
+            high = Math.max(...every);
+          const at = (value) => 5 + ((value - low) / (high - low || 1)) * 90;
+          const track = (list, mine) =>
+            `<span class="track${mine ? " mine" : ""}">${list.map((value) => `<i style="left:${at(value)}%"></i>`).join("")}<u style="left:${at(list[1])}%"></u></span>`;
+          const against = one.before === e.start ? "The start" : "The best then";
+          if (!e.varying)
+            return `<div class="strip" style="grid-template-columns:minmax(0,1fr) auto"><span>${against}</span><b>${number(e, one.before)}</b><span>This try</span><b>${number(e, one.score)}</b></div>`;
+          return `<div class="strip"><span>${against}, run beside it</span>${track(lists[0])}<b>${number(e, beside)}</b><span>This try</span>${track(lists[1], true)}<b>${number(e, measured)}</b></div><p class="hint" style="margin-top:8px">The line is the median of 3 runs. Beside the start, ${number(e, measured)} stands at ${number(e, one.score)}.</p>`;
+        }
+        function checksOf(e, one) {
+          const beat = one.score !== null && improvement(e, one.score, one.before) >= e.counts;
+          return `<ul class="checks">${e.checks
+            .map(([name, kind, value]) => {
+              const lost = one.why.startsWith(name);
+              const out = !beat
+                ? badge("Not run")
+                : lost
+                  ? badge(kind === "Must pass" ? "Didn’t pass" : "Got worse", "warning")
+                  : badge(kind === "Must pass" ? "Passed" : "No worse", "success");
+              const figures =
+                value && beat ? (lost ? one.why.split(": ")[1] : `${value} → ${value}`) : kind;
+              return `<li><b>${name}</b><span class="button-row"><span>${figures}</span>${out}</span></li>`;
+            })
+            .join("")}</ul>`;
+        }
+        function changes(e, one) {
+          const all = state.span === "all";
+          const holds = e.tries.filter((other) => other.result === K && other.n < one.n);
+          const list = (all ? [...holds, one] : [one]).flatMap(
+            (each) =>
+              filesOf[each.id] || [
+                [
+                  e.id === "exits"
+                    ? "bot/exits/rules.py"
+                    : e.id === "bundle"
+                      ? "src/app/routes.ts"
+                      : "test/setup/index.ts",
+                  11,
+                  6,
+                ],
+              ],
+          );
+          const merged = {};
+          list.forEach(
+            ([path, plus, minus]) =>
+              (merged[path] = [(merged[path]?.[0] || 0) + plus, (merged[path]?.[1] || 0) + minus]),
+          );
+          const diff = !all && diffOf[one.id];
+          return `<div class="button-row">${choose(
+            "span",
+            [
+              ["alone", "This try alone"],
+              ["all", `Everything up to it${holds.length ? `, ${holds.length + 1} tries` : ""}`],
+            ],
+            "Changes",
+          )}</div>
+            <ul class="files">${Object.entries(merged)
+              .map(
+                ([path, [plus, minus]]) =>
+                  `<li><span>${path}</span><span class="plus">+${plus}</span><span class="minus">−${minus}</span></li>`,
+              )
+              .join("")}</ul>
+            ${diff ? `<pre class="code" tabindex="0" aria-label="Changes">${diff.map((line) => `<span${line[0] === "+" ? ' class="plus"' : line[0] === "-" ? ' class="minus"' : ""}>${line.replace(/</g, "&lt;")}</span>`).join("")}</pre>` : ""}`;
+        }
+        function openTry(e, one, which) {
+          const nothing = one.why === "Changed nothing.",
+            going = !isEnded(which);
+          const make =
+            one.score === null || nothing
+              ? ""
+              : button("Make a Task", {
+                  icon: "plus",
+                  set: `view=windows;window=task;fits=${one.result === K ? "clean" : "undone"};from=${one.id}`,
+                });
+          const made = one.id === "tests-14" && which === "nofinal";
+          const final =
+            which === "better" && one.final
+              ? `<div><h4>Final check</h4><div class="button-row"><b>${one.final.toFixed(2)}</b>${badge(one.final > e.finalStart ? "Holds up" : "Doesn’t hold up", one.final > e.finalStart ? "success" : "warning")}<span class="small">the start has ${e.finalStart.toFixed(2)}</span><span class="private">${icon("lock", 12)}Only users see this</span></div></div>`
+              : "";
+          return `<article class="try" aria-label="Try ${one.n}">
+            <span class="only-narrow">${button("All tries", { look: "ghost", icon: "chev-left", set: "picked=" })}</span>
+            <div><div class="try-top">${resultBadge(one)}<span>Try ${one.n}</span>${one.place ? `<span>${one.place === 1 ? "Best score" : `Place ${one.place} of ${e.ranked.length}`}</span>` : ""}<span class="go">${made ? "" : make}</span></div><h3>${one.change}</h3></div>
+            ${made ? `<div class="task-line">${icon("list")}<span>${link("Use fake timers in the sync tests", { set: "view=places" })}</span>${badge("In progress", "info")}</div>` : ""}
+            ${one.why ? `<div class="alert ${one.result === N ? "alert-warning" : ""}">${icon(one.result === N ? "alert" : "info")}<div><b>${one.result === N ? "No score, so undone" : "Undone"}</b>${one.why}${/[.]$/.test(one.why) ? "" : "."}</div></div>` : ""}
+            <p>${reasons[one.id] || { exits: "The trades that lost most in the last tries were closed too late or too early here, so this rule is the next one worth changing.", bundle: "The largest part left in the bundle is loaded on every page, though few pages use it." }[e.id] || "The last tries pointed here: this part of the work is done again for every file, and the result is the same each time."}</p>
+            ${one.score === null ? "" : `<div><h4>Score</h4>${strip(e, one)}</div>`}
+            ${final}
+            ${
+              nothing
+                ? ""
+                : `<div><h4>Checks</h4>${one.score === null ? '<p class="small">Not run, as the try has no score.</p>' : checksOf(e, one)}</div><div><h4>Changes</h4>${changes(e, one)}</div>
+            <div><button type="button" class="fold-line" data-set="output=${state.output ? "" : "open"}" aria-expanded="${Boolean(state.output)}">${icon(state.output ? "chev-down" : "chev-right")}Output of ${e.commandName}</button>${state.output ? outputOf(e, one) : ""}</div>`
+            }
+          </article>`;
+        }
+        const outputOf = (e, one) =>
+          `<pre class="output" style="margin-top:8px" tabindex="0"><span class="quiet">$ ${e.command}</span>\n${one.score === null ? `<mark class="bad">${one.why}</mark>` : e.id === "tests" ? ` Test Files  118 passed (118)\n      Tests  ${one.why.startsWith("Tests passed") ? "366 passed | 46 skipped (412)" : "412 passed (412)"}\n   <mark>Duration  ${number(e, measuredOf(e, one)).replace(" ", "")}</mark>` : `${e.id === "exits" ? `trades: 684\nmax drawdown: ${one.why.startsWith("Max drawdown") ? one.why.split("→ ")[1] : "11.8%"}\n` : ""}<mark>${e.label}: ${number(e, one.score)}</mark>`}</pre>`;
+        function triesTab(e, which) {
+          const one = opened(e, which);
+          return `<section class="card pick${state.picked ? " opened" : ""}"><div class="pick-list"><div class="list-head"><span>${state.order === "came" ? "As they came" : "Ranking"}</span>${choose(
+            "order",
+            [
+              ["rank", "Ranking"],
+              ["came", "As they came"],
+            ],
+            "Order",
+          )}</div>${ranking(e, one)}</div>${openTry(e, one, which)}</section>`;
+        }
+        const row = (name, value) => `<dt>${name}</dt><dd>${value}</dd>`;
+        const sub = (text) => `<span class="sub">${text}</span>`;
+        function setUpTab(e, which) {
+          const final = e.finalStart
+            ? `<code>python -m bot.backtest --data "$OFFICE_FINAL_CHECK_DATA"</code>${sub("Higher is better, label “profit factor”, data in /srv/backtests/2025, 30 minutes at most.")}<span class="private" style="margin-top:4px">${icon("lock", 12)}Only users see this</span>`
+            : "None";
+          return card(
+            "Set-up",
+            "sliders",
+            `<dl class="facts-grid">
+            ${row("Goal", e.goal)}
+            ${row("Score", `<code>${e.command}</code>${sub(`${e.commandName}${e.before ? `, after ${e.before}` : ""}. ${e.lower ? "Lower" : "Higher"} is better, label “${e.label}”, ${e.runs === 1 ? "1 run" : `${e.runs} runs`} per try, 30 minutes at most each.`)}`)}
+            ${row("Checks", e.checks.map(([name, kind, value, worse]) => `${name}${sub(value ? `${kind}: ${value} at the start, at most ${worse} worse` : kind)}`).join(""))}
+            ${row("Files that may change", e.may.map(([path]) => `<code>${path}</code>`).join("<br/>"))}
+            ${row("Locked files", `${e.locked.map((path) => `<code>${path}</code>`).join("<br/>") || "None added"}${sub("Also the install inputs, the Agents’ own settings and every file a command line names.")}`)}
+            ${row("Smallest improvement", "1%")}
+            ${row("Budget", `${e.budget} tries${e.tokens ? `, ${e.tokens}M tokens` : ""}${sub("Also ends after 10 tries in a row with nothing better.")}`)}
+            ${row("Final check", final)}
+            ${row("Who runs the tries", `${jim}${sub("On Claude Code, Opus, as in all of the Project.")}`)}
+            ${row("Usage cap", "50% of the 5-hour window, 80% of the 7-day window")}
+          </dl>`,
+            {
+              note: isDraft(which)
+                ? ""
+                : "Fixed since it started, but for the budget, which can be raised.",
+              tools: isDraft(which)
+                ? button("Change", { look: "ghost", icon: "pencil", set: "view=setup;form=filled" })
+                : "",
+            },
+          );
+        }
+        const threadTab = () =>
+          card(
+            "Thread",
+            "chat",
+            `<div class="stream">
+            <div class="told"><b>The Office</b>Try 13 is Undone: it changed nothing. The best is still try 7, 45.6 s. 11 tries are left.</div>
+            <div><b>Jim</b><p>The setup files were already merged by the import order, so there was nothing to gain. The sync tests are the slowest group left: six of them wait for real delays. I’ll put them on a fake clock.</p></div>
+            <p class="tools">Read src/sync/back-off.test.ts<br/>Edit test/setup/clock.ts<br/>Edit src/sync/back-off.test.ts<br/>Edit src/sync/queue.test.ts</p>
+            <div><b>Jim</b><p>Finished try 14: Use fake timers in the sync tests instead of waiting.</p></div>
+            <div class="told"><b>The Office</b>Try 14 is Kept: 41.8 s against 45.6 s, and no check got worse. It is the best now. Its last lines: <code>Tests 412 passed</code>, <code>Duration 44.2s</code>.</div>
+          </div>`,
+            {
+              flush: true,
+              foot: "Only The Office and Jim write here. It opens no Decision, so it never waits for you.",
+            },
+          );
+        /* Two pages borrow another Experiment's figures under a title of their own */
+        const called = {
+          failedstart: { title: "Faster app tests", project: "home" },
+          other: { title: "Smaller admin bundle" },
+        };
+        function experimentPage() {
+          const which = state.case,
+            [id, count] = reached[which];
+          const own =
+            which === "failed" ? [...experiments.tests.tries.slice(0, 4), ...broken] : null;
+          const e = { ...read(id, count, own), ...called[which] },
+            say = says[which],
+            none = !e.tries.length;
+          const tabs = none
+            ? [["setup", "Set-up"]]
+            : [
+                ["tries", `Tries <span class="count small">${e.tries.length}</span>`],
+                ["setup", "Set-up"],
+                ["thread", "Thread"],
+              ];
+          const tab = none ? "setup" : state.tab;
+          const couldnt =
+            which === "failedstart"
+              ? alert(
+                  "danger",
+                  "Couldn’t start: Printed no line with “Duration” and a number.",
+                  `<code>npm run test:unit</code> exited with 0 at the start, and none of its output has the label.<pre class="output" style="margin-top:8px"> Test Files  118 passed (118)\n      Tests  412 passed (412)\n       Time  61.24s</pre>`,
+                  button("Change the label", { set: "view=setup;form=filled" }),
+                )
+              : "";
+          const start =
+            which === "start"
+              ? card(
+                  "The start",
+                  "play",
+                  `<ul class="checks"><li><b>Unit tests, run 1</b><span>61.2 s</span></li><li><b>Unit tests, run 2</b><span class="button-row"><span class="spinner"></span>1 min</span></li><li><b>Unit tests, run 3</b><span>Next</span></li><li><b>Type check</b><span>Then</span></li><li><b>Tests passed</b><span>412</span></li></ul>`,
+                  { foot: "A mistake in any command shows here, before a token is spent." },
+                )
+              : "";
+          return office(
+            `<button type="button" class="back" data-set="view=list">${icon("chev-left")}Experiments</button>
+            <header><div class="exp-head"><div class="grow"><div class="exp-head-line"><h2>${e.title}</h2>${badge(say.state[0], say.state[1])}${say.result ? badge(say.result[0], say.result[1]) : ""}</div><p class="exp-goal">${e.goal}</p><div class="facts small">${project(e.project)}<span>Set up by Anna on ${which === "nothing" ? "Fri 18 Dec" : "Mon 21 Dec"}</span></div></div>${iconButton("more", `More for ${e.title}`, { toast: "Copy link, Copy the set-up, Remove…" })}</div></header>
+            ${controlBar(e, which)}${couldnt}${start}
+            ${none ? "" : `<div class="lab">${scoreCard(e, which)}${spendCard(e, which)}</div>${finalCard(e, which)}`}
+            ${none ? "" : `<div class="tabs" role="tablist">${tabs.map(([key, name]) => `<button type="button" role="tab" class="tab${tab === key ? " on" : ""}" aria-selected="${tab === key}" data-set="tab=${key}">${name}</button>`).join("")}</div>`}
+            ${tab === "tries" ? triesTab(e, which) : tab === "thread" ? threadTab() : setUpTab(e, which)}`,
+            e.title,
+          );
+        }
+        const cases = [
+          ["draft", "Draft"],
+          ["failedstart", "Couldn’t start"],
+          ["start", "Scoring the start"],
+          ["agent", "Making a try"],
+          ["scoring", "Scoring a try"],
+          ["gaveway", "Gave way"],
+          ["cap", "Usage cap"],
+          ["other", "Another Experiment"],
+          ["alarm", "Fire alarm"],
+          ["paused", "Paused"],
+          ["final", "Final check"],
+          ["better", "Better found"],
+          ["nofinal", "Without a final check"],
+          ["nothing", "Nothing better"],
+          ["stopped", "Stopped"],
+          ["failed", "Failed"],
+        ];
+        const experimentView = () =>
+          stageBar(
+            "<b>An Experiment’s page.</b> The dots in the chart and the rows of the ranking open a try.",
+            choose("case", cases, "State"),
+          ) + experimentPage();
+
+        /* ---------- The office around the page ---------- */
+        const sections = [
+          ["list", "Tasks", 23],
+          ["bulb", "Ideas", 6],
+          ["flag", "Initiatives", 3],
+          ["flask", "Experiments", 2],
+          ["route", "Roadmaps", 2],
+          ["pull", "Pull requests", 4],
+          ["ci", "CI runs", 1],
+          ["calendar", "Days", 0],
+          ["archive", "Archived", 0],
+        ];
+        function office(content, title) {
+          const isList = title === "Experiments";
+          const railItem = (mark, name) =>
+            `<span class="rail-item" title="${name}">${icon(mark, 16)}<span>${name}</span></span>`;
+          const bar = isList
+            ? `<button type="button" class="switcher" aria-label="Work: Experiments. Choose a section" data-toast="Opens the section sheet of Work, with Experiments after Initiatives."><small>Work</small><span>Experiments${icon("chev-down", 12)}</span></button>`
+            : `${iconButton("chev-left", "Back to Experiments", { set: "view=list" })}<span class="trunc">Experiments</span>`;
+          return `<div class="page office${state.width === "wide" ? "" : ` w${state.width}`}"><div class="rail-nav" aria-hidden="true">${railItem("activity", "Now")}${railItem("board", "Work")}<div class="rail-sections">${sections.map(([mark, name, count]) => `<span class="rail-section${name === "Experiments" ? " on" : ""}" title="${name}">${icon(mark)}<span>${name}</span>${count ? `<span class="n">${count}</span>` : ""}</span>`).join("")}</div>${railItem("folder", "Projects")}${railItem("people", "People")}${railItem("chart", "Stats")}</div><div class="phone-bar">${bar}</div><div class="office-main">${content}</div></div>`;
+        }
+        function listView() {
+          const line = (e, stateWords, says, set, figures) =>
+            `<li class="exp-row"><div class="exp-words"><div class="exp-title"><button type="button" data-set="${set}">${e.title}</button>${stateWords}</div><div class="facts">${project(e.project)}<span class="exp-says">${says}</span></div></div><div>${mini(e)}</div>${figures ? `<div class="figure"><b>${number(e, e.start)} → ${number(e, e.best)}</b><span class="better">${difference(e, e.best)}</span></div>` : `<div class="figure">${e.tries.length ? `<b>${number(e, e.start)}</b><span>nothing better</span>` : ""}</div>`}<div class="figure spent">${e.tries.length ? `<b>${e.tries.length} of ${e.budget} tries</b><span>${(e.tries.length * e.perTry).toFixed(1)}M tokens</span>` : ""}</div></li>`;
+          const tests = read("tests", 16),
+            exits = read("exits", 16),
+            bundle = read("bundle", 10);
+          const start = { ...read("tests", 0), ...called.failedstart },
+            queued = { ...read("bundle", 4), ...called.other };
+          const group = (name, count, rows) =>
+            `<h3 class="group-title">${name} <span>${count}</span></h3><section class="card"><ul class="rows">${rows}</ul></section>`;
+          const body =
+            state.list === "none"
+              ? `<section class="card"><div class="empty"><b style="color:var(--fg-1)">No Experiments yet</b><p>Set one up when you can measure what better means but don’t know how to get there: faster tests, a smaller bundle, a backtest that earns more. An Agent makes one change at a time, and The Office keeps only what improves the score.</p>${button("New Experiment", { look: "primary", icon: "plus", set: "view=setup;form=new" })}</div></section>`
+              : group(
+                  "Going on",
+                  2,
+                  line(
+                    tests,
+                    badge("Running", "success"),
+                    "Making try 17",
+                    "view=page;case=agent;picked=;tab=tries",
+                    true,
+                  ) +
+                    line(
+                      queued,
+                      badge("Held", "warning"),
+                      "Waiting for Faster unit tests, which started first",
+                      "view=page;case=other;picked=;tab=tries",
+                    ),
+                ) +
+                group(
+                  "Drafts",
+                  1,
+                  line(
+                    start,
+                    badge("Draft"),
+                    "Couldn’t start: Printed no line with “Duration” and a number.",
+                    "view=page;case=failedstart",
+                  ),
+                ) +
+                group(
+                  "Ended",
+                  2,
+                  line(
+                    exits,
+                    badge("Better found", "success"),
+                    "Yesterday 22:40, the final check has run",
+                    "view=page;case=better;picked=;tab=tries",
+                    true,
+                  ) +
+                    line(
+                      bundle,
+                      badge("Nothing better"),
+                      "Sat 19 Dec",
+                      "view=page;case=nothing;picked=;tab=tries",
+                    ),
+                );
+          return (
+            stageBar(
+              "<b>Work › Experiments</b>, a section after Initiatives. Its count is of those going on.",
+              choose(
+                "list",
+                [
+                  ["some", "Some"],
+                  ["none", "None yet"],
+                ],
+                "List",
+              ),
+            ) +
+            office(
+              `<div class="section-head"><p>An Agent tries one change after another, and only what improves the score is kept.</p>${state.list === "none" ? "" : button("New Experiment", { look: "primary", icon: "plus", set: "view=setup;form=new" })}</div>${body}`,
+              "Experiments",
+            )
+          );
+        }
+        /* ---------- Windows ---------- */
+        const wide = (kind) => `${kind}${state.width === "wide" ? "" : ` w${state.width}`}`;
+        const dialog = (title, body, bar, size = "") =>
+          `<div class="${wide("scrim")}"><div class="dialog ${size}" role="dialog" aria-label="${title}"><div class="dialog-head"><h3>${title}</h3>${iconButton("x", "Close")}</div><div class="dialog-body"><div class="dialog-stack">${body}</div></div><div class="dialog-bar">${bar}<span class="spacer"></span>${button("Close", { look: "ghost" })}</div></div></div>`;
+        const input = (value, label, options = {}) =>
+          `<input class="text-input${options.mono ? " mono" : ""}${options.size ? ` ${options.size}` : ""}" value="${value}" aria-label="${label}"${options.hint ? ` placeholder="${options.hint}"` : ""} />`;
+        const pickOne = (value, label, size) =>
+          select(value, label).replace('class="select"', `class="select${size ? ` ${size}` : ""}"`);
+        const radio = (name, value, label, text, on) =>
+          `<label class="radio"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""} /><b>${label}</b>${text ? `<span>${text}</span>` : ""}</label>`;
+        const chips = (paths, label) =>
+          `<div class="chips">${paths.map((path) => `<span class="chip">${path}<button type="button" class="icon-btn" style="width:18px;height:18px" aria-label="Remove ${path}">${icon("x", 12)}</button></span>`).join("")}<input class="text-input mono" style="flex:1;min-width:130px;width:auto;height:22px;border:0;padding:0 4px;box-shadow:none" aria-label="${label}" placeholder="Add a path or a pattern" /></div>`;
+        const part = (title, text, content) =>
+          `<section class="part"><header><h4>${title}</h4><p>${text}</p></header><div>${content}</div></section>`;
+        function setUpView() {
+          const filled = state.form !== "new",
+            refused = state.form === "refused",
+            withFinal = state.finalcheck === "on";
+          const e = experiments.exits;
+          const seg = (key, options, label) => choose(key, options, label);
+          const score = `<div class="fields">${field("Score command", pickOne(filled ? "Backtest" : "Choose a command", "Score command"), filled ? `<code>${e.command}</code>` : "One of the Project’s commands. It must print a number.")}${field("Runs before it", pickOne("None", "Runs before it"), "Once per scoring, such as a build.")}</div>
+            <div class="fields">${field("Score’s label", input(filled ? e.label : "score", "Score’s label", { mono: true }), `The Office reads the number after it, in the last line that has it: <code>${filled ? "profit factor: 1.18" : "score: 12.5"}</code>.`)}${field(
+              "Better is",
+              seg(
+                "better",
+                [
+                  ["lower", "Lower"],
+                  ["higher", "Higher"],
+                ],
+                "Better is",
+              ),
+            )}</div>
+            <div class="inline"><span class="suffix"><span>Run it</span>${input("1", "Runs per try", { size: "short" })}<span>times per try,</span></span><span>the median counts,</span><span class="suffix"><span>at most</span>${input("30", "Minutes per run", { size: "short" })}<span>min each</span></span></div>
+            <p class="hint">The start is always run at least twice. If the same code gives different scores, such as a time, the best is run again beside every try, which takes twice as long.</p>
+            <div class="inline"><span>A try counts when it is better by at least</span>${input("1%", "Smallest improvement", { size: "short" })}</div>`;
+          const checks = filled
+            ? `<div class="kind-row"><div class="inline">${pickOne("Must pass", "Kind of check", "mid")}${pickOne("Tests", "Command", "mid")}</div>${iconButton("trash", "Remove the check Tests")}</div>
+              <div class="kind-row"><div class="inline">${pickOne("Must not get worse", "Kind of check", "mid")}${pickOne("The score’s output", "Read from", "mid")}</div>${iconButton("trash", "Remove the check max drawdown")}<div class="inline"><span>Label</span>${input("max drawdown", "Label", { mono: true, size: "mid" })}${pickOne("lower is better", "Better is", "slim")}<span class="suffix"><span>at most</span>${input("5%", "How much worse", { size: "short" })}<span>worse</span></span></div></div>
+              <div>${button("Add a check", { icon: "plus" })}</div>`
+            : `<p class="hint">None yet. A try that improves the score is kept whatever else it breaks.</p><div>${button("Add a check", { icon: "plus" })}</div>`;
+          const files = `${field("Files that may change", chips(filled && !refused ? ["bot/exits/**"] : [], "Files that may change"), filled && !refused ? "9 files now." : "Paths or patterns from the repository’s root, such as <code>src/pricing/**</code>.")}
+            ${refused ? '<p class="hint error">Name at least one file that may change.</p>' : ""}
+            ${field("Never these", chips(filled ? ["data/**", "bot/backtest/**"] : [], "Never these"), "Lock the code and data that do the measuring. The install inputs, the Agents’ own settings and every file a command line names are locked already.")}
+            <div class="alert">${icon("info")}<div><b>What The Office can’t tell</b>The score command runs the code that may change, so a change could please the score without being better, such as skipping the work it times. Lock what does the measuring, add checks, and read the winner’s change.</div></div>`;
+          const budget = `<div class="fields">${field("Tries", input(refused ? "" : "20", "Tries"), "1 to 500.")}${field("Tokens", input("", "Tokens", { hint: "No limit" }), "Only the Agent uses any: scoring costs none.")}</div>
+            ${refused ? '<p class="hint error">Set a number of tries, of tokens, or both.</p>' : '<p class="hint">The first one spent ends it. The last try may pass a budget in tokens a little.</p>'}
+            <div class="switch-line">${toggle(true, "End after 10 tries in a row with nothing better")}<div class="inline"><span>Also end after</span>${input("10", "Tries in a row", { size: "short" })}<span>tries in a row with nothing better</span></div></div>`;
+          const final = `<div class="switch-line">${toggle(withFinal, "Check the best tries at the end", { set: `finalcheck=${withFinal ? "off" : "on"}` })}<b>Check the best tries at the end</b><p class="hint">A second command the Agent never sees, run on the start and on the last 3 kept tries.</p></div>
+            ${
+              withFinal
+                ? `<div class="alert">${icon("lock")}<div><b>Only users see this part</b>No Agent sees this command, its data or its scores, now or later. The Office can only hide what is here: don’t put the data in the repository, and don’t mention it in a chat, a Task or the goal. Data already in the repository, or in its history, isn’t hidden.</div></div>
+            ${field("Command line", input(filled ? "python -m bot.backtest --data &quot;$OFFICE_FINAL_CHECK_DATA&quot;" : "", "Command line", { mono: true }))}
+            ${field("Data folder", input(filled ? "/srv/backtests/2025" : "", "Data folder", { mono: true, hint: "/srv/…" }), "Optional, on the workstation. The command finds it in <code>OFFICE_FINAL_CHECK_DATA</code> and can only read it.")}
+            <div class="fields">${field("Score’s label", input(filled ? e.label : "score", "Final score’s label", { mono: true }))}${field(
+              "Better is",
+              seg(
+                "finalbetter",
+                [
+                  ["lower", "Lower"],
+                  ["higher", "Higher"],
+                ],
+                "Better is, for the final score",
+              ),
+            )}</div>
+            <div class="inline"><span>At most</span>${input("30", "Minutes for the final check", { size: "short" })}<span>min each</span></div>`
+                : ""
+            }`;
+          const who = `<div class="fields">${field("Person", pickOne("Jim, Developer", "Person"), "Anyone whose Role edits files.")}${field("Engine", pickOne("As in the Project: Claude Code, Opus", "Engine"))}</div>
+            <div class="cap"><b>5-hour window</b><output>50%</output><div class="slide"><input type="range" min="5" max="100" step="5" value="50" style="--at:47.4%" data-slider aria-label="5-hour window" /><span class="now-mark" style="left:34%">now 34%</span></div></div>
+            <div class="cap"><b>7-day window</b><output>80%</output><div class="slide"><input type="range" min="5" max="100" step="5" value="80" style="--at:78.9%" data-slider aria-label="7-day window" /><span class="now-mark" style="left:38%">now 38%</span></div></div>
+            <p class="hint">It waits while the engine’s use, by everyone, is past either. It also waits whenever a Task needs the desk, so no Task ever waits for it.</p>`;
+          const body = `${part("What to improve", "The Agent reads the goal, word for word.", `${field("Project", pickOne(filled ? "Crypto Bot" : "NotAstray", "Project"))}${field("Title", input(filled ? e.title : "", "Title", { hint: "Faster unit tests" }))}${field("Goal", `<textarea class="textarea plain" aria-label="Goal" placeholder="What should get better, and what to leave alone">${filled ? e.goal : ""}</textarea>`)}`)}
+            ${part("The score", "What says a try is better.", score)}
+            ${part("Checks", "What a try mustn’t make worse. Held against the start.", checks)}
+            ${part("What may change", "The Office holds the Agent to it.", files)}
+            ${part("Budget", "How long it may go on.", budget)}
+            ${part("Final check", "Whether the best tries hold up on something new.", final)}
+            ${part("Who runs the tries", "And how much of the engine they may use.", who)}
+            ${refused ? alert("danger", "The Experiment wasn’t started", "Name at least one file that may change. Set a number of tries, of tokens, or both.") : ""}`;
+          return (
+            stageBar(
+              "<b>New Experiment</b>, or Change the set-up of a Draft. Closing with something entered asks first.",
+              choose(
+                "form",
+                [
+                  ["new", "New"],
+                  ["filled", "Filled in"],
+                  ["refused", "Refused"],
+                ],
+                "Form",
+              ),
+            ) +
+            dialog(
+              filled ? "Change the set-up" : "New Experiment",
+              body,
+              `${button("Save and start", { look: "primary", icon: "play", set: refused ? "" : "view=page;case=start", toast: refused ? "" : "Started. The start is scored first." })}${button("Save as Draft", { set: "view=page;case=draft", toast: "Saved as a Draft." })}`,
+              "set-dialog",
+            )
+          );
+        }
+        function windowsView() {
+          const [id, n] = (state.from || "exits-9").split("-");
+          const base = { tests: 24, exits: 16, bundle: 10 };
+          const from = state.fits === "undone" && !state.from.match(/-/) ? "exits-9" : `${id}-${n}`;
+          const e = read(from.split("-")[0], base[id]);
+          let one = e.tries[Number(from.split("-")[1]) - 1];
+          if (state.fits === "undone" && one.result === K)
+            one =
+              e.tries.find((each) => each.result === U && each.why.includes("got worse")) ||
+              e.tries.find((each) => each.result === U && each.score !== null);
+          if (state.fits !== "undone" && one.result !== K) one = winner(e, "better") || one;
+          const kept = e.tries.filter((each) => each.result === K && each.n < one.n);
+          const views = {
+            task: () => {
+              const note =
+                state.fits === "conflict"
+                  ? alert(
+                      "warning",
+                      "The change no longer fits: 2 files conflict",
+                      "<code>bot/exits/trailing.py</code> and <code>bot/exits/rules.py</code> changed on main since. The Task can still be made: its first Agent Stage resolves them.",
+                    )
+                  : state.fits === "undone"
+                    ? alert(
+                        "warning",
+                        "This try was undone",
+                        `${one.why}. The Task holds the change all the same.`,
+                      )
+                    : alert(
+                        "info",
+                        "main has 34 new commits since",
+                        "The change still fits. Its score was measured without them.",
+                      );
+              const text = `${e.goal}\n\nThe Experiment “${e.title}” scored this change ${number(e, one.score)}, from ${number(e, e.start)} at the start (${difference(e, one.score)}).\n\nThe change: ${one.change}.\n${reasons[one.id] || ""}\n${kept.length ? `\nIt also holds, from earlier tries:\n${kept.map((each) => `- Try ${each.n}: ${each.change}`).join("\n")}\n` : ""}\nMeasured on commit 4e1f0c2.`;
+              return dialog(
+                `Make a Task from try ${one.n}`,
+                `${note}${field("Title", input(one.change, "Title"))}${field("Description", `<textarea class="textarea words" aria-label="Description">${text}</textarea>`)}<p class="hint">It goes to Backlog of ${projects[e.project][0]}, to be planned, reviewed and published as any Task. Its branch starts with the change${kept.length ? `, the ${kept.length} kept before it included` : ""}.</p>`,
+                button("Make the Task", {
+                  look: "primary",
+                  icon: "plus",
+                  set: "view=places",
+                  toast: "Task made in Backlog, with the change on its branch.",
+                }),
+              );
+            },
+            stop: () =>
+              dialog(
+                "Stop Faster unit tests",
+                `<div class="radios">${radio("stop", "after", "Stop after this try", "Try 17 is finished and scored first, about 8 min. Then it ends as if its budget were spent.", true)}${radio("stop", "now", "Stop now", "Try 17 is cut off and doesn’t count.")}</div><p>The 16 finished tries stay, and you can make a Task from any of them. It can’t be started again.</p>`,
+                button("Stop the Experiment", {
+                  look: "danger-solid",
+                  set: "view=page;case=nofinal",
+                  toast: "It stops after this try.",
+                }),
+                "narrow",
+              ),
+            budget: () =>
+              dialog(
+                "Raise the budget",
+                `<div class="fields">${field("Tries", input("24", "Tries"), "16 made, so at least 17.")}${field("Tokens, in millions", input("3", "Tokens, in millions"), "1.1M spent.")}</div><p>Nothing else of the set-up changes once an Experiment has started. To change more, copy the set-up.</p>`,
+                button("Save", {
+                  look: "primary",
+                  toast: "Budget raised.",
+                  set: "view=page;case=agent",
+                }),
+                "narrow",
+              ),
+            remove: () =>
+              dialog(
+                "Remove Faster unit tests?",
+                "<p>Its 24 tries go with it: their scores, changes, output and Thread. The Task made from try 14 stays, and keeps this title without a link.</p>",
+                button("Remove the Experiment", { look: "danger-solid", toast: "Removed." }),
+                "narrow",
+              ),
+          };
+          return (
+            stageBar(
+              "<b>The other windows.</b> A Task can be made from any try with a score. With a final check, Stop… also says whether it is run.",
+              `${choose(
+                "window",
+                [
+                  ["task", "Make a Task"],
+                  ["stop", "Stop…"],
+                  ["budget", "Raise the budget"],
+                  ["remove", "Remove"],
+                ],
+                "Window",
+              )}${
+                state.window === "task"
+                  ? choose(
+                      "fits",
+                      [
+                        ["clean", "Still fits"],
+                        ["conflict", "Conflicts"],
+                        ["undone", "Undone try"],
+                      ],
+                      "The change",
+                    )
+                  : ""
+              }`,
+            ) + views[state.window]()
+          );
+        }
+
+        /* ---------- Elsewhere ---------- */
+        function placesView() {
+          const open = (which) => ({ set: `view=page;case=${which};picked=;tab=tries` });
+          const nowRow = (kind, title, badgeText, tone, key, line) =>
+            `<div class="now-card ${kind}"><span class="line"><b>${title}</b>${badge(badgeText, tone, "flask")}${project(key)}</span><span class="line">${line}</span></div>`;
+          const running = card(
+            "Running",
+            "activity",
+            `<div class="now-card"><span class="line"><b>${link("Offline maps for a trip")}</b>${project("notastray")}</span><span class="line">Implement, 14 min</span></div>${nowRow("", link("Faster unit tests", open("agent")), "Experiment", "", "notastray", "Making try 17 of 24. Best 41.8 s, from 61.2 s")}`,
+            {
+              flush: true,
+              count: "1 of 3 desks",
+              foot: "An Experiment holds no desk, so it stands after the Tasks and isn’t in the count. While it is Held the card says why, with an amber edge.",
+            },
+          );
+          const agents = card(
+            "Agents",
+            "people",
+            `<div class="now-card"><span class="line">${person("Jim", "#bcd7f5")}<b>Jim</b>${badge("Try 17", "", "flask")}${link("Faster unit tests", open("agent"))}${project("notastray")}</span><span class="line">on Claude Code, 6 min working</span></div>`,
+            { flush: true, count: 1 },
+          );
+          const activity = card(
+            "Activity, By subject",
+            "activity",
+            `<div class="now-card"><span class="line"><b>${link("Faster unit tests", open("agent"))}</b>${badge("Experiment", "", "flask")}${project("notastray")}</span><span class="line">${badge("Working", "success")}Jim, try 17. Working for 6 min</span></div><div class="now-card"><span class="line"><b>${link("Faster unit tests", open("scoring"))}</b>${badge("Experiment", "", "flask")}${project("notastray")}</span><span class="line">${badge("Scoring", "success")}The Office, try 17. Scoring for 1 min</span></div>`,
+            {
+              flush: true,
+              foot: "The same Experiment twice, first while its Agent works, then while The Office scores. Held and Paused ones aren’t listed.",
+            },
+          );
+          const stats = card(
+            "The most tokens this week",
+            "chart",
+            `<div class="bars"><span>Offline maps for a trip</span><span class="meter"><i style="width:100%"></i></span><span>2.4M</span><span>Better exits in the backtest<br/><small>Experiment, 16 tries</small></span><span class="meter"><i style="width:62%"></i></span><span>1.5M</span><span>Faster unit tests<br/><small>Experiment, 16 tries</small></span><span class="meter"><i style="width:47%"></i></span><span>1.1M</span><span>Share a trip by link</span><span class="meter"><i style="width:31%"></i></span><span>0.7M</span></div>`,
+            { foot: "Its tokens count in every total. It is no Task done." },
+          );
+          const tests = read("tests", 16),
+            done = read("bundle", 10);
+          const tileRow = (e, title, mark, text, which) =>
+            `<li class="exp-row" style="grid-template-columns:minmax(0,1fr) 84px"><div class="exp-words"><div class="exp-title"><button type="button" data-set="${open(which).set}">${title}</button>${mark}</div><span class="exp-says">${text}</span></div><div>${mini(e)}</div></li>`;
+          const tile = card(
+            "Experiments",
+            "flask",
+            `<ul class="rows">${tileRow(tests, "Faster unit tests", badge("Running", "success"), "61.2 s → 41.8 s, 16 of 24 tries", "agent")}${tileRow(done, "Fewer queries on the trip page", badge("Nothing better"), "Ended Sat 19 Dec after 10 tries", "nothing")}</ul>`,
+            { flush: true, tools: link("All Experiments", { set: "view=list;list=some" }) },
+          );
+          const task = card(
+            "Hold through the first hour after a news spike",
+            "list",
+            `<div class="facts small">${badge("Backlog")}${project("crypto")}<span class="project">${icon("flask")}<span>From the Experiment ${link("Better exits in the backtest, try 9", { set: "view=page;case=better;picked=9;tab=tries" })}</span></span></div><p class="hint">The link stands in the facts line, as a Routine’s does. Nothing on the Task speaks of a final check, as Agents read it.</p>`,
+          ).replace(
+            "Hold through the first hour after a news spike",
+            "Tighten the trailing stop as volatility falls",
+          );
+          const told = `<div class="stack" style="gap:8px"><div class="toast fixed-toast">${icon("check")}<div class="grow"><b>Faster unit tests</b><br/>Ended after 24 tries: 61.2 s → 41.8 s.</div></div><div class="toast fixed-toast" style="border-left-color:var(--border-strong)">${icon("info")}<div class="grow"><b>Smaller app bundle</b><br/>Ended after 10 tries: none was kept, still 1284 kB.</div></div><div class="toast fixed-toast" style="border-left-color:var(--danger)">${icon("alert-circle")}<div class="grow"><b>Faster app tests</b><br/>Couldn’t start: Printed no line with “Duration” and a number.</div></div></div><p class="hint">One Notification as it ends, never one per try and never while it is Held. None says how a final check went.</p>`;
+          const clear = card(
+            "All clear: what goes on",
+            "siren",
+            `<ul class="checks"><li><b>Offline maps for a trip</b><span class="button-row"><span>Resumes at Implement</span></span></li><li><b>Faster unit tests</b><span class="button-row"><span>Experiment, scores try 17 again</span>${button("Pause", { look: "hold", icon: "pause" })}${button("Stop…", { look: "stop", icon: "stop" })}</span></li></ul>`,
+            { foot: "It goes on by itself unless you pause or stop it here." },
+          );
+          return (
+            stageBar(
+              "<b>Where else an Experiment shows.</b> It is never in Needs you, on the board or in Days: it doesn’t wait for you, and it isn’t a Task.",
+            ) +
+            `<div class="${wide("plain-stage")}"><div class="grid-2"><div class="stack"><p class="doc-h">Now</p>${running}${agents}<p class="doc-h">Now, the all clear’s review</p>${clear}<p class="doc-h">The Activity panel</p>${activity}</div><div class="stack"><p class="doc-h">Notifications, as toasts</p>${told}<p class="doc-h">A Project’s Overview</p>${tile}<p class="doc-h">Stats</p>${stats}<p class="doc-h">The Task’s page</p>${task}</div></div></div>`
+          );
+        }
+
+        /* ---------- To decide ---------- */
+        const questions = [
+          [
+            "Where Experiments sit",
+            "A section of Work, after Initiatives, with a page for each. The Project page has a tile that leads there.",
+            "A section of the Project page, beside Routines. Closer to the Project, but you would look in each Project for what is going on.",
+          ],
+          [
+            "How many at once",
+            "One in the whole Office. Others wait their turn, as two would slow each other and spoil both scores.",
+            "One per Project. More gets done, and times measured on a busy workstation are less sure.",
+          ],
+          [
+            "Limits",
+            "It counts against none. It only uses a desk no Task wants, so it never delays one.",
+            "It takes a desk like a Task. Simpler to explain, and your Tasks would then wait for it.",
+          ],
+          [
+            "Giving way while scoring",
+            "The scoring stops at once and is done again later. Tasks never wait.",
+            "Let the scoring finish first. Nothing is measured twice, and a Task could wait up to the time limit.",
+          ],
+          [
+            "Scoring the start",
+            "At least twice, even when you set 1 run, to learn whether the score varies. The Task that builds this says “as many times as the user set”, so it would change.",
+            "As many times as you set. With 1 run The Office can’t tell a lucky time from a better one.",
+          ],
+          [
+            "A score that varies",
+            "The best is run again beside every try, so a busy workstation slows both. It doubles the scoring time.",
+            "Compare with the best’s earlier score. Twice as fast, and a quiet minute could look like an improvement.",
+          ],
+          [
+            "How much counts",
+            "1%, or more when runs of the same code differ by more. The page says which.",
+            "Any improvement. Small gains add up, and so does luck.",
+          ],
+          [
+            "What the Agent can do",
+            "It edits the files you named and reads. It has no shell, so it can’t run the score itself.",
+            "Give it a shell. It could try things out before it ends a try, and could also get round the locked files.",
+          ],
+          [
+            "The final check’s reach",
+            "On the last 3 kept tries, and once on the start, so a mistake in it shows before the budget is spent. It never changes the ranking.",
+            "On the best try alone. Faster, and you wouldn’t see where the tries began to please only the score.",
+          ],
+          [
+            "The next step after a final check",
+            "The button offers the best try that holds up, even when another scored higher. You can still make a Task from any.",
+            "It always offers the first in the ranking.",
+          ],
+          [
+            "Who runs the tries",
+            "The person who holds Implements, unless you pick another. No new duty.",
+            "A duty of its own, Runs Experiments, set once in People.",
+          ],
+          [
+            "A Task from an undone try",
+            "Allowed, with why it was undone. A try that breaks one test may still be the idea you want.",
+            "Only from kept tries.",
+          ],
+          [
+            "Two things I added",
+            "Pause and Copy the set-up, which the Initiative doesn’t mention. They need to go into the later Tasks.",
+            "Leave them out for now. You would stop an Experiment and set it up again by hand.",
+          ],
+        ];
+        const notesView = () =>
+          stageBar(
+            "<b>Thirteen choices</b> the Task left open. The left side is what is drawn and written in the spec, and what I recommend. Say the number at the Gate for any you want the other way.",
+          ) +
+          `<div class="card">${questions.map(([title, drawn, other], index) => `<div class="decide"${index ? ' style="border-top:1px solid var(--border-subtle)"' : ""}><span class="n">${index + 1}</span><div class="drawn"><h3>${title}</h3><p>${drawn}</p></div><div class="else"><b>The other way</b><p>${other}</p></div></div>`).join("")}</div>`;
+
+        /* ---------- Drawing it ---------- */
+        const views = {
+          list: listView,
+          page: experimentView,
+          setup: setUpView,
+          windows: windowsView,
+          places: placesView,
+          notes: notesView,
+        };
+        const area = document.getElementById("view");
+        function draw() {
+          root.dataset.palette = state.palette;
+          const focused = document.activeElement?.dataset?.set;
+          area.innerHTML = views[state.view]();
+          document
+            .querySelectorAll(".views button")
+            .forEach((tab) =>
+              tab.setAttribute("aria-selected", String(tab.dataset.view === state.view)),
+            );
+          document.querySelectorAll(".doc-controls [data-set]").forEach((control) => {
+            const [key, value] = control.dataset.set.split("=");
+            control.setAttribute("aria-pressed", String(state[key] === value));
+          });
+          if (focused)
+            [...area.querySelectorAll("[data-set]")]
+              .find((element) => element.dataset.set === focused)
+              ?.focus({ preventScroll: true });
+        }
+        function toast(said) {
+          const element = document.createElement("div");
+          element.className = "toast";
+          element.innerHTML = `${icon("check")}<span></span>`;
+          element.querySelector("span").textContent = said;
+          document.getElementById("toasts").append(element);
+          setTimeout(() => element.remove(), 3600);
+        }
+        document.addEventListener("click", (event) => {
+          const tab = event.target.closest(".views [data-view]");
+          if (tab) {
+            state.view = tab.dataset.view;
+            draw();
+            return;
+          }
+          const control = event.target.closest("[data-set], [data-toast]");
+          if (!control) return;
+          if (control.dataset.toast) toast(control.dataset.toast);
+          if (!control.dataset.set) return;
+          const view = state.view,
+            which = state.case;
+          control.dataset.set.split(";").forEach((pair) => {
+            const [key, value] = pair.split("=");
+            state[key] = value;
+          });
+          if (which !== state.case && !control.dataset.set.includes("picked")) state.picked = "";
+          draw();
+          if (view !== state.view) window.scrollTo(0, 0);
+        });
+        document.addEventListener("input", (event) => {
+          if (event.target.matches("[data-slider]"))
+            event.target.closest(".cap").querySelector("output").textContent =
+              `${event.target.value}%`;
+          if (event.target.matches("[data-slider]"))
+            event.target.style.setProperty("--at", `${((event.target.value - 5) / 95) * 100}%`);
+        });
+        draw();
+      })();
+    </script>
+  </body>
+</html>

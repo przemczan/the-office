@@ -32,10 +32,11 @@ import {
 import { BusyWorkModule } from "../../../busy-work/index.js";
 import { DecisionService } from "../../application/decision-service.js";
 import { aPlannerCard } from "../../application/session-role.fixtures.js";
+import { ExperimentThreadRemoval } from "../../application/experiment-thread-removal.js";
 import { ThreadService } from "../../application/thread-service.js";
 import { SessionThreads } from "../../application/session-threads.js";
 import { WorkThreads } from "../../application/work-threads.js";
-import { DecisionAnswered } from "../../domain/conversation-events.js";
+import { DecisionAnswered, ThreadStarted } from "../../domain/conversation-events.js";
 import { closeDecision } from "../../domain/thread-changes.js";
 import { oneWordsAnswer, type Decision, type DecisionDraft } from "../../domain/decision.js";
 import { aProposedCard } from "../../domain/proposal.fixtures.js";
@@ -326,6 +327,7 @@ function setUpEachTest(): void {
         { provide: ChatActivityRepository, useClass: PostgresChatActivityRepository },
         ChatActivity,
         ChatThreadDeletions,
+        ExperimentThreadRemoval,
         MentionedRecords,
         LiveSessions,
         ...openPageRecordProviders(),
@@ -1397,6 +1399,71 @@ describe("deleting chat Threads", () => {
     expect(
       threadSchema.parse(await (await get(`/threads/${onTask.id}`)).json()).deletionLock,
     ).toBeNull();
+  });
+});
+
+/** The Thread an Agent makes the Experiment's tries in, with a session of its own. */
+function anExperimentsThread(experimentId: string): ReturnType<typeof withSession> {
+  return withSession(() => ({ kind: "experiment", experimentId }), { stageThread: true });
+}
+
+describe("an Experiment's Thread", () => {
+  it("is read by its id and among its Experiment's", async () => {
+    const experimentId = randomUUID();
+    const { thread } = await anExperimentsThread(experimentId);
+
+    const read = threadSchema.parse(await (await get(`/threads/${thread.id}`)).json());
+    const listed = await get(`/experiments/${experimentId}/threads`);
+
+    expect(read.home).toEqual({ kind: "experiment", experimentId });
+    expect(threadListSchema.parse(await listed.json()).map(({ id }) => id)).toEqual([thread.id]);
+  });
+
+  it("refuses the user's message, image, title, context choice and Stop, whether answering or not", async () => {
+    const { thread } = await anExperimentsThread(randomUUID());
+    const refusals = async () => [
+      await send("POST", `/threads/${thread.id}/messages`, { text: "Try caching." }),
+      await paste(thread.id),
+      await send("PUT", `/threads/${thread.id}/title`, { title: "Mine" }),
+      await send("PUT", `/threads/${thread.id}/context-override`, { override: "start-fresh" }),
+      await send("POST", `/threads/${thread.id}/stop`),
+    ];
+
+    const waiting = await refusals();
+    await app.get(ThreadRepository).update(thread.id, (latest) => ({
+      thread: { ...latest, state: "answering" },
+      logged: [],
+      event: new ThreadStarted(latest),
+    }));
+    const answering = await refusals();
+
+    expect([...waiting, ...answering].map(({ status }) => status)).toEqual(Array(10).fill(422));
+    expect(threadRefusalSchema.parse(await answering[0]?.json()).reasons).toEqual([
+      "Only The Office and the person making the tries write here.",
+    ]);
+    expect(await app.get(ThreadRepository).messages(thread.id)).toEqual([]);
+  });
+
+  it("takes no Proposal, which would wait on the user", async () => {
+    const { sessionId } = await anExperimentsThread(randomUUID());
+    const hire = { kind: "hire", card: aProposedCard(), skills: [], roleKey: undefined } as const;
+
+    await expect(app.get(ProposalService).draft(sessionId, hire)).rejects.toThrow(
+      "Nobody watches an Experiment's Thread",
+    );
+  });
+
+  it("goes with its Experiment, and no other's does", async () => {
+    const experimentId = randomUUID();
+    const { thread: gone } = await anExperimentsThread(experimentId);
+    const { thread: kept } = await anExperimentsThread(randomUUID());
+    published = [];
+
+    await app.get(ExperimentThreadRemoval).removeOf(experimentId);
+
+    expect((await get(`/threads/${gone.id}`)).status).toBe(404);
+    expect((await get(`/threads/${kept.id}`)).status).toBe(200);
+    expect(webEvents()).toEqual([{ type: "thread.deleted", threadId: gone.id, home: gone.home }]);
   });
 });
 

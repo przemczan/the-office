@@ -1,6 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import type { EngineId } from "../../engine/index.js";
+import type { AccountWindowsReading, WindowsAtStart } from "../domain/cap-waits.js";
 import type { EngineUsage, UsageWindowName } from "../domain/usage-estimate.js";
+import type { WindowCaps } from "../domain/usage-settings.js";
+
+const NOTHING_SINCE_READING = { fiveHour: 0, sevenDay: 0 };
 
 interface StartWithEstimate {
   readonly at: Date;
@@ -34,6 +38,18 @@ export class StartsSinceReading {
           : { ...start, estimate: start.estimate.filter((usage) => usage.engineId !== engineId) },
       )
       .filter(({ estimate }) => estimate.length > 0);
+  }
+
+  /** The engine's windows as last read, weighed under `caps` with what started since. */
+  windowsUnder(
+    engineId: EngineId,
+    caps: WindowCaps,
+    reading: AccountWindowsReading | undefined,
+  ): WindowsAtStart {
+    const startedSinceReading = reading
+      ? this.expectedOf(engineId, reading.readAt)
+      : NOTHING_SINCE_READING;
+    return { engineId, caps, reading, startedSinceReading };
   }
 
   /** What the Tasks started after `readAt` are expected to use of each window on `engineId`, in %. */

@@ -49,3 +49,23 @@ describe("a run's requests", () => {
     expect(office.work.requests.at(-1)).toMatchObject({ site: OTHER_SITES, refused: 3 });
   });
 });
+
+describe("a run's reads of repositories", () => {
+  it("are counted by the repository's name, those refused left out", async () => {
+    const calls = {
+      answer: async (_run: unknown, { project }: { project: string }) => {
+        if (project === "none") throw new ToolCallRefused("not-available", "Not on GitHub.");
+        return { repository: `acme/${project}`, content: { tags: [], nextPage: null } };
+      },
+    } as unknown as ToolCalls;
+    const office = new RunOffice(calls, RUN);
+    for (const project of ["radar", "none", "radar", "watch"]) {
+      await office.answer({ call: "repository.tags", project, page: 1 }).catch(() => undefined);
+    }
+
+    expect(office.work.repositories).toEqual([
+      { name: "acme/radar", reads: 2 },
+      { name: "acme/watch", reads: 1 },
+    ]);
+  });
+});

@@ -45,6 +45,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
       { level: "outcomes.action-run", label: "An Action run Succeeded or Failed" },
       { level: "outcomes.ci-failure", label: "A failed CI run needs you" },
       { level: "outcomes.routine-could-not-start", label: "A Routine couldn't start" },
+      { level: "outcomes.experiment", label: "An Experiment ended, couldn't start or failed" },
     ],
   },
   {
