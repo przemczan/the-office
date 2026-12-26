@@ -76,7 +76,7 @@
 
 - `app.tsx`: App
 - `main.tsx`
-- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
+- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, OpenToolSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
 - Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
@@ -123,7 +123,7 @@
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
-- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, setShelfToolAccess, startShelfToolVersionWithData, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, callForShelfTool, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, giveShelfToolAccess, setShelfToolProjects, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, callForShelfTool, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -209,7 +209,7 @@
 - `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `server-words.ts`: SERVER_STATE_BADGES, testedWords
-- `shelf-tool-words.ts`: filesChangedWords
+- `shelf-tool-words.ts`: filesChangedWords, shelfToolAccessLabel, shelfToolAccessWords, shelfToolLackWords
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -484,13 +484,15 @@
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
 - `stand-in-choice-card.tsx`: StandInChoiceCard, StandInChoiceOnTask, useShownChoices
 - `stand-in-choice-words.ts`: STAND_IN_CHOICE_TITLE, SWITCH_NOW, SWITCH_ALL_NOW, standInContextLine, contextSizeWords, ranOutWords, NO_ROOM, standInWords, waitsForResetWords, leftWithoutGoingOn, choiceName, whySwitchDisabled, whySwitchAllDisabled, shownChoices, ChoiceNarrowing
+- `tool-version-card.tsx`: ToolVersionCard
+- `tool-version-words.ts`: toolVersionWaitsWords, whyToolVersionWaits
 - `use-needs-you-panel.ts`: NeedsYouPanelControls, useNeedsYouPanel
 - `use-needs-you.ts`: useNeedsYou
 - `use-usage-windows.ts`: useUsageWindows
 - `use-waiting-for-you.ts`: useWaitingForYou
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
 - `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, EVERYTHING_IT_WAITED_FOR_IS_DONE, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
-- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, waiting-for-you-feed.full.test.tsx
+- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, tool-version-words.test.ts, waiting-for-you-feed.full.test.tsx
 
 ### shell/page-bridge/
 

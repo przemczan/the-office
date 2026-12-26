@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { ShelfTool, ShelfToolPagePass } from "@the-office/contracts";
+import type { ShelfTool, ShelfToolPagePass, ShelfToolVersion } from "@the-office/contracts";
 import { Button, EmptyState } from "@the-office/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -13,6 +13,7 @@ import { momentWords } from "../../shell/time.ts";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import { useToolChannel } from "./use-tool-channel.ts";
+import { asksForWords, useOpenReview, waitingVersionOf } from "./version-review.ts";
 
 /** The Tool tab: the tool's own page, or why it doesn't open. */
 export function ToolTab(): ReactNode {
@@ -20,6 +21,10 @@ export function ToolTab(): ReactNode {
   const [timesReloaded, setTimesReloaded] = useState(0);
   if (tool.switchedOff !== null) {
     return <SwitchedOff tool={tool} switchedOff={tool.switchedOff} />;
+  }
+  if (tool.versionInUse === null) {
+    const waiting = waitingVersionOf(tool);
+    return waiting ? <FirstVersionWaits tool={tool} version={waiting} /> : null;
   }
   return (
     <ToolPage
@@ -43,6 +48,7 @@ function ToolPage({
 }): ReactNode {
   const { pass, error } = usePagePass(tool.id);
   const [left, setLeft] = useState(false);
+  const waiting = waitingVersionOf(tool);
   if (error) {
     return (
       <div className="tool-place">
@@ -72,18 +78,69 @@ function ToolPage({
   if (!pass) return <div className="tool-place" />;
   return (
     <>
-      {tool.versionInUse !== pass.version && (
-        <div className="tool-notice" role="status">
-          <span>
-            <b>Version {tool.versionInUse} is ready.</b> You have version {pass.version} open.
-          </span>
-          <Button size="sm" variant="secondary" onClick={onReload}>
-            Reload
-          </Button>
-        </div>
+      {waiting ? (
+        <VersionWaits tool={tool} version={waiting} />
+      ) : (
+        tool.versionInUse !== pass.version && (
+          <div className="tool-notice" role="status">
+            <span>
+              <b>Version {tool.versionInUse} is ready.</b> You have version {pass.version} open.
+            </span>
+            <Button size="sm" variant="secondary" onClick={onReload}>
+              Reload
+            </Button>
+          </div>
+        )
       )}
       <ToolFrame key={pass.pass} tool={tool} pass={pass} onLeft={() => setLeft(true)} />
     </>
+  );
+}
+
+/** The notice that a version waits, while the one in use goes on. */
+function VersionWaits({
+  tool,
+  version,
+}: {
+  readonly tool: ShelfTool;
+  readonly version: ShelfToolVersion;
+}): ReactNode {
+  const openReview = useOpenReview();
+  return (
+    <div className="tool-notice" role="status">
+      <span>
+        <b>Version {version.number} waits for you.</b> {asksForWords(tool, version)} Version{" "}
+        {tool.versionInUse} goes on meanwhile.
+      </span>
+      <Button size="sm" variant="secondary" onClick={() => openReview(version.number)}>
+        Review
+      </Button>
+    </div>
+  );
+}
+
+/** In the page's place while no version is in use yet. */
+function FirstVersionWaits({
+  tool,
+  version,
+}: {
+  readonly tool: ShelfTool;
+  readonly version: ShelfToolVersion;
+}): ReactNode {
+  const openReview = useOpenReview();
+  return (
+    <div className="tool-place">
+      <EmptyState
+        icon="hourglass"
+        title={`Version ${version.number} waits for you`}
+        description={`Made by ${version.madeBy}, ${momentWords(version.madeAt)}. ${asksForWords(tool, version)} It opens once you have reviewed it.`}
+        action={
+          <Button variant="primary" onClick={() => openReview(version.number)}>
+            Review
+          </Button>
+        }
+      />
+    </div>
   );
 }
 

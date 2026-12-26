@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useMatchRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { SWITCH_OFF_SHELF_TOOL_ACTION, type ShelfTool } from "@the-office/contracts";
-import { Badge, Button, EmptyState, Icon, IconButton, Tabs, usePhone } from "@the-office/ui";
+import { Button, EmptyState, Icon, IconButton, Tabs, usePhone } from "@the-office/ui";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { ApiError, callOfficeAction } from "../../api/api-client.ts";
 import { SHELF_TOOLS, shelfToolQueries } from "../../api/shelf-tools.ts";
@@ -13,12 +13,15 @@ import { draftAbout, useAskForATool } from "./ask-for-a-tool.ts";
 import { NameAndIconDialog } from "./name-and-icon-dialog.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { RemoveToolDialog } from "./remove-tool-dialog.tsx";
+import { ReviewInAddress } from "./review-dialog.tsx";
+import { ToolBadge } from "./tool-badge.tsx";
 import "./tool-shelf.css";
 
 const TOOL_TAB = "/tools/$toolId";
+const VERSIONS_TAB = "/tools/$toolId/versions";
 const TABS = [
   { value: TOOL_TAB, label: "Tool" },
-  { value: "/tools/$toolId/versions", label: "Versions" },
+  { value: VERSIONS_TAB, label: "Versions" },
   { value: "/tools/$toolId/access", label: "Access" },
   { value: "/tools/$toolId/data", label: "Data" },
 ] as const;
@@ -98,6 +101,7 @@ function OpenTool({ tool }: { readonly tool: ShelfTool }): ReactNode {
         )}
         {/* Always this child, so the tool's frame never loads again as full screen comes and goes. */}
         <Outlet />
+        <ReviewInAddress />
       </div>
     </OpenToolContext>
   );
@@ -155,7 +159,9 @@ function ToolTabs({
   return (
     <div className="tool-tabs" role="group" aria-label={tool.name}>
       <Tabs
-        tabs={[...TABS]}
+        tabs={TABS.map((tab) =>
+          tab.value === VERSIONS_TAB && tool.waitingVersion !== null ? { ...tab, count: 1 } : tab,
+        )}
         value={open}
         onChange={(value) => {
           const chosen = TABS.find((tab) => tab.value === value);
@@ -197,7 +203,7 @@ function ToolHead({
         <ToolMark tool={tool} size="head" />
         <div className="tool-head-title">
           <h2>{tool.name}</h2>
-          {!on && <Badge size="sm">Switched off</Badge>}
+          <ToolBadge tool={tool} />
         </div>
         {!phone && person && (
           <Button

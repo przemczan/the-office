@@ -9,7 +9,9 @@ import {
   shelfToolListSchema,
   shelfToolPagePassSchema,
   shelfToolSchema,
-  type SetShelfToolAccess,
+  type GiveShelfToolAccess,
+  type ShelfToolProjects,
+  type UseReviewedShelfToolVersion,
   type ShelfTool,
   type ShelfToolCallRequest,
   type ShelfToolCallResponse,
@@ -87,21 +89,42 @@ export function switchOnShelfTool(toolId: string): Promise<ShelfTool> {
   return sendToApi("POST", `${toolPath(toolId)}/switch-on`, {}, shelfToolSchema);
 }
 
-/** One access Off or Allowed, a user's alone to set, counting from the tool's next call. */
-export function setShelfToolAccess(toolId: string, access: SetShelfToolAccess): Promise<ShelfTool> {
+/** Gives one access, a user's alone to give, counting from the tool's next call. */
+export function giveShelfToolAccess(
+  toolId: string,
+  access: GiveShelfToolAccess,
+): Promise<ShelfTool> {
   return sendToApi("PUT", `${toolPath(toolId)}/access`, access, shelfToolSchema);
 }
 
-/** Puts an earlier version in use with a copy of the saved data, or with null the data as it is. */
-export function startShelfToolVersionWithData(
+/** In which Projects the tool reads: these alone, or every one with null. */
+export function setShelfToolProjects(
+  toolId: string,
+  projects: ShelfToolProjects,
+): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/projects`, { projects }, shelfToolSchema);
+}
+
+/** Puts a version in use as the user chose on its review. */
+export function startReviewedShelfToolVersion(
   toolId: string,
   version: number,
-  copyId: string | null,
+  review: UseReviewedShelfToolVersion,
 ): Promise<ShelfTool> {
   return sendToApi(
     "POST",
-    `${toolPath(toolId)}/versions/${version}/use-with-data`,
-    { copyId },
+    `${toolPath(toolId)}/versions/${version}/use-reviewed`,
+    review,
+    shelfToolSchema,
+  );
+}
+
+/** Leaves the version that waits in the list, unused. */
+export function keepShelfToolVersionUnused(toolId: string, version: number): Promise<ShelfTool> {
+  return sendToApi(
+    "POST",
+    `${toolPath(toolId)}/versions/${version}/keep-unused`,
+    {},
     shelfToolSchema,
   );
 }

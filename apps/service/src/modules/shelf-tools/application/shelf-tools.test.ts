@@ -16,6 +16,7 @@ import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf
 import { shelfToolFileContents } from "../adapters/postgres/shelf-tools.schema.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import { LINE_LIMITS } from "../domain/shelf-tool.js";
+import type { ToolAccess } from "../domain/tool-access.js";
 import { textOf, type FilesChange } from "../domain/tool-files.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { REMOVED_TOOLS_SWEEP, ShelfTools } from "./shelf-tools.js";
@@ -24,6 +25,7 @@ const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as c
 const BY_CTO = {
   author: { kind: "person", roleKey: "cto", askedBy: ANN.user },
   threadId: null,
+  rights: { web: true, anyCommand: true },
 } as const;
 const DETAILS = {
   name: "Bins",
@@ -107,7 +109,7 @@ describe("the Tool shelf", { timeout: 30_000 }, () => {
     ]);
     expect(textOf(await tools.file(id, 1, "index.html"))).toBe("<p>one</p>");
 
-    expect(await tools.useVersion(id, 1)).toMatchObject({ versionInUse: 1, lastVersion: 2 });
+    expect(await tools.useVersion(id, 1, ANN)).toMatchObject({ versionInUse: 1, lastVersion: 2 });
     const third = await tools.change(
       id,
       1,
@@ -115,7 +117,7 @@ describe("the Tool shelf", { timeout: 30_000 }, () => {
       BY_CTO,
     );
     expect(third).toMatchObject({ versionInUse: 3, lastVersion: 3 });
-    await expect(tools.useVersion(id, 9)).rejects.toThrow("Version 9 isn't among");
+    await expect(tools.useVersion(id, 9, ANN)).rejects.toThrow("Version 9 isn't among");
   });
 
   it("lets only one of two changes made from the same version through", async () => {
@@ -160,7 +162,7 @@ describe("the Tool shelf", { timeout: 30_000 }, () => {
     const kept = await tools.versions(id);
     expect(kept).toHaveLength(100);
     expect(kept.at(-1)?.number).toBe(2);
-    await expect(tools.useVersion(id, 1)).rejects.toThrow(
+    await expect(tools.useVersion(id, 1, ANN)).rejects.toThrow(
       "Version 1 isn't among the versions kept.",
     );
   });
@@ -187,5 +189,137 @@ describe("the Tool shelf", { timeout: 30_000 }, () => {
 
     expect(await tools.removed()).toEqual([]);
     expect(await contentsKept()).toBe(before - 1);
+  });
+});
+
+const TASKS = { "read-tasks": "To see what is Done." };
+const asking = (access: object) => ({
+  changed: "Declares it.",
+  files: writes({
+    "tool.json": JSON.stringify({ format: 1, page: "index.html", access }),
+    "index.html": "<p>it</p>",
+  }),
+});
+const accessOf = async (id: string): Promise<ToolAccess> => (await tools.get(id)).access;
+const waitsForOf = async (id: string, version: number) =>
+  (await tools.versions(id)).find(({ number }) => number === version)?.waitsFor;
+
+describe("a version that waits for the user", { timeout: 30_000 }, () => {
+  it("asks for more, and leaves the one in use going on until the user reviewed it", async () => {
+    const { id } = await aTool("<p>one</p>");
+
+    expect(await tools.change(id, 1, asking(TASKS), BY_CTO)).toMatchObject({
+      versionInUse: 1,
+      waitingVersion: 2,
+      access: {},
+    });
+    expect(await tools.useReviewed(id, 2, { access: { "read-tasks": "allowed" } })).toMatchObject({
+      versionInUse: 2,
+      waitingVersion: null,
+      access: { "read-tasks": "allowed" },
+    });
+
+    expect(await tools.change(id, 2, asking(TASKS), BY_CTO)).toMatchObject({
+      versionInUse: 3,
+      access: { "read-tasks": "allowed" },
+    });
+    const more = { ...TASKS, "read-ideas": "To list them." };
+    expect(await tools.change(id, 3, asking(more), BY_CTO)).toMatchObject({
+      versionInUse: 3,
+      waitingVersion: 4,
+      access: { "read-tasks": "allowed" },
+    });
+    // Used without it: what was allowed stays, and the new part stays Off.
+    expect(await tools.useReviewed(id, 4, { access: {} })).toMatchObject({
+      versionInUse: 4,
+      access: { "read-tasks": "allowed" },
+    });
+    expect(await tools.change(id, 4, asking({}), BY_CTO)).toMatchObject({ access: {} });
+  });
+
+  it("waits as a tool's first, with none in use", async () => {
+    const { id, versionInUse, waitingVersion } = await tools.create(DETAILS, asking(TASKS), BY_CTO);
+    expect([versionInUse, waitingVersion]).toEqual([null, 1]);
+    await expect(tools.keepUnused(id, 1)).rejects.toThrow("No version of this tool is in use yet");
+    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed")).rejects.toThrow(
+      "No version is in use yet",
+    );
+    expect(await tools.useReviewed(id, 1, { access: {} })).toMatchObject({ versionInUse: 1 });
+  });
+
+  it("waits for what its maker may not do, and so does one made from it", async () => {
+    const { id } = await aTool("<p>one</p>");
+    const withoutWeb = { ...BY_CTO, rights: { web: false, anyCommand: false } };
+    await tools.change(id, 1, asking({}), withoutWeb);
+    expect(await waitsForOf(id, 2)).toEqual([{ kind: "maker-lacks", lacks: ["web"] }]);
+    await expect(tools.change(id, 1, asking({}), BY_CTO)).rejects.toThrow(
+      "Version 2 waits for the user",
+    );
+
+    expect(await tools.change(id, 2, asking({}), BY_CTO)).toMatchObject({ waitingVersion: 3 });
+    expect(await waitsForOf(id, 3)).toEqual([{ kind: "made-from-waiting", version: 2 }]);
+    expect(await tools.keepUnused(id, 3)).toMatchObject({ versionInUse: 1, waitingVersion: null });
+
+    // Kept unused, it still needs the review: a person leaves it waiting, a user is told so.
+    await expect(tools.useVersion(id, 3, ANN)).rejects.toThrow("once you reviewed it");
+    expect(await tools.useVersion(id, 3, BY_CTO.author)).toMatchObject({ waitingVersion: 3 });
+    await tools.useReviewed(id, 3, { access: {} });
+    expect(await waitsForOf(id, 3)).toEqual([]);
+  });
+
+  it("waits for the home network and Stats though they are allowed already", async () => {
+    const access = { "reach-home-network": "The meter.", "read-stats": "The tokens." };
+    const inAChat = { ...BY_CTO, rights: { web: true, anyCommand: false } };
+    const { id } = await tools.create(DETAILS, asking(access), inAChat);
+    await tools.useReviewed(id, 1, {
+      access: { "reach-home-network": "allowed", "read-stats": "allowed" },
+    });
+
+    expect(await tools.change(id, 1, asking(access), inAChat)).toMatchObject({ waitingVersion: 2 });
+    expect(await waitsForOf(id, 2)).toEqual([
+      { kind: "maker-lacks", lacks: ["reach-home-network", "read-stats"] },
+    ]);
+  });
+
+  it("is listed with what it asks for and why else it waits, until it is reviewed or its tool removed", async () => {
+    const { id } = await aTool("<p>one</p>");
+    const listed = async () => (await tools.waitingVersions()).filter(({ tool }) => tool.id === id);
+    expect(await listed()).toEqual([]);
+
+    await tools.change(id, 1, asking(TASKS), BY_CTO);
+    expect(await listed()).toMatchObject([
+      { version: 2, madeAt: expect.any(Date), asksFor: ["read-tasks"], waitsFor: [] },
+    ]);
+    await tools.change(id, 2, asking(TASKS), BY_CTO);
+    expect(await listed()).toMatchObject([
+      { version: 3, waitsFor: [{ kind: "made-from-waiting", version: 2 }] },
+    ]);
+
+    await tools.keepUnused(id, 3);
+    expect(await listed()).toEqual([]);
+    await tools.useVersion(id, 3, BY_CTO.author);
+    expect(await listed()).toHaveLength(1);
+    await tools.useReviewed(id, 3, { access: { "read-tasks": "allowed" } });
+    expect(await listed()).toEqual([]);
+
+    await tools.change(id, 3, asking({ ...TASKS, "read-ideas": "To list them." }), BY_CTO);
+    expect(await listed()).toMatchObject([{ version: 4, asksFor: ["read-ideas"] }]);
+    await tools.remove(id, ANN);
+    expect(await listed()).toEqual([]);
+  });
+
+  it("is given nothing it doesn't ask for, nor a secret by its declaration", async () => {
+    const { id } = await aTool("<p>one</p>");
+    await tools.change(id, 1, asking(TASKS), BY_CTO);
+
+    await expect(tools.useReviewed(id, 2, { access: { "read-ideas": "allowed" } })).rejects.toThrow(
+      "Version 2 doesn't ask for this access.",
+    );
+    expect(await accessOf(id)).toEqual({});
+    for (const key of ["read-secrets", "read-sign-ins", "read-users"]) {
+      await expect(tools.change(id, 2, asking({ [key]: "Why not." }), BY_CTO)).rejects.toThrow(
+        `asks for "${key}", which this Office doesn't know`,
+      );
+    }
   });
 });

@@ -5,6 +5,7 @@
 - The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
 - An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`) and its saved data (`data-tab.tsx`).
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
+- The review of a version (`review-dialog.tsx`), which `?review=<version>` opens over any tab; `version-review.ts` says which version needs one.
 - Its windows: Name and icon, Remove, Use version with its choice of saved data (`use-version-dialog.tsx`), Clear, Bring back, Delete for good.
 
 ## Talks to
@@ -25,7 +26,7 @@
 - The channel listens from a layout effect, so before a script in the frame can run, and closes as the frame leaves its page.
 - `crypto.randomUUID` is missing where The Office is open over plain HTTP, so an opening's id is made with `getRandomValues`.
 - A download is read before it is saved, as the service refuses it from a shared tab: a plain link would lose the refusal.
-- An earlier version whose `dataFormat` is below the saved data's goes through `use-with-data`; the Office action refuses it.
+- An earlier version whose `dataFormat` is below the saved data's goes through `use-reviewed` with the data picked; the Office action refuses it.
 - `lookNow` reads each token as an element's computed `color`: as a custom property it may still hold `color-mix(…)`, which the contract refuses.
 - A page pass ends as the page closes or reloads, and with the service; the frame then loads nothing more until Reload.
 
@@ -39,22 +40,28 @@
 
 ### ./
 
+- `access-row.tsx`: AccessRow
 - `access-tab.tsx`: AccessTab
 - `ask-for-a-tool.ts`: NEW_TOOL_DRAFT, AskForATool, useAskForATool, draftAbout
 - `data-tab.tsx`: DataTab
+- `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
 - `files-dialog.tsx`: FilesDialog
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
 - `open-tool-context.ts`: OpenToolContext, useOpenTool
 - `open-tool-page.tsx`: OpenToolPage
+- `projects-field.tsx`: PickedProjects, ProjectsField
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
+- `review-dialog.tsx`: ReviewInAddress
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
+- `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
 - `tool-shelf-page.tsx`: ToolShelfPage
 - `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion
 - `tool-tab.tsx`: ToolTab
 - `use-tool-channel.ts`: useToolChannel
 - `use-version-dialog.tsx`: UseVersionDialog
+- `version-review.ts`: isOfOffice, allowedAlready, askedBeyond, needsReview, waitingVersionOf, asksForWords, useOpenReview
 - `versions-tab.tsx`: VersionsTab
-- Tests: access-and-data.test.tsx, open-tool-page.test.tsx, tool-channel.test.ts
+- Tests: access-and-data.test.tsx, open-tool-page.test.tsx, tool-channel.test.ts, version-review.test.tsx

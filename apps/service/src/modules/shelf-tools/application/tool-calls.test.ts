@@ -28,13 +28,18 @@ import type { ToolCall } from "../domain/tool-call.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import { EchoingInternet } from "../shelf-tools.fixtures.js";
+import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
+import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToolCalls } from "./tool-calls.js";
 import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
-const BY_CTO = { author: { kind: "person", roleKey: "cto" }, threadId: null } as const;
+const BY_CTO = {
+  author: { kind: "person", roleKey: "cto" },
+  threadId: null,
+  rights: { web: true, anyCommand: true },
+} as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const FETCH: ToolCall = {
@@ -59,6 +64,8 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: Internet, useValue: internet },
+      ...officeRecordStandIns(),
+      OfficeReads,
       ShelfTools,
       ToolCalls,
       ToolData,
@@ -188,16 +195,18 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
       return internet.sent.at(-1)?.rules.homeNetwork;
     };
 
+    await expect(homeNetwork()).rejects.toMatchObject({ code: "switched-off" });
+    await tools.useReviewed(id, 1, { access: {} });
     expect(await homeNetwork()).toBe(false);
-    await tools.setAccess(id, 1, "reach-home-network", "allowed");
+    await tools.giveAccess(id, 1, "reach-home-network", "allowed");
     expect(await homeNetwork()).toBe(true);
-    await tools.setAccess(id, 1, "reach-home-network", "off");
+    await tools.takeBackAccess(id, "reach-home-network");
     expect(await homeNetwork()).toBe(false);
 
-    await tools.setAccess(id, 1, "reach-home-network", "allowed");
+    await tools.giveAccess(id, 1, "reach-home-network", "allowed");
     await tools.change(id, 1, declaring({}), BY_CTO);
     expect(await homeNetwork()).toBe(false);
-    await expect(tools.setAccess(id, 2, "reach-home-network", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 2, "reach-home-network", "allowed")).rejects.toThrow(
       "Version 2 doesn't ask for this access.",
     );
   });
@@ -206,12 +215,13 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
     const asking = { access: { "reach-home-network": "To read the meter." } };
     const id = await aTool(asking);
     await tools.change(id, 1, declaring(asking), BY_CTO);
+    await tools.useReviewed(id, 2, { access: {} });
 
-    await expect(tools.setAccess(id, 1, "reach-home-network", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 1, "reach-home-network", "allowed")).rejects.toThrow(
       "Version 2 is in use now.",
     );
-    await tools.setAccess(id, 2, "reach-home-network", "allowed");
-    expect(await tools.setAccess(id, 1, "reach-home-network", "off")).toMatchObject({ access: {} });
+    await tools.giveAccess(id, 2, "reach-home-network", "allowed");
+    expect(await tools.takeBackAccess(id, "reach-home-network")).toMatchObject({ access: {} });
   });
 
   it("send at most 300 requests a minute", async () => {
@@ -250,10 +260,17 @@ describe("saved data in a new shape", { timeout: 30_000 }, () => {
 
   it("has a user choose what an earlier version starts with", async () => {
     const id = await converted();
-    await expect(tools.useVersion(id, 1)).rejects.toThrow("Only the user chooses");
+    expect(await tools.useVersion(id, 1, BY_CTO.author)).toMatchObject({
+      versionInUse: 2,
+      waitingVersion: 1,
+    });
+    expect((await tools.versions(id)).at(-1)?.waitsFor).toEqual([
+      { kind: "older-data", by: BY_CTO.author },
+    ]);
+    await expect(tools.useReviewed(id, 1, { access: {} })).rejects.toThrow("Choose which data");
     const [copy] = (await data.saved(id)).copies;
 
-    await tools.useVersionWithData(id, 1, copy!.id);
+    await tools.useReviewed(id, 1, { access: {}, data: { copyId: copy!.id } });
     expect(await get(id, "bins")).toMatchObject({ value: ["glass"] });
     // Version 2, still open somewhere, never converts the data under version 1.
     await expect(call(id, { call: "data.read-to-convert" }, 2)).rejects.toMatchObject({
@@ -267,7 +284,7 @@ describe("saved data in a new shape", { timeout: 30_000 }, () => {
 
   it("goes back with the data as it is now, when the user says so", async () => {
     const id = await converted();
-    await tools.useVersionWithData(id, 1, null);
+    await tools.useReviewed(id, 1, { access: {}, data: { copyId: null } });
     expect(await get(id, "bins")).toMatchObject({ value: { glass: true } });
   });
 });

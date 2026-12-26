@@ -28,6 +28,7 @@ export {
   toProjectOffBoardTasksResponse,
 } from "./adapters/http/off-board-task-responses.js";
 export { QueueService } from "./application/queue-service.js";
+export { RoadmapService } from "./application/roadmap-service.js";
 export { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
 export { StageScreenshots } from "./application/stage-screenshots.js";
 export { FilesSpaceEntries } from "./application/files-space-entries.js";
@@ -150,6 +151,7 @@ export {
   TaskWentOnOnStandIn,
 } from "./domain/task-events.js";
 export { TaskRefused } from "./domain/task-refused.js";
+export type { TaskState } from "./domain/task.js";
 export { LEFT_THE_WORKSTATION, STARTED_STATES, TASK_STATE_NAMES } from "./domain/task-states.js";
 export { WorkModule } from "./work.module.js";
 export { TaskLocks } from "./application/task-locks.js";

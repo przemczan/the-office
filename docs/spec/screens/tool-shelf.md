@@ -6,12 +6,12 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ## Not built yet
 
-- The Record tab, its route and `?review=`: an open tool has the tabs **Tool**, **Versions**, **Access** and **Data**.
-- On the Access tab, all but **Internet and home network**, and there the sites and devices of the last 7 days.
-- The windows [Reviewing a version](#reviewing-a-version) and [Asked first](#asked-first). Until the review is there, Use this version says when the tool's access goes off with it.
-- The badges **Waits for you** and **Background stopped**, "Runs in the background" on a tile, and every notice but "Version 8 is ready".
+- The Record tab and its route: an open tool has the tabs **Tool**, **Versions**, **Access** and **Data**.
+- On the Access tab, **Background**, **Asked first**, and the sites and devices of the last 7 days.
+- The window [Asked first](#asked-first), and its card in Needs you.
+- The badge **Background stopped**, "Runs in the background" on a tile, and the notices of a stop and of the fire alarm.
 - **Open the record** and **Ask for a fix**.
-- **Examples**, the cards in Needs you, and the Notifications.
+- **Examples**, and the Notifications.
 - What a window says of the record.
 
 ## Where it is
@@ -92,6 +92,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **What it may do in The Office**: a row per access the version in use asks for (what it is, what it lets the tool do, "The tool says:" with its reason) and its setting, a segmented control of Off, Asked first and Allowed as the [access list](../2.19-tool-shelf.md#the-access-list) has them; then **In which Projects**. Each change counts at once.
   - While any reading is Allowed, over the rows: "It can send anything it reads anywhere on the internet. Set reading to Off if you wouldn't be fine with that."
   - A tool that asks for nothing: "It asks for nothing of The Office."
+- **No version in use yet:** it says so, with **Review**, as access is given on the version's review.
 - **Background**: Off or Allowed and what sets it off; else "Version 7 has no background part.", with **Review version 8** when that one asks for it.
 - **Internet and home network**: "Any address on the internet, through The Office's server. Every tool may, so there is nothing to allow for it. The Office itself and its workstation are never reachable.", then:
   - a tool that asks for the home network: the row **Reach your home network**, "Read from and send commands to any device there, such as a router, a meter or a server.", with its reason and Off or Allowed;
@@ -113,14 +114,14 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - Medium. Its title is **Allow access** when the version asks for more, else **Review version N**, with the tool's mark, name and version.
 - From the top:
   - what changed, who made it, when, in which Thread (a link), how many files changed, and **Show its files**;
-  - **Why it waits for you**, when it isn't for what it asks: who may not do themselves what the tool may, or who asked to go back to a version that reads an older shape of the saved data;
+  - **Why it waits for you**, when it isn't for what it asks: who may not do themselves what the tool may, or who asked to use a version that reads an older shape of the saved data;
   - **Which data to start with**, for such a version: the two choices of [Use this version](#versions-tab);
   - **It asks for** (a first version) or **It asks for N more**, the rows of the [Access tab](#access-tab) with their settings, **Reach your home network** among them;
-  - **Allowed already**, as badges, "Change these on its Access tab"; a first version shows **In which Projects** here;
+  - **Allowed already**, as badges, "Change these on its Access tab"; a first version that asks to read anything of The Office shows **In which Projects** here;
   - "Every tool may reach any address on the internet, but your home network only if you allow it, and The Office and its workstation never."
 - Between the body and the bar, never scrolled away, while any reading, the home network included, is allowed already, or asked for and not at Off: "**Release radar can send anything it reads anywhere on the internet.** Allow it only if you'd be fine with that."
 - Its bar: **Allow N and use version 8** (primary, N counting the rows not at Off), **Use without it**, **Keep version 7**, and Close, which chooses nothing. With every row at Off, or nothing asked, the first is **Use version 8** and the second goes. A first version has no Keep.
-- While a tab of the device is shared with operate access, a red alert "Stop sharing this tab first" with **Stop sharing** is at the top, and the buttons that give access are disabled, saying so.
+- While a tab of the device is shared with operate access, a red alert "Stop sharing this tab first" with **Stop sharing** is at the top, and the buttons that give access are disabled, saying so. A share of another tab of the device shows as the service's refusal, once a button is pressed.
 
 ### Asked first
 

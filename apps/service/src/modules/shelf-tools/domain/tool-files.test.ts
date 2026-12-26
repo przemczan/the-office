@@ -92,11 +92,11 @@ describe("readDeclaration", () => {
 
   it("refuses what this release can't give a tool, naming it", () => {
     expect(
-      declared({ format: 1, page: "index.html", access: { "read-tasks": "x" }, background: {} }),
+      declared({ format: 1, page: "index.html", access: { "read-secrets": "x" }, background: {} }),
     ).toEqual({
       problems: [
         'tool.json has "background", which this Office doesn\'t know.',
-        'tool.json asks for "read-tasks", which this Office doesn\'t know. A tool may ask for: reach-home-network.',
+        'tool.json asks for "read-secrets", which this Office doesn\'t know. A tool may ask for: read-projects, read-tasks, read-initiatives, read-ideas, read-stats, reach-home-network.',
       ],
     });
   });

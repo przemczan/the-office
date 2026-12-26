@@ -73,6 +73,8 @@ function itemKey(item: NeedsYouItem): string {
     // One card, counted once, for every waiting Stage: new only when it comes.
     case "stand-in-choice":
       return "stand-in-choice";
+    case "tool-version":
+      return `tool-version:${item.tool.id}:${item.version}`;
   }
 }
 

@@ -59,6 +59,13 @@
   color: inherit;
 }
 
+/* ---- A Tool version that waits for the user's review */
+.tool-version-why {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
 /* ---- An Off-board Task's out-of-tries Decision, once it is the user's */
 .off-board-failed-line {
   font: var(--type-body-sm);

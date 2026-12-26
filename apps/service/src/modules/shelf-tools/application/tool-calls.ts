@@ -2,8 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { RECEIVED_BYTES } from "../domain/internet-limits.js";
+import { READ_ACCESS, type OfficeRead } from "../domain/office-read.js";
 import {
-  convertsData,
+  convertsDataTo,
   refuseBadName,
   refusePastLimits,
   refuseUnlessReadable,
@@ -25,6 +26,7 @@ import {
   type ValuesWriter,
 } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { OfficeReads } from "./office-reads.js";
 import { RequestLimits } from "./request-limits.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
@@ -50,6 +52,7 @@ export class ToolCalls {
     private readonly tools: ShelfToolRepository,
     private readonly data: SavedDataRepository,
     private readonly internet: Internet,
+    private readonly office: OfficeReads,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {
@@ -72,6 +75,8 @@ export class ToolCalls {
         return { saved: await this.convert(opened, call) };
       case "fetch":
         return this.fetch(opened, call.request);
+      default:
+        return this.readOffice(opened, call);
     }
   }
 
@@ -123,7 +128,7 @@ export class ToolCalls {
 
   private readToConvert(opened: OpenedTool): Promise<unknown> {
     return this.read(opened, async ({ formats, revision }, values) => {
-      if (!convertsData(formats)) return { needed: false };
+      if (convertsDataTo(formats) === undefined) return { needed: false };
       const all = await values.all();
       return {
         needed: true,
@@ -147,14 +152,15 @@ export class ToolCalls {
       bytes: converted.reduce((sum, { bytes }) => sum + bytes, 0),
     });
     return this.change(opened, null, async ({ formats, revision: now }, values) => {
-      if (!convertsData(formats) || revision !== now) return false;
-      await values.replaceAll(converted, formats.inUse);
+      const dataFormat = convertsDataTo(formats);
+      if (dataFormat === undefined || revision !== now) return false;
+      await values.replaceAll(converted, dataFormat);
       return true;
     });
   }
 
   private async fetch({ toolId }: OpenedTool, request: ToolRequest): Promise<ToolRequestAnswer> {
-    const tool = switchedOn(await this.tools.find(toolId));
+    const tool = running(await this.tools.find(toolId));
     return this.requestLimits.within(toolId, () =>
       this.internet.send(request, {
         homeNetwork: tool.access["reach-home-network"] === "allowed",
@@ -163,12 +169,21 @@ export class ToolCalls {
     );
   }
 
+  private async readOffice({ toolId }: OpenedTool, read: OfficeRead): Promise<unknown> {
+    const tool = running(await this.tools.find(toolId));
+    const { key, reads } = READ_ACCESS[read.call];
+    if (tool.access[key] !== "allowed") {
+      throw new ToolCallRefused("not-allowed", `This tool may not read The Office's ${reads}.`);
+    }
+    return this.office.answer(read, tool.projects);
+  }
+
   private async read<Answer extends object>(
     { toolId, version }: OpenedTool,
     work: (data: DataOfCall, values: ValuesReader) => Promise<Answer>,
   ): Promise<Answer> {
     const answer = await this.data.read(toolId, version, (data, values) => {
-      switchedOn(data.tool);
+      running(data.tool);
       return work(data, values);
     });
     return answer ?? refuseGone();
@@ -184,7 +199,7 @@ export class ToolCalls {
       toolId,
       version,
       (data, values) => {
-        switchedOn(data.tool);
+        running(data.tool);
         return work(data, values);
       },
       this.schedule.now(),
@@ -204,10 +219,13 @@ async function hasChanged(
   return ((await values.value(name))?.revision ?? 0) !== ifRevision;
 }
 
-/** The tool, refused unless it is on the shelf and switched on. */
-function switchedOn(tool: ShelfTool | undefined): ShelfTool {
+/** The tool, refused unless it is on the shelf, switched on and has a version in use. */
+function running(tool: ShelfTool | undefined): ShelfTool {
   if (!tool || tool.removed) return refuseGone();
   if (tool.switchedOff) throw new ToolCallRefused("switched-off", `${tool.name} is switched off.`);
+  if (tool.versionInUse === null) {
+    throw new ToolCallRefused("switched-off", `No version of ${tool.name} is in use yet.`);
+  }
   return tool;
 }
 

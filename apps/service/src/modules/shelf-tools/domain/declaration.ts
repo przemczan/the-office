@@ -1,4 +1,4 @@
-import { ACCESS_KEYS, isAccessKey, type AccessKey } from "./tool-access.js";
+import { ACCESS_KEYS, isAccessKey, type AskedAccess } from "./tool-access.js";
 import { textOf, type ToolFile } from "./tool-files.js";
 
 export const DECLARATION_FILE = "tool.json";
@@ -14,7 +14,7 @@ export interface Declaration {
   /** The shape its saved data has. */
   readonly dataFormat: number;
   /** What it asks for, each with the tool's reason. */
-  readonly access: Readonly<Partial<Record<AccessKey, string>>>;
+  readonly access: AskedAccess;
 }
 
 /** What a `tool.json` that leaves a field out declares. */

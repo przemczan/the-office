@@ -9,6 +9,7 @@ import type { ShelfTool } from "../../domain/shelf-tool.js";
 import { SessionMakers } from "../../ports/session-makers.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
 import { answered } from "./tool-answers.js";
+import { versionStateWords } from "./words-for-agents.js";
 
 const FIRST_VERSION = "The first version.";
 
@@ -25,7 +26,9 @@ const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.")
 const madeFrom = z
   .int()
   .positive()
-  .describe("The version the change is made from: the one in use, as read_shelf_tool gives it.");
+  .describe(
+    "The version the change is made from: the one that waits for the user, else the one in use, as read_shelf_tool gives it.",
+  );
 const changed = z
   .string()
   .describe(
@@ -96,14 +99,14 @@ export class ShelfToolMakingTools implements OnModuleInit {
             await madeInSession(this.makers, call.sessionId, call.allowedBy),
           );
           await this.postVersion(call, tool);
-          return `${tool.name} is on the shelf, id ${tool.id}, with version 1 in use.`;
+          return `${tool.name} is on the shelf, id ${tool.id}. ${versionStateWords(tool)}`;
         }),
     });
     this.registry.register({
       name: "change_shelf_tool",
       area: "toolShelf",
       description:
-        "Changes a tool on the Tool shelf: writes, edits and deletes any of its files in one call, which saves the next version and puts it in use. Read the tool first. It is refused when the version named isn't the one in use any more. Every problem is answered at once.",
+        "Changes a tool on the Tool shelf: writes, edits and deletes any of its files in one call, which saves the next version and puts it in use, unless it waits for the user's review. Read the tool first. It is refused when a newer version than the one named waits or is in use. Every problem is answered at once.",
       input: changeInput,
       authority: {
         group: "makeAndChangeTools",
@@ -122,14 +125,14 @@ export class ShelfToolMakingTools implements OnModuleInit {
             await madeInSession(this.makers, call.sessionId, call.allowedBy),
           );
           await this.postVersion(call, tool);
-          return `Version ${tool.versionInUse} of ${tool.name} is saved and in use.`;
+          return versionStateWords(tool);
         }),
     });
     this.registry.register({
       name: "add_shelf_tool_file_from_address",
       area: "toolShelf",
       description:
-        "Has The Office fetch one file from the internet, such as a library, and saves it in a tool on the Tool shelf, at most 2 MB, as the tool's next version, put in use at once. A file already at that path is replaced. Pick a build in one file, as every file it loads must be in the tool too. Never reaches the home network. Needs Web on your Role card.",
+        "Has The Office fetch one file from the internet, such as a library, and saves it in a tool on the Tool shelf, at most 2 MB, as the tool's next version, put in use at once unless it waits for the user's review. A file already at that path is replaced. Pick a build in one file, as every file it loads must be in the tool too. Never reaches the home network. Needs Web on your Role card.",
       input: fetchInput,
       authority: {
         group: "makeAndChangeTools",
@@ -152,7 +155,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
             madeIn,
           );
           await this.postVersion(call, tool);
-          return `${path} (${file.content.byteLength} bytes) is in ${tool.name}, and version ${tool.versionInUse} is in use.`;
+          return `${path} (${file.content.byteLength} bytes) is in ${tool.name}. ${versionStateWords(tool)}`;
         }),
     });
   }
@@ -161,7 +164,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
     return this.threads.postVersion(sessionId, {
       toolId: tool.id,
       toolName: tool.name,
-      version: tool.versionInUse,
+      version: tool.lastVersion,
     });
   }
 }

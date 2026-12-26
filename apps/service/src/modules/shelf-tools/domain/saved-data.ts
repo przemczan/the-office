@@ -65,7 +65,7 @@ export function needsOlderData(data: SavedData, dataFormat: number): boolean {
  */
 export function dataAsVersionStarts(
   data: SavedData,
-  before: { readonly dataFormat: number },
+  before: { readonly dataFormat: number } | undefined,
   next: { readonly number: number; readonly dataFormat: number },
   at: Date,
 ): DataChange | undefined {
@@ -73,7 +73,7 @@ export function dataAsVersionStarts(
   if (data.values === 0) {
     return { copyBefore: null, values: "stay", dataFormat: next.dataFormat, at };
   }
-  if (before.dataFormat === next.dataFormat) return undefined;
+  if (before?.dataFormat === next.dataFormat) return undefined;
   return {
     copyBefore: { kind: "version", version: next.number },
     values: "stay",
@@ -87,7 +87,8 @@ export interface DataFormats {
   readonly data: number;
   /** Undefined when the version open isn't kept any more. */
   readonly open: number | undefined;
-  readonly inUse: number;
+  /** Undefined while no version is in use. */
+  readonly inUse: number | undefined;
 }
 
 const RELOAD_FIRST = "Another version of this tool is in use now. Reload the tool.";
@@ -103,12 +104,15 @@ export function refuseUnlessReadable({ data, open }: DataFormats): void {
   }
 }
 
-/** Whether the version open converts the data; refused for a version the data has gone past. */
-export function convertsData({ data, open, inUse }: DataFormats): boolean {
+/**
+ * The shape the version open converts the data to, undefined with nothing to convert; refused for a
+ * version the data has gone past.
+ */
+export function convertsDataTo({ data, open, inUse }: DataFormats): number | undefined {
   if (open === undefined || open < data || open !== inUse) {
     throw new ToolCallRefused("reload-first", RELOAD_FIRST);
   }
-  return open > data;
+  return open > data ? open : undefined;
 }
 
 export function refuseBadName(name: string): void {

@@ -638,10 +638,17 @@ const removedToolsRoute = createRoute({
   staticData: { title: "Tool shelf" },
 });
 
+/** What an open tool's address may add: the version whose review is open. */
+export interface OpenToolSearch {
+  readonly review?: number;
+}
+
 const openToolRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "tools/$toolId",
   component: OpenToolPage,
+  validateSearch: ({ review }: Record<string, unknown>): OpenToolSearch =>
+    typeof review === "number" && Number.isInteger(review) ? { review } : {},
   staticData: { title: "Tool shelf" },
 });
 

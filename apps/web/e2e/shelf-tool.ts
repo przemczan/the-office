@@ -12,7 +12,7 @@ export interface SeededVersion {
 
 /**
  * Puts a tool on the Tool shelf in the service's own shape, as only an Agent makes one, with its
- * last version in use; gives its id. No event is sent, so a page open meanwhile doesn't show it.
+ * last version in use, or waiting for the user's review; gives its id. No event is sent, so a page open meanwhile doesn't show it.
  */
 export async function seedShelfTool({
   name,
@@ -20,18 +20,30 @@ export async function seedShelfTool({
   icon = "wrench",
   colour = "blue",
   versions,
+  lastWaits = false,
 }: {
   readonly name: string;
   readonly whatItDoes: string;
   readonly icon?: string;
   readonly colour?: string;
   readonly versions: readonly [SeededVersion, ...SeededVersion[]];
+  /** The last version waits for the user, and the one before it, if any, is in use. */
+  readonly lastWaits?: boolean;
 }): Promise<string> {
   const toolId = crypto.randomUUID();
   await queryOfficeDatabase(
-    `insert into shelf_tools (id, name, what_it_does, icon, colour, version_in_use, last_version)
-     values ($1, $2, $3, $4, $5, $6, $6)`,
-    [toolId, name, whatItDoes, icon, colour, versions.length],
+    `insert into shelf_tools (id, name, what_it_does, icon, colour, version_in_use, waiting_version, last_version)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      toolId,
+      name,
+      whatItDoes,
+      icon,
+      colour,
+      lastWaits ? versions.length - 1 || null : versions.length,
+      lastWaits ? versions.length : null,
+      versions.length,
+    ],
   );
   for (const [index, version] of versions.entries()) {
     await seedVersion(toolId, index + 1, version);

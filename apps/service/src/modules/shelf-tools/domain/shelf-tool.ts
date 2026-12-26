@@ -1,6 +1,7 @@
 import type { Declaration } from "./declaration.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
 import type { ToolAccess } from "./tool-access.js";
+import type { WaitReason } from "./version-review.js";
 
 /** A user as a tool's records name them: their id, and their name as it was then. */
 export interface UserMention {
@@ -35,11 +36,16 @@ export interface DoneBy {
 /** A tool on the Tool shelf, or under Removed tools while `removed` is set (spec §2.19). */
 export interface ShelfTool extends ShelfToolDetails {
   readonly id: string;
-  readonly versionInUse: number;
+  /** Null while the first version still waits for the user. */
+  readonly versionInUse: number | null;
+  /** The version that waits for the user's review, one at most. */
+  readonly waitingVersion: number | null;
   /** The highest number a version of it ever had, kept or not. */
   readonly lastVersion: number;
   /** What the users allowed it. */
   readonly access: ToolAccess;
+  /** The Projects it reads, by id; every one with null. */
+  readonly projects: readonly string[] | null;
   readonly switchedOff: DoneBy | null;
   readonly removed: DoneBy | null;
 }
@@ -57,6 +63,8 @@ export interface ToolVersion {
   /** The version it was made from; null for the first. */
   readonly madeFrom: number | null;
   readonly declaration: Declaration;
+  /** Why a user reviews it before it is used; empty once one did. */
+  readonly waitsFor: readonly WaitReason[];
 }
 
 /** Spec §2.19, "File limits". */
@@ -70,7 +78,7 @@ export function deletedForGoodAt(removedAt: Date): Date {
   return new Date(removedAt.getTime() + REMOVED_KEPT_DAYS * DAY_MS);
 }
 
-/** The lowest version still kept beside the one in use, once `lastVersion` was made. */
+/** The lowest version still kept beside the one in use and the one that waits, once `lastVersion` was made. */
 export function oldestKeptVersion(lastVersion: number): number {
   return Math.max(1, lastVersion - KEPT_VERSIONS + 1);
 }
@@ -106,13 +114,22 @@ export function lineProblems(what: string, line: string, limit: number): string[
   return line.length > limit ? [`${what} is over ${limit} characters.`] : [];
 }
 
+/** The version the next change is made from: the one that waits, else the one in use. */
+export function versionToChange({ waitingVersion, versionInUse }: ShelfTool): number {
+  const version = waitingVersion ?? versionInUse;
+  if (version === null) throw new Error("A tool has a version in use or one that waits.");
+  return version;
+}
+
 /**
- * Refuses a change made from another version than the one in use, so two Agents never overwrite
+ * Refuses a change made from another version than `versionToChange`, so two Agents never overwrite
  * each other, and after going back the next change is made from the version gone back to.
  */
-export function refuseUnlessInUse(tool: ShelfTool, madeFrom: number): void {
-  if (madeFrom === tool.versionInUse) return;
+export function refuseUnlessNewest(tool: ShelfTool, madeFrom: number): void {
+  const version = versionToChange(tool);
+  if (madeFrom === version) return;
+  const state = version === tool.waitingVersion ? "waits for the user" : "is in use";
   throw new ShelfToolRefused([
-    `Version ${tool.versionInUse} is in use, and this change was made from version ${madeFrom}. Read the tool again and make the change from version ${tool.versionInUse}.`,
+    `Version ${version} ${state}, and this change was made from version ${madeFrom}. Read the tool again and make the change from version ${version}.`,
   ]);
 }

@@ -127,6 +127,25 @@ export const OFFICE_JS = `(() => {
     return Object.defineProperty(response, "url", { value: answer.address });
   };
 
+  const read = async (name, asked = {}) => {
+    const given = Object.entries(asked).filter(([, value]) => value !== undefined);
+    return send({ ...Object.fromEntries(given), call: "read." + name });
+  };
+
+  const readOffice = Object.freeze({
+    projects: async () => (await read("projects")).projects,
+    tasks: ({ project, initiative, state, after } = {}) =>
+      // Null, the "next" of a last page, asks from the first one, as a loop that starts with it does.
+      read("tasks", { project, initiative, state, after: after ?? undefined }),
+    task: async (id) => (await read("task", { id })).task,
+    initiatives: async () => (await read("initiatives")).initiatives,
+    roadmaps: async () => (await read("roadmaps")).roadmaps,
+    ideas: async () => (await read("ideas")).ideas,
+    stats: async () => (await read("stats")).stats,
+    statsOverTime: async ({ range, split } = {}) =>
+      (await read("stats-over-time", { range, split })).stats,
+  });
+
   const openLink = (address) => {
     void channel.then((port) => port.postMessage({ openLink: String(address) }));
   };
@@ -145,6 +164,6 @@ export const OFFICE_JS = `(() => {
     return copied;
   };
 
-  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, openLink, copy });
+  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, openLink, copy });
 })();
 `;

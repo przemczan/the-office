@@ -8,6 +8,7 @@ import { dayOf, momentWords } from "../../shell/time.ts";
 import { FilesDialog } from "./files-dialog.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { UseVersionDialog } from "./use-version-dialog.tsx";
+import { needsReview, useOpenReview } from "./version-review.ts";
 
 /** The Versions tab: every kept version, newest first, each to read or to use. */
 export function VersionsTab(): ReactNode {
@@ -55,6 +56,7 @@ function VersionRow({
   readonly version: ShelfToolVersion;
 }): ReactNode {
   const [open, setOpen] = useState<"files" | "use">();
+  const openReview = useOpenReview();
   const inUse = version.number === tool.versionInUse;
   const files = version.files === 1 ? "1 file" : `${version.files} files`;
   return (
@@ -73,8 +75,21 @@ function VersionRow({
         </Button>
         {inUse ? (
           <Badge tone="success">In use</Badge>
+        ) : version.number === tool.waitingVersion ? (
+          <>
+            <Badge tone="warning">Waits for you</Badge>
+            <Button size="sm" variant="primary" onClick={() => openReview(version.number)}>
+              Review
+            </Button>
+          </>
         ) : (
-          <Button size="sm" variant="secondary" onClick={() => setOpen("use")}>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              needsReview(tool, version) ? openReview(version.number) : setOpen("use")
+            }
+          >
             Use this version
           </Button>
         )}

@@ -41,6 +41,17 @@ export interface PersonsTasksQuery {
   readonly limit: number;
 }
 
+/** Which Tasks to read, the newest created first: all that is given holds. */
+export interface NewestTasksQuery {
+  /** An empty list is no Project, so no Task. */
+  readonly projects: ProjectFilter;
+  readonly initiativeId: string | undefined;
+  readonly state: TaskState | undefined;
+  /** Only those created after the Task created at `at` with this id, in that order. */
+  readonly after: { readonly at: Date; readonly id: string } | undefined;
+  readonly limit: number;
+}
+
 /** Some of the person's Tasks in the filter, with each filter's count and how many it hides. */
 export interface PersonsTasksRead {
   readonly tasks: readonly Task[];
@@ -153,6 +164,12 @@ export abstract class TaskRepository {
    * counted in the query, whatever the number of Tasks.
    */
   abstract personsTasks(query: PersonsTasksQuery): Promise<PersonsTasksRead>;
+
+  /**
+   * The Tasks the query asks for, archived ones too, without their long texts, the newest created
+   * first, `limit` at most; none kept off the board (off-board-task.ts).
+   */
+  abstract newestCreated(query: NewestTasksQuery): Promise<readonly TaskSummary[]>;
 
   /** The Task's kept state changes, oldest first; none for a Task The Office doesn't know. */
   abstract stateChangesOf(taskId: string): Promise<readonly StateChange[]>;

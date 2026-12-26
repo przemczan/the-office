@@ -57,7 +57,7 @@ export interface StatsModuleOptions {
  * Stats (spec 2.11), owned by Telemetry: the basic stats, read from what other modules keep, the
  * full stats, read from the Grafana in use (Settings › Telemetry, `TelemetrySettingModule`, its routes `TelemetrySettingsController`), and
  * System health, read from the platform's Health readings and that Grafana, each through ports the
- * composition root binds. No module calls it, and it keeps no table.
+ * composition root binds. The composition root gives the Tool shelf the two stats. It keeps no table.
  */
 @Module({})
 export class StatsModule {
@@ -104,6 +104,7 @@ export class StatsModule {
         TelemetryOfficeActions,
         SystemHealth,
       ],
+      exports: [BasicStats, FullStats],
     };
   }
 }

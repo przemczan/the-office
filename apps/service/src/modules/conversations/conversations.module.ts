@@ -309,6 +309,7 @@ export class ConversationsModule implements NestModule {
         FireAlarmInThreads,
         InterruptedAnswers,
         SubAgentsAndProcesses,
+        AllowChanges,
         ThreadService,
         SessionStops,
         SessionThreads,

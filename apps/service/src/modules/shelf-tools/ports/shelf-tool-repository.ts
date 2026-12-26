@@ -1,7 +1,7 @@
-import type { Declaration } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
 import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
 import type { ToolFile } from "../domain/tool-files.js";
+import type { WaitReason } from "../domain/version-review.js";
 
 /** A version with how much it holds. */
 export interface KeptVersion extends ToolVersion {
@@ -9,11 +9,20 @@ export interface KeptVersion extends ToolVersion {
   readonly bytes: number;
 }
 
+/** A tool on the shelf with its version that waits for the user. */
+export interface ToolWithWaiting {
+  readonly tool: ShelfTool;
+  readonly version: Pick<ToolVersion, "number" | "madeAt" | "declaration" | "waitsFor">;
+}
+
+/** What putting a version in use goes by. */
+export type VersionToUse = Pick<ToolVersion, "declaration" | "waitsFor">;
+
 /** A tool as a change finds it. */
 export interface ToolToChange {
   readonly tool: ShelfTool;
-  /** The declarations of the versions kept, by number. */
-  readonly versions: ReadonlyMap<number, Declaration>;
+  /** The versions kept, by number. */
+  readonly versions: ReadonlyMap<number, VersionToUse>;
   readonly data: SavedData;
 }
 
@@ -21,6 +30,8 @@ export interface ToolToChange {
 export interface ToolChange {
   readonly tool: ShelfTool;
   readonly data?: DataChange | undefined;
+  /** The new reasons a kept version has to wait. */
+  readonly waits?: { readonly version: number; readonly for: readonly WaitReason[] };
 }
 
 export interface NewVersion extends ToolChange {
@@ -35,6 +46,9 @@ export abstract class ShelfToolRepository {
 
   /** The removed tools, the one removed last first. */
   abstract removed(): Promise<readonly ShelfTool[]>;
+
+  /** The tools on the shelf one of whose versions waits for the user. */
+  abstract waiting(): Promise<readonly ToolWithWaiting[]>;
 
   abstract find(toolId: string): Promise<ShelfTool | undefined>;
 
@@ -58,12 +72,12 @@ export abstract class ShelfToolRepository {
   ): Promise<ToolChange | undefined>;
 
   /**
-   * As `update`, saving a new version made from the files of the one in use, and dropping the
+   * As `update`, saving a new version made from the files of `versionToChange`, and dropping the
    * versions no longer kept.
    */
   abstract addVersion(
     toolId: string,
-    make: (now: ToolToChange, filesInUse: readonly ToolFile[]) => NewVersion,
+    make: (now: ToolToChange, filesBefore: readonly ToolFile[]) => NewVersion,
   ): Promise<ToolChange | undefined>;
 
   /** Deletes a removed tool with its versions; false when it isn't under Removed tools. */

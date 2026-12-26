@@ -4,6 +4,11 @@ import { engineIdSchema } from "./engines.js";
 import { officeUpdateTargetSchema } from "./office-updates.js";
 import { webEventSchema } from "./events.js";
 import {
+  shelfToolAccessKeySchema,
+  shelfToolSummarySchema,
+  shelfToolWaitReasonSchema,
+} from "./shelf-tools.js";
+import {
   TASK_MADE_FOR,
   fireAlarmWaySchema,
   offBoardTaskKindSchema,
@@ -63,6 +68,24 @@ export const needsYouItemSchema = z.discriminatedUnion("kind", [
     waitingSince: z.iso.datetime(),
     /** How many Stages wait. */
     count: z.int().positive(),
+  }),
+  /** A Tool version that waits for the user's review (spec 2.19), in no Project as its tool is. */
+  z.object({
+    kind: z.literal("tool-version"),
+    tool: shelfToolSummarySchema.pick({
+      id: true,
+      name: true,
+      icon: true,
+      colour: true,
+      state: true,
+    }),
+    version: z.int().positive(),
+    /** What it asks for beyond what the tool is allowed now, in the access list's order. */
+    asksFor: z.array(shelfToolAccessKeySchema),
+    /** Why else it waits. */
+    waitsFor: z.array(shelfToolWaitReasonSchema),
+    /** When the version was made. */
+    waitingSince: z.iso.datetime(),
   }),
 ]);
 export type NeedsYouItem = z.infer<typeof needsYouItemSchema>;

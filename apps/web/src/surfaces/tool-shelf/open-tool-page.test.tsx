@@ -21,7 +21,7 @@ import { SHELF_TOOLS, shelfToolEventInvalidations } from "../../api/shelf-tools.
 import { ShelfToolVersionCard } from "../../shell/conversation/shelf-tool-version-card.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { ToolShelfPage } from "./tool-shelf-page.tsx";
-import { TOOL, TOOL_ID as ID } from "./tool-shelf.fixtures.ts";
+import { TOOL, TOOL_ID as ID, toolVersion } from "./tool-shelf.fixtures.ts";
 import { ToolTab } from "./tool-tab.tsx";
 
 vi.mock("../../shell/chat/use-chat.tsx", () => ({
@@ -134,6 +134,35 @@ describe("a tool's page", () => {
       expect(sent.filter(({ request }) => request === `POST ${PASSES}`)).toHaveLength(2),
     );
     expect(sent.map(({ request }) => request)).toContain(`DELETE ${PASSES}/a-pass`);
+  });
+
+  it("says over the page that a version waits, before that one is ready, with its review", async () => {
+    stubService(opensVersionOne);
+    const { page, router } = await openPage("/", {
+      "/": tabOf({
+        ...TOOL,
+        versionInUse: 2,
+        waitingVersion: 3,
+        versions: [
+          {
+            ...toolVersion(3),
+            asksFor: [
+              { key: "read-tasks", reason: "To list them." },
+              { key: "read-stats", reason: "To draw the month." },
+            ],
+          },
+          toolVersion(2),
+        ],
+      }),
+    });
+    await until(() => expect(frameOf(page)).not.toBeNull());
+
+    expect(page.querySelector(".tool-notice")?.textContent).toContain(
+      "Version 3 waits for you. It asks for your Tasks and the Stats figures. Version 2 goes on meanwhile.",
+    );
+    expect(page.textContent).not.toContain("is ready");
+    await act(async () => buttonNamed(page, "Review")?.click());
+    expect(router.state.location.search).toEqual({ review: 3 });
   });
 
   it("ends its pass as the browser tab goes, and not while the browser keeps the page", async () => {

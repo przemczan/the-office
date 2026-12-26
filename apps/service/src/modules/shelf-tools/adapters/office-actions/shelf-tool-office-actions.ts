@@ -5,6 +5,7 @@ import {
   RESTORE_SHELF_TOOL_ACTION,
   SHELF_TOOL_OFFICE_ACTIONS,
   SWITCH_OFF_SHELF_TOOL_ACTION,
+  TAKE_BACK_SHELF_TOOL_ACCESS_ACTION,
   USE_SHELF_TOOL_VERSION_ACTION,
   type OfficeAction,
 } from "@the-office/contracts";
@@ -17,6 +18,7 @@ import type { ShelfTool, ShelfToolAuthor } from "../../domain/shelf-tool.js";
 import { SessionMakers } from "../../ports/session-makers.js";
 import { OpenTools } from "../http/open-tools.js";
 import { answered } from "../office-tools/tool-answers.js";
+import { versionStateWords } from "../office-tools/words-for-agents.js";
 
 /**
  * One of the shelf's Office actions, carried out for the user's request and an Agent's call alike,
@@ -100,13 +102,19 @@ export class ShelfToolOfficeActions implements OnModuleInit {
       }),
       handler({
         action: USE_SHELF_TOOL_VERSION_ACTION,
-        handle: ({ toolId, version }) => this.tools.useVersion(toolId, version),
-        words: (tool) => `Version ${tool?.versionInUse} of ${tool?.name} is in use.`,
+        handle: async ({ toolId, version }, by) =>
+          this.tools.useVersion(toolId, version, await by()),
+        words: (tool) => (tool ? versionStateWords(tool) : ""),
       }),
       handler({
         action: SWITCH_OFF_SHELF_TOOL_ACTION,
         handle: async ({ toolId }, by) => this.tools.switchOff(toolId, await by()),
         words: (tool) => `${tool?.name} is switched off. Only the user switches it on again.`,
+      }),
+      handler({
+        action: TAKE_BACK_SHELF_TOOL_ACCESS_ACTION,
+        handle: ({ toolId, key }) => this.tools.takeBackAccess(toolId, key),
+        words: (tool) => `${tool?.name} no longer has this access. Only the user allows it again.`,
       }),
       handler({
         action: REMOVE_SHELF_TOOL_ACTION,

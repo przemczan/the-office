@@ -35,6 +35,7 @@ import {
   SkillUpdateFound,
   SkillUpdateGone,
 } from "../../skills/index.js";
+import { ShelfToolChanged } from "../../shelf-tools/index.js";
 import {
   IdeaCaptured,
   IdeaDropped,
@@ -60,6 +61,7 @@ import {
   OfficeStatusCardsForTests,
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
+  ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
   OfficeUpdateAvailableForTests,
@@ -98,6 +100,7 @@ describe("NowService", () => {
           officeFireAlarm: OfficeFireAlarmForTests,
           resumePlans: ResumePlansForTests,
           standInChoicesWaiting: StandInChoicesWaitingForTests,
+          toolVersionsWaiting: ToolVersionsWaitingForTests,
           pullRequestsWaiting: PullRequestsWaitingForTests,
           skillUpdatesFound: SkillUpdatesFoundForTests,
           officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -476,6 +479,57 @@ describe("NowService", () => {
     await events.publish(new InitiativeStateChanged(initiativeId, "shaping", "active"));
 
     await vi.waitFor(() => expect(announced.at(-1)?.now.shaping).toEqual([]));
+  });
+
+  it("lists a Tool version that waits for the user, until the Tool shelf lists it no more", async () => {
+    const toolId = randomUUID();
+    const waiting = app.get(ToolVersionsWaitingForTests);
+    waiting.versions = [
+      {
+        tool: {
+          id: toolId,
+          name: "Release radar",
+          icon: "radar",
+          colour: "blue",
+          switchedOff: { at: new Date("2026-12-20T09:00:00Z") },
+        },
+        version: 8,
+        madeAt: new Date("2026-12-24T09:00:00Z"),
+        asksFor: ["read-ideas"],
+        waitsFor: [
+          { kind: "maker-lacks", lacks: ["web"] },
+          { kind: "older-data", by: "Ann Lee" },
+        ],
+      },
+    ];
+
+    expect((await readNow()).needsYou).toEqual([
+      {
+        kind: "tool-version",
+        tool: {
+          id: toolId,
+          name: "Release radar",
+          icon: "radar",
+          colour: "blue",
+          state: "switched-off",
+        },
+        version: 8,
+        asksFor: ["read-ideas"],
+        waitsFor: [
+          { kind: "maker-lacks", lacks: ["web"] },
+          { kind: "older-data", by: "Ann Lee" },
+        ],
+        waitingSince: "2026-12-24T09:00:00.000Z",
+      },
+    ]);
+
+    await events.publish(new ShelfToolChanged(toolId));
+    await vi.waitFor(() =>
+      expect(announced.at(-1)?.now.needsYou).toMatchObject([{ kind: "tool-version", version: 8 }]),
+    );
+    waiting.versions = [];
+    await events.publish(new ShelfToolChanged(toolId));
+    await vi.waitFor(() => expect(announced.at(-1)?.now.needsYou).toEqual([]));
   });
 
   describe("Waiting for you", () => {

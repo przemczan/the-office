@@ -292,12 +292,18 @@
   font: var(--type-body-sm);
 }
 
+.tool-access-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .tool-access {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 10px 16px;
-  padding-top: 14px;
+  padding: 14px 0;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -313,6 +319,29 @@
 .tool-access-words > b {
   font: var(--type-label);
   font-weight: 600;
+}
+
+.tool-access-words > p {
+  margin: 0;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.tool-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-projects > b {
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+p.tool-hint {
+  margin: 0;
+  color: var(--fg-3);
+  font: var(--type-caption);
 }
 
 /* ---- full screen: the page takes the window, the shell around it hidden */
@@ -373,6 +402,83 @@
 }
 
 /* ---- the windows */
+.tool-review-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tool-review-title small {
+  display: block;
+  color: var(--fg-3);
+  font: var(--type-caption);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.tool-review-changed {
+  padding: 11px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-review-changed > small {
+  display: block;
+  margin-top: 4px;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.tool-review-reason {
+  margin: 0;
+}
+
+.tool-review-heading {
+  margin: 0 0 8px;
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.tool-review-heading > small {
+  margin-left: 6px;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.tool-review-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tool-review-refusal {
+  padding: 10px 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tool-review-warning {
+  display: flex;
+  gap: 10px;
+  padding: 11px 20px;
+  border-top: 1px solid var(--warning-border);
+  background: var(--warning-subtle);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-review-warning > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warning-fg);
+}
+
+.tool-review-warning b {
+  font-weight: 600;
+}
+
 .tool-files {
   display: grid;
   grid-template-columns: 210px minmax(0, 1fr);

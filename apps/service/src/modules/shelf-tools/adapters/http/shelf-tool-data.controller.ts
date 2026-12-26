@@ -13,12 +13,13 @@ import {
   UseFilters,
 } from "@nestjs/common";
 import {
-  setShelfToolAccessSchema,
-  useShelfToolVersionWithDataSchema,
-  type SetShelfToolAccess,
+  giveShelfToolAccessSchema,
+  setShelfToolProjectsSchema,
+  useReviewedShelfToolVersionSchema,
+  type GiveShelfToolAccess,
+  type SetShelfToolProjects,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
-  type UseShelfToolVersionWithData,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
@@ -46,16 +47,26 @@ export class ShelfToolDataController {
     private readonly usersOwnTab: UsersOwnTab,
   ) {}
 
-  /** Taking access back only narrows, so a shared tab may do it. */
   @Put("access")
-  async setAccess(
+  async giveAccess(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
-    @Body(new ContractPipe(setShelfToolAccessSchema))
-    { version, key, setting }: SetShelfToolAccess,
+    @Body(new ContractPipe(giveShelfToolAccessSchema))
+    { version, key, setting }: GiveShelfToolAccess,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<ShelfToolResponse> {
-    if (setting !== "off") this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setAccess(toolId, version, key, setting);
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.giveAccess(toolId, version, key, setting);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("projects")
+  async setProjects(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolProjectsSchema)) { projects }: SetShelfToolProjects,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setProjects(toolId, projects);
     return this.openTools.response(toolId);
   }
 
@@ -108,16 +119,26 @@ export class ShelfToolDataController {
     await this.tools.bringBackCopy(toolId, copyId);
   }
 
-  @Post("versions/:version/use-with-data")
+  @Post("versions/:version/use-reviewed")
   @HttpCode(HttpStatus.OK)
-  async useVersionWithData(
+  async useReviewed(
     @Param(new ContractPipe(versionParams)) { toolId, version }: z.infer<typeof versionParams>,
-    @Body(new ContractPipe(useShelfToolVersionWithDataSchema))
-    { copyId }: UseShelfToolVersionWithData,
+    @Body(new ContractPipe(useReviewedShelfToolVersionSchema))
+    review: z.output<typeof useReviewedShelfToolVersionSchema>,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.useVersionWithData(toolId, version, copyId);
+    await this.tools.useReviewed(toolId, version, review);
+    return this.openTools.response(toolId);
+  }
+
+  /** Gives nothing, so a shared tab may do it. */
+  @Post("versions/:version/keep-unused")
+  @HttpCode(HttpStatus.OK)
+  async keepUnused(
+    @Param(new ContractPipe(versionParams)) { toolId, version }: z.infer<typeof versionParams>,
+  ): Promise<ShelfToolResponse> {
+    await this.tools.keepUnused(toolId, version);
     return this.openTools.response(toolId);
   }
 }

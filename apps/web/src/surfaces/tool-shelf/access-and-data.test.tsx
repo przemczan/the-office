@@ -86,7 +86,7 @@ const useVersion = async (data: ShelfToolData, version: number) => {
   const sent = stubService({
     [`GET ${PATH}/data`]: () => ({ status: 200, body: data }),
     [`PUT ${PATH}/version-in-use`]: answer,
-    [`POST ${PATH}/versions/${version}/use-with-data`]: answer,
+    [`POST ${PATH}/versions/${version}/use-reviewed`]: answer,
   });
   const { page } = await opened({ ...using, access: [...using.access] }, <VersionsTab />);
   await until(() => expect(sent).toHaveLength(1));
@@ -177,14 +177,13 @@ describe("using an earlier version", () => {
     const choices = [...dialog().querySelectorAll<HTMLInputElement>('input[type="radio"]')];
     expect(choices.map(({ checked }) => checked)).toEqual([true, false]);
     expect(shownText(dialog())).toContain("The copy from before version 6");
-    expect(shownText(dialog())).toContain("Reaching your home network is turned off");
 
     await act(async () => choices[1]?.click());
     await act(async () => choices[0]?.click());
     await press(dialog(), "Use version 5");
 
     expect(changes()).toEqual([
-      { request: `POST ${PATH}/versions/5/use-with-data`, body: { copyId: COPY.id } },
+      { request: `POST ${PATH}/versions/5/use-reviewed`, body: { data: { copyId: COPY.id } } },
     ]);
   });
 
@@ -196,7 +195,7 @@ describe("using an earlier version", () => {
     await press(dialog(), "Use version 5");
 
     expect(changes()).toEqual([
-      { request: `POST ${PATH}/versions/5/use-with-data`, body: { copyId: null } },
+      { request: `POST ${PATH}/versions/5/use-reviewed`, body: { data: { copyId: null } } },
     ]);
   });
 

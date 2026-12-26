@@ -208,9 +208,43 @@ export interface WaitingStandInChoices {
   readonly count: number;
 }
 
+/** A version of a Shelf tool that waits for the user's review (spec §2.19), from the Tool shelf. */
+export interface ToolVersionWaiting {
+  readonly tool: {
+    readonly id: string;
+    readonly name: string;
+    readonly icon: string;
+    readonly colour: string;
+    /** Null while it is on. */
+    readonly switchedOff: object | null;
+  };
+  readonly version: number;
+  readonly madeAt: Date;
+  /** What it asks for beyond what the tool is allowed now. */
+  readonly asksFor: readonly string[];
+  /** Why else it waits. */
+  readonly waitsFor: readonly ToolVersionWaitReason[];
+}
+
+export type ToolVersionWaitReason =
+  | { readonly kind: "maker-lacks"; readonly lacks: readonly string[] }
+  | { readonly kind: "older-data"; readonly by: string }
+  | { readonly kind: "made-from-waiting"; readonly version: number };
+
+export interface WaitingToolVersion extends Omit<ToolVersionWaiting, "madeAt" | "tool"> {
+  readonly kind: "tool-version";
+  readonly tool: Omit<ToolVersionWaiting["tool"], "switchedOff"> & { readonly isOn: boolean };
+  /** When the version was made. */
+  readonly waitingSince: Date;
+}
+
 /** What waits on the user. A message from a person joins with tier 2 (the user's answer of 2026-10-27). */
 export type NeedsYouItem =
-  WaitingDecision | WaitingInitiativeDecision | WaitingGate | WaitingStandInChoices;
+  | WaitingDecision
+  | WaitingInitiativeDecision
+  | WaitingGate
+  | WaitingStandInChoices
+  | WaitingToolVersion;
 
 /** Where a Proposal's Thread lives, from Conversations. */
 export type ProposalHome =
@@ -537,6 +571,7 @@ export interface NowParts {
   /** How each Task the alarm paused would resume, by its id; read only while the alarm is on. */
   readonly resumes: ReadonlyMap<string, TaskResume | undefined>;
   readonly standInChoices: readonly StandInChoiceWaiting[];
+  readonly toolVersions: readonly ToolVersionWaiting[];
   readonly openProposals: readonly OpenProposal[];
   readonly pullRequests: readonly PullRequestNeedingAttention[];
   /** The installed Skills with an update available, by name. */
@@ -722,7 +757,15 @@ export function currentStageOf(stages: readonly StageOfTask[]): CurrentStage | u
  * knows or that ended (Done or Dropped).
  */
 function needsYouOf(
-  { openDecisions, tasks, offBoardTasks, initiatives, initiativeTasks, standInChoices }: NowParts,
+  {
+    openDecisions,
+    tasks,
+    offBoardTasks,
+    initiatives,
+    initiativeTasks,
+    standInChoices,
+    toolVersions,
+  }: NowParts,
   gates: readonly WaitingGate[],
 ): NeedsYouItem[] {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
@@ -760,6 +803,7 @@ function needsYouOf(
     }),
     ...gates,
     ...waitingStandInChoicesOf(standInChoices),
+    ...toolVersions.map(waitingToolVersionOf),
   ];
   return waiting.toSorted(
     (one, other) => one.waitingSince.getTime() - other.waitingSince.getTime(),
@@ -936,6 +980,23 @@ function waitingStandInChoicesOf(
       count: choices.length,
     },
   ];
+}
+
+function waitingToolVersionOf({
+  tool: { id, name, icon, colour, switchedOff },
+  version,
+  madeAt,
+  asksFor,
+  waitsFor,
+}: ToolVersionWaiting): WaitingToolVersion {
+  return {
+    kind: "tool-version",
+    tool: { id, name, icon, colour, isOn: switchedOff === null },
+    version,
+    asksFor,
+    waitsFor,
+    waitingSince: madeAt,
+  };
 }
 
 /** An outcome of a Task Work no longer knows is left out. */

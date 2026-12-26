@@ -6,11 +6,14 @@ import {
   type ShelfToolData,
   type ShelfToolSummary,
   type ShelfToolVersion,
+  type ShelfToolWaitReason,
+  type ShelfToolAskedAccess,
 } from "@the-office/contracts";
 import { authorWords } from "../../domain/author-words.js";
 import { deletedForGoodAt, type DoneBy, type ShelfTool } from "../../domain/shelf-tool.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
-import { ACCESS_KEYS } from "../../domain/tool-access.js";
+import { ACCESS_KEYS, type AskedAccess } from "../../domain/tool-access.js";
+import type { WaitReason } from "../../domain/version-review.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
 function faceOf({ id, name, whatItDoes, icon, colour }: ShelfTool) {
@@ -28,6 +31,7 @@ export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
     ...faceOf(tool),
     state: tool.switchedOff ? "switched-off" : "on",
     versionInUse: tool.versionInUse,
+    waitingVersion: tool.waitingVersion,
   };
 }
 
@@ -44,10 +48,11 @@ export function toToolResponse(
       by: authorWords(tool.switchedOff.by),
       at: tool.switchedOff.at.toISOString(),
     },
-    access: ACCESS_KEYS.flatMap((key) => {
-      const reason = asked?.[key];
-      return reason === undefined ? [] : [{ key, reason, setting: tool.access[key] ?? "off" }];
-    }),
+    access: askedOf(asked ?? {}).map((each) => ({
+      ...each,
+      setting: tool.access[each.key] ?? "off",
+    })),
+    projects: tool.projects && [...tool.projects],
     versions: versions.map((version) => toVersionResponse(version, chats)),
   };
 }
@@ -70,7 +75,27 @@ function toVersionResponse(
     files,
     bytes,
     dataFormat: version.declaration.dataFormat,
+    asksFor: askedOf(version.declaration.access),
+    waitsFor: version.waitsFor.map(toWaitReasonResponse),
   };
+}
+
+function askedOf(asked: AskedAccess): ShelfToolAskedAccess[] {
+  return ACCESS_KEYS.flatMap((key) => {
+    const reason = asked[key];
+    return reason === undefined ? [] : [{ key, reason }];
+  });
+}
+
+function toWaitReasonResponse(reason: WaitReason): ShelfToolWaitReason {
+  switch (reason.kind) {
+    case "maker-lacks":
+      return { kind: reason.kind, lacks: [...reason.lacks] };
+    case "older-data":
+      return { kind: reason.kind, by: authorWords(reason.by) };
+    case "made-from-waiting":
+      return reason;
+  }
 }
 
 export function toRemovedResponse(

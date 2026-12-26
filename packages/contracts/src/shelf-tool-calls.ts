@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { shelfToolReadCallSchemas, type ShelfToolReadAnswers } from "./shelf-tool-reads.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
 // makes, what it answers, and why it may be refused. `office.js` speaks it, and the service checks it.
@@ -49,11 +50,12 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
     /** The body in base64; null for none. */
     body: z.base64().nullable().default(null),
   }),
+  ...shelfToolReadCallSchemas,
 ]);
 export type ShelfToolCall = z.infer<typeof shelfToolCallSchema>;
 
 /** What each call answers, by its name. */
-export interface ShelfToolCallAnswers {
+export interface ShelfToolCallAnswers extends ShelfToolReadAnswers {
   readonly "data.get": { readonly value?: unknown; readonly revision: number };
   /** `saved` is false when the value changed since `ifRevision`. */
   readonly "data.set": { readonly saved: boolean };

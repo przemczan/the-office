@@ -10,13 +10,13 @@ import {
   isNotNull,
   isNull,
   lt,
-  ne,
+  notInArray,
   notExists,
   sql,
   sum,
 } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import { oldestKeptVersion, type ShelfTool } from "../../domain/shelf-tool.js";
+import { oldestKeptVersion, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
 import type { ToolFile } from "../../domain/tool-files.js";
 import {
   ShelfToolRepository,
@@ -24,6 +24,7 @@ import {
   type NewVersion,
   type ToolChange,
   type ToolToChange,
+  type ToolWithWaiting,
 } from "../../ports/shelf-tool-repository.js";
 import {
   shelfToolFileContents,
@@ -62,6 +63,33 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
       .where(isNotNull(shelfTools.removedAt))
       .orderBy(desc(shelfTools.removedAt), asc(shelfTools.id));
     return rows.map(toolOf);
+  }
+
+  async waiting(): Promise<readonly ToolWithWaiting[]> {
+    const rows = await this.database
+      .select({
+        tool: shelfTools,
+        version: {
+          number: shelfToolVersions.number,
+          madeAt: shelfToolVersions.madeAt,
+          declaration: shelfToolVersions.declaration,
+          waitsFor: shelfToolVersions.waitsFor,
+        },
+      })
+      .from(shelfTools)
+      .innerJoin(
+        shelfToolVersions,
+        and(
+          eq(shelfToolVersions.toolId, shelfTools.id),
+          eq(shelfToolVersions.number, shelfTools.waitingVersion),
+        ),
+      )
+      .where(isNull(shelfTools.removedAt))
+      .orderBy(asc(shelfToolVersions.madeAt), asc(shelfTools.id));
+    return rows.map(({ tool, version }) => ({
+      tool: toolOf(tool),
+      version: { ...version, declaration: declarationOf(version.declaration) },
+    }));
   }
 
   async find(toolId: string): Promise<ShelfTool | undefined> {
@@ -133,22 +161,23 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
 
   addVersion(
     toolId: string,
-    make: (now: ToolToChange, filesInUse: readonly ToolFile[]) => NewVersion,
+    make: (now: ToolToChange, filesBefore: readonly ToolFile[]) => NewVersion,
   ): Promise<ToolChange | undefined> {
     return this.database.transaction(async (transaction) => {
       const now = await locked(transaction, toolId);
       if (now === undefined) return undefined;
-      const made = make(now, await filesOf(transaction, toolId, now.tool.versionInUse));
+      const made = make(now, await filesOf(transaction, toolId, versionToChange(now.tool)));
       await saveVersion(transaction, made);
-      await transaction
-        .delete(shelfToolVersions)
-        .where(
-          and(
-            eq(shelfToolVersions.toolId, toolId),
-            lt(shelfToolVersions.number, oldestKeptVersion(made.tool.lastVersion)),
-            ne(shelfToolVersions.number, made.tool.versionInUse),
+      await transaction.delete(shelfToolVersions).where(
+        and(
+          eq(shelfToolVersions.toolId, toolId),
+          lt(shelfToolVersions.number, oldestKeptVersion(made.tool.lastVersion)),
+          notInArray(
+            shelfToolVersions.number,
+            [made.tool.versionInUse, made.tool.waitingVersion].filter((each) => each !== null),
           ),
-        );
+        ),
+      );
       return saveChange(transaction, made);
     });
   }
@@ -197,21 +226,36 @@ async function locked(transaction: Transaction, toolId: string): Promise<ToolToC
     .for("update");
   if (row === undefined) return undefined;
   const versions = await transaction
-    .select({ number: shelfToolVersions.number, declaration: shelfToolVersions.declaration })
+    .select({
+      number: shelfToolVersions.number,
+      declaration: shelfToolVersions.declaration,
+      waitsFor: shelfToolVersions.waitsFor,
+    })
     .from(shelfToolVersions)
     .where(eq(shelfToolVersions.toolId, toolId));
   return {
     tool: toolOf(row),
     versions: new Map(
-      versions.map(({ number, declaration }) => [number, declarationOf(declaration)]),
+      versions.map(({ number, declaration, waitsFor }) => [
+        number,
+        { declaration: declarationOf(declaration), waitsFor },
+      ]),
     ),
     data: await savedDataOf(transaction, row),
   };
 }
 
 async function saveChange(transaction: Transaction, change: ToolChange): Promise<ToolChange> {
-  const { tool, data } = change;
+  const { tool, data, waits } = change;
   await transaction.update(shelfTools).set(rowOf(tool)).where(eq(shelfTools.id, tool.id));
+  if (waits) {
+    await transaction
+      .update(shelfToolVersions)
+      .set({ waitsFor: waits.for })
+      .where(
+        and(eq(shelfToolVersions.toolId, tool.id), eq(shelfToolVersions.number, waits.version)),
+      );
+  }
   if (data) await applyDataChange(transaction, tool.id, data);
   return change;
 }

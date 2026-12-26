@@ -15,10 +15,12 @@ export function useNeedsYou(): Narrowed<NeedsYouItem> | undefined {
 }
 
 /**
- * The Projects an item is in: its Task's, for a Decision on no Task its Initiative's, and for the
- * Stages waiting for a Stand-in Engine their Tasks'.
+ * The Projects an item is in: its Task's, for a Decision on no Task its Initiative's, for the
+ * Stages waiting for a Stand-in Engine their Tasks', and none for a Tool version, which is
+ * Office-wide.
  */
 function projectsOf(item: NeedsYouItem): readonly string[] {
+  if (item.kind === "tool-version") return [];
   return item.kind === "initiative-decision" || item.kind === "stand-in-choice"
     ? item.projectIds
     : [item.projectId];

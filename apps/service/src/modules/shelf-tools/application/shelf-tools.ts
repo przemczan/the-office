@@ -10,6 +10,7 @@ import {
   type DataCopy,
   type SavedData,
 } from "../domain/saved-data.js";
+import { authorWords } from "../domain/author-words.js";
 import { ShelfToolChanged, ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import {
@@ -17,18 +18,31 @@ import {
   deletedForGoodAt,
   LINE_LIMITS,
   lineProblems,
-  refuseUnlessInUse,
+  refuseUnlessNewest,
   type ShelfTool,
   type ShelfToolAuthor,
   type ShelfToolDetails,
 } from "../domain/shelf-tool.js";
 import { changeFiles, type FilesChange, type ToolFile } from "../domain/tool-files.js";
-import { withAccess, type AccessKey, type AccessSetting } from "../domain/tool-access.js";
+import {
+  askedBeyond,
+  narrowedTo,
+  withAccess,
+  type AccessKey,
+  type AccessSetting,
+} from "../domain/tool-access.js";
+import {
+  makerLacks,
+  withOlderData,
+  type MakerRights,
+  type WaitReason,
+} from "../domain/version-review.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
   type ToolChange,
   type ToolToChange,
+  type VersionToUse,
 } from "../ports/shelf-tool-repository.js";
 
 export const REMOVED_TOOLS_SWEEP = "delete removed tools for good";
@@ -37,12 +51,37 @@ export const REMOVED_TOOLS_SWEEP = "delete removed tools for good";
 export interface MadeIn {
   readonly author: ShelfToolAuthor;
   readonly threadId: string | null;
+  readonly rights: MakerRights;
+}
+
+/** What a user chose as they reviewed a version. */
+export interface VersionReview {
+  /** Each access they set; one left out stays as it is. */
+  readonly access: Readonly<Partial<Record<AccessKey, AccessSetting | undefined>>>;
+  /** Left out, as it is. */
+  readonly projects?: readonly string[] | null | undefined;
+  /** Which data a version that reads an older shape starts with: a copy, or with null the data now. */
+  readonly data?: { readonly copyId: string | null } | undefined;
 }
 
 export interface VersionChange {
   readonly files: FilesChange;
   /** The line saying what changed. */
   readonly changed: string;
+}
+
+/** A version that waits for the user's review, as what lists it apart from the shelf reads it. */
+export interface WaitingToolVersion {
+  readonly tool: ShelfTool;
+  readonly version: number;
+  readonly madeAt: Date;
+  /** What it asks for beyond what the tool is allowed now. */
+  readonly asksFor: readonly AccessKey[];
+  /** Why else it waits, with who made it or went back to it in words. */
+  readonly waitsFor: readonly (
+    | Exclude<WaitReason, { kind: "older-data" }>
+    | { readonly kind: "older-data"; readonly by: string }
+  )[];
 }
 
 /** The Tool shelf (spec §2.19): its tools, their versions and files, and the removed ones. */
@@ -66,6 +105,20 @@ export class ShelfTools implements OnModuleInit {
   /** The removed tools, the one removed last first. */
   removed(): Promise<readonly ShelfTool[]> {
     return this.repository.removed();
+  }
+
+  /** The versions that wait for the user's review, of the tools on the shelf, made first first. */
+  async waitingVersions(): Promise<readonly WaitingToolVersion[]> {
+    const waiting = await this.repository.waiting();
+    return waiting.map(({ tool, version: { number, madeAt, declaration, waitsFor } }) => ({
+      tool,
+      version: number,
+      madeAt,
+      asksFor: askedBeyond(declaration.access, tool.access),
+      waitsFor: waitsFor.map((reason) =>
+        reason.kind === "older-data" ? { ...reason, by: authorWords(reason.by) } : reason,
+      ),
+    }));
   }
 
   /** A tool on the shelf; one that was removed isn't found. */
@@ -95,20 +148,25 @@ export class ShelfTools implements OnModuleInit {
     return file;
   }
 
-  /** Makes a tool, its first version in use at once. */
+  /** Makes a tool, its first version in use at once unless it waits for the user. */
   async create(
     given: ShelfToolDetails,
     { files: change, changed }: VersionChange,
-    { author, threadId }: MadeIn,
+    { author, threadId, rights }: MadeIn,
   ): Promise<ShelfTool> {
     const { details, problems } = checkedDetails(given);
     const saved = checkedVersion([], { files: change, changed }, problems);
+    const asked = saved.declaration.access;
+    const waitsFor = makerLacks(asked, rights);
+    const waits = waitsFor.length > 0 || askedBeyond(asked, {}).length > 0;
     const tool: ShelfTool = {
       id: randomUUID(),
       ...details,
-      versionInUse: 1,
+      versionInUse: waits ? null : 1,
+      waitingVersion: waits ? 1 : null,
       lastVersion: 1,
       access: {},
+      projects: null,
       switchedOff: null,
       removed: null,
     };
@@ -125,6 +183,7 @@ export class ShelfTools implements OnModuleInit {
         threadId,
         madeAt,
         madeFrom: null,
+        waitsFor,
       },
       data: {
         copyBefore: null,
@@ -138,34 +197,38 @@ export class ShelfTools implements OnModuleInit {
   }
 
   /**
-   * Saves the next version, made from version `madeFrom`, and puts it in use. Until versions can
-   * wait for the user, what the users allowed the version before ends with it.
+   * Saves the next version, made from version `madeFrom`, and puts it in use, or leaves it waiting
+   * for the user in place of the one that waited (spec §2.19, "A version that waits for you").
    */
   change(
     toolId: string,
     madeFrom: number,
     change: VersionChange,
-    { author, threadId }: MadeIn,
+    { author, threadId, rights }: MadeIn,
   ): Promise<ShelfTool> {
     return this.saved(toolId, () =>
-      this.repository.addVersion(toolId, ({ tool, versions, data }, filesInUse) => {
+      this.repository.addVersion(toolId, (now, filesBefore) => {
+        const { tool, data } = now;
         refuseRemoved(tool);
-        refuseUnlessInUse(tool, madeFrom);
-        const saved = checkedVersion(filesInUse, change);
+        refuseUnlessNewest(tool, madeFrom);
+        const saved = checkedVersion(filesBefore, change);
+        const { declaration } = saved;
         const number = tool.lastVersion + 1;
-        const { dataFormat } = saved.declaration;
-        if (needsOlderData(data, dataFormat)) {
-          throw new ShelfToolRefused([
-            `"dataFormat" is ${dataFormat} in tool.json, and the saved data already has format ${data.dataFormat}. A new version reads that format or a higher one.`,
-          ]);
-        }
         const madeAt = this.schedule.now();
+        const reasons: readonly WaitReason[] = [
+          ...makerLacks(declaration.access, rights),
+          ...(madeFrom === tool.waitingVersion
+            ? [{ kind: "made-from-waiting", version: madeFrom } as const]
+            : []),
+        ];
+        const waitsFor = needsOlderData(data, declaration.dataFormat)
+          ? withOlderData(reasons, author)
+          : reasons;
         return {
-          tool: { ...tool, versionInUse: number, lastVersion: number, access: {} },
-          data: dataAsVersionStarts(
-            data,
-            declarationInUse(tool, versions),
-            { number, dataFormat },
+          ...putInUseOrWaiting(
+            { ...now, tool: { ...tool, lastVersion: number } },
+            number,
+            { declaration, waitsFor },
             madeAt,
           ),
           files: saved.files,
@@ -173,11 +236,12 @@ export class ShelfTools implements OnModuleInit {
             number,
             changed: saved.changed,
             filesChanged: saved.filesChanged,
-            declaration: saved.declaration,
+            declaration,
             author,
             threadId,
             madeAt,
             madeFrom,
+            waitsFor,
           },
         };
       }),
@@ -199,76 +263,107 @@ export class ShelfTools implements OnModuleInit {
   }
 
   /**
-   * Puts another kept version in use; the later ones stay. One that reads an older shape of the
-   * saved data is refused: `useVersionWithData` has the user choose its data.
+   * Puts another kept version in use; the later ones stay. One that needs a review is left waiting
+   * when a person asks for it, and refused to a user, who reviews it with `useReviewed`.
    */
-  useVersion(toolId: string, version: number): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool, versions, data }) => {
-      const { dataFormat } = declarationIn(versions, version);
+  useVersion(toolId: string, version: number, by: ShelfToolAuthor): Promise<ShelfTool> {
+    return this.updated(toolId, (now) => {
+      const { tool, versions, data } = now;
+      const kept = keptVersion(versions, version);
       if (version === tool.versionInUse) return { tool };
-      if (needsOlderData(data, dataFormat)) {
+      const older = needsOlderData(data, kept.declaration.dataFormat);
+      const waitsFor = older ? withOlderData(kept.waitsFor, by) : kept.waitsFor;
+      const change = putInUseOrWaiting(now, version, { ...kept, waitsFor }, this.schedule.now());
+      if (change.tool.waitingVersion !== version) return change;
+      if (by.kind === "user") {
         throw new ShelfToolRefused([
-          `Version ${version} reads an older shape of the saved data. Only the user chooses which data it starts with, by Use this version on the tool's Versions tab.`,
+          `Version ${version} is used once you reviewed it, on the tool's page.`,
         ]);
       }
+      return older ? { ...change, waits: { version, for: waitsFor } } : change;
+    });
+  }
+
+  /** Puts a version in use as the user chose on its review; nothing is left to wait for in it. */
+  useReviewed(
+    toolId: string,
+    version: number,
+    { access: set, projects, data: chosen }: VersionReview,
+  ): Promise<ShelfTool> {
+    return this.updated(toolId, (now) => {
+      const { tool, versions, data } = now;
+      const { declaration } = keptVersion(versions, version);
+      if (version === tool.versionInUse) {
+        throw new ShelfToolRefused([
+          `Version ${version} is in use already. Change what it may do on its Access tab.`,
+        ]);
+      }
+      let { access } = tool;
+      for (const [key, setting] of Object.entries(set) as [AccessKey, AccessSetting][]) {
+        if (declaration.access[key] === undefined) throw notAskedFor(version);
+        access = withAccess(access, key, setting);
+      }
       return {
-        tool: { ...tool, versionInUse: version, access: {} },
-        data: dataAsVersionStarts(
-          data,
-          declarationInUse(tool, versions),
-          { number: version, dataFormat },
+        ...inUse(
+          {
+            ...now,
+            tool: { ...tool, access, projects: projects === undefined ? tool.projects : projects },
+          },
+          version,
+          declaration,
           this.schedule.now(),
         ),
+        ...this.dataChosen(data, version, declaration.dataFormat, chosen),
+        waits: { version, for: [] },
       };
     });
   }
 
-  /**
-   * Goes back to a version that reads an older shape of the saved data, which starts with the copy
-   * `copyId` or, with null, the data as it is now. The data of before is kept as a copy.
-   */
-  useVersionWithData(toolId: string, version: number, copyId: string | null): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool, versions, data }) => {
-      const { dataFormat } = declarationIn(versions, version);
-      if (!needsOlderData(data, dataFormat)) {
-        throw new ShelfToolRefused([
-          `Version ${version} reads the saved data as it is, so there is nothing to choose.`,
-        ]);
+  /** Leaves the version that waits in the list, unused, so the one in use goes on alone. */
+  keepUnused(toolId: string, version: number): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => {
+      if (tool.versionInUse === null) {
+        throw new ShelfToolRefused(["No version of this tool is in use yet, so none goes on."]);
       }
-      const copy = copyId === null ? undefined : readableCopy(data, copyId, version, dataFormat);
-      return {
-        tool: { ...tool, versionInUse: version, access: {} },
-        data: {
-          copyBefore: { kind: "going-back", version },
-          values: copy ? { fromCopy: copy.id } : "stay",
-          dataFormat: copy?.dataFormat ?? dataFormat,
-          at: this.schedule.now(),
-        },
-      };
+      return { tool: version === tool.waitingVersion ? { ...tool, waitingVersion: null } : tool };
     });
   }
 
   /**
-   * Allows the tool what `version`, the one the user read, asks for, refused once another is in use,
-   * or takes it back, whichever is. It counts from the tool's next call on.
+   * Gives the tool what `version`, the one the user read, asks for, refused once another is in use.
+   * It counts from the tool's next call on.
    */
-  setAccess(
+  giveAccess(
     toolId: string,
     version: number,
     key: AccessKey,
-    setting: AccessSetting,
+    setting: Exclude<AccessSetting, "off">,
   ): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions }) => {
-      if (setting !== "off" && version !== tool.versionInUse) {
+      if (version !== tool.versionInUse) {
         throw new ShelfToolRefused([
-          `Version ${tool.versionInUse} is in use now. Look at what it asks for, then allow it.`,
+          tool.versionInUse === null
+            ? "No version is in use yet. Review the one that waits."
+            : `Version ${tool.versionInUse} is in use now. Look at what it asks for, then allow it.`,
         ]);
       }
-      if (declarationInUse(tool, versions).access[key] === undefined) {
-        throw new ShelfToolRefused([`Version ${tool.versionInUse} doesn't ask for this access.`]);
+      if (keptVersion(versions, version).declaration.access[key] === undefined) {
+        throw notAskedFor(version);
       }
       return { tool: { ...tool, access: withAccess(tool.access, key, setting) } };
     });
+  }
+
+  /** Takes an access back, whichever version is in use; the next call for it is refused. */
+  takeBackAccess(toolId: string, key: AccessKey): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({
+      tool: { ...tool, access: withAccess(tool.access, key, "off") },
+    }));
+  }
+
+  /** In which Projects the tool reads: these alone, or every one with null. */
+  setProjects(toolId: string, projects: readonly string[] | null): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({ tool: { ...tool, projects } }));
   }
 
   /** Deletes everything the tool saved, a copy kept; with nothing saved, changes nothing. */
@@ -291,7 +386,7 @@ export class ShelfTools implements OnModuleInit {
   bringBackCopy(toolId: string, copyId: string): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions, data }) => {
       const { dataFormat } = declarationInUse(tool, versions);
-      const copy = readableCopy(data, copyId, tool.versionInUse, dataFormat);
+      const copy = readableCopy(data, copyId, dataFormat);
       return {
         tool,
         data: {
@@ -334,6 +429,35 @@ export class ShelfTools implements OnModuleInit {
     await this.events.publish(new ShelfToolChanged(toolId));
   }
 
+  /** What the user chose for a version that reads an older shape; any other has no choice. */
+  private dataChosen(
+    data: SavedData,
+    version: number,
+    dataFormat: number,
+    chosen: VersionReview["data"],
+  ): Pick<ToolChange, "data"> {
+    if (!needsOlderData(data, dataFormat)) {
+      if (chosen === undefined) return {};
+      throw new ShelfToolRefused([
+        `Version ${version} reads the saved data as it is, so there is nothing to choose.`,
+      ]);
+    }
+    if (chosen === undefined) {
+      throw new ShelfToolRefused([
+        `Version ${version} reads an older shape of the saved data. Choose which data it starts with.`,
+      ]);
+    }
+    const copy = chosen.copyId === null ? undefined : readableCopy(data, chosen.copyId, dataFormat);
+    return {
+      data: {
+        copyBefore: { kind: "going-back", version },
+        values: copy ? { fromCopy: copy.id } : "stay",
+        dataFormat: copy?.dataFormat ?? dataFormat,
+        at: this.schedule.now(),
+      },
+    };
+  }
+
   private async sweep(): Promise<void> {
     const now = this.schedule.now();
     const keptFor = deletedForGoodAt(now).getTime() - now.getTime();
@@ -367,28 +491,61 @@ function refuseRemoved(tool: ShelfTool): void {
   if (tool.removed) throw new ShelfToolNotFound(tool.id);
 }
 
-function declarationIn(versions: ToolToChange["versions"], version: number): Declaration {
-  const declaration = versions.get(version);
-  if (!declaration) throw versionNotKept(version);
-  return declaration;
+function keptVersion(versions: ToolToChange["versions"], version: number): VersionToUse {
+  const kept = versions.get(version);
+  if (!kept) throw versionNotKept(version);
+  return kept;
 }
 
 function declarationInUse(tool: ShelfTool, versions: ToolToChange["versions"]): Declaration {
-  return declarationIn(versions, tool.versionInUse);
+  if (tool.versionInUse === null) {
+    throw new ShelfToolRefused(["No version of this tool is in use yet."]);
+  }
+  return keptVersion(versions, tool.versionInUse).declaration;
+}
+
+/** The version in use, or waiting when it has a reason to or asks for more than is allowed. */
+function putInUseOrWaiting(
+  now: ToolToChange,
+  version: number,
+  { declaration, waitsFor }: VersionToUse,
+  at: Date,
+): ToolChange {
+  return waitsFor.length > 0 || askedBeyond(declaration.access, now.tool.access).length > 0
+    ? { tool: { ...now.tool, waitingVersion: version } }
+    : inUse(now, version, declaration, at);
+}
+
+/** The version in use, with no more access than it asks for, and none waiting. */
+function inUse(
+  { tool, versions, data }: ToolToChange,
+  version: number,
+  { access, dataFormat }: Declaration,
+  at: Date,
+): ToolChange {
+  const before = tool.versionInUse === null ? undefined : declarationInUse(tool, versions);
+  return {
+    tool: {
+      ...tool,
+      versionInUse: version,
+      waitingVersion: null,
+      access: narrowedTo(access, tool.access),
+    },
+    data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),
+  };
+}
+
+function notAskedFor(version: number): ShelfToolRefused {
+  return new ShelfToolRefused([`Version ${version} doesn't ask for this access.`]);
 }
 
 /** The copy, refused when it isn't kept or its shape is newer than the version reads. */
-function readableCopy(
-  data: SavedData,
-  copyId: string,
-  version: number,
-  dataFormat: number,
-): DataCopy {
+function readableCopy(data: SavedData, copyId: string, dataFormat: number): DataCopy {
   const copy = data.copies.find(({ id }) => id === copyId);
   if (!copy) throw new ShelfToolRefused(["This copy isn't kept any more."]);
   if (copy.dataFormat > dataFormat) {
     throw new ShelfToolRefused([
-      `Version ${version} can't read this copy, as a later version saved it in a newer shape.`,
+      "This version can't read the copy, as a later one saved it in a newer shape.",
     ]);
   }
   return copy;

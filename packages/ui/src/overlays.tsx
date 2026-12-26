@@ -86,6 +86,16 @@ interface DialogContentProps {
    * phone one More actions button that opens a sheet of them, so the main action keeps the room.
    */
   readonly moreActions?: readonly DialogMoreAction[];
+  /**
+   * What stays in view between the body and the bar however far the body scrolls, such as a warning
+   * to read before the actions.
+   */
+  readonly aboveBar?: ReactNode;
+  /**
+   * On a phone every one of `actions` and Close stand one under another across the width, for a
+   * window where no choice may be harder to find than another.
+   */
+  readonly stacksBarOnPhone?: boolean;
   readonly step?: DialogStep;
   /**
    * Offers Maximize next to the X: the window fills the browser window, less a margin, until
@@ -172,6 +182,8 @@ export function Dialog({
   children,
   actions,
   moreActions,
+  aboveBar,
+  stacksBarOnPhone = false,
   step,
   maximizable = false,
   unsavedChanges,
@@ -245,6 +257,7 @@ export function Dialog({
   if (keepsHeight || wholeStep?.keepsHeight) frameClasses.push("keeps-height");
   if (isMaximized) frameClasses.push("maximized");
   if (barStep) frameClasses.push("has-step");
+  if (stacksBarOnPhone) frameClasses.push("stacks-bar");
   // On the body, so a window opened from inside a card is over the whole page and takes none of the
   // card's styles.
   return createPortal(
@@ -284,6 +297,7 @@ export function Dialog({
           {children}
         </div>
         {wholeStep && <div className="dialog-body">{step?.content}</div>}
+        {aboveBar && !wholeStep && <div className="dialog-above-bar">{aboveBar}</div>}
         {/* Kept while the confirmation is over it, so Cancel brings it back as it was. */}
         {step && !step.takesWindow && (
           <div className="dialog-step" hidden={confirmingClose}>

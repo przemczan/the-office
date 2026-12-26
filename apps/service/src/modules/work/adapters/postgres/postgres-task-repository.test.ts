@@ -125,6 +125,45 @@ describe("PostgresTaskRepository", () => {
     expect(everywhere).not.toContain(plain.id);
   });
 
+  it("reads the newest created Tasks a page at a time, archived ones too, none kept off the board", async () => {
+    const projectId = `project-${randomUUID()}`;
+    const at = new Date("2026-01-01T10:00:00.000Z");
+    // Two created at the same moment are told apart by id.
+    const [one, other, oldest] = [
+      await aTask(projectId),
+      await aTask(projectId),
+      await aTask(projectId),
+    ];
+    for (const { id } of [one, other]) await withColumns(id, { createdAt: at });
+    await withColumns(oldest.id, { createdAt: new Date(at.getTime() - 1000) });
+    await archivedAt(oldest.id, at);
+    for (const madeFor of ["onboard", "run-environment-setup"] as const) {
+      await withColumns((await aTask(projectId)).id, { madeFor });
+    }
+    const elsewhere = await aTask(`project-${randomUUID()}`);
+    const initiativeId = await anInitiativeId();
+    await withColumns(elsewhere.id, { initiativeId });
+    const asked = {
+      projects: [projectId],
+      initiativeId: undefined,
+      state: undefined,
+      after: undefined,
+      limit: 2,
+    };
+    const read = async (query: object) =>
+      idsOf(await repository().newestCreated({ ...asked, ...query }));
+
+    const first = await repository().newestCreated(asked);
+    const last = first.at(-1)!;
+
+    expect(idsOf(first)).toEqual([one.id, other.id].toSorted().toReversed());
+    expect(await read({ after: { at: last.createdAt, id: last.id } })).toEqual([oldest.id]);
+    expect(await read({ state: "dropped" })).toEqual([oldest.id]);
+    expect(await read({ initiativeId })).toEqual([]);
+    expect(await read({ initiativeId, projects: "all" })).toEqual([elsewhere.id]);
+    expect(await read({ projects: [] })).toEqual([]);
+  });
+
   it("reads the Tasks in the states asked for", async () => {
     const { id } = await aTask(`project-${randomUUID()}`);
 

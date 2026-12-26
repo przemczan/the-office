@@ -10,6 +10,8 @@ export const TOOL: ShelfTool = {
   colour: "teal",
   state: "on",
   versionInUse: 1,
+  waitingVersion: null,
+  projects: null,
   switchedOff: null,
   access: [],
   versions: [],
@@ -27,5 +29,7 @@ export function toolVersion(number: number, dataFormat = 1): ShelfToolVersion {
     files: 3,
     bytes: 2048,
     dataFormat,
+    asksFor: [],
+    waitsFor: [],
   };
 }

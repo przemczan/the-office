@@ -8,8 +8,10 @@ import {
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
 import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
 import { ToolCalls } from "../../application/tool-calls.js";
+import type { TaskPlace } from "../../domain/office-read.js";
 import { ToolCallRefused, type ToolCall, type ToolRequestAnswer } from "../../domain/tool-call.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
@@ -38,7 +40,7 @@ export class ShelfToolCallsController {
       this.usersOwnTab.refuseSharedCall(signedInDeviceId);
       const checked = checkedCall(call);
       const answer = await this.calls.answer({ toolId, version, page }, checked);
-      return { answer: checked.call === "fetch" ? inBase64(answer as ToolRequestAnswer) : answer };
+      return { answer: onTheWire(checked, answer) };
     } catch (error) {
       if (!(error instanceof ToolCallRefused)) throw error;
       return { refusal: { code: error.code, message: error.message } };
@@ -58,12 +60,37 @@ function checkedCall(given: unknown): ToolCall {
 }
 
 function toToolCall(call: ShelfToolCall): ToolCall {
+  if (call.call === "read.tasks") {
+    const { after, ...asked } = call;
+    return after === undefined ? asked : { ...asked, after: placeFrom(after) };
+  }
   if (call.call !== "fetch") return call;
   const { address, method, headers, body } = call;
   return {
     call: "fetch",
     request: { address, method, headers, body: body === null ? null : Buffer.from(body, "base64") },
   };
+}
+
+/** Where the page before ended. A tool may send any text, so one the database can't read is refused too. */
+function placeFrom(after: string): TaskPlace {
+  try {
+    const { at, id } = cursorFrom(after);
+    if (at.getTime() > 0 && z.uuid().safeParse(id).success) return { at, id };
+  } catch {
+    // Refused below, as one that names no Task.
+  }
+  throw new ToolCallRefused("wrong-call", "The tool asked for a page of Tasks that isn't there.");
+}
+
+/** The answer in the contract's shape; Nest writes its dates as ISO text. */
+function onTheWire({ call }: ToolCall, answer: unknown): unknown {
+  if (call === "fetch") return inBase64(answer as ToolRequestAnswer);
+  if (call === "read.tasks") {
+    const { tasks, next } = answer as { readonly tasks: unknown; readonly next: TaskPlace | null };
+    return { tasks, next: cursorText(next ?? undefined) };
+  }
+  return answer;
 }
 
 function inBase64({ body, ...answer }: ToolRequestAnswer) {

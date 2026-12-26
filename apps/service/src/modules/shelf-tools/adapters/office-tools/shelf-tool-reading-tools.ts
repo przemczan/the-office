@@ -3,6 +3,7 @@ import { z } from "zod";
 import { OfficeToolRegistry } from "../../../engine/index.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolData } from "../../application/tool-data.js";
+import { versionToChange } from "../../domain/shelf-tool.js";
 import { answered } from "./tool-answers.js";
 import { fileWords, guideWords, toolLine, toolWords } from "./words-for-agents.js";
 
@@ -15,7 +16,9 @@ const readFileInput = z.object({
     .int()
     .positive()
     .optional()
-    .describe("The version to read it in; the one in use when left out."),
+    .describe(
+      "The version to read it in; the one that waits for the user, else the one in use, when left out.",
+    ),
 });
 
 const wholeShelf = () => ({ kind: "shelf-tool", id: "" }) as const;
@@ -49,7 +52,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
       name: "read_shelf_tool",
       area: "toolShelf",
       description:
-        "Reads one tool on the Tool shelf: its name and mark, the files of the version in use with their sizes, how much data it saved, the access the users allow it, and its versions. Read it before you change the tool.",
+        "Reads one tool on the Tool shelf: its name and mark, the files of its newest version, waiting or in use, with their sizes, how much data it saved, the access the users allow it, and its versions. Read it before you change the tool.",
       input: readInput,
       authority: { group: "lookAtTools", title: "Read a tool", subject },
       run: ({ toolId: id }) =>
@@ -58,7 +61,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
           return toolWords(
             tool,
             await this.tools.versions(id),
-            await this.tools.files(id, tool.versionInUse),
+            await this.tools.files(id, versionToChange(tool)),
             await this.data.saved(id),
           );
         }),
@@ -72,8 +75,8 @@ export class ShelfToolReadingTools implements OnModuleInit {
       authority: { group: "lookAtTools", title: "Read a tool's file", subject },
       run: ({ toolId: id, path, version }) =>
         answered(async () => {
-          const inUse = (await this.tools.get(id)).versionInUse;
-          return fileWords(await this.tools.file(id, version ?? inUse, path));
+          const newest = versionToChange(await this.tools.get(id));
+          return fileWords(await this.tools.file(id, version ?? newest, path));
         }),
     });
     this.registry.register({

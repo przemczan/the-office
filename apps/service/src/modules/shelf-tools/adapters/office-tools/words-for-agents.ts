@@ -1,4 +1,12 @@
-import { SHELF_TOOL_LOOK_COLOURS, type ShelfToolCallRefusalCode } from "@the-office/contracts";
+import {
+  fullStatsRangeSchema,
+  fullStatsSplitSchema,
+  SHELF_TOOL_LOOK_COLOURS,
+  SHELF_TOOL_TASKS_PAGE_SIZE,
+  shelfToolReadAnswerSchemas,
+  taskStateSchema,
+  type ShelfToolCallRefusalCode,
+} from "@the-office/contracts";
 import { authorWords } from "../../domain/author-words.js";
 import { NEWEST_FORMAT } from "../../domain/declaration.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
@@ -17,8 +25,13 @@ import {
   VALUE_NAME_LENGTH,
   type SavedData,
 } from "../../domain/saved-data.js";
-import { KEPT_VERSIONS, type ShelfTool } from "../../domain/shelf-tool.js";
-import { ACCESS_KEYS, type AccessKey } from "../../domain/tool-access.js";
+import { KEPT_VERSIONS, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
+import {
+  ACCESS_KEYS,
+  askedKeys,
+  type AccessKey,
+  type AskedAccess,
+} from "../../domain/tool-access.js";
 import {
   FETCHED_FILE_BYTES,
   textOf,
@@ -34,6 +47,13 @@ const MB = KB * KB;
 
 /** What each entry of the access list lets a tool do. */
 const ACCESS_WORDS: Readonly<Record<AccessKey, string>> = {
+  "read-projects": "read each Project's name, mark and repository address.",
+  "read-tasks":
+    "read a Task's title, Kind, state, priority, Tags, Project, Initiative, Description, Plan, Definition of Done and dates.",
+  "read-initiatives":
+    "read an Initiative's and a Roadmap's name, state, outcome or goal, and what is in it.",
+  "read-ideas": "read an Idea's title, notes, state and Project.",
+  "read-stats": "read the figures of the Stats page.",
   "reach-home-network":
     "send requests to the devices on the user's home network, such as a router, a meter or a server, and read what they answer.",
 };
@@ -52,41 +72,50 @@ const REFUSAL_WORDS: Readonly<Record<ShelfToolCallRefusalCode, string>> = {
   "wrong-call": "the call itself is wrong, so the tool's code needs a fix.",
 };
 
-export function toolLine({ id, name, whatItDoes, versionInUse, switchedOff }: ShelfTool): string {
-  const state = switchedOff ? `, switched off by ${authorWords(switchedOff.by)}` : "";
-  return `${name}, id ${id}: ${whatItDoes} Version ${versionInUse} is in use${state}.`;
+export function toolLine(tool: ShelfTool): string {
+  const { id, name, whatItDoes, switchedOff } = tool;
+  const state = switchedOff ? ` It is switched off by ${authorWords(switchedOff.by)}.` : "";
+  return `${name}, id ${id}: ${whatItDoes} ${versionStateWords(tool)}${state}`;
 }
 
-/** A tool as `read_shelf_tool` answers it: the files are those of the version in use. */
+/** Which version is in use, and which one waits. */
+export function versionStateWords({ versionInUse, waitingVersion }: ShelfTool): string {
+  if (waitingVersion === null) return `Version ${versionInUse} is in use.`;
+  const meanwhile =
+    versionInUse === null ? "None is in use yet." : `Version ${versionInUse} is in use meanwhile.`;
+  return `Version ${waitingVersion} waits for the user to review it on the tool's page. ${meanwhile}`;
+}
+
+/** A tool as `read_shelf_tool` answers it: the files are those of `versionToChange`. */
 export function toolWords(
   tool: ShelfTool,
   versions: readonly KeptVersion[],
   files: readonly ToolFile[],
   data: SavedData,
 ): string {
-  const asked =
-    versions.find(({ number }) => number === tool.versionInUse)?.declaration.access ?? {};
+  const version = versionToChange(tool);
+  const asked = versions.find(({ number }) => number === version)?.declaration.access ?? {};
   return [
     toolLine(tool),
     `Its mark: icon ${tool.icon}, colour ${tool.colour}.`,
-    `## Files of version ${tool.versionInUse}\n\n${files
+    `## Files of version ${version}\n\n${files
       .map(
         ({ path, content, fetchedFrom }) =>
           `- ${path} (${content.byteLength} bytes${fetchedFrom === null ? "" : `, fetched from ${fetchedFrom}`})`,
       )
       .join("\n")}`,
     `Its saved data: ${data.values} values, ${data.bytes} bytes, in format ${data.dataFormat}. Only the tool and the users read them.`,
-    `Its access: ${accessWords(asked, tool)}`,
+    `The access version ${version} asks for: ${accessWords(asked, tool)}`,
     `## Versions, newest first\n\n${versions.map(versionLine).join("\n")}`,
-    `Read a file with read_shelf_tool_file. A change is made from version ${tool.versionInUse}, the one in use.`,
+    `Read a file with read_shelf_tool_file. A change is made from version ${version}.`,
   ].join("\n\n");
 }
 
-function accessWords(asked: Readonly<Partial<Record<AccessKey, string>>>, tool: ShelfTool): string {
-  const keys = ACCESS_KEYS.filter((key) => asked[key] !== undefined);
+function accessWords(asked: AskedAccess, tool: ShelfTool): string {
+  const keys = askedKeys(asked);
   return keys.length === 0
-    ? "it asks for none."
-    : `${keys.map((key) => `${key} is ${tool.access[key] ?? "off"}`).join(", ")}. Only a user allows it, on the tool's Access tab.`;
+    ? "none."
+    : `${keys.map((key) => `${key} is ${tool.access[key] ?? "off"}`).join(", ")}. Only a user allows it.`;
 }
 
 /** A file as an Agent reads it: a large fetched one never passes through the Agent. */
@@ -102,11 +131,42 @@ function versionLine({ number, changed, author, madeAt, madeFrom }: KeptVersion)
   return `- Version ${number}: ${changed} (by ${authorWords(author)}, ${madeAt.toISOString()}${from})`;
 }
 
+/** The guide's part on `office.read`, its fields those of the contract's answers. */
+function readingWords(): string {
+  const answers = shelfToolReadAnswerSchemas;
+  const [read] = answers["read.stats-over-time"].shape.stats.options;
+  const { tasks } = answers["read.tasks"].shape;
+  const { task } = answers["read.task"].shape;
+  const { roadmaps } = answers["read.roadmaps"].shape;
+  const { stats } = answers["read.stats"].shape;
+  return `## Reading The Office
+
+office.read reads what The Office holds, once a user allowed the access each call needs, asked for in tool.json. Every call answers a promise.
+
+- await office.read.projects(), with "read-projects": a list of { ${fields(answers["read.projects"].shape.projects.element)} }. "mark" is { label, colour }; "repositoryAddress" is null when The Office doesn't know it.
+- await office.read.tasks({ project, initiative, state, after }), with "read-tasks": { tasks, next }, the newest created first, archived ones too. Each has { ${fields(tasks.element)} }. Every option may be left out: "project" and "initiative" are ids, "state" one of ${taskStateSchema.options.join(", ")}.
+- await office.read.task(id), with "read-tasks": the same with its long texts, { ${fields(task.unwrap())} }, or null when there is no such Task for this tool.
+- await office.read.initiatives(), with "read-initiatives": a list of { ${fields(answers["read.initiatives"].shape.initiatives.element)} }.
+- await office.read.roadmaps(), with "read-initiatives": a list of { ${fields(roadmaps.element)} }. Each item has { ${fields(roadmaps.element.shape.items.element)} }.
+- await office.read.ideas(), with "read-ideas": a list of { ${fields(answers["read.ideas"].shape.ideas.element)} }. "projectId" is null for an Office-wide one.
+- await office.read.stats(), with "read-stats": this week's figures, { ${fields(stats)} }. "topTasks" has { ${fields(stats.shape.topTasks.element)} } each; "days" is the whole Office's tokens a day, or null while the tool reads chosen Projects only.
+- await office.read.statsOverTime({ range, split }), with "read-stats": { ${fields(read)} }, or only { state: "not-available" } while The Office has no Grafana to read it from: show that plainly. "range" is ${fullStatsRangeSchema.options.join(", ")} (7d when left out), "split" ${fullStatsSplitSchema.options.join(", ")} (model when left out). "usage" is a list of { at, groups }, each group { name, tokens, estimatedCostUsd }. Split by project, "name" is the Project's id, "" for work in none, and "unknown" for a name The Office can't tell.
+
+- tasks answers ${SHELF_TOOL_TASKS_PAGE_SIZE} at a time. While "next" isn't null, more follow: pass it as "after", with the same other options.
+- An answer names another record by its id alone. To show its name, read that record too, with its own access. Dates are ISO text.
+- A user may keep a tool to chosen Projects. Then everything outside them is missing from every answer, as if it weren't there, Office-wide Ideas too. So never take an answer for the whole Office, and expect an id you can't find.
+- A user may take access back at any time, and the next call is refused with not-allowed. Catch it for each call and show what the tool can do without it.`;
+}
+
+function fields({ shape }: { readonly shape: object }): string {
+  return Object.keys(shape).join(", ");
+}
+
 /** The guide (spec §2.19), made from the limits and names The Office checks a tool by. */
 export function guideWords(): string {
   return `# Building a tool for the Tool shelf
 
-A tool is one page of a few small files, which every user of The Office opens from the shelf. Make it with create_shelf_tool and change it with change_shelf_tool. Each call saves one version, with every file it writes, edits or deletes, and puts it in use at once.
+A tool is one page of a few small files, which every user of The Office opens from the shelf. Make it with create_shelf_tool and change it with change_shelf_tool. Each call saves one version, with every file it writes, edits or deletes, and puts it in use, unless it waits for the user (below).
 
 ## The declaration
 
@@ -116,7 +176,7 @@ Every tool has the file tool.json: { "format": ${NEWEST_FORMAT}, "page": "index.
 - "dataFormat", 1 when left out, is the shape of the saved data. Raise it by one only when you change that shape, and convert the data (below).
 - "access" is what the tool asks the users to allow, each with its reason in one line for them: { "reach-home-network": "To read the power meter." }. It may ask for:
 ${ACCESS_KEYS.map((key) => `  - ${key}: ${ACCESS_WORDS[key]}`).join("\n")}
-- Access starts off, and is off again after every new version. Only a user allows it, on the tool's Access tab, so tell them to after each change you make to a tool that asks for it.
+- Only a user allows access. A version that asks for more than is allowed now waits for their review, and the one in use goes on meanwhile; the next change is then made from the version that waits. A version also waits when it could do what you may not do yourself, as reaching the home network or reading Stats. Tell the user when a version waits. A call for what they didn't allow is refused with not-allowed, so have the tool work without it.
 
 ## Files
 
@@ -160,9 +220,11 @@ await office.fetch(address, { method, headers, body }) sends the request from Th
 
 office.openLink(address), on the user's press alone, opens an http or https address in a new tab.
 
+${readingWords()}
+
 ## When a call is refused
 
-An office.data or office.fetch call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
+An office.data, office.fetch or office.read call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
 
 ${Object.entries(REFUSAL_WORDS)
   .map(([code, words]) => `- ${code}: ${words}`)
@@ -176,7 +238,8 @@ Run scripts, draw (canvas and SVG, pictures at blob: and data: addresses), use f
 
 - Keep anything in the browser: no localStorage, IndexedDB or cookies. Use office.data.
 - Send a request itself: no fetch, XMLHttpRequest or WebSocket. Use office.fetch.
-- Read or make anything of The Office's work, such as its Tasks, or run while it is closed.
+- Make or change anything of The Office's work, such as its Tasks: it only reads them, by office.read.
+- Run while it is closed.
 - Open a window or a dialog (alert, confirm, prompt), or run text as code (eval).
 - Leave its page: a tool is one page, so a link to another .html file of its own, or location.reload(), stops it as a link to a site does. Show another view by changing what the page shows; a link to a place in the page (#later) is fine.
 
@@ -185,7 +248,7 @@ Tell the user plainly when what they ask for needs one of these.
 ## Make it work well
 
 - It opens on a phone too: lay it out for a width of 360 pixels up, with controls 44 pixels high there.
-- Write with textContent, not innerHTML, what the user typed.
+- Write with textContent, not innerHTML, what the user typed and what office.read answered.
 
 ## A small example
 

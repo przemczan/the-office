@@ -55,6 +55,7 @@ const PARTS: NowParts = {
   fireAlarm: { on: false },
   resumes: new Map(),
   standInChoices: [],
+  toolVersions: [],
   openProposals: [],
   pullRequests: [],
   skillUpdates: [],

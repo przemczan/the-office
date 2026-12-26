@@ -144,7 +144,7 @@
 - `local-requests.ts`: RequestAddressing, AddressKind, RequestAddress, localRequestRefusal, requestAddressOf, addressingOf
 - `office-action-routes.ts`: OfficeActionRoutes, officeActionRoutes
 - `office-addresses.ts`: OfficeAddresses
-- `page-cursors.ts`: toPageResponse, pageRequested
+- `page-cursors.ts`: cursorText, toPageResponse, pageRequested, cursorFrom
 - `query-text.ts`: textOrUndefined
 - `reads-per-request.ts`: readOncePerRequest
 - `request-access.module.ts`: RequestAccessOptions, RequestAccessModule

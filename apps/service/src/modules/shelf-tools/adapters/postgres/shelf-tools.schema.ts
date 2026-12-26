@@ -15,6 +15,7 @@ import type { Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
 import type { ShelfToolAuthor } from "../../domain/shelf-tool.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
+import type { WaitReason } from "../../domain/version-review.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
 export type StoredDeclaration = Pick<Declaration, "format" | "page"> & Partial<Declaration>;
@@ -34,9 +35,12 @@ export const shelfTools = pgTable(
     whatItDoes: text("what_it_does").notNull(),
     icon: text("icon").notNull(),
     colour: text("colour").notNull(),
-    versionInUse: integer("version_in_use").notNull(),
+    versionInUse: integer("version_in_use"),
+    waitingVersion: integer("waiting_version"),
     lastVersion: integer("last_version").notNull(),
     access: jsonb("access").$type<ToolAccess>().notNull().default({}),
+    /** The ids of the Projects it reads; every Project when null. */
+    projects: jsonb("projects").$type<readonly string[]>(),
     dataFormat: integer("data_format").notNull().default(1),
     /** Counts every change of the saved data; a value keeps the count of its last change. */
     dataRevision: integer("data_revision").notNull().default(0),
@@ -67,6 +71,7 @@ export const shelfToolVersions = pgTable(
     madeAt: timestamp("made_at", { withTimezone: true }).notNull(),
     madeFrom: integer("made_from"),
     declaration: jsonb("declaration").$type<StoredDeclaration>().notNull(),
+    waitsFor: jsonb("waits_for").$type<readonly WaitReason[]>().notNull().default([]),
   },
   (table) => [primaryKey({ columns: [table.toolId, table.number] })],
 );

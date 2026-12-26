@@ -7,6 +7,8 @@ export interface SessionMaker {
   readonly threadId: string | undefined;
   /** Whether their permission profile has Web, as their Role card is now. */
   readonly mayUseWeb: boolean;
+  /** Whether they run any command, by their permission profile and in this Thread too. */
+  readonly mayRunAnything: boolean;
 }
 
 /** Who works in an engine session. */

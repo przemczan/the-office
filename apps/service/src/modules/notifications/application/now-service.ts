@@ -51,6 +51,7 @@ import {
   SkillUpdateFound,
   SkillUpdateGone,
 } from "../../skills/index.js";
+import { ShelfToolChanged } from "../../shelf-tools/index.js";
 import {
   AlarmSounded,
   AllClearGiven,
@@ -114,6 +115,7 @@ import { StandInChoicesWaiting } from "../ports/stand-in-choices-waiting.js";
 import { StartQueue } from "../ports/start-queue.js";
 import { TaskOutcomeRepository } from "../ports/task-outcome-repository.js";
 import { TaskStageProgress } from "../ports/task-stage-progress.js";
+import { ToolVersionsWaiting } from "../ports/tool-versions-waiting.js";
 import { UserActivityRepository } from "../ports/user-activity-repository.js";
 import { WaitingInConversations } from "../ports/waiting-in-conversations.js";
 
@@ -132,6 +134,7 @@ const NOW_CHANGES: readonly DomainEventClass[] = [
   GateDropped,
   TaskStagesEdited,
   StandInChoicesChanged,
+  ShelfToolChanged,
   DecisionOpened,
   DecisionAnswered,
   DecisionClosed,
@@ -222,6 +225,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly fireAlarm: OfficeFireAlarm,
     private readonly resumePlans: ResumePlans,
     private readonly standInChoices: StandInChoicesWaiting,
+    private readonly toolVersions: ToolVersionsWaiting,
     private readonly pullRequests: PullRequestsWaiting,
     private readonly skillUpdates: SkillUpdatesFound,
     private readonly officeUpdate: OfficeUpdateAvailable,
@@ -275,6 +279,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       initiativeTasks,
       shaper,
       standInChoices,
+      toolVersions,
       pullRequests,
       skillUpdates,
       officeUpdate,
@@ -295,6 +300,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       this.initiatives.tasksByInitiative(),
       this.people.holderOf(SHAPES_INITIATIVES),
       this.standInChoices.waiting(),
+      this.toolVersions.waitingVersions(),
       this.pullRequests.needingAttention(),
       this.skillUpdates.withUpdate(),
       this.officeUpdate.available(),
@@ -325,6 +331,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       fireAlarm,
       resumes: fireAlarm.on ? await this.resumesOf(started) : new Map(),
       standInChoices,
+      toolVersions,
       openProposals,
       pullRequests,
       skillUpdates,

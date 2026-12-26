@@ -8,11 +8,13 @@ import {
   shelfToolListSchema,
   shelfToolPagePassSchema,
   shelfToolCallResponseSchema,
+  shelfToolReadAnswerSchemas,
   shelfToolDataSchema,
   shelfToolSchema,
   type ShelfTool,
   type ShelfToolCallResponse,
   type ShelfToolPagePass,
+  type ShelfToolReadName,
 } from "@the-office/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
@@ -37,6 +39,7 @@ import {
   CtosChat,
   CtosSession,
   EchoingInternet,
+  RECORDS,
   shelfToolStandIns,
   SwitchedTabs,
 } from "../../shelf-tools.fixtures.js";
@@ -176,7 +179,9 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     expect((await call("read_shelf_tool_file", { toolId, path: "split.js" })).text).toContain(
       "toFixed(1)",
     );
-    expect((await call("read_shelf_tool_guide", {})).text).toContain("--accent");
+    const guide = (await call("read_shelf_tool_guide", {})).text;
+    expect(guide).toContain("--accent");
+    expect(guide).toContain("{ id, name, mark, repositoryAddress }");
   });
 
   it("goes back to an earlier version, renames, removes, restores and deletes for good", async () => {
@@ -258,7 +263,11 @@ async function calledByPage(
   return shelfToolCallResponseSchema.parse(await response.json());
 }
 
-const access = (setting: string) => ({ version: 2, key: "reach-home-network", setting });
+const ACCESS = { version: 2, key: "reach-home-network", setting: "allowed" };
+
+function cursor(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
 
 describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
   it("answers a call or says why not, whatever the tool sent", async () => {
@@ -300,6 +309,56 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect(Buffer.from(answer.body, "base64").toString()).toBe("https://example.com/");
   });
 
+  it("answers each read with the contract's fields and no other", async () => {
+    const reading = ["read-projects", "read-tasks", "read-initiatives", "read-ideas", "read-stats"];
+    const toolId = await made("Overview");
+    const access = Object.fromEntries(reading.map((key) => [key, "To show it."]));
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Reads The Office.",
+      write: [
+        { path: "tool.json", text: JSON.stringify({ format: 1, page: "index.html", access }) },
+      ],
+    });
+    const allowed = Object.fromEntries(reading.map((key) => [key, "allowed"]));
+    await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, { access: allowed });
+
+    const reads: Record<ShelfToolReadName, object> = {
+      "read.projects": {},
+      "read.tasks": { state: "ready" },
+      "read.task": { id: RECORDS.shownTask },
+      "read.initiatives": {},
+      "read.roadmaps": {},
+      "read.ideas": {},
+      "read.stats": {},
+      "read.stats-over-time": { split: "project" },
+    };
+    for (const [name, asked] of Object.entries(reads)) {
+      const answered = await calledByPage(toolId, { call: name, ...asked }, 2);
+      if (!("answer" in answered)) throw new Error(`${name}: ${answered.refusal.message}`);
+      // Parsing drops what the contract doesn't name, so an equal answer held nothing more.
+      const parsed = shelfToolReadAnswerSchemas[name as ShelfToolReadName].parse(answered.answer);
+      expect(parsed).toEqual(answered.answer);
+      expect(JSON.stringify(answered.answer)).not.toMatch(/never read|hunter2/);
+    }
+  });
+
+  it("refuses a page of Tasks no answer named", async () => {
+    const toolId = await made("Pages");
+    const id = RECORDS.shownTask;
+    for (const after of [
+      "nonsense",
+      cursor({ at: "yesterday", id }),
+      cursor({ at: "2026-12-01T10:00:00.000Z", id: "no-id" }),
+      cursor({ at: "0000-01-01T00:00:00.000Z", id }),
+    ]) {
+      expect(await calledByPage(toolId, { call: "read.tasks", after })).toMatchObject({
+        refusal: { code: "wrong-call" },
+      });
+    }
+  });
+
   it("downloads the data and its copies, clears it and brings a copy back", async () => {
     const toolId = await made("Bin days");
     await calledByPage(toolId, { call: "data.set", name: "bins", value: "glass" });
@@ -337,19 +396,20 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
 
     tabs.operated = true;
     const refused = await Promise.all([
-      send("PUT", `${tool}/access`, access("allowed")),
+      send("PUT", `${tool}/access`, ACCESS),
+      send("PUT", `${tool}/projects`, { projects: null }),
       send("GET", `${tool}/data/values`),
       send("GET", `${copy}/values`),
       send("POST", `${copy}/bring-back`),
       send("DELETE", `${tool}/data`),
-      send("POST", `${tool}/versions/1/use-with-data`, { copyId: null }),
+      send("POST", `${tool}/versions/2/use-reviewed`, {}),
     ]);
     const sentBefore = internet.sent.length;
     const calls = [
       await calledByPage(toolId, { call: "data.list" }, 2),
       await calledByPage(toolId, { call: "fetch", address: "http://192.168.1.4/" }, 2),
     ];
-    const takenBack = await send("PUT", `${tool}/access`, access("off"));
+    const takenBack = await send("DELETE", `${tool}/access/reach-home-network`);
     tabs.operated = false;
 
     expect(refused.map(({ status }) => status)).toEqual(refused.map(() => 422));
@@ -360,7 +420,12 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     );
     expect(internet.sent).toHaveLength(sentBefore);
     expect(takenBack.status).toBe(200);
-    await send("PUT", `${tool}/access`, access("allowed"));
+    expect(await read(toolId)).toMatchObject({
+      waitingVersion: 2,
+      versions: [{ waitsFor: [{ kind: "maker-lacks", lacks: ["reach-home-network"] }] }, {}],
+    });
+    await send("POST", `${tool}/versions/2/use-reviewed`, {});
+    await send("PUT", `${tool}/access`, ACCESS);
     expect(await read(toolId)).toMatchObject({ access: [{ setting: "allowed" }] });
     expect((await call("read_shelf_tool", { toolId })).text).toContain(
       "reach-home-network is allowed",

@@ -2,7 +2,14 @@ import { act, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Dialog, Drawer, Tooltip, useCloseOnEscape, useEscapeWaitsFor } from "./index.ts";
+import {
+  Dialog,
+  Drawer,
+  Tooltip,
+  useCloseOnEscape,
+  useEscapeWaitsFor,
+  type DialogStep,
+} from "./index.ts";
 import { NO_HOVER_QUERY, PHONE_QUERY, stubScreen } from "./screen.fixtures.ts";
 
 declare global {
@@ -458,6 +465,12 @@ describe("a press outside a window over another", () => {
   });
 });
 
+const windowWithWarning = (step?: DialogStep): ReactNode => (
+  <Dialog size="medium" title="Allow access" aboveBar="Read this" step={step} onClose={() => {}}>
+    <p>A long list</p>
+  </Dialog>
+);
+
 describe("Dialog's frame", () => {
   it("shows its title in the head, named by it, with an X that closes it", () => {
     const onClose = vi.fn<() => void>();
@@ -505,6 +518,24 @@ describe("Dialog's frame", () => {
     );
 
     expect(document.querySelector(".dialog-body")?.textContent).toBe("Waits for your review");
+  });
+
+  it("keeps what is above the bar out of the body that scrolls, and out of a step that takes the window", () => {
+    show(windowWithWarning());
+    expect(document.querySelector(".dialog-body")?.textContent).toBe("A long list");
+    expect(document.querySelector(".dialog-body + .dialog-above-bar")?.textContent).toBe(
+      "Read this",
+    );
+
+    show(
+      windowWithWarning({
+        content: "A picker",
+        actions: null,
+        onCancel: () => {},
+        takesWindow: { title: "Pick" },
+      }),
+    );
+    expect(document.querySelector(".dialog-above-bar")).toBeNull();
   });
 
   it("gives a step that takes the window its title, body and bar, Cancel in Close's place", () => {

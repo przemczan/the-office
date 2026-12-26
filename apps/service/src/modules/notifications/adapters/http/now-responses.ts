@@ -1,5 +1,9 @@
 import {
   offBoardTaskKindSchema,
+  shelfToolAccessKeySchema,
+  shelfToolColourSchema,
+  shelfToolIconSchema,
+  shelfToolWaitReasonSchema,
   TASK_MADE_FOR,
   taskHolderSchema,
   taskStateSchema,
@@ -87,6 +91,22 @@ function toNeedsYouResponse(item: NeedsYouItem): NowResponse["needsYou"][number]
     }
     case "gate":
       return { ...item, waitingSince };
+    case "tool-version": {
+      const { id, name, icon, colour, isOn } = item.tool;
+      return {
+        ...item,
+        tool: {
+          id,
+          name,
+          icon: shelfToolIconSchema.parse(icon),
+          colour: shelfToolColourSchema.parse(colour),
+          state: isOn ? "on" : "switched-off",
+        },
+        asksFor: item.asksFor.map((key) => shelfToolAccessKeySchema.parse(key)),
+        waitsFor: item.waitsFor.map((reason) => shelfToolWaitReasonSchema.parse(reason)),
+        waitingSince,
+      };
+    }
   }
 }
 

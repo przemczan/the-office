@@ -127,6 +127,21 @@ async function shown(needsYou: readonly NeedsYouItem[]): Promise<HTMLElement> {
   return page;
 }
 
+const TOOL_VERSION: NeedsYouItem = {
+  kind: "tool-version",
+  tool: {
+    id: "3f1c9a52-7f0a-4c55-9d1f-2b6e8a4c0d11",
+    name: "Release radar",
+    icon: "radar",
+    colour: "blue",
+    state: "on",
+  },
+  version: 8,
+  asksFor: ["read-ideas"],
+  waitsFor: [],
+  waitingSince: "2026-12-24T09:00:00.000Z",
+};
+
 describe("a Decision on no Task in Needs you", () => {
   it("is headed by the Initiative's name, linking to its Thread at the card, with its Projects", async () => {
     const page = await shown([ON_THE_INITIATIVE]);
@@ -165,5 +180,35 @@ describe("a Decision on no Task in Needs you", () => {
 
     expect(page.querySelector("[aria-label='Decision on Usage exports']")).toBeNull();
     expect(page.textContent).toContain("Nothing needs you in these Projects.");
+  });
+});
+
+describe("a Tool version in Needs you", () => {
+  it("shows with its tool's mark, when it was made, what it asks for and Review", async () => {
+    const page = await shown([TOOL_VERSION]);
+
+    const card = page.querySelector(
+      "[aria-label='Version 8 of the tool Release radar waits for you']",
+    );
+    expect(card?.querySelector(".tool-mark")?.getAttribute("data-colour")).toBe("blue");
+    expect(card?.querySelector("time")?.dateTime).toBe(TOOL_VERSION.waitingSince);
+    expect(card?.textContent).toContain("It asks for your Ideas.");
+    const review = card?.querySelector("a");
+    expect(review?.textContent).toBe("Review");
+    expect(review?.getAttribute("href")).toBe(
+      "/tools/3f1c9a52-7f0a-4c55-9d1f-2b6e8a4c0d11?review=8",
+    );
+  });
+
+  it("shows whatever the Project filter, as a tool is in no Project", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["admin"]));
+    const page = await shown([TOOL_VERSION, ON_THE_INITIATIVE]);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+
+    expect(
+      [...page.querySelectorAll("article")].map((card) => card.getAttribute("aria-label")),
+    ).toEqual(["Version 8 of the tool Release radar waits for you"]);
   });
 });

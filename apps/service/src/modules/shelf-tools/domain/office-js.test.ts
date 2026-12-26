@@ -20,6 +20,16 @@ interface Office {
     onChange(listener: (names: readonly string[] | null) => void): () => void;
   };
   fetch(address: string, options?: RequestInit): Promise<Response>;
+  readonly read: {
+    projects(): Promise<unknown>;
+    tasks(options?: object): Promise<unknown>;
+    task(id: string): Promise<unknown>;
+    initiatives(): Promise<unknown>;
+    roadmaps(): Promise<unknown>;
+    ideas(): Promise<unknown>;
+    stats(): Promise<unknown>;
+    statsOverTime(options?: object): Promise<unknown>;
+  };
 }
 
 const ports: MessagePort[] = [];
@@ -164,5 +174,60 @@ describe("office.fetch", () => {
     const { office } = opened(answerOf(204, new Uint8Array()), answerOf(999, new Uint8Array()));
     expect((await office.fetch("https://example.com/")).status).toBe(204);
     await expect(office.fetch("https://example.com/")).rejects.toMatchObject({ code: "no-answer" });
+  });
+});
+
+describe("office.read", () => {
+  it("asks for each kind of record, and answers it without the call's wrapping", async () => {
+    const { office, calls } = opened(
+      { answer: { projects: ["a project"] } },
+      { answer: { task: null } },
+      { answer: { initiatives: ["an initiative"] } },
+      { answer: { roadmaps: ["a roadmap"] } },
+      { answer: { ideas: ["an idea"] } },
+      { answer: { stats: { tasksDone: 1 } } },
+    );
+
+    expect(await office.read.projects()).toEqual(["a project"]);
+    expect(await office.read.task("t1")).toBeNull();
+    expect(await office.read.initiatives()).toEqual(["an initiative"]);
+    expect(await office.read.roadmaps()).toEqual(["a roadmap"]);
+    expect(await office.read.ideas()).toEqual(["an idea"]);
+    expect(await office.read.stats()).toEqual({ tasksDone: 1 });
+    expect(calls).toStrictEqual([
+      { call: "read.projects" },
+      { call: "read.task", id: "t1" },
+      { call: "read.initiatives" },
+      { call: "read.roadmaps" },
+      { call: "read.ideas" },
+      { call: "read.stats" },
+    ]);
+    expect(Object.isFrozen(office.read)).toBe(true);
+  });
+
+  it("sends the options given and leaves out the rest", async () => {
+    const page = { tasks: ["a task"], next: "more" };
+    const none = { answer: { stats: { state: "not-available" } } };
+    const { office, calls } = opened(
+      { answer: page },
+      { answer: page },
+      { answer: page },
+      none,
+      none,
+    );
+
+    expect(await office.read.tasks()).toEqual(page);
+    await office.read.tasks({ project: "p1", state: undefined, after: "more", call: "data.list" });
+    await office.read.tasks({ after: null });
+    expect(await office.read.statsOverTime()).toEqual({ state: "not-available" });
+    await office.read.statsOverTime({ split: "role" });
+
+    expect(calls).toStrictEqual([
+      { call: "read.tasks" },
+      { call: "read.tasks", project: "p1", after: "more" },
+      { call: "read.tasks" },
+      { call: "read.stats-over-time" },
+      { call: "read.stats-over-time", split: "role" },
+    ]);
   });
 });

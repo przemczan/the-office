@@ -115,7 +115,12 @@ import { KnownProjects } from "../ports/known-projects.js";
 import { ProjectGitStateOperations } from "../ports/project-git-state-operations.js";
 import { ProjectWorktrees } from "../ports/project-worktrees.js";
 import { RecordEdits } from "../ports/record-edits.js";
-import { TaskRepository, type NeighbourIds, type TaskUpdate } from "../ports/task-repository.js";
+import {
+  TaskRepository,
+  type NeighbourIds,
+  type NewestTasksQuery,
+  type TaskUpdate,
+} from "../ports/task-repository.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { HeldBranches } from "./held-branches.js";
 import { changeTaskAutoMode } from "../domain/auto-mode.js";
@@ -285,6 +290,14 @@ export class TaskService {
   /** Those of the Tasks there are, archived ones too, by their ids, in one read. */
   async findAll(ids: readonly string[]): Promise<readonly Task[]> {
     return ids.length === 0 ? [] : this.repository.findAll(ids);
+  }
+
+  /**
+   * The Tasks the query asks for, archived ones too, without their long texts, the newest created
+   * first; none kept off the board.
+   */
+  newestCreated(query: NewestTasksQuery): Promise<readonly TaskSummary[]> {
+    return this.repository.newestCreated(query);
   }
 
   /** The Tasks that moved to Done at or after `since`, each once, archived ones too. */

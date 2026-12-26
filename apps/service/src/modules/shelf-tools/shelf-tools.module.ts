@@ -19,14 +19,19 @@ import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-readin
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
+import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
+import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
 import { FetchedFiles } from "./application/fetched-files.js";
+import { OfficeReads } from "./application/office-reads.js";
+import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { ShelfTools } from "./application/shelf-tools.js";
 import { ToolCalls } from "./application/tool-calls.js";
 import { ToolData } from "./application/tool-data.js";
 import { ToolPages } from "./application/tool-pages.js";
 import { Internet } from "./ports/internet.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
+import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
@@ -35,8 +40,10 @@ import { ToolThreads } from "./ports/tool-threads.js";
 
 export interface ShelfToolsModuleOptions {
   /**
-   * Conversations' `SessionThreads`, `ThreadService`, `ThreadCards` and `ShelfToolMentionRegistry`,
-   * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`.
+   * Conversations' `SessionThreads`, `ThreadService`, `AllowChanges`, `ThreadCards` and `ShelfToolMentionRegistry`,
+   * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
+   * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
+   * `IdeaService`. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
@@ -67,8 +74,13 @@ export class ShelfToolsModule {
         { provide: SessionMakers, useClass: ConversationsSessionMakers },
         { provide: ToolThreads, useClass: ConversationsToolThreads },
         { provide: OperatedTabs, useClass: PageBridgeOperatedTabs },
+        { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
+        { provide: OfficeWork, useClass: WorkOfficeWork },
+        { provide: OfficeStats, useExisting: OfficeStatsRegistry },
         { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
         FetchedFiles,
+        OfficeReads,
+        OfficeStatsRegistry,
         OpenTools,
         ShelfToolMakingTools,
         ShelfToolMentions,
@@ -81,6 +93,7 @@ export class ShelfToolsModule {
         ToolPages,
         UsersOwnTab,
       ],
+      exports: [OfficeStatsRegistry, ShelfTools],
     };
   }
 }

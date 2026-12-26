@@ -18,6 +18,7 @@ import type {
   StageOfTask,
   StandInChoiceWaiting,
   TaskResume,
+  ToolVersionWaiting,
 } from "../domain/now.js";
 import { AccountUsage } from "./account-usage.js";
 import { DeskLimit } from "./desk-limit.js";
@@ -32,6 +33,7 @@ import { OfficeUsers } from "./office-users.js";
 import { ReadyAfterWaits } from "./ready-after-waits.js";
 import { PullRequestsWaiting } from "./pull-requests-waiting.js";
 import { ResumePlans } from "./resume-plans.js";
+import { ToolVersionsWaiting } from "./tool-versions-waiting.js";
 import { SkillUpdatesFound } from "./skill-updates-found.js";
 import { StandInChoicesWaiting } from "./stand-in-choices-waiting.js";
 import { StartQueue } from "./start-queue.js";
@@ -169,6 +171,15 @@ export class StandInChoicesWaitingForTests extends StandInChoicesWaiting {
   }
 }
 
+/** The Tool versions that wait for the user, as a test sets them; none unless set. */
+export class ToolVersionsWaitingForTests extends ToolVersionsWaiting {
+  versions: ToolVersionWaiting[] = [];
+
+  async waitingVersions(): Promise<readonly ToolVersionWaiting[]> {
+    return this.versions;
+  }
+}
+
 /** The pull requests needing attention, as a test sets them; none unless set. */
 export class PullRequestsWaitingForTests extends PullRequestsWaiting {
   pullRequests: PullRequestNeedingAttention[] = [];
@@ -253,6 +264,7 @@ const PORTS = [
   OfficeFireAlarmForTests,
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
+  ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
   OfficeUpdateAvailableForTests,

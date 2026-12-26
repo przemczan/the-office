@@ -53,6 +53,9 @@ export class ToolPages {
     const tool = await this.tools.get(toolId);
     if (tool.switchedOff) throw new ShelfToolRefused([`${tool.name} is switched off.`]);
     const version = tool.versionInUse;
+    if (version === null) {
+      throw new ShelfToolRefused([`Version ${tool.waitingVersion} of ${tool.name} waits for you.`]);
+    }
     const inUse = (await this.repository.versions(toolId)).find(({ number }) => number === version);
     if (!inUse) throw new ShelfToolNotFound(toolId);
     const now = this.schedule.now().getTime();

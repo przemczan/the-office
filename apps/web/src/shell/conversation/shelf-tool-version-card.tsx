@@ -21,8 +21,13 @@ export function ShelfToolVersionCard({
 }): ReactNode {
   const tool = useToolOnShelf(card.toolId);
   const version = tool?.versions.find(({ number }) => number === card.version);
+  const waits = tool?.waitingVersion === card.version;
   return (
-    <section className="message chat-card" aria-label={`The tool ${card.toolName}`}>
+    <section
+      className="message chat-card"
+      data-waits={waits || undefined}
+      aria-label={`The tool ${card.toolName}`}
+    >
       <div className="chat-card-head">
         {tool ? (
           <ToolMark tool={tool} size="head" />
@@ -37,13 +42,30 @@ export function ShelfToolVersionCard({
           </span>
         </div>
         {tool?.versionInUse === card.version && <Badge tone="success">In use</Badge>}
+        {waits && <Badge tone="warning">Waits for you</Badge>}
       </div>
       {tool && (
         <div className="proposal-foot">
           {version && <span>{version.changed}</span>}
-          <Link className="proposal-link" to="/tools/$toolId" params={{ toolId: tool.id }}>
-            Open
-          </Link>
+          {waits && (
+            <Link
+              className="proposal-link"
+              to="/tools/$toolId"
+              params={{ toolId: tool.id }}
+              search={{ review: card.version }}
+            >
+              Review
+            </Link>
+          )}
+          {!(waits && tool.versionInUse === null) && (
+            <Link
+              className={waits ? undefined : "proposal-link"}
+              to="/tools/$toolId"
+              params={{ toolId: tool.id }}
+            >
+              {waits ? `Open version ${tool.versionInUse}` : "Open"}
+            </Link>
+          )}
         </div>
       )}
     </section>

@@ -453,3 +453,75 @@ document.querySelector("#outcomes").textContent = outcomes.join(" ");`,
     );
   },
 );
+
+function setOff(on: Page | Locator, access: string): Promise<void> {
+  return on.getByRole("group", { name: access }).getByRole("tab", { name: "Off" }).click();
+}
+
+const READER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-projects": "To list your Projects.",
+      "read-stats": "To count what was done this week.",
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Reader</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<button id="read">Read</button>
+<pre id="outcomes"></pre>
+<script type="module" src="reader.js"></script>`,
+  "reader.js": `const outcomeOf = (reading) => reading.then(() => "read", ({ code }) => code);
+document.querySelector("#read").addEventListener("click", async () => {
+  const outcomes = [
+    await outcomeOf(office.read.projects()),
+    await outcomeOf(office.read.stats()),
+    await outcomeOf(office.read.tasks()),
+  ];
+  document.querySelector("#outcomes").textContent = outcomes.join(" ");
+});`,
+};
+
+test(
+  "a tool reads only what the user allowed on its review, until they take it back",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Reader");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Reads The Office.",
+      versions: [{ changed: "Reads your Projects and Stats.", files: READER_FILES }],
+      lastWaits: true,
+    });
+    await page.goto("/now");
+    const waiting = page.getByText(`Version 1 of the tool ${name} waits for you`);
+    await expect(waiting).toBeVisible();
+    await page.goto(`/tools/${toolId}`);
+    await expect(page.getByText("Version 1 waits for you", { exact: true })).toBeVisible();
+    await button(page, "Review").click();
+
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByText("To list your Projects.")).toBeVisible();
+    await expect(review.getByRole("note")).toContainText(
+      `${name} can send anything it reads anywhere on the internet.`,
+    );
+    await setOff(review, "Read Stats");
+    await button(review, "Allow 1 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    const outcomes = toolPage(page, name).locator("#outcomes");
+    const read = () => toolPage(page, name).getByRole("button", { name: "Read" }).click();
+    await read();
+    await expect(outcomes).toHaveText("read not-allowed not-allowed");
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await setOff(page, "Read Projects");
+    await expect(page.getByText("It can send anything it reads")).toBeHidden();
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    await read();
+    await expect(outcomes).toHaveText("not-allowed not-allowed not-allowed");
+  },
+);

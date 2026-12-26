@@ -172,8 +172,16 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     specHeading: "2.19-tool-shelf.md#who-gives-access",
   },
   {
-    route: "POST /shelf-tools/:toolId/versions/:version/use-with-data",
-    specHeading: "2.19-tool-shelf.md#going-back",
+    route: "PUT /shelf-tools/:toolId/projects",
+    specHeading: "2.19-tool-shelf.md#who-gives-access",
+  },
+  {
+    route: "POST /shelf-tools/:toolId/versions/:version/use-reviewed",
+    specHeading: "2.19-tool-shelf.md#who-gives-access",
+  },
+  {
+    route: "POST /shelf-tools/:toolId/versions/:version/keep-unused",
+    specHeading: "2.19-tool-shelf.md#a-version-that-waits-for-you",
   },
   {
     route: "DELETE /removed-shelf-tools/:toolId",

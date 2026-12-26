@@ -347,7 +347,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - The Tool shelf area holds three groups: **Look at tools**, **Make and change tools** and **Switch off and remove tools**; 2.19 lists each one's Office tools.
 - `list_shelf_tools` and the `read_shelf_tool…` tools are in this area, not in Core.
 - No Office tool opens, runs or calls a tool, or gives an Agent its saved data.
-- Designed, not built yet: a version that waits, in the three points below, and a tool's log. What holds until then: [2.19 What is built](2.19-tool-shelf.md#what-is-built).
+- Designed, not built yet: a tool's log ([2.19 What is built](2.19-tool-shelf.md#what-is-built)).
 - A version a person makes waits for the user, unless that person may do themselves everything the tool can do ([2.19 A version that waits for you](2.19-tool-shelf.md#a-version-that-waits-for-you)).
 - **The home network is access of its own,** Off until the user allows it for that tool. A version that may reach it waits, unless its maker runs any command in the Thread they make it in, which no chat does but the Caretaker's with Allow changes on ([2.19 The home network](2.19-tool-shelf.md#the-home-network)).
 - A person who goes back to a version that reads an older shape of the saved data leaves it waiting: the user picks the data ([2.19 Going back](2.19-tool-shelf.md#going-back)).

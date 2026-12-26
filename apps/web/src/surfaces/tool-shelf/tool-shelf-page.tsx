@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ShelfToolSummary } from "@the-office/contracts";
-import { Badge, Button, Card, EmptyState, Icon } from "@the-office/ui";
+import { Button, Card, EmptyState, Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
 import { NEW_TOOL_DRAFT, useAskForATool } from "./ask-for-a-tool.ts";
+import { ToolBadge } from "./tool-badge.tsx";
 import "./tool-shelf.css";
 
 /** The Tool shelf (spec screens/tool-shelf.md): every tool as a tile, New tool and Removed tools. */
@@ -63,12 +64,12 @@ function ToolTile({ tool }: { readonly tool: ShelfToolSummary }): ReactNode {
         <b>{tool.name}</b>
         <span>{tool.whatItDoes}</span>
       </span>
-      {tool.state === "switched-off" && (
+      {(tool.waitingVersion !== null || tool.state === "switched-off") && (
         <span className="tool-tile-badge">
-          <Badge size="sm">Switched off</Badge>
+          <ToolBadge tool={tool} />
         </span>
       )}
-      <span className="tool-tile-foot">Version {tool.versionInUse}</span>
+      <span className="tool-tile-foot">Version {tool.versionInUse ?? tool.waitingVersion}</span>
       <span className="tool-tile-chevron" aria-hidden="true">
         <Icon name="chevron-right" size={16} />
       </span>

@@ -22,6 +22,7 @@ function waitingLine(needsYou: readonly NeedsYouItem[]): string {
     ),
     counted(needsYou.filter(({ kind }) => kind === "gate").length, "Gate"),
     standInChoiceWords(needsYou),
+    counted(needsYou.filter(({ kind }) => kind === "tool-version").length, "Tool version"),
   ].filter((count) => count !== undefined);
   return counts.length === 0
     ? "Nothing waits on the user."

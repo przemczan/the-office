@@ -352,7 +352,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Turn**: [2.4.4 Barge-in](2.4.4-messages.md#barge-in); [2.4.5 Stop and Pause](2.4.5-stopping-and-restarts.md#stop-and-pause)
 - **Tool shelf, Shelf tool, its states, its record, removing one, example tools** (never an Agent's Office tools or an MCP server's tools): [2.19 Tool shelf](2.19-tool-shelf.md#tool-shelf); [2.19 The record](2.19-tool-shelf.md#the-record); [2.19 Removing a tool](2.19-tool-shelf.md#removing-a-tool); [2.19 Examples](2.19-tool-shelf.md#examples); screen: [Tool shelf](screens/tool-shelf.md)
 - **A Shelf tool's versions, a version that waits for you, going back, the declaration (`tool.json`)**: [2.19 Versions](2.19-tool-shelf.md#versions); [2.19 The declaration](2.19-tool-shelf.md#the-declaration)
-- **Tool access, allowing access, who gives it, what a tool creates**: [2.19 Access](2.19-tool-shelf.md#access); [2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools); [2.19 Creating Ideas and Tasks](2.19-tool-shelf.md#creating-ideas-and-tasks); [6 Tool shelf by Agents](6-permissions-and-safety.md#tool-shelf-by-agents); [2.7 Tool shelf Notifications](2.7-notifications.md#tool-shelf-notifications)
+- **Tool access, allowing access, who gives it, what a tool reads and creates**: [2.19 Access](2.19-tool-shelf.md#access); [2.19 What a read answers](2.19-tool-shelf.md#what-a-read-answers); [2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools); [2.19 Creating Ideas and Tasks](2.19-tool-shelf.md#creating-ideas-and-tasks); [6 Tool shelf by Agents](6-permissions-and-safety.md#tool-shelf-by-agents); [2.7 Tool shelf Notifications](2.7-notifications.md#tool-shelf-notifications)
 - **A Shelf tool's page and its isolation, the way in, saved data, the internet, the home network, the background part, background runs, loops**: [2.19 The page](2.19-tool-shelf.md#the-page); [2.19 The way in](2.19-tool-shelf.md#the-way-in); [2.19 Saved data](2.19-tool-shelf.md#saved-data); [2.19 The internet](2.19-tool-shelf.md#the-internet); [2.19 The home network](2.19-tool-shelf.md#the-home-network); [2.19 Background running](2.19-tool-shelf.md#background-running); [2.8 Tools during the alarm](2.8-fire-alarm.md#tools-during-the-alarm); [5.3 Tool shelf is its own module](5.3-modules.md#tool-shelf-is-its-own-module)
 
 ### U
@@ -796,6 +796,7 @@ Where each default lives, by page:
   - [File limits](2.19-tool-shelf.md#file-limits)
   - [Data limits](2.19-tool-shelf.md#data-limits)
   - [Internet limits](2.19-tool-shelf.md#internet-limits)
+  - [Reading limits](2.19-tool-shelf.md#reading-limits)
   - [Background limits](2.19-tool-shelf.md#background-limits)
   - [Limits](2.19-tool-shelf.md#limits)
   - [Builds tools](2.19-tool-shelf.md#builds-tools)

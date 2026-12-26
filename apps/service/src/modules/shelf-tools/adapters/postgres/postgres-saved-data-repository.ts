@@ -124,10 +124,10 @@ async function dataOfCall(
     .where(
       and(
         eq(shelfToolVersions.toolId, row.id),
-        inArray(shelfToolVersions.number, [openVersion, row.versionInUse]),
+        inArray(shelfToolVersions.number, [openVersion, row.versionInUse ?? openVersion]),
       ),
     );
-  const formatOf = (version: number): number | undefined => {
+  const formatOf = (version: number | null): number | undefined => {
     const found = versions.find(({ number }) => number === version);
     return found && declarationOf(found.declaration).dataFormat;
   };
@@ -136,8 +136,7 @@ async function dataOfCall(
     formats: {
       data: row.dataFormat,
       open: formatOf(openVersion),
-      // The version in use is always kept.
-      inUse: formatOf(row.versionInUse)!,
+      inUse: formatOf(row.versionInUse),
     },
     revision: row.dataRevision,
   };

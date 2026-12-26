@@ -85,6 +85,7 @@ export type {
   ActiveSessionWaitingOn,
 } from "./domain/activity-sessions.js";
 export { ThreadsAtWork } from "./application/threads-at-work.js";
+export { AllowChanges } from "./application/allow-changes.js";
 export { ThreadService } from "./application/thread-service.js";
 export { WaitingOnTheUser, type InitiativeReply } from "./application/waiting-on-the-user.js";
 export {

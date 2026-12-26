@@ -98,7 +98,10 @@ const shelfToolFaceSchema = z.object({
 /** A Shelf tool as its tile shows it. */
 export const shelfToolSummarySchema = shelfToolFaceSchema.extend({
   state: z.enum(["on", "switched-off"]),
-  versionInUse: z.int().positive(),
+  /** Null while the first version still waits for the user. */
+  versionInUse: z.int().positive().nullable(),
+  /** The version that waits for the user's review, one at most (spec 2.19, "A version that waits for you"). */
+  waitingVersion: z.int().positive().nullable(),
 });
 export type ShelfToolSummary = z.infer<typeof shelfToolSummarySchema>;
 
@@ -108,6 +111,45 @@ export const shelfToolListSchema = z.object({
   removedCount: z.int().nonnegative(),
 });
 export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
+
+/**
+ * The access list (spec 2.19, "The access list"): what a tool may ask for in its declaration, and a
+ * user alone allows. Secrets, sign-ins and everything else 2.19 keeps from tools are never on it.
+ */
+export const SHELF_TOOL_ACCESS = [
+  "read-projects",
+  "read-tasks",
+  "read-initiatives",
+  "read-ideas",
+  "read-stats",
+  "reach-home-network",
+] as const;
+export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
+export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
+export const shelfToolAccessSettingSchema = z.enum(["off", "allowed"]);
+export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
+
+/** One access a version asks for, with the tool's own reason. */
+export const shelfToolAskedAccessSchema = z.object({
+  key: shelfToolAccessKeySchema,
+  reason: z.string(),
+});
+export type ShelfToolAskedAccess = z.infer<typeof shelfToolAskedAccessSchema>;
+
+/** What a version's maker may not do themselves, though the version could (spec 2.19, "Authority and tools"). */
+export const shelfToolMakerLackSchema = z.enum(["web", "reach-home-network", "read-stats"]);
+export type ShelfToolMakerLack = z.infer<typeof shelfToolMakerLackSchema>;
+
+/**
+ * Why a version isn't used before a user reviewed it, beside asking for more than is allowed, which
+ * the tool's access tells as it is now. `by` is who made the version or went back to it.
+ */
+export const shelfToolWaitReasonSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("maker-lacks"), lacks: z.array(shelfToolMakerLackSchema).min(1) }),
+  z.object({ kind: z.literal("older-data"), by: z.string() }),
+  z.object({ kind: z.literal("made-from-waiting"), version: z.int().positive() }),
+]);
+export type ShelfToolWaitReason = z.infer<typeof shelfToolWaitReasonSchema>;
 
 /**
  * One Tool version in its tool's list: `changed` the line saying what changed, `filesChanged` how
@@ -126,35 +168,38 @@ export const shelfToolVersionSchema = z.object({
   bytes: z.int().nonnegative(),
   /** The shape its saved data has: a version reads no data of a higher one. */
   dataFormat: z.int().positive(),
+  /** What it asks for, in the access list's order. */
+  asksFor: z.array(shelfToolAskedAccessSchema),
+  /** Why a user reviews it before it is used; empty once one did, and for one that never waited. */
+  waitsFor: z.array(shelfToolWaitReasonSchema),
 });
 export type ShelfToolVersion = z.infer<typeof shelfToolVersionSchema>;
 
-/**
- * The access list (spec 2.19, "The access list"): what a tool may ask for in its declaration, and a
- * user alone allows.
- */
-export const SHELF_TOOL_ACCESS = ["reach-home-network"] as const;
-export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
-export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
-export const shelfToolAccessSettingSchema = z.enum(["off", "allowed"]);
-export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
-
 /** One access the version in use asks for: the tool's own reason, and what the users set. */
-export const shelfToolAccessSchema = z.object({
-  key: shelfToolAccessKeySchema,
-  reason: z.string(),
+export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   setting: shelfToolAccessSettingSchema,
 });
 export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
 
-/** PUT /shelf-tools/:id/access, its body: one access set, counting from the tool's next call. */
-export const setShelfToolAccessSchema = z.object({
+/** The Projects a tool reads: these alone, or every one with null. */
+export const shelfToolProjectsSchema = z.array(z.string().min(1)).min(1).nullable();
+export type ShelfToolProjects = z.infer<typeof shelfToolProjectsSchema>;
+
+/**
+ * PUT /shelf-tools/:id/access, its body: one access given, counting from the tool's next call.
+ * `take_back_shelf_tool_access` takes one back.
+ */
+export const giveShelfToolAccessSchema = z.object({
   /** The version whose reason the user read: what they allow is never another version's. */
   version: z.int().positive(),
   key: shelfToolAccessKeySchema,
-  setting: shelfToolAccessSettingSchema,
+  setting: shelfToolAccessSettingSchema.exclude(["off"]),
 });
-export type SetShelfToolAccess = z.infer<typeof setShelfToolAccessSchema>;
+export type GiveShelfToolAccess = z.infer<typeof giveShelfToolAccessSchema>;
+
+/** PUT /shelf-tools/:id/projects, its body (spec 2.19, "In which Projects"). */
+export const setShelfToolProjectsSchema = z.object({ projects: shelfToolProjectsSchema });
+export type SetShelfToolProjects = z.infer<typeof setShelfToolProjectsSchema>;
 
 /** GET /shelf-tools/:id: an open tool with its kept versions, newest first. */
 export const shelfToolSchema = shelfToolSummarySchema.extend({
@@ -162,6 +207,7 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   switchedOff: z.object({ by: z.string(), at: z.iso.datetime() }).nullable(),
   /** What the version in use asks for, each with what the users set. */
   access: z.array(shelfToolAccessSchema),
+  projects: shelfToolProjectsSchema,
   versions: z.array(shelfToolVersionSchema),
 });
 export type ShelfTool = z.infer<typeof shelfToolSchema>;
@@ -206,12 +252,21 @@ export const shelfToolDataSchema = z.object({
 export type ShelfToolData = z.infer<typeof shelfToolDataSchema>;
 
 /**
- * POST /shelf-tools/:id/versions/:version/use-with-data, its body: which data an earlier version
- * that reads an older shape starts with, a copy or, with null, the data as it is now. Either way
- * the data of before is kept as a copy.
+ * POST /shelf-tools/:id/versions/:version/use-reviewed, its body: what the user chose as they
+ * reviewed the version, which puts it in use.
  */
-export const useShelfToolVersionWithDataSchema = z.object({ copyId: z.uuid().nullable() });
-export type UseShelfToolVersionWithData = z.infer<typeof useShelfToolVersionWithDataSchema>;
+export const useReviewedShelfToolVersionSchema = z.object({
+  /** Each access they set; one the version asks for and this leaves out stays as it is now. */
+  access: z.partialRecord(shelfToolAccessKeySchema, shelfToolAccessSettingSchema).default({}),
+  /** In which Projects; left out, as it is now. */
+  projects: shelfToolProjectsSchema.optional(),
+  /**
+   * Which data a version that reads an older shape starts with, and only such a one: a copy or,
+   * with null, the data as it is now. Either way the data of before is kept as a copy.
+   */
+  data: z.object({ copyId: z.uuid().nullable() }).optional(),
+});
+export type UseReviewedShelfToolVersion = z.input<typeof useReviewedShelfToolVersionSchema>;
 
 /** A tool under Removed tools. */
 export const removedShelfToolSchema = shelfToolFaceSchema.extend({
@@ -374,7 +429,7 @@ export const USE_SHELF_TOOL_VERSION_ACTION = officeAction({
   name: "use_shelf_tool_version",
   title: "Use another version of a tool",
   description:
-    "Puts another version of a tool on the Tool shelf in use, such as an earlier one after a change that went wrong. Nothing is deleted: the later versions stay in the list, and the next change is made from the one in use and takes the next number. The tool's saved data stays as it is. A version that asks for the home network has it only once the user allows it on the tool's Access tab. A version that reads an older shape of the saved data is refused, as only the user chooses which data it starts with.",
+    "Puts another version of a tool on the Tool shelf in use, such as an earlier one after a change that went wrong. Nothing is deleted: the later versions stay in the list, and the next change is made from the one in use and takes the next number. The tool's saved data stays as it is. A version that asks for more access than the tool is allowed now, that a user hasn't reviewed yet, or that reads an older shape of the saved data waits for the user's review instead, and the version in use goes on meanwhile.",
   input: z.object({
     toolId: toolIdInput,
     version: z.int().positive().describe("The number of the version to use."),
@@ -395,6 +450,23 @@ export const SWITCH_OFF_SHELF_TOOL_ACTION = officeAction({
   input: z.object({ toolId: toolIdInput }),
   answer: shelfToolSchema,
   route: { method: "POST", path: "/shelf-tools/:toolId/switch-off" },
+  area: "toolShelf",
+  group: "switchOffAndRemoveTools",
+  subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
+});
+
+/** Office action: a tool loses one access, which only a user gives again (spec 2.19, "Who gives access"). */
+export const TAKE_BACK_SHELF_TOOL_ACCESS_ACTION = officeAction({
+  name: "take_back_shelf_tool_access",
+  title: "Take back a tool's access",
+  description:
+    "Takes back one access a tool on the Tool shelf was allowed, such as reading Tasks: the tool's next call for it is refused. Only the user allows it again.",
+  input: z.object({
+    toolId: toolIdInput,
+    key: shelfToolAccessKeySchema.describe("The access to take back."),
+  }),
+  answer: shelfToolSchema,
+  route: { method: "DELETE", path: "/shelf-tools/:toolId/access/:key" },
   area: "toolShelf",
   group: "switchOffAndRemoveTools",
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
@@ -433,6 +505,7 @@ export const SHELF_TOOL_OFFICE_ACTIONS = [
   RENAME_SHELF_TOOL_ACTION,
   USE_SHELF_TOOL_VERSION_ACTION,
   SWITCH_OFF_SHELF_TOOL_ACTION,
+  TAKE_BACK_SHELF_TOOL_ACCESS_ACTION,
   REMOVE_SHELF_TOOL_ACTION,
   RESTORE_SHELF_TOOL_ACTION,
 ] as const;

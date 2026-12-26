@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { SessionThreads } from "../../../conversations/index.js";
+import { AllowChanges, SessionThreads, ThreadService } from "../../../conversations/index.js";
 import { RoleCards } from "../../../people/index.js";
 import { SessionMakers, type SessionMaker } from "../../ports/session-makers.js";
 
@@ -8,6 +8,8 @@ export class ConversationsSessionMakers extends SessionMakers {
   constructor(
     private readonly sessions: SessionThreads,
     private readonly roleCards: RoleCards,
+    private readonly threads: ThreadService,
+    private readonly allowChanges: AllowChanges,
   ) {
     super();
   }
@@ -20,11 +22,19 @@ export class ConversationsSessionMakers extends SessionMakers {
       this.sessions.threadInSession(sessionId),
       this.roleCards.find(roleKey),
     ]);
+    const runsAnything = role?.card.permissionProfile.run === "anything";
     return {
       roleKey,
       askedBy: askedBy && { userId: askedBy.userId, name: askedBy.name },
       threadId,
       mayUseWeb: role?.card.permissionProfile.web ?? false,
+      mayRunAnything:
+        runsAnything && threadId !== undefined && (await this.changesAllowedIn(threadId)),
     };
+  }
+
+  /** No Thread a tool is made in runs commands but the Caretaker's with Allow changes on (spec §6). */
+  private async changesAllowedIn(threadId: string): Promise<boolean> {
+    return (await this.allowChanges.inThread(await this.threads.read(threadId))) ?? false;
   }
 }
