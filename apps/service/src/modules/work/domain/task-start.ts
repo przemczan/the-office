@@ -182,6 +182,7 @@ export function reasonsBesideUsage(
         ? personRefusals(stage, conditions.person)
         : [`There is no Pipeline "${task.pipelineId}" this Task's Project can follow.`]),
       ...initiativeBranchRefusals(task, conditions),
+      ...uncappedRoutineRefusals(task, conditions),
     ],
     waits: [
       ...blockedProblems(blockers).map((reason) => ({
@@ -288,6 +289,15 @@ function personRefusals(
   return person.taskLimit === "none"
     ? [`${person.name} only talks (Task limit none), so can't work ${stage.name}.`]
     : [];
+}
+
+/** A Routine's Task never starts on an engine nothing caps it on (spec §2.20, "When it can't run"). */
+function uncappedRoutineRefusals({ state }: Task, { usage }: StartConditions): string[] {
+  if (state !== "ready") return [];
+  return (usage.routineCap?.uncappedEngines ?? []).map(
+    (engineId) =>
+      `${usage.engineNames.get(engineId) ?? engineId} has no usage windows and no Daily cap, so nothing would cap this Routine.`,
+  );
 }
 
 function brokenPipelineRefusals({ brokenPipeline, project }: StartConditions): string[] {

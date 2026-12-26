@@ -353,6 +353,16 @@ export class GitHubPullRequests {
     ).href;
   }
 
+  /** The page of commit `commit` on GitHub; undefined for a remote that isn't GitHub's. */
+  commitUrl(remoteUrl: string, commit: string): string | undefined {
+    const repository = repositoryOnGitHubOf(remoteUrl, this.urls.web);
+    if (repository === undefined) return undefined;
+    return gitHubUrl(
+      this.urls.web,
+      `/${repository.owner}/${repository.name}/commit/${encodeURIComponent(commit)}`,
+    ).href;
+  }
+
   /**
    * Runs the GitHub Actions run `runId` of the remote's repository again, or only its failed jobs.
    * Throws `NotSignedInWithGitHub` while signed out and `GitHubAccessFailed`, in GitHub's words,

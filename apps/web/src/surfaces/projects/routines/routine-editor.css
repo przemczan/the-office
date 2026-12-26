@@ -12,7 +12,8 @@
 }
 
 .routine-editor-refusal {
-  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .routine-editor-heading h3 {
@@ -102,7 +103,7 @@
 /* An engine's use now, over the slider's track; the thumb goes under it to be dragged past it. */
 .cap-slider-use {
   position: absolute;
-  top: 0;
+  top: calc(50% - 8px);
   width: 2px;
   height: 16px;
   background: var(--fg-1);
@@ -113,5 +114,9 @@
 @media (max-width: 600px) {
   .routine-editor-part {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cap-slider-track input {
+    height: 44px;
   }
 }

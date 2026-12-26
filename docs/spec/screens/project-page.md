@@ -704,7 +704,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Before publishing**: **Wait for you** ("You see the changes first. A run with nothing to publish doesn't ask.") or **Publish on its own**;
   - **Questions during a run**: the switch **Auto mode**, "A person answers in your place; critical ones still reach you. Its work lands by merge."
 - Its bar: **Add the Routine** or **Save**, and **Close**. A Save that changes the Plan, the Definition of Done or the Pipeline says beside it: "It is switched off until you confirm it again."
-- A refusal shows in the window as the service words it (**The Routine wasn't saved**).
+- A refusal shows above its bar as the service words it (**The Routine wasn't saved**).
 
 ## Installed apps
 

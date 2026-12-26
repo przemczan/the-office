@@ -152,6 +152,10 @@ export class GitHubCodeHost extends CodeHost {
     return this.gitHub.workflowRunsUrl(remoteUrl, workflowId);
   }
 
+  commitUrl(remoteUrl: string, commit: string): string | undefined {
+    return this.gitHub.commitUrl(remoteUrl, commit);
+  }
+
   async openIssues(remoteUrl: string, listing: IssueListing): Promise<readonly IssueOnHost[]> {
     return (await refusing(this.issues.openIssues(remoteUrl, listing))).map(toIssue);
   }

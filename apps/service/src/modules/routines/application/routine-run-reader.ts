@@ -49,6 +49,19 @@ export class RoutineRunReader {
     return taskId === undefined ? undefined : this.projects.startedFrom(projectId, taskId);
   }
 
+  /** Where the code host shows each commit the runs merged, by the commit. */
+  mergedCommitUrls(
+    projectId: string,
+    runs: readonly RoutineRunRead[],
+  ): Promise<ReadonlyMap<string, string>> {
+    const commits = runs.flatMap(({ task }) =>
+      task?.status.state === "published" && task.status.published.kind === "merged"
+        ? [task.status.published.commit]
+        : [],
+    );
+    return this.projects.commitUrls(projectId, commits);
+  }
+
   /** What each run found, by the run's number; a finding whose Task was never made is left out. */
   async findingsByRun(routineId: string): Promise<ReadonlyMap<number, readonly RunFinding[]>> {
     const findings = await this.findings.listOf(routineId);

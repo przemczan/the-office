@@ -292,6 +292,9 @@ export class StartConditionsReader {
     const { fiveHour, sevenDay, dailyCap } = routineRun.usageCap;
     const engines = standIns.engines.filter(({ id }) => engineIds.includes(id));
     const windowless = engines.filter((engine) => !hasUsageWindows(engine)).map(({ id }) => id);
+    const capped = daily
+      .filter(({ caps }) => caps.tokens !== undefined || caps.dollars !== undefined)
+      .map(({ engineId }) => engineId);
     const shareOf = (cap: number | undefined): number | undefined =>
       cap === undefined || dailyCap >= 100 ? undefined : (cap * dailyCap) / 100;
     return {
@@ -310,6 +313,7 @@ export class StartConditionsReader {
           },
         })),
       dailyPercent: dailyCap,
+      uncappedEngines: windowless.filter((engineId) => !capped.includes(engineId)),
       resuming: state === "parked",
     };
   }

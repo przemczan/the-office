@@ -197,6 +197,10 @@ export class IssueHostForTests extends CodeHost {
     return undefined;
   }
 
+  commitUrl(remoteUrl: string, commit: string): string | undefined {
+    return `${remoteUrl}/commit/${commit}`;
+  }
+
   private onHost({ number, title, body, labels, openedAt }: Required<IssueForTests>): IssueOnHost {
     return {
       number,

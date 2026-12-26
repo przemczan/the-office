@@ -1,13 +1,14 @@
 import { conflictOnlyStages } from "./conflict-handling.js";
 import { asFlow, type FlowStage } from "./flow.js";
 import { gateChecksDefinitionOfDone } from "./pipeline-walk.js";
+import {
+  isReadyToPublishGate,
+  READY_TO_PUBLISH_KEY,
+  READY_TO_PUBLISH_NAME,
+} from "./ready-to-publish-gate.js";
 import { plainRoute } from "./route.js";
 import { isPublishStage, type Gate, type Stage } from "./stage.js";
 import type { StageOutcome, StageRun } from "./stage-run.js";
-
-/** The key of the Gate The Office puts before a Publish Stage; its prefix is one no editor gives. */
-export const READY_TO_PUBLISH_KEY = "office:ready-to-publish";
-const READY_TO_PUBLISH_NAME = "Ready to publish";
 
 /** How a wait's run ends with nothing for the user to let through: at once, and the walk goes on. */
 export const NOTHING_TO_LET_THROUGH: StageOutcome = {
@@ -30,9 +31,10 @@ export function waitsBeforePublishing({ routineRun }: TaskWithRoutine): boolean 
 
 /** Whether the Gate is where such a Task waits: The Office's own, or the Pipeline's in its place. */
 export function isWaitBeforePublishing(flow: readonly FlowStage[], gateKey: string): boolean {
-  return gateChecksDefinitionOfDone(
-    flow,
-    flow.findIndex(({ key }) => key === gateKey),
+  const index = flow.findIndex(({ key }) => key === gateKey);
+  const gate = flow[index];
+  return (
+    gate !== undefined && (isReadyToPublishGate(gate) || gateChecksDefinitionOfDone(flow, index))
   );
 }
 
@@ -102,7 +104,7 @@ function withWaitBefore(flow: readonly FlowStage[], publishKey: string): FlowSta
   const gate: Gate = {
     kind: "gate",
     key: freeKey(flow),
-    name: READY_TO_PUBLISH_NAME,
+    name: freeName(flow),
     optional: false,
     routes: [{ ...plainRoute(publishKey), ...(publish && { toName: publish.name }) }],
   };
@@ -123,7 +125,7 @@ function stagesNotLetThrough(flow: readonly FlowStage[]): ReadonlySet<string> {
   const byKey = new Map(flow.map((stage) => [stage.key, stage]));
   const chain = conflictOnlyStages(flow);
   const waits = new Set(
-    flow.filter((_stage, index) => gateChecksDefinitionOfDone(flow, index)).map(({ key }) => key),
+    flow.filter(({ key }) => isWaitBeforePublishing(flow, key)).map(({ key }) => key),
   );
   const found = new Set<string>();
   const toVisit = flow
@@ -144,4 +146,12 @@ function freeKey(flow: readonly FlowStage[]): string {
   let key = READY_TO_PUBLISH_KEY;
   for (let count = 2; taken.has(key); count += 1) key = `${READY_TO_PUBLISH_KEY}-${count}`;
   return key;
+}
+
+/** No two Stages share a name, so a second wait, or one beside a Stage named as it, is numbered. */
+function freeName(flow: readonly FlowStage[]): string {
+  const taken = new Set(flow.map(({ name }) => name));
+  let name = READY_TO_PUBLISH_NAME;
+  for (let count = 2; taken.has(name); count += 1) name = `${READY_TO_PUBLISH_NAME} ${count}`;
+  return name;
 }

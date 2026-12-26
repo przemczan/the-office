@@ -45,6 +45,12 @@ export class RoutineProjectsStandIn extends RoutineProjects {
   startedAfter(_projectId: string, _taskId: string, commit: string): Promise<boolean> {
     return Promise.resolve(!this.goneCommits.has(commit));
   }
+
+  commitUrls(_projectId: string, commits: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    return Promise.resolve(
+      new Map(commits.map((commit) => [commit, `https://git.example.com/commit/${commit}`])),
+    );
+  }
 }
 
 /** Pipelines a test sets by id, the same in every Project. */

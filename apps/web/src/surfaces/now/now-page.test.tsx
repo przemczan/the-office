@@ -533,6 +533,35 @@ describe("Now's Queue", () => {
     );
   });
 
+  it("says what holds a queued resume that usage doesn't hold, as for any queued Task", async () => {
+    const task = {
+      taskId: QUEUED_TASK_ID,
+      title: "Update the dependencies",
+      projectId: "p1",
+      madeFor: null,
+    };
+    const { page } = await openNowWith({
+      ...NOW,
+      running: [{ ...task, state: "parked", pausedBy: null, resumesAt: null, stage: null }],
+      queue: [
+        {
+          ...task,
+          place: 1,
+          reasons: ["The office-wide limit is reached."],
+          shortReasons: ["Office-wide limit reached (3)"],
+          usageShortReasons: [],
+        },
+      ],
+    });
+
+    await until(() =>
+      expect(
+        queuedRow(page, "Update the dependencies")?.querySelector(".now-queued-reasons")
+          ?.textContent,
+      ).toBe("Office-wide limit reached (3)"),
+    );
+  });
+
   it("shows no reasons nor separator for a queued Task with no reasons and no estimate", async () => {
     const { page } = await openNowWith({
       ...NOW,

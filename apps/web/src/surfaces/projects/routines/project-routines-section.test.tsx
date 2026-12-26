@@ -31,7 +31,7 @@ function serving(routines: readonly Routine[], more: Answers = {}) {
     ...Object.fromEntries(
       routines.map(({ id }) => [
         `GET /api/routines/${id}/runs`,
-        () => ({ status: 200, body: { runs: [], nextLooksFrom: null } }),
+        () => ({ status: 200, body: { runs: [], nextLooksFrom: null, commitUrls: {} } }),
       ]),
     ),
     ...more,
@@ -108,6 +108,49 @@ describe("the Project page's Routines", () => {
       expect(sent.filter(({ request }) => request.startsWith("PUT"))).toEqual([
         { request: `PUT /api/routines/${UPDATES.id}/on`, body: { on: false } },
       ]),
+    );
+  });
+
+  it("says a refused switch by the list, not on another Routine that is open", async () => {
+    const reason = "Another change was saved first.";
+    serving([aRoutine(), aRoutine({ id: NOT_CONFIRMED.id, title: "Check the docs" })], {
+      [`PUT /api/routines/${NOT_CONFIRMED.id}/on`]: () => ({
+        status: 422,
+        body: { statusCode: 422, message: reason, reasons: [reason] },
+      }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+
+    act(() => switchOf(page, "Check the docs").click());
+
+    await until(() => expect(shownText(page)).toContain("Check the docs wasn't switched off"));
+    expect(shownText(page.querySelector(".project-actions-list") ?? page)).toContain(reason);
+    expect(shownText(page.querySelector(".project-actions-detail") ?? page)).not.toContain(reason);
+  });
+
+  it("keeps the editor open with its draft when the Routines can't be read again", async () => {
+    let fails = false;
+    servingTheEditor([UPDATES], {
+      [`GET /api${LIST}`]: () =>
+        fails
+          ? { status: 500 }
+          : { status: 200, body: { routines: [UPDATES], timeZone: "Europe/Warsaw" } },
+    });
+    const { page, queryClient } = await openPage(`${LIST}/${UPDATES.id}`, {
+      "/projects/$projectId/routines/$routineId": ProjectRoutinesSection,
+    });
+    await until(() => expect(buttonNamed(page, `Change ${UPDATES.title}`)).toBeDefined());
+    press(page, `Change ${UPDATES.title}`);
+    typed(document.body, "Title", "My draft");
+
+    fails = true;
+    const { queryKey } = routineQueries.ofProject("admin-panel");
+    await act(() => queryClient.refetchQueries({ queryKey }));
+
+    expect(queryClient.getQueryState(queryKey)?.status).toBe("error");
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    expect([...document.querySelectorAll("input")].some(({ value }) => value === "My draft")).toBe(
+      true,
     );
   });
 
@@ -201,7 +244,11 @@ describe("the Project page's Routines", () => {
     serving([aRoutine({ lastRun: runs[0] ?? null })], {
       [`GET /api/routines/${UPDATES.id}/runs`]: () => ({
         status: 200,
-        body: { runs, nextLooksFrom: null },
+        body: {
+          runs,
+          nextLooksFrom: null,
+          commitUrls: { "4f1c2ab9d0": "https://github.com/ann/shop/commit/4f1c2ab9d0" },
+        },
       }),
     });
     const page = await opened(`${LIST}/${UPDATES.id}`);
@@ -212,6 +259,9 @@ describe("the Project page's Routines", () => {
     expect(rows()).toHaveLength(3);
     expect(rows()[0]).toContain("Nobody is the Reviewer.");
     expect(rows()[2]).toContain("Merged as 4f1c2ab");
+    expect(
+      page.querySelector('.routine-runs a[href="https://github.com/ann/shop/commit/4f1c2ab9d0"]'),
+    ).not.toBeNull();
     expect(rows()[2]).toContain("24 min · 182k tokens");
 
     press(page, "2 runs skipped");
@@ -232,7 +282,11 @@ describe("the Project page's Routines", () => {
     serving([aRoutine({ lastRun: run })], {
       [`GET /api/routines/${UPDATES.id}/runs`]: () => ({
         status: 200,
-        body: { runs: [run], nextLooksFrom: "4f1c2ab9d04f1c2ab9d04f1c2ab9d04f1c2ab9d0" },
+        body: {
+          runs: [run],
+          nextLooksFrom: "4f1c2ab9d04f1c2ab9d04f1c2ab9d04f1c2ab9d0",
+          commitUrls: {},
+        },
       }),
     });
     const page = await opened(`${LIST}/${UPDATES.id}`);
@@ -338,7 +392,7 @@ describe("the Project page's Routines", () => {
 
   it("says a changed Plan needs confirming again, and keeps the window on a refusal", async () => {
     const reason = "A Routine needs a title.";
-    servingTheEditor([UPDATES], {
+    const sent = servingTheEditor([UPDATES], {
       [`PUT /api/routines/${UPDATES.id}`]: () => ({
         status: 422,
         body: { statusCode: 422, message: reason, reasons: [reason] },
@@ -355,6 +409,12 @@ describe("the Project page's Routines", () => {
     press(document, "Save");
 
     await until(() => expect(shownText(document.body)).toContain("The Routine wasn't saved"));
-    expect(shownText(document.body)).toContain(reason);
+    expect(shownText(document.querySelector(".dialog-above-bar") ?? document.body)).toContain(
+      reason,
+    );
+    expect(sent.find(({ request }) => request.startsWith("PUT"))?.body).toEqual({
+      title: "",
+      plan: "Another.",
+    });
   });
 });

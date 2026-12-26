@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { Routine, RoutineProblem, RoutineRunResult } from "@the-office/contracts";
-import { Badge, Switch, Tooltip } from "@the-office/ui";
+import { Badge, PlainMark, Switch, Tooltip } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { NOT_RUN_YET, RUN_RESULT_WORDS } from "./routine-run-words.ts";
 
@@ -21,27 +21,33 @@ export function RoutineSwitch({
       <Switch checked={on} disabled={held || switching} onChange={onSwitch} />
     </span>
   );
-  return held ? <Tooltip content={reasonsOf(switchOnProblems)}>{control}</Tooltip> : control;
+  return held ? (
+    <Tooltip content={reasonsOf(switchOnProblems)} focusable>
+      {control}
+    </Tooltip>
+  ) : (
+    control
+  );
 }
 
-/** Can't run or Not confirmed, with why on hover; nothing for a Routine that is neither. */
+/** Can't run or Not confirmed, with why on hover, focus or a press; nothing for a Routine that is neither. */
 export function RoutineStandingBadge({ routine }: { readonly routine: Routine }): ReactNode {
   if (routine.cannotRun.length > 0) {
     return (
-      <Tooltip content={reasonsOf(routine.cannotRun)}>
+      <PlainMark words={`Can't run: ${reasonsOf(routine.cannotRun)}`}>
         <Badge tone="danger" size="sm">
           Can't run
         </Badge>
-      </Tooltip>
+      </PlainMark>
     );
   }
   if (routine.confirmed) return null;
   return (
-    <Tooltip content={reasonsOf(routine.switchOnProblems)}>
+    <PlainMark words={`Not confirmed: ${reasonsOf(routine.switchOnProblems)}`}>
       <Badge tone="warning" size="sm">
         Not confirmed
       </Badge>
-    </Tooltip>
+    </PlainMark>
   );
 }
 

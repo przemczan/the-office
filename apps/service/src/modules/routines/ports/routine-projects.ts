@@ -13,4 +13,9 @@ export abstract class RoutineProjects {
   abstract startedFrom(projectId: string, taskId: string): Promise<string | undefined>;
   /** Whether the commit is in the history the Task's branch started from. */
   abstract startedAfter(projectId: string, taskId: string, commit: string): Promise<boolean>;
+  /** Each commit's page on the Project's code host, by the commit; one it can't tell is left out. */
+  abstract commitUrls(
+    projectId: string,
+    commits: readonly string[],
+  ): Promise<ReadonlyMap<string, string>>;
 }

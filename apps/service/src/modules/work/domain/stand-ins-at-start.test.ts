@@ -421,7 +421,13 @@ describe("onStandIns under an engine override", () => {
     const room = usage({ windows: [] });
     const atItsCap = {
       ...room,
-      routineCap: { windows: [windows("work", 90)], daily: [], dailyPercent: 50, resuming: false },
+      routineCap: {
+        windows: [windows("work", 90)],
+        daily: [],
+        dailyPercent: 50,
+        uncappedEngines: [],
+        resuming: false,
+      },
     };
 
     const held = onStandIns(atItsCap, forced("routine"));

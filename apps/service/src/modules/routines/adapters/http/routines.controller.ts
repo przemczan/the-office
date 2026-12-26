@@ -79,8 +79,12 @@ export class RoutinesController {
 
   @Get("routines/:id/runs")
   async runsOf(@Param("id", ParseUUIDPipe) id: string): Promise<RoutineRunsResponse> {
-    const { runs, nextLooksFrom = null } = await this.runs.listWithNextLook(id);
-    return { runs: runs.map(routineRunResponse), nextLooksFrom };
+    const { runs, nextLooksFrom = null, commitUrls } = await this.runs.listForPage(id);
+    return {
+      runs: runs.map(routineRunResponse),
+      nextLooksFrom,
+      commitUrls: Object.fromEntries(commitUrls),
+    };
   }
 
   @Get("tasks/:id/routine-finding")

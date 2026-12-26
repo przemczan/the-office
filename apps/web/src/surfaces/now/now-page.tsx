@@ -268,6 +268,7 @@ function QueuedRow({
   const estimate = useUsageEstimate(task.taskId);
   const reasons = queueReasonsOf(task);
   const shortReasons = distinctShortReasons(reasons);
+  const parkedByUsage = parked && task.usageShortReasons.length > 0;
   return (
     <ItemCard edge="paused" label={`Queued: ${task.title}`} className="now-queued">
       <span className="now-queued-place">
@@ -287,7 +288,7 @@ function QueuedRow({
       {shortReasons.length > 0 && (
         <Tooltip content={reasons.map(({ reason }) => reason).join(" ")} focusable>
           <span className="now-queued-reasons">
-            {parked ? parkedWords(shortReasons) : shortReasons.join(" · ")}
+            {parkedByUsage ? parkedWords(shortReasons) : shortReasons.join(" · ")}
           </span>
         </Tooltip>
       )}

@@ -89,7 +89,8 @@ export function addRoutine(projectId: string, fields: RoutineFields): Promise<Ro
   return sendToApi("POST", projectPath(projectId), fields, routineSchema);
 }
 
-export function changeRoutine(routineId: string, fields: RoutineFields): Promise<Routine> {
+/** Changes the fields given; the others stay. */
+export function changeRoutine(routineId: string, fields: Partial<RoutineFields>): Promise<Routine> {
   return sendToApi("PUT", `/routines/${routineId}`, fields, routineSchema);
 }
 

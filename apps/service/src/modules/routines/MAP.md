@@ -126,7 +126,7 @@ RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
 - `routine-findings.ts`: FindingAsked, FindingOrigin, RoutineFindings
 - `routine-locks.ts`: RoutineLocks
 - `routine-run-reader.ts`: LatestRuns, RoutineRunReader
-- `routine-runs.ts`: RoutineRunsWithNextLook, RoutineRuns
+- `routine-runs.ts`: RoutineRunList, RoutineRuns
 - `routines.ts`: NewRoutineFields, RoutineChangeAsker, RoutineRead, Routines
 - Tests: routine-findings.test.ts, routine-runs.test.ts, routines.test.ts
 

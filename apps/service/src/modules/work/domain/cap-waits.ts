@@ -80,6 +80,8 @@ export interface RoutineCapAtStart {
   readonly daily: readonly DailyCapsAtStart[];
   /** That share, in %. */
   readonly dailyPercent: number;
+  /** The engines with no usage windows and no Daily cap, on which nothing would cap the Routine. */
+  readonly uncappedEngines: readonly EngineId[];
   /** Whether it holds a Parked Task's resume, whose short reason says when it resumes. */
   readonly resuming: boolean;
 }

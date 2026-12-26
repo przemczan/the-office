@@ -211,6 +211,30 @@ describe("startTask", () => {
     expect(past.task.routineRun).toEqual({ ...routineRun, usageCapLifted: true });
   });
 
+  it("is refused for a Routine's Ready Task on an engine nothing caps, and not for its resume", () => {
+    const uncapped = {
+      ...conditions,
+      usage: {
+        ...NO_USAGE_AT_START,
+        engineNames: new Map([["api", "Claude API"]]),
+        routineCap: {
+          windows: [],
+          daily: [],
+          dailyPercent: 50,
+          uncappedEngines: ["api"],
+          resuming: false,
+        },
+      },
+    };
+
+    expect(startReasons(ready, uncapped, held([]))).toEqual(
+      refused(
+        "Claude API has no usage windows and no Daily cap, so nothing would cap this Routine.",
+      ),
+    );
+    expect(startReasons({ ...ready, state: "parked" }, uncapped, held([]))).toEqual(refused());
+  });
+
   it("waits naming the Initiative when its engine override gives the engine", () => {
     const forced = onWorkWithStandIns(60, [], { forcedBy: "initiative" });
 

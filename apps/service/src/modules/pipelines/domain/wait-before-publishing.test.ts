@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ENDED_CONFLICT } from "./publish-stages.js";
 import { ENDED_FAILED, plainRoute, type Route } from "./route.js";
 import type { Stage } from "./stage.js";
-import { READY_TO_PUBLISH_KEY, withWaitBeforePublishing } from "./wait-before-publishing.js";
+import { READY_TO_PUBLISH_KEY } from "./ready-to-publish-gate.js";
+import { isWaitBeforePublishing, withWaitBeforePublishing } from "./wait-before-publishing.js";
 
 const failedTo = (to: string): Route => ({ to, condition: ENDED_FAILED, limit: 3 });
 
@@ -72,6 +73,44 @@ describe("The wait before publishing", () => {
 
     expect(targetsOf(flow, "implement")).toEqual([READY_TO_PUBLISH_KEY, "review"]);
     expect(targetsOf(flow, "review")).toEqual(["publish"]);
+    expect(isWaitBeforePublishing(flow, READY_TO_PUBLISH_KEY)).toBe(true);
+    expect(isWaitBeforePublishing(flow, "review")).toBe(true);
+  });
+
+  it("stays a wait when a Stage put after it leads to the same Publish", () => {
+    const [implement, wait, last] = withWaitBeforePublishing([
+      agent("implement", plainRoute("publish")),
+      publish("publish", plainRoute(null)),
+    ]);
+    if (!implement || !wait || !last) throw new Error("The flow has three Stages.");
+    const flow = withWaitBeforePublishing([
+      implement,
+      { ...wait, routes: [failedTo("polish"), plainRoute("publish")] },
+      agent("polish", plainRoute("publish")),
+      last,
+    ]);
+
+    expect(targetsOf(flow, "polish")).toEqual([`${READY_TO_PUBLISH_KEY}-2`]);
+    expect(isWaitBeforePublishing(flow, READY_TO_PUBLISH_KEY)).toBe(true);
+    expect(isWaitBeforePublishing(flow, `${READY_TO_PUBLISH_KEY}-2`)).toBe(true);
+  });
+
+  it("gives each wait a name no other Stage has", () => {
+    const flow = withWaitBeforePublishing([
+      agent("draft", plainRoute("first")),
+      publish("first", plainRoute("polish")),
+      agent("polish", plainRoute("second")),
+      publish("second", plainRoute(null)),
+    ]);
+
+    expect(flow.map(({ name }) => name)).toEqual([
+      "draft",
+      "Ready to publish",
+      "first",
+      "polish",
+      "Ready to publish 2",
+      "second",
+    ]);
   });
 
   it("doesn't stand between conflict handling and the Publish Stage it comes back to", () => {

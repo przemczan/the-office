@@ -173,6 +173,10 @@ export class CodeHostForTests extends CodeHost {
     return undefined;
   }
 
+  commitUrl(): string | undefined {
+    return undefined;
+  }
+
   openIssues(): Promise<readonly IssueOnHost[]> {
     return Promise.resolve([]);
   }

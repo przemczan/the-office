@@ -238,7 +238,7 @@ describe("What a run knows of the last one", () => {
       lastFinished: undefined,
       findings: [],
     });
-    await expect(runs.listWithNextLook(routine.id)).resolves.toMatchObject({
+    await expect(runs.listForPage(routine.id)).resolves.toMatchObject({
       nextLooksFrom: undefined,
     });
   });
@@ -263,9 +263,21 @@ describe("What a run knows of the last one", () => {
       handoverNote: "All but the docs.",
     });
     expect(brief?.findings).toHaveLength(1);
-    await expect(runs.listWithNextLook(routine.id)).resolves.toMatchObject({
+    await expect(runs.listForPage(routine.id)).resolves.toMatchObject({
       nextLooksFrom: "abc123",
     });
+  });
+
+  it("gives the page of each commit a run merged", async () => {
+    const merged = await aRun();
+    tasks.statuses.set(merged, {
+      state: "published",
+      published: { kind: "merged", commit: "4f1c2ab" },
+    });
+
+    const { commitUrls } = await runs.listForPage(routine.id);
+
+    expect([...commitUrls]).toEqual([["4f1c2ab", "https://git.example.com/commit/4f1c2ab"]]);
   });
 
   it("says when the commit is gone from the base's history", async () => {

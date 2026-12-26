@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SIGNED_IN_FOR_TESTS } from "../../../platform/http/signed-in-requests.fixtures.js";
 import { userOf } from "../../../platform/http/signed-in-requests.js";
 import { GateRefused } from "../domain/gate-refused.js";
+import { READY_TO_PUBLISH_KEY } from "../domain/ready-to-publish-gate.js";
+import { ENDED_FAILED, plainRoute } from "../domain/route.js";
 import type { Stage } from "../domain/stage.js";
 import {
   ONLY_THE_USER_PUBLISHES,
-  READY_TO_PUBLISH_KEY,
   withWaitBeforePublishing,
 } from "../domain/wait-before-publishing.js";
 import {
@@ -117,6 +118,21 @@ describe("a Task of a Routine that waits for the user", () => {
     const taskId = await walkRoutineTask([draft, look, publish("publish")]);
 
     expect(await walkOf(taskId)).toEqual(["draft", "look"]);
+    expect(pipelines.decisions.on(taskId)).toEqual([]);
+  });
+
+  it("waits at the Pipeline's own Gate for the user alone when a path goes round it", async () => {
+    const taskId = await walkRoutineTask([
+      {
+        ...draft,
+        routes: [{ to: "publish", condition: ENDED_FAILED, limit: 3 }, plainRoute("look")],
+      },
+      { ...look, routes: [plainRoute("publish")] },
+      { ...publish("publish"), routes: [plainRoute(null)] },
+    ]);
+
+    expect(await walkOf(taskId)).toEqual(["draft", "look"]);
+    expect(await stateOf(taskId)).toBe("waiting-on-you");
     expect(pipelines.decisions.on(taskId)).toEqual([]);
   });
 

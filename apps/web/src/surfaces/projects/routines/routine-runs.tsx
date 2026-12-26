@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { Routine, RoutineRun } from "@the-office/contracts";
+import type { Routine, RoutineRun, RoutineRuns as RunsRead } from "@the-office/contracts";
 import { Badge, Button, Card, FoldButton, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { routineQueries, runRoutineNow, useRoutineChange } from "../../../api/routines.ts";
@@ -22,6 +22,9 @@ import {
   runsRowsOf,
   whyNotRunNow,
 } from "./routine-run-words.ts";
+
+/** Each merged commit's page on the code host, by the commit. */
+type CommitUrls = RunsRead["commitUrls"];
 
 /** Starts a run by hand, held off with why while its last Task is open or it isn't confirmed. */
 export function RunNow({ routine }: { readonly routine: Routine }): ReactNode {
@@ -64,6 +67,7 @@ export function OpenTaskLine({ run }: { readonly run: RoutineRun }): ReactNode {
 export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNode {
   const read = useQuery(routineQueries.runs(routine.id));
   const since = read.data?.nextLooksFrom;
+  const commitUrls = read.data?.commitUrls ?? {};
   const nextLooks = since ? <p className="routine-note">{nextLooksFromWords(since)}</p> : null;
   return (
     <Card title={<CardTitle icon="history">Runs</CardTitle>}>
@@ -80,10 +84,15 @@ export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNo
             {runsRowsOf(read.data.runs).map((row, index) => {
               const under = index === 0 ? nextLooks : null;
               return row.kind === "run" ? (
-                <RunRow key={row.run.id} run={row.run} under={under} />
+                <RunRow key={row.run.id} run={row.run} commitUrls={commitUrls} under={under} />
               ) : (
                 // By its oldest run, so it stays open as the next one is Skipped too.
-                <SkippedRuns key={row.runs.at(-1)?.id} runs={row.runs} under={under} />
+                <SkippedRuns
+                  key={row.runs.at(-1)?.id}
+                  runs={row.runs}
+                  commitUrls={commitUrls}
+                  under={under}
+                />
               );
             })}
           </ul>
@@ -96,9 +105,11 @@ export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNo
 
 function SkippedRuns({
   runs,
+  commitUrls,
   under,
 }: {
   readonly runs: readonly RoutineRun[];
+  readonly commitUrls: CommitUrls;
   readonly under: ReactNode;
 }): ReactNode {
   const [unfolded, setUnfolded] = useState(false);
@@ -110,16 +121,18 @@ function SkippedRuns({
         </FoldButton>
         {under}
       </li>
-      {unfolded && runs.map((run) => <RunRow key={run.id} run={run} />)}
+      {unfolded && runs.map((run) => <RunRow key={run.id} run={run} commitUrls={commitUrls} />)}
     </>
   );
 }
 
 function RunRow({
   run,
+  commitUrls,
   under,
 }: {
   readonly run: RoutineRun;
+  readonly commitUrls: CommitUrls;
   readonly under?: ReactNode;
 }): ReactNode {
   return (
@@ -131,7 +144,7 @@ function RunRow({
         <span className="routine-note routine-run-cost">{runCostWords(run)}</span>
       </span>
       <span className="routine-run-outcome">
-        <WhatCameOfIt run={run} />
+        <WhatCameOfIt run={run} commitUrls={commitUrls} />
       </span>
       {run.findings.length > 0 && <RunFindings run={run} />}
       {under}
@@ -139,7 +152,13 @@ function RunRow({
   );
 }
 
-function WhatCameOfIt({ run }: { readonly run: RoutineRun }): ReactNode {
+function WhatCameOfIt({
+  run,
+  commitUrls,
+}: {
+  readonly run: RoutineRun;
+  readonly commitUrls: CommitUrls;
+}): ReactNode {
   const { result, task } = run;
   switch (result.kind) {
     case "skipped":
@@ -155,13 +174,14 @@ function WhatCameOfIt({ run }: { readonly run: RoutineRun }): ReactNode {
     case "published": {
       const { published } = result;
       const words = publishedAs(published);
+      const url = published.pullRequestUrl ?? commitUrls[published.commit];
       return (
         <>
           <TaskLink task={task} />
-          {published.pullRequestUrl === null ? (
+          {url === undefined ? (
             <span>{words}</span>
           ) : (
-            <a href={published.pullRequestUrl} target="_blank" rel="noreferrer">
+            <a href={url} target="_blank" rel="noreferrer">
               {words}
             </a>
           )}

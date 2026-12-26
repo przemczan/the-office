@@ -153,6 +153,8 @@ test(
 
       await page.goto(taskPage);
       await publish.click();
+      // Leaving the page before the answer would cancel it.
+      await expect(publish).toBeHidden();
       await page.goto(routinePage);
       const runs = page.getByRole("list", { name: "Runs of Remove unused code" });
       await expect(runs.getByRole("listitem")).toContainText("Published", { timeout: 60_000 });

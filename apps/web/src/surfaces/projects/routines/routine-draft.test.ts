@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  changedFieldsOf,
   losesConfirmation,
   NEW_ROUTINE_DRAFT,
   routineDraftOf,
@@ -17,6 +18,21 @@ describe("a Routine's draft", () => {
     const read = routineFieldsOf(routineDraftOf(routine), routine.pipelineId);
 
     expect(routine).toMatchObject("fields" in read ? read.fields : read);
+  });
+
+  it("sends only the fields that changed, so another's change of the rest stays", () => {
+    const routine = aRoutine();
+    const opened = routineDraftOf(routine);
+    const changesOf = (fields: Partial<typeof opened>) => {
+      const read = routineFieldsOf({ ...opened, ...fields }, routine.pipelineId);
+      return "fields" in read ? changedFieldsOf(opened, read.fields) : read;
+    };
+
+    expect(changesOf({})).toEqual({});
+    expect(changesOf({ title: "Another", time: "07:00" })).toEqual({
+      title: "Another",
+      schedule: { ...routine.schedule, time: "07:00" },
+    });
   });
 
   it("names what it needs before it can be saved", () => {

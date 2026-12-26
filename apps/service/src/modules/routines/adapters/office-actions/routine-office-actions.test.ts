@@ -225,6 +225,7 @@ describe("Routines through their routes", () => {
     expect(await (await send("GET", `/routines/${id}/runs`)).json()).toEqual({
       runs: [run],
       nextLooksFrom: null,
+      commitUrls: {},
     });
     expect(await (await send("GET", `/routines/${id}`)).json()).toMatchObject({
       lastRun: { number: 1 },

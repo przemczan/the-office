@@ -13,6 +13,7 @@ import {
   type Notification,
   type NotificationRouting,
   type NotificationTiming,
+  type Now,
 } from "@the-office/contracts";
 import {
   deleteFromApiReturning,
@@ -21,6 +22,7 @@ import {
   sendToApiWithNoAnswer,
 } from "./api-client.ts";
 import { readEvent, type EventCacheUpdates } from "./event-stream-provider.tsx";
+import { ROUTINES } from "./routine-keys.ts";
 import { usageTodayQuery } from "./work.ts";
 
 export const nowQueries = {
@@ -105,7 +107,8 @@ export function reportActivity(activity: UserActivityReport): Promise<void> {
  * Now comes whole with each change, and each Notification as raised and as cleared, so the page,
  * the strip and the channels refetch nothing of them. Since you left is each user's own, so each
  * `now.changed` has it read again, as is the use of the office day, which it follows as tokens
- * are counted.
+ * are counted. A Routine shows its engines' use and its run's tokens, so a change of either has the
+ * Routines read again.
  */
 export const notificationEventCacheUpdates: EventCacheUpdates = {
   "now.changed": (event, queryClient) => {
@@ -114,7 +117,15 @@ export const notificationEventCacheUpdates: EventCacheUpdates = {
     const sinceYouLeft = nowQueries.sinceYouLeft().queryKey;
     const changed = readEvent(notificationsWebEventSchema, event, queryClient, [now, sinceYouLeft]);
     if (changed?.type !== "now.changed") return;
-    queryClient.setQueryData(now, changed.now);
+    const before = queryClient.getQueryData<Now>(now);
+    // What is equal in both keeps its identity, as every query's data does.
+    const after = queryClient.setQueryData<Now>(now, changed.now);
+    if (
+      before?.usageWindows !== after?.usageWindows ||
+      before?.tokensToday !== after?.tokensToday
+    ) {
+      void queryClient.invalidateQueries({ queryKey: ROUTINES });
+    }
     void queryClient.invalidateQueries({ queryKey: sinceYouLeft });
   },
   "notification.raised": (event, queryClient) => {

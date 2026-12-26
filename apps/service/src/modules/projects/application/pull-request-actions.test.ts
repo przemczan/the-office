@@ -123,6 +123,10 @@ class MergingCodeHost extends CodeHost {
     return undefined;
   }
 
+  commitUrl(): string | undefined {
+    return undefined;
+  }
+
   openIssues(): Promise<readonly IssueOnHost[]> {
     return Promise.resolve([]);
   }

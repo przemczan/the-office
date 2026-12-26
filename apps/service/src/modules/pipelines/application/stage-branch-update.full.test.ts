@@ -67,6 +67,20 @@ describe("StageBranchUpdate", () => {
     expect(run?.headCommit).toBe(stageEnd?.commit);
   });
 
+  it("keeps the files of the work it committed when the Stage's end has nothing more to commit", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+    const taskId = randomUUID();
+
+    await askedDuringTheStage(
+      taskId,
+      () => pipelines.git.uncommitted.set(taskId, ["a.ts"]),
+      () => pipelines.git.unchanged.add(taskId),
+    );
+
+    const [run] = await runsOf(pipelines, taskId);
+    expect(run?.changedFiles).toEqual(["a.ts"]);
+  });
+
   it("leaves a conflict for the Agent, and the Stage's end commits the merge", async () => {
     pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
     const taskId = randomUUID();

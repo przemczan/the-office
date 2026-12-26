@@ -1,7 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
-import type { Notification } from "@the-office/contracts";
+import type { Notification, Now } from "@the-office/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { notificationEventCacheUpdates, notificationQueries } from "./notifications.ts";
+import { notificationEventCacheUpdates, notificationQueries, nowQueries } from "./notifications.ts";
+import { ROUTINES } from "./routine-keys.ts";
 import { usageTodayQuery } from "./work.ts";
 
 const SHOWN = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
@@ -104,5 +105,33 @@ describe("a now.changed event", () => {
     );
 
     expect(queryClient.getQueryState(today)?.isInvalidated).toBe(true);
+  });
+
+  it("has the Routines read again only once an engine's use or the tokens changed", () => {
+    const now: Now = {
+      needsYou: [],
+      waitingForYou: [],
+      running: [],
+      queue: [],
+      shaping: [],
+      tokensToday: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+      desks: { inUse: 0, limit: 3 },
+      usageWindows: [],
+      fireAlarm: null,
+    };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(nowQueries.now().queryKey, now);
+    queryClient.setQueryData(ROUTINES, []);
+    const changedTo = (next: Now): void =>
+      notificationEventCacheUpdates["now.changed"]?.(
+        { type: "now.changed", occurredAt: "2026-12-10T09:00:00.000Z", now: next } as never,
+        queryClient,
+      );
+
+    changedTo({ ...now, desks: { inUse: 1, limit: 3 } });
+    expect(queryClient.getQueryState(ROUTINES)?.isInvalidated).toBe(false);
+
+    changedTo({ ...now, tokensToday: { ...now.tokensToday, output: 900 } });
+    expect(queryClient.getQueryState(ROUTINES)?.isInvalidated).toBe(true);
   });
 });

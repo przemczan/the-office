@@ -595,6 +595,10 @@ describe("starting GitHub Actions workflows by hand", () => {
     expect(pullRequests.workflowRunsUrl(remoteUrl(), "release.yml")).toBe(
       `${github.urls.web}/office/tools/actions/workflows/release.yml`,
     );
+    expect(pullRequests.commitUrl(remoteUrl(), "4f1c2ab")).toBe(
+      `${github.urls.web}/office/tools/commit/4f1c2ab`,
+    );
+    expect(pullRequests.commitUrl("https://git.example.com/a/b.git", "4f1c2ab")).toBeUndefined();
   });
 
   it("refuses an input the file doesn't declare, in GitHub's words", async () => {

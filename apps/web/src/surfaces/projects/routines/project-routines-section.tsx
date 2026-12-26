@@ -36,7 +36,7 @@ export function ProjectRoutinesSection(): ReactNode {
     ({ routine, on }: { readonly routine: Routine; readonly on: boolean }) =>
       switchRoutine(routine.id, on),
   );
-  if (read.error) {
+  if (read.error && !read.data) {
     return <RefusalAlert title={`${project.name}'s Routines can't be read`} error={read.error} />;
   }
   if (!read.data) return null;
@@ -49,6 +49,7 @@ export function ProjectRoutinesSection(): ReactNode {
       { routine, on },
       { onSuccess: () => showToast(`${routine.title} switched ${on ? "on" : "off"}.`) },
     );
+  const refusedOnOpen = open !== undefined && switching.variables?.routine.id === open.id;
   const refused = switching.error && (
     <RefusalAlert
       title={`${switching.variables.routine.title} wasn't switched ${switching.variables.on ? "on" : "off"}`}
@@ -86,7 +87,7 @@ export function ProjectRoutinesSection(): ReactNode {
             ))}
           </PickList>
         </div>
-        {!open && refused}
+        {!refusedOnOpen && refused}
       </div>
       <div className="project-actions-detail">
         <Link
@@ -97,7 +98,7 @@ export function ProjectRoutinesSection(): ReactNode {
           <Icon name="chevron-left" size={14} />
           {project.name}'s Routines
         </Link>
-        {open && refused}
+        {refusedOnOpen && refused}
         {open ? (
           <OpenRoutine
             key={open.id}

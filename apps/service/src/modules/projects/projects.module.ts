@@ -65,6 +65,7 @@ import { ActionLastRuns } from "./application/action-last-runs.js";
 import { ActionRunCheckouts } from "./application/action-run-checkouts.js";
 import { ActionRunSettings } from "./application/action-run-settings.js";
 import { ActionWorkflows } from "./application/action-workflows.js";
+import { CommitPages } from "./application/commit-pages.js";
 import { WorkflowStarts } from "./application/workflow-starts.js";
 import { ProjectFeatures } from "./application/project-features.js";
 import { ProjectRecords } from "./application/project-records.js";
@@ -256,6 +257,7 @@ export class ProjectsModule implements NestModule {
         ManualWorkflows,
         WorkflowStarts,
         ActionWorkflows,
+        CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
         ActionLastRuns,
@@ -336,6 +338,7 @@ export class ProjectsModule implements NestModule {
       ],
       exports: [
         ActionWorkflows,
+        CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
         ActionLastRuns,

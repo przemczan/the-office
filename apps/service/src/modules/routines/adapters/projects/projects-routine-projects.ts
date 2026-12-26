@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ProjectService, TaskWorktrees } from "../../../projects/index.js";
+import { CommitPages, ProjectService, TaskWorktrees } from "../../../projects/index.js";
 import type { RoutineProject } from "../../domain/routine-problems.js";
 import type { RoutineTaskKind } from "../../domain/routine.js";
 import { RoutineProjects } from "../../ports/routine-projects.js";
@@ -9,6 +9,7 @@ export class ProjectsRoutineProjects extends RoutineProjects {
   constructor(
     private readonly projects: ProjectService,
     private readonly worktrees: TaskWorktrees,
+    private readonly commitPages: CommitPages,
   ) {
     super();
   }
@@ -34,5 +35,9 @@ export class ProjectsRoutineProjects extends RoutineProjects {
 
   startedAfter(projectId: string, taskId: string, commit: string): Promise<boolean> {
     return this.worktrees.startedAfter(projectId, taskId, commit);
+  }
+
+  commitUrls(projectId: string, commits: readonly string[]): Promise<ReadonlyMap<string, string>> {
+    return this.commitPages.urlsOf(projectId, commits);
   }
 }

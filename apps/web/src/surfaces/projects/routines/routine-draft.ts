@@ -118,6 +118,25 @@ export function routineFieldsOf(
   };
 }
 
+/**
+ * The fields that differ from the draft as it was opened, each whole, so saving keeps what somebody
+ * else changed of the others meanwhile.
+ */
+export function changedFieldsOf(
+  opened: RoutineDraft,
+  fields: RoutineFields,
+): Partial<RoutineFields> {
+  const before = routineFieldsOf(opened, opened.pipelineId);
+  if ("problems" in before) return fields;
+  const saved: Readonly<Record<string, unknown>> = before.fields;
+  // Both are made by `routineFieldsOf`, so equal values read as equal texts.
+  return Object.fromEntries(
+    Object.entries(fields).filter(
+      ([name, value]) => JSON.stringify(value) !== JSON.stringify(saved[name]),
+    ),
+  );
+}
+
 /** Whether saving the draft leaves a confirmed Routine Not confirmed and Off (spec 2.20, "Confirming"). */
 export function losesConfirmation(routine: Routine, draft: RoutineDraft): boolean {
   if (routine.confirmed === null) return false;

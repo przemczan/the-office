@@ -5,6 +5,7 @@ export {
   type BranchPublicationChoices,
   type BranchPublicationRequest,
 } from "./application/branch-publication-checks.js";
+export { CommitPages } from "./application/commit-pages.js";
 export { CommittedFiles } from "./application/committed-files.js";
 export {
   InitiativeBranches,

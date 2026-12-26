@@ -192,18 +192,26 @@ export class StageGit {
     return resetTo;
   }
 
-  /** Records that the run left the branch where it found it, committing nothing. */
+  /** Records that the run left the branch at `expected`, committing nothing more. */
   async leaveAt(run: StageRun, expected: ExpectedHead): Promise<void> {
-    await this.runs.saveLeftBranch(run.id, { headCommit: expected.commit, changedFiles: [] });
+    const changedFiles = await this.committedSoFar(run);
+    await this.runs.saveLeftBranch(run.id, { headCommit: expected.commit, changedFiles });
   }
 
   /**
    * Records that the run left the branch at `commit`, The Office's commit of its work, with the
-   * files that commit changed; a merge's are those its resolution changed.
+   * files its commits changed; a merge's are those its resolution changed.
    */
   async leaveAtCommit(run: StageRun, task: TaskRecord, commit: string): Promise<void> {
-    const changedFiles = await this.git.committedPaths(task.project.id, run.taskId, commit);
+    const committed = await this.git.committedPaths(task.project.id, run.taskId, commit);
+    const changedFiles = [...new Set([...(await this.committedSoFar(run)), ...committed])];
     await this.runs.saveLeftBranch(run.id, { headCommit: commit, changedFiles });
+  }
+
+  /** The files the run's earlier commits changed, as its Agent's branch update makes one. */
+  private async committedSoFar(run: StageRun): Promise<readonly string[]> {
+    const runs = await this.runs.list(run.taskId);
+    return runs.find(({ id }) => id === run.id)?.changedFiles ?? [];
   }
 
   /**

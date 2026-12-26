@@ -159,7 +159,13 @@ function routineUsage(
     ...usage(windows, estimate),
     measures: [],
     windows: [],
-    routineCap: { windows: [windows], daily: [], dailyPercent: 50, resuming: false },
+    routineCap: {
+      windows: [windows],
+      daily: [],
+      dailyPercent: 50,
+      uncappedEngines: [],
+      resuming: false,
+    },
   };
 }
 
@@ -216,7 +222,13 @@ describe("exceededRoutineCaps", () => {
 
     const exceeded = exceededRoutineCaps({
       ...routineUsage(0, IN_THREE_HOURS, undefined),
-      routineCap: { windows: [], daily: [daily], dailyPercent: 50, resuming: false },
+      routineCap: {
+        windows: [],
+        daily: [daily],
+        dailyPercent: 50,
+        uncappedEngines: [],
+        resuming: false,
+      },
     });
 
     expect(exceeded).toEqual([
@@ -240,7 +252,13 @@ function labUsedToday(tokens: number): Pick<UsageAtStart, "now" | "routineCap"> 
   };
   return {
     now: NOW,
-    routineCap: { windows: [], daily: [daily], dailyPercent: 50, resuming: false },
+    routineCap: {
+      windows: [],
+      daily: [daily],
+      dailyPercent: 50,
+      uncappedEngines: [],
+      resuming: false,
+    },
   };
 }
 

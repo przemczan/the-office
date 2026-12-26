@@ -24,11 +24,13 @@ const RUNS_KEPT = 50;
 
 type RunAsked = Pick<RoutineRun, "dueAt" | "dueTimes" | "ranBy">;
 
-export interface RoutineRunsWithNextLook {
+export interface RoutineRunList {
   /** Newest first. */
   readonly runs: readonly RoutineRunRead[];
   /** Undefined while no run ended Done, or when it isn't known. */
   readonly nextLooksFrom: string | undefined;
+  /** Each merged commit's page on the code host, by the commit; one on no known host is left out. */
+  readonly commitUrls: ReadonlyMap<string, string>;
 }
 
 /**
@@ -72,11 +74,15 @@ export class RoutineRuns implements OnModuleInit {
     return this.reader.listOf(routineId);
   }
 
-  /** The runs with the commit the next one looks from; throws RoutineNotFound. */
-  async listWithNextLook(routineId: string): Promise<RoutineRunsWithNextLook> {
+  /** The runs with the commit the next one looks from and their commits' pages; throws RoutineNotFound. */
+  async listForPage(routineId: string): Promise<RoutineRunList> {
     const { projectId } = await this.routines.find(routineId);
     const runs = await this.reader.listOf(routineId);
-    return { runs, nextLooksFrom: await this.reader.lookedAt(projectId, runs) };
+    const [nextLooksFrom, commitUrls] = await Promise.all([
+      this.reader.lookedAt(projectId, runs),
+      this.reader.mergedCommitUrls(projectId, runs),
+    ]);
+    return { runs, nextLooksFrom, commitUrls };
   }
 
   /** Opens the runs cut short, then makes a run of every Routine that is due. */

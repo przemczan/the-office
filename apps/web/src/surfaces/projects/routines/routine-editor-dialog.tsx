@@ -6,6 +6,7 @@ import {
   WEEKDAY_NAMES,
   type Project,
   type Routine,
+  type RoutineFields,
   type RoutineSchedule,
 } from "@the-office/contracts";
 import {
@@ -36,6 +37,7 @@ import { KindField } from "../../../shell/work/kind-field.tsx";
 import { TagsInput } from "../../../shell/work/tags-input.tsx";
 import { PRIORITY_NAMES } from "../../../shell/work/work-words.ts";
 import {
+  changedFieldsOf,
   EVERY_MONTHS_CHOICES,
   EVERY_WEEKS_CHOICES,
   losesConfirmation,
@@ -101,8 +103,10 @@ export function RoutineEditorDialog({
     ? taskPipelineChoices(project, pipelines.officeWide, pipelines.projectPipelines, draft.kind)
     : [];
   const pipelineId = draft.pipelineId ?? openingChoice(pipelineGroups)?.id;
-  const saving = useRoutineChange((fields: Parameters<typeof addRoutine>[1]) =>
-    routine ? changeRoutine(routine.id, fields) : addRoutine(project.id, fields),
+  const saving = useRoutineChange((fields: RoutineFields) =>
+    routine
+      ? changeRoutine(routine.id, changedFieldsOf(opened, fields))
+      : addRoutine(project.id, fields),
   );
   const showToast = useToast();
   const save = (): void => {
@@ -124,6 +128,20 @@ export function RoutineEditorDialog({
       title={title}
       unsavedChanges={draft !== opened}
       onClose={onClose}
+      aboveBar={
+        (problems.length > 0 || saving.error) && (
+          <div className="routine-editor-refusal">
+            {problems.length > 0 && (
+              <ul className="environment-reasons" role="alert">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            )}
+            {saving.error && <RefusalAlert title="The Routine wasn't saved" error={saving.error} />}
+          </div>
+        )
+      }
       actions={
         <>
           <Button loading={saving.isPending} onClick={save}>
@@ -145,18 +163,6 @@ export function RoutineEditorDialog({
           save();
         }}
       >
-        {(problems.length > 0 || saving.error) && (
-          <div className="routine-editor-refusal">
-            {problems.length > 0 && (
-              <ul className="environment-reasons" role="alert">
-                {problems.map((problem) => (
-                  <li key={problem}>{problem}</li>
-                ))}
-              </ul>
-            )}
-            {saving.error && <RefusalAlert title="The Routine wasn't saved" error={saving.error} />}
-          </div>
-        )}
         <Part
           name="What to do"
           note="Each run is a Task made from this. You confirm it once, and nobody plans its Tasks."

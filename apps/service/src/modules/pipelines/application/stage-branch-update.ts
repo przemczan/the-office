@@ -6,6 +6,7 @@ import { failedInstall } from "../domain/stage-command-run.js";
 import type { BranchUpdate } from "../domain/stage-commit.js";
 import type { StageRun } from "../domain/stage-run.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
+import { StageGit } from "./stage-git.js";
 import { StageRunWaits } from "./stage-run-waits.js";
 import { StageThreads } from "../ports/stage-threads.js";
 import { TaskCommands } from "../ports/task-commands.js";
@@ -26,7 +27,7 @@ const RESOLVING =
 /**
  * An Agent's ask, mid-Stage, for the Task's branch to have what the base has (spec §2.3): The
  * Office commits the Stage's work so far and merges the base in, since Agents never change git.
- * The run records where that left the branch, so the Stage's end expects HEAD there; a conflict
+ * The run records where that left the branch and the files it committed, so the Stage's end expects HEAD there; a conflict
  * stays in the worktree for the Agent, and the Stage's end commits the merge.
  */
 @Injectable()
@@ -37,6 +38,7 @@ export class StageBranchUpdate {
     private readonly records: TaskRecords,
     private readonly taskStages: TaskStagesRepository,
     private readonly git: TaskGit,
+    private readonly stageGit: StageGit,
     private readonly commands: TaskCommands,
     private readonly waits: StageRunWaits,
   ) {}
@@ -54,7 +56,7 @@ export class StageBranchUpdate {
     if (!(await this.git.mergeInProgress(projectId, run.taskId))) {
       const message = `Work before updating from ${baseWords(task)}: ${task.title}`;
       const commit = await this.git.commit(projectId, run.taskId, message);
-      if (commit !== undefined) await this.runs.saveHeadCommit(run.id, commit);
+      if (commit !== undefined) await this.stageGit.leaveAtCommit(run, task, commit);
     }
     const update = await this.git.updateFromBase(projectId, run.taskId, "leave");
     // A clean merge of the Initiative's branch before a conflict with the base moved HEAD too.

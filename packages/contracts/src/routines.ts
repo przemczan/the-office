@@ -184,6 +184,8 @@ export const routineRunsSchema = z.object({
   runs: z.array(routineRunSchema),
   /** The commit the last run that ended Done looked at; null while none did, or it isn't known. */
   nextLooksFrom: z.string().nullable(),
+  /** Each merged commit's page on the code host, by the commit; one on no known host is left out. */
+  commitUrls: z.record(z.string(), z.url()),
 });
 export type RoutineRuns = z.infer<typeof routineRunsSchema>;
 

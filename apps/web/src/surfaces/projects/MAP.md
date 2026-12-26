@@ -209,7 +209,7 @@
 - `cap-slider.tsx`: CapSlider
 - `open-routine.tsx`: OpenRoutine
 - `project-routines-section.tsx`: ProjectRoutinesSection
-- `routine-draft.ts`: RoutineDraft, NEW_ROUTINE_DRAFT, routineDraftOf, scheduleOf, routineFieldsOf, losesConfirmation, MONTH_DAY_CHOICES, EVERY_WEEKS_CHOICES, EVERY_MONTHS_CHOICES
+- `routine-draft.ts`: RoutineDraft, NEW_ROUTINE_DRAFT, routineDraftOf, scheduleOf, routineFieldsOf, changedFieldsOf, losesConfirmation, MONTH_DAY_CHOICES, EVERY_WEEKS_CHOICES, EVERY_MONTHS_CHOICES
 - `routine-editor-dialog.tsx`: RoutineEditorDialog
 - `routine-parts.tsx`: RoutineSwitch, RoutineStandingBadge, LastResultBadge, RunResultBadge, RoutineProblems
 - `routine-run-words.ts`: NOT_RUN_YET, NEWEST_RUNS_KEPT, RUN_RESULT_WORDS, runName, runDueWords, runCostWords, runReasons, publishedAs, FINDING_HOW_WORDS, findingCountsWords, nextLooksFromWords, RunsRow, runsRowsOf, whyNotRunNow, ranNowToast

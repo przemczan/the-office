@@ -206,6 +206,9 @@ export abstract class CodeHost {
   /** The page listing the runs of Workflow `workflowId` on the host, without asking it. */
   abstract workflowRunsUrl(remoteUrl: string, workflowId: string): string | undefined;
 
+  /** The page of commit `commit` on the host, without asking it. */
+  abstract commitUrl(remoteUrl: string, commit: string): string | undefined;
+
   /** The repository's open issues as `listing` asks, pull requests left out. */
   abstract openIssues(remoteUrl: string, listing: IssueListing): Promise<readonly IssueOnHost[]>;
 

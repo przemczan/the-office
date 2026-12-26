@@ -10,6 +10,7 @@ import {
 import { conflictOnlyStages, isConflictRoute, takesPublishResult } from "./conflict-handling.js";
 import { asFlow, type FlowStage } from "./flow.js";
 import { publishResultOf } from "./publish-result.js";
+import { isReadyToPublishGate } from "./ready-to-publish-gate.js";
 import { runsOfLatestStart } from "./start-over.js";
 import { RESOLVE_GATE_KEY, RESOLVE_KEY, RESOLVE_TEST_KEY } from "./publish-stages.js";
 import { choiceRoutesOf, isFailureRoute, namedRoutes, type Route } from "./route.js";
@@ -1298,14 +1299,15 @@ function goTo(
  * Done check for the Publish Stage after it (spec §2.3), so its Continue calls the Definition of
  * Done met: no Agent Stage, whose report may change what is met, nor a later Gate stands between
  * them; Script Stages may. The conflict chain's Stages (`conflictOnlyStages`) don't count, and a
- * Gate of it is never the check.
+ * Gate of it is never the check. Nor does a Ready to publish Gate of The Office's, which stands on
+ * the paths that go round this one.
  */
 export function gateChecksDefinitionOfDone(stages: readonly FlowStage[], index: number): boolean {
   const gate = stages[index];
   const chain = conflictOnlyStages(stages);
   if (gate?.kind !== "gate" || chain.has(gate.key)) return false;
   for (const stage of stages.slice(index + 1)) {
-    if (chain.has(stage.key)) continue;
+    if (chain.has(stage.key) || isReadyToPublishGate(stage)) continue;
     if (isPublishStage(stage)) return true;
     if (stage.kind !== "script") return false;
   }
