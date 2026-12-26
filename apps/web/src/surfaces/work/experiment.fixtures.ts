@@ -2,6 +2,8 @@ import {
   NEW_EXPERIMENT_SETUP,
   type Experiment,
   type ExperimentFinalCheck,
+  type ExperimentStart,
+  type ExperimentStartRun,
   type Project,
 } from "@the-office/contracts";
 import { aProject } from "../../shell/work/publish-a-branch.fixtures.ts";
@@ -31,6 +33,8 @@ export function anExperiment(n: number, fields: Partial<Experiment> = {}): Exper
     engine: null,
     hasFinalCheck: false,
     cannotStart: [],
+    heldBy: null,
+    start: null,
     ...fields,
   };
 }
@@ -57,5 +61,45 @@ export function aProjectWithCommands(id: string, name: string, keys: readonly st
       commandLine: `npm run ${key}`,
       rerunCommandLine: "",
     })),
+  };
+}
+
+/** The start of an Experiment whose score command ran twice, with one check after it. */
+export function aStart(fields: Partial<ExperimentStart> = {}): ExperimentStart {
+  return {
+    startedAt: "2026-11-10T10:00:00.000Z",
+    commit: "c0ffee00112233",
+    scoredAt: "2026-11-10T10:05:00.000Z",
+    runs: [aRun(1, { run: 1, runs: 2 }), aRun(2, { run: 2, runs: 2 })],
+    score: { value: 11, unit: "s", spread: 18.2, varying: true },
+    checks: [
+      {
+        check: { kind: "must-pass", command: "test" },
+        commandName: "test",
+        state: "passed",
+        number: null,
+      },
+    ],
+    failure: null,
+    ...fields,
+  };
+}
+
+/** The n-th run of a start: the score command's, done with a score of 9 + n seconds. */
+export function aRun(n: number, fields: Partial<ExperimentStartRun> = {}): ExperimentStartRun {
+  return {
+    id: eid(50 + n),
+    kind: "score",
+    check: null,
+    commandName: "bench",
+    commandLine: "npm run bench",
+    run: n,
+    runs: 1,
+    state: "done",
+    startedAt: "2026-11-10T10:01:00.000Z",
+    endedAt: "2026-11-10T10:02:00.000Z",
+    exitCode: 0,
+    readings: [{ check: null, value: 9 + n, unit: "s" }],
+    ...fields,
   };
 }

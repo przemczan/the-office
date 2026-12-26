@@ -62,6 +62,7 @@ import { CiRunWatch } from "./application/ci-run-watch.js";
 import { CodeHosts } from "./application/code-hosts.js";
 import { ManualWorkflows } from "./application/manual-workflows.js";
 import { ActionLastRuns } from "./application/action-last-runs.js";
+import { ExperimentWorktrees } from "./application/experiment-worktrees.js";
 import { ActionRunCheckouts } from "./application/action-run-checkouts.js";
 import { ActionRunSettings } from "./application/action-run-settings.js";
 import { ActionWorkflows } from "./application/action-workflows.js";
@@ -260,6 +261,7 @@ export class ProjectsModule implements NestModule {
         CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
+        ExperimentWorktrees,
         ActionLastRuns,
         ProjectRoutineLines,
         PullRequestActions,
@@ -341,6 +343,7 @@ export class ProjectsModule implements NestModule {
         CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
+        ExperimentWorktrees,
         ActionLastRuns,
         BaseCheckouts,
         CommittedFiles,

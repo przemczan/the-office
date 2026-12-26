@@ -28,15 +28,18 @@ import { ProjectChip } from "../../shell/project-chip.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { dayOf } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
+import { isGoingOn } from "../../shell/work/work-section-counts.ts";
+import { ExperimentControlBar } from "./experiment-control-bar.tsx";
 import { ExperimentSetupFacts } from "./experiment-setup-facts.tsx";
 import { ChangeSetupWindow } from "./experiment-setup-window.tsx";
-import { COPIED_AS_A_DRAFT, NEVER_STARTED, setUpByWords, STATE_NAMES } from "./experiment-words.ts";
+import { COPIED_AS_A_DRAFT, setUpByWords, STATE_NAMES, STATE_TONES } from "./experiment-words.ts";
+import { CouldNotStartAlert, ExperimentStartCard } from "./experiment-start-card.tsx";
 import "./work.css";
 import "./experiments.css";
 
 /**
  * An Experiment's page (spec screens/experiments.md, "An Experiment's page"), whatever the Project
- * filter: its head, its control bar and its set-up.
+ * filter: its head, its control bar, its start and its set-up.
  */
 export function ExperimentPage(): ReactNode {
   const { experimentId } = useParams({ from: "/work/experiments/$experimentId" });
@@ -61,16 +64,25 @@ function ExperimentShown({
 }): ReactNode {
   const [changing, setChanging] = useState(false);
   const change = (): void => setChanging(true);
+  const project = projects?.find(({ id }) => id === experiment.projectId);
   return (
     <div className="experiment-page">
       <ExperimentHead experiment={experiment} projects={projects} />
-      <DraftControlBar experiment={experiment} onChange={change} />
+      <ExperimentControlBar experiment={experiment} onChange={change} />
+      {experiment.state === "draft" && (
+        <CouldNotStartAlert experiment={experiment} onChange={change} />
+      )}
+      {experiment.start && (
+        <ExperimentStartCard
+          // Another start is another scoring, so no output of the last one stays open.
+          key={experiment.start.startedAt}
+          experimentId={experiment.id}
+          start={experiment.start}
+          project={project}
+        />
+      )}
       <Tabs tabs={[{ value: "set-up", label: "Set-up" }]} value="set-up" />
-      <ExperimentSetupFacts
-        experiment={experiment}
-        project={projects?.find(({ id }) => id === experiment.projectId)}
-        onChange={change}
-      />
+      <ExperimentSetupFacts experiment={experiment} project={project} onChange={change} />
       {changing && <ChangeSetupWindow experiment={experiment} onClose={() => setChanging(false)} />}
     </div>
   );
@@ -127,7 +139,7 @@ function ExperimentHead({
       <div className="experiment-head-grow">
         <div className="experiment-head-title">
           <h2>{experiment.title}</h2>
-          <Badge tone="neutral">{STATE_NAMES[experiment.state]}</Badge>
+          <Badge tone={STATE_TONES[experiment.state]}>{STATE_NAMES[experiment.state]}</Badge>
         </div>
         {experiment.goal !== "" && <p className="experiment-goal">{experiment.goal}</p>}
         <div className="experiment-meta">
@@ -157,48 +169,14 @@ function ExperimentHead({
   );
 }
 
-/** Never started, with what it still needs before it can start. */
-function DraftControlBar({
-  experiment: { cannotStart },
-  onChange,
-}: {
-  readonly experiment: Experiment;
-  readonly onChange: () => void;
-}): ReactNode {
-  return (
-    <section className="control-bar experiment-control-bar" aria-label="Controls">
-      <div className="control-bar-main">
-        <div className="control-bar-words">
-          <Icon name="flask-conical" size={16} />
-          <b>{NEVER_STARTED}</b>
-        </div>
-        <div className="control-bar-actions">
-          <Button size="sm" variant="secondary" onClick={onChange}>
-            Change the set-up
-          </Button>
-        </div>
-      </div>
-      {cannotStart.length > 0 && (
-        <div className="experiment-needs">
-          <span id="experiment-needs">Before it can start:</span>
-          <ul aria-labelledby="experiment-needs">
-            {cannotStart.map(({ field, reason }) => (
-              <li key={`${field} ${reason}`}>{reason}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function RemoveExperimentDialog({
-  experiment: { id, title },
+  experiment,
   onClose,
 }: {
   readonly experiment: Experiment;
   readonly onClose: () => void;
 }): ReactNode {
+  const { id, title } = experiment;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const showToast = useToast();
@@ -227,6 +205,7 @@ function RemoveExperimentDialog({
           <RefusalAlert title="The Experiment can't be removed" error={removing.error} />
         )}
         <p className="dialog-text">
+          {isGoingOn(experiment) && "It is stopped first. "}
           Its set-up goes with it, its final check included, and can&apos;t be brought back.
         </p>
       </div>

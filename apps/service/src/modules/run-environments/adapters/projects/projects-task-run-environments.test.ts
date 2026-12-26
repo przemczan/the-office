@@ -49,7 +49,9 @@ afterEach(async () => {
   await rm(testbed.folder, { recursive: true, force: true });
 });
 
-async function aTask(taskId: string): Promise<TaskInRunEnvironment> {
+type TaskWithStageRuns = TaskInRunEnvironment & { readonly stageRunsFolder: string };
+
+async function aTask(taskId: string): Promise<TaskWithStageRuns> {
   testbed.knownTasks.tasks.push({ id: taskId, title: `Task ${taskId}`, state: "in-progress" });
   const worktree = join(testbed.folder, "worktrees", taskId);
   await writeFiles(worktree, DEFINITION);
@@ -82,7 +84,7 @@ function aCommand(fields: Partial<TaskRunEnvironmentCommand> = {}): TaskRunEnvir
 }
 
 /** The file of the Task's Stage runs a condition command reads. */
-function stageRunsFileOf(task: TaskInRunEnvironment): string {
+function stageRunsFileOf(task: TaskWithStageRuns): string {
   return join(task.stageRunsFolder, "stage-runs.json");
 }
 

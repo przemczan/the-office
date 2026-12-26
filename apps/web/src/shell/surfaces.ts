@@ -59,6 +59,7 @@ export const WORK_SECTIONS = [
     label: "Experiments",
     icon: "flask-conical",
     crumb: "Experiments",
+    countWords: "going on",
   },
   {
     key: "roadmaps",

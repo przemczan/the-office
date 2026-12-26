@@ -18,7 +18,8 @@ export class ProjectsExperimentProjects extends ExperimentProjects {
       project && {
         id: project.id,
         name: project.name,
-        commandKeys: project.commands.map(({ key }) => key),
+        commands: project.commands,
+        installCommand: project.installCommand,
       }
     );
   }

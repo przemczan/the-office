@@ -116,9 +116,116 @@
   overflow-wrap: anywhere;
 }
 
-/* .control-bar grows in a Task's head; here it is a row of the page's column. */
-.experiment-control-bar {
-  flex: none;
+.experiment-control-bar.running > .control-bar {
+  border-color: var(--success-border);
+}
+
+.experiment-control-bar:is(.held, .paused) > .control-bar {
+  border-color: var(--warning-border);
+}
+
+/* ---- the start */
+.experiment-start,
+.experiment-could-not-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.experiment-start-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.experiment-start-score b {
+  font: 600 22px/1.2 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.experiment-start-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.experiment-start-lines li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 36px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.experiment-start-lines b {
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.experiment-start-name {
+  display: flex;
+  flex: 1 1 240px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.experiment-start-name code {
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-3);
+}
+
+.experiment-start-running,
+.experiment-start-readings {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.experiment-start-running {
+  gap: 6px;
+}
+
+.experiment-start-output {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+
+.experiment-start-output p,
+.experiment-could-not-start p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-start-output pre,
+.experiment-could-not-start pre {
+  max-height: 280px;
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--surface-sunken);
+  font: var(--type-mono);
+  font-size: 12px;
+  color: var(--fg-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .experiment-needs {
@@ -191,7 +298,7 @@
 }
 
 @media (max-width: 600px) {
-  .experiment-control-bar button {
+  .experiment-start-lines button {
     min-height: 44px;
   }
 }

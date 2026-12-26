@@ -2,24 +2,27 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { Experiment, Project } from "@the-office/contracts";
 import { Alert, Badge, Button, EmptyState, Icon } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { ProjectChip } from "../../shell/project-chip.tsx";
 import { InOtherProjectsNote } from "../../shell/project-filter/in-other-projects-note.tsx";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
+import { isGoingOn } from "../../shell/work/work-section-counts.ts";
 import { NewExperimentWindow } from "./experiment-setup-window.tsx";
 import {
+  doingWords,
   EXPERIMENTS_HEAD_LINE,
-  NEVER_STARTED,
   NO_EXPERIMENT_IN_PROJECTS_SHOWN,
   STATE_NAMES,
+  STATE_TONES,
 } from "./experiment-words.ts";
 import "./experiments.css";
 
 /**
- * Work › Experiments (spec screens/experiments.md): the Drafts of the Projects shown, the one
- * changed last on top, and New Experiment. Nothing is drawn until the Experiments are read.
+ * Work › Experiments (spec screens/experiments.md): those going on in the Projects shown, the one
+ * started first on top, their Drafts, the one changed last on top, and New Experiment. Nothing is
+ * drawn until the Experiments are read.
  */
 export function ExperimentsPage(): ReactNode {
   const list = useQuery(experimentQueries.list());
@@ -37,6 +40,7 @@ export function ExperimentsPage(): ReactNode {
   if (!list.data) return <div className="experiments-page" />;
   const { experiments } = list.data;
   const shown = experiments.filter(({ projectId }) => projectFilter.shows([projectId]));
+  const goingOn = shown.filter(isGoingOn).toSorted(byStart);
   const drafts = shown.filter(({ state }) => state === "draft");
   const newExperiment = (
     <Button size="sm" iconLeft={<Icon name="plus" size={14} />} onClick={() => setSettingUp(true)}>
@@ -61,20 +65,8 @@ export function ExperimentsPage(): ReactNode {
       {experiments.length > 0 && shown.length === 0 && (
         <p className="experiments-line">{NO_EXPERIMENT_IN_PROJECTS_SHOWN}</p>
       )}
-      {drafts.length > 0 && (
-        <section className="experiments-group" aria-labelledby="experiment-drafts">
-          <h3 id="experiment-drafts">
-            Drafts <span className="board-count">{drafts.length.toLocaleString("en-US")}</span>
-          </h3>
-          <ul className="experiments-list">
-            {drafts.map((experiment) => (
-              <li key={experiment.id}>
-                <ExperimentRow experiment={experiment} projects={projects} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ExperimentsGroup name="Going on" experiments={goingOn} projects={projects} />
+      <ExperimentsGroup name="Drafts" experiments={drafts} projects={projects} />
       <InOtherProjectsNote
         count={experiments.length - shown.length}
         one="Experiment"
@@ -92,13 +84,46 @@ export function ExperimentsPage(): ReactNode {
   );
 }
 
+function byStart(one: Experiment, other: Experiment): number {
+  return (one.start?.startedAt ?? "").localeCompare(other.start?.startedAt ?? "");
+}
+
+/** One group with its count, left out while empty. */
+function ExperimentsGroup({
+  name,
+  experiments,
+  projects,
+}: {
+  readonly name: string;
+  readonly experiments: readonly Experiment[];
+  readonly projects: readonly Project[] | undefined;
+}): ReactNode {
+  const headingId = useId();
+  if (experiments.length === 0) return null;
+  return (
+    <section className="experiments-group" aria-labelledby={headingId}>
+      <h3 id={headingId}>
+        {name} <span className="board-count">{experiments.length.toLocaleString("en-US")}</span>
+      </h3>
+      <ul className="experiments-list">
+        {experiments.map((experiment) => (
+          <li key={experiment.id}>
+            <ExperimentRow experiment={experiment} projects={projects} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function ExperimentRow({
-  experiment: { id, title, state, projectId },
+  experiment,
   projects,
 }: {
   readonly experiment: Experiment;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
+  const { id, title, state, projectId } = experiment;
   return (
     <article className="experiment-row" aria-label={title}>
       <div className="experiment-row-title">
@@ -106,11 +131,11 @@ function ExperimentRow({
           <Icon name="flask-conical" size={14} />
           {title}
         </Link>
-        <Badge tone="neutral">{STATE_NAMES[state]}</Badge>
+        <Badge tone={STATE_TONES[state]}>{STATE_NAMES[state]}</Badge>
       </div>
       <div className="experiment-meta">
         <ProjectChip projectId={projectId} projects={projects} />
-        <span>{NEVER_STARTED}</span>
+        <span>{doingWords(experiment)}</span>
       </div>
     </article>
   );

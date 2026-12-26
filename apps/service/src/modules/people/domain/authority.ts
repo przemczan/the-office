@@ -229,7 +229,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       }),
       row("movingWork", "Moving work", {
         description:
-          "Starting, pausing, stopping, parking and queueing Tasks, placing them on the board, confirming their Plan and Definition of Done, choosing their Pipeline and engine, and saved views.",
+          "Starting, pausing, stopping, parking and queueing Tasks, placing them on the board, confirming their Plan and Definition of Done, choosing their Pipeline and engine, saved views, and starting and stopping Experiments.",
       }),
       row("experiments", "Experiments", {
         description:

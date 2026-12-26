@@ -1,4 +1,6 @@
 import type { ExperimentRead } from "../application/experiments.js";
+import { checkResult, measured, type Measured, type Reading } from "../domain/scoring.js";
+import type { ExperimentStart } from "../domain/experiment-start.js";
 import type { ExperimentCheck, ExperimentSetup, ExperimentState } from "../domain/experiment.js";
 
 const STATE_WORDS: Readonly<Record<ExperimentState, string>> = {
@@ -8,6 +10,9 @@ const STATE_WORDS: Readonly<Record<ExperimentState, string>> = {
   paused: "Paused",
   ended: "Ended",
 };
+
+/** Of the 256 KB kept, as much as tells why a command failed. */
+const FAILED_OUTPUT_CHARACTERS = 6000;
 
 export function usageCapWords({
   fiveHour,
@@ -29,15 +34,59 @@ function checkWords(check: ExperimentCheck): string {
 }
 
 /** What a start would be refused for, as an Agent reads it; the final check is never in it. */
-export function cannotStartWords({ cannotStart }: ExperimentRead): string {
+export function cannotStartWords({ experiment, cannotStart }: ExperimentRead): string {
+  if (experiment.state !== "draft") return "It has started.";
   if (cannotStart.length === 0) return "Its set-up lacks nothing to start.";
   return `It can't start yet: ${cannotStart.map(({ reason }) => reason).join(" ")}`;
 }
 
+/** How far it is, in a line: what holds it, its starting score, or why it couldn't start. */
+export function progressWords(read: ExperimentRead): string {
+  const { experiment, heldBy, start, startRuns } = read;
+  if (experiment.state === "held") return heldBy ?? "Waiting for its turn";
+  if (!start) return "Never started";
+  // Whoever reads the line ends it.
+  if (start.failure) return `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`;
+  const score = measured(readingsOf(startRuns), null);
+  if (start.scoredAt === null) return "Scoring the start";
+  return `The start is scored${score ? `: ${measuredWords(score)}` : ""}. No try is made yet`;
+}
+
+function measuredWords({ value, unit, spread, varying }: Measured): string {
+  if (!varying) return `${value}${unit}, steady`;
+  const by = spread === null ? "" : `, its runs differing by ${Number(spread.toFixed(2))}%`;
+  return `${value}${unit}, varying${by}`;
+}
+
+function readingsOf(runs: ExperimentRead["startRuns"]): Reading[] {
+  return runs.flatMap(({ end }) => end?.readings ?? []);
+}
+
+/** The start's every score, its checks and why it failed; no line while it was never started. */
+function startLines({ startRuns }: ExperimentRead, start: ExperimentStart): string[] {
+  const readings = readingsOf(startRuns);
+  const scores = readings.filter(({ check }) => check === null);
+  const failedRun = startRuns.find(({ id }) => id === start.failure?.runId);
+  return [
+    "",
+    `The start, before any change, at commit ${start.commit ?? "not fetched yet"}:`,
+    `- Scores: ${scores.map(({ value, unit }) => `${value}${unit}`).join(", ") || "none yet"}`,
+    ...start.plan.checks.map(({ check }, place) => {
+      const result = checkResult(start.plan, place, startRuns);
+      // Before all its runs passed, they can't tell whether its number varies.
+      const number = result === "passed" ? measured(readings, place) : undefined;
+      return `- Check ${checkWords(check)}: ${result.replace("-", " ")}${number ? `, ${measuredWords(number)}` : ""}`;
+    }),
+    ...(failedRun ? [`- The command that failed: ${failedRun.step.command.commandLine}`] : []),
+  ];
+}
+
 /** An Experiment on a line of the list. */
-export function experimentLine({ experiment, hasFinalCheck }: ExperimentRead): string {
+export function experimentLine(read: ExperimentRead): string {
+  const { experiment, hasFinalCheck } = read;
   return [
     `- ${experiment.title} (id ${experiment.id}): ${STATE_WORDS[experiment.state]}`,
+    progressWords(read),
     `Project ${experiment.projectId}`,
     ...(hasFinalCheck ? ["has a final check"] : []),
   ].join("; ");
@@ -49,7 +98,7 @@ export function experimentRecord(read: ExperimentRead): string {
   const { tries, tokens, endAfterNothingBetter } = experiment;
   return [
     `${experiment.title} (id ${experiment.id}), an Experiment of the Project ${experiment.projectId}`,
-    `- State: ${STATE_WORDS[experiment.state]}`,
+    `- State: ${STATE_WORDS[experiment.state]}. ${progressWords(read)}.`,
     `- Set up by: ${experiment.setUpBy.name}, ${experiment.createdAt.toISOString()}`,
     `- ${cannotStartWords(read)}`,
     `- Score command: ${experiment.scoreCommand ?? "none"}`,
@@ -69,7 +118,14 @@ export function experimentRecord(read: ExperimentRead): string {
     `Goal:\n${experiment.goal || "none"}`,
     "",
     `Checks:\n${checksWords(experiment.checks) || "none"}`,
+    ...(read.start ? startLines(read, read.start) : []),
   ].join("\n");
+}
+
+/** The end of what the failed command printed, short enough for an answer. */
+export function failedOutputWords(output: string): string {
+  const end = output.trimEnd().slice(-FAILED_OUTPUT_CHARACTERS);
+  return `- The end of its output:\n${end}`;
 }
 
 function listed(values: readonly string[]): string {

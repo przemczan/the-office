@@ -24,26 +24,40 @@ import {
   type ExperimentSetup,
   type SetUpBy,
 } from "../domain/experiment.js";
+import { holderOf, startedAmong, type ScoringRun } from "../domain/experiment-start.js";
 import { matchesPattern } from "../domain/file-patterns.js";
+import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "../ports/experiment-people.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
+import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
 import { ExperimentLocks } from "./experiment-locks.js";
+
+type ExperimentProgress = Pick<ExperimentRead, "heldBy" | "startRuns">;
 
 /** An Experiment with what its page shows of it now. */
 export interface ExperimentRead extends KeptExperiment {
   readonly personName: string | undefined;
   readonly engine: ExperimentEngine | undefined;
   readonly cannotStart: readonly ExperimentProblem[];
+  /** What a Held one waits for; null while it isn't Held. */
+  readonly heldBy: string | null;
+  /** The runs of its start so far, in order. */
+  readonly startRuns: readonly ScoringRun[];
 }
 
-/** The Experiments' set-ups (spec 2.21) but for their final checks, which are `FinalChecks`'. */
+/**
+ * The Experiments' set-ups (spec 2.21) but for their final checks, which are `FinalChecks`';
+ * `ExperimentStarts` moves them on from Draft and removes them.
+ */
 @Injectable()
 export class Experiments {
   constructor(
     private readonly repository: ExperimentRepository,
     private readonly projects: ExperimentProjects,
     private readonly people: ExperimentPeople,
+    private readonly runs: ScoringRunRepository,
+    private readonly alarm: ExperimentFireAlarm,
     private readonly clock: Schedule,
     private readonly events: EventBus,
     private readonly locks: ExperimentLocks,
@@ -51,9 +65,11 @@ export class Experiments {
 
   /** Every Project's, the one changed last first. */
   async list(): Promise<readonly ExperimentRead[]> {
-    const read = await readEach(await this.repository.list(), async (kept) => {
+    const every = await this.repository.list();
+    const progress = await this.progressOf(every, every);
+    const read = await readEach(every, async (kept) => {
       const project = await this.projects.find(kept.experiment.projectId);
-      return project ? [await this.readIn(project, kept)] : [];
+      return project ? [await this.readIn(project, kept, progress(kept))] : [];
     });
     return read.flat();
   }
@@ -61,7 +77,9 @@ export class Experiments {
   /** Throws ExperimentNotFound. */
   async read(id: string): Promise<ExperimentRead> {
     const kept = await this.kept(id);
-    return this.readIn(await this.project(kept.experiment.projectId), kept);
+    const isHeld = kept.experiment.state === "held";
+    const progress = await this.progressOf([kept], isHeld ? await this.repository.list() : []);
+    return this.readIn(await this.project(kept.experiment.projectId), kept, progress(kept));
   }
 
   /** The Experiment as it is kept; throws ExperimentNotFound. */
@@ -112,14 +130,6 @@ export class Experiments {
     const { projectId, ...original } = await this.find(id);
     const setup = { ...setupOf(original), title: `${original.title} (copy)` };
     return this.added(this.draft(projectId, setup, by), withFinalCheck ? id : undefined);
-  }
-
-  remove(id: string): Promise<void> {
-    return this.locks.run(id, async () => {
-      const { projectId } = await this.find(id);
-      await this.repository.remove(id);
-      await this.events.publish(new ExperimentChanged(projectId, id));
-    });
   }
 
   /** The engine the tries would run on, for the window's Usage cap. */
@@ -180,11 +190,30 @@ export class Experiments {
     return changed;
   }
 
-  private async readIn(project: ExperimentProject, kept: KeptExperiment): Promise<ExperimentRead> {
+  /** How far each of the Experiments is, told among `every` one there is. */
+  private async progressOf(
+    kept: readonly KeptExperiment[],
+    every: readonly KeptExperiment[],
+  ): Promise<(kept: KeptExperiment) => ExperimentProgress> {
+    const started = startedAmong(every);
+    const alarmIsOn = await this.alarm.isOn();
+    const runs = await this.runs.of(startedAmong(kept).map(({ experiment }) => experiment.id));
+    return ({ experiment }) => ({
+      heldBy: holderOf(experiment, started, alarmIsOn),
+      startRuns: runs.get(experiment.id) ?? [],
+    });
+  }
+
+  private async readIn(
+    project: ExperimentProject,
+    kept: KeptExperiment,
+    progress: ExperimentProgress,
+  ): Promise<ExperimentRead> {
     const { experiment } = kept;
     const staffing = await this.people.staffing(project.id, experiment);
     return {
       ...kept,
+      ...progress,
       personName: staffing.person?.name,
       engine: staffing.engine,
       cannotStart: startProblems(experiment, { project, staffing }),

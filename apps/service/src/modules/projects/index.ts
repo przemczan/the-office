@@ -113,6 +113,12 @@ export {
   type WorkstationActionRun,
 } from "./application/action-run-checkouts.js";
 export {
+  ExperimentWorktrees,
+  type ExperimentCommand,
+  type ExperimentCommandEnd,
+  type ExperimentInProject,
+} from "./application/experiment-worktrees.js";
+export {
   ActionRunSettings,
   type ActionRunProject,
   type ProjectCommandRunSettings,

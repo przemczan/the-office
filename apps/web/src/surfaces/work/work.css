@@ -5990,6 +5990,7 @@ button.initiative-track-body:hover .stage-mark {
 
   .control-bar-next {
     display: flex;
+    gap: 6px;
   }
 
   .control-bar-divider {

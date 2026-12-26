@@ -1,4 +1,5 @@
 import {
+  boolean,
   doublePrecision,
   index,
   integer,
@@ -15,6 +16,8 @@ import type {
   ExperimentState,
   SetUpBy,
 } from "../../domain/experiment.js";
+import type { StartFailure } from "../../domain/experiment-start.js";
+import type { Reading, ScoringPlan, ScoringStep } from "../../domain/scoring.js";
 
 /** Each Experiment (spec §2.21). Its Project, Role and engine are other modules' records, by id alone. */
 export const experiments = pgTable(
@@ -47,8 +50,37 @@ export const experiments = pgTable(
     /** Null for the person's own in the Project. */
     engineId: text("engine_id"),
     usageCap: jsonb("usage_cap").$type<ExperimentSetup["usageCap"]>().notNull(),
+    /** Its last start; both null while it was never started, or was stopped before a try. */
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    startPlan: jsonb("start_plan").$type<ScoringPlan>(),
+    startCommit: text("start_commit"),
+    startScoredAt: timestamp("start_scored_at", { withTimezone: true }),
+    startFailure: jsonb("start_failure").$type<StartFailure>(),
   },
   (table) => [index("experiments_project").on(table.projectId)],
+);
+
+/** Each command run of an Experiment's start (spec §2.21, "The start"); the final check's never is here. */
+export const experimentScores = pgTable(
+  "experiment_scores",
+  {
+    id: uuid("id").primaryKey(),
+    experimentId: uuid("experiment_id")
+      .notNull()
+      .references(() => experiments.id, { onDelete: "cascade" }),
+    /** Its place among the plan's steps, from 0. */
+    position: integer("position").notNull(),
+    step: jsonb("step").$type<ScoringStep>().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    /** Null while it goes on. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    exitCode: integer("exit_code"),
+    readings: jsonb("readings").$type<readonly Reading[]>().notNull().default([]),
+    failed: boolean("failed").notNull().default(false),
+    /** The end of what it printed, the Project's secrets masked. */
+    output: text("output").notNull().default(""),
+  },
+  (table) => [index("experiment_scores_experiment").on(table.experimentId, table.position)],
 );
 
 /**

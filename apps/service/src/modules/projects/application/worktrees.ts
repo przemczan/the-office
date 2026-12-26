@@ -137,6 +137,24 @@ export class Worktrees {
     private readonly taskBases: TaskBases,
   ) {}
 
+  /**
+   * Makes `path` a detached worktree of the freshly fetched base branch, replacing whatever is
+   * there, and answers its commit.
+   */
+  async addFreshAt(project: Project, path: string): Promise<string> {
+    this.refuseTooLong(path);
+    const variables = this.variablesOf(project);
+    const { commit } = await this.freshBase(project, variables);
+    await mkdir(dirname(path), { recursive: true });
+    await this.git.removeWorktree(project.path, path, variables);
+    await this.git.addWorktree(
+      project.path,
+      { path, checkout: { kind: "detached", startPoint: commit } },
+      variables,
+    );
+    return commit;
+  }
+
   /** `<office-data>/worktrees/<project>/<task>`. */
   pathOf(project: Project, taskId: string): string {
     if (!TASK_ID.test(taskId)) throw new Error(`"${taskId}" can't name a Task's worktree.`);

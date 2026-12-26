@@ -29,6 +29,8 @@ export interface TaskInWorktree {
   readonly taskId: string;
   /** For what The Office is busy with, in the UI's words. */
   readonly taskTitle: string;
+  /** Whether it is an Experiment rather than a Task, whose id and title these then are. */
+  readonly isExperiment?: boolean;
   readonly projectId: string;
   /**
    * The Task's worktree, an absolute path: mounted at its container path (spec §5.5, "A host
@@ -52,8 +54,9 @@ export interface TaskInWorktree {
    * The folder of the file of the Task's earlier Stage runs, which a condition command reads
    * (spec §2.3), an absolute path: mounted read-only at its container path. The folder, never the
    * file, since a file's bind mount keeps the inode it started with and the file is written anew.
+   * None for an Experiment.
    */
-  readonly stageRunsFolder: string;
+  readonly stageRunsFolder: string | undefined;
   readonly installCommand: string | undefined;
   /** The Project's Install inputs, relative to the worktree. */
   readonly installInputs: readonly string[];
@@ -815,7 +818,7 @@ function checksServiceOverride(
       ? []
       : [bindMount(worktreeGitFile, posix.join(worktree, ".git"), true)]),
     // Read-only: The Office writes the file, condition commands only read it.
-    folderMount(task.stageRunsFolder, true),
+    ...(task.stageRunsFolder === undefined ? [] : [folderMount(task.stageRunsFolder, true)]),
     deviceHelperMount(deviceHelperFolder),
   ]);
 }

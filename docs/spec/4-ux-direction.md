@@ -22,7 +22,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [work-board.md](screens/work-board.md): Work's Task board by state and its Task cards.
 - [ideas.md](screens/ideas.md): Work's Ideas.
 - [initiatives-tab.md](screens/initiatives-tab.md): Work's Initiatives with their graph.
-- [experiments.md](screens/experiments.md): Work's Experiments and an Experiment's page (designed, not built yet).
+- [experiments.md](screens/experiments.md): Work's Experiments and an Experiment's page (built in part).
 - [pull-requests.md](screens/pull-requests.md): Work's Pull requests.
 - [ci-runs.md](screens/ci-runs.md): Work's CI runs.
 - [archived.md](screens/archived.md): Work's Archived.

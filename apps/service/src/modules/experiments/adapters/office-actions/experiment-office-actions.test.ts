@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import type { Experiment, ExperimentFinalCheck, ExperimentRefusal } from "@the-office/contracts";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { EventBus } from "../../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
@@ -13,26 +13,40 @@ import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures
 import { OfficeToolRegistry, RefusedFolders } from "../../../engine/index.js";
 import { SessionPeople } from "../../../projects/index.js";
 import { ExperimentLocks } from "../../application/experiment-locks.js";
+import { ExperimentStarts } from "../../application/experiment-starts.js";
 import { Experiments } from "../../application/experiments.js";
 import { FinalCheckFolders } from "../../application/final-check-folders.js";
 import { FinalChecks } from "../../application/final-checks.js";
-import { ExperimentPeopleStandIn, ExperimentProjectsStandIn } from "../../experiments.fixtures.js";
+import { Scorer } from "../../application/scorer.js";
+import {
+  commandsOf,
+  ExperimentCheckoutsStandIn,
+  ExperimentFireAlarmStandIn,
+  ExperimentPeopleStandIn,
+  ExperimentProjectsStandIn,
+} from "../../experiments.fixtures.js";
+import { ExperimentCheckouts } from "../../ports/experiment-checkouts.js";
+import { ExperimentFireAlarm } from "../../ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "../../ports/experiment-people.js";
 import { ExperimentProjects } from "../../ports/experiment-projects.js";
 import { ExperimentRepository } from "../../ports/experiment-repository.js";
 import { FinalCheckRepository } from "../../ports/final-check-repository.js";
+import { ScoringRunRepository } from "../../ports/scoring-run-repository.js";
 import { WorkstationFolders } from "../../ports/workstation-folders.js";
 import { ExperimentOfficeActionsController } from "../http/experiment-office-actions.controller.js";
 import { ExperimentsController } from "../http/experiments.controller.js";
 import { ExperimentOfficeTools } from "../office-tools/experiment-office-tools.js";
 import { PostgresExperimentRepository } from "../postgres/postgres-experiment-repository.js";
 import { PostgresFinalCheckRepository } from "../postgres/postgres-final-check-repository.js";
+import { PostgresScoringRunRepository } from "../postgres/postgres-scoring-run-repository.js";
 import { NodeWorkstationFolders } from "../workstation/node-workstation-folders.js";
 import { ExperimentOfficeActions } from "./experiment-office-actions.js";
 
 const SECRET_COMMAND = "node hidden-score.js --year 2031";
 
 const projects = new ExperimentProjectsStandIn();
+const checkouts = new ExperimentCheckoutsStandIn();
+const alarm = new ExperimentFireAlarmStandIn();
 const refusedFolders = new RefusedFolders();
 let app: INestApplication;
 let url: string;
@@ -66,7 +80,12 @@ beforeAll(async () => {
       { provide: SessionPeople, useValue: sessionPeople },
       { provide: OfficeDataDirectory, useValue: new OfficeDataDirectory(join(root, "office")) },
       EventBus,
+      { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
+      { provide: ExperimentCheckouts, useValue: checkouts },
+      { provide: ExperimentFireAlarm, useValue: alarm },
       ExperimentLocks,
+      ExperimentStarts,
+      Scorer,
       Experiments,
       FinalCheckFolders,
       FinalChecks,
@@ -82,12 +101,16 @@ afterAll(async () => {
 });
 
 beforeEach(() => {
+  checkouts.outputs.clear();
+  checkouts.ran.length = 0;
+  checkouts.hangs = false;
   projectId = `project-${randomUUID()}`;
   projects.projects.clear();
   projects.projects.set(projectId, {
     id: projectId,
     name: "App",
-    commandKeys: ["build", "test"],
+    commands: commandsOf("build", "test"),
+    installCommand: "npm ci",
     folder: join(root, "repository"),
   });
 });
@@ -222,7 +245,8 @@ describe("an Experiment's set-up", () => {
     projects.projects.set(projectId, {
       id: projectId,
       name: "App",
-      commandKeys: [],
+      commands: [],
+      installCommand: "",
       folder: join(root, "repository"),
     });
     const changed = (await (
@@ -250,6 +274,160 @@ describe("an Experiment's set-up", () => {
         { pattern: "*.md", files: 1 },
       ],
     });
+  });
+});
+
+const starts = () => app.get(ExperimentStarts);
+
+function ready(fields: object = {}): Promise<Experiment> {
+  return setUp({
+    goal: "Make them faster.",
+    scoreCommand: "test",
+    filesThatMayChange: ["src/**"],
+    ...fields,
+  });
+}
+
+async function experimentNow(id: string): Promise<Experiment> {
+  return (await (await send("GET", `/experiments/${id}`)).json()) as Experiment;
+}
+
+async function started(id: string): Promise<Experiment> {
+  expect((await send("POST", `/experiments/${id}/start`)).status).toBe(200);
+  await starts().settled();
+  return experimentNow(id);
+}
+
+describe("the start", () => {
+  it("scores the code as it is, keeping every score, and runs every check", async () => {
+    checkouts.outputs.set("run test", ["score: 10s", "score: 14s", "score: 11s"]);
+    const { id } = await ready({
+      runsPerTry: 3,
+      checks: [{ kind: "must-pass", command: "build" }],
+    });
+    const { state, start } = await started(id);
+    expect(checkouts.ran).toEqual(["npm ci", "run test", "run test", "run test", "run build"]);
+    expect(state).toBe("running");
+    expect(start).toMatchObject({
+      commit: "c0ffee",
+      failure: null,
+      score: { value: 11, unit: "s", varying: true },
+      checks: [{ state: "passed" }],
+    });
+    expect(start?.runs.flatMap(({ readings }) => readings.map(({ value }) => value))).toEqual([
+      10, 14, 11,
+    ]);
+    const output = await send("GET", `/experiments/${id}/runs/${start?.runs[2]?.id}/output`);
+    expect(await output.json()).toEqual({ output: "score: 14s" });
+    expect((await called("read_experiment", { experimentId: id })).text).toContain("10s, 14s, 11s");
+    await send("DELETE", `/experiments/${id}`);
+  });
+
+  it.each([
+    ["prints no score", "nothing", "Printed no line with “score” and a number."],
+    ["fails", { outcome: "failed", exitCode: 3, output: "score: 1" }, "Exited with code 3."],
+    [
+      "takes too long",
+      { outcome: "timed-out", exitCode: undefined, output: "" },
+      "Ran out of its 30 minutes.",
+    ],
+  ] as const)("goes back to Draft when the command %s", async (_, end, reason) => {
+    checkouts.outputs.set("run test", [end]);
+    const { id } = await ready({ checks: [{ kind: "must-pass", command: "build" }] });
+    const { state, start } = await started(id);
+    expect(state).toBe("draft");
+    expect(start?.failure).toMatchObject({ reason, runId: start?.runs[1]?.id });
+    expect(checkouts.ran).toEqual(["npm ci", "run test"]);
+    expect(checkouts.removed).toContain(id);
+  });
+
+  it("goes back to Draft when a check already fails, and is started again", async () => {
+    checkouts.outputs.set("run test", ["score: 1"]);
+    checkouts.outputs.set("run build", [{ outcome: "failed", exitCode: 1, output: "broken" }]);
+    const { id } = await ready({ checks: [{ kind: "must-pass", command: "build" }] });
+    const failed = await started(id);
+    expect(failed).toMatchObject({ state: "draft", start: { checks: [{ state: "failed" }] } });
+    expect((await called("read_experiment", { experimentId: id })).text).toContain("broken");
+
+    checkouts.outputs.set("run build", ["built"]);
+    expect(await started(id)).toMatchObject({ state: "running", start: { failure: null } });
+    await send("DELETE", `/experiments/${id}`);
+  });
+
+  it("scores one at a time, and the next once the first is stopped", async () => {
+    checkouts.hangs = true;
+    const first = await ready({ title: "First" });
+    const second = await ready({ title: "Second" });
+    await send("POST", `/experiments/${first.id}/start`);
+    await vi.waitFor(() => expect(checkouts.ran).toHaveLength(1));
+    await send("POST", `/experiments/${second.id}/start`);
+    expect(await experimentNow(second.id)).toMatchObject({
+      state: "held",
+      heldBy: "Waiting for First, which started first",
+    });
+
+    await send("POST", `/experiments/${first.id}/stop`);
+    expect(await experimentNow(first.id)).toMatchObject({ state: "draft", start: null });
+    await vi.waitFor(async () => expect((await experimentNow(second.id)).state).toBe("running"));
+    expect((await send("DELETE", `/experiments/${second.id}`)).status).toBe(204);
+    await starts().settled();
+  });
+
+  it("is held by the fire alarm, and scored again from its start after the all clear", async () => {
+    checkouts.hangs = true;
+    const { id } = await ready();
+    await send("POST", `/experiments/${id}/start`);
+    await vi.waitFor(() => expect(checkouts.ran).toHaveLength(1));
+    alarm.soundAsap();
+    await starts().settled();
+    expect(await experimentNow(id)).toMatchObject({
+      state: "held",
+      heldBy: "Held by the fire alarm",
+    });
+    const other = await ready();
+    await refusal(await send("POST", `/experiments/${other.id}/start`));
+
+    checkouts.hangs = false;
+    checkouts.outputs.set("run test", ["score: 5"]);
+    alarm.giveAllClear();
+    await starts().settled();
+    expect(await experimentNow(id)).toMatchObject({
+      state: "running",
+      start: { score: { value: 5 } },
+    });
+    await send("DELETE", `/experiments/${id}`);
+  });
+
+  it("is scored again from its start when a restart cut it off", async () => {
+    checkouts.outputs.set("run test", ["score: 5"]);
+    const { id } = await ready();
+    const first = await started(id);
+    // As the restart left it: running, the start not scored yet.
+    const repository = app.get(ExperimentRepository);
+    const cutOff = (await repository.find(id))?.start;
+    if (!cutOff) throw new Error("It has started.");
+    await repository.saveStart(id, "running", { ...cutOff, scoredAt: null });
+    checkouts.ran.length = 0;
+
+    await starts().takeUp();
+    await starts().settled();
+    expect(checkouts.ran).toEqual(["npm ci", "run test", "run test"]);
+    const again = await experimentNow(id);
+    expect(again).toMatchObject({ state: "running", start: { score: { value: 5 } } });
+    expect(again.start?.runs).toHaveLength(3);
+    expect(again.start?.runs[0]?.id).not.toBe(first.start?.runs[0]?.id);
+    await send("DELETE", `/experiments/${id}`);
+  });
+
+  it("is refused what can't work, telling nothing of a final check that can't run", async () => {
+    const { id } = await ready({ goal: "" });
+    await app.get(FinalCheckRepository).save(id, finalCheck({ dataFolder: join(root, "gone") }));
+    const { reasons } = await refusal(await send("POST", `/experiments/${id}/start`));
+    expect(reasons).toHaveLength(2);
+    expect(reasons.join(" ")).not.toContain(root);
+    expect(checkouts.ran).toEqual([]);
+    await refusal(await send("POST", `/experiments/${id}/stop`));
+    await send("DELETE", `/experiments/${id}`);
   });
 });
 

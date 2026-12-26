@@ -28,6 +28,7 @@ import { ActionRunEnvironments } from "./application/action-run-environments.js"
 import { HostedServices } from "./application/hosted-services.js";
 import { PairingEnvironments } from "./application/pairing-environments.js";
 import { ProjectRunEnvironments } from "./application/project-run-environments.js";
+import { ExperimentsGoingOn } from "./application/experiments-going-on.js";
 import { RunEnvironmentCommandVariables } from "./application/run-environment-command-variables.js";
 import { RunEnvironmentDefinitions } from "./application/run-environment-definitions.js";
 import { RunEnvironmentOfficeLimits } from "./application/run-environment-office-limits.js";
@@ -113,6 +114,7 @@ export class RunEnvironmentsModule {
         HostedServices,
         ActionRunEnvironments,
         PairingEnvironments,
+        ExperimentsGoingOn,
         RunEnvironmentCommandVariables,
         RunEnvironmentFolders,
         RunEnvironmentImages,
@@ -137,6 +139,7 @@ export class RunEnvironmentsModule {
         HostedServices,
         ActionRunEnvironments,
         PairingEnvironments,
+        ExperimentsGoingOn,
         RunEnvironmentCommandVariables,
         DeviceHelperFiles,
         ProjectRunEnvironments,

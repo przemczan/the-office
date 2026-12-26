@@ -15,7 +15,7 @@ import {
 
 const NONE = "None";
 
-/** The Set-up tab: every part of the set-up in words, a Draft's with Change. */
+/** The Set-up tab: every part of the set-up in words, a Draft's with Change, fixed once it has started. */
 export function ExperimentSetupFacts({
   experiment,
   project,
@@ -27,14 +27,18 @@ export function ExperimentSetupFacts({
 }): ReactNode {
   const phone = usePhone();
   const { scoreCommand, usageCap, endAfterNothingBetter } = experiment;
+  const draft = experiment.state === "draft";
   return (
     <div className="experiment-facts">
       <Card
         title="Set-up"
+        subtitle={draft ? undefined : "Fixed since it started."}
         actions={
-          <Button size="sm" variant="secondary" onClick={onChange}>
-            Change
-          </Button>
+          draft && (
+            <Button size="sm" variant="secondary" onClick={onChange}>
+              Change
+            </Button>
+          )
         }
       >
         <DescriptionList

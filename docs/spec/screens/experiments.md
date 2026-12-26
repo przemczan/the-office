@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its Drafts group, New Experiment and Change the set-up, a Draft's page with its head, control bar and Set-up tab, Copy the set-up, and Remove. Not built yet: **Start** and **Save and start**, a try's page, the Going on and Ended groups, the Tries and Thread tabs, the Score and Budget cards, and the windows Make a Task, Stop and Raise the budget. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its Going on and Drafts groups, New Experiment and Change the set-up with **Save and start**, an Experiment's page with its head, control bar, **Start**, **Stop…** and its confirmation, the card The start and the Set-up tab, Copy the set-up, and Remove. Not built yet: a try's page, the Ended group, the Tries and Thread tabs, the Score, Budget and Final check cards, **Pause**, and the windows Make a Task, Stop with its two ways and Raise the budget. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -48,10 +48,23 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 | Ended | why it ended: "Ended after 16 tries: the Agent had no idea left", with the Agent's words | **Copy the set-up**, then **Make a Task from try <n>** (primary) once a try was kept; **Run the final check** first, when a try was kept and its final check wasn't run or failed |
 
 - Which try the next step names is [2.21's](../2.21-experiments.md#a-task-from-a-try).
-- A Draft whose set-up [can't start yet](../2.21-experiments.md#the-start) lists every reason under the bar's words, after "Before it can start:"; the final check's own are in its card alone.
+- A Draft whose set-up [can't start yet](../2.21-experiments.md#the-start) lists every reason under the bar's words, after "Before it can start:", and **Start** is disabled meanwhile; the final check's own are in its card alone.
+- A start refused all the same shows the alert "The Experiment wasn't started" with every reason under the bar.
+- Scored, with no try made yet, it says "The start is scored: 61.2 s" and "The score every try has to beat."
 - A Draft whose start failed shows the alert "Couldn't start: <reason>" under the bar, with the command, how it exited, the end of its output and **Change the set-up**, or **Change the label** when no line had it.
 - When it was the final check that failed, the alert says only "Couldn't start: its final check didn't run through.", and the Final check card under it has the command, why and the output, to users alone.
-- While the start is scored, a card "The start" lists each run and check with its score, the one running now, and the ones to come; the final check's row is marked private.
+
+### The start
+
+- A card from the moment it starts, which stays once the start is scored and after it failed; Stop before any try takes it away.
+- Its subtitle names the commit scored.
+- The starting score, the median of the runs, with "Steady: every run gave the same" or "Varying: its runs differed by 4.1%"; while they go on, "The score of the runs so far", and neither word before a second run.
+- A line per run, in order: the install, the commands before, each run of the score command and of the checks. Each has its command line and:
+  - the numbers it printed, "Done" or "Passed";
+  - running: how long so far; to come: "Next", then "Then";
+  - failed: "Exited with code 1" or "Failed", and "Not run" for those after it.
+- **Show the output** on each run that ended opens the end of what it printed under it.
+- Under them each check, with its number at the start and **Passed**, **Didn't pass** or **Not run**; the final check's row is marked private.
 
 ### Score card
 
@@ -150,7 +163,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 - "Stop <title>": **Stop after this try**, chosen first, or **Stop now**, each with what happens to the running try and, with a final check, whether it is run.
 - "The 16 finished tries stay, and you can make a Task from any of them. It can't be started again."; **Stop the Experiment** (danger).
-- With no try being made or scored, it asks nothing but to confirm.
+- With no try being made or scored, it asks nothing but to confirm; before the first try it says the Experiment goes back to Draft and the scores of its start are dropped.
 
 ### Raise the budget
 

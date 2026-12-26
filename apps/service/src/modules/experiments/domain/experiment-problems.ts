@@ -35,7 +35,13 @@ export interface ExperimentEngine {
 export interface ExperimentProject {
   readonly id: string;
   readonly name: string;
-  readonly commandKeys: readonly string[];
+  readonly commands: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly commandLine: string;
+  }[];
+  /** Blank for none. */
+  readonly installCommand: string;
 }
 
 /** Who and what the tries would run with now. */
@@ -59,7 +65,7 @@ export function saveProblems(
   const problems: ExperimentProblem[] = [];
   const add = (field: keyof ExperimentSetup, reason: string) => problems.push({ field, reason });
   const checkCommand = (field: keyof ExperimentSetup, key: string | null) => {
-    if (key === null || project.commandKeys.includes(key)) return;
+    if (key === null || project.commands.some((command) => command.key === key)) return;
     add(field, `${project.name} has no command "${key}": choose one of its commands.`);
   };
 

@@ -3,9 +3,10 @@ import type { ExperimentRead } from "../../application/experiments.js";
 import type { FinalCheckRead } from "../../application/final-checks.js";
 import type { ExperimentEngine } from "../../domain/experiment-problems.js";
 import { setupOf } from "../../domain/experiment.js";
+import { experimentStartResponse } from "./experiment-start-response.js";
 
 export function experimentResponse(read: ExperimentRead): Experiment {
-  const { experiment, hasFinalCheck, personName, engine, cannotStart } = read;
+  const { experiment, hasFinalCheck, personName, engine, cannotStart, heldBy } = read;
   const setup = setupOf(experiment);
   return {
     ...setup,
@@ -23,6 +24,8 @@ export function experimentResponse(read: ExperimentRead): Experiment {
     engine: experimentEngineResponse(engine),
     hasFinalCheck,
     cannotStart: [...cannotStart],
+    heldBy,
+    start: experimentStartResponse(read),
   };
 }
 

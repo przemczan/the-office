@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotFoundException,
   Param,
   ParseUUIDPipe,
   Put,
@@ -17,10 +18,12 @@ import {
   type ExperimentFinalCheck,
   type ExperimentFinalCheckAnswer,
   type ExperimentMatchingFiles,
+  type ExperimentRunOutput,
   type Experiments as ExperimentsResponse,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { ExperimentStarts } from "../../application/experiment-starts.js";
 import { Experiments } from "../../application/experiments.js";
 import { FinalChecks } from "../../application/final-checks.js";
 import { ExperimentRefusalsFilter } from "./experiment-refusals.filter.js";
@@ -51,7 +54,7 @@ const matchingFilesQuerySchema = z.object({
 
 /**
  * The Experiments (spec §2.21) as their pages read them, and the final check, the users' alone.
- * Setting one up, changing, copying and removing it are Office actions
+ * Setting one up, changing, copying, starting, stopping and removing it are Office actions
  * (`ExperimentOfficeActionsController`).
  */
 @Controller()
@@ -59,6 +62,7 @@ const matchingFilesQuerySchema = z.object({
 export class ExperimentsController {
   constructor(
     private readonly experiments: Experiments,
+    private readonly starts: ExperimentStarts,
     private readonly finalChecks: FinalChecks,
   ) {}
 
@@ -70,6 +74,16 @@ export class ExperimentsController {
   @Get("experiments/:id")
   async one(@Param("id", ParseUUIDPipe) id: string): Promise<Experiment> {
     return experimentResponse(await this.experiments.read(id));
+  }
+
+  @Get("experiments/:id/runs/:runId/output")
+  async runOutput(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+  ): Promise<ExperimentRunOutput> {
+    const output = await this.starts.outputOf(id, runId);
+    if (output === undefined) throw new NotFoundException("The Experiment has no such run.");
+    return { output };
   }
 
   @Get("projects/:projectId/experiments/engine")

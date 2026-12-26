@@ -13,7 +13,6 @@ import {
   handBackScript,
   IDLE_STOP_MS,
   officeLabels,
-  type TaskInWorktree,
 } from "../domain/run-environment.js";
 import type { Execution } from "../ports/container-runtime.js";
 import type { RunEnvironmentCommand } from "./run-environments.js";
@@ -35,7 +34,7 @@ const DEFINITION = {
 let runtime: ScriptedContainerRuntime;
 let testbed: RunEnvironmentsTestbed;
 
-async function taskWithDefinition(taskId: string): Promise<TaskInWorktree> {
+async function taskWithDefinition(taskId: string): Promise<ReturnType<typeof taskIn>> {
   const task = taskIn(testbed, taskId);
   await writeFiles(task.worktree, DEFINITION);
   return task;

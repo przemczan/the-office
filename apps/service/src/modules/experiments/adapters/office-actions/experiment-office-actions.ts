@@ -6,6 +6,8 @@ import {
   EXPERIMENTS_OFFICE_ACTIONS,
   NEW_EXPERIMENT_SETUP,
   REMOVE_EXPERIMENT_ACTION,
+  START_EXPERIMENT_ACTION,
+  STOP_EXPERIMENT_ACTION,
   type OfficeAction,
 } from "@the-office/contracts";
 import type { z } from "zod";
@@ -18,11 +20,17 @@ import {
   type OfficeToolUser,
 } from "../../../engine/index.js";
 import { ProjectNotFound, SessionPeople } from "../../../projects/index.js";
+import { ExperimentStarts } from "../../application/experiment-starts.js";
 import { Experiments, type ExperimentRead } from "../../application/experiments.js";
 import { ExperimentRefused } from "../../domain/experiment-refused.js";
 import { setupOf, type ExperimentSetup, type SetUpBy } from "../../domain/experiment.js";
 import { ExperimentProjects } from "../../ports/experiment-projects.js";
-import { cannotStartWords, checksWords, usageCapWords } from "../experiment-words.js";
+import {
+  cannotStartWords,
+  checksWords,
+  progressWords,
+  usageCapWords,
+} from "../experiment-words.js";
 import { experimentResponse } from "../http/experiment-responses.js";
 import { answered, isExperimentsRefusal } from "./experiment-tool-answers.js";
 
@@ -67,14 +75,14 @@ export class ExperimentOfficeActions implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly experiments: Experiments,
+    private readonly starts: ExperimentStarts,
     private readonly projects: ExperimentProjects,
     private readonly sessionPeople: SessionPeople,
   ) {
     this.handlers = new Map(
-      [this.create(), this.change(), this.copy(), this.remove()].map((each) => [
-        each.action.name,
-        each,
-      ]),
+      [this.create(), this.change(), this.copy(), this.remove(), this.start(), this.stop()].map(
+        (each) => [each.action.name, each],
+      ),
     );
     const unhandled = EXPERIMENTS_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
     if (unhandled.length > 0) {
@@ -203,7 +211,7 @@ export class ExperimentOfficeActions implements OnModuleInit {
   private remove(): AnyHandler {
     return handler({
       action: REMOVE_EXPERIMENT_ACTION,
-      handle: ({ experimentId }) => this.experiments.remove(experimentId),
+      handle: ({ experimentId }) => this.starts.remove(experimentId),
       response: () => undefined,
       words: () => "Removed the Experiment.",
       draft: async (input) => {
@@ -216,6 +224,38 @@ export class ExperimentOfficeActions implements OnModuleInit {
       },
       check: ({ experimentId }) => this.experiments.find(experimentId),
     });
+  }
+
+  private start(): AnyHandler {
+    return handler({
+      action: START_EXPERIMENT_ACTION,
+      handle: ({ experimentId }) => this.starts.start(experimentId),
+      response: experimentResponse,
+      words: (read: ExperimentRead) =>
+        `Started the Experiment ${read.experiment.title}. ${progressWords(read)}. The code as it is is scored first; read_experiment tells how it went.`,
+      draft: (input) => this.moveDraft(START_EXPERIMENT_ACTION, input),
+      check: ({ experimentId }) => this.starts.checkStart(experimentId),
+    });
+  }
+
+  private stop(): AnyHandler {
+    return handler({
+      action: STOP_EXPERIMENT_ACTION,
+      handle: ({ experimentId }) => this.starts.stop(experimentId),
+      response: experimentResponse,
+      words: ({ experiment }: ExperimentRead) =>
+        `Stopped the Experiment ${experiment.title}. It is a Draft again.`,
+      draft: (input) => this.moveDraft(STOP_EXPERIMENT_ACTION, input),
+      check: ({ experimentId }) => this.starts.checkStop(experimentId),
+    });
+  }
+
+  private async moveDraft(
+    action: typeof START_EXPERIMENT_ACTION | typeof STOP_EXPERIMENT_ACTION,
+    input: { readonly experimentId: string },
+  ): Promise<OfficeToolDraft> {
+    const { title, state } = await this.experiments.find(input.experimentId);
+    return officeActionDraft(action, input, { title, decidedBy: { state }, values: {} });
   }
 
   private async newSetup(title: string, given: GivenFields): Promise<ExperimentSetup> {

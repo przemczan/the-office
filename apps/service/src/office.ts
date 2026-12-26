@@ -3,6 +3,7 @@ import { Logger, type DynamicModule, type INestApplication } from "@nestjs/commo
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { ActionRuns } from "./modules/actions/index.js";
+import { ExperimentStarts } from "./modules/experiments/index.js";
 import { FilesSpaceBin, FilesSpaceCopies } from "./modules/files/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
@@ -196,6 +197,7 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
   await app.get(RoutineCapParks).start();
   await app.get(QueueService).putBlockersFirst();
   await app.get(QueueService).release();
+  await app.get(ExperimentStarts).takeUp();
   app.get(RoutineClock).start();
   app.get(TaskArchiving).start();
   app.get(InitiativeArchiving).start();

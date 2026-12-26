@@ -2,6 +2,7 @@ import type { CiRun, Idea, Initiative, RoadmapSummary, Task } from "@the-office/
 import { describe, expect, it } from "vitest";
 import {
   activeRoadmapsCount,
+  goingOnExperimentsCount,
   newIdeasCount,
   openInitiativesCount,
   openTasksCount,
@@ -211,6 +212,17 @@ describe("newIdeasCount", () => {
 
   it("is 0 when there is no new Idea", () => {
     expect(newIdeasCount([], showsAll)).toBe(0);
+  });
+});
+
+describe("goingOnExperimentsCount", () => {
+  it("counts those Running, Held and Paused in the Projects shown", () => {
+    const states = ["draft", "running", "held", "paused", "ended"] as const;
+    const experiments = states.flatMap((state) => [
+      { state, projectId: "firmware" },
+      { state, projectId: "app" },
+    ]);
+    expect(goingOnExperimentsCount(experiments, ([id]) => id === "app")).toBe(3);
   });
 });
 

@@ -1,5 +1,13 @@
+import { rm, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { projectSchema, type NewProject, type Project } from "@the-office/contracts";
+import {
+  experimentSchema,
+  projectSchema,
+  type Experiment,
+  type NewProject,
+  type Project,
+} from "@the-office/contracts";
 import {
   commitFiles,
   createTemporaryRepository,
@@ -7,8 +15,8 @@ import {
 } from "./temporary-repository.ts";
 
 // Work › Experiments (docs/spec/screens/experiments.md): a Draft set up in its window, what can't
-// work refused, its final check, and the Draft changed, found again, copied and removed. Nothing
-// runs, so no test here opens a session.
+// work refused, its final check, and the Draft changed, found again, copied and removed; then one
+// started, The Office running its commands for real. No try is made, so no test here opens a session.
 
 let repository: TemporaryRepository;
 
@@ -27,22 +35,35 @@ test.afterAll(async () => {
   await repository.remove();
 });
 
-async function addedProject(page: Page): Promise<Project> {
+async function addedProject(
+  page: Page,
+  commandLines: Readonly<Record<"install" | "bench" | "test", string>> = {
+    install: "npm ci",
+    bench: "node bench/measure.ts",
+    test: "npm test",
+  },
+): Promise<Project> {
   const newProject: NewProject = {
     name: `Experiments ${crypto.randomUUID().slice(0, 8)}`,
     path: repository.path,
     baseBranch: "main",
     mark: { label: "EX", colour: "teal" },
-    installCommand: "npm ci",
+    installCommand: commandLines.install,
     commands: [
       {
         key: "bench",
         name: "Benchmark",
         kind: "test",
-        commandLine: "node bench/measure.ts",
+        commandLine: commandLines.bench,
         rerunCommandLine: "",
       },
-      { key: "test", name: "Test", kind: "test", commandLine: "npm test", rerunCommandLine: "" },
+      {
+        key: "test",
+        name: "Test",
+        kind: "test",
+        commandLine: commandLines.test,
+        rerunCommandLine: "",
+      },
     ],
     installInputs: [],
     publishingMode: "push-and-pull-request",
@@ -140,3 +161,118 @@ test(
     await expect(page.getByRole("article", { name: copy, exact: true })).toHaveCount(0);
   },
 );
+
+/** A Draft that can start: the Caretaker would run its tries, the one person sure to be there. */
+async function readyDraft(page: Page, project: Project, title: string): Promise<Experiment> {
+  const response = await page.request.post(`/api/projects/${project.id}/experiments`, {
+    data: {
+      title,
+      goal: "Quote a basket faster.",
+      scoreCommand: "bench",
+      checks: [{ kind: "must-pass", command: "test" }],
+      filesThatMayChange: ["src/pricing/**"],
+      tokens: 100_000,
+      roleKey: "caretaker",
+    },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  const experiment = experimentSchema.parse(await response.json());
+  expect(experiment.cannotStart).toEqual([]);
+  return experiment;
+}
+
+test(
+  "a started Experiment scores the code as it is, shows every run and its output, and is stopped",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    // The score command waits for this file, so the page is read while it runs.
+    const goAhead = path.join(repository.folder, "go-ahead");
+    await rm(goAhead, { force: true });
+    await commitFiles(repository, {
+      "bench/score.mjs": [
+        'import { existsSync } from "node:fs";',
+        `while (!existsSync(${JSON.stringify(goAhead)})) await new Promise((go) => setTimeout(go, 50));`,
+        'console.log("Quoted 1000 baskets");',
+        'console.log("score: 12.5s");',
+        "",
+      ].join("\n"),
+    });
+    const project = await addedProject(page, {
+      install: "node --version",
+      bench: "node bench/score.mjs",
+      test: "node --version",
+    });
+    const title = `Scored quotes ${crypto.randomUUID().slice(0, 8)}`;
+    const { id } = await readyDraft(page, project, title);
+    try {
+      await page.goto(`/work/experiments/${id}`);
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+      await expect(page.getByText("Started. The start is scored first.")).toBeVisible();
+      await expect(page.getByText("Scoring the start, run 1 of 2.")).toBeVisible();
+      const runs = page.getByRole("list", { name: "Runs of the start" }).getByRole("listitem");
+      await expect(runs).toHaveCount(4);
+      await expect(runs.nth(2)).toContainText("Next");
+
+      await page.goto("/work/experiments");
+      const row = page.getByRole("article", { name: title, exact: true });
+      await expect(row).toContainText("Running");
+      await expect(row).toContainText("Scoring the start");
+      await row.getByRole("link", { name: title }).click();
+
+      await writeFile(goAhead, "");
+      await expect(page.getByText("The start is scored: 12.5 s.")).toBeVisible();
+      await expect(page.getByText("Steady: every run gave the same.")).toBeVisible();
+      await expect(
+        page.getByRole("list", { name: "Checks at the start" }).getByText("Passed"),
+      ).toBeVisible();
+      await runs.nth(1).getByRole("button", { name: "Show the output" }).click();
+      await expect(runs.nth(1)).toContainText("Quoted 1000 baskets");
+
+      await page.getByRole("button", { name: "Stop…", exact: true }).click();
+      await page
+        .getByRole("dialog", { name: `Stop ${title}?` })
+        .getByRole("button", { name: "Stop the Experiment", exact: true })
+        .click();
+      await expect(page.getByText("Never started.")).toBeVisible();
+      await expect(runs).toHaveCount(0);
+    } finally {
+      await page.request.delete(`/api/experiments/${id}`);
+    }
+  },
+);
+
+test("an Experiment whose command prints no score couldn't start, and says why", async ({
+  page,
+}) => {
+  await commitFiles(repository, {
+    "bench/no-score.mjs": 'console.log("Quoted 1000 baskets, but timed none");\n',
+  });
+  const project = await addedProject(page, {
+    install: "node --version",
+    bench: "node bench/no-score.mjs",
+    test: "node --version",
+  });
+  const title = `Unscored quotes ${crypto.randomUUID().slice(0, 8)}`;
+  const { id } = await readyDraft(page, project, title);
+  try {
+    await page.goto(`/work/experiments/${id}`);
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    const reason = "Couldn't start: Printed no line with “score” and a number.";
+    const alert = page.getByRole("status").filter({ hasText: reason });
+    await expect(alert).toContainText("Quoted 1000 baskets, but timed none");
+    await expect(
+      page.getByRole("list", { name: "Checks at the start" }).getByText("Not run"),
+    ).toBeVisible();
+
+    await alert.getByRole("button", { name: "Change the label", exact: true }).click();
+    const changeSetup = page.getByRole("dialog", { name: "Change the set-up" });
+    await expect(changeSetup.getByLabel("Score's label", { exact: true }).first()).toHaveValue(
+      "score",
+    );
+
+    await page.goto("/work/experiments");
+    await expect(page.getByRole("article", { name: title, exact: true })).toContainText(reason);
+  } finally {
+    await page.request.delete(`/api/experiments/${id}`);
+  }
+});

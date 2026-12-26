@@ -21,6 +21,7 @@
 - No variable's value is ever in a command line or script: values ride carrier names (`OFFICE_VARIABLE_<n>`) in the CLI's environment and BuildKit secrets; a Project's own names never go into the CLI's environment.
 - The CLI's environment is an allow-list (`runtimeEnvironmentOf`); never pass `process.env` whole (compose would hand `DATABASE_URL` to a container). Output is masked as it streams; the scripted runtime masks too.
 - Compose reads `$` in any file: values The Office writes go through `composeLiteral`; the definition refuses any interpolation; YAML merge keys are parsed as compose does.
+- An Experiment's run environment is a Task's under the Experiment's id (`isExperiment`): it takes a slot, but is no `BusyWork`, has no Stage runs' folder, and goes when Experiments asks. The sweep keeps those `ExperimentsGoingOn` names.
 - Everything carries `office.instance`; sweeps and removals look only at this instance's. Don't sweep by `office.managed` alone.
 - The sweep runs from `office.ts`, never `onApplicationBootstrap`; `DeviceHelperFiles.copy` too. Sweeps skip what this service started.
 - A running container keeps the worktree folder it mounted: `started` compares the folder's identity (runc's exit 128 would pass as the command's), and a release_worktree asks `TaskRunEnvironmentRunner.stop(taskId)` first.
@@ -49,7 +50,7 @@
 
 ## Public entry (`index.ts`)
 
-RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
+RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, ExperimentsGoingOn, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
 
 ## Domain events
 
@@ -130,6 +131,7 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 - `compose-project-lifecycle.ts`: OfficeComposeProject, ComposeProjectLifecycle
 - `definition-files.ts`: readDefinitionIn, readDefinitionWith, DefinitionWriting, writeDefinitionIn, imageInputsOf, ownFileIn
 - `device-helper-files.ts`: DEVICE_HELPER_ARCHITECTURES, DeviceHelperArchitecture, DEVICE_HELPER_NOT_BUILT, DeviceHelperSource, DeviceHelperFiles
+- `experiments-going-on.ts`: ExperimentsGoingOn
 - `host-cores.ts`: HostCores
 - `hosted-service-readiness.ts`: PortAnswers, HOSTED_READY_TIMEOUT_MS, HostedServiceReadinessOptions, HostedServiceReadiness, tcpAnswers
 - `hosted-services.ts`: HostedServiceStart, TestBuildStart, TestBuildEnd, TestInstallStart, TestInstallEnvironment, HostedService, HostedServices
@@ -142,7 +144,7 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 - `run-environment-office-limits.ts`: OfficeLimitsOnThisComputer, RunEnvironmentOfficeLimits
 - `run-environment-slots.ts`: RunEnvironmentSlots
 - `run-environments.fixtures.ts`: KnownTasksForTests, SetUpTasksForTests, RunEnvironmentsTestbed, runEnvironmentsTestbed, restartedTestbed, writeFiles, taskIn
-- `run-environments.ts`: NO_VALID_DEFINITION, SlotOptions, RunEnvironmentCommand, StageRunsFile, STAGE_RUNS_NOT_MOUNTED, CommandEnd, RunEnvironments, RunEnvironmentAttachment
+- `run-environments.ts`: NO_VALID_DEFINITION, NO_VALID_EXPERIMENT_DEFINITION, SlotOptions, RunEnvironmentCommand, StageRunsFile, STAGE_RUNS_NOT_MOUNTED, CommandEnd, RunEnvironments, RunEnvironmentAttachment
 - `runtime-steps.ts`: RunEnvironmentAttachment, refusingOnRuntimeFailure, attachedIn
 - `service-owner.ts`: ServiceOwner, serviceOwnerOf
 - Tests: action-run-environments.test.ts, compose-project-lifecycle.test.ts, definition-files.test.ts, device-helper-files.test.ts, hosted-services-build.test.ts, hosted-services-install.test.ts, hosted-services.test.ts, pairing-environments.test.ts, project-run-environments.test.ts, run-environment-definitions.test.ts, run-environment-slots.full.test.ts, run-environments-attach.test.ts, run-environments.full.test.ts, run-environments.test.ts

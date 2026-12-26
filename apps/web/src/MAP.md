@@ -99,7 +99,7 @@
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useEventStreamSubscriptions, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
 - `experiment-keys.ts`: EXPERIMENTS
-- `experiments.ts`: experimentQueries, createExperiment, changeExperiment, copyExperiment, removeExperiment, saveFinalCheck, removeFinalCheck, useExperimentChange, experimentEventInvalidations
+- `experiments.ts`: experimentQueries, createExperiment, changeExperiment, copyExperiment, startExperiment, stopExperiment, removeExperiment, saveFinalCheck, removeFinalCheck, useExperimentChange, experimentEventInvalidations
 - `files.ts`: FolderAddress, ROOT_FOLDER, FilesSpaceNarrowing, filesSpaceQueries, fileContentUrl, binItemContentUrl, zipUrl, beginUpload, sendUploadPart, readUpload, completeUpload, abortUpload, makeFolder, saveAttachmentToFilesSpace, Transfer, moveEntry, copyEntry, deleteEntry, restoreFromBin, writeFile, deleteForGood, emptyBin, rescan, tryConnectionAgain, addFilesSpace, renameFilesSpace, changeFilesSpaceStorage, cancelFilesSpaceCopy, removeFilesSpace, setFilesSpaceSettings, setProjectSpace, filesSpaceEventInvalidations
 - `github.ts`: gitHubQueries, gitHubAppManifestForm, startGitHubSignIn, checkGitHubPermissions, signOutOfGitHub, gitHubEventInvalidations
 - `google-client.ts`: GOOGLE_CLIENT, googleClientQueries, saveGoogleClient, removeGoogleClient
@@ -693,7 +693,7 @@
 - `use-planner.ts`: usePlanner
 - `use-work-section-counts.ts`: WorkSectionCounts, useWorkSectionCounts, sectionCountWords
 - `waiting-on-you.ts`: waitsOnYou, waitsOnYouInItsState, useWaitingOnYou, useWaitingOnYouInItsState
-- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount, activeRoadmapsCount, runningCiRunsCount
+- `work-section-counts.ts`: ShownByProjectFilter, openTasksCount, openInitiativesCount, openPullRequestsCount, newIdeasCount, isGoingOn, goingOnExperimentsCount, activeRoadmapsCount, runningCiRunsCount
 - `work-words.ts`: TASK_STATE_NAMES, STOPPED, PausedHold, taskStateWords, Archived, isArchived, isOnBoard, canBeArchived, NOT_STARTED, TASK_STATE_TONES, PRIORITY_NAMES, PRIORITY_ICONS, KIND_NAMES, KIND_ICONS, KIND_PLURALS, kindDefaultWords, BUG_DESCRIPTION_OUTLINE, BUG_OUTLINE_CURSOR, descriptionForKind, authorName, creatorName, DefinitionOfDoneReports, reportedMetCount, YOURS_TO_CHECK, projectIdsOfIdea, statementsOf
 - Tests: create-dialog.test.tsx, drop-task-dialog.test.tsx, gate-card-words.full.test.ts, gate-words.full.test.ts, new-task-dialog.test.tsx, publish-a-branch-dialog.test.tsx, queue-reasons.full.test.ts, record-tab.test.ts, tag-words.full.test.ts, usage-estimate-words.full.test.ts, waiting-on-you.full.test.ts, work-section-counts.full.test.ts, work-words.full.test.ts
 

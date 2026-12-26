@@ -29,7 +29,13 @@ export class ProjectCommandRunner {
 
   constructor(private readonly runner: CommandRunner) {}
 
-  async run({
+  async run(command: ProjectCommand): Promise<CommandRun> {
+    const finished = await this.finish(command);
+    return commandRunOf(command.commandLine, finished, OutputMask.of(command.environment));
+  }
+
+  /** Runs it as `run` does, its output as it came rather than cut for a record; not masked yet. */
+  finish({
     commandLine,
     folder,
     environment,
@@ -38,9 +44,8 @@ export class ProjectCommandRunner {
     outputFile,
     appendOutput,
     inAgentBash,
-  }: ProjectCommand): Promise<CommandRun> {
-    const mask = OutputMask.of(environment);
-    const finished = await this.runner.run({
+  }: ProjectCommand): Promise<FinishedCommand> {
+    return this.runner.run({
       commandLine,
       folder,
       environment: this.variablesFor(environment),
@@ -48,10 +53,9 @@ export class ProjectCommandRunner {
       signal,
       outputFile,
       appendOutput,
-      mask,
+      mask: OutputMask.of(environment),
       inAgentBash,
     });
-    return commandRunOf(commandLine, finished, mask);
   }
 
   /** The variables a Project with this environment runs its commands with. */

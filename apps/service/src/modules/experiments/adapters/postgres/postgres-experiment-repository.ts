@@ -1,7 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { desc, eq, isNotNull } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import { setupOf, type Experiment } from "../../domain/experiment.js";
+import type { ExperimentStart } from "../../domain/experiment-start.js";
+import { setupOf, type Experiment, type ExperimentState } from "../../domain/experiment.js";
 import { ExperimentRepository, type KeptExperiment } from "../../ports/experiment-repository.js";
 import { experimentFinalChecks, experiments } from "./experiments.schema.js";
 import { withoutItsValues } from "./without-its-values.js";
@@ -45,6 +46,24 @@ export class PostgresExperimentRepository extends ExperimentRepository {
       .where(eq(experiments.id, experiment.id));
   }
 
+  async saveStart(
+    id: string,
+    state: ExperimentState,
+    start: ExperimentStart | undefined,
+  ): Promise<void> {
+    await this.database
+      .update(experiments)
+      .set({
+        state,
+        startedAt: start?.startedAt ?? null,
+        startPlan: start?.plan ?? null,
+        startCommit: start?.commit ?? null,
+        startScoredAt: start?.scoredAt ?? null,
+        startFailure: start?.failure ?? null,
+      })
+      .where(eq(experiments.id, id));
+  }
+
   async remove(id: string): Promise<void> {
     await this.database.delete(experiments).where(eq(experiments.id, id));
   }
@@ -66,11 +85,25 @@ function rowOf(experiment: Experiment): typeof experiments.$inferInsert {
 }
 
 function keptOf({
-  experiment,
+  experiment: row,
   hasFinalCheck,
 }: {
   experiment: typeof experiments.$inferSelect;
   hasFinalCheck: boolean;
 }): KeptExperiment {
-  return { experiment, hasFinalCheck };
+  const { id, projectId, state, setUpBy, createdAt, changedAt } = row;
+  const experiment = { ...setupOf(row), id, projectId, state, setUpBy, createdAt, changedAt };
+  return { experiment, hasFinalCheck, start: startOf(row) };
+}
+
+function startOf(row: typeof experiments.$inferSelect): ExperimentStart | undefined {
+  const { startedAt, startPlan, startCommit, startScoredAt, startFailure } = row;
+  if (!startedAt || !startPlan) return undefined;
+  return {
+    startedAt,
+    plan: startPlan,
+    commit: startCommit,
+    scoredAt: startScoredAt,
+    failure: startFailure,
+  };
 }

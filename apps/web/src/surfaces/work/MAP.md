@@ -12,7 +12,7 @@
 - Waits for between Ideas and Initiatives (`waits-section.tsx`, `waits-words.ts`): the Idea card's lines, the Initiative's fold, Add a wait and the Waiting badge, all filtered from one `GET /waits`.
 - Roadmaps: the list (`roadmaps-page.tsx`, its Archived fold per browser in `archived-roadmaps-fold.ts`), a Roadmap's page (`roadmap-page.tsx`) with its Diagram (`roadmap-diagram.tsx`, on the wait graph), a list on a phone, and the Roadmap chip and Add to a Roadmap… / Take out of the Roadmap on the Idea card and Initiative menu (`roadmap-parts.tsx`); words in `roadmap-words.ts`.
 - A Roadmap item's menu (`roadmap-item-menu.tsx`): a new Idea's actions from `useIdeaShapingActions`' `menuItems`, and Remove from the Roadmap with its window.
-- Experiments: the list (`experiments-page.tsx`), an Experiment's page (`experiment-page.tsx`) and the set-up window (`experiment-setup-window.tsx`), which edits an `ExperimentDraft` (`experiment-draft.ts`).
+- Experiments: the list (`experiments-page.tsx`), a page (`experiment-page.tsx`, `experiment-control-bar.tsx`, `experiment-start-card.tsx`), the set-up window (`experiment-setup-window.tsx`, `experiment-draft.ts`).
 - `RecordAction`s (`record-actions.tsx`): each head action defined once, shown as a button and in the More menu.
 - A running Script Stage's run streams its commands' output in run details (`use-live-command-output.ts`, the shell's `streamed-log-view.tsx`, shared with the test instance and Action run logs), and shows the saved outputs once it ends.
 
@@ -131,15 +131,18 @@
 - `dropped-fold.ts`: DROPPED_FOLD_STORAGE_KEY, DroppedFoldStore, createDroppedFoldStore, DroppedFold, useDroppedFold
 - `edit-idea-dialog.tsx`: EditIdeaDialog
 - `edit-task-stages-dialog.tsx`: EditTaskStagesDialog
+- `experiment-control-bar.tsx`: ExperimentControlBar
 - `experiment-draft.ts`: CheckDraft, FinalCheckDraft, ExperimentDraft, FieldErrors, CheckField, checkFieldKey, FINAL_CHECK_TIME_LIMIT, newCheck, newExperimentDraft, experimentDraftOf, inProject, ReadDraft, readDraft, changedSetup, sameFinalCheck, errorsOf
 - `experiment-final-check-fields.tsx`: FinalCheckFields
 - `experiment-page.tsx`: ExperimentPage
+- `experiment-reasons.tsx`: ExperimentReasons
 - `experiment-runs-on-fields.tsx`: ExperimentRunsOnFields
 - `experiment-setup-facts.tsx`: ExperimentSetupFacts
 - `experiment-setup-fields.tsx`: SetupFieldsProps, WhatToImproveFields, ScoreFields, ChecksFields, WhatMayChangeFields, BudgetFields, BetterField, FieldError, errorOf
 - `experiment-setup-window.tsx`: NewExperimentWindow, ChangeSetupWindow
-- `experiment-words.ts`: EXPERIMENTS_HEAD_LINE, NO_EXPERIMENT_IN_PROJECTS_SHOWN, NEVER_STARTED, ONLY_USERS_SEE, SAVED_AS_A_DRAFT, COPIED_AS_A_DRAFT, STATE_NAMES, BETTER_NAMES, setUpByWords, commandName, checkWords, runsWords, budgetWords, filesNowWords, experimentRefusalOf, experimentReasons
-- `experiment.fixtures.ts`: eid, anExperiment, aFinalCheck, aProjectWithCommands
+- `experiment-start-card.tsx`: ExperimentStartCard, TimeSoFar, CouldNotStartAlert
+- `experiment-words.ts`: EXPERIMENTS_HEAD_LINE, NO_EXPERIMENT_IN_PROJECTS_SHOWN, NEVER_STARTED, COULD_NOT_START, NEXT_IN_TURN, ONLY_USERS_SEE, SAVED_AS_A_DRAFT, STARTED, COPIED_AS_A_DRAFT, STATE_NAMES, STATE_TONES, BETTER_NAMES, setUpByWords, commandName, checkWords, figureWords, couldNotStartWords, runName, scoringWords, varyingWords, doingWords, runsWords, budgetWords, filesNowWords, experimentRefusalOf, experimentReasons
+- `experiment.fixtures.ts`: eid, anExperiment, aFinalCheck, aProjectWithCommands, aStart, aRun
 - `experiments-page.tsx`: ExperimentsPage
 - `filter-bar.tsx`: GroupsFolding, FilterBar
 - `history-block.tsx`: HistoryList, HistoryBlock, IdeaHistory

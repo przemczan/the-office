@@ -12,10 +12,13 @@ import {
   experimentFinalCheckAnswerSchema,
   experimentMatchingFilesSchema,
   experimentRefusalSchema,
+  experimentRunOutputSchema,
   experimentSchema,
   experimentsSchema,
   experimentWebEventSchema,
   REMOVE_EXPERIMENT_ACTION,
+  START_EXPERIMENT_ACTION,
+  STOP_EXPERIMENT_ACTION,
   type Experiment,
   type ExperimentFinalCheck,
   type ExperimentFinalCheckAnswer,
@@ -53,6 +56,18 @@ export const experimentQueries = {
           experimentFinalCheckAnswerSchema,
           signal,
         ),
+    }),
+  /** The end of what an ended run of the start printed, which never changes. */
+  runOutput: (experimentId: string, runId: string) =>
+    queryOptions({
+      queryKey: [...EXPERIMENTS, "run-output", experimentId, runId],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/experiments/${experimentId}/runs/${runId}/output`,
+          experimentRunOutputSchema,
+          signal,
+        ),
+      staleTime: Infinity,
     }),
   /** The engine the tries would run on, with its use now; null for none chosen. */
   engine: (projectId: string, roleKey: string | null, engineId: string | null) =>
@@ -112,6 +127,15 @@ export function changeExperiment(
 /** A new Draft with its set-up, the final check included, as a user asks for it. */
 export function copyExperiment(experimentId: string): Promise<Experiment> {
   return callOfficeAction(COPY_EXPERIMENT_ACTION, { experimentId }, experimentRefusalSchema);
+}
+
+/** Its start is scored in the background; refused, with every reason, for what can't work. */
+export function startExperiment(experimentId: string): Promise<Experiment> {
+  return callOfficeAction(START_EXPERIMENT_ACTION, { experimentId }, experimentRefusalSchema);
+}
+
+export function stopExperiment(experimentId: string): Promise<Experiment> {
+  return callOfficeAction(STOP_EXPERIMENT_ACTION, { experimentId }, experimentRefusalSchema);
 }
 
 export function removeExperiment(experimentId: string): Promise<void> {

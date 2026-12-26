@@ -151,6 +151,80 @@ export type ExperimentProblem = z.infer<typeof experimentProblemSchema>;
 export const experimentStateSchema = z.enum(["draft", "running", "held", "paused", "ended"]);
 export type ExperimentState = z.infer<typeof experimentStateSchema>;
 
+/** What the runs of one number say together: their median, and how much they differed. */
+export const experimentMeasuredSchema = z.object({
+  value: z.number(),
+  /** What stood straight after the number, such as `s`; empty for none. */
+  unit: z.string(),
+  /** The highest run less the lowest, in % of the median; null on a median of 0 they differ from. */
+  spread: z.number().nullable(),
+  /** Whether the runs differed: a varying score, or else a steady one. */
+  varying: z.boolean(),
+});
+export type ExperimentMeasured = z.infer<typeof experimentMeasuredSchema>;
+
+/** One command run of the start's scoring, those to come included. */
+export const experimentStartRunSchema = z.object({
+  /** Set once it has begun; its output is read by it. */
+  id: z.uuid().nullable(),
+  kind: z.enum(["before", "score", "check"]),
+  /** The place of its check in the start's `checks`; null for the other kinds. */
+  check: z.int().nonnegative().nullable(),
+  commandName: z.string(),
+  commandLine: z.string(),
+  /** Which run of the command it is, from 1, and of how many. */
+  run: z.int().positive(),
+  runs: z.int().positive(),
+  state: z.enum(["to-come", "running", "done", "failed"]),
+  startedAt: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
+  exitCode: z.int().nullable(),
+  /** The numbers it printed: the score's `check` is null, a check's its place in `checks`. */
+  readings: z.array(
+    z.object({ check: z.int().nonnegative().nullable(), value: z.number(), unit: z.string() }),
+  ),
+});
+export type ExperimentStartRun = z.infer<typeof experimentStartRunSchema>;
+
+/** The scoring of the code as it is, before any change (spec §2.21, "The start"). */
+export const experimentStartSchema = z.object({
+  startedAt: z.iso.datetime(),
+  /** The base branch's commit it scores; null until its scoring has fetched it. */
+  commit: z.string().nullable(),
+  /** When the starting score was known; null until then. */
+  scoredAt: z.iso.datetime().nullable(),
+  /** Every run in order, as planned when it was started. */
+  runs: z.array(experimentStartRunSchema),
+  /** The starting score, of the runs so far; null while there is none. */
+  score: experimentMeasuredSchema.nullable(),
+  /** The set-up's checks in their order, each with its result so far. */
+  checks: z.array(
+    z.object({
+      check: experimentCheckSchema,
+      /** The name of the command it runs; null when its number is read from the score's output. */
+      commandName: z.string().nullable(),
+      state: z.enum(["to-come", "passed", "failed"]),
+      /** Its number at the start; null for a check that must pass, or while there is none. */
+      number: experimentMeasuredSchema.nullable(),
+    }),
+  ),
+  /** Why it couldn't start, once its start failed; it is a Draft again then. */
+  failure: z
+    .object({
+      reason: z.string(),
+      /** The run that failed; null when it failed before any. */
+      runId: z.uuid().nullable(),
+      /** The label no line of that run's output had; null when something else went wrong. */
+      labelNotFound: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type ExperimentStart = z.infer<typeof experimentStartSchema>;
+
+/** GET /experiments/:id/runs/:runId/output: the end of what a run printed, secrets masked. */
+export const experimentRunOutputSchema = z.object({ output: z.string() });
+export type ExperimentRunOutput = z.infer<typeof experimentRunOutputSchema>;
+
 /** An Experiment as its page, its list and Agents read it: of the final check, only that it has one. */
 export const experimentSchema = experimentSetupSchema.extend({
   id: z.uuid(),
@@ -166,6 +240,10 @@ export const experimentSchema = experimentSetupSchema.extend({
   hasFinalCheck: z.boolean(),
   /** What a start would be refused for, read live; empty when nothing in the set-up refuses it. */
   cannotStart: z.array(experimentProblemSchema),
+  /** What a Held one waits for, such as another Experiment; null while it isn't Held. */
+  heldBy: z.string().nullable(),
+  /** Its start, going on, done or failed; null while it was never started. */
+  start: experimentStartSchema.nullable(),
 });
 export type Experiment = z.infer<typeof experimentSchema>;
 
@@ -219,7 +297,7 @@ export const experimentRefusalSchema = z.object({
 });
 export type ExperimentRefusal = z.infer<typeof experimentRefusalSchema>;
 
-/** An Experiment was set up, changed or removed; it never says that its final check was. */
+/** An Experiment was set up, changed, moved on or removed; it never says that its final check was. */
 export const experimentWebEventSchema = webEventSchema.extend({
   type: z.literal("experiment.changed"),
   projectId: z.string(),
@@ -284,7 +362,7 @@ export const REMOVE_EXPERIMENT_ACTION = officeAction({
   name: "remove_experiment",
   title: "Remove an Experiment",
   description:
-    "Removes an Experiment that has made no try. One with tries is only the user's to remove, on its page.",
+    "Removes an Experiment that has made no try, stopping it first when it has started. One with tries is only the user's to remove, on its page.",
   input: z.object({ experimentId: experimentIdInput }),
   answer: z.void(),
   route: { method: "DELETE", path: "/experiments/:experimentId" },
@@ -294,10 +372,40 @@ export const REMOVE_EXPERIMENT_ACTION = officeAction({
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
+/** Office action: a Draft started; the code as it is is scored first, before any change. */
+export const START_EXPERIMENT_ACTION = officeAction({
+  name: "start_experiment",
+  title: "Start an Experiment",
+  description:
+    "Starts an Experiment that is a Draft: The Office first scores the base branch as it is, and runs every check on it. It goes back to Draft, saying why, when a command fails, prints no score or runs out of time, or when a check fails. One is scored at a time, so it may wait for another. Refused, with every reason, while its set-up can't start or the fire alarm is on.",
+  input: z.object({ experimentId: experimentIdInput }),
+  answer: experimentSchema,
+  route: { method: "POST", path: "/experiments/:experimentId/start" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
+});
+
+/** Office action: a started Experiment stopped; with no try made, it is a Draft again. */
+export const STOP_EXPERIMENT_ACTION = officeAction({
+  name: "stop_experiment",
+  title: "Stop an Experiment",
+  description:
+    "Stops a started Experiment at once. As it has made no try, it goes back to Draft and its starting score is dropped.",
+  input: z.object({ experimentId: experimentIdInput }),
+  answer: experimentSchema,
+  route: { method: "POST", path: "/experiments/:experimentId/stop" },
+  area: "work",
+  group: "movingWork",
+  subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
+});
+
 /** Experiments' Office actions, each declared above. */
 export const EXPERIMENTS_OFFICE_ACTIONS = [
   CREATE_EXPERIMENT_ACTION,
   CHANGE_EXPERIMENT_ACTION,
   COPY_EXPERIMENT_ACTION,
   REMOVE_EXPERIMENT_ACTION,
+  START_EXPERIMENT_ACTION,
+  STOP_EXPERIMENT_ACTION,
 ] as const;

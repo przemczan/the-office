@@ -21,6 +21,10 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
   readonly starts: TaskInRunEnvironment[] = [];
   /** Every Task whose run environment was stopped, in order. */
   readonly stops: string[] = [];
+  /** Every Experiment whose run environment was removed, in order. */
+  readonly removals: string[] = [];
+  /** While set, every removal fails with it. */
+  removalFailure: Error | undefined = undefined;
   /** Told of each stop as it is asked, as a test records the order of what happened. */
   onStop: ((taskId: string) => void) | undefined = undefined;
   image = "the-office/shop:first-key";
@@ -86,6 +90,11 @@ export class ScriptedTaskRunEnvironments implements TaskRunEnvironmentRunner {
     this.stops.push(taskId);
     this.onStop?.(taskId);
     return Promise.resolve();
+  }
+
+  remove(id: string): Promise<void> {
+    this.removals.push(id);
+    return this.removalFailure ? Promise.reject(this.removalFailure) : Promise.resolve();
   }
 }
 

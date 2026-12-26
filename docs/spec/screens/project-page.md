@@ -219,7 +219,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ### Experiments tile
 
-- Not built yet: it comes once an Experiment can start.
+- Not built yet.
 - Card **Experiments** (flask icon) with the link **All Experiments** at its end: it narrows the Project filter to this Project, then goes to [Work › Experiments](experiments.md#experiments-list).
 - Up to 5 of the Project's Experiments, those going on first, then the newest ended.
 - One row each: its title, linked, its state's or result's badge, its scores and tries, and the chart in small.

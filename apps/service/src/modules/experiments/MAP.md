@@ -4,15 +4,18 @@
 
 - What an Experiment's set-up holds and its rules (`domain/experiment.ts`, `domain/experiment-problems.ts`): what a save is refused for, each reason at its field, and what a start would be refused for, read live.
 - The paths and patterns of the files that may change (`domain/file-patterns.ts`).
-- The Experiments (`application/experiments.ts`, table `experiments`): setting one up, changing it while it is a Draft, copying and removing it. Nothing runs yet, so every one is a Draft.
+- The Experiments (`application/experiments.ts`, table `experiments`): setting one up, changing it while it is a Draft, and copying it.
+- Starting, stopping and removing one (`application/experiment-starts.ts`): one start is scored at a time, Office-wide, in the order they started, held by the fire alarm and taken up again after a restart. A scored one stays Running, as no try is made yet.
+- Scoring a version of the code (`application/scorer.ts`, its steps and judgement `domain/scoring.ts`, reading a number `domain/score.ts`): the one part for the start, the tries, the best beside them and the final check; each caller gives its plan, its place and its log. The start's runs are the table `experiment_scores`.
 - The final checks (`application/final-checks.ts`, table `experiment_final_checks`), the users' alone, and hiding their data folders from every session (`application/final-check-folders.ts`).
 - Its Office actions and the reading tools `list_experiments` and `read_experiment`; the final check has routes alone, as it is the users'.
 
 ## Talks to
 
-- Projects: a Project's commands, every Project's folder, the base branch's files as last fetched; `SessionPeople`, for who an Agent's call is by.
+- Projects: a Project's commands, every Project's folder, the base branch's files as last fetched; `ExperimentWorktrees`, for an Experiment's worktree and the commands run in it, in its run environment when the Project's is On; `SessionPeople`, for who an Agent's call is by.
 - People: who holds Implements, a Role's person and whether they edit files, and their engine in the Project.
-- Work: `EngineUses`, the engine's caps and use now, as a Routine's cap is measured. Work never calls Experiments.
+- Run environments: `ExperimentsGoingOn`, which it tells whose run environments its sweep keeps.
+- Work: `EngineUses`, the engine's caps and use now, as a Routine's cap is measured; `FireAlarmService` and its events. Work never calls Experiments.
 - Engine: `RefusedFolders`, which it fills at start with the final checks' data folders.
 - Conversations: `WorkRecords.provideOwnWork`, for whose own work an Experiment is.
 
@@ -20,6 +23,9 @@
 
 - Nothing an Agent reads may hold any of a final check but that there is one: no Office tool's answer, `cannotStart`, event, refusal of an Office action, log line or error. Its queries go through `withoutItsValues`, as Drizzle's error lists a query's values.
 - A data folder is hidden before it is saved, and The Office doesn't start when the folders can't be read. A final check's problems are only in its own routes' answers.
+- Locks: `NEXT_START` before an Experiment's own. The scoring records its end without the Experiment's lock, as whoever stops it holds that lock while waiting for it.
+- A start refused for its final check says only that it can't run as set up. A failed start keeps its runs until the next start; Stop drops them.
+- `heldBy` can be null on a Held Experiment for a moment, before the next start is chosen.
 - A change is refused only for the fields it changes, so a command gone from the Project since doesn't block the rest; it shows in `cannotStart`.
 - A copy an Agent asked for, by Proposal too, leaves the final check out, and its answer mustn't tell whether there was one to leave.
 
@@ -31,7 +37,7 @@
 
 ## Public entry (`index.ts`)
 
-ExperimentsModule, ExperimentsModuleOptions
+ExperimentsModule, ExperimentsModuleOptions, ExperimentStarts
 
 ## Domain events
 
@@ -41,6 +47,7 @@ ExperimentsModule, ExperimentsModuleOptions
 
 - `GET /experiments`: ExperimentsController.list
 - `GET /experiments/:id`: ExperimentsController.one
+- `GET /experiments/:id/runs/:runId/output`: ExperimentsController.runOutput
 - `GET /projects/:projectId/experiments/engine`: ExperimentsController.engine
 - `GET /projects/:projectId/experiments/matching-files`: ExperimentsController.matchingFiles
 - `GET /experiments/:id/final-check`: ExperimentsController.finalCheck
@@ -49,18 +56,18 @@ ExperimentsModule, ExperimentsModuleOptions
 
 ## Tables
 
-- `adapters/postgres/experiments.schema.ts`: experiments, experiment_final_checks
+- `adapters/postgres/experiments.schema.ts`: experiments, experiment_scores, experiment_final_checks
 
 ## Files
 
 ### ./
 
-- `experiments.fixtures.ts`: WINDOWS_ENGINE, UNCAPPED_ENGINE, ExperimentProjectsStandIn, ExperimentPeopleStandIn
+- `experiments.fixtures.ts`: WINDOWS_ENGINE, UNCAPPED_ENGINE, ExperimentProjectsStandIn, commandsOf, ExperimentCheckoutsStandIn, ExperimentFireAlarmStandIn, ExperimentPeopleStandIn
 - `experiments.module.ts`: ExperimentsModuleOptions, ExperimentsModule
 
 ### adapters/
 
-- `experiment-words.ts`: usageCapWords, checksWords, cannotStartWords, experimentLine, experimentRecord
+- `experiment-words.ts`: usageCapWords, checksWords, cannotStartWords, progressWords, experimentLine, experimentRecord, failedOutputWords
 
 ### adapters/conversations/
 
@@ -71,6 +78,7 @@ ExperimentsModule, ExperimentsModuleOptions
 - `experiment-office-actions.controller.ts`: ExperimentOfficeActionsController
 - `experiment-refusals.filter.ts`: ExperimentRefusalsFilter
 - `experiment-responses.ts`: experimentResponse, experimentEngineResponse, finalCheckResponse
+- `experiment-start-response.ts`: experimentStartResponse
 - `experiments.controller.ts`: ExperimentsController
 
 ### adapters/office-actions/
@@ -89,18 +97,28 @@ ExperimentsModule, ExperimentsModuleOptions
 
 ### adapters/postgres/
 
-- `experiments.schema.ts`: experiments, experimentFinalChecks
+- `experiments.schema.ts`: experiments, experimentScores, experimentFinalChecks
 - `postgres-experiment-repository.ts`: PostgresExperimentRepository
 - `postgres-final-check-repository.ts`: PostgresFinalCheckRepository
+- `postgres-scoring-run-repository.ts`: PostgresScoringRunRepository
 - `without-its-values.ts`: withoutItsValues
 
 ### adapters/projects/
 
+- `projects-experiment-checkouts.ts`: ProjectsExperimentCheckouts
 - `projects-experiment-projects.ts`: ProjectsExperimentProjects
+
+### adapters/run-environments/
+
+- `experiments-going-on-registration.ts`: ExperimentsGoingOnRegistration
 
 ### adapters/websocket/
 
 - `experiment-web-events.ts`: ExperimentWebEvents
+
+### adapters/work/
+
+- `work-experiment-fire-alarm.ts`: WorkExperimentFireAlarm
 
 ### adapters/workstation/
 
@@ -109,10 +127,12 @@ ExperimentsModule, ExperimentsModuleOptions
 ### application/
 
 - `experiment-locks.ts`: ExperimentLocks
+- `experiment-starts.ts`: ExperimentStarts
 - `experiments.ts`: ExperimentRead, Experiments
 - `final-check-folders.ts`: FinalCheckFolders
 - `final-checks.ts`: FinalCheckRead, FinalChecks
-- Tests: final-check-folders.test.ts
+- `scorer.ts`: ScoringLog, ScoringEnd, Scorer, keptOutput
+- Tests: final-check-folders.test.ts, scorer.test.ts
 
 ### domain/
 
@@ -120,15 +140,21 @@ ExperimentsModule, ExperimentsModuleOptions
 - `experiment-not-found.ts`: ExperimentNotFound
 - `experiment-problems.ts`: ExperimentProblem, DailyMeasure, ExperimentEngine, ExperimentProject, ExperimentStaffing, ExperimentSurroundings, saveProblems, startProblems
 - `experiment-refused.ts`: ExperimentRefused, refuseProblems
+- `experiment-start.ts`: ExperimentStart, StartFailure, ScoringRun, ScoringRunEnd, StartedExperiment, startingPlan, startedAmong, startsToScore, holderOf
 - `experiment.ts`: BetterScore, ExperimentCheck, ExperimentSetup, ExperimentState, SetUpBy, Experiment, refuseUnlessDraft, changedExperiment, setupOf, writtenSetup, changedFields
 - `file-patterns.ts`: pathProblem, matchesPattern
 - `final-check.ts`: FinalCheck, DataFolder, DataFolderSurroundings, writtenFinalCheck, finalCheckProblems
-- Tests: file-patterns.test.ts, final-check.test.ts
+- `score.ts`: Score, readScore, medianOf
+- `scoring.ts`: PlannedCommand, ScoringPlan, ScoringStep, Reading, StepEnd, ScoringPlace, StepFailure, Measured, LEAST_RUNS_AT_THE_START, stepsOf, judgedStep, measured, checkResult
+- Tests: file-patterns.test.ts, final-check.test.ts, score.test.ts, scoring.test.ts
 
 ### ports/
 
+- `experiment-checkouts.ts`: ExperimentCheckouts
+- `experiment-fire-alarm.ts`: ExperimentFireAlarm
 - `experiment-people.ts`: ExperimentPeople
 - `experiment-projects.ts`: ExperimentProjects
 - `experiment-repository.ts`: KeptExperiment, ExperimentRepository
 - `final-check-repository.ts`: FinalCheckRepository
+- `scoring-run-repository.ts`: ScoringRunRepository
 - `workstation-folders.ts`: WorkstationFolders

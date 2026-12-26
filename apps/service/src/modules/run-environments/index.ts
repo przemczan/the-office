@@ -4,6 +4,7 @@ export {
   type RunEnvironmentCommand,
   type SlotOptions,
 } from "./application/run-environments.js";
+export { ExperimentsGoingOn } from "./application/experiments-going-on.js";
 export {
   RunEnvironmentCommandVariables,
   type CommandVariable,

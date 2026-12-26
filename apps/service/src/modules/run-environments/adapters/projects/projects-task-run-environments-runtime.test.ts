@@ -101,7 +101,9 @@ describe.skipIf(missing !== undefined)(
       await rm(testbed.folder, { recursive: true, force: true });
     }, REAL_RUNTIME_TEST.timeout);
 
-    async function aTask(taskId: string): Promise<TaskInRunEnvironment> {
+    async function aTask(
+      taskId: string,
+    ): Promise<TaskInRunEnvironment & { readonly stageRunsFolder: string }> {
       testbed.knownTasks.tasks.push({ id: taskId, title: `Task ${taskId}`, state: "in-progress" });
       const worktree = join(testbed.folder, "worktrees", taskId);
       await writeFiles(worktree, DEFINITION);

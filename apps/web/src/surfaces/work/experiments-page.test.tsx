@@ -14,7 +14,14 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-filter-store.ts";
 import { ExperimentPage } from "./experiment-page.tsx";
-import { aFinalCheck, anExperiment, aProjectWithCommands, eid } from "./experiment.fixtures.ts";
+import {
+  aFinalCheck,
+  anExperiment,
+  aProjectWithCommands,
+  aRun,
+  aStart,
+  eid,
+} from "./experiment.fixtures.ts";
 import { ExperimentsPage } from "./experiments-page.tsx";
 
 const PROJECTS = [
@@ -97,6 +104,37 @@ describe("the list", () => {
     expect(page.querySelector("h3")?.textContent).toBe("Drafts 2");
   });
 
+  it("lists those going on apart, the one started first on top, each with what it does", async () => {
+    const page = await open(
+      "/work/experiments",
+      listed([
+        anExperiment(3, {
+          state: "held",
+          heldBy: "Waiting for Experiment 2, which started first",
+          start: aStart({ startedAt: "2026-11-10T11:00:00.000Z", scoredAt: null, runs: [] }),
+        }),
+        anExperiment(2, {
+          state: "running",
+          start: aStart({ scoredAt: null, runs: [aRun(2, { runs: 3, state: "running" })] }),
+        }),
+        anExperiment(1, {
+          start: aStart({
+            failure: { reason: "Exited with code 1.", runId: null, labelNotFound: null },
+          }),
+        }),
+      ]),
+    );
+    await until(() => expect(page.querySelectorAll("article")).toHaveLength(3));
+    expect([...page.querySelectorAll("h3")].map(({ textContent }) => textContent)).toEqual([
+      "Going on 2",
+      "Drafts 1",
+    ]);
+    const rows = [...page.querySelectorAll("article")].map(({ textContent }) => textContent);
+    expect(rows[0]).toContain("Scoring the start, run 2 of 3");
+    expect(rows[1]).toContain("Waiting for Experiment 2, which started first");
+    expect(rows[2]).toContain("Couldn't start: Exited with code 1.");
+  });
+
   it("says there is none yet", async () => {
     const page = await open("/work/experiments", listed([]));
     await until(() => expect(page.textContent).toContain("No Experiments yet"));
@@ -119,6 +157,93 @@ describe("an Experiment's page", () => {
       shown(anExperiment(1, { cannotStart: [{ field: "goal", reason: "It has no goal." }] })),
     );
     await until(() => expect(page.textContent).toContain("Before it can start:It has no goal."));
+  });
+
+  it("starts a Draft, and shows why when the service refuses it", async () => {
+    const reason = "The fire alarm is on: start it after the all clear.";
+    await open(`/work/experiments/${eid(1)}`, {
+      ...shown(anExperiment(1)),
+      [`POST ${ONE}/start`]: () => refused([reason]),
+    });
+    await press("Start");
+    await until(() => expect(document.body.textContent).toContain("wasn't started"));
+    expect(document.body.textContent).toContain(reason);
+  });
+
+  it("shows the starting score with every run, the checks and a run's output", async () => {
+    const page = await open(`/work/experiments/${eid(1)}`, {
+      ...shown(anExperiment(1, { state: "running", start: aStart() })),
+      [`GET ${ONE}/runs/${eid(52)}/output`]: () => ({
+        status: 200,
+        body: { output: "score: 11s" },
+      }),
+    });
+    await until(() => expect(page.textContent).toContain("Varying: its runs differed by 18%"));
+    const lines = [...page.querySelectorAll('[aria-label="Runs of the start"] li')];
+    expect(lines.map((line) => line.querySelector("b")?.textContent)).toEqual(["10 s", "11 s"]);
+    expect(page.querySelector('[aria-label="Checks at the start"]')?.textContent).toContain(
+      "test must passPassed",
+    );
+    expect(buttonNamed(page, "Change the set-up")).toBeUndefined();
+    await press("Show the output of bench, run 2");
+    await until(() => expect(page.querySelector("pre")?.textContent).toBe("score: 11s"));
+  });
+
+  it("calls the score neither steady nor varying from one run alone", async () => {
+    const page = await open(`/work/experiments/${eid(1)}`, {
+      ...shown(
+        anExperiment(1, {
+          state: "running",
+          start: aStart({
+            scoredAt: null,
+            score: { value: 10, unit: "s", spread: 0, varying: false },
+            runs: [aRun(1), aRun(2, { state: "to-come", readings: [] })],
+          }),
+        }),
+      ),
+    });
+    await until(() => expect(page.textContent).toContain("The score of the runs so far."));
+    expect(page.textContent).not.toContain("Steady");
+  });
+
+  it("says why it couldn't start, with the command's output, and offers to change the label", async () => {
+    const run = aRun(1, { state: "failed", readings: [] });
+    const page = await open(`/work/experiments/${eid(1)}`, {
+      ...shown(
+        anExperiment(1, {
+          start: aStart({
+            scoredAt: null,
+            score: null,
+            runs: [run],
+            failure: {
+              reason: "Printed no line with “score” and a number.",
+              runId: run.id,
+              labelNotFound: "score",
+            },
+          }),
+        }),
+      ),
+      [`GET ${ONE}/runs/${run.id}/output`]: () => ({ status: 200, body: { output: "Time  61s" } }),
+    });
+    await until(() => expect(page.querySelector("pre")?.textContent).toBe("Time  61s"));
+    expect(page.textContent).toContain(
+      "Couldn't start: Printed no line with “score” and a number.",
+    );
+    expect(page.textContent).toContain("npm run bench, exited with 0");
+    await press("Change the label");
+    await until(() => expect(buttonNamed(document.body, "Save and start")).toBeDefined());
+  });
+
+  it("asks before it stops one that is going on", async () => {
+    await open(`/work/experiments/${eid(1)}`, {
+      ...shown(anExperiment(1, { state: "held", heldBy: "Held by the fire alarm" })),
+      [`POST ${ONE}/stop`]: () => ({ status: 200, body: anExperiment(1) }),
+    });
+    await until(() => expect(document.body.textContent).toContain("Held by the fire alarm."));
+    await press("Stop…");
+    expect(bodiesOf(`POST ${ONE}/stop`)).toHaveLength(0);
+    await press("Stop the Experiment");
+    await until(() => expect(document.body.textContent).toContain("Experiment 1 stopped."));
   });
 
   it("shows the final check only where a shared tab hides it", async () => {
@@ -209,5 +334,27 @@ describe("the set-up window", () => {
     typed(document.body, "Tries", "30");
     await press("Save as Draft");
     await until(() => expect(bodiesOf(`PUT ${ONE}`)).toEqual([{ tries: 30 }]));
+  });
+
+  it("saves and starts, and goes on from the saved Draft when the start is refused", async () => {
+    const reason = "An Experiment needs a goal.";
+    let refusals = 1;
+    await openNew({
+      [CREATE]: () => ({ status: 201, body: anExperiment(1) }),
+      ...shown(anExperiment(1)),
+      [`POST ${ONE}/start`]: () =>
+        refusals-- > 0
+          ? refused([reason], [{ field: "goal", reason }])
+          : { status: 200, body: anExperiment(1, { state: "held" }) },
+    });
+    typed(document.body, "Title", "Faster quotes");
+    await press("Save and start");
+    await until(() => expect(document.body.textContent).toContain("wasn't started"));
+    expect(document.body.textContent?.split(reason)).toHaveLength(3);
+
+    await press("Save and start");
+    await until(() => expect(document.body.textContent).toContain("Started. The start is scored"));
+    expect(bodiesOf(CREATE)).toHaveLength(1);
+    expect(bodiesOf(`PUT ${ONE}`)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Experiment, Project } from "@the-office/contracts";
-import { Alert, Button, Dialog } from "@the-office/ui";
+import { Button, Dialog, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import {
   changeExperiment,
@@ -8,6 +8,7 @@ import {
   experimentQueries,
   removeFinalCheck,
   saveFinalCheck,
+  startExperiment,
   useExperimentChange,
 } from "../../api/experiments.ts";
 import { dutyQueries } from "../../api/people.ts";
@@ -27,6 +28,7 @@ import {
   type FieldErrors,
   type ReadDraft,
 } from "./experiment-draft.ts";
+import { ExperimentReasons } from "./experiment-reasons.tsx";
 import { FinalCheckFields } from "./experiment-final-check-fields.tsx";
 import { ExperimentRunsOnFields } from "./experiment-runs-on-fields.tsx";
 import {
@@ -36,7 +38,12 @@ import {
   WhatMayChangeFields,
   WhatToImproveFields,
 } from "./experiment-setup-fields.tsx";
-import { experimentReasons, experimentRefusalOf, SAVED_AS_A_DRAFT } from "./experiment-words.ts";
+import {
+  experimentReasons,
+  experimentRefusalOf,
+  SAVED_AS_A_DRAFT,
+  STARTED,
+} from "./experiment-words.ts";
 import { firstProjectsFor } from "./roadmap-words.ts";
 
 /** New Experiment, in the Project the filter shows when it is one, made by who holds Implements. */
@@ -125,39 +132,54 @@ function ExperimentSetupWindow({
     saveSetup(saved, draft.projectId, setup),
   );
   const savingFinalCheck = useExperimentChange(saveFinalCheckOf);
+  const starting = useExperimentChange(startExperiment);
+  const [thenStarts, setThenStarts] = useState(false);
   const change = (fields: Partial<ExperimentDraft>): void =>
     setDraft((current) => ({ ...current, ...fields }));
   const project = projects.find(({ id }) => id === draft.projectId);
 
-  const done = (experimentSaved: Experiment): void => {
-    showToast(SAVED_AS_A_DRAFT);
-    onSaved(experimentSaved);
-  };
-  const save = (): void => {
+  const save = ({ thenStart }: { readonly thenStart: boolean }): void => {
+    setThenStarts(thenStart);
     savingSetup.reset();
     savingFinalCheck.reset();
+    starting.reset();
     const answer = readDraft(draft);
     setUnread("errors" in answer ? answer.errors : {});
     if ("errors" in answer) return;
     const { read } = answer;
+    const allSaved = (experimentSaved: Experiment): void => {
+      // When its start is refused, the window goes on from this Draft with nothing left to save.
+      setSaved({ experiment: experimentSaved, draft });
+      if (!thenStart) {
+        showToast(SAVED_AS_A_DRAFT);
+        return onSaved(experimentSaved);
+      }
+      starting.mutate(experimentSaved.id, {
+        onSuccess: (started) => {
+          showToast(STARTED);
+          onSaved(started);
+        },
+      });
+    };
     savingSetup.mutate(read, {
       onSuccess: (experimentSaved) => {
+        if (sameFinalCheck(saved.draft, read.finalCheck)) return allSaved(experimentSaved);
         // The final check is saved apart: when it is refused, the window goes on from this Draft.
         setSaved({
           experiment: experimentSaved,
           draft: { ...draft, finalCheck: saved.draft.finalCheck },
         });
-        if (sameFinalCheck(saved.draft, read.finalCheck)) return done(experimentSaved);
         savingFinalCheck.mutate(
           { experimentId: experimentSaved.id, finalCheck: read.finalCheck },
-          { onSuccess: () => done(experimentSaved) },
+          { onSuccess: () => allSaved(experimentSaved) },
         );
       },
     });
   };
+  const saving = savingSetup.isPending || savingFinalCheck.isPending || starting.isPending;
 
   const errors: FieldErrors = {
-    ...errorsOf(experimentRefusalOf(savingSetup.error)?.problems ?? []),
+    ...errorsOf(experimentRefusalOf(savingSetup.error ?? starting.error)?.problems ?? []),
     ...unread,
   };
   const fields = { draft, change, errors, project };
@@ -174,19 +196,35 @@ function ExperimentSetupWindow({
           unread={Object.values(unread).filter((reason) => reason !== undefined)}
           setupError={savingSetup.error}
           finalCheckError={savingFinalCheck.error}
+          startError={starting.error}
         />
       }
       actions={
-        <Button loading={savingSetup.isPending || savingFinalCheck.isPending} onClick={save}>
-          Save as Draft
-        </Button>
+        <>
+          <Button
+            variant="secondary"
+            loading={saving && !thenStarts}
+            disabled={saving}
+            onClick={() => save({ thenStart: false })}
+          >
+            Save as Draft
+          </Button>
+          <Button
+            iconLeft={<Icon name="play" size={14} />}
+            loading={saving && thenStarts}
+            disabled={saving}
+            onClick={() => save({ thenStart: true })}
+          >
+            Save and start
+          </Button>
+        </>
       }
     >
       <form
         aria-label={title}
         onSubmit={(event) => {
           event.preventDefault();
-          save();
+          if (!saving) save({ thenStart: false });
         }}
       >
         <WindowPart name="What to improve" note="The Agent reads the goal, word for word.">
@@ -264,42 +302,34 @@ function SetupRefusal({
   unread,
   setupError,
   finalCheckError,
+  startError,
 }: {
   readonly unread: readonly string[];
   readonly setupError: Error | null;
   readonly finalCheckError: Error | null;
+  readonly startError: Error | null;
 }): ReactNode {
   const reasons = setupError ? experimentReasons(setupError) : unread;
-  if (reasons.length === 0 && !finalCheckError) return undefined;
+  if (reasons.length === 0 && !finalCheckError && !startError) return undefined;
   return (
     <div className="window-refusal">
-      {reasons.length > 0 && <Reasons title="The Experiment wasn't saved" reasons={reasons} />}
+      {reasons.length > 0 && (
+        <ExperimentReasons title="The Experiment wasn't saved" reasons={reasons} />
+      )}
       {finalCheckError && (
         <div data-private>
-          <Reasons
+          <ExperimentReasons
             title="The set-up is saved, but its final check wasn't"
             reasons={experimentReasons(finalCheckError)}
           />
         </div>
       )}
+      {startError && (
+        <ExperimentReasons
+          title="The Experiment wasn't started"
+          reasons={experimentReasons(startError)}
+        />
+      )}
     </div>
-  );
-}
-
-function Reasons({
-  title,
-  reasons,
-}: {
-  readonly title: string;
-  readonly reasons: readonly string[];
-}): ReactNode {
-  return (
-    <Alert tone="danger" title={title}>
-      <ul className="refusal-reasons">
-        {reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
-        ))}
-      </ul>
-    </Alert>
   );
 }
