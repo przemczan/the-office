@@ -15,6 +15,7 @@ import {
   type OverviewLanes,
   type OverviewTileKey,
 } from "./overview-lanes.ts";
+import { RoutinesTile } from "./routines-tile.tsx";
 import { IdeasTile, InitiativesTile, RecentActivityTile } from "./work-record-tiles.tsx";
 import "./overview.css";
 
@@ -38,6 +39,7 @@ function inTile(block: (project: Project) => ReactNode): Tile["Tile"] {
 /** Every tile by the key `OVERVIEW_LANES` places it by. */
 const TILES: Readonly<Record<OverviewTileKey, Tile>> = {
   actions: { Tile: ActionsTile, feature: "actions" },
+  routines: { Tile: RoutinesTile },
   onboarding: { Tile: inTile((project) => <OnboardingBlock project={project} />) },
   work: { Tile: inTile((project) => <WorkBlock project={project} />) },
   initiatives: { Tile: InitiativesTile },

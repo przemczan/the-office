@@ -11,6 +11,7 @@ import { OFFICE_UPDATE_OFFICE_ACTIONS } from "./office-updates.js";
 import { PEOPLE_OFFICE_ACTIONS, PEOPLE_SETTINGS_OFFICE_ACTIONS } from "./people.js";
 import { PIPELINES_OFFICE_ACTIONS } from "./pipelines.js";
 import { PROMPT_TEMPLATES_OFFICE_ACTIONS } from "./prompt-templates.js";
+import { ROUTINES_OFFICE_ACTIONS } from "./routines.js";
 import { RUN_ENVIRONMENTS_OFFICE_ACTIONS } from "./run-environments.js";
 import { SKILLS_OFFICE_ACTIONS } from "./skills.js";
 import { TELEMETRY_OFFICE_ACTIONS } from "./stats.js";
@@ -36,6 +37,7 @@ export const OFFICE_ACTIONS: readonly OfficeAction[] = [
   ...PEOPLE_SETTINGS_OFFICE_ACTIONS,
   ...RUN_ENVIRONMENTS_OFFICE_ACTIONS,
   ...ACTION_SETTINGS_OFFICE_ACTIONS,
+  ...ROUTINES_OFFICE_ACTIONS,
   ...ENGINES_OFFICE_ACTIONS,
   ...FILES_SPACE_OFFICE_ACTIONS,
 ];

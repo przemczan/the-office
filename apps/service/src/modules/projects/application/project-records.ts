@@ -48,6 +48,7 @@ import { ActionLastRuns, type ActionLastRun } from "./action-last-runs.js";
 import { BaseCheckouts } from "./base-checkouts.js";
 import { EnvironmentChecks } from "./environment-checks.js";
 import { ProjectDeviceLines, type ProjectDeviceLine } from "./project-device-lines.js";
+import { ProjectRoutineLines, type ProjectRoutineLine } from "./project-routine-lines.js";
 import { ProjectService } from "./project-service.js";
 
 /** What The Office reads of a Project beyond its own row, for its record. */
@@ -60,6 +61,7 @@ interface ProjectSurroundings {
   /** Each Action's last run, by its key; an Action never run has none. */
   readonly lastRuns: ReadonlyMap<string, ActionLastRun>;
   readonly devices: readonly ProjectDeviceLine[];
+  readonly routines: readonly ProjectRoutineLine[];
   /** The engines listed now, which name the Project default's account. */
   readonly engines: readonly Engine[];
   readonly projectSpace: ProjectSpaceOfProject | undefined;
@@ -95,6 +97,7 @@ export class ProjectRecords {
     private readonly engines: EngineModels,
     private readonly lastRuns: ActionLastRuns,
     private readonly projectSpaces: ProjectSpaceSource,
+    private readonly routines: ProjectRoutineLines,
   ) {}
 
   /** Every Project's record, or that there is none. */
@@ -137,6 +140,7 @@ export class ProjectRecords {
       devices,
       engines,
       projectSpace,
+      routines,
     ] = await Promise.all([
       this.environmentChecks.latest(project.id),
       this.serverValues.of(project.id),
@@ -146,6 +150,7 @@ export class ProjectRecords {
       this.devices.of(project.id),
       this.engines.engines(),
       readProjectSpace(),
+      this.routines.of(project.id),
     ]);
     return {
       checkout: checkouts.get(project.id),
@@ -157,6 +162,7 @@ export class ProjectRecords {
       devices,
       engines,
       projectSpace,
+      routines,
     };
   }
 
@@ -200,6 +206,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     ...testTargetLines(testTargets, devices),
     ...actionLines(actions, lastRuns, devices),
     ...deviceLines(devices),
+    ...routineLines(surroundings.routines),
   ].join("\n");
 }
 
@@ -209,6 +216,17 @@ function projectSpaceWords(projectSpace: ProjectSpaceOfProject | undefined): str
   const { filesSpaceId, filesSpaceName, folderId, path, state } = projectSpace;
   const folder = path === null ? "a folder" : path === "" ? "the root folder" : path;
   return `${folder} of ${filesSpaceName} (Files space ${filesSpaceId}, folder ${folderId})${PROJECT_SPACE_STATE_WORDS[state]}`;
+}
+
+/** Each of its Routines by title, id, On or Off and schedule; `read_routine` has the rest. */
+function routineLines(routines: readonly ProjectRoutineLine[]): string[] {
+  if (routines.length === 0) return ["- Routines: none"];
+  return [
+    "- Routines:",
+    ...routines.map(
+      ({ id, title, on, schedule }) => `  - ${title} (id ${id}): ${on ? "On" : "Off"}; ${schedule}`,
+    ),
+  ];
 }
 
 /** Each of its devices by id, name, kind and state, never its address or Port (spec §2.13). */

@@ -33,6 +33,7 @@ import {
 } from "./event-stream-provider.tsx";
 import { nowQueries } from "./notifications.ts";
 import { roleCardQueries } from "./people.ts";
+import { ROUTINES } from "./routine-keys.ts";
 import { usageSettingsQuery } from "./work.ts";
 
 const ENGINE_SETTINGS = ["settings", "engines"] as const;
@@ -183,7 +184,7 @@ type ExactEventType = "engine.window-start-changed";
 /**
  * An engine's account that changed is read again by its id, and with it what shows its usage
  * windows: an engine an API key signs in has none, so Now's readings and its Window caps in the
- * usage settings come and go with the account. Models an engine listed change what the Role card
+ * usage settings come and go with the account, as does what caps a Routine. Models an engine listed change what the Role card
  * offers for its type.
  */
 export const engineEventInvalidations: Readonly<
@@ -195,6 +196,7 @@ export const engineEventInvalidations: Readonly<
       changed.success ? engineAccountKey(changed.data.engineId) : ENGINE_SETTINGS,
       nowQueries.now().queryKey,
       usageSettingsQuery().queryKey,
+      ROUTINES,
     ];
   },
   "engine.models-listed": () => [roleCardQueries.options().queryKey],

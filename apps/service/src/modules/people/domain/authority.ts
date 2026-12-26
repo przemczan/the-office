@@ -37,6 +37,7 @@ export const AUTHORITY_GROUPS = [
   "publishingSettings",
   "projectSettings",
   "projectUpkeep",
+  "routines",
   "secretValues",
   "changeRoles",
   "memoryAndAvatar",
@@ -284,7 +285,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   },
   {
     label: "Projects and settings",
-    description: "A Project's settings, publishing, upkeep and Secret values.",
+    description: "A Project's settings, publishing, upkeep, Routines and Secret values.",
     rows: [
       row("changeProjectSettings", "Change Project settings", {
         description:
@@ -302,6 +303,10 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("projectUpkeep", "Project upkeep", {
         description:
           "Looking after a Project: fetching the base branch, importing GitHub issues, closing a pull request, re-running CI and starting a Workflow.",
+      }),
+      row("routines", "Routines", {
+        description:
+          "Adding, changing, switching on and off and removing a Project's Routines. Confirming one is the user's.",
       }),
       row("secretValues", "Secret values", {
         description:
@@ -604,6 +609,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     taskRecords: own(ALLOWED, ASK_ME),
     movingWork: ASK_ME,
     publishBranch: ASK_ME,
+    routines: PROPOSAL,
     memoryAndAvatar: ASK_ME,
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
@@ -642,6 +648,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     runningAnInitiative: ASK_ME,
     roadmaps: own(ALLOWED, ASK_ME),
     changeProjectSettings: consult(DEVOPS),
+    routines: PROPOSAL,
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
     readFiles: ALLOWED,
@@ -661,6 +668,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     publishingSettings: PROPOSAL,
     projectSettings: PROPOSAL,
     projectUpkeep: ALLOWED,
+    routines: PROPOSAL,
     memoryAndAvatar: ASK_ME,
     mcpServers: PROPOSAL,
     pipelinesAndStageTemplates: PROPOSAL,

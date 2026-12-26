@@ -17,7 +17,13 @@ export {
   type ProjectDeviceLine,
   type ProjectDeviceLister,
 } from "./application/project-device-lines.js";
+export {
+  ProjectRoutineLines,
+  type ProjectRoutineLine,
+  type ProjectRoutineLister,
+} from "./application/project-routine-lines.js";
 export { ProjectService } from "./application/project-service.js";
+export { recordSettingChange } from "./adapters/postgres/postgres-project-setting-change-repository.js";
 export { ProjectSettingChanges } from "./application/project-setting-changes.js";
 export type {
   ProjectSetting,

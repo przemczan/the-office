@@ -17,6 +17,7 @@ export type OfficeActionSubjectKind =
   /** An Idea or an Initiative a Roadmap holds, by its own id: the call is on that Roadmap. */
   | "roadmap-item"
   | "project"
+  | "routine"
   | "pull-request"
   | "role"
   | "skill"

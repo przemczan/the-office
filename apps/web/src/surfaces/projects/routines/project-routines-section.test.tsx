@@ -1,0 +1,232 @@
+import type { ProjectRoutines, Routine } from "@the-office/contracts";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buttonNamed,
+  closePage,
+  heldAnswer,
+  openPage,
+  shownText,
+  stubService,
+  typed,
+  until,
+  type Answers,
+} from "../../../shell/page.fixtures.tsx";
+import { routineQueries } from "../../../api/routines.ts";
+import { ProjectRoutinesSection } from "./project-routines-section.tsx";
+import { aRoutine, NOT_CONFIRMED } from "./routines.fixtures.ts";
+
+vi.mock("../project-page.tsx", async () => {
+  const { PROJECT } = await import("../actions/actions.fixtures.ts");
+  return { useOpenProject: () => PROJECT };
+});
+
+const LIST = "/projects/admin-panel/routines";
+const UPDATES = aRoutine();
+
+function serving(routines: readonly Routine[], more: Answers = {}) {
+  return stubService({
+    [`GET /api${LIST}`]: () => ({ status: 200, body: { routines, timeZone: "Europe/Warsaw" } }),
+    "GET /api/account": () => ({ status: 404 }),
+    ...more,
+  });
+}
+
+/** What the editor reads: one Pipeline, on an engine with usage windows, and the next due times. */
+function servingTheEditor(routines: readonly Routine[], more: Answers = {}) {
+  const sent = serving(routines, {
+    "GET /api/pipelines": () => ({
+      status: 200,
+      body: [{ id: "full", name: "Full", description: "", stages: [] }],
+    }),
+    "GET /api/project-pipelines?projectId=admin-panel": () => ({ status: 200, body: [] }),
+    [`GET /api${LIST}/engines?pipelineId=full`]: () => ({
+      status: 200,
+      body: { engines: UPDATES.engines },
+    }),
+    ...more,
+  });
+  return sent;
+}
+
+async function opened(path = LIST): Promise<HTMLElement> {
+  const { page } = await openPage(path, {
+    "/projects/$projectId/routines": ProjectRoutinesSection,
+    "/projects/$projectId/routines/$routineId": ProjectRoutinesSection,
+  });
+  await until(() => expect(page.textContent).toContain("Admin panel's Routines"));
+  return page;
+}
+
+function switchOf(scope: ParentNode, title: string): HTMLElement {
+  const found = scope.querySelector<HTMLElement>(
+    `[role=group][aria-label="${title}"] [role=switch]`,
+  );
+  if (!found) throw new Error(`No switch of ${title}`);
+  return found;
+}
+
+function press(scope: ParentNode, name: string): void {
+  const button = buttonNamed(scope, name);
+  if (!button) throw new Error(`No button ${name}`);
+  act(() => button.click());
+}
+
+afterEach(closePage);
+
+describe("the Project page's Routines", () => {
+  it("lists each with its schedule, when it is next due and its switch", async () => {
+    const sent = serving([NOT_CONFIRMED, UPDATES], {
+      [`PUT /api/routines/${UPDATES.id}/on`]: () => ({
+        status: 200,
+        body: { ...UPDATES, on: false, nextDue: [] },
+      }),
+    });
+    const page = await opened();
+
+    const [first, second] = [...page.querySelectorAll(".pick-list-row")].map(shownText);
+    expect(first).toContain("Remove unused code");
+    expect(first).toContain("Off");
+    expect(first).toContain("Not confirmed");
+    expect(second).toContain("Every Monday, 06:00");
+    expect(second).toContain("14 Dec 2099");
+    expect(second).not.toContain("Not confirmed");
+
+    act(() => switchOf(page, NOT_CONFIRMED.title).click());
+    act(() => switchOf(page, UPDATES.title).click());
+    await until(() =>
+      expect(sent.filter(({ request }) => request.startsWith("PUT"))).toEqual([
+        { request: `PUT /api/routines/${UPDATES.id}/on`, body: { on: false } },
+      ]),
+    );
+  });
+
+  it("confirms an open one as it was read, and switches it on", async () => {
+    const sent = serving([NOT_CONFIRMED], {
+      [`POST /api/routines/${NOT_CONFIRMED.id}/confirmation`]: () => ({
+        status: 200,
+        body: { ...NOT_CONFIRMED, on: true },
+      }),
+    });
+    const page = await opened(`${LIST}/${NOT_CONFIRMED.id}`);
+    expect(shownText(page)).toContain("The tests pass.");
+    expect(shownText(page)).toContain("On the office's clock, Europe/Warsaw");
+
+    press(page, "Confirm and switch on");
+
+    await until(() =>
+      expect(sent.find(({ request }) => request.startsWith("POST"))?.body).toEqual({
+        confirmablePartsSavedAt: NOT_CONFIRMED.confirmablePartsSavedAt,
+        switchOn: true,
+      }),
+    );
+  });
+
+  it("tells of a confirmation though the Routine is read again before its answer comes", async () => {
+    const answer = heldAnswer();
+    serving([NOT_CONFIRMED], {
+      [`POST /api/routines/${NOT_CONFIRMED.id}/confirmation`]: () => answer.promise,
+    });
+    const { page, queryClient } = await openPage(`${LIST}/${NOT_CONFIRMED.id}`, {
+      "/projects/$projectId/routines/$routineId": ProjectRoutinesSection,
+    });
+    await until(() => expect(buttonNamed(page, "Confirm")).toBeDefined());
+    press(page, "Confirm");
+
+    const confirmed = { ...NOT_CONFIRMED, confirmed: UPDATES.confirmed, switchOnProblems: [] };
+    const read: ProjectRoutines = { routines: [confirmed], timeZone: "Europe/Warsaw" };
+    act(() => {
+      queryClient.setQueryData(routineQueries.ofProject("admin-panel").queryKey, read);
+    });
+    await until(() => expect(buttonNamed(page, "Confirm")).toBeUndefined());
+    answer.resolve({ status: 200, body: confirmed });
+
+    await until(() =>
+      expect(shownText(document.body)).toContain(`${NOT_CONFIRMED.title} confirmed.`),
+    );
+  });
+
+  it("says what is missing instead of offering Confirm", async () => {
+    const reason = "It has no Plan: write one first.";
+    serving([{ ...NOT_CONFIRMED, plan: "", switchOnProblems: [{ reason, settledIn: "routine" }] }]);
+    const page = await opened(`${LIST}/${NOT_CONFIRMED.id}`);
+
+    expect(shownText(page)).toContain(reason);
+    expect(buttonNamed(page, "Confirm")).toBeUndefined();
+  });
+
+  it("says why one can't run, linked to where it is settled", async () => {
+    const reason = "Claude API has no usage windows and no Daily cap.";
+    serving([aRoutine({ cannotRun: [{ reason, settledIn: "office-limits" }] })]);
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+
+    expect(shownText(page)).toContain(reason);
+    expect(page.querySelector('a[href="/settings/office-limits"]')).not.toBeNull();
+  });
+
+  it("removes one only after asking, then goes back to the list", async () => {
+    const sent = serving([UPDATES], {
+      [`DELETE /api/routines/${UPDATES.id}`]: () => ({ status: 204 }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+
+    press(page, `Remove ${UPDATES.title}`);
+    expect(sent.some(({ request }) => request.startsWith("DELETE"))).toBe(false);
+    press(document, "Remove");
+
+    await until(() => expect(shownText(page)).toContain("Open a Routine to see its runs."));
+    expect(sent.some(({ request }) => request.startsWith("DELETE"))).toBe(true);
+  });
+
+  it("adds one on the Project's default Pipeline, then opens it", async () => {
+    const sent = servingTheEditor([], {
+      [`POST /api${LIST}`]: () => ({ status: 201, body: NOT_CONFIRMED }),
+    });
+    const page = await opened();
+    press(page, "Add a Routine");
+    await until(() =>
+      expect(document.querySelector<HTMLInputElement>("[type=range]")?.value).toBe("50"),
+    );
+    expect(shownText(document.body)).toContain("Claude Code · 5-hour window: 56% used now");
+
+    typed(document.body, "Title", "Remove unused code");
+    typed(document.body, "Plan", "Look for code nothing calls.");
+    typed(document.body, "Definition of Done", "The tests pass.\nNothing used is gone.");
+    press(document, "Add the Routine");
+
+    await until(() =>
+      expect(sent.find(({ request }) => request.startsWith("POST"))?.body).toMatchObject({
+        title: "Remove unused code",
+        plan: "Look for code nothing calls.",
+        definitionOfDone: ["The tests pass.", "Nothing used is gone."],
+        kind: "chore",
+        pipelineId: "full",
+        schedule: { kind: "days-of-the-week", weekdays: [1], everyWeeks: 1, time: "06:00" },
+        usageCap: { fiveHour: 50, sevenDay: 80, dailyCap: 50 },
+      }),
+    );
+    await until(() => expect(document.querySelector("[role=dialog]")).toBeNull());
+  });
+
+  it("says a changed Plan needs confirming again, and keeps the window on a refusal", async () => {
+    const reason = "A Routine needs a title.";
+    servingTheEditor([UPDATES], {
+      [`PUT /api/routines/${UPDATES.id}`]: () => ({
+        status: 422,
+        body: { statusCode: 422, message: reason, reasons: [reason] },
+      }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+    press(page, `Change ${UPDATES.title}`);
+    const warning = "It is switched off until you confirm it again.";
+    typed(document.body, "Title", "");
+    expect(shownText(document.body)).not.toContain(warning);
+    typed(document.body, "Plan", "Another.");
+    expect(shownText(document.body)).toContain(warning);
+
+    press(document, "Save");
+
+    await until(() => expect(shownText(document.body)).toContain("The Routine wasn't saved"));
+    expect(shownText(document.body)).toContain(reason);
+  });
+});

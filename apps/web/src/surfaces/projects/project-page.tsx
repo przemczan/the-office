@@ -43,6 +43,7 @@ const SECTIONS = [
   { to: "/projects/$projectId/devices", label: "Devices", feature: "connected-devices" },
   { to: "/projects/$projectId/test-targets", label: "Test targets", feature: "test-targets" },
   { to: "/projects/$projectId/actions", label: "Actions", feature: "actions" },
+  { to: "/projects/$projectId/routines", label: "Routines" },
   { to: "/projects/$projectId/installed-apps", label: "Installed apps" },
   { to: "/projects/$projectId/engine", label: "Engine" },
   { to: "/projects/$projectId/skills", label: "Skills" },

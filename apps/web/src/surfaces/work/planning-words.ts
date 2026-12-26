@@ -8,14 +8,6 @@ import {
 import { isPublishingTask } from "./initiative-words.ts";
 import { firstLine, withoutMarkdownMarks } from "./stage-words.ts";
 
-/** The Definition of Done as the user writes it, one statement per line; blank lines say nothing. */
-export function statementsOf(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "");
-}
-
 /**
  * What a changing Save does to a Ready Task, said before it happens: back to Planning, or to
  * Backlog for one never planned (marked Ready from Backlog), as the service moves it.

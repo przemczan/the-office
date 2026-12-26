@@ -19,7 +19,7 @@ import {
 import { tokensShort } from "../../shell/conversation/context-words.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { MarkdownText } from "../../shell/markdown-text.tsx";
-import { NOT_STARTED } from "../../shell/work/work-words.ts";
+import { NOT_STARTED, statementsOf } from "../../shell/work/work-words.ts";
 import {
   DefinitionOfDoneStatements,
   ReportedMetBadge,
@@ -31,7 +31,6 @@ import {
   noDefinitionOfDoneWords,
   planSummary,
   leavesReadyWords,
-  statementsOf,
   WRITTEN_ONCE_CONFIRMED,
 } from "./planning-words.ts";
 import { useQueued } from "./queue-parts.tsx";

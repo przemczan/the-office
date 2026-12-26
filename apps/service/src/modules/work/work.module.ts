@@ -531,6 +531,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         DroppedTaskDecisions,
         PlanningAfterRestart,
         OfficeLimits,
+        DailyCaps,
         AutoModes,
         OffBoardTaskReader,
         OffBoardTasks,

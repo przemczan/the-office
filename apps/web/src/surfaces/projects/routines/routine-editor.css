@@ -1,0 +1,117 @@
+/* The Routine editor: each part's heading on the left, its fields on the right. */
+.routine-editor-part {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-5);
+}
+
+.routine-editor-part + .routine-editor-part {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.routine-editor-refusal {
+  margin-bottom: var(--space-4);
+}
+
+.routine-editor-heading h3 {
+  margin: 0 0 var(--space-1);
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+
+.routine-editor-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.routine-editor-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.routine-editor-files {
+  padding: 4px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  font-family: var(--font-mono);
+}
+
+.routine-editor-weekdays .radio-list {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+.routine-editor-due ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  /* Holds its line while the times are read again. */
+  min-height: 1.5em;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+}
+
+.routine-editor-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.routine-editor-choice strong {
+  font: var(--type-body-sm);
+  font-weight: 600;
+}
+
+.routine-editor-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.cap-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cap-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font: var(--type-label);
+}
+
+.cap-slider-track {
+  position: relative;
+}
+
+.cap-slider-track input {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* An engine's use now, over the slider's track; the thumb goes under it to be dragged past it. */
+.cap-slider-use {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 16px;
+  background: var(--fg-1);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .routine-editor-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

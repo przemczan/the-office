@@ -1,4 +1,4 @@
-import type { Action, ActionRun, Project } from "@the-office/contracts";
+import type { Action, ActionRun, Project, Routine } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -26,6 +26,7 @@ import {
 } from "./overview.fixtures.ts";
 import { CHOICES } from "../../../shell/work/publish-a-branch.fixtures.ts";
 import { APP, summaryOf } from "../installed-apps/installed-apps.fixtures.tsx";
+import { aRoutine, NOT_CONFIRMED } from "../routines/routines.fixtures.ts";
 import { OVERVIEW_LANES } from "./overview-lanes.ts";
 import { lanesOf, ProjectOverview } from "./overview-section.tsx";
 
@@ -43,6 +44,7 @@ const TILE_TITLES = [
   "Onboarding",
   "Work",
   "Actions",
+  "Routines",
   "Installed apps",
   "Initiatives",
   "Ideas",
@@ -56,6 +58,7 @@ const TILE_TITLES = [
 
 const KEYS = [
   "actions",
+  "routines",
   "installed-apps",
   "onboarding",
   "work",
@@ -96,6 +99,17 @@ const RELEASE: Action = {
   settings: { file: "release.yml", inputs: {} },
   setBy: {},
 };
+
+/** The Routine `index`, On and due the sooner the higher its index. */
+function aDueRoutine(index: number, fields: Partial<Routine> = {}): Routine {
+  return aRoutine({
+    id: uuid(70 + index),
+    projectId: PROJECT.id,
+    title: `Routine ${index}`,
+    nextDue: [`2099-12-${20 - index}T06:00:00.000Z`],
+    ...fields,
+  });
+}
 
 /** A run of `actionKey`, running unless `outcome` says how it ended. */
 function aRunOf(actionKey: string, fields: Partial<ActionRun> = {}): ActionRun {
@@ -142,6 +156,10 @@ function withData(more: Answers = {}): Answers {
           ],
         },
       ],
+    }),
+    "GET /api/projects/shop/routines": ok({
+      routines: [aRoutine({ projectId: PROJECT.id })],
+      timeZone: "Europe/Warsaw",
     }),
     "GET /api/projects/shop/installed-apps": ok({ apps: [summaryOf(APP)], removed: [] }),
     "GET /api/onboardings": ok([]),
@@ -242,6 +260,7 @@ function withNothing(): Answers {
   return withData({
     "GET /api/projects/shop/actions": ok({ actions: [] }),
     "GET /api/projects/shop/actions/runs": ok({ actions: [] }),
+    "GET /api/projects/shop/routines": ok({ routines: [], timeZone: "Europe/Warsaw" }),
     "GET /api/tasks": ok([]),
     "GET /api/initiatives": ok([]),
     "GET /api/ideas": ok([]),
@@ -375,6 +394,9 @@ describe("a Project's Overview", () => {
     expect(shownText(tileNamed(page, "Actions"))).toContain(
       "No Actions yet: things to run on demand, such as an install on a phone or a release. Add one under Actions",
     );
+    expect(shownText(tileNamed(page, "Routines"))).toContain(
+      "No Routines yet: work that comes back, such as dependency updates every Monday. Add one under Routines",
+    );
     expect(shownText(tileNamed(page, "Initiatives"))).toContain(
       "No Initiative spans Shop right now.",
     );
@@ -462,6 +484,29 @@ describe("a Project's Overview", () => {
     expect(hrefOf(tile, "2 more under Actions")).toBe("/projects/shop/actions");
   });
 
+  it("names 5 Routines, the next due first and why one can't run, and links the rest", async () => {
+    const reason = "Nobody is the Reviewer.";
+    const routines = [
+      { ...NOT_CONFIRMED, projectId: PROJECT.id },
+      ...[1, 2, 3, 4].map((index) => aDueRoutine(index)),
+      aDueRoutine(5, { cannotRun: [{ reason, settledIn: "people" }] }),
+      aDueRoutine(6),
+    ];
+    const page = await shown(
+      withData({
+        "GET /api/projects/shop/routines": ok({ routines, timeZone: "Europe/Warsaw" }),
+      }),
+    );
+
+    const tile = tileNamed(page, "Routines");
+    const rows = [...tile.querySelectorAll("li")].map(shownText);
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toContain("Routine 6");
+    expect(rows[1]).toContain(reason);
+    expect(hrefOf(tile, "Routine 6")).toBe(`/projects/shop/routines/${uuid(76)}`);
+    expect(hrefOf(tile, "2 more under Routines")).toBe("/projects/shop/routines");
+  });
+
   it("opens the Run window from the Actions tile", async () => {
     const page = await shown(
       withData({
@@ -508,6 +553,7 @@ describe("a Project's Overview", () => {
     const off = { ...PROJECT, features: { ...PROJECT.features, actions: false } };
 
     expect(lanesOf(off, OVERVIEW_LANES[3])[1]).toEqual([
+      "routines",
       "installed-apps",
       "test-instances",
       "ci",

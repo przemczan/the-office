@@ -146,10 +146,10 @@ export const READ_GIT_STATE_TOOL = "read_git_state";
 
 /**
  * The Office tools every session reads The Office's records with (spec §6), Agent Stages included:
- * Projects, people and their Roles, every Task, Idea, Initiative and Roadmap, the links between them
+ * Projects, people and their Roles, every Task, Idea, Initiative, Roadmap and Routine, the links between them
  * and all their Attachments, their git state, and the Pipelines and Stage templates with each Stage's
  * brief, and the Files spaces (Files', left out where Read files is Never: `CORE_TOOLS_LEFT_OUT_BY_GROUP`),
- * as the Projects, People, Work, Pipelines and Files modules register them. Each session's list starts from these
+ * as the Projects, People, Work, Routines, Pipelines and Files modules register them. Each session's list starts from these
  * and adds only its own writing tools.
  */
 export const READING_OFFICE_TOOLS = [
@@ -163,6 +163,8 @@ export const READING_OFFICE_TOOLS = [
   "read_initiative",
   "list_roadmaps",
   "read_roadmap",
+  "list_routines",
+  "read_routine",
   "read_attachment",
   READ_GIT_STATE_TOOL,
   LIST_PIPELINES_TOOL,

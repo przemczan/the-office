@@ -39,6 +39,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   publishingSettings: ["N", "N", "N", "N", "P", "N", "N"],
   projectSettings: ["N", "N", "N", "N", "P", "N", "Q"],
   projectUpkeep: ["N", "N", "N", "N", "A", "N", "Q"],
+  routines: ["P", "N", "N", "P", "P", "N", "Q"],
   secretValues: ["N", "N", "N", "N", "N", "N", "N"],
   changeRoles: ["N", "N", "N", "N", "N", "P", "N"],
   memoryAndAvatar: ["Q", "N", "N", "Q", "Q", "Q", "Q"],

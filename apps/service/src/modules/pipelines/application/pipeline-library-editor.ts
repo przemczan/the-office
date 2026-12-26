@@ -62,6 +62,7 @@ import { ProjectPipelineRepository } from "../ports/project-pipeline-repository.
 import { StageRoleEngines } from "../ports/stage-role-engines.js";
 import { StageTemplateRepository } from "../ports/stage-template-repository.js";
 import { StartedTasks, type StartedTask } from "../ports/started-tasks.js";
+import { PipelineRoutines } from "./pipeline-routines.js";
 import { RoleFillings } from "./role-fillings.js";
 
 /** One key for the whole library, Project Pipelines too: names are checked across both. */
@@ -106,6 +107,7 @@ export class PipelineLibraryEditor {
     private readonly roleEngines: StageRoleEngines,
     private readonly initiatives: PipelineInitiatives,
     private readonly stageTemplates: StageTemplateRepository,
+    private readonly routines: PipelineRoutines,
     private readonly events: EventBus,
   ) {}
 
@@ -190,7 +192,7 @@ export class PipelineLibraryEditor {
   async remove(id: string): Promise<void> {
     await this.changes.run(LIBRARY, async () => {
       if (!(await this.repository.find(id))) throw new UnknownPipeline(id);
-      const reasons = removalProblems(id, await this.use(id));
+      const reasons = removalProblems(id, await this.use(id), await this.routines.naming(id));
       if (reasons.length > 0) throw new PipelineRemovalRefused(reasons);
       await this.repository.remove(id);
       await this.events.publish(new PipelineRemoved(id));
@@ -324,7 +326,11 @@ export class PipelineLibraryEditor {
   /** Refused while it is its Project's default or a Task that hasn't started uses it (spec §2.3). */
   async removeProjectPipeline(id: string): Promise<void> {
     await this.changes.run(LIBRARY, async () => {
-      const reasons = removalProblems(id, await this.projectPipelineUse(id));
+      const reasons = removalProblems(
+        id,
+        await this.projectPipelineUse(id),
+        await this.routines.naming(id),
+      );
       if (reasons.length > 0) throw new PipelineRemovalRefused(reasons);
       await this.projectPipelines.remove(id);
       await this.events.publish(new PipelineRemoved(id));

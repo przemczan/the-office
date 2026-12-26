@@ -14,6 +14,7 @@ import type { EnvironmentChecks } from "./environment-checks.js";
 import type { ProjectService } from "./project-service.js";
 import { ActionLastRuns, type ActionLastRun } from "./action-last-runs.js";
 import { ProjectDeviceLines, type ProjectDeviceLine } from "./project-device-lines.js";
+import { ProjectRoutineLines, type ProjectRoutineLine } from "./project-routine-lines.js";
 import { ProjectRecords } from "./project-records.js";
 
 interface Surroundings {
@@ -22,6 +23,7 @@ interface Surroundings {
   readonly testTargets?: Readonly<Record<string, readonly TestTarget[]>>;
   readonly actions?: Readonly<Record<string, readonly Action[]>>;
   readonly devices?: Readonly<Record<string, readonly ProjectDeviceLine[]>>;
+  readonly routines?: Readonly<Record<string, readonly ProjectRoutineLine[]>>;
   /** Each Project's Actions' last runs by key, read through a registered stand-in of Actions'. */
   readonly lastRuns?: Readonly<Record<string, Readonly<Record<string, ActionLastRun>>>>;
   /** Each Project's Project space, read through Projects' own port that Files fills. */
@@ -71,6 +73,8 @@ function recordsOver(projects: Project[], surroundings: Surroundings = {}): Proj
     of: (id) => Promise.resolve(surroundings.projectSpaces?.[id]),
     all: () => Promise.resolve(new Map(Object.entries(surroundings.projectSpaces ?? {}))),
   };
+  const routines = new ProjectRoutineLines();
+  routines.register((id) => Promise.resolve(surroundings.routines?.[id] ?? []));
   return new ProjectRecords(
     service as ProjectService,
     bases as BaseCheckouts,
@@ -82,6 +86,7 @@ function recordsOver(projects: Project[], surroundings: Surroundings = {}): Proj
     engines as EngineModels,
     lastRuns,
     projectSpaces as ProjectSpaceSource,
+    routines,
   );
 }
 
@@ -144,6 +149,7 @@ describe("ProjectRecords.of", () => {
         "- Test targets: none",
         "- Actions: none",
         "- Devices: none",
+        "- Routines: none",
       ].join("\n"),
     );
   });
@@ -292,7 +298,7 @@ describe("ProjectRecords.of", () => {
     const record = (await records.of("admin-panel")) ?? "";
 
     expect(record).not.toContain("api-s3cret");
-    expect(record.split("\n").slice(-5, -2)).toEqual([
+    expect(record.split("\n").slice(-6, -3)).toEqual([
       "- Test targets:",
       "  - web (Web app, Hosted): script start of package.json; port 3000 in `WEB_PORT`; variables `MODE=test`; Secret variables (values never shown) API_KEY (value set), MAPS_KEY (no value); commands before the entry point build, seed; memory per service 2 GB; set by: name the user Ann, kind a Proposal by Dana (devops), entry point a Proposal by Dana (devops), port the user Ann, variables a Proposal by Dana (devops), Secret variables unknown, commands before the entry point a Proposal by Dana (devops), port variable unknown, memory per service the user Ann",
       "  - android (Android, Build to install): Gradle task assembleDebug; output files app/build/outputs/apk/debug/*.apk; variables none; Secret variables (values never shown) none; commands before the entry point none; memory per service the Office-wide value; set by: name unknown, kind unknown, entry point unknown, output files unknown, variables unknown, Secret variables unknown, commands before the entry point unknown, memory per service unknown",
@@ -344,7 +350,7 @@ describe("ProjectRecords.of", () => {
 
     const record = (await records.of("admin-panel")) ?? "";
 
-    expect(record.split("\n").slice(-5, -1)).toEqual([
+    expect(record.split("\n").slice(-6, -2)).toEqual([
       "- Actions:",
       "  - build-web (Build web, Project command): command build; commands before it install; time limit the default 60 minutes; stays on the workstation; set by: name the user Ann, kind the user Ann, settings the user Ann, leaves the workstation the user Ann; last run: none",
       "  - phone (Install on my phone, Test target): test target android; stays on the workstation; set by: name unknown, kind unknown, settings unknown, leaves the workstation unknown; last run: none",
@@ -475,7 +481,7 @@ describe("ProjectRecords.of", () => {
 
     const record = (await records.of("admin-panel")) ?? "";
 
-    expect(record.split("\n").slice(-3)).toEqual([
+    expect(record.split("\n").slice(-4, -1)).toEqual([
       "- Devices:",
       "  - device-1 (Pixel 9, Android phone over wireless debugging): In use by Install on the phone",
       "  - device-2 (Arduino Uno, Serial board over USB): Over USB",
@@ -505,6 +511,19 @@ describe("ProjectRecords.of", () => {
         state: "Over USB",
         androidPhone: false,
       },
+    ]);
+  });
+
+  it("names each Routine with its id, On or Off and its schedule", async () => {
+    const records = recordsOver([aProject({ id: "shop" })], {
+      routines: {
+        shop: [{ id: "routine-1", title: "Updates", on: true, schedule: "Every Monday, 06:00" }],
+      },
+    });
+
+    expect((await records.of("shop"))?.split("\n").slice(-2)).toEqual([
+      "- Routines:",
+      "  - Updates (id routine-1): On; Every Monday, 06:00",
     ]);
   });
 

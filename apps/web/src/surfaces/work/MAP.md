@@ -180,7 +180,7 @@
 - `pipeline-rail.tsx`: OPEN_DIAGRAM_BUTTON_ID, PipelineRail, RailLoader, PublishingWait, NowTag, RoundChip
 - `planning-actions.tsx`: usePlanningActions, MakeAPlan, PlanOnCardButton, planningNoteWords, unconfirmedWords
 - `planning-parts.tsx`: DefinitionOfDoneBlock, PlanBlock, useRecordChange
-- `planning-words.ts`: statementsOf, leavesReadyWords, definitionOfDoneSummary, noDefinitionOfDoneWords, WRITTEN_ONCE_CONFIRMED, NO_DESCRIPTION, descriptionSummary, planSummary
+- `planning-words.ts`: leavesReadyWords, definitionOfDoneSummary, noDefinitionOfDoneWords, WRITTEN_ONCE_CONFIRMED, NO_DESCRIPTION, descriptionSummary, planSummary
 - `pull-request-button.tsx`: pullRequestAction, PullRequestEndBadge
 - `pull-request-parts.tsx`: PullRequestRefusalAlert
 - `pull-request-words.ts`: TASK_NOT_FOUND, REFRESH_HINT, OUT_OF_DATE, OUT_OF_DATE_TITLE, NO_PULL_REQUESTS, branchWords, problemTitle, IN_OTHER_PROJECTS, MERGE_ACTION, CLOSE_ACTION, MERGE_METHOD_WORDS, mergeTitle, mergeIntoWords, MERGE_BUTTON, MERGE_METHOD_LABEL, MERGE_REFUSED, MERGE_METHODS_UNREAD, branchDeletionWords, mergeCautionTitle, MERGE_CAUTION, closeTitle, closeQuestion, CLOSE_BUTTON, CLOSE_REFUSED, endedToast, PULL_REQUEST_END_BADGE, pullRequestEndWords, endedByWords

@@ -217,8 +217,9 @@ class NoProjectRecords {
 }
 
 /**
- * Projects' list_projects and read_repository and Pipelines' list_pipelines, list_stage_templates
- * and read_stage_history, which a shaping session is given, on the registry the sessions read.
+ * Projects' list_projects and read_repository, Pipelines' list_pipelines, list_stage_templates and
+ * read_stage_history, and Routines' list_routines and read_routine, which a shaping session is
+ * given, on the registry the sessions read.
  */
 @Injectable()
 class ListProjectsStandIn {
@@ -235,6 +236,8 @@ class ListProjectsStandIn {
       LIST_PIPELINES_TOOL,
       LIST_STAGE_TEMPLATES_TOOL,
       READ_STAGE_HISTORY_TOOL,
+      "list_routines",
+      "read_routine",
     ]) {
       registry.register({
         name,

@@ -103,6 +103,7 @@ import { ProjectCommandRunner } from "./application/project-command-runner.js";
 import { ProjectImages } from "./application/project-images.js";
 import { ProjectRemotes } from "./application/project-remotes.js";
 import { ProjectLevelMoves } from "./application/project-level-moves.js";
+import { ProjectRoutineLines } from "./application/project-routine-lines.js";
 import { ProjectService } from "./application/project-service.js";
 import { ProjectsFromRepositories } from "./application/projects-from-repositories.js";
 import { RepositoryClones } from "./application/repository-clones.js";
@@ -258,6 +259,7 @@ export class ProjectsModule implements NestModule {
         ActionRunSettings,
         ActionRunCheckouts,
         ActionLastRuns,
+        ProjectRoutineLines,
         PullRequestActions,
         { provide: CommandRunner, useClass: ShellCommandRunner },
         ProjectCommandRunner,
@@ -358,6 +360,7 @@ export class ProjectsModule implements NestModule {
         PairingDefinitionExports,
         ProjectRecords,
         ProjectDeviceLines,
+        ProjectRoutineLines,
         ProjectService,
         ProjectFeatures,
         ProjectsFromRepositories,

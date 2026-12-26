@@ -8,6 +8,7 @@ import {
   descriptionForKind,
   reportedMetCount,
   isOnBoard,
+  statementsOf,
   taskStateWords,
 } from "./work-words.ts";
 
@@ -122,5 +123,15 @@ describe("isOnBoard", () => {
       expect(isOnBoard({ state, archivedAt: null, madeFor: "publishing" })).toBe(true);
       expect(isOnBoard({ state, archivedAt: null, madeFor: "resolve-conflicts" })).toBe(true);
     }
+  });
+});
+
+describe("statementsOf", () => {
+  it("takes one statement per line, trimmed, leaving out blank lines", () => {
+    const text = ["  Sign-in returns to the page it left. ", "", "The tests pass.", "   "].join(
+      "\n",
+    );
+
+    expect(statementsOf(text)).toEqual(["Sign-in returns to the page it left.", "The tests pass."]);
   });
 });

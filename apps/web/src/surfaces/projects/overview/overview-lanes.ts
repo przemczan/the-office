@@ -9,6 +9,7 @@ export type LaneCount = 1 | 2 | 3;
 /** The Overview's tiles, by the key the lanes place them by. */
 export type OverviewTileKey =
   | "actions"
+  | "routines"
   | "installed-apps"
   | "onboarding"
   | "work"
@@ -31,7 +32,7 @@ export type OverviewLanes = readonly (readonly OverviewTileKey[])[];
 export const OVERVIEW_LANES: Readonly<Record<LaneCount, OverviewLanes>> = {
   3: [
     ["work", "initiatives", "ideas"],
-    ["actions", "installed-apps", "test-instances", "ci", "pull-requests"],
+    ["actions", "routines", "installed-apps", "test-instances", "ci", "pull-requests"],
     ["onboarding", "environment", "remote-sign-in", "recent-activity"],
   ],
   2: [
@@ -39,6 +40,7 @@ export const OVERVIEW_LANES: Readonly<Record<LaneCount, OverviewLanes>> = {
     [
       "onboarding",
       "actions",
+      "routines",
       "installed-apps",
       "test-instances",
       "ci",
@@ -52,6 +54,7 @@ export const OVERVIEW_LANES: Readonly<Record<LaneCount, OverviewLanes>> = {
       "onboarding",
       "work",
       "actions",
+      "routines",
       "installed-apps",
       "initiatives",
       "ideas",

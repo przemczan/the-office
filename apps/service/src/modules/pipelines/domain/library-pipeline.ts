@@ -359,9 +359,14 @@ function initiativesReason(
 /**
  * Why the Pipeline can't be removed, in the UI's words; empty when it can. A Task that hasn't
  * started counts even when its Stages were edited for it: Start still needs its Pipeline. So does
- * each shaping or active Initiative that names it, whose Tasks start on it.
+ * each shaping or active Initiative that names it, whose Tasks start on it, and each Routine that
+ * names it, On or Off.
  */
-export function removalProblems(pipelineId: string, use: PipelineUse): string[] {
+export function removalProblems(
+  pipelineId: string,
+  use: PipelineUse,
+  routines: readonly { readonly title: string; readonly projectName: string }[] = [],
+): string[] {
   const problems: string[] = [];
   if (pipelineId === ONBOARD_PIPELINE) {
     problems.push("Onboarding uses the Onboard Pipeline, so it stays in the library.");
@@ -405,6 +410,11 @@ export function removalProblems(pipelineId: string, use: PipelineUse): string[] 
   }
   for (const name of use.initiatives) {
     problems.push(`The Initiative ${name} names it; choose another Pipeline for it first.`);
+  }
+  for (const { title, projectName } of routines) {
+    problems.push(
+      `The Routine ${title} of ${projectName} names it; choose another Pipeline for it first.`,
+    );
   }
   return problems;
 }

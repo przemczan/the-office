@@ -49,6 +49,7 @@ import { ENGINE_CASCADE, taskEngineCascadeKey } from "./people.ts";
 import { taskChangesKey } from "./projects.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { PIPELINES_KEY, PROJECT_PIPELINES_KEY, STAGE_TEMPLATES_KEY } from "./pipeline-keys.ts";
+import { ROUTINES } from "./routine-keys.ts";
 
 /** Apart from the Task's key, or the walk's and Work's events would read a run's whole output again. */
 const COMMAND_OUTPUTS_KEY: readonly unknown[] = ["stage-run-command-outputs"];
@@ -410,10 +411,10 @@ function commandOutputsKey(taskId: string): readonly unknown[] {
 
 /**
  * A change to the library, or to a Project Pipeline, makes every list of both stale, and the
- * templates' linked Stages.
+ * templates' linked Stages and the Routines, which can't run on a Broken one.
  */
 function staleLibrary(): readonly (readonly unknown[])[] {
-  return [PIPELINES_KEY, LINKED_STAGES_KEY];
+  return [PIPELINES_KEY, LINKED_STAGES_KEY, ROUTINES];
 }
 
 /** A change to a Stage template makes every list of them stale. */

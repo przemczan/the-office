@@ -156,6 +156,7 @@ import {
 import { ENGINE_CASCADE, taskEngineCascadeKey } from "./people.ts";
 import { RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS } from "./projects.ts";
 import { ROADMAPS } from "./roadmaps.ts";
+import { ROUTINES } from "./routine-keys.ts";
 
 const FETCHED_TARGET_BRANCHES = ["fetched-target-branches"] as const;
 const IDEAS = ["ideas"] as const;
@@ -1306,8 +1307,9 @@ export const workEventInvalidations: Readonly<
   // Each Task's start check reads the limit too.
   "office-wide-limit.changed": () => [OFFICE_WIDE_LIMIT, TASKS],
   "archive-period.changed": () => [ARCHIVE_PERIOD],
-  // Each Task's start check gives its Usage estimate in the ticked measures.
-  "usage-settings.changed": () => [USAGE_SETTINGS, TASKS],
+  // Each Task's start check gives its Usage estimate in the ticked measures; a Routine needs a
+  // Daily cap on an engine with no usage windows.
+  "usage-settings.changed": () => [USAGE_SETTINGS, TASKS, ROUTINES],
   // Each Task's start check reads the alarm too.
   "fire-alarm.sounded": () => [FIRE_ALARM, TASKS],
   "fire-alarm.all-clear": () => [FIRE_ALARM, TASKS],

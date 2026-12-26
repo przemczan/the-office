@@ -67,7 +67,7 @@
 
 ## Public entry (`index.ts`)
 
-AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateRuns, TaskStagesService, UsageHistory, StageRunTotals, RunningStageRuns, StageRunEngines, UnfinishedStageRuns, StageRunLogs, StageRunsRunningNow, StandInChoices, WaitingStandInChoice, RanAgentStageRun, StartedStageRun, StageUsage, StageUsages, DefinitionOfDoneNotMet, GateContinued, GateDropped, GateReached, NoRetriesLeft, PipelineCompleted, RouteLimitReached, SentBackFromGate, StageAwaitsStandInChoice, StageRunEnded, StageRunStarted, StandInChoicesChanged, WentBackToStage, TaskStagesEdited, TaskStagesMade, PipelineLibraryModule, PipelinesModule, UsageHistoryModule, StageDecisions, TaskCommands, TaskUsage, TaskGit
+AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateRuns, TaskStagesService, UsageHistory, StageRunTotals, RunningStageRuns, StageRunEngines, UnfinishedStageRuns, StageRunLogs, StageRunsRunningNow, StandInChoices, WaitingStandInChoice, RanAgentStageRun, StartedStageRun, StageUsage, StageUsages, DefinitionOfDoneNotMet, GateContinued, GateDropped, GateReached, NoRetriesLeft, PipelineCompleted, RouteLimitReached, SentBackFromGate, StageAwaitsStandInChoice, StageRunEnded, StageRunStarted, StandInChoicesChanged, WentBackToStage, TaskStagesEdited, TaskStagesMade, agentStageWorkers, StageWorkers, PipelineRoutines, PipelineLibraryModule, PipelinesModule, UsageHistoryModule, StageDecisions, TaskCommands, TaskUsage, TaskGit
 
 ## Domain events
 
@@ -211,6 +211,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `open-gate-decisions.ts`: OpenGateDecisions
 - `pipeline-library-editor.ts`: PipelineCheck, PipelineLibraryEditor
 - `pipeline-library.ts`: PipelineCommands, ReadStage, ReadPipeline, PipelineForTask, PipelineLibrary
+- `pipeline-routines.ts`: PipelineRoutine, PipelineRoutineLister, PipelineRoutines
 - `publish-stage.ts`: PublishStage
 - `resolve-stage-git.ts`: ResolveBegun, ResolveStageGit
 - `role-fillings.ts`: RoleFillings

@@ -227,3 +227,11 @@ export const YOURS_TO_CHECK = "Yours to check";
 export function projectIdsOfIdea(idea: Pick<Idea, "projectId">): string[] {
   return idea.projectId === null ? [] : [idea.projectId];
 }
+
+/** The Definition of Done as the user writes it, one statement per line; blank lines say nothing. */
+export function statementsOf(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+}

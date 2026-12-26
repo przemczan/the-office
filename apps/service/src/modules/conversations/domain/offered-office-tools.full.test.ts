@@ -260,6 +260,8 @@ describe("the Caretaker's tools", () => {
       // Core reading tools: Roadmaps, git state, the repository, a Source's skills and an installed skill's update.
       "list_roadmaps",
       "read_roadmap",
+      "list_routines",
+      "read_routine",
       "read_git_state",
       // The Files spaces, offered while Read files isn't Never.
       "list_files_spaces",

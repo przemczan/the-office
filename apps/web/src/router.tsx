@@ -107,6 +107,7 @@ import { SettingsPage } from "./surfaces/settings/settings-page.tsx";
 import { CodePage } from "./surfaces/sign-in/code-page.tsx";
 import { SignInPage } from "./surfaces/sign-in/sign-in-page.tsx";
 import { ProjectActionsSection } from "./surfaces/projects/actions/project-actions-section.tsx";
+import { ProjectRoutinesSection } from "./surfaces/projects/routines/project-routines-section.tsx";
 import { ProjectPipelinesSection } from "./surfaces/projects/pipelines/project-pipelines-section.tsx";
 import { PipelinesSection } from "./surfaces/settings/pipelines/pipelines-section.tsx";
 import { proposalSearchOf } from "./shell/conversation/proposal-search.ts";
@@ -834,6 +835,21 @@ const projectActionRoute = createRoute({
   staticData: { title: "Projects" },
 });
 
+// The Project's Routines; an open one has its address.
+const projectRoutinesRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "routines",
+  component: ProjectRoutinesSection,
+  staticData: { title: "Projects" },
+});
+
+const projectRoutineRoute = createRoute({
+  getParentRoute: () => projectRoute,
+  path: "routines/$routineId",
+  component: ProjectRoutinesSection,
+  staticData: { title: "Projects" },
+});
+
 // The Project's Installed apps; an open one stands alone, its tabs addresses of their own.
 const projectInstalledAppsRoute = createRoute({
   getParentRoute: () => projectRoute,
@@ -1267,6 +1283,8 @@ export const router = createRouter({
         projectTestTargetsRoute,
         projectActionsRoute,
         projectActionRoute,
+        projectRoutinesRoute,
+        projectRoutineRoute,
         projectInstalledAppsRoute,
         projectInstalledAppRoute.addChildren([
           installedAppOverviewRoute,

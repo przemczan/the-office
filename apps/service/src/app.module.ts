@@ -90,6 +90,7 @@ import {
 } from "./modules/run-environments/index.js";
 import { OfficeUpdates, OfficeUpdatesModule } from "./modules/office-updates/index.js";
 import { PromptTemplatesModule } from "./modules/prompt-templates/index.js";
+import { RoutinesModule } from "./modules/routines/index.js";
 import { SkillLibrary, SkillsModule } from "./modules/skills/index.js";
 import { GrafanaStatsSource, StatsModule } from "./modules/telemetry/index.js";
 import { TestInstances, TestInstancesModule } from "./modules/test-instances/index.js";
@@ -328,6 +329,11 @@ export class AppModule {
     const actions = ActionsModule.register({
       imports: [work, projects, runEnvironments, testInstances, devices],
     });
+    // Routines: Projects' commands and default Pipelines, the Pipelines' Stages with who works them
+    // and on which engine there, and Work's caps.
+    const routines = RoutinesModule.register({
+      imports: [projects, work, engineCascade, PeopleModule, PipelineLibraryModule, EngineModule],
+    });
     // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
     // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
     // work an Agent's change records.
@@ -398,6 +404,7 @@ export class AppModule {
           imports: [users],
           signedInRequests: CookieSignedInRequests,
         }),
+        routines,
         runEnvironments,
         SkillsModule,
         StatsModule.register({

@@ -150,6 +150,7 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   publishingSettings: "Publishing settings",
   projectSettings: "Project settings",
   projectUpkeep: "Project upkeep",
+  routines: "Routines",
   secretValues: "Secret values",
   changeRoles: "Change Roles",
   memoryAndAvatar: "Memory and Avatar",

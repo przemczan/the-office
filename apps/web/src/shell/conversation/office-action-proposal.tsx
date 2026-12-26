@@ -1,6 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { OfficeActionProposalSubject, Proposal } from "@the-office/contracts";
 import type { ReactNode } from "react";
+import { routineQueries } from "../../api/routines.ts";
 import { ChangedFields } from "./changed-fields.tsx";
 
 export type OfficeActionChange = Extract<Proposal["change"], { kind: "office-action" }>;
@@ -41,9 +43,32 @@ export function SubjectLink({
           {title}
         </Link>
       );
+    case "routine":
+      return <RoutineLink routineId={id} title={title} />;
     default:
       return <span>{title}</span>;
   }
+}
+
+/** A Routine's page is under its Project, read from the Routine; its title alone until then, or once it is removed. */
+function RoutineLink({
+  routineId,
+  title,
+}: {
+  readonly routineId: string;
+  readonly title: string;
+}): ReactNode {
+  const { data: routine } = useQuery(routineQueries.one(routineId));
+  if (!routine) return <span>{title}</span>;
+  return (
+    <Link
+      className="proposal-link"
+      to="/projects/$projectId/routines/$routineId"
+      params={{ projectId: routine.projectId, routineId }}
+    >
+      {title}
+    </Link>
+  );
 }
 
 /** What an Office action's Proposal changes: its subject and each changed field. */

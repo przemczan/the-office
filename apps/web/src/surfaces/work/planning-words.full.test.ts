@@ -5,18 +5,7 @@ import {
   descriptionSummary,
   noDefinitionOfDoneWords,
   planSummary,
-  statementsOf,
 } from "./planning-words.ts";
-
-describe("statementsOf", () => {
-  it("takes one statement per line, trimmed, leaving out blank lines", () => {
-    const text = ["  Sign-in returns to the page it left. ", "", "The tests pass.", "   "].join(
-      "\n",
-    );
-
-    expect(statementsOf(text)).toEqual(["Sign-in returns to the page it left.", "The tests pass."]);
-  });
-});
 
 function reported(met: number[], yours: number[] = []): DefinitionOfDoneReports {
   return { definitionOfDoneMet: met, definitionOfDoneYours: yours };

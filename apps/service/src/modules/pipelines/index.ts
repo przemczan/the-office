@@ -30,6 +30,8 @@ export {
   WentBackToStage,
 } from "./domain/stage-run-events.js";
 export { TaskStagesEdited, TaskStagesMade } from "./domain/task-stages-events.js";
+export { agentStageWorkers, type StageWorkers } from "./domain/stage.js";
+export { PipelineRoutines } from "./application/pipeline-routines.js";
 export { PipelineLibraryModule } from "./pipeline-library.module.js";
 export { PipelinesModule } from "./pipelines.module.js";
 export { UsageHistoryModule } from "./usage-history.module.js";

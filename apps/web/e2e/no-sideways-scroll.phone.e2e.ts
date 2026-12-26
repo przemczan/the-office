@@ -31,7 +31,8 @@ import { createTemporaryRepository, type TemporaryRepository } from "./temporary
 //   `/account`, `/projects/$id` and a path no route holds, which redirect to a route listed here
 //   or show the Not found page;
 // - `/sign-in/code`, which needs a sign-in pending in the browser;
-// - `/projects/$id/actions/$actionKey`, which needs an Action of the Project.
+// - `/projects/$id/actions/$actionKey`, which needs an Action of the Project;
+// - `/projects/$id/routines/$routineId`, which needs a Routine of the Project.
 test.use({ colorScheme: "light" });
 
 /** What a route's path needs of the records this file seeds. */
@@ -136,6 +137,7 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   { path: ({ projectId }) => `/projects/${projectId}/devices` },
   { path: ({ projectId }) => `/projects/${projectId}/test-targets` },
   { path: ({ projectId }) => `/projects/${projectId}/actions` },
+  { path: ({ projectId }) => `/projects/${projectId}/routines` },
   {
     path: ({ projectId }) => `/projects/${projectId}/installed-apps`,
     ready: (page) => page.locator(".installed-apps-row"),

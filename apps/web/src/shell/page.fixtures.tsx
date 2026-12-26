@@ -151,8 +151,11 @@ export function typed(page: HTMLElement, label: string, text: string): void {
     (candidate) => candidate.textContent?.replace("*", "").trim() === label,
   );
   const input = labelElement && document.getElementById(labelElement.htmlFor);
-  if (!(input instanceof HTMLInputElement)) throw new Error(`There is no field labelled ${label}.`);
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  if (!(input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement)) {
+    throw new Error(`There is no field labelled ${label}.`);
+  }
+  const { prototype } = input instanceof HTMLInputElement ? HTMLInputElement : HTMLTextAreaElement;
+  const setValue = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
   act(() => {
     setValue?.call(input, text);
     input.dispatchEvent(new Event("input", { bubbles: true }));

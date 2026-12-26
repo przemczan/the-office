@@ -19,7 +19,7 @@ import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { branchOnHost, serveRepository } from "./git-host.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { asOwnUser } from "./own-user.ts";
-import { openPipelinePicker, optionNames } from "./pipeline-picker.ts";
+import { openPipelinePicker, optionNames, pickPipeline } from "./pipeline-picker.ts";
 import { addedBasePipeline, addedProjectPipeline } from "./project-pipelines.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import {
@@ -83,7 +83,7 @@ const APPEARANCE_BLOCKS = ["How it looks", "Mark", "Images"];
 /** The Overview's tiles lane by lane, as the 1600px page's pane has three. */
 const OVERVIEW_LANES = [
   ["Work", "Initiatives", "Ideas"],
-  ["Actions", "Installed apps", "Test instances", "CI", "Pull requests"],
+  ["Actions", "Routines", "Installed apps", "Test instances", "CI", "Pull requests"],
   ["Onboarding", "Environment", "Remote sign-in", "Recent activity"],
 ];
 
@@ -92,6 +92,7 @@ const OVERVIEW_ONE_LANE = [
   "Onboarding",
   "Work",
   "Actions",
+  "Routines",
   "Installed apps",
   "Initiatives",
   "Ideas",
@@ -104,7 +105,9 @@ const OVERVIEW_ONE_LANE = [
 ];
 
 /** The Overview's blocks in the page's order, its lanes one after the other, as `ANY_BLOCK` names them. */
-const OVERVIEW_BLOCKS = OVERVIEW_LANES.flat().filter((title) => title !== "Actions");
+const OVERVIEW_BLOCKS = OVERVIEW_LANES.flat().filter(
+  (title) => title !== "Actions" && title !== "Routines",
+);
 
 /** A Project's sections in the menu's order: each one's address and the blocks only it shows. */
 const SECTIONS = [
@@ -123,6 +126,7 @@ const SECTIONS = [
   { name: "Devices", address: "/devices", blocks: ["Devices"] },
   { name: "Test targets", address: "/test-targets", blocks: ["Test targets", "Test instances"] },
   { name: "Actions", address: "/actions", blocks: [] },
+  { name: "Routines", address: "/routines", blocks: [] },
   { name: "Installed apps", address: "/installed-apps", blocks: [/'s Installed apps$/] },
   { name: "Engine", address: "/engine", blocks: ["Engine"] },
   { name: "Skills", address: "/skills", blocks: [/^Skills in the repository/] },
@@ -2615,6 +2619,81 @@ test(
     await row.getByRole("button", { name: "Remove Build web" }).click();
     await expect(page.getByText("Build web removed.")).toBeVisible();
     await expect(page.getByText(/^No Actions yet\./)).toBeVisible();
+  },
+);
+
+test(
+  "a Routine is added, confirmed and switched on, changed, and removed, in the Routines section",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Routines defined");
+    // Of commands alone: a Pipeline with Agents can't run on an Office with nobody hired.
+    const pipeline = await addedBasePipeline(page, "Routine checks");
+    // Nobody is hired, so no Stage has an engine: these stand in for one, to show the sliders.
+    await page.route(/\/routines\/engines\?/, (route) =>
+      route.fulfill({
+        json: {
+          engines: [
+            {
+              engineId: "claude",
+              name: "Claude Code",
+              measure: { kind: "usage-windows", fiveHour: 56, sevenDay: 38 },
+            },
+          ],
+        },
+      }),
+    );
+    await page.goto(`/projects/${project.id}/routines`);
+    await expect(page.getByText(/^No Routines yet\./)).toBeVisible();
+
+    await page.getByRole("button", { name: "Add a Routine" }).click();
+    const editor = page.getByRole("dialog");
+    await editor.getByLabel("Title").fill("Remove unused code");
+    await editor.getByLabel("Description").fill("Take out code that nothing calls any more.");
+    await editor.getByRole("textbox", { name: "Plan" }).fill("Look for code with no reader.");
+    await editor.getByLabel("Add a path").fill("src/App.tsx");
+    await editor.getByLabel("Add a path").press("Enter");
+    await editor.getByLabel("Definition of Done").fill("The build and the tests pass.");
+    await pickPipeline(editor, "Pipeline", pipeline.name);
+    await editor.getByRole("checkbox", { name: "Thu" }).check();
+    await editor.getByRole("slider", { name: "5-hour window" }).fill("35");
+    await expect(editor.getByRole("group", { name: "Next due" }).getByRole("listitem")).toHaveCount(
+      3,
+    );
+    await screenshotScenario(page, "routine-editor", { inView: editor.getByLabel("Title") });
+    await screenshotScenario(page, "routine-editor-schedule-and-cap", {
+      inView: editor.getByRole("group", { name: "Auto mode" }),
+    });
+    await editor.getByRole("button", { name: "Add the Routine" }).click();
+    await expect(editor).toBeHidden();
+
+    const list = page.getByRole("navigation", { name: `${project.name}'s Routines` });
+    const row = list.getByRole("listitem").filter({ hasText: "Remove unused code" });
+    await expect(row).toContainText("Every Monday and Thursday, 06:00");
+    await expect(row).toContainText("Not confirmed");
+    await screenshotScenario(page, "routine-not-confirmed");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(row).not.toContainText("Not confirmed");
+    await row.getByRole("switch").click();
+    await expect(row.getByRole("switch")).toBeChecked();
+    await expect(row).toContainText("Next ");
+    await screenshotScenario(page, "routine-on");
+
+    await page.goto(`/projects/${project.id}`);
+    const tile = page.getByRole("list", { name: `${project.name}'s Routines` });
+    await screenshotScenario(page, "routines-tile", { inView: tile });
+    await tile.getByRole("link", { name: "Remove unused code" }).click();
+
+    await page.getByRole("button", { name: "Change Remove unused code" }).click();
+    await editor.getByRole("textbox", { name: "Plan" }).fill("Look for files with no reader.");
+    await expect(editor.getByText("It is switched off until you confirm it again.")).toBeVisible();
+    await editor.getByRole("button", { name: "Save" }).click();
+    await expect(editor).toBeHidden();
+    await expect(row).toContainText("Not confirmed");
+
+    await page.getByRole("button", { name: "Remove Remove unused code" }).click();
+    await editor.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText(/^No Routines yet\./)).toBeVisible();
   },
 );
 

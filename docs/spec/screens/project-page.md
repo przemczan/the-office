@@ -700,7 +700,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - **Add a Routine** and the pencil open a large window "Add a Routine" or "Change <title>", keeping one height, its parts under each other:
   - **What to do**: Title, Description, Kind, Priority, Plan, files to change, Definition of Done (hint "Write it so that a run that finds nothing meets it too.") and Pipeline;
   - **When**: **Days of the week** or **Day of the month**, how often, the time with the office's time zone beside it, and the next three due times as it is chosen;
-  - **Usage cap**: one slider for each measure the engines of its Stages have, the 5-hour and the 7-day window or the Daily cap, with the use now marked on it, and the note "Counts everyone's use of the engine. Past it, the Task is parked and goes on after the reset.";
+  - **Usage cap**: one slider for each measure the engines of its Stages have, the 5-hour and the 7-day window or the Daily cap, with the use now marked on it, and the note "Counts everyone's use of the engine. Past it, the Task is parked and goes on after the reset."; with no engine to measure, "No Stage of its Pipeline has an engine now: it runs no Agent, or nobody is in their Role.";
   - **Before publishing**: **Wait for you** ("You see the changes first. A run with nothing to publish doesn't ask.") or **Publish on its own**;
   - **Questions during a run**: the switch **Auto mode**, "A person answers in your place; critical ones still reach you. Its work lands by merge."
 - Its bar: **Add the Routine** or **Save**, and **Close**. A Save that changes the Plan, the Definition of Done or the Pipeline says beside it: "It is switched off until you confirm it again."

@@ -6,6 +6,7 @@ import { PostgresPipelineRepository } from "./adapters/postgres/postgres-pipelin
 import { PostgresProjectPipelineRepository } from "./adapters/postgres/postgres-project-pipeline-repository.js";
 import { PostgresStageTemplateRepository } from "./adapters/postgres/postgres-stage-template-repository.js";
 import { PipelineLibrary } from "./application/pipeline-library.js";
+import { PipelineRoutines } from "./application/pipeline-routines.js";
 import { StageTemplateLibrary } from "./application/stage-template-library.js";
 import { PipelineRepository } from "./ports/pipeline-repository.js";
 import { ProjectPipelineRepository } from "./ports/project-pipeline-repository.js";
@@ -24,11 +25,13 @@ import { StageTemplateRepository } from "./ports/stage-template-repository.js";
     { provide: ProjectPipelineRepository, useClass: PostgresProjectPipelineRepository },
     { provide: StageTemplateRepository, useClass: PostgresStageTemplateRepository },
     PipelineLibrary,
+    PipelineRoutines,
     StageTemplateLibrary,
   ],
   exports: [
     PipelineLibrary,
     PipelineRepository,
+    PipelineRoutines,
     ProjectPipelineRepository,
     StageTemplateLibrary,
     StageTemplateRepository,

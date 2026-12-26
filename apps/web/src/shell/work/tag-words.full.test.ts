@@ -17,6 +17,10 @@ describe("withTag", () => {
     expect(withTag(tags, " UI ")).toBe(tags);
     expect(withTag(tags, " ")).toBe(tags);
   });
+
+  it("keeps a word as the list keeps its words, such as a path as it is written", () => {
+    expect(withTag([], " src/App.tsx ", (word) => word.trim())).toEqual(["src/App.tsx"]);
+  });
 });
 
 describe("tagsInUse", () => {

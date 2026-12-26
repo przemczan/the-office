@@ -246,6 +246,12 @@ describe("removalProblems", () => {
     expect(removalProblems("nightly", { ...NO_USE, running: 2 })).toEqual([]);
   });
 
+  it("can't be removed while a Routine names it, naming the Routine and its Project", () => {
+    expect(removalProblems("nightly", NO_USE, [{ title: "Updates", projectName: "App" }])).toEqual([
+      "The Routine Updates of App names it; choose another Pipeline for it first.",
+    ]);
+  });
+
   it("always keeps the Onboard Pipeline, which onboarding uses", () => {
     expect(removalProblems("onboard", NO_USE)).toEqual([
       "Onboarding uses the Onboard Pipeline, so it stays in the library.",

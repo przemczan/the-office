@@ -51,6 +51,8 @@ export * from "./test-targets.js";
 export * from "./time-marks.js";
 export * from "./actions.js";
 export * from "./action-runs.js";
+export * from "./routine-words.js";
+export * from "./routines.js";
 export * from "./users.js";
 export * from "./work.js";
 export * from "./workstation.js";

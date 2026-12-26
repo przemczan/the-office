@@ -8,9 +8,13 @@ export function tagOf(word: string): string {
   return word.trim().toLowerCase().replace(/\s+/g, "-");
 }
 
-/** The Tags with the word added last, unless it is empty or there already. */
-export function withTag(tags: readonly string[], word: string): readonly string[] {
-  const tag = tagOf(word);
+/** The Tags with the word added last as `kept` keeps it, unless it is empty or there already. */
+export function withTag(
+  tags: readonly string[],
+  word: string,
+  kept: (word: string) => string = tagOf,
+): readonly string[] {
+  const tag = kept(word);
   return tag === "" || tags.includes(tag) ? tags : [...tags, tag];
 }
 

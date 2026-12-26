@@ -16,6 +16,7 @@ export function TagsInput({
   label = "Tags",
   addLabel = "Add a Tag",
   placeholder = addLabel,
+  kept,
 }: {
   readonly tags: readonly string[];
   readonly suggestions: readonly string[];
@@ -26,11 +27,13 @@ export function TagsInput({
   /** The box's accessible name. */
   readonly addLabel?: string;
   readonly placeholder?: string;
+  /** How a word typed is kept, for a list whose words aren't Tags, such as paths; as a Tag otherwise. */
+  readonly kept?: (word: string) => string;
 }): ReactNode {
   const [word, setWord] = useState("");
   const listId = useId();
   const add = (): void => {
-    const changed = withTag(tags, word);
+    const changed = withTag(tags, word, kept);
     setWord("");
     if (changed !== tags) onChange(changed);
   };

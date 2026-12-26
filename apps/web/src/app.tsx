@@ -27,6 +27,7 @@ import { serverEventInvalidations } from "./api/servers.ts";
 import { skillEventCacheUpdates, skillEventInvalidations } from "./api/skills.ts";
 import { testInstanceEventInvalidations } from "./api/test-instances.ts";
 import { actionRunEventInvalidations } from "./api/action-runs.ts";
+import { routineEventInvalidations } from "./api/routines.ts";
 import { sharedTabEventInvalidations } from "./api/page-bridge.ts";
 import { userEventInvalidations } from "./api/users.ts";
 import { workEventCacheUpdates, workEventInvalidations } from "./api/work.ts";
@@ -53,6 +54,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...runEnvironmentEventInvalidations,
   ...testInstanceEventInvalidations,
   ...actionRunEventInvalidations,
+  ...routineEventInvalidations,
   ...deviceEventInvalidations,
   ...projectDeviceEventInvalidations,
   ...engineEventInvalidations,
