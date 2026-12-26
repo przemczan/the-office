@@ -9,6 +9,7 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { PostgresBackgroundRepository } from "../adapters/postgres/postgres-background-repository.js";
+import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
@@ -20,6 +21,7 @@ import {
   WAITING_EVENTS,
 } from "../domain/background-limits.js";
 import { ShelfToolBackgroundStopped, ShelfToolTold } from "../domain/shelf-tool-events.js";
+import type { RowProjects } from "../domain/row-projects.js";
 import type { ToolAccess } from "../domain/tool-access.js";
 import type { ToolEventKind } from "../domain/tool-event.js";
 import { BackgroundContainers } from "../ports/background-containers.js";
@@ -28,12 +30,16 @@ import { Internet } from "../ports/internet.js";
 import { OfficeAlarm } from "../ports/office-alarm.js";
 import { OfficeWork } from "../ports/office-records.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
+import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
   aTaskRecord,
   EchoingInternet,
+  EVERYWHERE,
+  inProjects,
   officeRecordStandIns,
+  pickedForAll,
   RecordedCreates,
   RECORDS,
   ScriptedContainers,
@@ -41,6 +47,7 @@ import {
   untilStopped,
 } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { TOLD_CAUSES_MS, ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
@@ -102,6 +109,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+      { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       { provide: BackgroundContainers, useValue: containers },
       { provide: OfficeAlarm, useValue: alarm },
@@ -111,6 +119,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       OfficeReads,
       ShelfTools,
       ToldCauses,
+      RefusedSites,
       ToolCalls,
       ToolCreates,
       ToolEvents,
@@ -138,7 +147,7 @@ async function restart(isTestInstance = false): Promise<void> {
 async function aTool(
   events: readonly ToolEventKind[] = ["task.created"],
   access: ToolAccess = EVERYTHING,
-  projects: readonly string[] | null = null,
+  picked: RowProjects = EVERYWHERE,
 ): Promise<string> {
   const tools = office.app.get(ShelfTools);
   const asked = {
@@ -167,7 +176,7 @@ async function aTool(
     },
     BY_CTO,
   );
-  await tools.useReviewed(id, 1, { access, projects });
+  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access, picked) });
   return id;
 }
 
@@ -254,7 +263,7 @@ describe("the background runs", { timeout: 60_000 }, () => {
   });
 
   it("tells a tool only of records it may read", async () => {
-    await aTool(["task.created"], EVERYTHING, ["shown"]);
+    await aTool(["task.created"], EVERYTHING, inProjects("shown"));
     await aTool(["task.created"], { "run-in-background": "allowed" });
     await aTool(["idea.captured"]);
 

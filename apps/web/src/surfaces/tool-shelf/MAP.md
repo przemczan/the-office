@@ -3,8 +3,11 @@
 ## Owns
 
 - The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the Examples (`examples.tsx`), the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
-- An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
+- An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `access-group.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
+- Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
+- A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
+- The question before a held tool opens a site it didn't name (`open-link-dialog.tsx`, `tool-links.ts`, `use-tool-links.ts`).
 - What an open tool asks first: the queue (`use-create-asks.ts`), its window (`ask-to-create-dialog.tsx`) and the half second it takes no press in (`use-hold-presses.ts`).
 - The one notice over an open tool's page (`tool-notice.tsx`): the fire alarm, a stop, a version that waits or one that is ready.
 - The Record tab (`record-tab.tsx`, `record-words.ts`), a background run in it (`run-details.tsx`, `run-words.ts`), and over it what the tool asked first in the background (`waiting-requests.tsx`).
@@ -35,6 +38,8 @@
 - A create asked first in the background has no call waiting, so closing its window leaves it waiting; one asked from the page is declined.
 - Each ask is a window of its own, keyed by the create's id, so the half second starts afresh. It takes the focus from the frame, which would keep Esc, and never puts it on a button.
 - What the tool wrote shows as plain text, never as Markdown.
+- `ShelfTool.sites` null is the whole internet, an empty list no site at all.
+- `siteOf` in `tool-links.ts` names a site as the service's `named-sites.ts` does: change both together.
 - `/record/$entryId` has no component: the Record tab reads the id, and further pages until it finds the entry.
 - The channel listens from a layout effect, so before a script in the frame can run, and closes as the frame leaves its page.
 - `crypto.randomUUID` is missing where The Office is open over plain HTTP, so an opening's id is made with `getRandomValues`.
@@ -53,13 +58,15 @@
 
 ### ./
 
+- `access-group.tsx`: AccessGroup
+- `access-groups.ts`: AccessGroupRows, accessGroupsOf, settingCountWords
 - `access-row.tsx`: AccessRow
 - `access-rows.tsx`: AccessRows
 - `access-tab.tsx`: AccessTab
 - `ask-for-a-fix.tsx`: AskForAFix
 - `ask-for-a-tool.ts`: NEW_TOOL_DRAFT, AskForATool, useAskForATool, draftAbout
 - `ask-to-create-dialog.tsx`: AskToCreateDialog
-- `background-access.tsx`: BackgroundAccess
+- `background-access.tsx`: WhyItDoesntRun
 - `background-words.ts`: setOffWords, stopWords
 - `badge-of-tool.ts`: BadgedTool, ToolBadgeWords, badgeOf
 - `data-tab.tsx`: DataTab
@@ -68,31 +75,42 @@
 - `files-dialog.tsx`: filesTitle, FilesDialog, VersionFiles
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
+- `named-sites.ts`: allowedSites, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
+- `nothing-picked.tsx`: NothingPicked, focusFirstNothingPicked
+- `open-link-dialog.tsx`: OpenLinkDialog
 - `open-tool-context.ts`: OpenToolContext, useOpenTool
 - `open-tool-page.tsx`: OpenToolPage
 - `open-tool.fixtures.tsx`: PASSES, opensVersionOne, tabOf, tell, frameOf, helloFrom
-- `projects-field.tsx`: PickedProjects, ProjectsField
+- `pick-projects-dialog.tsx`: PickProjectsDialog
+- `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
 - `record-words.ts`: RECORD_NAMES, entryTitle, entryLine, NOT_ANSWERED, answerWords, timesWords, entryIcon, entriesByDay
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
+- `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, rowsWithNothingPicked, pickedWords, pickingTitle, pickedNow
 - `run-details.tsx`: RunDetails
 - `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
+- `setting-row.tsx`: SettingRow, ToolSays
+- `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
 - `start-again.tsx`: StartAgain
 - `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
+- `tool-links.ts`: LinkRule, ruleOfLink, openInNewTab, partsOfLink
 - `tool-notice.tsx`: ToolNotice
 - `tool-shelf-page.tsx`: ToolShelfPage
-- `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion
+- `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion, projectsNamed
 - `tool-tab.tsx`: ToolTab
 - `use-create-asks.ts`: CreateAsks, useCreateAsks
+- `use-focus-from-the-tool.ts`: useFocusFromTheTool
 - `use-hold-presses.ts`: useHoldPresses
 - `use-tool-change.ts`: useToolChange
 - `use-tool-channel.ts`: useToolChannel
+- `use-tool-links.ts`: useToolLinks
 - `use-version-dialog.tsx`: UseVersionDialog
-- `version-review.ts`: isOfOffice, isReading, startingSetting, allowedAlready, askedBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
+- `version-review.ts`: isReading, startingSetting, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
 - `versions-tab.tsx`: VersionsTab
 - `waiting-requests.tsx`: WaitingRequests
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, open-tool-page.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx
+- `where-it-can-send.tsx`: WhereItCanSend
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-tool-page.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx

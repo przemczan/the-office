@@ -1,19 +1,23 @@
+import {
+  SHELF_TOOL_MAKER_LACK_KEYS,
+  shelfToolAccessEntry,
+  type ShelfToolMakerLackKey,
+} from "@the-office/contracts/shelf-tool-access-list";
 import type { ShelfToolAuthor } from "./shelf-tool.js";
 import type { AskedAccess } from "./tool-access.js";
 
 /** What a person may do themselves, by their Role card and in the Thread they work in. */
-export interface MakerRights {
+export interface MakerRights extends Readonly<
+  Record<Exclude<NeededRight, "nothing-is-enough">, boolean>
+> {
   readonly web: boolean;
-  /** Whether they run any command, in that Thread too. */
-  readonly anyCommand: boolean;
-  /** Whether they capture an Idea, and create a Task, with nobody asked first. */
-  readonly captureIdeas: boolean;
-  readonly createTasks: boolean;
 }
 
+/** What the access list asks of a maker: any command in that Thread too, the creates with nobody asked first. */
+type NeededRight = NonNullable<ReturnType<typeof shelfToolAccessEntry>["maker"]>["needs"];
+
 /** What a version could do that its maker may not do themselves. */
-export type MakerLack =
-  "web" | "reach-home-network" | "read-stats" | "create-ideas" | "create-tasks";
+export type MakerLack = "web" | ShelfToolMakerLackKey;
 
 /**
  * Why a version isn't used before a user reviewed it (spec §2.19, "A version that waits for you").
@@ -29,17 +33,11 @@ export type WaitReason =
 export function makerLacks(asked: AskedAccess, rights: MakerRights): WaitReason[] {
   const lacks: MakerLack[] = [
     ...(rights.web ? [] : (["web"] as const)),
-    ...(asked["reach-home-network"] === undefined || rights.anyCommand
-      ? []
-      : (["reach-home-network"] as const)),
-    // No Office tool reads the Stats page, so nobody may do this themselves.
-    ...(asked["read-stats"] === undefined ? [] : (["read-stats"] as const)),
-    ...(asked["create-ideas"] === undefined || rights.captureIdeas
-      ? []
-      : (["create-ideas"] as const)),
-    ...(asked["create-tasks"] === undefined || rights.createTasks
-      ? []
-      : (["create-tasks"] as const)),
+    ...SHELF_TOOL_MAKER_LACK_KEYS.filter((key) => {
+      const needs = shelfToolAccessEntry(key).maker?.needs;
+      if (asked[key] === undefined || needs === undefined) return false;
+      return needs === "nothing-is-enough" || !rights[needs];
+    }),
   ];
   return lacks.length === 0 ? [] : [{ kind: "maker-lacks", lacks }];
 }

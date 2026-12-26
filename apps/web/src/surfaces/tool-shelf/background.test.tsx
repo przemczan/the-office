@@ -36,7 +36,7 @@ const RUNS: ShelfTool = {
   ...TOOL,
   backgroundState: "on",
   background: { events: ["task.done"], stopped: null, waitsWhy: null },
-  access: [{ ...ACCESS, setting: "allowed" }],
+  access: [{ ...ACCESS, setting: "allowed", projects: null }],
 };
 const STOPPED: ShelfTool = {
   ...RUNS,
@@ -138,7 +138,15 @@ describe("an open tool", () => {
   it("says first what the fire alarm holds back", async () => {
     const tool: ShelfTool = {
       ...RUNS,
-      access: [...RUNS.access, { key: "create-tasks", reason: "To make one.", setting: "asked" }],
+      access: [
+        ...RUNS.access,
+        {
+          key: "create-tasks",
+          reason: "To make one.",
+          setting: "asked",
+          projects: { projects: null, officeWide: false },
+        },
+      ],
     };
     const { page } = await opened(tool, <ToolTab />, {
       ...opensVersionOne,
@@ -152,7 +160,7 @@ describe("an open tool", () => {
   });
 });
 
-describe("Background on the Access tab", () => {
+describe("When it runs on the Access tab", () => {
   it("says what sets it off, and is taken back as other access is", async () => {
     const { page, changes } = await opened(RUNS, <AccessTab />);
     expect(shownText(page)).toContain("What sets it off: when a Task is Done.");
@@ -180,7 +188,7 @@ describe("Background on the Access tab", () => {
     expect(page.textContent).toContain("Docker doesn't answer.");
   });
 
-  it("leads to the review of a version that asks for it, which says what sets it off", async () => {
+  it("isn't there for a version that doesn't ask, and the review of one that does says what sets it off", async () => {
     const asking: ShelfTool = {
       ...TOOL,
       waitingVersion: 2,
@@ -195,9 +203,10 @@ describe("Background on the Access tab", () => {
         <AccessTab />
         <ReviewInAddress />
       </>,
+      {},
+      "/?review=2",
     );
-    expect(page.textContent).toContain("Version 1 has no background part.");
-    await press(page, "Review version 2");
+    expect(page.textContent).not.toContain("When it runs");
 
     expect(dialog()?.textContent).toContain("Runs in the background");
     expect(dialog()?.textContent).toContain("when a Task is Done or an Idea is captured.");

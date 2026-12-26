@@ -11,12 +11,14 @@ import {
   shelfToolPagePassSchema,
   shelfToolRecordSchema,
   shelfToolRecordWebEventSchema,
+  shelfToolRefusedSitesSchema,
   shelfToolRequestListSchema,
   shelfToolRunSchema,
   shelfToolSchema,
   type AnswerShelfToolCreate,
   type GiveShelfToolAccess,
-  type ShelfToolProjects,
+  type SetShelfToolProjects,
+  type SetShelfToolSites,
   type UseReviewedShelfToolVersion,
   type ShelfTool,
   type ShelfToolCallOutcome,
@@ -93,6 +95,13 @@ export const shelfToolQueries = {
       queryFn: ({ signal }) =>
         getFromApi(`${toolPath(toolId)}/requests`, shelfToolRequestListSchema, signal),
     }),
+  /** The sites refused in the last 7 days as the tool didn't name them. */
+  refusedSites: (toolId: string) =>
+    queryOptions({
+      queryKey: [...shelfToolRecordKey(toolId), "refused-sites"],
+      queryFn: ({ signal }) =>
+        getFromApi(`${toolPath(toolId)}/refused-sites`, shelfToolRefusedSitesSchema, signal),
+    }),
   removed: () =>
     queryOptions({
       queryKey: [...SHELF_TOOLS, "removed"],
@@ -141,12 +150,17 @@ export function giveShelfToolAccess(
   return sendToApi("PUT", `${toolPath(toolId)}/access`, access, shelfToolSchema);
 }
 
-/** In which Projects the tool reads: these alone, or every one with null. */
+/** Picks the same Projects for each access named, none of them Off. */
 export function setShelfToolProjects(
   toolId: string,
-  projects: ShelfToolProjects,
+  projects: SetShelfToolProjects,
 ): Promise<ShelfTool> {
-  return sendToApi("PUT", `${toolPath(toolId)}/projects`, { projects }, shelfToolSchema);
+  return sendToApi("PUT", `${toolPath(toolId)}/projects`, projects, shelfToolSchema);
+}
+
+/** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */
+export function setShelfToolSites(toolId: string, sites: SetShelfToolSites): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/sites`, sites, shelfToolSchema);
 }
 
 /** Puts a version in use as the user chose on its review. */
@@ -261,7 +275,7 @@ function shelfToolDataKey(toolId: string) {
   return [...SHELF_TOOLS, "data", toolId] as const;
 }
 
-/** The runs' and the requests' too, so a change of the record has them read again. */
+/** The runs', the requests' and the refused sites' too, so a change of the record has them read again. */
 function shelfToolRecordKey(toolId: string) {
   return [...SHELF_TOOLS, "record", toolId] as const;
 }

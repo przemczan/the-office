@@ -222,6 +222,8 @@ export interface ToolVersionWaiting {
   readonly madeAt: Date;
   /** What it asks for beyond what the tool is allowed now. */
   readonly asksFor: readonly string[];
+  /** The sites it asks for beyond those the tool may reach now. */
+  readonly asksForSites: readonly string[] | "whole-internet";
   /** Why else it waits. */
   readonly waitsFor: readonly ToolVersionWaitReason[];
 }
@@ -1017,6 +1019,7 @@ function waitingToolVersionOf({
   version,
   madeAt,
   asksFor,
+  asksForSites,
   waitsFor,
 }: ToolVersionWaiting): WaitingToolVersion {
   return {
@@ -1024,6 +1027,7 @@ function waitingToolVersionOf({
     tool: { id, name, icon, colour, isOn: switchedOff === null },
     version,
     asksFor,
+    asksForSites,
     waitsFor,
     waitingSince: madeAt,
   };

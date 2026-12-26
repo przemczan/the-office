@@ -1,5 +1,5 @@
 import type { NeedsYouItem, ShelfToolWaitReason } from "@the-office/contracts";
-import { shelfToolAccessLabel, shelfToolLackWords } from "../shelf-tool-words.ts";
+import { shelfToolAsksWords, shelfToolLackWords } from "../shelf-tool-words.ts";
 
 type ToolVersionItem = Extract<NeedsYouItem, { kind: "tool-version" }>;
 
@@ -16,11 +16,10 @@ export function toolVersionWaitsWords({
 /** What the version asks for beyond what is allowed, or for one that asks for nothing why else it waits. */
 export function whyToolVersionWaits({
   asksFor,
+  asksForSites,
   waitsFor,
-}: Pick<ToolVersionItem, "asksFor" | "waitsFor">): string {
-  return asksFor.length > 0
-    ? `It asks for ${inOneSentence.format(asksFor.map(shelfToolAccessLabel))}.`
-    : waitsFor.map(reasonWords).join(" ");
+}: Pick<ToolVersionItem, "asksFor" | "asksForSites" | "waitsFor">): string {
+  return shelfToolAsksWords(asksFor, asksForSites) || waitsFor.map(reasonWords).join(" ");
 }
 
 function reasonWords(reason: ShelfToolWaitReason): string {

@@ -6,7 +6,9 @@ import {
   type RunWork,
 } from "../domain/background-run.js";
 import type { OfficeRead } from "../domain/office-read.js";
-import type { ToolCall, ToolRequest, ToolRequestAnswer } from "../domain/tool-call.js";
+import { siteOf } from "../domain/named-sites.js";
+import { OTHER_SITES, recordedSite, SITES_A_RUN } from "../domain/refused-site.js";
+import { SiteNotNamed, type ToolCall, type ToolRequestAnswer } from "../domain/tool-call.js";
 import { CreateAskedFirst } from "../domain/tool-create.js";
 import type { BackgroundOffice } from "../ports/background-containers.js";
 import type { OpenedTool, ToolCalls } from "./tool-calls.js";
@@ -58,27 +60,38 @@ export class RunOffice implements BackgroundOffice {
   }
 
   private async fetch(call: Extract<ToolCall, { readonly call: "fetch" }>): Promise<unknown> {
-    const { request } = call;
+    const { address, body } = call.request;
+    // What names no site went to none.
+    const site = URL.canParse(address) ? siteOf(new URL(address)) : undefined;
+    const sent = body?.length ?? 0;
     try {
       const answer = (await this.calls.answer(this.run, call)) as ToolRequestAnswer;
-      this.countRequest(request, answer.body.length, false);
+      if (site !== undefined) this.countRequest(site, { bytes: sent + answer.body.length });
       return answer;
     } catch (error) {
-      this.countRequest(request, 0, true);
+      const refused = error instanceof SiteNotNamed ? error.site : undefined;
+      if (refused !== undefined) this.countRequest(refused, { bytes: 0, failed: 1, refused: 1 });
+      // The site that redirected to a refused one was asked, and gave no answer the tool may use.
+      if (site !== undefined && site !== refused) {
+        this.countRequest(site, { bytes: sent, failed: 1 });
+      }
       throw error;
     }
   }
 
-  private countRequest({ address, body }: ToolRequest, received: number, failed: boolean): void {
-    // What names no site went to none.
-    if (!URL.canParse(address)) return;
-    const site = new URL(address).host;
+  private countRequest(
+    asked: string,
+    { bytes, failed = 0, refused = 0 }: { bytes: number; failed?: number; refused?: number },
+  ): void {
+    const name = recordedSite(asked);
+    const site = this.requests.has(name) || this.requests.size < SITES_A_RUN ? name : OTHER_SITES;
     const before = this.requests.get(site);
     this.requests.set(site, {
       site,
       requests: (before?.requests ?? 0) + 1,
-      bytes: (before?.bytes ?? 0) + (body?.length ?? 0) + received,
-      failed: (before?.failed ?? 0) + (failed ? 1 : 0),
+      bytes: (before?.bytes ?? 0) + bytes,
+      failed: (before?.failed ?? 0) + failed,
+      refused: (before?.refused ?? 0) + refused,
     });
   }
 

@@ -27,6 +27,8 @@ export interface RequestCount {
   /** Sent and received together. */
   readonly bytes: number;
   readonly failed: number;
+  /** Those of the failed ones refused as the tool didn't name the site; a run saved before has none. */
+  readonly refused?: number;
 }
 
 /** What a run did, told as it ended. */

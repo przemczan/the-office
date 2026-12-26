@@ -5,6 +5,8 @@ import {
   type RemovedShelfTool,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
+  type ShelfToolRowProjects,
+  type ShelfToolSite,
   type ShelfToolSummary,
   type ShelfToolVersion,
   type ShelfToolWaitReason,
@@ -18,6 +20,8 @@ import {
   type ShelfTool,
   type ShelfToolDetails,
 } from "../../domain/shelf-tool.js";
+import type { AllowedSites, NamedSites } from "../../domain/named-sites.js";
+import { NOTHING_PICKED, ROWS_WITH_PROJECTS, type RowProjects } from "../../domain/row-projects.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
 import { ACCESS_KEYS, BACKGROUND_ACCESS, type AskedAccess } from "../../domain/tool-access.js";
 import type { WaitReason } from "../../domain/version-review.js";
@@ -77,8 +81,11 @@ export function toToolResponse(
     access: askedOf(inUse?.access ?? {}).map((each) => ({
       ...each,
       setting: tool.access[each.key] ?? "off",
+      projects: ROWS_WITH_PROJECTS.includes(each.key)
+        ? toRowProjects(tool.projects[each.key] ?? NOTHING_PICKED)
+        : null,
     })),
-    projects: tool.projects && [...tool.projects],
+    sites: toSites(inUse?.sites ?? null, tool.sites),
     background: inUse?.background
       ? {
           events: [...inUse.background.events],
@@ -88,6 +95,20 @@ export function toToolResponse(
       : null,
     versions: versions.map((version) => toVersionResponse(version, chats)),
   };
+}
+
+/** Those the version in use names, then those the tool goes on with from before it. */
+function toSites(named: NamedSites, allowed: AllowedSites): ShelfToolSite[] | null {
+  if (allowed === null) return null;
+  return [...new Set([...Object.keys(named ?? {}), ...allowed])].map((site) => ({
+    site,
+    reason: named?.[site] ?? null,
+    allowed: allowed.includes(site),
+  }));
+}
+
+function toRowProjects({ projects, officeWide }: RowProjects): ShelfToolRowProjects {
+  return { projects: projects && [...projects], officeWide };
 }
 
 function toVersionResponse(
@@ -109,6 +130,9 @@ function toVersionResponse(
     bytes,
     dataFormat: version.declaration.dataFormat,
     asksFor: askedOf(version.declaration.access),
+    sites:
+      version.declaration.sites &&
+      Object.entries(version.declaration.sites).map(([site, reason]) => ({ site, reason })),
     backgroundEvents: [...(version.declaration.background?.events ?? [])],
     waitsFor: version.waitsFor.map(toWaitReasonResponse),
   };

@@ -20,8 +20,9 @@ import {
 } from "../../../work/index.js";
 import { ownProjectsQueue, workModuleForTests } from "../../../work/index.fixtures.js";
 import { OfficeReads } from "../../application/office-reads.js";
+import type { RowProjects } from "../../domain/row-projects.js";
 import type { OfficeRead } from "../../domain/office-read.js";
-import { officeRecords } from "../../shelf-tools.fixtures.js";
+import { EVERYWHERE, inProjects, officeRecords } from "../../shelf-tools.fixtures.js";
 import { WorkOfficeCreates } from "./work-office-creates.js";
 import { WorkOfficeWork } from "./work-office-work.js";
 
@@ -67,13 +68,13 @@ afterAll(async () => {
   await rm(officeData, { recursive: true, force: true });
 });
 
-function read(call: OfficeRead, projects: readonly string[] | null): Promise<unknown> {
-  return reads.answer(call, projects);
+function read(call: OfficeRead, picked: RowProjects): Promise<unknown> {
+  return reads.answer(call, picked);
 }
 
 /** The items of every Roadmap, each with its state. */
-async function itemStates(projects: readonly string[] | null): Promise<Map<string, string>> {
-  const answer = (await read({ call: "read.roadmaps" }, projects)) as {
+async function itemStates(picked: RowProjects): Promise<Map<string, string>> {
+  const answer = (await read({ call: "read.roadmaps" }, picked)) as {
     roadmaps: { items: { id: string; state: string }[] }[];
   };
   return new Map(answer.roadmaps.flatMap(({ items }) => items.map(({ id, state }) => [id, state])));
@@ -98,16 +99,19 @@ describe("what a tool reads of Work's own records", { timeout: 30_000 }, () => {
       endedAt: null,
     };
 
-    expect(await read({ call: "read.tasks", project: "shown" }, null)).toEqual({
+    expect(await read({ call: "read.tasks", project: "shown" }, EVERYWHERE)).toEqual({
       tasks: [line],
       next: null,
     });
-    expect(await read({ call: "read.task", id }, ["shown"])).toEqual({
+    expect(await read({ call: "read.task", id }, inProjects("shown"))).toEqual({
       task: { ...line, description: "As CSV.", plan: "", definitionOfDone: [] },
     });
-    expect(await read({ call: "read.task", id }, ["outside"])).toEqual({ task: null });
-    expect(await read({ call: "read.task", id: randomUUID() }, null)).toEqual({ task: null });
-    expect(await read({ call: "read.tasks" }, ["outside"])).toEqual({ tasks: [], next: null });
+    expect(await read({ call: "read.task", id }, inProjects("outside"))).toEqual({ task: null });
+    expect(await read({ call: "read.task", id: randomUUID() }, EVERYWHERE)).toEqual({ task: null });
+    expect(await read({ call: "read.tasks" }, inProjects("outside"))).toEqual({
+      tasks: [],
+      next: null,
+    });
   });
 
   it("is an Initiative, its Roadmap and the Ideas narrowed to its Projects", async () => {
@@ -133,7 +137,7 @@ describe("what a tool reads of Work's own records", { timeout: 30_000 }, () => {
     for (const { id } of [initiative, idea, outside]) await roadmaps.addItem(roadmap.id, id, ANN);
     await app.get(WaitService, { strict: false }).addWait(idea.id, outside.id, ANN);
 
-    expect(await read({ call: "read.initiatives" }, ["shown"])).toEqual({
+    expect(await read({ call: "read.initiatives" }, inProjects("shown"))).toEqual({
       initiatives: [
         {
           id: initiative.id,
@@ -145,17 +149,17 @@ describe("what a tool reads of Work's own records", { timeout: 30_000 }, () => {
         },
       ],
     });
-    expect(await read({ call: "read.ideas" }, ["shown"])).toEqual({
+    expect(await read({ call: "read.ideas" }, inProjects("shown"))).toEqual({
       ideas: [{ id: idea.id, title: "XML", notes: "", state: "new", projectId: "shown" }],
     });
-    expect(await itemStates(["shown"])).toEqual(
+    expect(await itemStates(inProjects("shown"))).toEqual(
       new Map([
         [initiative.id, "shaping"],
         [idea.id, "ready-to-shape"],
       ]),
     );
-    expect((await itemStates(null)).get(idea.id)).toBe("waiting");
-    expect((await itemStates(["elsewhere"])).size).toBe(0);
+    expect((await itemStates(EVERYWHERE)).get(idea.id)).toBe("waiting");
+    expect((await itemStates(inProjects("elsewhere"))).size).toBe(0);
   });
 });
 

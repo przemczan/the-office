@@ -17,6 +17,10 @@ const codexAdapter = inRepository("apps/service/src/modules/engine/adapters/code
 
 tester.run("module-boundaries", plugin.rules["module-boundaries"], {
   valid: [
+    {
+      filename: inRepository("apps/service/src/modules/shelf-tools/domain/a.ts"),
+      code: `import { a } from "@the-office/contracts/shelf-tool-access-list";`,
+    },
     { filename: workApplication, code: `import { PeopleDirectory } from "../../people/index.js";` },
     { filename: workApplication, code: `import { Task } from "../domain/task.js";` },
     { filename: workDomain, code: `import type { Engine } from "../../engine/index.js";` },
@@ -62,6 +66,11 @@ tester.run("module-boundaries", plugin.rules["module-boundaries"], {
       code: `import { taskAddedEventSchema } from "@the-office/contracts";`,
       errors: [{ message: /only adapters map to and from the contracts/ }],
     },
+    ...["shelf-tools", "shelf-tool-access-list/more"].map((entry) => ({
+      filename: inRepository("apps/service/src/modules/shelf-tools/domain/a.ts"),
+      code: `import { a } from "@the-office/contracts/${entry}";`,
+      errors: [{ message: /only adapters map to and from the contracts/ }],
+    })),
   ],
 });
 

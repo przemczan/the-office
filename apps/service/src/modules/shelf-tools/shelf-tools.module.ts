@@ -23,6 +23,7 @@ import { ShelfToolMakingTools } from "./adapters/office-tools/shelf-tool-making-
 import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-reading-tools.js";
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
 import { PostgresBackgroundRepository } from "./adapters/postgres/postgres-background-repository.js";
+import { PostgresRefusedSitesRepository } from "./adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
@@ -35,6 +36,7 @@ import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
 import { FetchedFiles } from "./application/fetched-files.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
+import { RefusedSites } from "./application/refused-sites.js";
 import { ShelfTools } from "./application/shelf-tools.js";
 import { ToldCauses } from "./application/told-causes.js";
 import { ToolCalls } from "./application/tool-calls.js";
@@ -54,6 +56,7 @@ import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
+import { RefusedSitesRepository } from "./ports/refused-sites-repository.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
 import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
@@ -107,6 +110,7 @@ export class ShelfToolsModule {
         { provide: OfficeWork, useClass: WorkOfficeWork },
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+        { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
         { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
         {
           provide: BackgroundContainers,
@@ -122,6 +126,7 @@ export class ShelfToolsModule {
         OfficeReads,
         OfficeStatsRegistry,
         OpenTools,
+        RefusedSites,
         ShelfToolMakingTools,
         ShelfToolMentions,
         ShelfToolOfficeActions,

@@ -15,9 +15,11 @@ import {
 import {
   giveShelfToolAccessSchema,
   setShelfToolProjectsSchema,
+  setShelfToolSitesSchema,
   useReviewedShelfToolVersionSchema,
   type GiveShelfToolAccess,
   type SetShelfToolProjects,
+  type SetShelfToolSites,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
 } from "@the-office/contracts";
@@ -62,11 +64,22 @@ export class ShelfToolDataController {
   @Put("projects")
   async setProjects(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
-    @Body(new ContractPipe(setShelfToolProjectsSchema)) { projects }: SetShelfToolProjects,
+    @Body(new ContractPipe(setShelfToolProjectsSchema)) { keys, ...picked }: SetShelfToolProjects,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setProjects(toolId, projects);
+    await this.tools.setProjects(toolId, keys, picked);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("sites")
+  async setSites(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolSitesSchema)) { version, sites }: SetShelfToolSites,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setSites(toolId, version, sites);
     return this.openTools.response(toolId);
   }
 

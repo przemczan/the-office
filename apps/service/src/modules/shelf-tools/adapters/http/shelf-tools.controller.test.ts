@@ -11,6 +11,7 @@ import {
   shelfToolCallResponseSchema,
   shelfToolReadAnswerSchemas,
   shelfToolRecordSchema,
+  shelfToolRefusedSitesSchema,
   shelfToolDataSchema,
   shelfToolSchema,
   type ShelfTool,
@@ -21,6 +22,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
+import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { Schedule } from "../../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
@@ -35,17 +37,22 @@ import {
 } from "../../../engine/index.js";
 import { RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
+import type { RequestCount } from "../../domain/background-run.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
+import { SiteNotNamed } from "../../domain/tool-call.js";
 import { ShelfToolsModule } from "../../shelf-tools.module.js";
 import {
   CTO_CHAT,
   CtosChat,
   CtosSession,
   EchoingInternet,
+  EVERYWHERE,
+  pickedForAll,
   RECORDS,
   shelfToolStandIns,
   SwitchedTabs,
 } from "../../shelf-tools.fixtures.js";
+import { shelfToolRuns } from "../postgres/shelf-tools.schema.js";
 
 const LOOK = {
   base: "dark",
@@ -369,8 +376,11 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
         { path: "tool.json", text: JSON.stringify({ format: 1, page: "index.html", access }) },
       ],
     });
-    const allowed = Object.fromEntries(reading.map((key) => [key, "allowed"]));
-    await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, { access: allowed });
+    const allowed = Object.fromEntries(reading.map((key) => [key, "allowed" as const]));
+    await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, {
+      access: allowed,
+      projects: pickedForAll(allowed),
+    });
 
     const reads: Record<ShelfToolReadName, object> = {
       "read.projects": {},
@@ -440,8 +450,9 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
       write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
     });
     const tool = `/shelf-tools/${toolId}`;
-    const access = { "create-tasks": "asked" };
-    await send("POST", `${tool}/versions/2/use-reviewed`, { access });
+    const access = { "create-tasks": "asked" } as const;
+    const projects = pickedForAll(access);
+    await send("POST", `${tool}/versions/2/use-reviewed`, { access, projects });
     const task = { call: "create.task", title: "Update Vite", project: "shown" };
 
     const asked = await calledByPage(toolId, task, 2);
@@ -501,7 +512,7 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     tabs.operated = true;
     const refused = await Promise.all([
       send("PUT", `${tool}/access`, ACCESS),
-      send("PUT", `${tool}/projects`, { projects: null }),
+      send("PUT", `${tool}/projects`, { keys: ["read-tasks"], ...EVERYWHERE }),
       send("GET", `${tool}/data/values`),
       send("GET", `${copy}/values`),
       send("POST", `${copy}/bring-back`),
@@ -534,6 +545,80 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect((await call("read_shelf_tool", { toolId })).text).toContain(
       "reach-home-network is allowed",
     );
+  });
+});
+
+describe("a tool's sites over HTTP", { timeout: 30_000 }, () => {
+  it("are allowed for the version in use, never from a shared tab", async () => {
+    const toolId = await made("Sites");
+    const sites = { "a.example": "To read.", "b.example": "To read more." };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Names its sites.",
+      write: [
+        { path: "tool.json", text: JSON.stringify({ format: 1, page: "index.html", sites }) },
+      ],
+    });
+    const put = (body: object) => send("PUT", `/shelf-tools/${toolId}/sites`, body);
+    const allowed = async () =>
+      (await read(toolId)).sites!.filter((each) => each.allowed).map(({ site }) => site);
+    expect(await allowed()).toEqual(["a.example", "b.example"]);
+
+    tabs.operated = true;
+    const shared = await put({ version: 2, sites: [] });
+    tabs.operated = false;
+    const stale = await put({ version: 1, sites: [] });
+
+    expect([shared.status, stale.status]).toEqual([422, 422]);
+    expect(await allowed()).toEqual(["a.example", "b.example"]);
+    const changed = await put({ version: 2, sites: ["b.example"] });
+    expect(changed.status).toBe(200);
+    expect(shelfToolSchema.parse(await changed.json()).sites).toMatchObject([
+      { site: "a.example", allowed: false },
+      { site: "b.example", allowed: true },
+    ]);
+  });
+
+  it("lists the last 7 days' refusals, of the page and the background together", async () => {
+    const toolId = await made("Refused");
+    const ask = async (site: string) => {
+      internet.refusal = new SiteNotNamed(site);
+      const outcome = await calledByPage(toolId, { call: "fetch", address: `https://${site}/` });
+      internet.refusal = undefined;
+      expect(outcome).toMatchObject({ refusal: { code: "site-not-named" } });
+    };
+    await ask("page.example");
+    await ask("both.example");
+    const now = app.get<ManualSchedule>(Schedule, { strict: false }).now().getTime();
+    const run = (daysAgo: number, requests: RequestCount[]) =>
+      app
+        .get<Database>(DATABASE, { strict: false })
+        .insert(shelfToolRuns)
+        .values({
+          id: crypto.randomUUID(),
+          toolId,
+          version: 1,
+          state: "done",
+          startedAt: new Date(now - daysAgo * DAY_MS),
+          events: [],
+          requests,
+        });
+    const counted = { bytes: 0, requests: 3 };
+    await run(6, [
+      { ...counted, site: "both.example", failed: 3, refused: 3 },
+      { ...counted, site: "failed.example", failed: 3 },
+      { ...counted, site: "run.example", failed: 2, refused: 2 },
+    ]);
+    await run(8, [{ ...counted, site: "old.example", failed: 1, refused: 1 }]);
+
+    const response = await send("GET", `/shelf-tools/${toolId}/refused-sites`);
+
+    expect(shelfToolRefusedSitesSchema.parse(await response.json()).sites).toEqual([
+      { site: "both.example", times: 4 },
+      { site: "run.example", times: 2 },
+      { site: "page.example", times: 1 },
+    ]);
   });
 });
 
@@ -606,6 +691,27 @@ describe("a tool's page", { timeout: 30_000 }, () => {
     expect((await raw(`${base}office-fonts/Geist-Variable.woff2`)).text).toBe(
       "Geist-Variable.woff2",
     );
+  });
+
+  it("runs a held tool's script files alone, each without peer connections", async () => {
+    const toolId = await made("Held");
+    const declaration = { format: 1, page: "index.html", sites: { "a.example": "To read." } };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Names its site.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    const { address, pass } = await opened(toolId);
+    const base = `/tool-pages/${pass}/`;
+
+    const { headers } = await raw(address);
+
+    expect(headers["content-security-policy"]).toContain(`script-src ${url}${base}; style-src`);
+    expect(headers["connection-allowlist"]).toBe("(response-origin)");
+    for (const script of ["main.js", "office.js"]) {
+      expect((await raw(`${base}${script}`)).text.split("\n")[0]).toContain("RTCPeerConnection");
+    }
   });
 
   it("lets a page of no origin read its files, and nothing of The Office's API", async () => {

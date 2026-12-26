@@ -404,15 +404,97 @@
   font: var(--type-body-sm);
 }
 
-.tool-projects {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.tool-access-choice {
+  flex: 1 0 100%;
 }
 
-.tool-projects > b {
-  font: var(--type-label);
+.tool-own-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--fg-1);
+  font: var(--type-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-own-choice:hover {
+  background: var(--surface-hover);
+}
+
+.tool-own-choice:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tool-own-choice > svg {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.tool-own-choice > svg:last-child {
+  margin-left: auto;
+}
+
+.tool-own-choice[data-nothing-picked] {
+  border-color: var(--warning-border);
+  background: var(--warning-subtle);
+  color: var(--warning-fg);
+}
+
+.tool-own-choice[data-nothing-picked] > svg {
+  color: inherit;
+}
+
+.tool-access-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.tool-access-summary > span {
+  flex: 1 1 240px;
+}
+
+.tool-access-summary b {
+  color: var(--fg-1);
   font-weight: 600;
+}
+
+.tool-nothing-picked {
+  color: var(--warning-fg);
+}
+
+.tool-access-group-name > small {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+/* ---- picking the Projects of a row, or of all rows */
+.tool-pick-projects {
+  max-height: min(300px, 40vh);
+  /* Room for the outline of the Project in focus, which the scroll would cut. */
+  padding: 3px;
+  overflow-y: auto;
+}
+
+.tool-pick-office-wide {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tool-pick-hint {
+  color: var(--fg-3);
+  font: var(--type-caption);
 }
 
 p.tool-hint {
@@ -709,6 +791,33 @@ p.tool-hint {
   font: var(--type-caption);
 }
 
+.tool-review-asks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tool-review-asks > .tool-review-heading {
+  margin: 0;
+}
+
+.tool-review-group > h4 {
+  margin: 14px 0 6px;
+  color: var(--fg-2);
+  font: var(--type-caption);
+  font-weight: 600;
+}
+
+.tool-review-note {
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
 .tool-review-badges {
   display: flex;
   flex-wrap: wrap;
@@ -738,6 +847,68 @@ p.tool-hint {
 
 .tool-review-warning b {
   font-weight: 600;
+}
+
+.tool-review-warning[data-danger] {
+  border-top-color: var(--danger-border);
+  background: var(--danger-subtle);
+}
+
+.tool-review-warning[data-danger] > svg {
+  color: var(--danger-fg);
+}
+
+.tool-review-sends:focus {
+  outline: none;
+}
+
+.tool-review-sends > p {
+  margin: 0 0 10px;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.tool-review-sends > h4 {
+  margin: 14px 0 6px;
+  color: var(--fg-2);
+  font: var(--type-caption);
+  font-weight: 600;
+}
+
+/* ---- the sites a tool is held to, and what stays open to it */
+.tool-sites {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-sites small {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.tool-stays-open > .fold-button {
+  gap: 6px;
+  margin-bottom: 6px;
+  padding: 0;
+  font: var(--type-body-sm);
+}
+
+.tool-open-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
 }
 
 .tool-ask:focus {
@@ -929,6 +1100,32 @@ p.tool-hint {
     justify-content: center;
   }
 
+  .tool-own-choice {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .tool-access-summary > button,
+  .tool-review-asks > button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .tool-access-group .card-head {
+    padding: 0;
+  }
+
+  .tool-access-group .fold-button {
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+  }
+
+  .tool-access-group-name {
+    flex: 1;
+  }
+
   /* The top bar and the tab bar, which keep these clear, are hidden in full screen. */
   .tool-full-bar {
     min-height: calc(48px + var(--shell-safe-top));
@@ -975,4 +1172,17 @@ p.tool-hint {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
   }
+}
+
+/* ---- the whole address a tool asks to open */
+.tool-link-address {
+  max-height: 40vh;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
 }

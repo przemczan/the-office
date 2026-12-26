@@ -4,6 +4,7 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import { contentTypeOf } from "../domain/content-type.js";
 import { OFFICE_FONTS, officeCss, type ToolLook } from "../domain/office-css.js";
 import { OFFICE_JS } from "../domain/office-js.js";
+import { withoutPeerConnections } from "../domain/peer-connections.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import { OFFICE_FONTS_FOLDER } from "../domain/tool-files.js";
 import { OfficeFonts } from "../ports/office-fonts.js";
@@ -31,6 +32,13 @@ export interface GivenPass {
 export interface PageFile {
   readonly contentType: string;
   readonly content: Uint8Array;
+  /** Whether the tool is held to its named sites now, whichever version the pass opened. */
+  readonly held: boolean;
+}
+
+/** What a pass opens, with whether its tool is held. */
+interface OpenedPass extends PagePass {
+  readonly held: boolean;
 }
 
 /**
@@ -75,16 +83,26 @@ export class ToolPages {
     const opened = await this.opened(pass);
     if (!opened) return undefined;
     const content = await this.contentOf(opened, path);
-    return content && { contentType: contentTypeOf(path), content };
+    if (!content) return undefined;
+    const { held } = opened;
+    const contentType = contentTypeOf(path);
+    const isScript = contentType.startsWith("text/javascript");
+    return {
+      contentType,
+      content: held && isScript ? withoutPeerConnections(content) : content,
+      held,
+    };
   }
 
   /** The pass while it lasts and its tool is on the shelf and switched on; else it ends here. */
-  private async opened(pass: string): Promise<PagePass | undefined> {
+  private async opened(pass: string): Promise<OpenedPass | undefined> {
     const kept = this.passes.get(pass);
     if (!kept) return undefined;
     const tool = await this.repository.find(kept.toolId);
     const lasts = kept.endsAt > this.schedule.now().getTime();
-    if (lasts && tool && !tool.removed && !tool.switchedOff) return kept;
+    if (lasts && tool && !tool.removed && !tool.switchedOff) {
+      return { ...kept, held: tool.sites !== null };
+    }
     this.passes.delete(pass);
     return undefined;
   }

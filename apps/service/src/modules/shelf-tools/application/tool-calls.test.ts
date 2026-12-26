@@ -1,9 +1,8 @@
 import type { INestApplication } from "@nestjs/common";
 import {
-  SHELF_TOOL_ACCESS,
-  SHELF_TOOL_EVENT_KINDS,
   SHELF_TOOL_DATA_MAX_BYTES,
   SHELF_TOOL_DATA_MAX_VALUES,
+  SHELF_TOOL_OTHER_SITES,
   SHELF_TOOL_VALUE_MAX_BYTES,
   SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
 } from "@the-office/contracts";
@@ -14,6 +13,7 @@ import { EventsModule } from "../../../platform/events/events.module.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
@@ -25,15 +25,15 @@ import {
   VALUE_BYTES,
   VALUE_NAME_LENGTH,
 } from "../domain/saved-data.js";
-import { ACCESS_KEYS } from "../domain/tool-access.js";
-import type { ToolCall } from "../domain/tool-call.js";
-import { TOOL_EVENT_KINDS } from "../domain/tool-event.js";
+import { SiteNotNamed, type ToolCall } from "../domain/tool-call.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
+import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { REFUSED_SITES_SWEEP, RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
@@ -70,11 +70,13 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+      { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: Internet, useValue: internet },
       ...officeRecordStandIns(),
       OfficeReads,
       ShelfTools,
       ToldCauses,
+      RefusedSites,
       ToolCalls,
       ToolCreates,
       ToolData,
@@ -141,15 +143,13 @@ async function converted(): Promise<string> {
 }
 
 describe("a tool's calls", { timeout: 30_000 }, () => {
-  it("are held to the limits and the access list the contract tells", () => {
+  it("are held to the limits the contract tells", () => {
     expect([VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES]).toEqual([
       SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
       SHELF_TOOL_VALUE_MAX_BYTES,
       SHELF_TOOL_DATA_MAX_BYTES,
       SHELF_TOOL_DATA_MAX_VALUES,
     ]);
-    expect(ACCESS_KEYS).toEqual(SHELF_TOOL_ACCESS);
-    expect(TOOL_EVENT_KINDS).toEqual(SHELF_TOOL_EVENT_KINDS);
   });
 
   it("save and read the tool's own data, and never another's", async () => {
@@ -241,6 +241,49 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
     await expect(call(id, FETCH)).rejects.toMatchObject({ code: "limit" });
     schedule.setTime(new Date(schedule.now().getTime() + 61_000));
     await expect(call(id, FETCH)).resolves.toMatchObject({ status: 200 });
+    schedule.followSystemTime();
+  });
+});
+
+describe("the sites a tool may reach", { timeout: 30_000 }, () => {
+  const SITES = { "a.example": "To read.", "b.example": "To read more." };
+
+  it("holds a tool to those the user allowed, whichever version is open", async () => {
+    const id = await aTool({ sites: SITES });
+    const sites = async () => {
+      await call(id, FETCH);
+      return internet.sent.at(-1)?.rules.sites;
+    };
+    expect(await sites()).toEqual(["a.example", "b.example"]);
+
+    await tools.setSites(id, 1, ["b.example"]);
+    expect(await sites()).toEqual(["b.example"]);
+    await expect(tools.setSites(id, 1, ["c.example"])).rejects.toThrow("doesn't name c.example");
+    await expect(tools.setSites(id, 1, null)).rejects.toThrow("names its sites");
+  });
+
+  it("are refused an open page by name, joined within the hour and capped", async () => {
+    const id = await aTool({ sites: {} });
+    const ask = async (site: string) => {
+      internet.refusal = new SiteNotNamed(site);
+      await expect(call(id, FETCH)).rejects.toMatchObject({ code: "site-not-named" });
+      internet.refusal = undefined;
+    };
+    const refused = app.get(RefusedSites);
+    await ask("a.example");
+    await ask("a.example");
+    expect(await refused.lastWeek(id)).toEqual([{ site: "a.example", times: 2 }]);
+
+    const by = { toolId: id, version: 1, openedBy: ANN.user };
+    for (let each = 0; each < 52; each++) await refused.record({ ...by, site: `s${each}.example` });
+    await refused.record({ ...by, site: `${"x".repeat(400)}.example` });
+    const kept = await refused.lastWeek(id);
+    expect(kept).toHaveLength(51);
+    expect(kept[0]).toEqual({ site: SHELF_TOOL_OTHER_SITES, times: 4 });
+
+    schedule.setTime(new Date(schedule.now().getTime() + 91 * DAY_MS));
+    await schedule.runDaily(REFUSED_SITES_SWEEP);
+    expect(await app.get(RefusedSitesRepository).newest(id, undefined, 100)).toEqual([]);
     schedule.followSystemTime();
   });
 });

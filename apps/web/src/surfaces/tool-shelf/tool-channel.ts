@@ -20,6 +20,8 @@ export interface ToolChannelOptions {
    * asked first; which tool it is, is the caller's to say, never the tool's.
    */
   readonly makeCall: (call: unknown) => Promise<ShelfToolCallOutcome>;
+  /** Opens a link the user pressed in the tool, or asks first; never one of The Office's own. */
+  readonly openLink: (address: URL) => void;
 }
 
 export interface ToolChannel {
@@ -35,7 +37,11 @@ export interface ToolChannel {
  * The page's end of the one channel between an open tool and The Office (spec 2.19, "The way in").
  * The tool is untrusted code: what it sends is forwarded unread, or ignored.
  */
-export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolChannel {
+export function openToolChannel({
+  frame,
+  makeCall,
+  openLink: openPressed,
+}: ToolChannelOptions): ToolChannel {
   let port: MessagePort | undefined;
   let closed = false;
   // A press on The Office's own page counts as one here too, such as the one that opened the tool.
@@ -64,7 +70,8 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
       // Past The Office's own press, only one in the tool can still count: such a link opens then.
       const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
       if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-      if (!closed) openLinkOf(openLink);
+      const address = closed ? undefined : pressedLink(openLink);
+      if (address) openPressed(address);
     } else if (typeof id === "number" && "call" in message) {
       const answer = await answerOf(message["call"]);
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
@@ -95,13 +102,12 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
   };
 }
 
-/** Opens a tool's link in a new tab, on the user's press in the tool alone, and never The Office itself. */
-function openLinkOf(address: string): void {
-  if (!navigator.userActivation?.isActive || !URL.canParse(address)) return;
+/** The address a tool's link opens, on the user's press in the tool alone, and never The Office itself. */
+function pressedLink(address: string): URL | undefined {
+  if (!navigator.userActivation?.isActive || !URL.canParse(address)) return undefined;
   const url = new URL(address);
-  if (url.protocol !== "https:" && url.protocol !== "http:") return;
-  if (isOfTheOffice(url)) return;
-  window.open(url.href, "_blank", "noopener,noreferrer");
+  if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
+  return isOfTheOffice(url) ? undefined : url;
 }
 
 function isOfTheOffice(url: URL): boolean {

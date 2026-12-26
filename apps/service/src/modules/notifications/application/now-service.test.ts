@@ -498,6 +498,7 @@ describe("NowService", () => {
         version: 8,
         madeAt: new Date("2026-12-24T09:00:00Z"),
         asksFor: ["read-ideas"],
+        asksForSites: [],
         waitsFor: [
           { kind: "maker-lacks", lacks: ["web"] },
           { kind: "older-data", by: "Ann Lee" },
@@ -517,6 +518,7 @@ describe("NowService", () => {
         },
         version: 8,
         asksFor: ["read-ideas"],
+        asksForSites: [],
         waitsFor: [
           { kind: "maker-lacks", lacks: ["web"] },
           { kind: "older-data", by: "Ann Lee" },

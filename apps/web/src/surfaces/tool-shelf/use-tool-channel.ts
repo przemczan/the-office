@@ -13,8 +13,9 @@ const SHELF_TOOL_EVENT = "shelf-tool.event";
 
 /**
  * Speaks with the tool in `frame` while it is mounted: makes its calls as this tool and version,
- * those the user answers first through `askUser`, tells it when its data changed elsewhere, and hands it the events it
- * declared.
+ * those the user answers first through `askUser`, has its links opened by `openLink`, tells it when
+ * its data changed elsewhere, and hands it the events it declared. Both stay the same functions, as
+ * the tool is handed its channel once.
  * Gives the way to end that sooner, as the tool leaves its page.
  */
 export function useToolChannel(
@@ -22,6 +23,7 @@ export function useToolChannel(
   toolId: string,
   version: number,
   askUser: (request: ShelfToolCreateRequest) => Promise<ShelfToolCallOutcome>,
+  openLink: (address: URL) => void,
 ): () => void {
   const [page] = useState(newPageId);
   const channel = useRef<ToolChannel>(undefined);
@@ -36,9 +38,10 @@ export function useToolChannel(
         const response = await callForShelfTool(toolId, { version, page, call });
         return "asked" in response ? askUser(response.asked) : response;
       },
+      openLink,
     });
     return () => channel.current?.close();
-  }, [frame, toolId, version, page, askUser]);
+  }, [frame, toolId, version, page, askUser, openLink]);
 
   useOfficeEvent(SHELF_TOOL_DATA_CHANGED, (event) => {
     const { data: changed } = shelfToolDataWebEventSchema.safeParse(event);

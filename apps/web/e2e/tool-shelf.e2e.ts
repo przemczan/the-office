@@ -467,6 +467,13 @@ function setOff(on: Page | Locator, access: string): Promise<void> {
   return on.getByRole("group", { name: access }).getByRole("tab", { name: "Off" }).click();
 }
 
+/** Ticks these in the picking open, a window or a step of the review, and saves. */
+async function pickAndSave(page: Page, ...ticks: readonly string[]): Promise<void> {
+  const picking = page.getByRole("dialog");
+  for (const tick of ticks) await picking.locator(`input[value="${tick}"]`).check();
+  await button(picking, "Save").click();
+}
+
 const READER_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,
@@ -518,11 +525,20 @@ test(
       `${name} can send anything it reads anywhere on the internet.`,
     );
     await setOff(review, "Read Stats");
+    await expect(review.getByText("1 row has nothing picked yet")).toBeVisible();
     await button(review, "Allow 1 and use version 1").click();
     await expect(review).toBeHidden();
 
     const outcomes = toolPage(page, name).locator("#outcomes");
     const read = () => toolPage(page, name).getByRole("button", { name: "Read" }).click();
+    await read();
+    await expect(outcomes).toHaveText("no-projects not-allowed not-allowed");
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await button(page, "Read Projects: In no Project yet").click();
+    await pickAndSave(page, "every");
+    await expect(button(page, "Read Projects: In every Project, later ones too")).toBeVisible();
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
     await read();
     await expect(outcomes).toHaveText("read not-allowed not-allowed");
 
@@ -591,6 +607,85 @@ async function addProject(page: Page, path: string): Promise<string> {
   return projectSchema.parse(await added.json()).id;
 }
 
+/** A tool that names these sites; its page tells whether it has a peer connection, and opens links. */
+const followerFiles = (sites: Readonly<Record<string, string>>): ToolFiles => ({
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "read-stats": "To count what was done this week." },
+    sites,
+  }),
+  "index.html": `<!doctype html>
+<title>Follower</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<button id="open">Open the release</button>
+<pre id="outcomes"></pre>
+<script>document.title = "ran";</script>
+<script type="module" src="follower.js"></script>`,
+  "follower.js": `document.querySelector("#open").addEventListener("click", () =>
+  office.openLink("https://github.com/office/releases"));
+const refused = await office.fetch("https://objects.example.com/list").catch(({ code }) => code);
+document.querySelector("#outcomes").textContent =
+  [document.title, typeof RTCPeerConnection, refused].join(" ");`,
+});
+
+test(
+  "a tool that names its sites reaches no other, and a version that adds one waits for the user",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Follower");
+    const npm = { "registry.npmjs.org": "To read each package's newest version." };
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Follows releases.",
+      versions: [
+        { changed: "Follows releases.", files: followerFiles(npm) },
+        {
+          changed: "Opens a release.",
+          files: followerFiles({ ...npm, "github.com": "To open a release." }),
+        },
+      ],
+      sites: Object.keys(npm),
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}`);
+    const tool = toolPage(page, name);
+    // The script written inside its page didn't run.
+    await expect(tool.locator("#outcomes")).toHaveText("Follower undefined site-not-named");
+
+    const press = () => tool.getByRole("button", { name: "Open the release" }).click();
+    await press();
+    const asked = page.getByRole("dialog", { name: `${name} opens a site it didn't name` });
+    await expect(asked).toContainText("https://github.com/office/releases");
+    await button(asked, "Don't open it").click();
+    await expect(asked).toBeHidden();
+
+    await button(page, "Review").click();
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByRole("note")).toContainText(
+      "to these 2 sites, and to no other: github.com and registry.npmjs.org.",
+    );
+    await review
+      .getByRole("group", { name: "Send things to github.com" })
+      .getByRole("tab", { name: "Off" })
+      .click();
+    await button(review, "Allow 1 and use version 2").click();
+    await expect(review).toBeHidden();
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await expect(page.getByText("It can send things to this site, and to no other.")).toBeVisible();
+    await expect(page.getByText("objects.example.com, once")).toBeVisible();
+    await page
+      .getByRole("group", { name: "Send things to github.com" })
+      .getByRole("tab", { name: "Allowed" })
+      .click();
+    await expect(
+      page.getByText("It can send things to these 2 sites, and to no other."),
+    ).toBeVisible();
+  },
+);
+
 test(
   "a tool asks before it creates a Task, and its record links the one the user allowed",
   { tag: "@smoke" },
@@ -608,6 +703,9 @@ test(
       });
       await page.goto(`/tools/${toolId}?review=1`);
       const review = page.getByRole("dialog", { name: "Allow access" });
+      await button(review, "Create Tasks: In no Project yet").click();
+      await pickAndSave(page, project);
+      await expect(button(review, "Create Tasks: In 1 Project")).toBeVisible();
       await button(review, "Allow 1 and use version 1").click();
       await expect(review).toBeHidden();
 
@@ -689,6 +787,9 @@ test(
     await page.goto(`/tools/${toolId}?review=1`);
     const review = page.getByRole("dialog", { name: "Allow access" });
     await expect(review.getByText("To look at each new Idea while it is closed.")).toBeVisible();
+    // The Idea it hears of and the one it captures are in no Project.
+    await button(review, "Pick Projects for all rows").click();
+    await pickAndSave(page, "office-wide");
     await button(review, "Allow 3 and use version 1").click();
     await expect(review).toBeHidden();
     await expect(toolPage(page, name).locator("#heard")).toBeAttached();
@@ -814,6 +915,8 @@ test(
       await button(example, "Add to the shelf").click();
       const review = page.getByRole("dialog", { name: "Allow access" });
       await expect(review.getByText("To make an update Task when you press")).toBeVisible();
+      await button(review, "Pick Projects for all rows").click();
+      await pickAndSave(page, "every");
       await button(review, "Allow 4 and use version 1").click();
       await expect(review).toBeHidden();
       const toolId = /\/tools\/([^/?]+)/.exec(page.url())?.[1] ?? "";

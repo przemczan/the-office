@@ -1,6 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import type { ShelfTool, ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
+import type {
+  ShelfTool,
+  ShelfToolRecordCreate,
+  ShelfToolRecordEntry,
+  ShelfToolRecordRefusedSite,
+} from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
@@ -106,8 +111,8 @@ function EntryList({
             <li key={entry.id}>
               <Link
                 className="tool-record-item"
-                data-refused={entry.state === "refused" || undefined}
-                data-failed={entry.state === "failed" || undefined}
+                data-refused={isRefused(entry) || undefined}
+                data-failed={(entry.kind === "run" && entry.state === "failed") || undefined}
                 to="/tools/$toolId/record/$entryId"
                 params={{ toolId, entryId: entry.id }}
                 resetScroll={false}
@@ -133,10 +138,41 @@ function EntryDetails({
   readonly tool: ShelfTool;
   readonly entry: ShelfToolRecordEntry;
 }): ReactNode {
-  return entry.kind === "run" ? (
-    <RunDetails key={entry.id} tool={tool} run={entry} />
-  ) : (
-    <CreateDetails entry={entry} />
+  switch (entry.kind) {
+    case "run":
+      return <RunDetails key={entry.id} tool={tool} run={entry} />;
+    case "refused-site":
+      return <RefusedSiteDetails entry={entry} />;
+    case "create":
+      return <CreateDetails entry={entry} />;
+  }
+}
+
+function isRefused(entry: ShelfToolRecordEntry): boolean {
+  return entry.kind === "refused-site" || (entry.kind === "create" && entry.state === "refused");
+}
+
+function RefusedSiteDetails({ entry }: { readonly entry: ShelfToolRecordRefusedSite }): ReactNode {
+  const { at, firstAt, times, version, openedBy } = entry;
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>Why it was refused</dt>
+        <dd>The tool names the sites it uses, and may reach no other. Nothing was sent there.</dd>
+        <dt>When</dt>
+        <dd>
+          {momentWords(at)}
+          {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{openedBy}</dd>
+      </dl>
+    </section>
   );
 }
 

@@ -83,6 +83,8 @@ export const needsYouItemSchema = z.discriminatedUnion("kind", [
     version: z.int().positive(),
     /** What it asks for beyond what the tool is allowed now, in the access list's order. */
     asksFor: z.array(shelfToolAccessKeySchema),
+    /** The sites it asks for beyond those the tool may reach now, or all of them. */
+    asksForSites: z.union([z.array(z.string()), z.literal("whole-internet")]),
     /** Why else it waits. */
     waitsFor: z.array(shelfToolWaitReasonSchema),
     /** When the version was made. */

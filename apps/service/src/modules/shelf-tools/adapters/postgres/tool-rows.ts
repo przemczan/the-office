@@ -1,5 +1,6 @@
 import { DECLARATION_DEFAULTS, type Declaration } from "../../domain/declaration.js";
 import type { DoneBy, ShelfTool } from "../../domain/shelf-tool.js";
+import { oneChoiceOf, rowProjectsOf } from "./previous-release-projects.js";
 import type { StoredDeclaration } from "./shelf-tools.schema.js";
 import type { ToolRow } from "./stored-data.js";
 
@@ -9,14 +10,16 @@ type ToolColumns = Omit<
   "dataFormat" | "dataRevision" | "dataChangedAt" | "eventsDropped" | "eventsLeftOut"
 >;
 
-export function rowOf({
-  switchedOff,
-  removed,
-  backgroundStopped,
-  ...columns
-}: ShelfTool): ToolColumns {
+/** `everyProject` holds the ids of the Projects there are now. */
+export function rowOf(
+  { switchedOff, removed, backgroundStopped, projects, ...columns }: ShelfTool,
+  everyProject: readonly string[],
+): ToolColumns {
+  const oneChoice = oneChoiceOf(projects, columns.access, everyProject);
   return {
     ...columns,
+    projects: oneChoice,
+    rowProjects: { rows: projects, wroteForPreviousRelease: oneChoice },
     switchedOffBy: switchedOff?.by ?? null,
     switchedOffAt: switchedOff?.at ?? null,
     removedBy: removed?.by ?? null,
@@ -38,10 +41,13 @@ export function toolOf({
   dataFormat: _dataFormat,
   dataRevision: _dataRevision,
   dataChangedAt: _dataChangedAt,
+  projects,
+  rowProjects,
   ...columns
 }: ToolRow): ShelfTool {
   return {
     ...columns,
+    projects: rowProjectsOf(rowProjects, projects, columns.access),
     switchedOff: doneBy(switchedOffBy, switchedOffAt),
     removed: doneBy(removedBy, removedAt),
     backgroundStopped:

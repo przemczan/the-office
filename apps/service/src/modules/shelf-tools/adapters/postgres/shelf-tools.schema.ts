@@ -26,11 +26,13 @@ import type {
   RequestCount,
   RunEvent,
 } from "../../domain/background-run.js";
+import type { AllowedSites } from "../../domain/named-sites.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
 import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
 import type { CreateContent, CreatedRecord, CreateState } from "../../domain/tool-create.js";
 import type { ToolEventKind } from "../../domain/tool-event.js";
 import type { WaitReason } from "../../domain/version-review.js";
+import type { OneChoice, StoredRowProjects } from "./previous-release-projects.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
 export type StoredDeclaration = Pick<Declaration, "format" | "page"> & Partial<Declaration>;
@@ -56,8 +58,12 @@ export const shelfTools = pgTable(
     waitingVersion: integer("waiting_version"),
     lastVersion: integer("last_version").notNull(),
     access: jsonb("access").$type<ToolAccess>().notNull().default({}),
-    /** The ids of the Projects it reads; every Project when null. */
-    projects: jsonb("projects").$type<readonly string[]>(),
+    /** For the release before alone, by `previous-release-projects.ts`. */
+    projects: jsonb("projects").$type<NonNullable<OneChoice>>(),
+    /** What is picked for each row; null for a tool the release before saved last. */
+    rowProjects: jsonb("row_projects").$type<StoredRowProjects>(),
+    /** The sites it may reach; null for the whole internet. */
+    sites: jsonb("sites").$type<NonNullable<AllowedSites>>(),
     dataFormat: integer("data_format").notNull().default(1),
     /** Counts every change of the saved data; a value keeps the count of its last change. */
     dataRevision: integer("data_revision").notNull().default(0),
@@ -205,6 +211,25 @@ export const shelfToolCreates = pgTable(
     index("shelf_tool_creates_tool").on(table.toolId, table.at, table.id),
     index("shelf_tool_creates_record").on(table.recordId),
   ],
+);
+
+/** The sites open tools were refused as they didn't name them (spec §2.19.1, "Checking a request"). */
+export const shelfToolRefusedSites = pgTable(
+  "shelf_tool_refused_sites",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    site: text("site").notNull(),
+    version: integer("version").notNull(),
+    openedBy: jsonb("opened_by").$type<UserMention>().notNull(),
+    /** The last time. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    times: integer("times").notNull().default(1),
+  },
+  (table) => [index("shelf_tool_refused_sites_tool").on(table.toolId, table.at, table.id)],
 );
 
 /** The background runs in the tools' records (spec §2.19, "Runs"). */

@@ -12,8 +12,17 @@ function violation(importerPath: string, targetPath: string, typeOnly = false): 
   });
 }
 
-function packageViolation(importerPath: string, packageName: string): string | undefined {
-  return modulePackageViolation(placeOf(importerPath), isTestFile(importerPath), packageName);
+function packageViolation(
+  importerPath: string,
+  packageName: string,
+  specifier = packageName,
+): string | undefined {
+  return modulePackageViolation(
+    placeOf(importerPath),
+    isTestFile(importerPath),
+    packageName,
+    specifier,
+  );
 }
 
 describe("between modules", () => {
@@ -233,6 +242,37 @@ describe("the contracts", () => {
         /only adapters map to and from the contracts/,
       );
     }
+  });
+
+  describe("the Tool shelf's access list", () => {
+    const contracts = "@the-office/contracts";
+    const accessList = `${contracts}/shelf-tool-access-list`;
+    const isRefused = (importer: string, specifier: string): boolean =>
+      packageViolation(importer, contracts, specifier) !== undefined;
+
+    test("the shelf-tools domain and application read it", () => {
+      for (const layer of ["domain", "application"]) {
+        assert.equal(isRefused(`src/modules/shelf-tools/${layer}/a.ts`, accessList), false, layer);
+      }
+    });
+
+    test("its ports and every other module don't", () => {
+      assert.equal(isRefused("src/modules/shelf-tools/ports/a.ts", accessList), true);
+      for (const layer of ["domain", "ports", "application"]) {
+        assert.equal(isRefused(`src/modules/work/${layer}/a.ts`, accessList), true, layer);
+      }
+    });
+
+    test("no other entry of the contracts is open to it", () => {
+      for (const specifier of [
+        contracts,
+        `${contracts}/shelf-tools`,
+        `${accessList}/more`,
+        `${accessList}.js`,
+      ]) {
+        assert.equal(isRefused("src/modules/shelf-tools/domain/a.ts", specifier), true, specifier);
+      }
+    });
   });
 
   test("the platform and tests may use them, and other packages are not this rule's", () => {

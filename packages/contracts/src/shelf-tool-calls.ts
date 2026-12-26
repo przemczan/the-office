@@ -91,6 +91,10 @@ export interface ShelfToolCallAnswers extends ShelfToolReadAnswers, ShelfToolCre
 export const shelfToolCallRefusalCodeSchema = z.enum([
   /** Access the tool lacks, which a user could give. */
   "not-allowed",
+  /** The access is allowed, but no user picked a Project for it yet. */
+  "no-projects",
+  /** The tool names its sites, and this one isn't among those it may reach. */
+  "site-not-named",
   /** The user answered Don't create it, or didn't answer. */
   "asked-and-declined",
   /** An address no tool ever reaches, whatever it is allowed. */

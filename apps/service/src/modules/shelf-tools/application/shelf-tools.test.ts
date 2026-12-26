@@ -4,6 +4,7 @@ import {
   SHELF_TOOL_NAME_MAX_LENGTH,
   SHELF_TOOL_WHAT_IT_DOES_MAX_LENGTH,
 } from "@the-office/contracts";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
@@ -13,13 +14,15 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
-import { shelfToolFileContents } from "../adapters/postgres/shelf-tools.schema.js";
+import { shelfToolFileContents, shelfTools } from "../adapters/postgres/shelf-tools.schema.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import { LINE_LIMITS } from "../domain/shelf-tool.js";
 import type { ToolAccess } from "../domain/tool-access.js";
 import { textOf, type FilesChange } from "../domain/tool-files.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { EVERYWHERE, inProjects, officeRecordStandIns } from "../shelf-tools.fixtures.js";
 import { REMOVED_TOOLS_SWEEP, ShelfTools } from "./shelf-tools.js";
+import { ToolPages } from "./tool-pages.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
@@ -47,6 +50,7 @@ beforeAll(async () => {
     imports: [EventsModule, ScheduleModule],
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
+      ...officeRecordStandIns(),
       ShelfTools,
     ],
   }));
@@ -81,9 +85,120 @@ function aTool(page: string) {
   );
 }
 
+function declaringSites(sites: Record<string, string> | undefined) {
+  return {
+    changed: "Its sites.",
+    files: writes({
+      "tool.json": JSON.stringify({ format: 1, page: "index.html", sites }),
+      "index.html": "<p></p>",
+    }),
+  };
+}
+
+/** A tool whose version 1 names `sites` and is in use, and what saves the next version. */
+async function namingSites(sites: Record<string, string> | undefined) {
+  const { id } = await tools.create(DETAILS, declaringSites(sites), BY_CTO);
+  let version = 1;
+  return {
+    id,
+    next: (named: Record<string, string> | undefined) =>
+      tools.change(id, version++, declaringSites(named), BY_CTO),
+  };
+}
+
 async function contentsKept(): Promise<number> {
   return await app.get<Database>(DATABASE).$count(shelfToolFileContents);
 }
+
+describe("the sites a version names", { timeout: 30_000 }, () => {
+  const [A, B] = [{ "a.example": "To read." }, { "b.example": "To read more." }];
+
+  it("hold the tool from the first version that names any, and wait once one adds a site", async () => {
+    const { id, next } = await namingSites(undefined);
+    expect((await tools.get(id)).sites).toBeNull();
+    expect(await next(A)).toMatchObject({ versionInUse: 2, sites: ["a.example"] });
+
+    const added = await next({ ...A, ...B });
+    expect(added).toMatchObject({ versionInUse: 2, waitingVersion: 3, sites: ["a.example"] });
+    expect(
+      (await tools.waitingVersions()).find(({ tool }) => tool.id === id)?.asksForSites,
+    ).toEqual(["b.example"]);
+    expect(await tools.useReviewed(id, 3, { access: {} })).toMatchObject({
+      versionInUse: 3,
+      sites: ["a.example"],
+    });
+    expect((await tools.setSites(id, 3, ["a.example", "b.example"])).sites).toHaveLength(2);
+    expect(await next(B)).toMatchObject({ versionInUse: 4, sites: ["b.example"] });
+  });
+
+  it("are left for the whole internet only by a review that says so", async () => {
+    const { id, next } = await namingSites(A);
+    expect(await next(undefined)).toMatchObject({ versionInUse: 1, waitingVersion: 2 });
+    expect((await tools.waitingVersions()).at(-1)?.asksForSites).toBe("whole-internet");
+    expect((await tools.useReviewed(id, 2, { access: {} })).sites).toEqual(["a.example"]);
+    expect((await tools.setSites(id, 2, null)).sites).toBeNull();
+
+    await tools.useReviewed(id, 1, { access: {} }).catch(() => tools.useVersion(id, 1, ANN));
+    await tools.remove(id, ANN);
+    expect((await tools.restore(id)).sites).toEqual([]);
+  });
+});
+
+describe("a tool held to its named sites", { timeout: 30_000 }, () => {
+  const INLINE = "<p onclick='go()'></p><script>go()</script>";
+  const NO_SITES = '{"format":1,"page":"index.html","sites":{}}';
+
+  it("is refused a version with a script inside its HTML, which any other tool may have", async () => {
+    const { id } = await aTool(INLINE);
+    const named = { changed: "Its sites.", files: writes({ "tool.json": NO_SITES }) };
+
+    const refusal = await tools.change(id, 1, named, BY_CTO).catch((error: unknown) => error);
+    expect(refusal).toBeInstanceOf(ShelfToolRefused);
+    expect((refusal as ShelfToolRefused).reasons).toEqual([
+      expect.stringContaining("index.html has the attribute onclick"),
+      expect.stringContaining("index.html has a script written inside it"),
+    ]);
+  });
+
+  it("has its scripts served without peer connections, a page opened before it was held too", async () => {
+    const pages = new ToolPages(
+      tools,
+      app.get(ShelfToolRepository),
+      { read: async () => new Uint8Array() },
+      schedule,
+    );
+    const { id } = await tools.create(
+      DETAILS,
+      {
+        changed: "The first version.",
+        files: writes({
+          "tool.json": '{"format":1,"page":"index.html"}',
+          "index.html": "<p></p>",
+          "main.js": "go();\n",
+          "part.mjs": "go();\n",
+          "words.css": "p {}\n",
+        }),
+      },
+      BY_CTO,
+    );
+    const { pass } = await pages.open(id, { base: "dark", colours: {} } as never);
+    const served = async (path: string) => {
+      const file = await pages.file(pass, path);
+      return { held: file?.held, text: new TextDecoder().decode(file?.content) };
+    };
+    expect(await served("main.js")).toEqual({ held: false, text: "go();\n" });
+
+    const named = { changed: "Its sites.", files: writes({ "tool.json": NO_SITES }) };
+    await tools.change(id, 1, named, BY_CTO);
+
+    for (const script of ["main.js", "part.mjs", "office.js"]) {
+      const { held, text } = await served(script);
+      expect(held).toBe(true);
+      expect(text.split("\n", 1)[0]).toContain("RTCPeerConnection");
+    }
+    expect(await served("words.css")).toEqual({ held: true, text: "p {}\n" });
+  });
+});
 
 describe("the Tool shelf", { timeout: 30_000 }, () => {
   it("checks each line by the length the contract tells", () => {
@@ -373,7 +488,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
 
     expect(await tools.change(id, 1, asking(access), inAChat)).toMatchObject({ waitingVersion: 2 });
     expect(await waitsForOf(id, 2)).toEqual([
-      { kind: "maker-lacks", lacks: ["reach-home-network", "read-stats"] },
+      { kind: "maker-lacks", lacks: ["read-stats", "reach-home-network"] },
     ]);
   });
 
@@ -436,5 +551,110 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
         `asks for "${key}", which this Office doesn't know`,
       );
     }
+  });
+});
+
+async function columnsOf(id: string) {
+  const [row] = await app
+    .get<Database>(DATABASE)
+    .select()
+    .from(shelfTools)
+    .where(eq(shelfTools.id, id));
+  return row!;
+}
+
+describe("the Projects of each access row", { timeout: 30_000 }, () => {
+  const ASKED = { "read-tasks": "To list.", "read-ideas": "To list.", "reach-home-network": "Tv." };
+  const ALLOWED = { "read-tasks": "allowed", "read-ideas": "allowed" } as const;
+
+  async function allowedTool(): Promise<string> {
+    const { id } = await tools.create(DETAILS, asking(ASKED), BY_CTO);
+    await tools.useReviewed(id, 1, { access: ALLOWED });
+    return id;
+  }
+
+  it("start with none, are picked apart, and take Office-wide only where a record can be", async () => {
+    const id = await allowedTool();
+    expect((await tools.get(id)).projects).toEqual({});
+
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    expect((await tools.get(id)).projects).toEqual({
+      "read-tasks": { projects: null, officeWide: false },
+      "read-ideas": EVERYWHERE,
+    });
+    await tools.setProjects(id, ["read-tasks"], inProjects("shown"));
+    expect((await tools.get(id)).projects).toEqual({
+      "read-tasks": inProjects("shown"),
+      "read-ideas": EVERYWHERE,
+    });
+  });
+
+  it("are refused for a row that is Off or is about no Project", async () => {
+    const { id } = await tools.create(DETAILS, asking(ASKED), BY_CTO);
+    await tools.useReviewed(id, 1, { access: { "reach-home-network": "allowed" } });
+
+    await expect(tools.setProjects(id, ["read-tasks"], EVERYWHERE)).rejects.toThrow("is Off");
+    await expect(tools.setProjects(id, ["reach-home-network"], EVERYWHERE)).rejects.toThrow(
+      "Projects aren't picked",
+    );
+  });
+
+  it("go with the access, so a row allowed again starts with none", async () => {
+    const id = await allowedTool();
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    await tools.takeBackAccess(id, "read-tasks");
+    await tools.giveAccess(id, 1, "read-tasks", "allowed");
+    expect((await tools.get(id)).projects).toEqual({ "read-ideas": EVERYWHERE });
+
+    // A version that asks for less takes the rest away, its Projects too.
+    await tools.change(id, 1, asking({ "read-tasks": "To list." }), BY_CTO);
+    expect((await tools.get(id)).projects).toEqual({});
+  });
+
+  it("are the one choice of before on every row of a tool the release before saved", async () => {
+    const id = await allowedTool();
+    const saved = async (projects: string[] | null) => {
+      await app
+        .get<Database>(DATABASE)
+        .update(shelfTools)
+        .set({ projects, rowProjects: null })
+        .where(eq(shelfTools.id, id));
+      return (await tools.get(id)).projects;
+    };
+
+    expect(await saved(null)).toEqual({
+      "read-tasks": { projects: null, officeWide: false },
+      "read-ideas": EVERYWHERE,
+    });
+    expect(await saved(["shown"])).toEqual({
+      "read-tasks": inProjects("shown"),
+      "read-ideas": inProjects("shown"),
+    });
+    // What was one choice for the rows of then isn't one for a row allowed later.
+    await tools.takeBackAccess(id, "read-ideas");
+    await tools.giveAccess(id, 1, "read-ideas", "allowed");
+    expect((await tools.get(id)).projects).toEqual({ "read-tasks": inProjects("shown") });
+  });
+
+  it("are saved for the release before as the most every row has, and yield to what it changes", async () => {
+    const id = await allowedTool();
+    // An empty list would fail that release's whole shelf.
+    expect((await columnsOf(id)).projects).toEqual(["no-project"]);
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    expect((await columnsOf(id)).projects).toBeNull();
+    await tools.setProjects(id, ["read-ideas"], { projects: null, officeWide: false });
+    expect((await columnsOf(id)).projects).toEqual(["shown", "outside"]);
+    await tools.setProjects(id, ["read-tasks"], inProjects("shown"));
+    expect((await columnsOf(id)).projects).toEqual(["shown"]);
+
+    await app
+      .get<Database>(DATABASE)
+      .update(shelfTools)
+      .set({ projects: ["outside"] })
+      .where(eq(shelfTools.id, id));
+    expect((await tools.get(id)).projects).toEqual({
+      "read-tasks": inProjects("outside"),
+      "read-ideas": inProjects("outside"),
+    });
   });
 });

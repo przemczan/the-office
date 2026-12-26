@@ -1,5 +1,4 @@
 import type { TaskState } from "../../work/index.js";
-import type { AccessKey } from "./tool-access.js";
 
 /** Each call that reads The Office (spec §2.19, "The access list"). */
 export type OfficeRead =
@@ -32,17 +31,3 @@ export interface TaskPlace {
 
 /** How many Tasks `read.tasks` answers at a time, as the contract tells. */
 export const TASKS_A_PAGE = 100;
-
-/** The access each call needs, and what a refusal tells the user the tool may not read. */
-export const READ_ACCESS: Readonly<
-  Record<OfficeRead["call"], { readonly key: AccessKey; readonly reads: string }>
-> = {
-  "read.projects": { key: "read-projects", reads: "Projects" },
-  "read.tasks": { key: "read-tasks", reads: "Tasks" },
-  "read.task": { key: "read-tasks", reads: "Tasks" },
-  "read.initiatives": { key: "read-initiatives", reads: "Initiatives and Roadmaps" },
-  "read.roadmaps": { key: "read-initiatives", reads: "Initiatives and Roadmaps" },
-  "read.ideas": { key: "read-ideas", reads: "Ideas" },
-  "read.stats": { key: "read-stats", reads: "Stats" },
-  "read.stats-over-time": { key: "read-stats", reads: "Stats" },
-};

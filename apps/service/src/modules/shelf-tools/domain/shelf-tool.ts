@@ -1,4 +1,6 @@
 import type { Declaration } from "./declaration.js";
+import type { AllowedSites } from "./named-sites.js";
+import type { ToolProjects } from "./row-projects.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
 import { BACKGROUND_ACCESS, type ToolAccess } from "./tool-access.js";
 import type { WaitReason } from "./version-review.js";
@@ -54,8 +56,10 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly lastVersion: number;
   /** What the users allowed it. */
   readonly access: ToolAccess;
-  /** The Projects it reads, by id; every one with null. */
-  readonly projects: readonly string[] | null;
+  /** The Projects picked for each row allowed. */
+  readonly projects: ToolProjects;
+  /** The internet sites it may reach. */
+  readonly sites: AllowedSites;
   readonly switchedOff: DoneBy | null;
   readonly removed: DoneBy | null;
   /** Set until a user starts the background part again (spec §2.19, "When it is stopped"). */

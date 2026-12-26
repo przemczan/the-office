@@ -13,8 +13,10 @@ import { momentWords } from "../../shell/time.ts";
 import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
+import { OpenLinkDialog } from "./open-link-dialog.tsx";
 import { ToolNotice } from "./tool-notice.tsx";
 import { useCreateAsks } from "./use-create-asks.ts";
+import { useToolLinks } from "./use-tool-links.ts";
 import { useToolChannel } from "./use-tool-channel.ts";
 import { asksForWords, useOpenReview, waitingVersionOf } from "./version-review.ts";
 
@@ -127,7 +129,8 @@ function ToolFrame({
   const frame = useRef<HTMLIFrameElement>(null);
   const loaded = useRef(false);
   const { first, askUser, answer } = useCreateAsks(tool.id);
-  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser);
+  const { asked: link, openLink, endAsk } = useToolLinks(tool.sites);
+  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser, openLink);
   return (
     <>
       <iframe
@@ -155,6 +158,8 @@ function ToolFrame({
           answer={(create) => answer(first.id, create)}
         />
       )}
+      {/* After the create, as no window opens over another. */}
+      {!first && link && <OpenLinkDialog toolName={tool.name} address={link} onClose={endAsk} />}
     </>
   );
 }

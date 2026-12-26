@@ -1,8 +1,11 @@
+import type { AllowedSites } from "../domain/named-sites.js";
 import type { ToolRequest, ToolRequestAnswer } from "../domain/tool-call.js";
 
 export interface RequestRules {
   /** Whether it may reach the home network, on every redirect too. */
   readonly homeNetwork: boolean;
+  /** The sites it may reach on the internet, on every redirect too. */
+  readonly sites: AllowedSites;
   /** How much it may receive, decompressed. */
   readonly receivedBytes: number;
 }

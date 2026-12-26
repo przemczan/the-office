@@ -10,8 +10,16 @@ import {
   type AddressPlace,
   type WorkstationNetworks,
 } from "../../domain/address-rules.js";
+import {
+  isAllowedSite,
+  isIpAddress,
+  isWrittenAsHome,
+  siteOf,
+  type AllowedSites,
+} from "../../domain/named-sites.js";
 import { REDIRECTS, REQUEST_MS } from "../../domain/internet-limits.js";
 import {
+  SiteNotNamed,
   ToolCallRefused,
   type ToolRequest,
   type ToolRequestAnswer,
@@ -102,16 +110,23 @@ export class NodeInternet extends Internet {
     );
   }
 
-  /** The addresses the request may connect to; throws when one of the name's isn't allowed. */
+  /**
+   * The addresses the request may connect to; throws when one of the name's isn't allowed. A site not
+   * named is refused before it is looked up, as a lookup alone tells its owner something.
+   */
   async #checkedAddresses(
-    { hostname }: URL,
+    address: URL,
     rules: RequestRules,
     signal: AbortSignal,
   ): Promise<readonly string[]> {
+    const { hostname } = address;
     const name = plainHostname(hostname);
     if (name === this.#publicHostname || name === "localhost" || name.endsWith(".localhost")) {
       throw addressRefused();
     }
+    const isNamed = isAllowedSite(rules.sites, address);
+    const mayBeHome = isIpAddress(hostname) || (rules.homeNetwork && isWrittenAsHome(address));
+    if (!isNamed && !mayBeHome) throw siteNotNamed(address, rules.sites);
     const [addresses, networks] = await Promise.all([
       isIP(name) === 0 ? this.#addressesOf(hostname, signal) : [name],
       this.#networks(signal),
@@ -121,6 +136,7 @@ export class NodeInternet extends Internet {
     if (place === "home-network" && !rules.homeNetwork) {
       throw new ToolCallRefused("not-allowed", "This tool may not reach your home network.");
     }
+    if (!isNamed && place !== "home-network") throw siteNotNamed(address, rules.sites);
     return addresses;
   }
 
@@ -268,6 +284,13 @@ function beforeAbort<Value>(work: Promise<Value>, signal: AbortSignal): Promise<
     signal.addEventListener("abort", stop, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
   });
+}
+
+function siteNotNamed(address: URL, named: AllowedSites): SiteNotNamed {
+  const site = siteOf(address);
+  return named?.includes(site)
+    ? new SiteNotNamed(site, `This tool reaches ${site} by https alone.`)
+    : new SiteNotNamed(site);
 }
 
 function addressRefused(): ToolCallRefused {

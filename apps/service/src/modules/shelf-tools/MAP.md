@@ -5,13 +5,15 @@
 - The rules of a Tool version's files, in `domain/`: what a change does to them, their paths and limits (`changeFiles`), the declaration `tool.json` (`readDeclaration`), and what the files load (`referenceProblems`).
 - The tools, their versions and files (`ShelfTools` on `shelf_tools`, `shelf_tool_versions`, `shelf_tool_files` and `shelf_tool_file_contents`), the removed ones, and the daily sweep that deletes those for good after 30 days.
 - The one way in from a tool (`ToolCalls`, behind `POST /shelf-tools/:toolId/calls` for an open page and `RunOffice` for a background run): each call is checked against the tool, its access and the limits as it comes. `office.js` (`domain/office-js.ts`) is the tool's end of it, one script for each.
-- What a tool reads of The Office (`OfficeReads`, over `OfficeProjects`, `OfficeWork` and `OfficeStats`): narrowed to its Projects and mapped field by field. `ToolCalls` checks the access first.
+- What a tool reads of The Office (`OfficeReads`, over `OfficeProjects`, `OfficeWork` and `OfficeStats`): narrowed to the Projects of the access row it reads by (`domain/row-projects.ts`) and mapped field by field. `ToolCalls` checks the access first.
 - What a tool creates (`ToolCreates` on `shelf_tool_creates`): checked, asked of the user first where they set that, limited an hour, made by Work, and kept as the tool's record, whose old refusals a daily sweep deletes.
 - What tools are told of (`ToolEvents`, from Work's events by `WorkToolEvents`), to the open pages by `ShelfToolTold` and, kept in `shelf_tool_events`, to the background part.
 - The background runs (`ToolRuns` on `shelf_tool_runs`): when one starts, waits, is stopped or cut, and when the background part itself is stopped. `BackgroundContainers` runs each in Docker; `background-runner.ts` is what runs inside.
-- The record (`ToolRecord`): the creates and the runs together, newest first, with the daily sweep of old runs.
+- The record (`ToolRecord`): the creates, the runs and the refused sites together, newest first, with the daily sweep of old runs.
 - A tool's saved data and its copies (`SavedDataRepository` on `shelf_tool_values`, `shelf_tool_data_copies` and `shelf_tool_copy_values`), and `ToolData`, which the Data tab reads and which sweeps old copies daily.
 - The internet and the home network for tools (`NodeInternet`), with the addresses it refuses (`domain/address-rules.ts`), and the files fetched for an Agent (`FetchedFiles`).
+- The named sites (`domain/named-sites.ts`): which a version may name, which a tool may reach, and what a version asks for beyond them. The sites refused to an open page (`RefusedSites` on `shelf_tool_refused_sites`), with a daily sweep; a run keeps its own among its requests.
+- What closes the ways round the sites for a held tool: the page's policy (`domain/tool-page-policy.ts`), the first line of each script (`domain/peer-connections.ts`) and the refusal of scripts inside HTML (`domain/scripts-in-html.ts`).
 - The page passes and what they open (`ToolPages`): a version's files, `office.js`, `office.css` and the fonts, served below `/tool-pages/` by `ToolPagesController`.
 - The example tools (`ToolExamples`), read by `FolderExampleTools` from `apps/service/shelf-tool-examples/<key>/`: `example.json` and the tool's `files/`. A tool made from one keeps its key in `shelf_tools.example`, which only says what the shelf still lists.
 - The Agents' guide to building a tool (`guideWords`), made from the limits the module checks by.
@@ -37,8 +39,14 @@
 - Passes are in memory, so a restart ends them all; an open page then needs **Reload**.
 - Only `ToolCalls` answers a tool. Which tool calls is The Office's page's word (`OpenedTool`), never in the call itself; the contract's strict schemas refuse a call that names one.
 - `NodeInternet` connects to the address it checked and never looks the name up again; anything that sends a tool's request goes through it.
-- Never import Telemetry's module here: it reads Notifications, which imports this one, hence the registry.
-- In `OfficeReads` write each answer's fields out, never spread a record, and pass In which Projects as `SeenProjects`: an empty list is no Project, where a filter elsewhere may take it for every one.
+- `ShelfTool.sites`: null is the whole internet, an empty list no site.
+- A tool is held by `sites`, not by its version in use: a version used without the whole internet leaves the sites of before (`sitesInUse`).
+- A site is checked before its name is looked up, on each redirect too; a name that reads as a device at home (`isWrittenAsHome`) goes by the home network's access instead.
+- What a tool may be allowed is one list, `@the-office/contracts/shelf-tool-access-list`, which `domain/` and `application/` alone may import: a new power starts there.
+- Never import Telemetry's module: it reads Notifications, which imports this one, hence the registry.
+- In `OfficeReads` write each answer's fields out, never spread a record, and pass the row's Projects as `SeenProjects`: an empty list is no Project, where a filter elsewhere may take it for every one.
+- `shelf_tools.projects` is for the release before alone, written and read by `previous-release-projects.ts` beside `row_projects`: never an empty list, which fails that release's whole shelf. When that release changed it since, it wins.
+- A row's Projects go with its access: `ShelfTool.projects` only ever has rows that are allowed (`projectsOfAllowed`).
 - A create is in the record before Work makes it, under the id chosen for it, and is turned to refused when Work doesn't: none is ever made unrecorded. The limit is counted under the tool's row lock.
 - An answer to an ask checks access, alarm and Projects again, as they may have changed since. A refusal for the same reason within an hour of the last joins its row, and only a new one tells of the limit.
 - `officeScript` makes both ends' `office.js`: a change of one's calls is a change of the other's.
@@ -76,6 +84,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `POST /shelf-tools/:toolId/calls`: ShelfToolCallsController.answer
 - `PUT /shelf-tools/:toolId/access`: ShelfToolDataController.giveAccess
 - `PUT /shelf-tools/:toolId/projects`: ShelfToolDataController.setProjects
+- `PUT /shelf-tools/:toolId/sites`: ShelfToolDataController.setSites
 - `GET /shelf-tools/:toolId/data`: ShelfToolDataController.read
 - `GET /shelf-tools/:toolId/data/values`: ShelfToolDataController.download
 - `GET /shelf-tools/:toolId/data/copies/:copyId/values`: ShelfToolDataController.downloadCopy
@@ -85,6 +94,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `POST /shelf-tools/:toolId/versions/:version/keep-unused`: ShelfToolDataController.keepUnused
 - `GET /shelf-tools/:toolId/record`: ShelfToolRecordController.read
 - `GET /shelf-tools/:toolId/runs/:runId`: ShelfToolRecordController.readRun
+- `GET /shelf-tools/:toolId/refused-sites`: ShelfToolRecordController.readRefusedSites
 - `GET /shelf-tools/:toolId/requests`: ShelfToolRecordController.requests
 - `POST /shelf-tools/:toolId/creates/:createId/answer`: ShelfToolRecordController.answer
 - `GET /shelf-tools`: ShelfToolsController.list
@@ -100,13 +110,13 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ## Tables
 
-- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_file_contents, shelf_tool_files, shelf_tool_values, shelf_tool_data_copies, shelf_tool_copy_values, shelf_tool_creates, shelf_tool_runs, shelf_tool_events
+- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_file_contents, shelf_tool_files, shelf_tool_values, shelf_tool_data_copies, shelf_tool_copy_values, shelf_tool_creates, shelf_tool_refused_sites, shelf_tool_runs, shelf_tool_events
 
 ## Files
 
 ### ./
 
-- `shelf-tools.fixtures.ts`: CTO_CHAT, CtosSession, CtosChat, SwitchedTabs, EchoingInternet, RECORDS, aTaskRecord, RecordedStats, officeRecords, officeRecordStandIns, RecordedCreates, ScriptedRun, ScriptedContainers, untilStopped, SwitchedAlarm, shelfToolStandIns
+- `shelf-tools.fixtures.ts`: CTO_CHAT, EVERYWHERE, inProjects, pickedForAll, CtosSession, CtosChat, SwitchedTabs, EchoingInternet, RECORDS, aTaskRecord, RecordedStats, officeRecords, officeRecordStandIns, RecordedCreates, ScriptedRun, ScriptedContainers, untilStopped, SwitchedAlarm, shelfToolStandIns
 - `shelf-tools.module.ts`: ShelfToolsModuleOptions, ShelfToolsModule
 
 ### adapters/containers/
@@ -163,6 +173,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `shelf-tool-reading-tools.ts`: ShelfToolReadingTools
 - `tool-answers.ts`: postVersion, answered
 - `words-for-agents.ts`: toolLine, versionStateWords, toolWords, fileWords, recordWords, runWords, guideWords
+- Tests: words-for-agents.test.ts
 
 ### adapters/page-bridge/
 
@@ -171,10 +182,12 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 ### adapters/postgres/
 
 - `postgres-background-repository.ts`: PostgresBackgroundRepository
+- `postgres-refused-sites-repository.ts`: PostgresRefusedSitesRepository
 - `postgres-saved-data-repository.ts`: PostgresSavedDataRepository
 - `postgres-shelf-tool-repository.ts`: PostgresShelfToolRepository
 - `postgres-tool-creates-repository.ts`: PostgresToolCreatesRepository
-- `shelf-tools.schema.ts`: StoredDeclaration, shelfTools, shelfToolVersions, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolRuns, shelfToolEvents
+- `previous-release-projects.ts`: OneChoice, StoredRowProjects, oneChoiceOf, rowProjectsOf
+- `shelf-tools.schema.ts`: StoredDeclaration, shelfTools, shelfToolVersions, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolRefusedSites, shelfToolRuns, shelfToolEvents
 - `stored-data.ts`: Transaction, ToolRow, NEXT_REVISION, sizeOf, savedDataOf, applyDataChange
 - `tool-rows.ts`: rowOf, toolOf, declarationOf
 
@@ -208,6 +221,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `fetched-files.ts`: FetchedFiles
 - `office-reads.ts`: OfficeReads
 - `office-stats-registry.ts`: OfficeStatsRegistry
+- `refused-sites.ts`: REFUSED_SITES_SWEEP, RefusedSites
 - `request-limits.ts`: RequestLimits
 - `run-office.ts`: RunOffice
 - `running-tool.ts`: runningTool, refuseGone
@@ -222,7 +236,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `tool-pages.ts`: GivenPass, PageFile, ToolPages
 - `tool-record.ts`: OLD_RUNS_SWEEP, RecordEntry, ToolRecord
 - `tool-runs.ts`: TRIED_AGAIN_MS, ToolRuns
-- Tests: shelf-tools.test.ts, tool-calls.test.ts, tool-creates.test.ts, tool-reads.test.ts, tool-runs.test.ts
+- Tests: run-office.test.ts, shelf-tools.test.ts, tool-calls.test.ts, tool-creates.test.ts, tool-reads.test.ts, tool-runs.test.ts
 
 ### domain/
 
@@ -235,22 +249,27 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `file-references.ts`: referenceProblems
 - `guide-example.ts`: GUIDE_EXAMPLE
 - `internet-limits.ts`: REQUEST_MS, SENT_BYTES, RECEIVED_BYTES, REDIRECTS, REQUESTS_AT_ONCE, REQUESTS_A_MINUTE
+- `named-sites.ts`: NamedSites, AllowedSites, NAMED_SITES, IsPrivateReading, isPrivateReading, siteNameProblems, siteOf, isAllowedSite, isWrittenAsHome, isIpAddress, SitesBeyond, sitesBeyond, sitesInUse, chosenSites
 - `office-css.ts`: SANS_FONT, MONO_FONT, OFFICE_FONTS, ToolLook, officeCss
 - `office-js.ts`: OFFICE_JS, BACKGROUND_OFFICE_JS
-- `office-read.ts`: OfficeRead, StatsSplit, TaskPlace, TASKS_A_PAGE, READ_ACCESS
+- `office-read.ts`: OfficeRead, StatsSplit, TaskPlace, TASKS_A_PAGE
+- `peer-connections.ts`: withoutPeerConnections
+- `refused-site.ts`: OTHER_SITES, SITES_A_RUN, REFUSED_SITES_AN_HOUR, RefusedSite, RefusedSiteEntry, SiteRefusals, recordedSite
 - `repository-address.ts`: addressWithoutSignIn
+- `row-projects.ts`: RowProjects, ToolProjects, NOTHING_PICKED, ROWS_WITH_PROJECTS, takesOfficeWide, isNothingPicked, isInRow, withRowProjects, projectsOfAllowed
 - `saved-data.ts`: VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES, KEPT_COPIES, COPY_KEPT_DAYS, DataSize, CopyBefore, DataCopy, SavedData, DataChange, copyKeptUntil, oldestCopyKept, needsOlderData, dataAsVersionStarts, DataFormats, refuseUnlessReadable, convertsDataTo, refuseBadName, StoredValue, storedValue, refusePastLimits
+- `scripts-in-html.ts`: scriptInHtmlProblems
 - `shelf-tool-events.ts`: ShelfToolChanged, ShelfToolDataChanged, ShelfToolRecordChanged, ShelfToolCreateLimitReached, ShelfToolTold, ShelfToolRequestAnswered, ShelfToolBackgroundStopped
 - `shelf-tool-refused.ts`: ShelfToolRefused, ShelfToolNotFound
 - `shelf-tool.ts`: UserMention, ShelfToolAuthor, ShelfToolDetails, BackgroundStopReason, BackgroundStop, DoneBy, ShelfTool, ToolVersion, KEPT_VERSIONS, REMOVED_KEPT_DAYS, deletedForGoodAt, oldestKeptVersion, LineLimits, LINE_LIMITS, checkedDetails, lineProblems, runsInBackground, versionToChange, refuseUnlessNewest
-- `tool-access.ts`: ACCESS_KEYS, AccessKey, BACKGROUND_ACCESS, DECLARED_ACCESS_KEYS, ToolAccess, AccessSetting, AskedAccess, isAccessKey, askedKeys, withAccess, narrowedTo, askedBeyond
-- `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, ToolRequest, ToolRequestAnswer, ToolCall
-- `tool-create.ts`: CreateContent, storableContent, CreatedRecord, OfficeCreate, CREATE_ACCESS, CreateAskedFirst, CreateState, CreateSource, NewToolCreate, RefusedCreate, ToolCreateEntry, RecordPlace, CREATES_AN_HOUR, REFUSALS_KEPT_DAYS, anHourBefore, OldestAnswerable, oldestAnswerable, answerableUntil, WaitingCreate, oldestRefusalKept, refusedTitle
-- `tool-event.ts`: TOOL_EVENT_KINDS, ToolEventKind, EVENT_ACCESS, ToolEvent, isToolEventKind, OfficeEvent, mayBeTold
+- `tool-access.ts`: BACKGROUND_ACCESS, DECLARED_ACCESS_KEYS, accessOfCall, ToolAccess, AccessSetting, AskedAccess, isAccessKey, askedKeys, withAccess, narrowedTo, askedBeyond, ACCESS_KEYS, AccessKey
+- `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, pickedFor, SiteNotNamed, ToolRequest, ToolRequestAnswer, ToolCall
+- `tool-create.ts`: CreateContent, storableContent, CreatedRecord, OfficeCreate, accessToCreate, CreateAskedFirst, CreateState, CreateSource, NewToolCreate, RefusedCreate, ToolCreateEntry, RecordPlace, CREATES_AN_HOUR, REFUSALS_KEPT_DAYS, anHourBefore, OldestAnswerable, oldestAnswerable, answerableUntil, WaitingCreate, oldestRefusalKept, refusedTitle
+- `tool-event.ts`: accessOfEvent, ToolEvent, isToolEventKind, OfficeEvent, mayBeTold, TOOL_EVENT_KINDS, ToolEventKind
 - `tool-files.ts`: ToolFile, ListedFile, TextEdit, WrittenFile, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
 - `tool-page-policy.ts`: toolPageHeaders
 - `version-review.ts`: MakerRights, MakerLack, WaitReason, makerLacks, withOlderData, withoutOlderData
-- Tests: address-rules.test.ts, file-references.test.ts, office-js.test.ts, repository-address.test.ts, shelf-tool-examples.test.ts, tool-files.test.ts
+- Tests: address-rules.test.ts, file-references.test.ts, named-sites.test.ts, office-js.test.ts, peer-connections.test.ts, repository-address.test.ts, scripts-in-html.test.ts, shelf-tool-examples.test.ts, tool-files.test.ts, tool-page-policy.test.ts
 
 ### ports/
 
@@ -263,6 +282,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `office-fonts.ts`: OfficeFonts
 - `office-records.ts`: ProjectRecord, TaskRecord, WholeTaskRecord, InitiativeRecord, RoadmapItemRecord, RoadmapRecord, IdeaRecord, ReadProjects, TasksQuery, OfficeProjects, OfficeWork, WeekFigures, Spend, FiguresOverTime, OverTimeQuery, OfficeStats
 - `operated-tabs.ts`: OperatedTabs
+- `refused-sites-repository.ts`: RefusedSitesRepository
 - `saved-data-repository.ts`: DataOfCall, SavedValue, ValuesReader, ValuesWriter, SavedDataRepository
 - `session-makers.ts`: SessionMaker, SessionMakers
 - `shelf-tool-repository.ts`: KeptVersion, ToolWithWaiting, ListeningTool, VersionToUse, ToolToChange, ToolChange, NewVersion, ShelfToolRepository

@@ -145,6 +145,7 @@ describe("officeStatusText", () => {
             tool: { id: "tool1", name: "Bins", icon: "trash-2", colour: "green", isOn: true },
             version: 2,
             asksFor: ["read-tasks"],
+            asksForSites: [],
             waitsFor: [],
             waitingSince: AN_HOUR_AGO,
           },

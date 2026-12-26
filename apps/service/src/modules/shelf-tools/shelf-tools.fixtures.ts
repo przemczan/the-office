@@ -8,7 +8,9 @@ import {
 import { OfficeAlarm } from "./ports/office-alarm.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
-import type { ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
+import { ROWS_WITH_PROJECTS, type RowProjects, type ToolProjects } from "./domain/row-projects.js";
+import type { AccessKey, AccessSetting } from "./domain/tool-access.js";
+import type { ToolCallRefused, ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
 import type { CreateContent } from "./domain/tool-create.js";
 import { Internet, type RequestRules } from "./ports/internet.js";
 import { OfficeCreates, type CreatingTool } from "./ports/office-creates.js";
@@ -27,6 +29,25 @@ import { SessionMakers, type SessionMaker } from "./ports/session-makers.js";
 import { ToolThreads, type ToolVersionMade } from "./ports/tool-threads.js";
 
 export const CTO_CHAT = "0b0f7a52-6a3e-4f0c-9b1e-3f5a2f0c7d11";
+
+export const EVERYWHERE: RowProjects = { projects: null, officeWide: true };
+
+export function inProjects(...projects: string[]): RowProjects {
+  return { projects, officeWide: false };
+}
+
+/** The same Projects picked for each row `access` allows that takes them. */
+export function pickedForAll(
+  access: Readonly<Partial<Record<AccessKey, AccessSetting>>>,
+  picked: RowProjects = EVERYWHERE,
+): ToolProjects {
+  return Object.fromEntries(
+    ROWS_WITH_PROJECTS.filter((key) => (access[key] ?? "off") !== "off").map((key) => [
+      key,
+      picked,
+    ]),
+  );
+}
 
 /** The session "cto-session" is the CTO's, on Ann's word, in the chat Thread `CTO_CHAT`. */
 export class CtosSession extends SessionMakers {
@@ -83,8 +104,11 @@ class NamedFonts extends OfficeFonts {
 export class EchoingInternet extends Internet {
   readonly sent: { readonly request: ToolRequest; readonly rules: RequestRules }[] = [];
   status = 200;
+  /** What each request is refused with, while it is set. */
+  refusal: ToolCallRefused | undefined;
 
   send(request: ToolRequest, rules: RequestRules): Promise<ToolRequestAnswer> {
+    if (this.refusal) return Promise.reject(this.refusal);
     this.sent.push({ request, rules });
     return Promise.resolve({
       status: this.status,

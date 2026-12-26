@@ -13,6 +13,16 @@ const DOMAIN_EVENT_FILE = "events/domain-event";
 /** The wire format of the HTTP API and the WebSocket push, mapped to and from in adapters only. */
 const CONTRACTS_PACKAGE = "@the-office/contracts";
 
+/**
+ * The one entry of the contracts an inner layer reads: the Tool shelf's access list, plain data the
+ * web needs as it is. The user approved it for this module's domain and application alone.
+ */
+const SHELF_TOOL_ACCESS_LIST = {
+  specifier: `${CONTRACTS_PACKAGE}/shelf-tool-access-list`,
+  module: "shelf-tools",
+  layers: ["domain", "application"] as readonly Layer[],
+};
+
 const TEMPLATE = "See the module template in apps/service/docs/module-template.md.";
 
 export interface ImportInWorkspace {
@@ -59,11 +69,17 @@ export function modulePackageViolation(
   importer: Place,
   importerIsTest: boolean,
   packageName: string,
+  /** The whole import as written, with the package's entry it names. */
+  specifier: string,
 ): string | undefined {
   if (importer.kind !== "layer" || importerIsTest || importer.layer === "adapters") {
     return undefined;
   }
-  return packageName === CONTRACTS_PACKAGE
+  const readsAccessList =
+    specifier === SHELF_TOOL_ACCESS_LIST.specifier &&
+    importer.module === SHELF_TOOL_ACCESS_LIST.module &&
+    SHELF_TOOL_ACCESS_LIST.layers.includes(importer.layer);
+  return packageName === CONTRACTS_PACKAGE && !readsAccessList
     ? `The ${importer.layer} layer imports ${CONTRACTS_PACKAGE}; only adapters map to and from the contracts. ${TEMPLATE}`
     : undefined;
 }

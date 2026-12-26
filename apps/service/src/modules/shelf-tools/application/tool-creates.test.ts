@@ -9,15 +9,22 @@ import type { ManualSchedule } from "../../../platform/schedule/schedule.fixture
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { PostgresBackgroundRepository } from "../adapters/postgres/postgres-background-repository.js";
+import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
 import { ShelfToolCreateLimitReached } from "../domain/shelf-tool-events.js";
 import { ToolCallRefused, type ToolCallRefusalCode } from "../domain/tool-call.js";
 import { CreateAskedFirst, CREATES_AN_HOUR, type CreateContent } from "../domain/tool-create.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
+import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
-import { officeRecordStandIns, RecordedCreates } from "../shelf-tools.fixtures.js";
+import {
+  inProjects,
+  officeRecordStandIns,
+  pickedForAll,
+  RecordedCreates,
+} from "../shelf-tools.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { REFUSED_CREATES_SWEEP, ToolCreates } from "./tool-creates.js";
 import { ToolRecord } from "./tool-record.js";
@@ -58,6 +65,7 @@ beforeAll(async () => {
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+      { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       ...officeRecordStandIns(undefined, office),
       ShelfTools,
@@ -85,8 +93,8 @@ afterAll(async () => {
 
 /** A tool that asks to create both, with `setting` for each; undefined leaves them off. */
 async function aTool(setting?: "asked" | "allowed"): Promise<string> {
-  const access = { "create-ideas": "To note it.", "create-tasks": "To plan it." };
-  const declaration = JSON.stringify({ format: 1, page: "index.html", access });
+  const asked = { "create-ideas": "To note it.", "create-tasks": "To plan it." };
+  const declaration = JSON.stringify({ format: 1, page: "index.html", access: asked });
   const { id } = await tools.create(
     { name: "Release radar", whatItDoes: "Watches.", icon: "radar", colour: "green" },
     {
@@ -102,8 +110,8 @@ async function aTool(setting?: "asked" | "allowed"): Promise<string> {
     },
     BY_CTO,
   );
-  const settings = setting && { "create-ideas": setting, "create-tasks": setting };
-  await tools.useReviewed(id, 1, { access: settings ?? {} });
+  const access = setting ? { "create-ideas": setting, "create-tasks": setting } : {};
+  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) });
   return id;
 }
 
@@ -129,7 +137,7 @@ async function codeOf(work: Promise<unknown>): Promise<ToolCallRefusalCode | und
 
 async function recordOf(toolId: string) {
   const { entries } = await app.get(ToolRecord).page(toolId, undefined);
-  return entries.map((entry) => (entry.kind === "create" ? entry.create : entry.run));
+  return entries.flatMap((entry) => (entry.kind === "create" ? [entry.create] : []));
 }
 
 describe("what a tool creates", { timeout: 30_000 }, () => {
@@ -245,7 +253,7 @@ describe("what a tool creates", { timeout: 30_000 }, () => {
 
   it("stays in the Projects chosen for the tool, and one outside answers as an unknown one", async () => {
     const id = await aTool("allowed");
-    await tools.setProjects(id, ["shown"]);
+    await tools.setProjects(id, ["create-ideas", "create-tasks"], inProjects("shown"));
 
     await expect(create(id, { ...TASK, projectId: "outside" })).rejects.toThrow(
       /^There is no Project "outside"\.$/,

@@ -78,6 +78,7 @@ describe("waitingWords", () => {
       },
       version: 8,
       asksFor: ["read-tasks"],
+      asksForSites: [],
       waitsFor: [],
       waitingSince: SINCE,
     };

@@ -82,11 +82,25 @@ function declared(value: unknown) {
 describe("readDeclaration", () => {
   it("reads what is declared, and what a field left out means", () => {
     expect(declared({ format: 1, page: "index.html" })).toEqual({
-      declaration: { format: 1, page: "index.html", dataFormat: 1, access: {}, background: null },
+      declaration: {
+        format: 1,
+        page: "index.html",
+        dataFormat: 1,
+        access: {},
+        background: null,
+        sites: null,
+      },
     });
     const access = { "reach-home-network": "To read the meter." };
     expect(declared({ format: 1, page: "index.html", dataFormat: 2, access })).toEqual({
-      declaration: { format: 1, page: "index.html", dataFormat: 2, access, background: null },
+      declaration: {
+        format: 1,
+        page: "index.html",
+        dataFormat: 2,
+        access,
+        background: null,
+        sites: null,
+      },
     });
   });
 

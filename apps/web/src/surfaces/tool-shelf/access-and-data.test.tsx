@@ -72,14 +72,21 @@ const dialog = (): Element => {
 
 const asks = (setting: "off" | "allowed"): ShelfTool => ({
   ...TOOL,
-  access: [{ key: "reach-home-network", reason: "Reads <b>the meter</b>.", setting }],
+  access: [
+    { key: "reach-home-network", reason: "Reads <b>the meter</b>.", setting, projects: null },
+  ],
 });
 
 const useVersion = async (data: ShelfToolData, version: number) => {
   const using = {
     ...NEW_SHAPE,
     access: [
-      { key: "reach-home-network", reason: "Reads the meter.", setting: "allowed" },
+      {
+        key: "reach-home-network",
+        reason: "Reads the meter.",
+        setting: "allowed",
+        projects: null,
+      },
     ] as const,
   };
   const answer = () => ({ status: 200, body: using });

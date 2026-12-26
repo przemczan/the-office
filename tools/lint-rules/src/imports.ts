@@ -33,7 +33,13 @@ export type ImportTarget =
       readonly path: string;
       readonly workspace: Workspace | undefined;
     }
-  | { readonly kind: "package"; readonly name: string; readonly workspace: Workspace | undefined };
+  | {
+      readonly kind: "package";
+      readonly name: string;
+      /** The import as written: the package's name, with the entry it names if any. */
+      readonly specifier: string;
+      readonly workspace: Workspace | undefined;
+    };
 
 /** Why the import breaks a rule, or undefined if it doesn't. */
 export type ImportCheck = (anImport: Import) => string | undefined;
@@ -67,7 +73,7 @@ export function checkImports(context: Context, check: ImportCheck): Visitor {
     const name = packageNameOf(specifier);
     return name === undefined
       ? undefined
-      : { kind: "package", name, workspace: workspaceNamed(repository, name) };
+      : { kind: "package", name, specifier, workspace: workspaceNamed(repository, name) };
   };
 
   return {

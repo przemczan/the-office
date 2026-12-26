@@ -8,11 +8,12 @@ import {
   ShelfToolRequestAnswered,
 } from "../domain/shelf-tool-events.js";
 import type { ShelfTool, UserMention } from "../domain/shelf-tool.js";
-import { ToolCallRefused } from "../domain/tool-call.js";
+import { isInRow, type RowProjects } from "../domain/row-projects.js";
+import { pickedFor, ToolCallRefused } from "../domain/tool-call.js";
 import {
+  accessToCreate,
   anHourBefore,
   answerableUntil,
-  CREATE_ACCESS,
   CreateAskedFirst,
   CREATES_AN_HOUR,
   oldestAnswerable,
@@ -73,7 +74,7 @@ export class ToolCreates implements OnModuleInit {
   ): Promise<CreatedByTool | CreateAskedFirst> {
     const content = storableContent(asked);
     const tool = runningTool(await this.tools.find(source.toolId));
-    const asksFirst = tool.access[CREATE_ACCESS[content.record].key] === "asked";
+    const asksFirst = tool.access[accessToCreate(content.record).key] === "asked";
     const [id, recordId] = [randomUUID(), randomUUID()];
     const at = this.schedule.now();
     try {
@@ -144,7 +145,7 @@ export class ToolCreates implements OnModuleInit {
     const tools = new Map(onShelf.map((tool) => [tool.id, tool]));
     return waiting.flatMap((create) => {
       const tool = tools.get(create.toolId);
-      const mayCreate = tool?.access[CREATE_ACCESS[create.content.record].key] !== undefined;
+      const mayCreate = tool?.access[accessToCreate(create.content.record).key] !== undefined;
       if (!tool || tool.switchedOff || !mayCreate) return [];
       return [
         {
@@ -159,32 +160,34 @@ export class ToolCreates implements OnModuleInit {
   }
 
   private async refuseUnlessAllowed(tool: ShelfTool, content: CreateContent): Promise<void> {
-    const { key, creates } = CREATE_ACCESS[content.record];
+    const { key, mayNot } = accessToCreate(content.record);
     if (tool.access[key] === undefined) {
-      throw new ToolCallRefused("not-allowed", `This tool may not create ${creates}.`);
+      throw new ToolCallRefused("not-allowed", `This tool may not ${mayNot}.`);
     }
+    const picked = pickedFor(tool, key);
     if (await this.office.isStoppedByAlarm()) {
       throw new ToolCallRefused("alarm", "The fire alarm is on.");
     }
     const problems = [
       ...this.office.problems(content),
-      ...(await this.projectProblems(tool, content)),
+      ...(await this.projectProblems(picked, content)),
     ];
     if (problems.length > 0) throw new ToolCallRefused("wrong-call", problems.join(" "));
   }
 
-  /** To a tool kept to some Projects, one outside them is as unknown as one that isn't there. */
+  /** A Project outside those picked for the row is as unknown as one that isn't there. */
   private async projectProblems(
-    { projects }: ShelfTool,
+    picked: RowProjects,
     { projectId }: CreateContent,
   ): Promise<readonly string[]> {
     if (projectId === null) {
-      return projects === null
+      return isInRow(picked, [])
         ? []
         : ["This tool may only create in its Projects, so an Office-wide Idea isn't one it may."];
     }
-    const isSeen = projects === null || projects.includes(projectId);
-    const isKnown = isSeen && (await this.projects.list()).some(({ id }) => id === projectId);
+    const isKnown =
+      isInRow(picked, [projectId]) &&
+      (await this.projects.list()).some(({ id }) => id === projectId);
     return isKnown ? [] : [`There is no Project "${projectId}".`];
   }
 

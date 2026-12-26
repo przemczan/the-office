@@ -21,11 +21,14 @@ export function AccessRows({
   tool,
   version,
   rows,
+  onPick,
 }: {
   readonly tool: ShelfTool;
   /** The version in use, whose reasons show. */
   readonly version: number;
   readonly rows: readonly ShelfToolAccess[];
+  /** Asks to pick the Projects of one of them. */
+  readonly onPick: (row: ShelfToolAccess) => void;
 }): ReactNode {
   const setting = useToolChange(tool.id, ({ key, to }: AccessChange) =>
     to === "off"
@@ -39,16 +42,16 @@ export function AccessRows({
         {rows.map((access) => (
           <AccessRow
             key={access.key}
-            asked={access}
-            backgroundEvents={tool.background?.events}
-            setting={
+            row={
               setting.isPending && setting.variables.key === access.key
-                ? setting.variables.to
-                : access.setting
+                ? { ...access, setting: setting.variables.to }
+                : access
             }
+            backgroundEvents={tool.background?.events}
             onChange={(to) => {
               if (!setting.isPending) setting.mutate({ key: access.key, to });
             }}
+            onPick={() => onPick(access)}
           />
         ))}
       </ul>

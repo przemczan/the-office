@@ -1,9 +1,14 @@
 import type { OfficeRead } from "./office-read.js";
+import { isNothingPicked, NOTHING_PICKED, type RowProjects } from "./row-projects.js";
+import type { ShelfTool } from "./shelf-tool.js";
+import type { AccessKey } from "./tool-access.js";
 import type { OfficeCreate } from "./tool-create.js";
 
 /** Why a tool's call is refused, for the tool's code (spec §2.19, "The way in"). */
 export type ToolCallRefusalCode =
   | "not-allowed"
+  | "no-projects"
+  | "site-not-named"
   | "asked-and-declined"
   | "address-refused"
   | "limit"
@@ -22,6 +27,25 @@ export class ToolCallRefused extends Error {
   ) {
     super(message);
     this.name = "ToolCallRefused";
+  }
+}
+
+/** The Projects picked for a row that is allowed; one with none doesn't work yet. */
+export function pickedFor({ projects }: Pick<ShelfTool, "projects">, key: AccessKey): RowProjects {
+  const picked = projects[key] ?? NOTHING_PICKED;
+  if (isNothingPicked(picked)) {
+    throw new ToolCallRefused("no-projects", "No Project is picked for this yet.");
+  }
+  return picked;
+}
+
+/** A request to a site the tool didn't name, the one asked for or one it was redirected to. */
+export class SiteNotNamed extends ToolCallRefused {
+  constructor(
+    readonly site: string,
+    message = `This tool didn't name ${site} among its sites.`,
+  ) {
+    super("site-not-named", message);
   }
 }
 

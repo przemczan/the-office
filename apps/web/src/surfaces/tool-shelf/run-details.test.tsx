@@ -58,7 +58,7 @@ const RUN: ShelfToolRecordRun = {
   eventCount: EVENTS.length,
   error: { message: "Cannot read <b>tag</b>", file: "background.js", line: 23 },
   read: { projects: 1, tasks: 14 },
-  requests: [{ site: "api.example.com", requests: 2, bytes: 2048, failed: 1 }],
+  requests: [{ site: "api.example.com", requests: 2, bytes: 2048, failed: 1, refused: 0 }],
   logLines: 2,
   logLinesLeftOut: 3,
   eventsSkipped: 1,

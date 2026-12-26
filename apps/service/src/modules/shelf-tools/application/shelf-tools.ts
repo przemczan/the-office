@@ -4,6 +4,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { readDeclaration, type Declaration } from "../domain/declaration.js";
 import { referenceProblems } from "../domain/file-references.js";
+import { scriptInHtmlProblems } from "../domain/scripts-in-html.js";
 import {
   dataAsVersionStarts,
   needsOlderData,
@@ -13,6 +14,19 @@ import {
 import { authorWords } from "../domain/author-words.js";
 import { ShelfToolChanged, ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
+import {
+  chosenSites,
+  sitesBeyond,
+  sitesInUse,
+  type AllowedSites,
+  type SitesBeyond,
+} from "../domain/named-sites.js";
+import {
+  projectsOfAllowed,
+  withRowProjects,
+  type RowProjects,
+  type ToolProjects,
+} from "../domain/row-projects.js";
 import {
   checkedDetails,
   deletedForGoodAt,
@@ -67,8 +81,10 @@ export interface MadeIn {
 export interface VersionReview {
   /** Each access they set; one left out stays as it is. */
   readonly access: Readonly<Partial<Record<AccessKey, AccessSetting | undefined>>>;
-  /** Left out, as it is. */
-  readonly projects?: readonly string[] | null | undefined;
+  /** What they picked for each row not Off then; one left out stays as it is. */
+  readonly projects?: Readonly<Partial<Record<AccessKey, RowProjects | undefined>>>;
+  /** The sites they allow; left out, those `sitesInUse` gives. */
+  readonly sites?: AllowedSites | undefined;
   /** Which data a version that reads an older shape starts with: a copy, or with null the data now. */
   readonly data?: { readonly copyId: string | null } | undefined;
 }
@@ -86,6 +102,8 @@ export interface WaitingToolVersion {
   readonly madeAt: Date;
   /** What it asks for beyond what the tool is allowed now. */
   readonly asksFor: readonly AccessKey[];
+  /** The sites it asks for beyond those the tool may reach now. */
+  readonly asksForSites: SitesBeyond;
   /** Why else it waits, with who made it or went back to it in words. */
   readonly waitsFor: readonly (
     | Exclude<WaitReason, { kind: "older-data" }>
@@ -124,6 +142,7 @@ export class ShelfTools implements OnModuleInit {
       version: number,
       madeAt,
       asksFor: askedBeyond(declaration.access, tool.access),
+      asksForSites: sitesBeyond(declaration.sites, tool.sites),
       waitsFor: waitsFor.map((reason) =>
         reason.kind === "older-data" ? { ...reason, by: authorWords(reason.by) } : reason,
       ),
@@ -184,7 +203,8 @@ export class ShelfTools implements OnModuleInit {
       waitingVersion: waits ? 1 : null,
       lastVersion: 1,
       access: {},
-      projects: null,
+      projects: {},
+      sites: waits ? null : sitesInUse(saved.declaration.sites, null),
       switchedOff: null,
       removed: null,
       backgroundStopped: null,
@@ -308,7 +328,7 @@ export class ShelfTools implements OnModuleInit {
   useReviewed(
     toolId: string,
     version: number,
-    { access: set, projects, data: chosen }: VersionReview,
+    { access: set, projects: picked = {}, sites, data: chosen }: VersionReview,
   ): Promise<ShelfTool> {
     return this.updated(toolId, (now) => {
       const { tool, versions, data } = now;
@@ -323,16 +343,25 @@ export class ShelfTools implements OnModuleInit {
         if (declaration.access[key] === undefined) throw notAskedFor(version);
         access = withAccess(access, key, setting);
       }
+      let projects: ToolProjects = projectsOfAllowed(tool.projects, access);
+      for (const [key, ofRow] of Object.entries(picked) as [AccessKey, RowProjects][]) {
+        projects = withRowProjects(projects, access, key, ofRow);
+      }
+      const change = inUse(
+        { ...now, tool: { ...tool, access, projects } },
+        version,
+        declaration,
+        this.schedule.now(),
+      );
       return {
-        ...inUse(
-          {
-            ...now,
-            tool: { ...tool, access, projects: projects === undefined ? tool.projects : projects },
-          },
-          version,
-          declaration,
-          this.schedule.now(),
-        ),
+        ...change,
+        tool:
+          sites === undefined
+            ? change.tool
+            : {
+                ...change.tool,
+                sites: chosenSites(declaration.sites, change.tool.sites, sites, version),
+              },
         ...this.dataChosen(data, version, declaration.dataFormat, chosen),
         waits: { version, for: [] },
       };
@@ -360,13 +389,7 @@ export class ShelfTools implements OnModuleInit {
     setting: Exclude<AccessSetting, "off">,
   ): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions }) => {
-      if (version !== tool.versionInUse) {
-        throw new ShelfToolRefused([
-          tool.versionInUse === null
-            ? "No version is in use yet. Review the one that waits."
-            : `Version ${tool.versionInUse} is in use now. Look at what it asks for, then allow it.`,
-        ]);
-      }
+      refuseUnlessInUse(tool, version);
       if (keptVersion(versions, version).declaration.access[key] === undefined) {
         throw notAskedFor(version);
       }
@@ -376,14 +399,32 @@ export class ShelfTools implements OnModuleInit {
 
   /** Takes an access back, whichever version is in use; the next call for it is refused. */
   takeBackAccess(toolId: string, key: AccessKey): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => {
+      const access = withAccess(tool.access, key, "off");
+      return { tool: { ...tool, access, projects: projectsOfAllowed(tool.projects, access) } };
+    });
+  }
+
+  /** Picks the same Projects for each of these rows, counting from the tool's next call on. */
+  setProjects(toolId: string, keys: readonly AccessKey[], picked: RowProjects): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool }) => ({
-      tool: { ...tool, access: withAccess(tool.access, key, "off") },
+      tool: {
+        ...tool,
+        projects: keys.reduce(
+          (projects, key) => withRowProjects(projects, tool.access, key, picked),
+          tool.projects,
+        ),
+      },
     }));
   }
 
-  /** In which Projects the tool reads: these alone, or every one with null. */
-  setProjects(toolId: string, projects: readonly string[] | null): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool }) => ({ tool: { ...tool, projects } }));
+  /** Allows these sites and no others, of those `version`, the one the user read, names or goes on with. */
+  setSites(toolId: string, version: number, chosen: AllowedSites): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool, versions }) => {
+      refuseUnlessInUse(tool, version);
+      const { sites: named } = keptVersion(versions, version).declaration;
+      return { tool: { ...tool, sites: chosenSites(named, tool.sites, chosen, version) } };
+    });
   }
 
   /** Deletes everything the tool saved, a copy kept; with nothing saved, changes nothing. */
@@ -452,7 +493,13 @@ export class ShelfTools implements OnModuleInit {
   /** A removed tool loses its access, so one restored is allowed anew. */
   async remove(toolId: string, by: ShelfToolAuthor): Promise<void> {
     await this.updated(toolId, ({ tool }) => ({
-      tool: { ...tool, access: {}, removed: { by, at: this.schedule.now() } },
+      tool: {
+        ...tool,
+        access: {},
+        projects: {},
+        sites: tool.sites && [],
+        removed: { by, at: this.schedule.now() },
+      },
     }));
   }
 
@@ -530,6 +577,15 @@ function refuseRemoved(tool: ShelfTool): void {
   if (tool.removed) throw new ShelfToolNotFound(tool.id);
 }
 
+function refuseUnlessInUse({ versionInUse }: ShelfTool, version: number): void {
+  if (version === versionInUse) return;
+  throw new ShelfToolRefused([
+    versionInUse === null
+      ? "No version is in use yet. Review the one that waits."
+      : `Version ${versionInUse} is in use now. Look at what it asks for, then allow it.`,
+  ]);
+}
+
 function keptVersion(versions: ToolToChange["versions"], version: number): VersionToUse {
   const kept = versions.get(version);
   if (!kept) throw versionNotKept(version);
@@ -543,14 +599,16 @@ function declarationInUse(tool: ShelfTool, versions: ToolToChange["versions"]): 
   return keptVersion(versions, tool.versionInUse).declaration;
 }
 
-/** The version in use, or waiting when it has a reason to or asks for more than is allowed. */
+/** The version in use, or waiting when it has a reason to or asks for more access or sites than allowed. */
 function putInUseOrWaiting(
   now: ToolToChange,
   version: number,
   { declaration, waitsFor }: VersionToUse,
   at: Date,
 ): ToolChange {
-  return waitsFor.length > 0 || askedBeyond(declaration.access, now.tool.access).length > 0
+  return waitsFor.length > 0 ||
+    askedBeyond(declaration.access, now.tool.access).length > 0 ||
+    sitesBeyond(declaration.sites, now.tool.sites).length > 0
     ? { tool: { ...now.tool, waitingVersion: version } }
     : inUse(now, version, declaration, at);
 }
@@ -559,16 +617,19 @@ function putInUseOrWaiting(
 function inUse(
   { tool, versions, data }: ToolToChange,
   version: number,
-  { access, dataFormat }: Declaration,
+  { access, dataFormat, sites }: Declaration,
   at: Date,
 ): ToolChange {
   const before = tool.versionInUse === null ? undefined : declarationInUse(tool, versions);
+  const narrowed = narrowedTo(access, tool.access);
   return {
     tool: {
       ...tool,
       versionInUse: version,
       waitingVersion: null,
-      access: narrowedTo(access, tool.access),
+      access: narrowed,
+      projects: projectsOfAllowed(tool.projects, narrowed),
+      sites: sitesInUse(sites, tool.sites),
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),
   };
@@ -632,6 +693,7 @@ function checkedVersion(
   }
   const read = readDeclaration(after);
   if (!read.declaration) problems.push(...read.problems);
+  else if (read.declaration.sites !== null) problems.push(...scriptInHtmlProblems(after));
   problems.push(...referenceProblems(after));
   if (problems.length > 0 || !read.declaration) throw new ShelfToolRefused(problems);
   return { files: after, changed, filesChanged, declaration: read.declaration };

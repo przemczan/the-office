@@ -5,7 +5,13 @@ import {
   type AskedAccess,
 } from "./tool-access.js";
 import {
-  EVENT_ACCESS,
+  isPrivateReading,
+  siteNameProblems,
+  type IsPrivateReading,
+  type NamedSites,
+} from "./named-sites.js";
+import {
+  accessOfEvent,
   isToolEventKind,
   TOOL_EVENT_KINDS,
   type ToolEventKind,
@@ -35,6 +41,8 @@ export interface Declaration {
   /** What it asks for, each with the tool's reason; that of `background` is its `why`. */
   readonly access: AskedAccess;
   readonly background: BackgroundPart | null;
+  /** The internet sites it names, which hold the tool to them (spec §2.19.1, "Named sites"). */
+  readonly sites: NamedSites;
 }
 
 /** What a `tool.json` that leaves a field out declares. */
@@ -42,6 +50,7 @@ export const DECLARATION_DEFAULTS = {
   dataFormat: 1,
   access: {},
   background: null,
+  sites: null,
 } as const satisfies Partial<Declaration>;
 
 export type DeclarationRead =
@@ -52,14 +61,17 @@ const REASON_LENGTH = 200;
 /** The most a whole number of the database holds. */
 const HIGHEST_DATA_FORMAT = 2 ** 31 - 1;
 
-const FIELDS: readonly string[] = ["format", "page", "dataFormat", "access", "background"];
+const FIELDS: readonly string[] = ["format", "page", "dataFormat", "access", "background", "sites"];
 const BACKGROUND_FIELDS: readonly string[] = ["file", "events", "why"];
 
 /**
  * The declaration among `files`, or every problem with it. A field this release doesn't know is
  * refused by its name, so no version holds one that a later release gives a meaning.
  */
-export function readDeclaration(files: readonly ToolFile[]): DeclarationRead {
+export function readDeclaration(
+  files: readonly ToolFile[],
+  isPrivate: IsPrivateReading = isPrivateReading,
+): DeclarationRead {
   const file = files.find(({ path }) => path === DECLARATION_FILE);
   if (file === undefined) {
     return { problems: [`The tool has no ${DECLARATION_FILE}, its declaration.`] };
@@ -73,6 +85,7 @@ export function readDeclaration(files: readonly ToolFile[]): DeclarationRead {
     dataFormat = DECLARATION_DEFAULTS.dataFormat,
     access = DECLARATION_DEFAULTS.access,
     background,
+    sites,
   } = given;
   const problems = Object.keys(given)
     .filter((field) => !FIELDS.includes(field))
@@ -92,11 +105,25 @@ export function readDeclaration(files: readonly ToolFile[]): DeclarationRead {
   if (!isDataFormat(dataFormat)) {
     problems.push(`"dataFormat" in ${DECLARATION_FILE} is a whole number from 1.`);
   }
-  problems.push(...accessProblems(access));
+  problems.push(...accessProblems(access), ...sitesProblems(sites));
+  if (sites === undefined && isObject(access) && Object.keys(access).some(isPrivate)) {
+    problems.push(
+      `A tool that reads private things names the sites it uses. Give ${DECLARATION_FILE} "sites", {} for none.`,
+    );
+  }
   if (background === undefined) {
     return problems.length > 0
       ? { problems }
-      : { declaration: { format, page, dataFormat, access, background: null } as Declaration };
+      : {
+          declaration: {
+            format,
+            page,
+            dataFormat,
+            access,
+            background: null,
+            sites: sites ?? null,
+          } as Declaration,
+        };
   }
   problems.push(...backgroundProblems(background, isObject(access) ? access : {}, files));
   if (problems.length > 0) return { problems };
@@ -108,6 +135,7 @@ export function readDeclaration(files: readonly ToolFile[]): DeclarationRead {
       dataFormat,
       access: { ...(access as AskedAccess), [BACKGROUND_ACCESS]: why },
       background: { file: script, events },
+      sites: sites ?? null,
     } as Declaration,
   };
 }
@@ -150,7 +178,7 @@ function eventProblems(kind: unknown, access: Readonly<Record<string, unknown>>)
       `"background" names the event ${JSON.stringify(kind)}, which this Office doesn't know. The events are: ${TOOL_EVENT_KINDS.join(", ")}.`,
     ];
   }
-  const needed = EVENT_ACCESS[kind];
+  const needed = accessOfEvent(kind);
   return needed === undefined || access[needed] !== undefined
     ? []
     : [`The event ${kind} needs "${needed}" in "access".`];
@@ -179,6 +207,23 @@ function accessProblems(access: unknown): string[] {
           `${DECLARATION_FILE} needs a reason for "${key}", one line of at most ${REASON_LENGTH} characters.`,
         ];
   });
+}
+
+function sitesProblems(sites: unknown): string[] {
+  if (sites === undefined) return [];
+  if (!isObject(sites)) {
+    return [`"sites" in ${DECLARATION_FILE} is an object of each site with its reason.`];
+  }
+  return [
+    ...siteNameProblems(Object.keys(sites)),
+    ...Object.entries(sites).flatMap(([site, reason]) =>
+      isReason(reason)
+        ? []
+        : [
+            `${DECLARATION_FILE} needs a reason for the site "${site}", one line of at most ${REASON_LENGTH} characters.`,
+          ],
+    ),
+  ];
 }
 
 function isReason(reason: unknown): reason is string {

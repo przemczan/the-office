@@ -1,4 +1,8 @@
-import type { ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
+import {
+  SHELF_TOOL_OTHER_SITES,
+  type ShelfToolRecordCreate,
+  type ShelfToolRecordEntry,
+} from "@the-office/contracts";
 import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
 import { momentWords, sameDay } from "../../shell/time.ts";
 import { runLine, runTitle } from "./run-words.ts";
@@ -8,6 +12,11 @@ export const RECORD_NAMES = { idea: "Idea", task: "Task" } as const;
 /** What happened, as "Created the Task “Update vite”". */
 export function entryTitle(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return runTitle(entry);
+  if (entry.kind === "refused-site") {
+    return entry.site === SHELF_TOOL_OTHER_SITES
+      ? "Refused: other sites it didn't name"
+      : `Refused: ${entry.site}, a site it didn't name`;
+  }
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
@@ -26,6 +35,11 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
 /** The line under it: who answered, or why it was refused. */
 export function entryLine(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return runLine(entry);
+  if (entry.kind === "refused-site") {
+    return [`Version ${entry.version}, open by ${entry.openedBy}.`, timesWords(entry)]
+      .filter((words) => words !== undefined)
+      .join(" ");
+  }
   const { state, answered, openedBy, version, refusal } = entry;
   if (state === "asked") return NOT_ANSWERED;
   if (state === "refused") {
@@ -47,12 +61,13 @@ export function answerWords({ state, answered }: ShelfToolRecordCreate): string 
 }
 
 /** How often it was refused for the same reason, when more than once. */
-export function timesWords({ times }: ShelfToolRecordCreate): string | undefined {
+export function timesWords({ times }: { readonly times: number }): string | undefined {
   return times > 1 ? `${times} times.` : undefined;
 }
 
 export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return "zap";
+  if (entry.kind === "refused-site") return "ban";
   switch (entry.state) {
     case "created":
       return MENTION_KINDS[entry.record].icon;

@@ -1,6 +1,6 @@
 import { storableText } from "./background-run.js";
 import type { UserMention } from "./shelf-tool.js";
-import type { AccessKey } from "./tool-access.js";
+import { accessOfCall } from "./tool-access.js";
 import type { ToolCallRefusalCode } from "./tool-call.js";
 
 /** An Idea or a Task as a tool asks for it, whole (spec §2.19, "Creating Ideas and Tasks"). */
@@ -49,13 +49,10 @@ export interface OfficeCreate {
   readonly content: CreateContent;
 }
 
-/** What each create needs allowed, and how a refusal names it. */
-export const CREATE_ACCESS: Readonly<
-  Record<CreatedRecord, { readonly key: AccessKey; readonly creates: string }>
-> = {
-  idea: { key: "create-ideas", creates: "Ideas" },
-  task: { key: "create-tasks", creates: "Tasks" },
-};
+/** What the create needs allowed, and what its refusal says after "This tool may not". */
+export function accessToCreate(record: CreatedRecord): ReturnType<typeof accessOfCall> {
+  return accessOfCall(`create.${record}`);
+}
 
 /** A create the user answers first; the tool's call waits meanwhile. */
 export class CreateAskedFirst {

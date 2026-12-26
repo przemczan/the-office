@@ -109,8 +109,27 @@ export const shelfToolRecordCreateSchema = z.object({
 });
 export type ShelfToolRecordCreate = z.infer<typeof shelfToolRecordCreateSchema>;
 
+/**
+ * An open tool's requests to one site it didn't name, refused before they were sent, each within an
+ * hour of the last. A background run's are among its own `requests`.
+ */
+export const shelfToolRecordRefusedSiteSchema = z.object({
+  kind: z.literal("refused-site"),
+  id: z.uuid(),
+  /** Its name, or `SHELF_TOOL_OTHER_SITES` for those past the most listed an hour. */
+  site: z.string(),
+  version: z.int().positive(),
+  openedBy: z.string(),
+  /** The last time. */
+  at: z.iso.datetime(),
+  firstAt: z.iso.datetime(),
+  times: z.int().positive(),
+});
+export type ShelfToolRecordRefusedSite = z.infer<typeof shelfToolRecordRefusedSiteSchema>;
+
 export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordCreateSchema,
+  shelfToolRecordRefusedSiteSchema,
   shelfToolRecordRunSchema,
 ]);
 export type ShelfToolRecordEntry = z.infer<typeof shelfToolRecordEntrySchema>;

@@ -1,0 +1,226 @@
+// The access list (spec 2.19, "The access list"): the one place that says what a Shelf tool may ever
+// be allowed. The service's domain reads it too, by this file's own package entry, so it is plain
+// data and imports nothing (apps/service/docs/module-template.md).
+
+export type ShelfToolAccessSettingName = "off" | "asked" | "allowed";
+
+interface AccessListEntry {
+  /** The card of the Access tab its row is in. */
+  readonly group: "reads" | "creates" | "runs" | "sends";
+  /** What it is, as a row's title and a badge say it. */
+  readonly title: string;
+  /** Short, as it fits after "It asks for". */
+  readonly label: string;
+  /** What it lets the tool do. */
+  readonly letsTheTool: string;
+  /** What a refused call says after "This tool may not". */
+  readonly mayNot: string;
+  /** The part of `tool.json` that asks for it. */
+  readonly askedBy: "access" | "background";
+  readonly settings: readonly ShelfToolAccessSettingName[];
+  /** The setting it starts at as a user reviews a version. */
+  readonly startsAt: Exclude<ShelfToolAccessSettingName, "off">;
+  /** What a user picks beside the setting: its Projects, with or without a tick for Office-wide. */
+  readonly ownChoice: "projects" | "projects-and-office-wide" | null;
+  /** The calls of `office.js` that need it. */
+  readonly calls: readonly string[];
+  /** The events it lets the tool be told of. */
+  readonly events: readonly string[];
+  /** Whether it lets the tool learn something, which it could send on. */
+  readonly isReading: boolean;
+  /** Whether a version that asks for it must name its sites (spec 2.19.1, "Named sites"). */
+  readonly isPrivate: boolean;
+  /** What a version's maker must be allowed themselves, and what they lack without it, after "may not". */
+  readonly maker: {
+    readonly needs: "anyCommand" | "captureIdeas" | "createTasks" | "nothing-is-enough";
+    readonly lacks: string;
+  } | null;
+}
+
+/** Each entry by its key, in the order the user sees them. */
+export const SHELF_TOOL_ACCESS_LIST = {
+  "read-projects": {
+    group: "reads",
+    title: "Read Projects",
+    label: "your Projects",
+    letsTheTool: "Read each Project's name, mark and repository address.",
+    mayNot: "read The Office's Projects",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects",
+    calls: ["read.projects"],
+    events: [],
+    isReading: true,
+    isPrivate: false,
+    maker: null,
+  },
+  "read-tasks": {
+    group: "reads",
+    title: "Read Tasks",
+    label: "your Tasks",
+    letsTheTool:
+      "Read a Task's title, Kind, state, priority, Tags, Project, Initiative, Description, Plan, Definition of Done and dates.",
+    mayNot: "read The Office's Tasks",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects",
+    calls: ["read.tasks", "read.task"],
+    events: ["task.created", "task.state-changed", "task.done", "task.dropped"],
+    isReading: true,
+    isPrivate: false,
+    maker: null,
+  },
+  "read-initiatives": {
+    group: "reads",
+    title: "Read Initiatives and Roadmaps",
+    label: "your Initiatives and Roadmaps",
+    letsTheTool:
+      "Read an Initiative's and a Roadmap's name, state, outcome or goal, and what is in it.",
+    mayNot: "read The Office's Initiatives and Roadmaps",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects-and-office-wide",
+    calls: ["read.initiatives", "read.roadmaps"],
+    events: ["initiative.state-changed"],
+    isReading: true,
+    isPrivate: false,
+    maker: null,
+  },
+  "read-ideas": {
+    group: "reads",
+    title: "Read Ideas",
+    label: "your Ideas",
+    letsTheTool: "Read an Idea's title, notes, state and Project.",
+    mayNot: "read The Office's Ideas",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects-and-office-wide",
+    calls: ["read.ideas"],
+    events: ["idea.captured", "idea.shaped", "idea.dropped"],
+    isReading: true,
+    isPrivate: false,
+    maker: null,
+  },
+  "read-stats": {
+    group: "reads",
+    title: "Read Stats",
+    label: "the Stats figures",
+    letsTheTool: "Read the figures of the Stats page.",
+    mayNot: "read The Office's Stats",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "projects-and-office-wide",
+    calls: ["read.stats", "read.stats-over-time"],
+    events: [],
+    isReading: true,
+    isPrivate: false,
+    // No Office tool reads the Stats page, so nobody may do this themselves.
+    maker: { needs: "nothing-is-enough", lacks: "read the Stats figures" },
+  },
+  "create-ideas": {
+    group: "creates",
+    title: "Capture Ideas",
+    label: "capturing Ideas",
+    letsTheTool: "Capture an Idea.",
+    mayNot: "create Ideas",
+    askedBy: "access",
+    settings: ["off", "asked", "allowed"],
+    startsAt: "asked",
+    ownChoice: "projects-and-office-wide",
+    calls: ["create.idea"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: { needs: "captureIdeas", lacks: "capture Ideas" },
+  },
+  "create-tasks": {
+    group: "creates",
+    title: "Create Tasks",
+    label: "creating Tasks",
+    letsTheTool: "Create a Task in Backlog, with Auto mode off. It never starts one.",
+    mayNot: "create Tasks",
+    askedBy: "access",
+    settings: ["off", "asked", "allowed"],
+    startsAt: "asked",
+    ownChoice: "projects",
+    calls: ["create.task"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: { needs: "createTasks", lacks: "create Tasks" },
+  },
+  "reach-home-network": {
+    group: "sends",
+    title: "Reach your home network",
+    label: "your home network",
+    letsTheTool:
+      "Read from and send commands to any device there, such as a router, a meter or a server.",
+    mayNot: "reach your home network",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: null,
+    // `fetch` needs it for an address at home alone.
+    calls: [],
+    events: [],
+    isReading: true,
+    isPrivate: false,
+    maker: { needs: "anyCommand", lacks: "reach your home network" },
+  },
+  "run-in-background": {
+    group: "runs",
+    title: "Runs in the background",
+    label: "running in the background",
+    letsTheTool:
+      "Run its background part on the server when an event it names happens, also while it is closed, with the rest of its access.",
+    mayNot: "run in the background",
+    askedBy: "background",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: null,
+    calls: [],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: null,
+  },
+} as const satisfies Readonly<Record<string, AccessListEntry>>;
+
+type AccessList = typeof SHELF_TOOL_ACCESS_LIST;
+export type ShelfToolAccessKey = keyof AccessList;
+
+/** A call that needs an access, and an event that needs one. */
+export type ShelfToolAccessCall = AccessList[ShelfToolAccessKey]["calls"][number];
+type EventWithAccess = AccessList[ShelfToolAccessKey]["events"][number];
+
+/** An access whose maker must be allowed something. */
+export type ShelfToolMakerLackKey = {
+  [Key in ShelfToolAccessKey]: AccessList[Key]["maker"] extends null ? never : Key;
+}[ShelfToolAccessKey];
+
+export const SHELF_TOOL_ACCESS_KEYS = Object.keys(
+  SHELF_TOOL_ACCESS_LIST,
+) as readonly ShelfToolAccessKey[];
+
+/** The entry of `key`, its fields as wide as any entry's. */
+export function shelfToolAccessEntry(key: ShelfToolAccessKey): AccessListEntry {
+  return SHELF_TOOL_ACCESS_LIST[key];
+}
+
+export const SHELF_TOOL_MAKER_LACK_KEYS = SHELF_TOOL_ACCESS_KEYS.filter(
+  (key) => shelfToolAccessEntry(key).maker !== null,
+) as readonly ShelfToolMakerLackKey[];
+
+/** The one event about the tool's own request, which needs no access. */
+const REQUEST_ANSWERED = "request.answered";
+export type ShelfToolEventKindName = EventWithAccess | typeof REQUEST_ANSWERED;
+
+export const SHELF_TOOL_EVENT_KINDS: readonly ShelfToolEventKindName[] = [
+  ...SHELF_TOOL_ACCESS_KEYS.flatMap<EventWithAccess>((key) => SHELF_TOOL_ACCESS_LIST[key].events),
+  REQUEST_ANSWERED,
+];

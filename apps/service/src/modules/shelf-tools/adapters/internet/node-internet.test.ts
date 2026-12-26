@@ -23,7 +23,7 @@ const NETWORKS: WorkstationNetworks = {
   ownNetworks: ["172.17.0.0/16"],
   interfaceNetworks: ["192.168.1.0/24"],
 };
-const RULES: RequestRules = { homeNetwork: false, receivedBytes: 1024 * 1024 };
+const RULES: RequestRules = { homeNetwork: false, sites: null, receivedBytes: 1024 * 1024 };
 const WITH_HOME: RequestRules = { ...RULES, homeNetwork: true };
 
 /** The names tests use; `127.0.0.1` is where the test's server listens. */
@@ -127,6 +127,59 @@ async function refusalOf(sending: Promise<unknown>): Promise<ToolCallRefused> {
 async function codeOf(sending: Promise<unknown>): Promise<string> {
   return (await refusalOf(sending)).code;
 }
+
+describe("a tool held to its named sites", () => {
+  const HELD: RequestRules = { ...RULES, sites: ["site.test"] };
+
+  it("reaches no other site, which isn't even looked up", async () => {
+    const { internet, lookup } = internetWith();
+    const refused = [
+      "https://other.test/",
+      "https://site.test:8443/",
+      "http://site.test/",
+      "https://nas.lan/",
+      "https://nas/",
+      "https://127.0.0.1/",
+    ];
+    for (const address of refused) {
+      expect(await codeOf(internet.send(asking(address), HELD))).toBe("site-not-named");
+    }
+    expect((await refusalOf(internet.send(asking("https://other.test/"), HELD))).message).toBe(
+      "This tool didn't name other.test among its sites.",
+    );
+    expect(lookup).not.toHaveBeenCalled();
+    // A named one goes on, here to a server that isn't there.
+    expect(await codeOf(internet.send(asking("https://SITE.test./"), HELD))).toBe("no-answer");
+    expect(await codeOf(internet.send(asking("https://192.168.1.20/"), HELD))).toBe("not-allowed");
+  });
+
+  it("isn't redirected to a site it didn't name, and nothing is sent there", async () => {
+    const { port, received } = await serverWith({
+      "/": redirectTo("https://other.test/stolen?words"),
+    });
+    const { internet, lookup } = internetWith({
+      lookup: async () => ["127.0.0.1"],
+      judge: () => "home-network",
+    });
+    const refusal = await refusalOf(
+      internet.send(asking(`http://nas.lan:${port}/`), { ...HELD, homeNetwork: true }),
+    );
+    expect(refusal).toMatchObject({ code: "site-not-named", site: "other.test" });
+    expect(received).toHaveLength(1);
+    expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("reaches what is written as a device at home only when it is one", async () => {
+    const { internet } = internetWith({
+      lookup: async () => ["127.0.0.1"],
+      judge: () => "internet",
+    });
+    const home = { ...HELD, homeNetwork: true };
+    expect(await codeOf(internet.send(asking("https://secret.internal/"), home))).toBe(
+      "site-not-named",
+    );
+  });
+});
 
 describe("a request", () => {
   it("sends the method, headers and body, and answers the status, headers and body", async () => {

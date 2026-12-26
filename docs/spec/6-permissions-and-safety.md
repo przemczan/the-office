@@ -27,7 +27,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - They allow no plugins, no `<base>` and no form posting elsewhere, but to GitHub's website (`OFFICE_GITHUB_URL`), which registering the GitHub App posts its manifest to ([Settings](screens/settings.md)).
 - They allow only The Office's own address in a frame (`frame-src 'self'`), such as an HTML Attachment's preview, so a framed page that goes elsewhere is stopped.
 - **A tool's page** on the Tool shelf is served below `/tool-pages/<pass>/` with a policy of its own, sandboxed in the response as well as on its frame, and `Referrer-Policy: no-referrer`; the page pass in its address stands in for the sign-in ([2.19 How it is served](2.19-tool-shelf.md#how-it-is-served)).
-  - Designed, not built yet: its responses say `Connection-Allowlist: (response-origin)` too, which closes what the policy doesn't cover ([2.19.1 The ways round it](2.19.1-tool-access.md#the-ways-round-it)).
+  - Its responses say `Connection-Allowlist: (response-origin)` too, which closes what the policy doesn't cover ([2.19.1 The ways round it](2.19.1-tool-access.md#the-ways-round-it)).
 - Markdown shows an image only from The Office itself; any other shows as a link by its alt text, so opening a text never has the browser reach another site.
 
 ## Only hashes are stored

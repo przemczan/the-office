@@ -18,6 +18,7 @@ import {
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { oldestKeptVersion, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
 import type { ListedFile, ToolFile } from "../../domain/tool-files.js";
+import { OfficeProjects } from "../../ports/office-records.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
@@ -44,7 +45,10 @@ const FILE_COLUMNS = {
 
 @Injectable()
 export class PostgresShelfToolRepository extends ShelfToolRepository {
-  constructor(@Inject(DATABASE) private readonly database: Database) {
+  constructor(
+    @Inject(DATABASE) private readonly database: Database,
+    private readonly projects: OfficeProjects,
+  ) {
     super();
   }
 
@@ -176,27 +180,30 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
   }
 
   async add(made: NewVersion): Promise<void> {
+    const everyProject = await this.everyProject();
     await this.database.transaction(async (transaction) => {
-      await transaction.insert(shelfTools).values(rowOf(made.tool));
+      await transaction.insert(shelfTools).values(rowOf(made.tool, everyProject));
       await saveVersion(transaction, made);
       if (made.data) await applyDataChange(transaction, made.tool.id, made.data);
     });
   }
 
-  update(
+  async update(
     toolId: string,
     change: (now: ToolToChange) => ToolChange,
   ): Promise<ToolChange | undefined> {
+    const everyProject = await this.everyProject();
     return this.database.transaction(async (transaction) => {
       const now = await locked(transaction, toolId);
-      return now && saveChange(transaction, change(now));
+      return now && saveChange(transaction, change(now), everyProject);
     });
   }
 
-  addVersion(
+  async addVersion(
     toolId: string,
     make: (now: ToolToChange, filesBefore: readonly ToolFile[]) => NewVersion,
   ): Promise<ToolChange | undefined> {
+    const everyProject = await this.everyProject();
     return this.database.transaction(async (transaction) => {
       const now = await locked(transaction, toolId);
       if (now === undefined) return undefined;
@@ -212,8 +219,13 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
           ),
         ),
       );
-      return saveChange(transaction, made);
+      return saveChange(transaction, made, everyProject);
     });
+  }
+
+  /** Read before the tool is held, as another module answers it. */
+  private async everyProject(): Promise<readonly string[]> {
+    return (await this.projects.list()).map(({ id }) => id);
   }
 
   async deleteRemoved(toolId: string): Promise<boolean> {
@@ -279,9 +291,16 @@ async function locked(transaction: Transaction, toolId: string): Promise<ToolToC
   };
 }
 
-async function saveChange(transaction: Transaction, change: ToolChange): Promise<ToolChange> {
+async function saveChange(
+  transaction: Transaction,
+  change: ToolChange,
+  everyProject: readonly string[],
+): Promise<ToolChange> {
   const { tool, data, waits } = change;
-  await transaction.update(shelfTools).set(rowOf(tool)).where(eq(shelfTools.id, tool.id));
+  await transaction
+    .update(shelfTools)
+    .set(rowOf(tool, everyProject))
+    .where(eq(shelfTools.id, tool.id));
   if (waits) {
     await transaction
       .update(shelfToolVersions)

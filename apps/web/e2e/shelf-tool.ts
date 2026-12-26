@@ -20,6 +20,7 @@ export async function seedShelfTool({
   icon = "wrench",
   colour = "blue",
   versions,
+  sites = null,
   lastWaits = false,
 }: {
   readonly name: string;
@@ -27,13 +28,15 @@ export async function seedShelfTool({
   readonly icon?: string;
   readonly colour?: string;
   readonly versions: readonly [SeededVersion, ...SeededVersion[]];
+  /** The sites the version in use is held to; any on the internet with null. */
+  readonly sites?: readonly string[] | null;
   /** The last version waits for the user, and the one before it, if any, is in use. */
   readonly lastWaits?: boolean;
 }): Promise<string> {
   const toolId = crypto.randomUUID();
   await queryOfficeDatabase(
-    `insert into shelf_tools (id, name, what_it_does, icon, colour, version_in_use, waiting_version, last_version)
-     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    `insert into shelf_tools (id, name, what_it_does, icon, colour, version_in_use, waiting_version, last_version, sites)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [
       toolId,
       name,
@@ -43,6 +46,7 @@ export async function seedShelfTool({
       lastWaits ? versions.length - 1 || null : versions.length,
       lastWaits ? versions.length : null,
       versions.length,
+      sites && JSON.stringify(sites),
     ],
   );
   for (const [index, version] of versions.entries()) {

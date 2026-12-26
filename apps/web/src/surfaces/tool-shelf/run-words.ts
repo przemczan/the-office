@@ -91,9 +91,15 @@ export function requestsWords({
   requests,
   bytes,
   failed,
+  refused,
 }: ShelfToolRecordRun["requests"][number]): string {
   const words = [countWords(requests, "request"), fileSizeWords(bytes)];
-  return [...words, ...(failed > 0 ? [`${failed} failed`] : [])].join(", ");
+  const answeredNothing = failed - refused;
+  return [
+    ...words,
+    ...(answeredNothing > 0 ? [`${answeredNothing} failed`] : []),
+    ...(refused > 0 ? [`${refused} refused, as it didn't name this site`] : []),
+  ].join(", ");
 }
 
 /** Which try it was for its events: an event is given once more after a failed or cut run. */

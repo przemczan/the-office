@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
+import {
+  SHELF_TOOL_ACCESS_KEYS,
+  SHELF_TOOL_MAKER_LACK_KEYS,
+  shelfToolAccessEntry,
+  type ShelfToolAccessKey,
+} from "./shelf-tool-access-list.js";
 import { shelfToolBackgroundSchema, shelfToolEventKindSchema } from "./shelf-tool-background.js";
 
 /** How long a Shelf tool's name and its What it does may be. */
@@ -125,35 +131,13 @@ export const shelfToolListSchema = z.object({
 });
 export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
 
-/**
- * The access list (spec 2.19, "The access list"): what a tool may ask for in its declaration, and a
- * user alone allows. Secrets, sign-ins and everything else 2.19 keeps from tools are never on it.
- */
-export const SHELF_TOOL_ACCESS = [
-  "read-projects",
-  "read-tasks",
-  "read-initiatives",
-  "read-ideas",
-  "read-stats",
-  "create-ideas",
-  "create-tasks",
-  "reach-home-network",
-  /** Asked for by the declaration's `background`, its reason the `why` there. */
-  "run-in-background",
-] as const;
-export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
-export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
+export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS_KEYS);
 /** `asked`, Asked first, is for a create alone: the user answers each one before it is made. */
 export const shelfToolAccessSettingSchema = z.enum(["off", "asked", "allowed"]);
 export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
 
-/** Whether the access lets a tool create something, which a user may set to Asked first. */
-export function isShelfToolCreateAccess(key: ShelfToolAccessKey): boolean {
-  return key === "create-ideas" || key === "create-tasks";
-}
-
 function takesSetting(key: ShelfToolAccessKey, setting: ShelfToolAccessSetting | undefined) {
-  return setting !== "asked" || isShelfToolCreateAccess(key);
+  return setting === undefined || shelfToolAccessEntry(key).settings.includes(setting);
 }
 
 const ONLY_CREATES_ARE_ASKED = "Only creating Ideas and Tasks can be set to Asked first.";
@@ -165,14 +149,16 @@ export const shelfToolAskedAccessSchema = z.object({
 });
 export type ShelfToolAskedAccess = z.infer<typeof shelfToolAskedAccessSchema>;
 
+/** An internet site a version names, with the tool's own reason (spec 2.19.1, "Named sites"). */
+export const shelfToolNamedSiteSchema = z.object({
+  /** Its host name as a request sends it, `xn--…` for other letters, with a port that isn't 443. */
+  site: z.string(),
+  reason: z.string(),
+});
+export type ShelfToolNamedSite = z.infer<typeof shelfToolNamedSiteSchema>;
+
 /** What a version's maker may not do themselves, though the version could (spec 2.19, "Authority and tools"). */
-export const shelfToolMakerLackSchema = z.enum([
-  "web",
-  "reach-home-network",
-  "read-stats",
-  "create-ideas",
-  "create-tasks",
-]);
+export const shelfToolMakerLackSchema = z.enum(["web", ...SHELF_TOOL_MAKER_LACK_KEYS]);
 export type ShelfToolMakerLack = z.infer<typeof shelfToolMakerLackSchema>;
 
 /**
@@ -205,6 +191,8 @@ export const shelfToolVersionSchema = z.object({
   dataFormat: z.int().positive(),
   /** What it asks for, in the access list's order. */
   asksFor: z.array(shelfToolAskedAccessSchema),
+  /** The sites it names, which hold a tool to them; null for one that names none, `[]` for no site. */
+  sites: z.array(shelfToolNamedSiteSchema).nullable(),
   /** What sets its background part off; empty for one without. */
   backgroundEvents: z.array(shelfToolEventKindSchema),
   /** Why a user reviews it before it is used; empty once one did, and for one that never waited. */
@@ -212,15 +200,36 @@ export const shelfToolVersionSchema = z.object({
 });
 export type ShelfToolVersion = z.infer<typeof shelfToolVersionSchema>;
 
+/** What a user picked for one access row (spec 2.19, "In which Projects"): it starts with nothing. */
+export const shelfToolRowProjectsSchema = z.object({
+  /** The Projects' ids; Every Project, later ones too, with null. */
+  projects: z.array(z.string().min(1)).nullable(),
+  /** Whether it reaches what is in no Project; it counts only on a row that has the tick. */
+  officeWide: z.boolean(),
+});
+export type ShelfToolRowProjects = z.infer<typeof shelfToolRowProjectsSchema>;
+
 /** One access the version in use asks for: the tool's own reason, and what the users set. */
 export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   setting: shelfToolAccessSettingSchema,
+  /** Null for a row that is about no Project; nothing is picked while it is Off. */
+  projects: shelfToolRowProjectsSchema.nullable(),
 });
 export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
 
-/** The Projects a tool reads: these alone, or every one with null. */
-export const shelfToolProjectsSchema = z.array(z.string().min(1)).min(1).nullable();
-export type ShelfToolProjects = z.infer<typeof shelfToolProjectsSchema>;
+/**
+ * A site of a tool held to named sites: those the version in use names, and those it goes on with
+ * from the version before, which have no reason any more.
+ */
+export const shelfToolSiteSchema = z.object({
+  site: z.string(),
+  reason: z.string().nullable(),
+  allowed: z.boolean(),
+});
+export type ShelfToolSite = z.infer<typeof shelfToolSiteSchema>;
+
+/** The sites a user allows; the whole internet with null, for a version that names none. */
+const allowedSitesSchema = z.array(z.string().min(1)).nullable();
 
 /**
  * PUT /shelf-tools/:id/access, its body: one access given, counting from the tool's next call.
@@ -236,9 +245,28 @@ export const giveShelfToolAccessSchema = z
   .refine(({ key, setting }) => takesSetting(key, setting), ONLY_CREATES_ARE_ASKED);
 export type GiveShelfToolAccess = z.infer<typeof giveShelfToolAccessSchema>;
 
-/** PUT /shelf-tools/:id/projects, its body (spec 2.19, "In which Projects"). */
-export const setShelfToolProjectsSchema = z.object({ projects: shelfToolProjectsSchema });
+/** PUT /shelf-tools/:id/projects, its body: the same picked for each of these rows, none of them Off. */
+export const setShelfToolProjectsSchema = shelfToolRowProjectsSchema.extend({
+  keys: z.array(shelfToolAccessKeySchema).min(1),
+});
 export type SetShelfToolProjects = z.infer<typeof setShelfToolProjectsSchema>;
+
+/** PUT /shelf-tools/:id/sites, its body: the sites allowed from the tool's next request on. */
+export const setShelfToolSitesSchema = z.object({
+  /** The version whose sites the user read, which must be the one in use. */
+  version: z.int().positive(),
+  sites: allowedSitesSchema,
+});
+export type SetShelfToolSites = z.infer<typeof setShelfToolSitesSchema>;
+
+/**
+ * GET /shelf-tools/:id/refused-sites: the sites the tool was refused in the last 7 days as it didn't
+ * name them, the most refused first, by its page and in the background together.
+ */
+export const shelfToolRefusedSitesSchema = z.object({
+  sites: z.array(z.object({ site: z.string(), times: z.int().positive() })),
+});
+export type ShelfToolRefusedSites = z.infer<typeof shelfToolRefusedSitesSchema>;
 
 /** GET /shelf-tools/:id: an open tool with its kept versions, newest first. */
 export const shelfToolSchema = shelfToolSummarySchema.extend({
@@ -246,7 +274,8 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   switchedOff: z.object({ by: z.string(), at: z.iso.datetime() }).nullable(),
   /** What the version in use asks for, each with what the users set. */
   access: z.array(shelfToolAccessSchema),
-  projects: shelfToolProjectsSchema,
+  /** The sites it is held to; null for a tool that reaches any address on the internet. */
+  sites: z.array(shelfToolSiteSchema).nullable(),
   /** The background part of the version in use; null for one without. */
   background: shelfToolBackgroundSchema.nullable(),
   versions: z.array(shelfToolVersionSchema),
@@ -305,8 +334,13 @@ export const useReviewedShelfToolVersionSchema = z.object({
       ONLY_CREATES_ARE_ASKED,
     )
     .default({}),
-  /** In which Projects; left out, as it is now. */
-  projects: shelfToolProjectsSchema.optional(),
+  /** What they picked for each row that isn't Off then; one left out stays as it is now. */
+  projects: z.partialRecord(shelfToolAccessKeySchema, shelfToolRowProjectsSchema).default({}),
+  /**
+   * The sites they allow, each one the version names; left out, those of today it still names, or
+   * every one it names when it is the first to name any.
+   */
+  sites: allowedSitesSchema.optional(),
   /**
    * Which data a version that reads an older shape starts with, and only such a one: a copy or,
    * with null, the data as it is now. Either way the data of before is kept as a copy.

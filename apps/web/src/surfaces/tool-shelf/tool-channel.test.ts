@@ -26,9 +26,12 @@ afterEach(() => {
 const handed = vi.fn<(message: unknown, origin: string, ports: readonly MessagePort[]) => void>();
 const FRAME = { postMessage: handed } as unknown as Window;
 
+const pressed = vi.fn<(address: URL) => void>();
+
 function open(makeCall: MakeCall = async () => ({ answer: "done" })): void {
   handed.mockReset();
-  channel = openToolChannel({ frame: FRAME, makeCall });
+  pressed.mockReset();
+  channel = openToolChannel({ frame: FRAME, makeCall, openLink: pressed });
 }
 
 function sayHello(source: unknown = FRAME, origin = "null"): void {
@@ -120,8 +123,7 @@ describe("a tool's channel", () => {
     expect(makeCall).toHaveBeenCalledOnce();
   });
 
-  it("opens a link in a new tab on the user's press alone, and none of The Office's own", async () => {
-    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+  it("gives a link to open on the user's press alone, and none of The Office's own", async () => {
     const makeCall = vi.fn<MakeCall>(async () => ({ answer: null }));
     open(makeCall);
     const { port, heard } = toolsEnd();
@@ -138,7 +140,7 @@ describe("a tool's channel", () => {
 
     vi.stubGlobal("navigator", { userActivation: { isActive: false } });
     await follow("https://example.com/");
-    expect(opened).not.toHaveBeenCalled();
+    expect(pressed).not.toHaveBeenCalled();
 
     vi.stubGlobal("navigator", { userActivation: { isActive: true } });
     await follow(
@@ -153,15 +155,15 @@ describe("a tool's channel", () => {
       "http://office.example/tool-pages/a-pass/index.html",
       "https://example.com/a",
     );
-    expect(opened.mock.calls).toEqual([["https://example.com/a", "_blank", "noopener,noreferrer"]]);
+    expect(pressed.mock.calls).toEqual([[new URL("https://example.com/a")]]);
 
     // A press on The Office's own page is none in the tool.
     window.dispatchEvent(new Event("pointerdown"));
     now.mockReturnValue(performance.now() + 4_900);
     await follow("https://example.com/b");
-    expect(opened).toHaveBeenCalledOnce();
+    expect(pressed).toHaveBeenCalledOnce();
     vi.stubGlobal("navigator", { userActivation: { isActive: false } });
     await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(opened).toHaveBeenCalledOnce();
+    expect(pressed).toHaveBeenCalledOnce();
   });
 });

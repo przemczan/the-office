@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ShelfToolCallOutcome, ShelfToolCreateContent } from "@the-office/contracts";
 import { Button, Dialog } from "@the-office/ui";
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
@@ -12,6 +12,7 @@ import {
   createWords,
   DONT_CREATE_IT,
 } from "../../shell/tool-create-words.ts";
+import { useFocusFromTheTool } from "./use-focus-from-the-tool.ts";
 import { useHoldPresses } from "./use-hold-presses.ts";
 
 /** What allowing it does, and the access that has the tool ask no more. */
@@ -95,21 +96,4 @@ export function AskToCreateDialog({
       </div>
     </Dialog>
   );
-}
-
-/**
- * Takes the focus from the tool's frame, which would keep Esc and what is typed, and gives it back
- * after. Never on a button, so a key meant for the tool presses none.
- */
-function useFocusFromTheTool() {
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const before = document.activeElement;
-    body.current?.focus({ preventScroll: true });
-    return () => {
-      const nowhere = document.activeElement === null || document.activeElement === document.body;
-      if (nowhere && before instanceof HTMLElement) before.focus({ preventScroll: true });
-    };
-  }, []);
-  return body;
 }

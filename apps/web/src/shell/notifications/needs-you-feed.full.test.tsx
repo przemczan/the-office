@@ -138,6 +138,7 @@ const TOOL_VERSION: NeedsYouItem = {
   },
   version: 8,
   asksFor: ["read-ideas"],
+  asksForSites: [],
   waitsFor: [],
   waitingSince: "2026-12-24T09:00:00.000Z",
 };

@@ -1,4 +1,5 @@
-import type { ShelfTool, ShelfToolVersion } from "@the-office/contracts";
+import type { Project, ShelfTool, ShelfToolVersion } from "@the-office/contracts";
+import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 export const TOOL_ID = "5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11";
 
@@ -13,9 +14,9 @@ export const TOOL: ShelfTool = {
   waitingVersion: null,
   backgroundState: "off",
   background: null,
-  projects: null,
   switchedOff: null,
   access: [],
+  sites: null,
   versions: [],
 };
 
@@ -32,7 +33,62 @@ export function toolVersion(number: number, dataFormat = 1): ShelfToolVersion {
     bytes: 2048,
     dataFormat,
     asksFor: [],
+    sites: null,
     backgroundEvents: [],
     waitsFor: [],
   };
 }
+
+/** Projects whose ids are their names. */
+export function projectsNamed(...names: readonly string[]): Project[] {
+  return names.map((name) => ({ ...PROJECT, id: name, name }));
+}
+
+const PROJECT: Omit<Project, "id" | "name"> = {
+  path: "/projects/shop",
+  baseBranch: "main",
+  mark: { label: "SH", colour: "teal" },
+  installCommand: "npm ci",
+  commands: [],
+  installInputs: [],
+  publishingMode: "merge",
+  defaultPipeline: "full",
+  icon: { light: null, dark: null },
+  logo: { light: null, dark: null },
+  repositoryUrl: null,
+  beforePublishingCommand: "",
+  afterPublishingCommand: "",
+  deleteMergedBranches: false,
+  askWhenNotReportedMet: true,
+  environment: { set: [], unset: [], prependPath: [] },
+  useProjectSkills: true,
+  projectSkillsOff: [],
+  engine: {
+    default: null,
+    force: null,
+    people: [],
+    standIns: { useOwnList: false, engineIds: [] },
+  },
+  runEnvironment: "on",
+  features: {
+    "connected-devices": true,
+    "test-targets": true,
+    "github-issues": true,
+    "run-environment": true,
+    actions: true,
+  },
+  projectLimit: 2,
+  addedAt: "2026-11-01T10:00:00.000Z",
+  codeHost: "GitHub",
+  kindDefaultPipelines: { feature: null, bug: null, chore: null },
+  defaultPipelineOfKind: { feature: "full", bug: "full", chore: "full" },
+  pipelineForPublishingABranch: PIPELINE_FOR_PUBLISHING_A_BRANCH,
+  projectSpace: null,
+  issueSettings: {
+    autoImportLabel: null,
+    closeOnDone: true,
+    commentOnStartAndDone: false,
+    closeOnDrop: false,
+  },
+  ciFailureSettings: { createTasks: false, autoMode: false },
+};

@@ -1,32 +1,19 @@
+import {
+  SHELF_TOOL_EVENT_KINDS,
+  shelfToolAccessEntry,
+  type ShelfToolEventKindName as ToolEventKind,
+} from "@the-office/contracts/shelf-tool-access-list";
+import { isInRow, NOTHING_PICKED } from "./row-projects.js";
 import type { ShelfTool } from "./shelf-tool.js";
-import type { AccessKey } from "./tool-access.js";
+import { ACCESS_KEYS, type AccessKey } from "./tool-access.js";
 
 /** What happens in The Office that a tool may be told of (spec §2.19, "Events"). */
-export const TOOL_EVENT_KINDS = [
-  "task.created",
-  "task.state-changed",
-  "task.done",
-  "task.dropped",
-  "initiative.state-changed",
-  "idea.captured",
-  "idea.shaped",
-  "idea.dropped",
-  "request.answered",
-] as const;
-export type ToolEventKind = (typeof TOOL_EVENT_KINDS)[number];
+export { SHELF_TOOL_EVENT_KINDS as TOOL_EVENT_KINDS, type ToolEventKind };
 
-/** The reading each event needs allowed; undefined for one about the tool's own request. */
-export const EVENT_ACCESS: Readonly<Record<ToolEventKind, AccessKey | undefined>> = {
-  "task.created": "read-tasks",
-  "task.state-changed": "read-tasks",
-  "task.done": "read-tasks",
-  "task.dropped": "read-tasks",
-  "initiative.state-changed": "read-initiatives",
-  "idea.captured": "read-ideas",
-  "idea.shaped": "read-ideas",
-  "idea.dropped": "read-ideas",
-  "request.answered": undefined,
-};
+/** The reading an event needs allowed; undefined for one about the tool's own request. */
+export function accessOfEvent(kind: ToolEventKind): AccessKey | undefined {
+  return ACCESS_KEYS.find((key) => shelfToolAccessEntry(key).events.includes(kind));
+}
 
 /** An event as a tool gets it: what happened to which record, never what the record holds. */
 export interface ToolEvent {
@@ -44,7 +31,7 @@ export interface ToolEvent {
 }
 
 export function isToolEventKind(kind: unknown): kind is ToolEventKind {
-  return TOOL_EVENT_KINDS.some((each) => each === kind);
+  return SHELF_TOOL_EVENT_KINDS.some((each) => each === kind);
 }
 
 /** An event with what The Office alone knows of it. */
@@ -61,11 +48,8 @@ export function mayBeTold(
   declared: readonly ToolEventKind[],
   { kind, projectIds }: Pick<OfficeEvent, "kind" | "projectIds">,
 ): boolean {
-  const needed = EVENT_ACCESS[kind];
+  const needed = accessOfEvent(kind);
   if (!declared.includes(kind)) return false;
   if (needed === undefined) return true;
-  return (
-    access[needed] === "allowed" &&
-    (projects === null || projectIds.some((id) => projects.includes(id)))
-  );
+  return access[needed] === "allowed" && isInRow(projects[needed] ?? NOTHING_PICKED, projectIds);
 }

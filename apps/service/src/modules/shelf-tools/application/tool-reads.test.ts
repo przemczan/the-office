@@ -5,6 +5,7 @@ import { startTestApplication } from "../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
@@ -13,17 +14,22 @@ import type { AccessKey } from "../domain/tool-access.js";
 import type { ToolCallRefused } from "../domain/tool-call.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
+import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
   aTaskRecord,
   EchoingInternet,
   officeRecords,
+  EVERYWHERE,
+  inProjects,
   officeRecordStandIns,
+  pickedForAll,
   RecordedStats,
   RECORDS,
 } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
@@ -65,11 +71,13 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+      { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       { provide: Internet, useValue: new EchoingInternet() },
       ...officeRecordStandIns(stats),
       OfficeReads,
       ShelfTools,
       ToldCauses,
+      RefusedSites,
       ToolCalls,
       ToolCreates,
     ],
@@ -106,7 +114,7 @@ async function aTool(
   const details = { name: "Overview", whatItDoes: "Shows it.", icon: "table", colour: "teal" };
   const { id } = await tools.create(details, declaring(asked), BY_CTO);
   const access = Object.fromEntries(allowed.map((key) => [key, "allowed" as const]));
-  await tools.useReviewed(id, 1, { access });
+  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) });
   return id;
 }
 
@@ -117,11 +125,28 @@ function read(toolId: string, call: OfficeRead, version = 1): Promise<unknown> {
 /** A tool allowed every reading, kept to these Projects. */
 async function narrowed(projects: readonly string[] = ["shown"]): Promise<string> {
   const id = await aTool();
-  await tools.setProjects(id, projects);
+  await tools.setProjects(id, READING, inProjects(...projects));
   return id;
 }
 
 describe("the access a read needs", { timeout: 30_000 }, () => {
+  it("doesn't work while no Project is picked for its row", async () => {
+    const id = await narrowed([]);
+    await expect(read(id, { call: "read.ideas" })).rejects.toMatchObject({ code: "no-projects" });
+
+    await tools.setProjects(id, ["read-ideas"], { projects: [], officeWide: true });
+    expect(await read(id, { call: "read.ideas" })).toMatchObject({
+      ideas: [{ id: RECORDS.officeWideIdea }],
+    });
+    await expect(read(id, { call: "read.tasks" })).rejects.toMatchObject({ code: "no-projects" });
+  });
+
+  it("leaves the whole Office's figures out of Every Project without Office-wide", async () => {
+    const id = await aTool();
+    await tools.setProjects(id, ["read-stats"], { projects: null, officeWide: false });
+    expect(await read(id, { call: "read.stats" })).toMatchObject({ stats: { days: null } });
+  });
+
   it("is refused to a tool that wasn't allowed it, in words for the user", async () => {
     const id = await aTool(READING, []);
     for (const made of READING.flatMap((key): readonly OfficeRead[] => CALLS[key])) {
@@ -280,16 +305,15 @@ describe("a tool kept to chosen Projects", { timeout: 30_000 }, () => {
   });
 
   it("reads nothing, never everything, once none of its Projects is there", async () => {
-    for (const id of [await narrowed(["removed"]), await narrowed([])]) {
-      expect(await read(id, { call: "read.projects" })).toEqual({ projects: [] });
-      expect(await read(id, { call: "read.tasks" })).toEqual({ tasks: [], next: null });
-      expect(await read(id, { call: "read.initiatives" })).toEqual({ initiatives: [] });
-      expect(await read(id, { call: "read.roadmaps" })).toEqual({ roadmaps: [] });
-      expect(await read(id, { call: "read.ideas" })).toEqual({ ideas: [] });
-      await read(id, { call: "read.stats" });
-      await read(id, OVER_TIME);
-    }
-    expect(stats.asked).toEqual([["removed"], [], [], []]);
+    const id = await narrowed(["removed"]);
+    expect(await read(id, { call: "read.projects" })).toEqual({ projects: [] });
+    expect(await read(id, { call: "read.tasks" })).toEqual({ tasks: [], next: null });
+    expect(await read(id, { call: "read.initiatives" })).toEqual({ initiatives: [] });
+    expect(await read(id, { call: "read.roadmaps" })).toEqual({ roadmaps: [] });
+    expect(await read(id, { call: "read.ideas" })).toEqual({ ideas: [] });
+    await read(id, { call: "read.stats" });
+    await read(id, OVER_TIME);
+    expect(stats.asked).toEqual([["removed"], []]);
   });
 });
 
@@ -347,9 +371,9 @@ describe("OfficeReads", () => {
       readonly next: TaskPlace | null;
     }
 
-    const first = (await reads.answer({ call: "read.tasks" }, null)) as TasksPage;
+    const first = (await reads.answer({ call: "read.tasks" }, EVERYWHERE)) as TasksPage;
     const after = first.next ?? undefined;
-    const second = (await reads.answer({ call: "read.tasks", after }, null)) as TasksPage;
+    const second = (await reads.answer({ call: "read.tasks", after }, EVERYWHERE)) as TasksPage;
 
     expect(first.tasks).toHaveLength(TASKS_A_PAGE);
     expect([...first.tasks, ...second.tasks].map(({ id }) => id)).toEqual(
@@ -364,8 +388,8 @@ describe("OfficeReads", () => {
     const projects = [named("one", "Site"), named("two", "Site"), named("three", "App")];
     const reads = new OfficeReads({ list: async () => projects }, officeRecords().work, stats);
 
-    await reads.answer(OVER_TIME, ["one", "three"]);
-    await reads.answer(OVER_TIME, ["one", "two"]);
+    await reads.answer(OVER_TIME, inProjects("one", "three"));
+    await reads.answer(OVER_TIME, inProjects("one", "two"));
 
     expect(stats.asked).toEqual([["three"], ["one", "two"]]);
   });

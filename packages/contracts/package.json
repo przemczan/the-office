@@ -7,6 +7,11 @@
       "the-office-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./shelf-tool-access-list": {
+      "the-office-source": "./src/shelf-tool-access-list.ts",
+      "types": "./dist/shelf-tool-access-list.d.ts",
+      "default": "./dist/shelf-tool-access-list.js"
     }
   },
   "scripts": {

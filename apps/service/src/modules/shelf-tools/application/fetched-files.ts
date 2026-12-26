@@ -28,7 +28,7 @@ export class FetchedFiles {
     try {
       return await this.internet.send(
         { address, method: "GET", headers: [], body: null },
-        { homeNetwork: false, receivedBytes: FETCHED_FILE_BYTES },
+        { homeNetwork: false, sites: null, receivedBytes: FETCHED_FILE_BYTES },
       );
     } catch (error) {
       if (!(error instanceof ToolCallRefused)) throw error;

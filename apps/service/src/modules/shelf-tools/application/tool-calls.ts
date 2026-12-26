@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { RECEIVED_BYTES } from "../domain/internet-limits.js";
-import { READ_ACCESS, type OfficeRead } from "../domain/office-read.js";
+import type { OfficeRead } from "../domain/office-read.js";
 import {
   convertsDataTo,
   refuseBadName,
@@ -12,7 +12,10 @@ import {
 } from "../domain/saved-data.js";
 import { ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
 import type { UserMention } from "../domain/shelf-tool.js";
+import { accessOfCall } from "../domain/tool-access.js";
 import {
+  pickedFor,
+  SiteNotNamed,
   ToolCallRefused,
   type ToolCall,
   type ToolRequest,
@@ -27,6 +30,7 @@ import {
 } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { OfficeReads } from "./office-reads.js";
+import { RefusedSites } from "./refused-sites.js";
 import { RequestLimits } from "./request-limits.js";
 import { refuseGone, runningTool } from "./running-tool.js";
 import { ToldCauses } from "./told-causes.js";
@@ -61,6 +65,7 @@ export class ToolCalls {
     private readonly internet: Internet,
     private readonly office: OfficeReads,
     private readonly creates: ToolCreates,
+    private readonly refusedSites: RefusedSites,
     private readonly toldCauses: ToldCauses,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
@@ -173,23 +178,34 @@ export class ToolCalls {
     });
   }
 
-  private async fetch({ toolId }: OpenedTool, request: ToolRequest): Promise<ToolRequestAnswer> {
+  private async fetch(
+    { toolId, version, openedBy }: OpenedTool,
+    request: ToolRequest,
+  ): Promise<ToolRequestAnswer> {
     const tool = runningTool(await this.tools.find(toolId));
-    return this.requestLimits.within(toolId, () =>
-      this.internet.send(request, {
-        homeNetwork: tool.access["reach-home-network"] === "allowed",
-        receivedBytes: RECEIVED_BYTES,
-      }),
-    );
+    try {
+      return await this.requestLimits.within(toolId, () =>
+        this.internet.send(request, {
+          homeNetwork: tool.access["reach-home-network"] === "allowed",
+          sites: tool.sites,
+          receivedBytes: RECEIVED_BYTES,
+        }),
+      );
+    } catch (error) {
+      if (error instanceof SiteNotNamed && openedBy) {
+        await this.refusedSites.record({ toolId, version, openedBy, site: error.site });
+      }
+      throw error;
+    }
   }
 
   private async readOffice({ toolId }: OpenedTool, read: OfficeRead): Promise<unknown> {
     const tool = runningTool(await this.tools.find(toolId));
-    const { key, reads } = READ_ACCESS[read.call];
+    const { key, mayNot } = accessOfCall(read.call);
     if (tool.access[key] !== "allowed") {
-      throw new ToolCallRefused("not-allowed", `This tool may not read The Office's ${reads}.`);
+      throw new ToolCallRefused("not-allowed", `This tool may not ${mayNot}.`);
     }
-    return this.office.answer(read, tool.projects);
+    return this.office.answer(read, pickedFor(tool, key));
   }
 
   private async read<Answer extends object>(

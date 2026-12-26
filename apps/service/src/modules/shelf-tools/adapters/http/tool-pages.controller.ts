@@ -25,12 +25,15 @@ export class ToolPagesController {
   @Get(`${TOOL_PAGES_PATH}/{*path}`)
   async serve(@Req() request: Request, @Res() response: Response): Promise<void> {
     const [, pass = "", path = ""] = PAGE_ADDRESS.exec(request.originalUrl) ?? [];
-    response.set(toolPageHeaders(this.passAddress(request, pass)));
+    const passAddress = this.passAddress(request, pass);
+    // As for a held tool until it is known, so an answer without a file is cut off too.
+    response.set(toolPageHeaders(passAddress, true));
     const file = await this.pages.file(pass, path);
     if (!file) {
       response.status(HttpStatus.NOT_FOUND).type("text/plain").end("There is no such page.");
       return;
     }
+    response.set(toolPageHeaders(passAddress, file.held));
     response.setHeader("Content-Type", file.contentType);
     response.end(file.content);
   }

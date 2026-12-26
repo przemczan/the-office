@@ -1,20 +1,10 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
+import { SHELF_TOOL_EVENT_KINDS } from "./shelf-tool-access-list.js";
 
 // What a Shelf tool is told of, and its background part, which The Office runs on the server while
 // the tool is closed (spec 2.19, "Events" and "Background running").
 
-export const SHELF_TOOL_EVENT_KINDS = [
-  "task.created",
-  "task.state-changed",
-  "task.done",
-  "task.dropped",
-  "initiative.state-changed",
-  "idea.captured",
-  "idea.shaped",
-  "idea.dropped",
-  "request.answered",
-] as const;
 export const shelfToolEventKindSchema = z.enum(SHELF_TOOL_EVENT_KINDS);
 export type ShelfToolEventKind = z.infer<typeof shelfToolEventKindSchema>;
 
@@ -87,6 +77,9 @@ export type ShelfToolRunEvent = z.infer<typeof shelfToolRunEventSchema>;
 /** The most events a run has in the record's list; GET /shelf-tools/:id/runs/:runId has them all. */
 export const SHELF_TOOL_RUN_LISTED_EVENTS = 20;
 
+/** What stands for the sites past the most a record lists by name; no host name has a space. */
+export const SHELF_TOOL_OTHER_SITES = "other sites";
+
 /** One background run in a tool's record. */
 export const shelfToolRecordRunSchema = z.object({
   kind: z.literal("run"),
@@ -108,11 +101,14 @@ export const shelfToolRecordRunSchema = z.object({
   /** Its requests, by the site or the device of the home network they went to. */
   requests: z.array(
     z.object({
+      /** Its name, or `SHELF_TOOL_OTHER_SITES` for those past the most a run lists. */
       site: z.string(),
       requests: countSchema,
       /** Sent and received together. */
       bytes: countSchema,
       failed: countSchema,
+      /** Those of the failed ones refused as the tool didn't name the site. */
+      refused: countSchema,
     }),
   ),
   /** The lines kept of what it logged, and those past the limit, which aren't. */

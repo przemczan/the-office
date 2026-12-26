@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { TASKS_A_PAGE, type OfficeRead } from "../domain/office-read.js";
 import { addressWithoutSignIn } from "../domain/repository-address.js";
+import { isInRow, type RowProjects } from "../domain/row-projects.js";
 import {
   OfficeProjects,
   OfficeStats,
@@ -18,9 +19,9 @@ const UNKNOWN_PROJECT = "unknown";
 
 /**
  * What a tool reads of The Office (spec §2.19, "In which Projects"): the fields the contract names
- * and no others, each written out here. To a tool kept to some Projects, `projects`, a record
- * outside them doesn't exist: it is in no answer, in no count, and asked for by its id it answers as
- * an unknown one does. Whether the tool may read at all is checked before, by `ToolCalls`.
+ * and no others, each written out here. A record outside the Projects picked for the row, `picked`,
+ * doesn't exist: it is in no answer, in no count, and asked for by its id it answers as an unknown
+ * one does. Whether the tool may read at all is checked before, by `ToolCalls`.
  */
 @Injectable()
 export class OfficeReads {
@@ -30,9 +31,8 @@ export class OfficeReads {
     private readonly stats: OfficeStats,
   ) {}
 
-  /** `projects` is the tool's In which Projects: null for every Project. */
-  async answer(read: OfficeRead, projects: readonly string[] | null): Promise<unknown> {
-    const seen = new SeenProjects(projects);
+  async answer(read: OfficeRead, picked: RowProjects): Promise<unknown> {
+    const seen = new SeenProjects(picked);
     switch (read.call) {
       case "read.projects":
         return { projects: await this.readProjects(seen) };
@@ -141,7 +141,7 @@ export class OfficeReads {
         projectId,
         tokens,
       })),
-      days: seen.everyProject
+      days: seen.wholeOffice
         ? week.days.map(({ day, tokens: { input, output, cacheRead, cacheCreation } }) => ({
             day,
             tokens: { input, output, cacheRead, cacheCreation },
@@ -160,7 +160,7 @@ export class OfficeReads {
     const outside = new Set(every.filter(({ id }) => !seen.has(id)).map(({ name }) => name));
     const read = await this.stats.overTime(
       { range, split },
-      seen.everyProject
+      seen.wholeOffice
         ? "all"
         : every.filter(({ id, name }) => seen.has(id) && !outside.has(name)).map(({ id }) => id),
     );
@@ -181,25 +181,26 @@ export class OfficeReads {
   }
 }
 
-/** The Projects a tool reads in; null for every one, Office-wide records included. */
+/** The Projects picked for the row the tool reads by. */
 class SeenProjects {
-  constructor(private readonly ids: readonly string[] | null) {}
+  constructor(private readonly picked: RowProjects) {}
 
-  get everyProject(): boolean {
-    return this.ids === null;
+  /** Whether it reads the figures that count the whole Office's work together. */
+  get wholeOffice(): boolean {
+    return this.picked.projects === null && this.picked.officeWide;
   }
 
   get filter(): "all" | readonly string[] {
-    return this.ids ?? "all";
+    return this.picked.projects ?? "all";
   }
 
   has(projectId: string): boolean {
-    return this.ids === null || this.ids.includes(projectId);
+    return isInRow(this.picked, [projectId]);
   }
 
-  /** Whether a record in these Projects is seen: one in none only with every Project. */
+  /** Whether a record in these Projects is seen: one in none only with Office-wide. */
   hasAny(projectIds: readonly string[]): boolean {
-    return this.ids === null || projectIds.some((id) => this.has(id));
+    return isInRow(this.picked, projectIds);
   }
 
   hasAll(projectIds: readonly string[]): boolean {

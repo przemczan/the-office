@@ -1,14 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import type {
-  ShelfTool,
-  ShelfToolAccessKey,
-  ShelfToolAccessSetting,
-  ShelfToolVersion,
-  ShelfToolWaitReason,
+import {
+  shelfToolAccessEntry,
+  type ShelfTool,
+  type ShelfToolAccess,
+  type ShelfToolAccessKey,
+  type ShelfToolAccessSetting,
+  type ShelfToolNamedSite,
+  type ShelfToolRowProjects,
+  type ShelfToolVersion,
+  type ShelfToolWaitReason,
 } from "@the-office/contracts";
 import { Alert, Badge, Button, Dialog, Icon, TextButton } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { sharedTabQueries, stopSharingThisTab } from "../../api/page-bridge.ts";
 import {
   keepShelfToolVersionUnused,
@@ -18,25 +22,35 @@ import {
 } from "../../api/shelf-tools.ts";
 import { useThisTabsShare } from "../../shell/page-bridge/use-shared-tab.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
-import {
-  filesChangedWords,
-  shelfToolAccessWords,
-  shelfToolLackWords,
-} from "../../shell/shelf-tool-words.ts";
+import { filesChangedWords, shelfToolLackWords } from "../../shell/shelf-tool-words.ts";
 import { momentWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
+import { accessGroupsOf } from "./access-groups.ts";
 import { AccessRow } from "./access-row.tsx";
 import { DataToStartWith, useStartingData } from "./data-to-start-with.tsx";
 import { filesTitle, VersionFiles } from "./files-dialog.tsx";
+import { focusFirstNothingPicked, NothingPicked } from "./nothing-picked.tsx";
+import { openLimits, sentToWords, sitesWithVersion, waysOpenWords } from "./named-sites.ts";
 import { useOpenTool } from "./open-tool-context.ts";
-import { ProjectsField, type PickedProjects } from "./projects-field.tsx";
+import { ProjectsPicker } from "./projects-picker.tsx";
+import {
+  NOTHING_PICKED,
+  pickedNow,
+  pickingTitle,
+  rowsToPickFor,
+  rowsWithNothingPicked,
+  takesOfficeWide,
+  takesProjects,
+  type PickTarget,
+} from "./row-projects.ts";
+import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
 import {
   allowedAlready,
   askedBeyond,
-  isOfOffice,
   isReading,
   needsReview,
+  sitesBeyond,
   startingSetting,
 } from "./version-review.ts";
 
@@ -71,6 +85,13 @@ export function ReviewInAddress(): ReactNode {
 
 type Choice = "as-set" | "without" | "keep";
 
+/** Picking open as a step of the review: for which rows, what they had and what is ticked now. */
+interface PickingStep {
+  readonly target: PickTarget;
+  readonly before: ShelfToolRowProjects;
+  readonly picked: ShelfToolRowProjects;
+}
+
 /** Reviewing a version (spec screens/tool-shelf.md): what it asks for, and the user's choice of it. */
 function ReviewDialog({
   tool,
@@ -86,22 +107,54 @@ function ReviewDialog({
   const [settings, setSettings] = useState<
     Partial<Record<ShelfToolAccessKey, ShelfToolAccessSetting>>
   >({});
-  const [projects, setProjects] = useState<PickedProjects>(tool.projects);
+  const [projects, setProjects] = useState<
+    Partial<Record<ShelfToolAccessKey, ShelfToolRowProjects>>
+  >({});
+  const [refusedSites, setRefusedSites] = useState<readonly string[]>([]);
+  const [picking, setPicking] = useState<PickingStep>();
+  const shown = useRef<HTMLDivElement>(null);
+  const whereItSends = useRef<HTMLElement>(null);
   const [showsFiles, setShowsFiles] = useState(false);
   const starting = useStartingData(tool, version);
   const operated = useThisTabsShare()?.access === "read-and-write";
 
   const { number } = version;
   const first = tool.versionInUse === null;
-  const asked = askedBeyond(tool, version).map((access) => ({
+  const asked = askedBeyond(tool, version).map((access): ShelfToolAccess => ({
     ...access,
     setting: settings[access.key] ?? startingSetting(access.key),
+    projects: takesProjects(access.key) ? (projects[access.key] ?? NOTHING_PICKED) : null,
   }));
+  const toPickFor = rowsToPickFor(asked);
   const already = allowedAlready(tool, version);
   const given = asked.filter(({ setting }) => setting !== "off");
-  const giving = given.length;
-  const asksProjects = first && version.asksFor.some(isOfOffice);
-  const noProject = asksProjects && giving > 0 && projects?.length === 0;
+  const beyond = sitesBeyond(tool, version);
+  const wholeInternet = beyond === "whole-internet";
+  const newSites = wholeInternet ? [] : beyond;
+  const added = newSites.map(({ site }) => site).filter((site) => !refusedSites.includes(site));
+  const sites = sitesWithVersion(tool, version, added);
+  const asking = asked.length + newSites.length + (wholeInternet ? 1 : 0);
+  const giving = given.length + added.length + (wholeInternet ? 1 : 0);
+  const readable = [...already, ...given];
+  const limits = sites === null ? [] : openLimits(readable, namesOf(sites));
+
+  const pickFor = (target: PickTarget): void => {
+    if (choosing.isPending) return;
+    const before = pickedNow(target);
+    setPicking({ target, before, picked: before });
+  };
+  const savePicked = ({ target, picked }: PickingStep): void => {
+    setProjects((now) => ({
+      ...now,
+      ...Object.fromEntries(
+        target.rows.map((row) => [
+          row.key,
+          { ...picked, officeWide: picked.officeWide && takesOfficeWide(row) },
+        ]),
+      ),
+    }));
+    setPicking(undefined);
+  };
 
   const choosing = useMutation({
     mutationFn: (choice: Choice) => {
@@ -109,8 +162,9 @@ function ReviewDialog({
       return startReviewedShelfToolVersion(tool.id, number, {
         ...(choice === "as-set" && {
           access: Object.fromEntries(asked.map(({ key, setting }) => [key, setting])),
+          projects: Object.fromEntries(toPickFor.map(({ key, projects: picked }) => [key, picked])),
+          ...(beyond.length > 0 && { sites: sites && namesOf(sites) }),
         }),
-        ...(asksProjects && projects?.length !== 0 && { projects: projects && [...projects] }),
         ...(starting.chosen && { data: starting.chosen }),
       });
     },
@@ -128,12 +182,12 @@ function ReviewDialog({
     onError: () => queryClient.invalidateQueries({ queryKey: SHELF_TOOLS }),
   });
   const chosen = choosing.isPending ? choosing.variables : undefined;
-  const buttonToUse = (choice: Exclude<Choice, "keep">, words: string, why?: string): ReactNode => (
+  const buttonToUse = (choice: Exclude<Choice, "keep">, words: string): ReactNode => (
     <Button
-      variant={choice === "as-set" ? "primary" : "secondary"}
+      variant={choice === "without" ? "secondary" : wholeInternet ? "danger" : "primary"}
       loading={chosen === choice || (choice === "as-set" && !starting.known)}
-      disabled={operated || why !== undefined || choosing.isPending || !starting.known}
-      title={operated ? `${STOP_SHARING}.` : why}
+      disabled={operated || choosing.isPending || !starting.known}
+      title={operated ? `${STOP_SHARING}.` : undefined}
       onClick={() => choosing.mutate(choice)}
     >
       {words}
@@ -146,7 +200,7 @@ function ReviewDialog({
         <span className="tool-review-title">
           <ToolMark tool={tool} size="head" />
           <span>
-            {asked.length > 0 ? "Allow access" : `Review version ${number}`}{" "}
+            {asking > 0 ? "Allow access" : `Review version ${number}`}{" "}
             <small>
               {tool.name}, version {number}
             </small>
@@ -163,7 +217,25 @@ function ReviewDialog({
               onCancel: () => setShowsFiles(false),
               takesWindow: { title: filesTitle(number), unsavedChanges: false },
             }
-          : undefined
+          : picking && {
+              content: (
+                <ProjectsPicker
+                  target={picking.target}
+                  value={picking.picked}
+                  onChange={(picked) => setPicking({ ...picking, picked })}
+                />
+              ),
+              actions: (
+                <Button variant="primary" onClick={() => savePicked(picking)}>
+                  Save
+                </Button>
+              ),
+              onCancel: () => setPicking(undefined),
+              takesWindow: {
+                title: pickingTitle(picking.target),
+                unsavedChanges: picking.picked !== picking.before,
+              },
+            }
       }
       onClose={onClose}
       aboveBar={
@@ -173,20 +245,29 @@ function ReviewDialog({
               <RefusalAlert title="Nothing was changed" error={choosing.error} />
             </div>
           )}
-          {[...already, ...given].some(isReading) && <SendsAnywhere toolName={tool.name} />}
+          <WhatCanLeave
+            toolName={tool.name}
+            reads={readable.some(isReading)}
+            wholeInternet={wholeInternet}
+            sites={sites && namesOf(sites)}
+            waysOpen={limits.length}
+            onShowWaysOpen={() => whereItSends.current?.focus()}
+          />
+          {rowsWithNothingPicked(asked).length > 0 && (
+            <p className="tool-review-note">
+              <NothingPicked rows={asked} onLead={() => focusFirstNothingPicked(shown.current)} />.
+              You can use the version all the same.
+            </p>
+          )}
         </>
       }
       actions={
         <>
-          {buttonToUse(
-            "as-set",
-            giving > 0 ? `Allow ${giving} and use version ${number}` : `Use version ${number}`,
-            noProject ? "Pick at least one Project." : undefined,
-          )}
+          {buttonToUse("as-set", wordsToUse(number, giving, wholeInternet))}
           {giving > 0 && buttonToUse("without", "Use without it")}
           {tool.versionInUse !== null && (
             <Button
-              variant="secondary"
+              variant={wholeInternet ? "primary" : "secondary"}
               loading={chosen === "keep"}
               disabled={choosing.isPending}
               onClick={() => choosing.mutate("keep")}
@@ -197,7 +278,7 @@ function ReviewDialog({
         </>
       }
     >
-      <div className="dialog-stack">
+      <div className="dialog-stack" ref={shown}>
         <OperatedTabAlert operated={operated} />
         <WhatChanged version={version} onShowFiles={() => setShowsFiles(true)} />
         {version.waitsFor.length > 0 && (
@@ -210,25 +291,64 @@ function ReviewDialog({
           </Alert>
         )}
         <DataToStartWith version={number} starting={starting} disabled={choosing.isPending} />
+        {wholeInternet && (
+          <Alert tone="danger" title="It names no sites any more">
+            {tool.versionInUse !== null && `Version ${tool.versionInUse} is held to its sites. `}
+            Version {number} could reach any address on the internet. It could send what earlier
+            versions read and saved anywhere on the internet.
+          </Alert>
+        )}
         <section>
-          <h3 className="tool-review-heading">{asksHeading(first, asked.length)}</h3>
-          {asked.length > 0 && (
-            <ul className="tool-access-rows">
-              {asked.map((access) => (
-                <AccessRow
-                  key={access.key}
-                  asked={access}
-                  backgroundEvents={version.backgroundEvents}
-                  setting={access.setting}
-                  onChange={(setting) => {
-                    if (!choosing.isPending) {
-                      setSettings((now) => ({ ...now, [access.key]: setting }));
-                    }
-                  }}
-                />
-              ))}
-            </ul>
-          )}
+          <div className="tool-review-asks">
+            <h3 className="tool-review-heading">{asksHeading(first, asking)}</h3>
+            {toPickFor.length > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                iconLeft={<Icon name="folder-git-2" size={14} />}
+                onClick={() => pickFor({ rows: toPickFor, allRows: true })}
+              >
+                Pick Projects for all rows
+              </Button>
+            )}
+          </div>
+          {accessGroupsOf(asked)
+            .filter(({ key, rows }) => rows.length > 0 || (key === "sends" && newSites.length > 0))
+            .map((group) => (
+              <div key={group.key} className="tool-review-group">
+                <h4>{group.title}</h4>
+                <ul className="tool-access-rows">
+                  {group.rows.map((row) => (
+                    <AccessRow
+                      key={row.key}
+                      row={row}
+                      backgroundEvents={version.backgroundEvents}
+                      onChange={(setting) => {
+                        if (!choosing.isPending) {
+                          setSettings((now) => ({ ...now, [row.key]: setting }));
+                        }
+                      }}
+                      onPick={() => pickFor({ rows: [row], allRows: false })}
+                    />
+                  ))}
+                  {group.key === "sends" &&
+                    newSites.map(({ site, reason }) => (
+                      <SiteRow
+                        key={site}
+                        site={site}
+                        reason={reason}
+                        allowed={added.includes(site)}
+                        onChange={(allowed) => {
+                          if (choosing.isPending) return;
+                          setRefusedSites((now) =>
+                            allowed ? now.filter((each) => each !== site) : [...now, site],
+                          );
+                        }}
+                      />
+                    ))}
+                </ul>
+              </div>
+            ))}
         </section>
         {already.length > 0 && (
           <section>
@@ -237,32 +357,110 @@ function ReviewDialog({
             </h3>
             <div className="tool-review-badges">
               {already.map(({ key }) => (
-                <Badge key={key}>{shelfToolAccessWords(key).title}</Badge>
+                <Badge key={key}>{shelfToolAccessEntry(key).title}</Badge>
               ))}
-              {already.some(isOfOffice) && <Badge>{inProjectsWords(tool.projects)}</Badge>}
             </div>
           </section>
         )}
-        {asksProjects && <ProjectsField value={projects} onChange={setProjects} />}
+        {sites !== null && (
+          <section ref={whereItSends} tabIndex={-1} className="tool-review-sends">
+            <h3 className="tool-review-heading">Where it can send things</h3>
+            <p>
+              From version {number} on, {tool.name} can send things to{" "}
+              {sentToWords(namesOf(sites)).where}.
+            </p>
+            {sites.length > 0 && <SiteList sites={sites} added={added} />}
+            {limits.length > 0 && (
+              <>
+                <h4>What stays open</h4>
+                <OpenLimitList limits={limits} />
+              </>
+            )}
+          </section>
+        )}
         <p className="tool-hint">
-          Every tool may reach any address on the internet, but your home network only if you allow
-          it, and The Office and its workstation never.
+          {sites === null && !wholeInternet && "It may reach any address on the internet. "}
+          It reaches your home network only if you allow it, and The Office and its workstation
+          never.
         </p>
       </div>
     </Dialog>
   );
 }
 
-function SendsAnywhere({ toolName }: { readonly toolName: string }): ReactNode {
-  return (
-    <div className="tool-review-warning" role="note">
-      <Icon name="triangle-alert" size={16} />
-      <span>
+/** What the tool could send away and where, over the buttons so it never scrolls out of view. */
+function WhatCanLeave({
+  toolName,
+  reads,
+  wholeInternet,
+  sites,
+  waysOpen,
+  onShowWaysOpen,
+}: {
+  readonly toolName: string;
+  /** Whether it may read anything, with what the user has set. */
+  readonly reads: boolean;
+  /** Whether it was held to its sites and asks for any address now. */
+  readonly wholeInternet: boolean;
+  readonly sites: readonly string[] | null;
+  readonly waysOpen: number;
+  readonly onShowWaysOpen: () => void;
+}): ReactNode {
+  if (wholeInternet) {
+    return (
+      <LeavesNote danger>
+        <b>{toolName} could send anything it holds anywhere on the internet.</b> Allow it only if
+        you'd be fine with that.
+      </LeavesNote>
+    );
+  }
+  if (!reads) return null;
+  if (sites === null) {
+    return (
+      <LeavesNote>
         <b>{toolName} can send anything it reads anywhere on the internet.</b> Allow it only if
         you'd be fine with that.
-      </span>
+      </LeavesNote>
+    );
+  }
+  const { where, names } = sentToWords(sites);
+  return (
+    <LeavesNote>
+      <b>
+        {toolName} can send what it reads to {where}
+        {names ? ":" : "."}
+      </b>{" "}
+      {names && `${names}. `}
+      <TextButton onClick={onShowWaysOpen}>{waysOpenWords(waysOpen)}</TextButton>
+    </LeavesNote>
+  );
+}
+
+function LeavesNote({
+  danger,
+  children,
+}: {
+  readonly danger?: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <div className="tool-review-warning" data-danger={danger || undefined} role="note">
+      <Icon name="triangle-alert" size={16} />
+      <span>{children}</span>
     </div>
   );
+}
+
+function wordsToUse(version: number, giving: number, wholeInternet: boolean): string {
+  if (wholeInternet) {
+    const more = giving > 1 ? ` and ${giving - 1} more` : "";
+    return `Allow the whole internet${more} and use version ${version}`;
+  }
+  return giving > 0 ? `Allow ${giving} and use version ${version}` : `Use version ${version}`;
+}
+
+function namesOf(sites: readonly ShelfToolNamedSite[]): string[] {
+  return sites.map(({ site }) => site);
 }
 
 /**
@@ -330,11 +528,6 @@ function WhatChanged({
 function asksHeading(first: boolean, count: number): string {
   if (count > 0) return first ? "It asks for" : `It asks for ${count} more`;
   return first ? "It asks for nothing of The Office" : "It asks for nothing new";
-}
-
-function inProjectsWords(projects: ShelfTool["projects"]): string {
-  if (projects === null) return "In every Project";
-  return projects.length === 1 ? "In 1 Project" : `In ${projects.length} Projects`;
 }
 
 const EITHER = new Intl.ListFormat("en", { type: "disjunction" });

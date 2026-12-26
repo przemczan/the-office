@@ -1,4 +1,9 @@
-import type { ShelfTool, ShelfToolData, ShelfToolVersion } from "@the-office/contracts";
+import type {
+  ShelfTool,
+  ShelfToolData,
+  ShelfToolRowProjects,
+  ShelfToolVersion,
+} from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
@@ -18,7 +23,8 @@ import { AccessTab } from "./access-tab.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { OpenToolPage } from "./open-tool-page.tsx";
 import { ReviewInAddress } from "./review-dialog.tsx";
-import { TOOL, TOOL_ID, toolVersion } from "./tool-shelf.fixtures.ts";
+import { pickedWords } from "./row-projects.ts";
+import { projectsNamed, TOOL, TOOL_ID, toolVersion } from "./tool-shelf.fixtures.ts";
 import { ToolShelfPage } from "./tool-shelf-page.tsx";
 import { ToolTab } from "./tool-tab.tsx";
 import { VersionsTab } from "./versions-tab.tsx";
@@ -41,6 +47,9 @@ const TASKS = { key: "read-tasks", reason: "To <b>list</b> what is Done." } as c
 const STATS = { key: "read-stats", reason: "To draw the month." } as const;
 const NETWORK = { key: "reach-home-network", reason: "To read the meter." } as const;
 
+const NOTHING: ShelfToolRowProjects = { projects: [], officeWide: false };
+const EVERY: ShelfToolRowProjects = { projects: null, officeWide: false };
+
 const version = (number: number, more: Partial<ShelfToolVersion> = {}): ShelfToolVersion => ({
   ...toolVersion(number),
   ...more,
@@ -50,7 +59,7 @@ const version = (number: number, more: Partial<ShelfToolVersion> = {}): ShelfToo
 const ASKS_MORE: ShelfTool = {
   ...TOOL,
   waitingVersion: 2,
-  access: [{ ...PROJECTS, setting: "allowed" }],
+  access: [{ ...PROJECTS, setting: "allowed", projects: EVERY }],
   versions: [
     version(2, { asksFor: [PROJECTS, TASKS, STATS] }),
     version(1, { asksFor: [PROJECTS] }),
@@ -141,14 +150,22 @@ async function set(scope: ParentNode, access: string, setting: "Off" | "Allowed"
   await press(group, setting);
 }
 
+const cards = (page: ParentNode): string[] =>
+  [...page.querySelectorAll(".tool-access-group h3")].map(shownText);
+
 const inShell = (shown: ReactNode) => () => (
   <ThreadDraftsProvider>
     <PageHeadingProvider setPageHeading={() => undefined}>{shown}</PageHeadingProvider>
   </ThreadDraftsProvider>
 );
 
-const untick = async (page: ParentNode, id: string) =>
-  act(async () => page.querySelector<HTMLInputElement>(`input[value="${id}"]`)?.click());
+/** Ticks or unticks a checkbox of the picking open, by its value. */
+async function tick(value: string): Promise<void> {
+  await until(() => expect(checkbox(value)?.disabled).toBe(false));
+  await act(async () => checkbox(value)?.click());
+}
+const checkbox = (value: string): HTMLInputElement | null =>
+  review().querySelector(`input[value="${value}"]`);
 
 const barButtons = (): string[] =>
   [...review().querySelectorAll(".dialog-bar button")].map(shownText);
@@ -165,9 +182,7 @@ describe("a version's review", () => {
     expect(words).toContain("The tool says: To <b>list</b> what is Done.");
     expect(words).toContain("The tool says: To draw the month.");
     expect(words).not.toContain(PROJECTS.reason);
-    expect(review().querySelector(".tool-review-badges")?.textContent).toBe(
-      "Read ProjectsIn every Project",
-    );
+    expect(review().querySelector(".tool-review-badges")?.textContent).toBe("Read Projects");
     expect(barButtons()).toEqual([
       "Allow 2 and use version 2",
       "Use without it",
@@ -209,7 +224,13 @@ describe("a version's review", () => {
     await press(review(), "Allow 1 and use version 2");
 
     expect(changes(sent)).toEqual([
-      { request: use, body: { access: { "read-tasks": "allowed", "read-stats": "off" } } },
+      {
+        request: use,
+        body: {
+          access: { "read-tasks": "allowed", "read-stats": "off" },
+          projects: { "read-tasks": NOTHING },
+        },
+      },
     ]);
     await until(() => expect(isReviewOpen()).toBe(false));
     expect(router.state.location.search).toEqual({});
@@ -231,7 +252,10 @@ describe("a version's review", () => {
     await press(review(), "Allow 1 and use version 2");
 
     expect(changes(sent)).toEqual([
-      { request: use, body: { access: { "create-tasks": "asked" } } },
+      {
+        request: use,
+        body: { access: { "create-tasks": "asked" }, projects: { "create-tasks": NOTHING } },
+      },
     ]);
   });
 
@@ -249,29 +273,64 @@ describe("a version's review", () => {
     expect(changes(sentToKeep)).toEqual([{ request: keep, body: {} }]);
   });
 
-  it("asks a first version's Projects, at least one when they are picked", async () => {
-    const use = `POST ${PATH}/versions/1/use-reviewed`;
-    const { sent } = await opened(ASKS_FIRST, {
-      review: 1,
-      answers: { [use]: ok(ASKS_FIRST) },
+  it("picks a row's Projects in a step of its own window, whose Cancel changes nothing", async () => {
+    const use = `POST ${PATH}/versions/2/use-reviewed`;
+    const { sent } = await opened(ASKS_MORE, {
+      review: 2,
+      answers: { [use]: ok(ASKS_MORE), "GET /api/projects": ok(projectsNamed("shop", "site")) },
     });
-    const every = review().querySelector<HTMLInputElement>('input[value="every"]');
-    expect(every?.checked).toBe(true);
-    const pick = async (value: string) =>
-      act(async () => review().querySelector<HTMLInputElement>(`input[value="${value}"]`)?.click());
+    expect(shownText(review())).toContain(
+      "2 rows have nothing picked yet. You can use the version all the same.",
+    );
 
-    await pick("picked");
-    expect(shownText(review())).toContain("Pick at least one Project.");
-    expect(buttonNamed(review(), "Allow 2 and use version 1")?.disabled).toBe(true);
-    await pick("every");
-    await press(review(), "Allow 2 and use version 1");
+    await press(review(), "Read Tasks: In no Project yet");
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(review().querySelector("h2")?.textContent).toBe("Where it may read Tasks");
+    expect(checkbox("office-wide")).toBeNull();
+    await tick("shop");
+    await press(review(), "Cancel");
+    expect(buttonNamed(review(), "Read Tasks: In no Project yet")).toBeDefined();
+
+    await press(review(), "Read Tasks: In no Project yet");
+    await tick("shop");
+    await press(review(), "Save");
+    expect(buttonNamed(review(), "Read Tasks: In 1 Project")).toBeDefined();
+    expect(shownText(review())).toContain("1 row has nothing picked yet");
+    await press(review(), "1 row has nothing picked yet");
+    expect(document.activeElement).toBe(buttonNamed(review(), "Read Stats: In no Project yet"));
+    await press(review(), "Allow 2 and use version 2");
 
     expect(changes(sent)).toEqual([
       {
         request: use,
         body: {
-          access: { "read-tasks": "allowed", "reach-home-network": "allowed" },
-          projects: null,
+          access: { "read-tasks": "allowed", "read-stats": "allowed" },
+          projects: {
+            "read-tasks": { projects: ["shop"], officeWide: false },
+            "read-stats": NOTHING,
+          },
+        },
+      },
+    ]);
+  });
+
+  it("picks for all rows that aren't Off, with Office-wide on those that have it alone", async () => {
+    const use = `POST ${PATH}/versions/2/use-reviewed`;
+    const { sent } = await opened(ASKS_MORE, { review: 2, answers: { [use]: ok(ASKS_MORE) } });
+    await press(review(), "Pick Projects for all rows");
+    expect(shownText(review())).toContain("The same Projects on 2 rows.");
+    await tick("every");
+    await tick("office-wide");
+    await press(review(), "Save");
+
+    expect(shownText(review())).not.toContain("nothing picked yet");
+    await press(review(), "Allow 2 and use version 2");
+    expect(changes(sent)).toEqual([
+      {
+        request: use,
+        body: {
+          access: { "read-tasks": "allowed", "read-stats": "allowed" },
+          projects: { "read-tasks": EVERY, "read-stats": { projects: null, officeWide: true } },
         },
       },
     ]);
@@ -306,7 +365,14 @@ describe("a version's review", () => {
     await press(review(), "Allow 1 and use version 1");
 
     expect(changes(sent)).toEqual([
-      { request: use, body: { access: { "read-tasks": "allowed" }, data: { copyId: COPY_ID } } },
+      {
+        request: use,
+        body: {
+          access: { "read-tasks": "allowed" },
+          projects: { "read-tasks": NOTHING },
+          data: { copyId: COPY_ID },
+        },
+      },
     ]);
   });
 
@@ -455,14 +521,16 @@ describe("a tool whose version waits", () => {
   });
 });
 
-describe("the Access tab's rows of The Office", () => {
+describe("the Access tab's rows", () => {
+  const PROJECTS_PATH = `PUT ${PATH}/projects`;
+  const IDEAS = { key: "create-ideas", reason: "To note them." } as const;
   const READS: ShelfTool = {
     ...TOOL,
     access: [
-      { ...PROJECTS, setting: "off" },
-      { ...TASKS, setting: "allowed" },
+      { ...PROJECTS, setting: "off", projects: NOTHING },
+      { ...TASKS, setting: "allowed", projects: { projects: ["shop"], officeWide: false } },
+      { ...IDEAS, setting: "asked", projects: NOTHING },
     ],
-    projects: ["shop"],
   };
 
   it("gives one access and takes another back at once", async () => {
@@ -483,21 +551,105 @@ describe("the Access tab's rows of The Office", () => {
     ]);
   });
 
-  it("narrows its Projects at once, and never to none", async () => {
-    const narrow = `PUT ${PATH}/projects`;
-    const answers = { [narrow]: ok(READS) };
-    const two = await opened(
-      { ...READS, projects: ["shop", "site"] },
-      { tab: <AccessTab />, answers },
+  it("stand in groups under one line that counts them and leads to the first with nothing picked", async () => {
+    const { page } = await opened(READS, { tab: <AccessTab /> });
+    expect(cards(page)).toEqual([
+      "Reads · 1 allowed, 1 off",
+      "Creates, changes and starts · 1 asked first",
+      "Where it can send things",
+    ]);
+    expect(shownText(page.querySelector(".tool-access-summary")!)).toContain(
+      "1 allowed, 1 asked first, 1 off. 1 row has nothing picked yet.",
     );
-    await untick(two.page, "site");
-    expect(changes(two.sent)).toEqual([{ request: narrow, body: { projects: ["shop"] } }]);
-    closePage();
+    expect(page.querySelectorAll(".tool-own-choice")).toHaveLength(2);
 
-    const one = await opened(READS, { tab: <AccessTab />, answers });
-    await untick(one.page, "shop");
-    expect(changes(one.sent)).toEqual([]);
-    expect(one.page.textContent).toContain("Pick at least one Project.");
+    await press(page, "1 row has nothing picked yet");
+    expect(document.activeElement).toBe(buttonNamed(page, "Capture Ideas: In no Project yet"));
+  });
+
+  it("changes one row's Projects, and shows one no longer in The Office by its id", async () => {
+    const { page, sent } = await opened(READS, {
+      tab: <AccessTab />,
+      answers: { [PROJECTS_PATH]: ok(READS), "GET /api/projects": ok(projectsNamed("site")) },
+    });
+    await press(page, "Read Tasks: In 1 Project");
+    await until(() => expect(checkbox("site")).not.toBeNull());
+    expect(checkbox("shop")?.checked).toBe(true);
+    await tick("every");
+    expect(checkbox("site")?.disabled).toBe(true);
+    await tick("every");
+    await tick("site");
+    await press(review(), "Save");
+
+    await until(() => expect(isReviewOpen()).toBe(false));
+    expect(changes(sent)).toEqual([
+      {
+        request: PROJECTS_PATH,
+        body: { keys: ["read-tasks"], projects: ["site", "shop"], officeWide: false },
+      },
+    ]);
+  });
+
+  it("changes all rows that aren't Off at once, and stays open with why when refused", async () => {
+    const refusal = "Stop sharing this tab first.";
+    const { page, sent } = await opened(READS, {
+      tab: <AccessTab />,
+      answers: { [PROJECTS_PATH]: () => ({ status: 422, body: { message: refusal } }) },
+    });
+    await press(page, "Pick Projects for all rows");
+    await tick("office-wide");
+    await press(review(), "Save");
+
+    await until(() => expect(shownText(review())).toContain(refusal));
+    expect(changes(sent)).toEqual([
+      {
+        request: PROJECTS_PATH,
+        body: { keys: ["read-tasks", "create-ideas"], projects: [], officeWide: true },
+      },
+    ]);
+  });
+
+  it("searches over 10 Projects, and keeps those ticked that it doesn't find", async () => {
+    const names = Array.from({ length: 11 }, (_, index) => `project-${index}`);
+    const { page, sent } = await opened(READS, {
+      tab: <AccessTab />,
+      answers: { [PROJECTS_PATH]: ok(READS), "GET /api/projects": ok(projectsNamed(...names)) },
+    });
+    await press(page, "Capture Ideas: In no Project yet");
+    await tick("project-3");
+    const search = review().querySelector<HTMLInputElement>('input[type="search"]')!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    act(() => {
+      setValue?.call(search, "T-10");
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(checkbox("project-3")).toBeNull();
+    await tick("project-10");
+    await press(review(), "Save");
+
+    expect(changes(sent)[0]?.body).toEqual({
+      keys: ["create-ideas"],
+      projects: ["project-3", "project-10"],
+      officeWide: false,
+    });
+  });
+
+  it("fold by group on a phone, the first with something to pick open", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.startsWith("(max-width"),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    const { page } = await opened(READS, { tab: <AccessTab /> });
+    const heads = [...page.querySelectorAll<HTMLButtonElement>(".tool-access-group .fold-button")];
+    const unfolded = () => heads.map((head) => head.getAttribute("aria-expanded"));
+    expect(unfolded()).toEqual(["false", "true", "false"]);
+    expect(heads[1]?.textContent).toContain("1 to pick");
+
+    await act(async () => heads[1]?.click());
+    expect(unfolded()).toEqual(["false", "false", "false"]);
+    await press(page, "1 row has nothing picked yet");
+    expect(unfolded()).toEqual(["false", "true", "false"]);
   });
 
   it("says a tool that asks for nothing asks for nothing, and one not in use yet may do nothing", async () => {
@@ -508,5 +660,17 @@ describe("the Access tab's rows of The Office", () => {
     const { page: waiting } = await opened(ASKS_FIRST, { tab: <AccessTab /> });
     expect(waiting.textContent).toContain("Version 1 waits for you");
     expect(waiting.textContent).not.toContain("null");
+  });
+});
+
+describe("what a row's own choice says", () => {
+  it.each([
+    [{ projects: ["shop", "site"], officeWide: true }, "In 2 Projects and Office-wide"],
+    [{ projects: null, officeWide: false }, "In every Project, later ones too"],
+    [{ projects: null, officeWide: true }, "In every Project, later ones too, and Office-wide"],
+    [{ projects: [], officeWide: true }, "Office-wide alone"],
+    [{ projects: [], officeWide: false }, "In no Project yet"],
+  ])("%j: %s", (picked, words) => {
+    expect(pickedWords(picked)).toBe(words);
   });
 });

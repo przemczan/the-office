@@ -38,7 +38,7 @@ function moduleViolation({
   const importer = placeOf(importerInWorkspace);
   const importerIsTest = isTestFile(importerPath);
   if (target.kind === "package") {
-    return modulePackageViolation(importer, importerIsTest, target.name);
+    return modulePackageViolation(importer, importerIsTest, target.name, target.specifier);
   }
   if (target.workspace !== importerWorkspace) return undefined;
   const targetInWorkspace = pathInWorkspace(target.path);

@@ -1,59 +1,87 @@
 import {
-  isShelfToolCreateAccess,
-  shelfToolAccessSettingSchema,
+  shelfToolAccessEntry,
+  type ShelfToolAccess,
   type ShelfToolAccessSetting,
-  type ShelfToolAskedAccess,
   type ShelfToolEventKind,
 } from "@the-office/contracts";
-import { SegmentedControl } from "@the-office/ui";
+import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { shelfToolAccessWords } from "../../shell/shelf-tool-words.ts";
 import { setOffWords } from "./background-words.ts";
+import { pickedWords, rowsWithNothingPicked } from "./row-projects.ts";
+import { SettingRow, ToolSays } from "./setting-row.tsx";
 
-const OFF = { value: "off", label: "Off" };
-const ASKED_FIRST = { value: "asked", label: "Asked first" };
-const ALLOWED = { value: "allowed", label: "Allowed" };
-const SETTINGS = [OFF, ALLOWED];
-const CREATE_SETTINGS = [OFF, ASKED_FIRST, ALLOWED];
-
-/** One access a version asks for: The Office's words, then the tool's own reason, then its setting. */
+/**
+ * One access a version asks for: The Office's words, the tool's own reason, its setting and, while
+ * it isn't Off, the Projects picked for it.
+ */
 export function AccessRow({
-  asked,
+  row,
   backgroundEvents = [],
-  setting,
   onChange,
+  onPick,
 }: {
-  readonly asked: ShelfToolAskedAccess;
+  readonly row: ShelfToolAccess;
   /** What sets its background part off, for Runs in the background to say. */
   readonly backgroundEvents?: readonly ShelfToolEventKind[] | undefined;
-  readonly setting: ShelfToolAccessSetting;
   readonly onChange: (setting: ShelfToolAccessSetting) => void;
+  /** Asks to pick the row's Projects. */
+  readonly onPick: () => void;
 }): ReactNode {
-  const { title, letsTheTool } = shelfToolAccessWords(asked.key);
+  const { title, letsTheTool, settings } = shelfToolAccessEntry(row.key);
   return (
-    <li className="tool-access">
-      <div className="tool-access-words">
-        <b>{title}</b>
-        <p>{letsTheTool}</p>
-        {asked.key === "run-in-background" && backgroundEvents.length > 0 && (
-          <p>
-            <i>What sets it off:</i> {setOffWords(backgroundEvents)}.
-          </p>
-        )}
-        <p>
-          <i>The tool says:</i> {asked.reason}
-        </p>
-      </div>
-      <div className="tool-access-setting" role="group" aria-label={title}>
-        <SegmentedControl
-          options={isShelfToolCreateAccess(asked.key) ? CREATE_SETTINGS : SETTINGS}
-          value={setting}
-          onChange={(value) => {
-            const chosen = shelfToolAccessSettingSchema.parse(value);
-            if (chosen !== setting) onChange(chosen);
-          }}
+    <SettingRow
+      title={title}
+      words={
+        <>
+          <p>{letsTheTool}</p>
+          {row.key === "run-in-background" && backgroundEvents.length > 0 && (
+            <p>
+              <i>What sets it off:</i> {setOffWords(backgroundEvents)}.
+            </p>
+          )}
+          <ToolSays reason={row.reason} />
+        </>
+      }
+      settings={settings}
+      value={row.setting}
+      onChange={onChange}
+    >
+      {row.projects !== null && row.setting !== "off" && (
+        <OwnChoice
+          title={title}
+          words={pickedWords(row.projects)}
+          nothingPicked={rowsWithNothingPicked([row]).length > 0}
+          onPick={onPick}
         />
-      </div>
-    </li>
+      )}
+    </SettingRow>
+  );
+}
+
+function OwnChoice({
+  title,
+  words,
+  nothingPicked,
+  onPick,
+}: {
+  readonly title: string;
+  readonly words: string;
+  readonly nothingPicked: boolean;
+  readonly onPick: () => void;
+}): ReactNode {
+  return (
+    <div className="tool-access-choice">
+      <button
+        type="button"
+        className="tool-own-choice"
+        data-nothing-picked={nothingPicked || undefined}
+        aria-label={`${title}: ${words}`}
+        onClick={onPick}
+      >
+        <Icon name={nothingPicked ? "circle-alert" : "folder-git-2"} size={13} />
+        <span>{words}</span>
+        <Icon name="chevron-down" size={13} />
+      </button>
+    </div>
   );
 }

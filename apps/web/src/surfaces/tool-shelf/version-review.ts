@@ -1,30 +1,24 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
-  isShelfToolCreateAccess,
+  shelfToolAccessEntry,
   type ShelfTool,
   type ShelfToolAccessKey,
   type ShelfToolAccessSetting,
   type ShelfToolAskedAccess,
   type ShelfToolBackground,
+  type ShelfToolNamedSite,
   type ShelfToolVersion,
 } from "@the-office/contracts";
-import { shelfToolAccessLabel } from "../../shell/shelf-tool-words.ts";
-
-const LIST_WORDS = new Intl.ListFormat("en", { type: "conjunction" });
-
-/** Whether an access is one of The Office, which In which Projects narrows. */
-export function isOfOffice({ key }: { readonly key: ShelfToolAccessKey }): boolean {
-  return key !== "reach-home-network" && key !== "run-in-background";
-}
+import { shelfToolAsksWords } from "../../shell/shelf-tool-words.ts";
 
 /** Whether an access lets the tool read something, which it could send on. */
 export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
-  return !isShelfToolCreateAccess(key) && key !== "run-in-background";
+  return shelfToolAccessEntry(key).isReading;
 }
 
 /** The setting an access starts at on a review: a create at Asked first. */
 export function startingSetting(key: ShelfToolAccessKey): ShelfToolAccessSetting {
-  return isShelfToolCreateAccess(key) ? "asked" : "allowed";
+  return shelfToolAccessEntry(key).startsAt;
 }
 
 /** What of the version's access the tool is allowed now. */
@@ -43,6 +37,16 @@ export function askedBeyond(
   return asksFor.filter(({ key }) => !isAllowed(tool, key));
 }
 
+/** The sites a version names that a held tool may not reach, or the whole internet when it names none. */
+export function sitesBeyond(
+  { sites: now }: ShelfTool,
+  { sites: named }: ShelfToolVersion,
+): readonly ShelfToolNamedSite[] | "whole-internet" {
+  if (now === null) return [];
+  if (named === null) return "whole-internet";
+  return named.filter((asked) => !now.some(({ site, allowed }) => allowed && site === asked.site));
+}
+
 function isAllowed({ access }: ShelfTool, key: ShelfToolAccessKey): boolean {
   return access.some((given) => given.key === key && given.setting !== "off");
 }
@@ -53,7 +57,8 @@ export function needsReview(tool: ShelfTool, version: ShelfToolVersion): boolean
   return (
     version.number === tool.waitingVersion ||
     version.waitsFor.length > 0 ||
-    askedBeyond(tool, version).length > 0
+    askedBeyond(tool, version).length > 0 ||
+    sitesBeyond(tool, version).length > 0
   );
 }
 
@@ -73,8 +78,11 @@ export function stopOf({
 
 /** "It asks for your Ideas and the Stats figures.", or nothing when it asks for no more. */
 export function asksForWords(tool: ShelfTool, version: ShelfToolVersion): string {
-  const labels = askedBeyond(tool, version).map(({ key }) => shelfToolAccessLabel(key));
-  return labels.length === 0 ? "" : `It asks for ${LIST_WORDS.format(labels)}.`;
+  const sites = sitesBeyond(tool, version);
+  return shelfToolAsksWords(
+    askedBeyond(tool, version).map(({ key }) => key),
+    sites === "whole-internet" ? sites : sites.map(({ site }) => site),
+  );
 }
 
 /** Opens a version's review over the tab shown, by the address. */

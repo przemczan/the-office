@@ -104,6 +104,8 @@ function toNeedsYouResponse(item: NeedsYouItem): NowResponse["needsYou"][number]
           state: isOn ? "on" : "switched-off",
         },
         asksFor: item.asksFor.map((key) => shelfToolAccessKeySchema.parse(key)),
+        asksForSites:
+          item.asksForSites === "whole-internet" ? item.asksForSites : [...item.asksForSites],
         waitsFor: item.waitsFor.map((reason) => shelfToolWaitReasonSchema.parse(reason)),
         waitingSince,
       };
