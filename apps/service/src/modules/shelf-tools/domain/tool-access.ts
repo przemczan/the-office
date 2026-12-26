@@ -19,6 +19,8 @@ export {
 
 /** Running the background part, which the declaration asks for by its `background`. */
 export const BACKGROUND_ACCESS = "run-in-background" satisfies AccessKey;
+/** Running it at set times, which the declaration asks for by the `schedule` in its `background`. */
+export const SCHEDULE_ACCESS = "run-on-schedule" satisfies AccessKey;
 /** Keeping files in a folder of its own, the one access whose declaration says a setting too. */
 export const FILES_ACCESS = "own-folder" satisfies AccessKey;
 /** What the declaration asks for by its `access`. */

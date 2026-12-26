@@ -12,7 +12,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { Declaration } from "../../domain/declaration.js";
+import type { BackgroundPart, Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
 import type {
   BackgroundStopReason,
@@ -33,11 +33,17 @@ import type { ToolAccess } from "../../domain/tool-access.js";
 import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
 import type { CreateContent, CreatedRecord, CreateState } from "../../domain/tool-create.js";
 import type { ToolEventKind } from "../../domain/tool-event.js";
+import type { NotificationOpens } from "../../domain/tool-notification.js";
+import type { ToolSchedule } from "../../domain/tool-schedule.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { OneChoice, StoredRowProjects } from "./previous-release-projects.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
-export type StoredDeclaration = Pick<Declaration, "format" | "page"> & Partial<Declaration>;
+export type StoredDeclaration = Pick<Declaration, "format" | "page"> &
+  Partial<Omit<Declaration, "background">> & {
+    readonly background?:
+      (Omit<BackgroundPart, "schedule"> & Partial<Pick<BackgroundPart, "schedule">>) | null;
+  };
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => "bytea",
@@ -77,6 +83,10 @@ export const shelfTools = pgTable(
     backgroundStoppedWhy: text("background_stopped_why").$type<BackgroundStopReason>(),
     backgroundStoppedAt: timestamp("background_stopped_at", { withTimezone: true }),
     backgroundResumedAt: timestamp("background_resumed_at", { withTimezone: true }),
+    /** The times it runs at; null until a user first allowed it to. */
+    schedule: jsonb("schedule").$type<ToolSchedule>(),
+    /** Null while it doesn't run on a schedule. */
+    scheduleNextDueAt: timestamp("schedule_next_due_at", { withTimezone: true }),
     /** Counted since the last background run started, which takes them into its row. */
     eventsDropped: integer("events_dropped").notNull().default(0),
     eventsLeftOut: integer("events_left_out").notNull().default(0),
@@ -85,6 +95,9 @@ export const shelfTools = pgTable(
     index("shelf_tools_removed_at")
       .on(table.removedAt)
       .where(sql`${table.removedAt} is not null`),
+    index("shelf_tools_schedule_next_due_at")
+      .on(table.scheduleNextDueAt)
+      .where(sql`${table.scheduleNextDueAt} is not null`),
   ],
 );
 
@@ -287,6 +300,8 @@ export const shelfToolEvents = pgTable(
     from: text("from"),
     to: text("to"),
     created: text("created"),
+    /** How many due times it stands for; for `schedule.due` alone. */
+    dueTimes: integer("due_times"),
     /** The Projects its record is in, checked again as a run starts. */
     projectIds: jsonb("project_ids").$type<readonly string[]>().notNull(),
     /** The tools it came from, which are never told of it. */
@@ -353,4 +368,22 @@ export const shelfToolFileChanges = pgTable(
     files: jsonb("files").$type<FileCounts>().notNull(),
   },
   (table) => [index("shelf_tool_file_changes_tool").on(table.toolId, table.at, table.id)],
+);
+
+/** What tools told the users with `office.notify` (spec §2.19.1, "Notifications"). */
+export const shelfToolNotifications = pgTable(
+  "shelf_tool_notifications",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    /** Null for one sent in the background. */
+    openedBy: jsonb("opened_by").$type<UserMention>(),
+    text: text("text").notNull(),
+    opens: jsonb("opens").$type<NotificationOpens>().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("shelf_tool_notifications_tool").on(table.toolId, table.at, table.id)],
 );

@@ -33,6 +33,7 @@ import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
 import { PostgresToolFileChangesRepository } from "./adapters/postgres/postgres-tool-file-changes-repository.js";
+import { PostgresToolNotificationsRepository } from "./adapters/postgres/postgres-tool-notifications-repository.js";
 import { PostgresToolFolderRepository } from "./adapters/postgres/postgres-tool-folder-repository.js";
 import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
@@ -57,9 +58,11 @@ import { ToolFileCalls } from "./application/tool-file-calls.js";
 import { ToolFolderMoves } from "./application/tool-folder-moves.js";
 import { ToolFolderViews } from "./application/tool-folder-views.js";
 import { ToolFolders } from "./application/tool-folders.js";
+import { ToolNotifications } from "./application/tool-notifications.js";
 import { ToolPages } from "./application/tool-pages.js";
 import { ToolRecord } from "./application/tool-record.js";
 import { ToolRuns } from "./application/tool-runs.js";
+import { ToolScheduleClock } from "./application/tool-schedule-clock.js";
 import { BackgroundContainers } from "./ports/background-containers.js";
 import { BackgroundRepository } from "./ports/background-repository.js";
 import { ExampleTools } from "./ports/example-tools.js";
@@ -76,6 +79,7 @@ import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "./ports/tool-creates-repository.js";
 import { ToolFileChangesRepository } from "./ports/tool-file-changes-repository.js";
 import { ToolFileStore } from "./ports/tool-file-store.js";
+import { ToolNotificationsRepository } from "./ports/tool-notifications-repository.js";
 import { ToolFolderRepository } from "./ports/tool-folder-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
 import { ToolsFolderSetting } from "./ports/tools-folder-setting.js";
@@ -132,6 +136,7 @@ export class ShelfToolsModule {
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
         { provide: ToolFileChangesRepository, useClass: PostgresToolFileChangesRepository },
+        { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
         { provide: ToolFolderRepository, useClass: PostgresToolFolderRepository },
         { provide: ToolFileStore, useClass: FilesSpacesToolFileStore },
         { provide: ToolsFolderSetting, useClass: FilesSpacesToolsFolderSetting },
@@ -170,13 +175,15 @@ export class ShelfToolsModule {
         ToolFolderMoves,
         ToolFolders,
         ToolFolderViews,
+        ToolNotifications,
         ToolPages,
         ToolRecord,
         ToolRuns,
+        ToolScheduleClock,
         UsersOwnTab,
         WorkToolEvents,
       ],
-      exports: [OfficeStatsRegistry, ShelfTools, ToolCreates, ToolRuns],
+      exports: [OfficeStatsRegistry, ShelfTools, ToolCreates, ToolRuns, ToolScheduleClock],
     };
   }
 }

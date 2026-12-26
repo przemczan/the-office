@@ -239,3 +239,25 @@ button.routing-cell:hover:not(:disabled) {
 .timing-minutes {
   width: 56px;
 }
+
+/* ---- Muted tools: one row a tool, its mark, its name and Unmute */
+.muted-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.muted-tools li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muted-tool-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

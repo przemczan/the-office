@@ -7,9 +7,11 @@ import {
   type ShelfToolAskedAccess,
   type ShelfToolBackground,
   type ShelfToolNamedSite,
+  type ShelfToolSchedule,
   type ShelfToolVersion,
 } from "@the-office/contracts";
 import { shelfToolAsksWords } from "../../shell/shelf-tool-words.ts";
+import { isSameSchedule } from "./schedule-words.ts";
 
 /** Whether an access lets the tool read something, which it could send on. */
 export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
@@ -19,6 +21,18 @@ export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolea
 /** The setting an access starts at on a review: a create at Asked first, Files at what is asked. */
 export function startingSetting({ key, asks }: ShelfToolAskedAccess): ShelfToolAccessSetting {
   return asks ?? shelfToolAccessEntry(key).startsAt;
+}
+
+/**
+ * The times a review starts with, null for a version without: the users' own where they set others
+ * than were suggested, else what this version suggests.
+ */
+export function startingTimes(
+  { schedule }: ShelfTool,
+  { suggestedSchedule }: ShelfToolVersion,
+): ShelfToolSchedule | null {
+  if (suggestedSchedule === null || schedule === null) return suggestedSchedule;
+  return isSameSchedule(schedule.times, schedule.suggested) ? suggestedSchedule : schedule.times;
 }
 
 /** What of the version's access the tool is allowed now. */

@@ -2,15 +2,18 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import type {
   ShelfTool,
+  ShelfToolNotificationOpens,
   ShelfToolRecordCreate,
   ShelfToolRecordEntry,
   ShelfToolRecordFiles,
+  ShelfToolRecordNotification,
   ShelfToolRecordRefusedSite,
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { pageOfRecord } from "../../shell/shelf-tools/page-of-record.ts";
 import { ShowMore } from "../../shell/show-more.tsx";
 import { clockOf, dayLineWords, momentWords } from "../../shell/time.ts";
 import { useOpenTool } from "./open-tool-context.ts";
@@ -149,12 +152,66 @@ function EntryDetails({
       return <CreateDetails entry={entry} />;
     case "files":
       return <FilesDetails entry={entry} />;
+    case "notification":
+      return <NotificationDetails entry={entry} />;
   }
 }
 
 function isRefused(entry: ShelfToolRecordEntry): boolean {
   return entry.kind === "refused-site" || (entry.kind === "create" && entry.state === "refused");
 }
+
+function NotificationDetails({
+  entry,
+}: {
+  readonly entry: ShelfToolRecordNotification;
+}): ReactNode {
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>Opens</dt>
+        <dd>
+          <WhatItOpens opens={entry.opens} />
+        </dd>
+        <dt>When</dt>
+        <dd>{momentWords(entry.at)}</dd>
+        <dt>Version</dt>
+        <dd>{entry.version}</dd>
+        <dt>Sent by</dt>
+        <dd>
+          {entry.openedBy === null ? "Its background part" : `The tool, open by ${entry.openedBy}`}
+        </dd>
+      </dl>
+    </section>
+  );
+}
+
+/** A record as a link; a file and an address as the tool wrote them, to read alone. */
+function WhatItOpens({ opens }: { readonly opens: ShelfToolNotificationOpens }): ReactNode {
+  switch (opens.kind) {
+    case "tool":
+      return "The tool";
+    case "file":
+      return (
+        <>
+          Its file <bdi>{opens.path}</bdi>
+        </>
+      );
+    case "address":
+      return <bdi>{opens.address}</bdi>;
+    default:
+      return <Link {...pageOfRecord(opens)}>{OPENED_NAMES[opens.kind]}</Link>;
+  }
+}
+
+const OPENED_NAMES = {
+  task: "This Task",
+  idea: "This Idea",
+  initiative: "This Initiative",
+} as const;
 
 function RefusedSiteDetails({ entry }: { readonly entry: ShelfToolRecordRefusedSite }): ReactNode {
   const { at, firstAt, times, version, openedBy } = entry;

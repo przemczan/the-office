@@ -28,6 +28,9 @@ vi.mock("../../api/event-stream-provider.tsx", () => ({
   useEventStreamSubscriptions: () => stream.subscriptions,
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => () => undefined }));
+// What pressing or muting a tool's own does is tool-message.test.tsx's.
+vi.mock("./tool-message-opener.tsx", () => ({ useOpenToolMessage: () => () => undefined }));
+vi.mock("./use-mute-tool.ts", () => ({ useMuteTool: () => () => undefined }));
 // jsdom draws no favicon; the badge is not what these tests are about.
 vi.mock("./needs-you-tab.ts", () => ({ useNeedsYouTab: () => undefined }));
 

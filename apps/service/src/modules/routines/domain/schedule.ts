@@ -1,8 +1,12 @@
-/** A day of the week, from 1 for Monday to 7 for Sunday. */
-export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+import {
+  atTimeOfDay,
+  isTimeOfDay,
+  weekdayOf,
+  type TimeOfDay,
+  type Weekday,
+} from "./office-clock.js";
 
-/** A time of day on the office's clock, as `HH:MM`. */
-export type TimeOfDay = string;
+export type { TimeOfDay, Weekday };
 
 /** Due on each of `weekdays`, every `everyWeeks` weeks. */
 export interface DaysOfTheWeek {
@@ -26,7 +30,6 @@ export type Schedule = DaysOfTheWeek | DayOfTheMonth;
 export const EVERY_WEEKS: readonly number[] = [1, 2, 3, 4];
 export const EVERY_MONTHS: readonly number[] = [1, 2, 3, 6, 12];
 
-const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Every reason the schedule can't be saved, in the UI's words; none for a good one. */
@@ -45,7 +48,7 @@ export function scheduleProblems(schedule: Schedule): string[] {
       problems.push("A Routine is due every 1, 2, 3, 6 or 12 months.");
     }
   }
-  if (!TIME_OF_DAY.test(schedule.time)) problems.push("The time is an hour and minutes, as 06:00.");
+  if (!isTimeOfDay(schedule.time)) problems.push("The time is an hour and minutes, as 06:00.");
   return problems;
 }
 
@@ -95,10 +98,6 @@ function periodsBetween(schedule: Schedule, first: Date, day: Date): number {
     : (monthNumber(day) - monthNumber(first)) % schedule.everyMonths;
 }
 
-function weekdayOf(day: Date): Weekday {
-  return (day.getDay() || 7) as Weekday;
-}
-
 /** Weeks counted from Monday, by the calendar day alone, so a clock change never shifts one. */
 function weekNumber(day: Date): number {
   const calendarDay = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) / DAY_MS;
@@ -107,33 +106,6 @@ function weekNumber(day: Date): number {
 
 function monthNumber(day: Date): number {
   return day.getFullYear() * 12 + day.getMonth();
-}
-
-/**
- * The instant the day reaches `time`: the first one where the clocks repeat it, and the moment of
- * the change where they skip it, which `Date` alone would put as long after the change as `time`
- * is into the gap.
- */
-function atTimeOfDay(day: Date, time: TimeOfDay): Date {
-  const [hours, minutes] = time.split(":").map(Number) as [number, number];
-  const due = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, minutes);
-  const pastTheChange = minutesIntoDay(due) - (hours * 60 + minutes);
-  if (pastTheChange === 0) return due;
-  const beforeTheChange = new Date(due.getTime() - pastTheChange * 60_000);
-  return changeBetween(beforeTheChange, due);
-}
-
-function minutesIntoDay(at: Date): number {
-  return at.getHours() * 60 + at.getMinutes();
-}
-
-/** The first minute after `before` with `after`'s offset from UTC. */
-function changeBetween(before: Date, after: Date): Date {
-  let at = new Date(before);
-  while (at < after && at.getTimezoneOffset() !== after.getTimezoneOffset()) {
-    at = new Date(at.getTime() + 60_000);
-  }
-  return at;
 }
 
 function isDayOfAMonth(day: number): boolean {

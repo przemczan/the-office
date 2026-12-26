@@ -15,10 +15,12 @@ import {
 import {
   giveShelfToolAccessSchema,
   setShelfToolProjectsSchema,
+  setShelfToolScheduleSchema,
   setShelfToolSitesSchema,
   useReviewedShelfToolVersionSchema,
   type GiveShelfToolAccess,
   type SetShelfToolProjects,
+  type SetShelfToolSchedule,
   type SetShelfToolSites,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
@@ -80,6 +82,17 @@ export class ShelfToolDataController {
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.setSites(toolId, version, sites);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("schedule")
+  async setSchedule(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolScheduleSchema)) { schedule }: SetShelfToolSchedule,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setSchedule(toolId, schedule);
     return this.openTools.response(toolId);
   }
 

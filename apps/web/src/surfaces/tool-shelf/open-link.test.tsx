@@ -9,7 +9,7 @@ import {
   until,
 } from "../../shell/page.fixtures.tsx";
 import { frameOf, helloFrom, opensVersionOne, tabOf } from "./open-tool.fixtures.tsx";
-import { partsOfLink, ruleOfLink } from "./tool-links.ts";
+import { partsOfLink, ruleOfLink } from "../../shell/shelf-tools/tool-links.ts";
 import { TOOL } from "./tool-shelf.fixtures.ts";
 import { ToolTab } from "./tool-tab.tsx";
 

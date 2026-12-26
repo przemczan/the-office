@@ -194,6 +194,10 @@ ${channel}
     task: async (task) => made(await create("task", task)),
   });
 
+  const notify = async (text, opens) => {
+    await send({ call: "notify", text: String(text), ...(opens !== undefined && { opens: asJson(opens) }) });
+  };
+
   const on = (kind, listener) => {
     const listeners = eventListeners.get(kind);
     if (!listeners) throw new TypeError("The Office has no event " + JSON.stringify(kind) + ".");
@@ -203,7 +207,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, create: createOffice, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, create: createOffice, notify, on, ${names.join(", ")} });
 })();
 `;
 
@@ -231,6 +235,10 @@ export const OFFICE_JS = officeScript({
     await ask({ openFile: String(path) });
   };
 
+  const openRecord = async (record) => {
+    await ask({ openRecord: asJson(record) });
+  };
+
   const copy = (text) => {
     const field = document.createElement("textarea");
     const focused = document.activeElement;
@@ -246,7 +254,7 @@ export const OFFICE_JS = officeScript({
   };
 
   const log = (...words) => console.log(...words);`,
-  names: ["log", "openLink", "openFile", "copy"],
+  names: ["log", "openLink", "openFile", "openRecord", "copy"],
 });
 
 /** The background part's `office`, over `officePort`, which its runner gives the script. */

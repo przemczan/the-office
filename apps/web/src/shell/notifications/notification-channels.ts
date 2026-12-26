@@ -22,6 +22,9 @@ import {
   linkOf,
   targetOf,
 } from "./notification-words.ts";
+import { useOpenToolMessage } from "./tool-message-opener.tsx";
+import { siteOpenedBy } from "./tool-message-words.ts";
+import { useMuteTool } from "./use-mute-tool.ts";
 
 /**
  * Brings each Notification to its channels as it is raised, and takes it off them as it clears
@@ -40,6 +43,8 @@ export function useNotificationChannels(): void {
   const reconnecting = useEventStreamStatus() === "reconnecting";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const openToolMessage = useOpenToolMessage();
+  const muteTool = useMuteTool();
   const inApp = useInAppChannel();
   const [desktop] = useState(() => new DesktopChannel());
   const all = useMemo(
@@ -82,8 +87,10 @@ export function useNotificationChannels(): void {
     }
     const showWhenReady = async (notification: Notification): Promise<void> => {
       const raising = now.get(notification.id);
-      const toShow = await shownNotification(notification, queryClient, (target) => {
-        void navigate(target);
+      const toShow = await shownNotification(notification, queryClient, {
+        open: (target) => void navigate(target),
+        openToolMessage,
+        muteTool,
       });
       // Cleared while its words loaded, its clear came before the show and would never come again;
       // raised again meanwhile, that raising shows it.
@@ -98,7 +105,17 @@ export function useNotificationChannels(): void {
       inApp.clear(id);
       desktop.clear(id);
     }
-  }, [all, dataUpdatedAt, subscriptions, queryClient, navigate, inApp, desktop]);
+  }, [
+    all,
+    dataUpdatedAt,
+    subscriptions,
+    queryClient,
+    navigate,
+    openToolMessage,
+    muteTool,
+    inApp,
+    desktop,
+  ]);
 }
 
 /**
@@ -116,13 +133,31 @@ function channelFor(
   return channels.includes("in-app") ? inApp : undefined;
 }
 
-/** The person, the line and what it is about, read from the queries the page already keeps. */
+/** What a shown Notification does once the user presses it. */
+interface NotificationActions {
+  readonly open: (target: ReturnType<typeof targetOf>) => void;
+  readonly openToolMessage: ReturnType<typeof useOpenToolMessage>;
+  readonly muteTool: ReturnType<typeof useMuteTool>;
+}
+
+/** Who speaks, the line and what it is about, read from the queries the page already keeps. */
 async function shownNotification(
   notification: Notification,
   queryClient: QueryClient,
-  open: (target: ReturnType<typeof targetOf>) => void,
+  { open, openToolMessage, muteTool }: NotificationActions,
 ): Promise<ShownNotification> {
-  const { pointsTo } = notification;
+  const { id, line, pointsTo } = notification;
+  if (pointsTo.kind === "tool-message") {
+    const { tool, opens } = pointsTo;
+    return {
+      id,
+      person: undefined,
+      tool: { face: tool, mute: () => muteTool(tool) },
+      line,
+      about: siteOpenedBy(opens),
+      open: () => openToolMessage({ id, tool, opens }),
+    };
+  }
   const [roles, projects, task] = await Promise.all([
     queryClient.ensureQueryData(roleQueries.list()).catch(() => undefined),
     queryClient.ensureQueryData(projectQueries.list()).catch(() => undefined),
@@ -131,9 +166,9 @@ async function shownNotification(
       : undefined,
   ]);
   return {
-    id: notification.id,
+    id,
     person: personOf(notification, roles),
-    line: notificationLineOf(notification.line, notification),
+    line: notificationLineOf(line, notification),
     about: aboutLine(
       task ?? ("projectId" in pointsTo ? { projectId: pointsTo.projectId } : undefined),
       projects,

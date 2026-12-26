@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import {
+  namedShelfToolSchema,
   notificationListSchema,
   notificationRoutingSchema,
   notificationTimingSchema,
+  type NamedShelfTool,
   type Notification,
   type NotificationRouting,
   type NotificationTiming,
 } from "@the-office/contracts";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import type { SignedIn } from "../../../platform/http/signed-in-requests.js";
@@ -17,6 +19,7 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
 import { EventStreamModule } from "../../../platform/websocket/event-stream.module.js";
+import { OfficeTestInstanceModule } from "../../../platform/test-instance/office-test-instance.module.js";
 import {
   DecisionAnswered,
   DecisionClosed,
@@ -40,6 +43,8 @@ import {
 import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js";
 import { CiFailureLimitReached, CiFailureNotTheCodes } from "../../projects/index.js";
 import {
+  ShelfToolChanged,
+  ShelfToolNotified,
   ShelfToolBackgroundStopped,
   ShelfToolCreateLimitReached,
   ShelfToolRecordChanged,
@@ -70,6 +75,7 @@ import {
 import { DEFAULT_ROUTING } from "../domain/notification-kinds.js";
 import { ToolRequestsChanged } from "../domain/now-events.js";
 import { NotificationsModule } from "../notifications.module.js";
+import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import {
   AccountUsageForTests,
   DeskLimitForTests,
@@ -81,6 +87,7 @@ import {
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
   ToolRequestsWaitingForTests,
+  ToolsOnShelfForTests,
   ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
@@ -93,6 +100,7 @@ import {
   OfficeTasksForTests,
   TaskStageProgressForTests,
 } from "../ports/notifications-ports.fixtures.js";
+import { TOOL_MESSAGES_SWEEP } from "./notification-service.js";
 import { TOOL_REQUESTS_LOOK } from "./tool-requests-watch.js";
 
 type DecisionEventParameters = ConstructorParameters<typeof DecisionOpened>;
@@ -250,6 +258,11 @@ function aUser(id: string = randomUUID()): SignedIn {
   return { userId: id, name: "Ada", signedInDeviceId: randomUUID() };
 }
 
+async function mutedOf(response: Response): Promise<NamedShelfTool[]> {
+  expect(response.status).toBe(200);
+  return namedShelfToolSchema.array().parse(await response.json());
+}
+
 async function routingOf(response: Response): Promise<NotificationRouting> {
   expect(response.status).toBe(200);
   return notificationRoutingSchema.parse(await response.json());
@@ -260,6 +273,19 @@ async function routingOf(response: Response): Promise<NotificationRouting> {
  * raises on a day of its own in 2001, which no other file's clock reaches.
  */
 let testDay = 0;
+
+/** Whether the next app is a test instance of The Office. */
+let inTestInstance = false;
+
+/** A tool on the shelf. */
+function aTool(name = "Release radar"): NamedShelfTool {
+  return { id: randomUUID(), name, icon: "radar", colour: "blue" };
+}
+
+/** A line a tool tells the users, which opens the tool. */
+function told(tool: NamedShelfTool, text = "A new release is out."): ShelfToolNotified {
+  return new ShelfToolNotified(tool, randomUUID(), text, { kind: "tool" });
+}
 
 /** What a tool asks to create, answerable for a week. */
 function toolRequest(askedAt: Date): ToolRequestsWaitingForTests["requests"][number] {
@@ -292,6 +318,7 @@ describe("NotificationService", () => {
       imports: [
         EventsModule,
         EventStreamModule,
+        OfficeTestInstanceModule.forRoot(inTestInstance),
         NotificationsModule.register({
           imports: [NotificationsPortsForTestsModule],
           officeTasks: OfficeTasksForTests,
@@ -307,6 +334,7 @@ describe("NotificationService", () => {
           standInChoicesWaiting: StandInChoicesWaitingForTests,
           toolVersionsWaiting: ToolVersionsWaitingForTests,
           toolRequestsWaiting: ToolRequestsWaitingForTests,
+          toolsOnShelf: ToolsOnShelfForTests,
           pullRequestsWaiting: PullRequestsWaitingForTests,
           skillUpdatesFound: SkillUpdatesFoundForTests,
           officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -368,6 +396,35 @@ describe("NotificationService", () => {
       body: JSON.stringify({ page }),
     });
     expect(response.status).toBe(204);
+  }
+
+  async function openFrom(toolId: string, as: SignedIn = user): Promise<Notification[]> {
+    return (await openNotifications(as)).filter(
+      ({ pointsTo }) => pointsTo.kind === "tool-message" && pointsTo.tool.id === toolId,
+    );
+  }
+
+  async function mutedTools(
+    method: "GET" | "PUT" | "DELETE",
+    toolId?: string,
+    as: SignedIn = user,
+  ): Promise<Response> {
+    const path = toolId === undefined ? "" : `/${toolId}`;
+    return fetch(`${url}/api/account/notifications/muted-tools${path}`, {
+      method,
+      headers: signedInAs(as),
+    });
+  }
+
+  async function opened(notificationId: string): Promise<Response> {
+    return fetch(`${url}/api/notifications/${notificationId}/opened`, {
+      method: "POST",
+      headers: signedInAs(user),
+    });
+  }
+
+  function raisedTo(): [string, readonly string[]][] {
+    return raised.map(({ userId, notification }) => [userId, notification.channels]);
   }
 
   async function readRouting(as: SignedIn = user): Promise<NotificationRouting> {
@@ -1151,6 +1208,173 @@ describe("NotificationService", () => {
       await schedule.runDaily(TOOL_REQUESTS_LOOK);
 
       expect(cleared).toContain(raised[0]?.notification.id);
+    });
+  });
+
+  describe("what a tool tells the users itself", () => {
+    const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    let shelf: ToolsOnShelfForTests;
+    let tool: NamedShelfTool;
+
+    beforeEach(() => {
+      shelf = app.get(ToolsOnShelfForTests);
+      tool = aTool();
+      shelf.tools = [tool];
+    });
+
+    // Off the shelf, so nothing a tool told stays open on the shared database.
+    afterEach(async () => {
+      const toolIds = shelf.tools.map(({ id }) => id);
+      shelf.tools = [];
+      for (const toolId of toolIds) await events.publish(new ShelfToolChanged(toolId));
+    });
+
+    it("tells every user, a kind a tool, and keeps each of its messages", async () => {
+      const other = aUser();
+      users.users = [{ id: user.userId }, { id: other.userId }];
+      const first = told(tool);
+      const second = told(tool);
+
+      await events.publish(first);
+      await events.publish(second);
+
+      expect(raisedTo()).toEqual(
+        [user, other, user, other].map(({ userId }) => [userId, ["in-app", "desktop"]]),
+      );
+      for (const as of [user, other]) {
+        const open = await openFrom(tool.id, as);
+        expect(open.map(({ id }) => id).toSorted()).toEqual(
+          [first.notificationId, second.notificationId].toSorted(),
+        );
+        expect(open[0]).toMatchObject({
+          kind: `tools.message.${tool.id}`,
+          line: "A new release is out.",
+          pointsTo: { kind: "tool-message", tool, opens: { kind: "tool" } },
+        });
+      }
+    });
+
+    it("is handled by opening it alone, answered with no content", async () => {
+      const [first, second] = [told(tool), told(tool)];
+      await events.publish(first);
+      await events.publish(second);
+
+      expect((await opened(first.notificationId)).status).toBe(204);
+
+      expect(cleared).toEqual([first.notificationId]);
+      expect((await openFrom(tool.id)).map(({ id }) => id)).toEqual([second.notificationId]);
+      expect((await opened(first.notificationId)).status).toBe(204);
+      expect((await opened("not-an-id")).status).toBe(400);
+    });
+
+    it("leaves a Notification that isn't a tool's as it is, however it is opened", async () => {
+      const decision = { id: randomUUID(), taskId: randomUUID(), roleKey: "developer" };
+      await events.publish(decisionEvent(DecisionOpened, decision));
+
+      expect((await opened(raised[0]?.notification.id ?? "")).status).toBe(204);
+
+      expect(cleared).toEqual([]);
+      await events.publish(decisionEvent(DecisionAnswered, decision));
+    });
+
+    it("is handled by opening its tool, leaving every other tool's", async () => {
+      const other = aTool("Door log");
+      shelf.tools = [tool, other];
+      const [first, second, theirs] = [told(tool), told(tool), told(other)];
+      for (const message of [first, second, theirs]) await events.publish(message);
+
+      await reportActivity({ kind: "shelf-tool", toolId: tool.id });
+
+      expect(cleared.toSorted()).toEqual([first.notificationId, second.notificationId].toSorted());
+      expect(await openFrom(other.id)).toHaveLength(1);
+    });
+
+    it("is handled as its tool leaves the shelf, not by any other change to it", async () => {
+      const message = told(tool);
+      await events.publish(message);
+
+      await events.publish(new ShelfToolChanged(tool.id));
+      expect(cleared).toEqual([]);
+
+      shelf.tools = [];
+      await events.publish(new ShelfToolChanged(tool.id));
+      expect(cleared).toEqual([message.notificationId]);
+    });
+
+    it("is handled by the sweep once its tool is gone, though nothing told it so", async () => {
+      const message = told(tool);
+      await events.publish(message);
+
+      shelf.tools = [];
+      await schedule.runRepeating(TOOL_MESSAGES_SWEEP);
+
+      expect(cleared).toContain(message.notificationId);
+    });
+
+    it("is handled 7 days after it came, not before", async () => {
+      const message = told(tool);
+      await events.publish(message);
+      const raisedAt = schedule.now().getTime();
+
+      await schedule.advanceTo(new Date(raisedAt + WEEK_MS - 1));
+      await schedule.runRepeating(TOOL_MESSAGES_SWEEP);
+      expect((await openFrom(tool.id)).map(({ id }) => id)).toEqual([message.notificationId]);
+
+      await schedule.advanceTo(new Date(raisedAt + WEEK_MS));
+      await schedule.runRepeating(TOOL_MESSAGES_SWEEP);
+      expect(await openFrom(tool.id)).toEqual([]);
+    });
+
+    it("stops for the user who mutes the tool alone, until they unmute it", async () => {
+      const other = aUser();
+      users.users = [{ id: user.userId }, { id: other.userId }];
+
+      expect(await mutedOf(await mutedTools("GET"))).toEqual([]);
+      expect(await mutedOf(await mutedTools("PUT", tool.id))).toEqual([tool]);
+      expect(await mutedOf(await mutedTools("GET"))).toEqual([tool]);
+      expect(await mutedOf(await mutedTools("GET", undefined, other))).toEqual([]);
+
+      await events.publish(told(tool));
+      expect(raisedTo()).toEqual([[other.userId, ["in-app", "desktop"]]]);
+
+      expect(await mutedOf(await mutedTools("DELETE", tool.id))).toEqual([]);
+      raised.length = 0;
+      await events.publish(told(tool));
+      expect(raisedTo()).toEqual(
+        [user, other].map(({ userId }) => [userId, ["in-app", "desktop"]]),
+      );
+    });
+
+    it("can't be muted or unmuted for a tool that isn't on the shelf", async () => {
+      for (const method of ["PUT", "DELETE"] as const) {
+        expect((await mutedTools(method, randomUUID())).status).toBe(404);
+      }
+    });
+
+    it("reaches a user whose routing was stored before tools had a group by the defaults", async () => {
+      const { tools: _tools, ...before } = DEFAULT_ROUTING;
+      await app.get(NotificationRoutingRepository).update(user.userId, () => before);
+
+      await events.publish(told(tool));
+
+      expect(raisedTo()).toEqual([[user.userId, ["in-app", "desktop"]]]);
+      expect((await readRouting()).tools).toEqual(toRoutingResponse(DEFAULT_ROUTING).tools);
+    });
+
+    describe("in a test instance", () => {
+      beforeAll(() => {
+        inTestInstance = true;
+      });
+
+      afterAll(() => {
+        inTestInstance = false;
+      });
+
+      it("stays in-app", async () => {
+        await events.publish(told(tool));
+
+        expect(raisedTo()).toEqual([[user.userId, ["in-app"]]]);
+      });
     });
   });
 

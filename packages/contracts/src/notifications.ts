@@ -4,8 +4,10 @@ import { engineIdSchema } from "./engines.js";
 import { officeUpdateTargetSchema } from "./office-updates.js";
 import { webEventSchema } from "./events.js";
 import { shelfToolCreateContentSchema } from "./shelf-tool-creates.js";
+import { shelfToolNotificationOpensSchema } from "./shelf-tool-notifications.js";
 import {
   shelfToolAccessKeySchema,
+  shelfToolFaceSchema,
   shelfToolSummarySchema,
   shelfToolWaitReasonSchema,
 } from "./shelf-tools.js";
@@ -16,6 +18,10 @@ import {
   taskHolderSchema,
   taskStateSchema,
 } from "./work.js";
+
+/** A Shelf tool by its name and mark, as where it speaks for itself. */
+export const namedShelfToolSchema = shelfToolFaceSchema.omit({ whatItDoes: true });
+export type NamedShelfTool = z.infer<typeof namedShelfToolSchema>;
 
 /** Something that waits on the user, oldest first in Needs you. */
 export const needsYouItemSchema = z.discriminatedUnion("kind", [
@@ -352,15 +358,35 @@ export const usageWindowSchema = z.object({
 /** The 5-hour window's use from which "Window nearly used" is raised, and the strip turns amber. */
 export const WINDOW_NEARLY_USED_PERCENT = 90;
 
+/** What a Shelf tool told the user, still open: its own words, and what pressing them opens. */
+export const toolMessageSchema = z.object({
+  /** The Notification's, for `POST /notifications/:id/opened`. */
+  id: z.uuid(),
+  line: z.string().min(1),
+  opens: shelfToolNotificationOpensSchema,
+  raisedAt: z.iso.datetime(),
+});
+export type ToolMessage = z.infer<typeof toolMessageSchema>;
+
+/** One tool's messages, latest first, under the name and mark it had at the latest. */
+export const toolMessagesSchema = z.object({
+  tool: namedShelfToolSchema,
+  messages: z.array(toolMessageSchema).min(1),
+});
+export type ToolMessages = z.infer<typeof toolMessagesSchema>;
+
 /**
  * Since you left for the user asking: where it begins, at the start of their own last absence,
- * and each Task's latest outcome since then. Read again on each `now.changed`.
+ * each Task's latest outcome since then, and what tools told them since then that nobody opened.
+ * Read again on each `now.changed`.
  */
 export const sinceYouLeftSchema = z.object({
   /** Null until the user is first seen. */
   leftAt: z.iso.datetime().nullable(),
   /** Latest first. */
   finished: z.array(finishedTaskSchema),
+  /** The tool that spoke last first; one the user muted isn't among them. */
+  fromTools: z.array(toolMessagesSchema),
 });
 export type SinceYouLeft = z.infer<typeof sinceYouLeftSchema>;
 
@@ -431,6 +457,13 @@ export const notificationKindSchema = z.enum([
 ]);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
 
+/**
+ * What a Shelf tool tells the users itself, a kind a tool, by the tool's id. Routing is set at
+ * `tools` for all of them, and at the kind only by muting its tool.
+ */
+export const toolMessageKindSchema = z.templateLiteral(["tools.message.", z.uuid()]);
+export type ToolMessageKind = z.infer<typeof toolMessageKindSchema>;
+
 /** In-app and the desktop live in the browser; the phone is pushed to by the service. */
 export const channelSchema = z.enum(["in-app", "desktop", "phone"]);
 export type Channel = z.infer<typeof channelSchema>;
@@ -452,6 +485,9 @@ export type NotificationRouting = z.infer<typeof notificationRoutingSchema>;
 /** Sets one channel at a level, for every kind below it that sets nothing of its own. */
 export const channelSettingSchema = z.object({ channel: channelSchema, on: z.boolean() });
 export type ChannelSetting = z.infer<typeof channelSettingSchema>;
+
+/** The tools the signed-in user muted that are still on the shelf, by name. */
+export const mutedToolListSchema = z.array(namedShelfToolSchema);
 
 /** What a Notification opens. */
 export const pointerSchema = z.discriminatedUnion("kind", [
@@ -520,6 +556,12 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     toolId: z.uuid(),
     requestId: z.uuid().optional(),
   }),
+  /** What a Shelf tool told the users, by its name and mark as they were then, and what it opens. */
+  z.object({
+    kind: z.literal("tool-message"),
+    tool: namedShelfToolSchema,
+    opens: shelfToolNotificationOpensSchema,
+  }),
 ]);
 export type Pointer = z.infer<typeof pointerSchema>;
 
@@ -539,7 +581,7 @@ export const NOTIFICATION_TIME = "{time}";
 /** A pointer to something that waits on the user or happened, cleared once they handle it. */
 export const notificationSchema = z.object({
   id: z.uuid(),
-  kind: z.union([notificationKindSchema, gatheringKindSchema]),
+  kind: z.union([notificationKindSchema, toolMessageKindSchema, gatheringKindSchema]),
   /** Who speaks, by their Role's key; null when The Office does. */
   roleKey: z.string().min(1).nullable(),
   /** In the person's first person, or the UI's own voice. */

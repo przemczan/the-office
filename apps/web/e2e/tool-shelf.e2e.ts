@@ -551,6 +551,80 @@ test(
   },
 );
 
+const TELLER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "send-notifications": "To tell you of a new release." },
+    background: {
+      file: "background.js",
+      schedule: {
+        times: ["07:00"],
+        weekdays: [1, 2, 3, 4, 5],
+        why: "To look for new releases.",
+      },
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Teller</title>
+<script src="office.js"></script>
+<button id="tell">Tell</button>
+<pre id="outcome"></pre>
+<script type="module" src="teller.js"></script>`,
+  "teller.js": `document.querySelector("#tell").addEventListener("click", async () => {
+  document.querySelector("#outcome").textContent = await office
+    .notify("Node 26 is out.", { kind: "tool" })
+    .then(() => "told", ({ code }) => code);
+});`,
+  "background.js": `office.on("schedule.due", () => office.notify("Nothing new."));`,
+};
+
+test("a tool the user allowed runs at its times and tells them things, until they mute it", async ({
+  page,
+}) => {
+  const name = uniqueName("Teller");
+  const toolId = await seedShelfTool({
+    name,
+    whatItDoes: "Tells you of new releases.",
+    icon: "radar",
+    colour: "teal",
+    versions: [{ changed: "Tells of releases.", files: TELLER_FILES }],
+    lastWaits: true,
+  });
+  await page.goto(`/tools/${toolId}`);
+  await button(page, "Review").click();
+  const review = page.getByRole("dialog", { name: "Allow access" });
+  await expect(review.getByText("To tell you of a new release.")).toBeVisible();
+  await button(review, "Allow 2 and use version 1").click();
+  await expect(review).toBeHidden();
+  await page.getByRole("tab", { name: "Access" }).click();
+  await expect(page.getByText(/Next: .* at 07:00/)).toBeVisible();
+  await page.getByRole("tab", { name: "Tool", exact: true }).click();
+
+  const tell = async (): Promise<void> => {
+    await toolPage(page, name).getByRole("button", { name: "Tell" }).click();
+    await expect(toolPage(page, name).locator("#outcome")).toHaveText("told");
+  };
+  const toast = page.getByRole("status").filter({ hasText: `The tool ${name}` });
+  await tell();
+  await expect(toast).toContainText("Node 26 is out.");
+
+  await page.goto("/now");
+  const told = page.getByRole("article", { name: `The tool ${name}` });
+  await told.getByText(`${name} · 1`).click();
+  await told.getByRole("button", { name: "Node 26 is out." }).click();
+  await expect(page).toHaveURL(new RegExp(`/tools/${toolId}$`));
+
+  await tell();
+  await button(toast, "Mute this tool").click();
+  await expect(page.getByText(`${name} is muted for you.`)).toBeVisible();
+
+  await page.goto("/account/notifications");
+  await expect(button(page, `Unmute ${name}`)).toBeVisible();
+  await button(page, `Unmute ${name}`).click();
+  await expect(button(page, `Unmute ${name}`)).toBeHidden();
+});
+
 const TASK_MAKER_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,

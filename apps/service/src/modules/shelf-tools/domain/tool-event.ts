@@ -4,11 +4,17 @@ import {
   type ShelfToolEventKindName as ToolEventKind,
 } from "@the-office/contracts/shelf-tool-access-list";
 import { isInRow, NOTHING_PICKED } from "./row-projects.js";
-import type { ShelfTool } from "./shelf-tool.js";
+import type { BackgroundPart } from "./declaration.js";
+import { runsInBackground, runsOnSchedule, type ShelfTool } from "./shelf-tool.js";
 import { ACCESS_KEYS, type AccessKey } from "./tool-access.js";
 
 /** What happens in The Office that a tool may be told of (spec §2.19, "Events"). */
 export { SHELF_TOOL_EVENT_KINDS as TOOL_EVENT_KINDS, type ToolEventKind };
+
+/** The one event of the clock, which the background part's schedule declares. */
+export const SCHEDULE_DUE = "schedule.due" satisfies ToolEventKind;
+/** What `tool.json` names among its `events`. */
+export const DECLARED_EVENT_KINDS = SHELF_TOOL_EVENT_KINDS.filter((kind) => kind !== SCHEDULE_DUE);
 
 /** The reading an event needs allowed; undefined for one about the tool's own request. */
 export function accessOfEvent(kind: ToolEventKind): AccessKey | undefined {
@@ -20,7 +26,7 @@ export interface ToolEvent {
   /** The same when it is given again, so a tool can tell. */
   readonly id: string;
   readonly kind: ToolEventKind;
-  /** The record's id; for `request.answered` that of the tool's own request. */
+  /** The record's id; for `request.answered` that of the tool's own request, for `schedule.due` the tool's. */
   readonly record: string;
   readonly at: Date;
   /** The state before and after, for a change of state. */
@@ -28,10 +34,12 @@ export interface ToolEvent {
   readonly to?: string;
   /** The Idea or Task the user's answer made, null for none; for `request.answered` alone. */
   readonly created?: string | null;
+  /** How many due times it stands for, `at` being the last; for `schedule.due` alone. */
+  readonly dueTimes?: number;
 }
 
-export function isToolEventKind(kind: unknown): kind is ToolEventKind {
-  return SHELF_TOOL_EVENT_KINDS.some((each) => each === kind);
+export function isDeclaredEventKind(kind: unknown): kind is ToolEventKind {
+  return DECLARED_EVENT_KINDS.some((each) => each === kind);
 }
 
 /** An event with what The Office alone knows of it. */
@@ -52,4 +60,15 @@ export function mayBeTold(
   if (!declared.includes(kind)) return false;
   if (needed === undefined) return true;
   return access[needed] === "allowed" && isInRow(projects[needed] ?? NOTHING_PICKED, projectIds);
+}
+
+/** Whether an event that waits may still start the tool's background part, each kind by its own access. */
+export function mayStartRun(
+  tool: ShelfTool,
+  { events, schedule }: BackgroundPart,
+  event: Pick<OfficeEvent, "kind" | "projectIds">,
+): boolean {
+  return event.kind === SCHEDULE_DUE
+    ? schedule !== null && runsOnSchedule(tool)
+    : runsInBackground(tool) && mayBeTold(tool, events, event);
 }

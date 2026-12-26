@@ -14,6 +14,7 @@ export const TOOL: ShelfTool = {
   waitingVersion: null,
   backgroundState: "off",
   background: null,
+  schedule: null,
   switchedOff: null,
   access: [],
   sites: null,
@@ -35,6 +36,7 @@ export function toolVersion(number: number, dataFormat = 1): ShelfToolVersion {
     asksFor: [],
     sites: null,
     backgroundEvents: [],
+    suggestedSchedule: null,
     waitsFor: [],
   };
 }

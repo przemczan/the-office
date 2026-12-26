@@ -14,7 +14,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { GatheringKind, Pointer } from "../../domain/notification.js";
-import type { Channel, NotificationKind } from "../../domain/notification-kinds.js";
+import type {
+  Channel,
+  NotificationKind,
+  ToolMessageKind,
+} from "../../domain/notification-kinds.js";
 import type { TaskOutcomeKind } from "../../domain/task-outcome.js";
 
 /** Each outcome of a started Task, as it happened. */
@@ -69,7 +73,7 @@ export const notifications = pgTable(
   "notifications",
   {
     id: uuid("id").primaryKey(),
-    kind: text("kind").$type<NotificationKind | GatheringKind>().notNull(),
+    kind: text("kind").$type<NotificationKind | ToolMessageKind | GatheringKind>().notNull(),
     /** Who speaks; null when The Office does. */
     roleKey: text("role_key"),
     line: text("line").notNull(),

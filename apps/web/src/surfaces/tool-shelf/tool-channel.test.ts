@@ -3,7 +3,7 @@ import type { ShelfToolCallOutcome, ShelfToolEvent } from "@the-office/contracts
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/api-client.ts";
 import { heldAnswer } from "../../shell/page.fixtures.tsx";
-import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
+import { openToolChannel, type ToolChannel, type ToolChannelOptions } from "./tool-channel.ts";
 
 type MakeCall = (call: unknown) => Promise<ShelfToolCallOutcome>;
 
@@ -34,7 +34,13 @@ function open(makeCall: MakeCall = async () => ({ answer: "done" })): void {
   handed.mockReset();
   pressed.mockReset();
   openFile.mockReset().mockResolvedValue({ answer: null });
-  channel = openToolChannel({ frame: FRAME, makeCall, openLink: pressed, openFile });
+  channel = openToolChannel({
+    frame: FRAME,
+    makeCall,
+    openLink: pressed,
+    openFile,
+    openRecord: vi.fn<ToolChannelOptions["openRecord"]>(),
+  });
 }
 
 function sayHello(source: unknown = FRAME, origin = "null"): void {

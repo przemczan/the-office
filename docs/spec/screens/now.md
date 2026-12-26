@@ -115,6 +115,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - One card per Task finished since the user left: an outcome badge (**Done**, **Failed** or **Paused**), its title (link), its Project chip, and the time of the outcome at the card's end.
 - A Routine's Task that ended quietly isn't listed ([2.20](../2.20-routines.md#a-quiet-end)).
 - Left edge by outcome.
+- Under the outcomes, a folded card for each tool that told the user something since then which nobody opened: its mark and "Release radar · 3". Unfolded, each of its lines with its time, and the site's name when it opens one; pressing a line opens [what the tool named](../2.7-notifications.md#a-tools-own-notifications). A muted tool isn't listed, and the Project filter doesn't narrow these.
 - Empty: "Nothing finished since you left." or, in a narrowed view, "Nothing finished in these Projects since you left."
 - Note: "N more Tasks in other Projects."
 - The status strip's "done since you left" reads the same list.

@@ -12,8 +12,8 @@ import {
   createWords,
   DONT_CREATE_IT,
 } from "../../shell/tool-create-words.ts";
-import { useFocusFromTheTool } from "./use-focus-from-the-tool.ts";
-import { useHoldPresses } from "./use-hold-presses.ts";
+import { useFocusFromTheTool } from "../../shell/shelf-tools/use-focus-from-the-tool.ts";
+import { useHoldPresses } from "../../shell/shelf-tools/use-hold-presses.ts";
 
 /** What allowing it does, and the access that has the tool ask no more. */
 const AFTER = {

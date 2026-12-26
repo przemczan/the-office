@@ -1,6 +1,6 @@
 import type { ShelfTool } from "@the-office/contracts";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { openInNewTab, ruleOfLink } from "./tool-links.ts";
+import { openInNewTab, ruleOfLink } from "../../shell/shelf-tools/tool-links.ts";
 
 /** Opens the links pressed in an open tool, those to a site it didn't name once the user agreed. */
 export function useToolLinks(sites: ShelfTool["sites"]): {

@@ -22,6 +22,7 @@ import { useNeedsYou } from "../../shell/notifications/use-needs-you.ts";
 import { useUsageWindows } from "../../shell/notifications/use-usage-windows.ts";
 import { useWaitingForYou } from "../../shell/notifications/use-waiting-for-you.ts";
 import { WaitingForYouGroup } from "../../shell/notifications/waiting-for-you-feed.tsx";
+import { ToldByToolCard } from "./told-by-tool-card.tsx";
 import {
   desksWords,
   fiveHourWindowName,
@@ -417,6 +418,9 @@ function SinceYouLeftFeed({
         <FinishedCard key={task.taskId} task={task} projects={projects} clock={clock} />
       ))}
       <InOtherProjectsNote count={elsewhere} one="Task" many="Tasks" />
+      {sinceYouLeft.fromTools.map((told) => (
+        <ToldByToolCard key={told.tool.id} told={told} clock={clock} />
+      ))}
     </>
   );
 }

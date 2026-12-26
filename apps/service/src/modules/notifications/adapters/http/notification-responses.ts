@@ -1,10 +1,13 @@
-import type {
-  Notification as NotificationResponse,
-  NotificationRouting as NotificationRoutingResponse,
-  NotificationTiming as NotificationTimingResponse,
-  RoutedChannel as RoutedChannelResponse,
+import {
+  shelfToolColourSchema,
+  shelfToolIconSchema,
+  type NamedShelfTool,
+  type Notification as NotificationResponse,
+  type NotificationRouting as NotificationRoutingResponse,
+  type NotificationTiming as NotificationTimingResponse,
+  type RoutedChannel as RoutedChannelResponse,
 } from "@the-office/contracts";
-import type { ReceivedNotification } from "../../domain/notification.js";
+import type { NamedTool, Pointer, ReceivedNotification } from "../../domain/notification.js";
 import type { NotificationTiming } from "../../domain/notification-timing.js";
 import {
   ROUTING_LEVELS,
@@ -32,10 +35,25 @@ export function toNotificationResponse({
     line,
     ...(shortLine === undefined ? {} : { shortLine }),
     ...(at === undefined ? {} : { at: at.toISOString() }),
-    pointsTo,
+    pointsTo: toPointerResponse(pointsTo),
     channels: [...channels],
     held: [...held],
     raisedAt: raisedAt.toISOString(),
+  };
+}
+
+function toPointerResponse(pointsTo: Pointer): NotificationResponse["pointsTo"] {
+  return pointsTo.kind === "tool-message"
+    ? { ...pointsTo, tool: toNamedToolResponse(pointsTo.tool) }
+    : pointsTo;
+}
+
+export function toNamedToolResponse({ id, name, icon, colour }: NamedTool): NamedShelfTool {
+  return {
+    id,
+    name,
+    icon: shelfToolIconSchema.parse(icon),
+    colour: shelfToolColourSchema.parse(colour),
   };
 }
 

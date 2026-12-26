@@ -39,6 +39,8 @@ const TOOL: ShelfTool = {
   removed: null,
   backgroundStopped: null,
   backgroundResumedAt: null,
+  schedule: null,
+  scheduleNextDueAt: null,
 };
 
 function wordsOf(tool: Partial<ShelfTool>, declaration: Partial<Declaration> = {}): string {

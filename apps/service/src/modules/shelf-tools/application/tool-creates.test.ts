@@ -29,6 +29,9 @@ import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { REFUSED_CREATES_SWEEP, ToolCreates } from "./tool-creates.js";
 import { ToolRecord } from "./tool-record.js";
+import { PostgresToolNotificationsRepository } from "../adapters/postgres/postgres-tool-notifications-repository.js";
+import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
+import { ToolNotifications } from "./tool-notifications.js";
 
 const ANN = { userId: "user-ann", name: "Ann Lee" };
 const BEN = { userId: "user-ben", name: "Ben Oak" };
@@ -79,6 +82,8 @@ beforeAll(async () => {
       ...officeRecordStandIns(undefined, office),
       ShelfTools,
       ToolCreates,
+      { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
+      ToolNotifications,
       ToolRecord,
     ],
   }));

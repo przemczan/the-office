@@ -15,6 +15,7 @@ import { FilesSpaceProgressProvider } from "./files-spaces/files-space-progress-
 import { FireAlarmReviewProvider } from "./fire-alarm/fire-alarm-review.tsx";
 import { NeedsYouPanel } from "./notifications/needs-you-panel.tsx";
 import { NotificationChannels } from "./notifications/notification-channels.ts";
+import { ToolMessageOpenerProvider } from "./notifications/tool-message-opener.tsx";
 import { useMotionWhenSeen } from "./motion-when-seen.ts";
 import { PageHeadingProvider, usePageHeadingState } from "./page-heading.tsx";
 import { Rail } from "./rail.tsx";
@@ -44,12 +45,14 @@ export function Shell(): ReactNode {
             <ThreadDraftsProvider>
               <DecisionDraftsProvider>
                 <ChatProvider>
-                  <FireAlarmReviewProvider>
-                    <ShellFrame />
-                  </FireAlarmReviewProvider>
-                  <NeedsYouPanel />
-                  <ActivityPanel />
-                  <NotificationChannels />
+                  <ToolMessageOpenerProvider>
+                    <FireAlarmReviewProvider>
+                      <ShellFrame />
+                    </FireAlarmReviewProvider>
+                    <NeedsYouPanel />
+                    <ActivityPanel />
+                    <NotificationChannels />
+                  </ToolMessageOpenerProvider>
                 </ChatProvider>
               </DecisionDraftsProvider>
             </ThreadDraftsProvider>

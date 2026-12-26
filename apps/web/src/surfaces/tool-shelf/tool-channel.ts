@@ -1,9 +1,11 @@
 import {
-  TOOL_PAGES_PATH,
+  shelfToolOpenedRecordSchema,
   type ShelfToolCallOutcome,
   type ShelfToolEvent,
+  type ShelfToolOpenedRecord,
 } from "@the-office/contracts";
 import { ApiError } from "../../api/api-client.ts";
+import { linkToOpen } from "../../shell/shelf-tools/tool-link-to-open.ts";
 
 /** What a tool says once it is ready to be handed its end of the channel, and what goes with it. */
 const HELLO = "hello";
@@ -28,6 +30,8 @@ export interface ToolChannelOptions {
   readonly openLink: (address: URL) => void;
   /** Opens a file of the tool's own folder over it, as the user pressed for it in the tool. */
   readonly openFile: (path: string) => Promise<ShelfToolCallOutcome>;
+  /** Opens a record in place of the tool, once the tool was answered: it closes the channel. */
+  readonly openRecord: (record: ShelfToolOpenedRecord) => void;
 }
 
 export interface ToolChannel {
@@ -48,6 +52,7 @@ export function openToolChannel({
   makeCall,
   openLink: openPressed,
   openFile: openPressedFile,
+  openRecord: openPressedRecord,
 }: ToolChannelOptions): ToolChannel {
   let port: MessagePort | undefined;
   let closed = false;
@@ -79,13 +84,32 @@ export function openToolChannel({
       return;
     }
     if (typeof id !== "number") return;
+    if ("openRecord" in message) return handleOpenRecord(id, message["openRecord"], answerTo);
     const answer = await answerOf(async () => {
       if ("call" in message) return makeCall(message["call"]);
       if (typeof openFile !== "string") return undefined;
-      return (await pressedInTool()) ? openPressedFile(openFile) : NOT_PRESSED;
+      return (await pressedInTool()) ? openPressedFile(openFile) : FILE_NOT_PRESSED;
     });
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
     if (answer && !closed) answerTo.postMessage({ id, ...answer });
+  };
+
+  /** The tool hears whether it may open records, and nothing of the one it named. */
+  const handleOpenRecord = async (
+    id: number,
+    named: unknown,
+    answerTo: MessagePort,
+  ): Promise<void> => {
+    const { data: record } = shelfToolOpenedRecordSchema.safeParse(named);
+    const answer = await answerOf(async () => {
+      if (record === undefined) return NO_RECORD;
+      if (!(await pressedInTool())) return RECORD_NOT_PRESSED;
+      return makeCall({ call: "open-record", record });
+    });
+    if (closed) return;
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
+    answerTo.postMessage({ id, ...answer });
+    if (record !== undefined && !("refusal" in answer)) openPressedRecord(record);
   };
 
   /** Whether the user pressed in the tool just now, waiting until a press on The Office's own page can't be it. */
@@ -109,9 +133,15 @@ export function openToolChannel({
   };
 }
 
-const NOT_PRESSED: ShelfToolCallOutcome = {
-  refusal: { code: "wrong-call", message: "A file opens on the user's press alone." },
-};
+const FILE_NOT_PRESSED = wrongCall("A file opens on the user's press alone.");
+const RECORD_NOT_PRESSED = wrongCall("A record opens on the user's press alone.");
+const NO_RECORD = wrongCall(
+  'A record to open is a "task", an "idea" or an "initiative", by its id.',
+);
+
+function wrongCall(message: string): ShelfToolCallOutcome {
+  return { refusal: { code: "wrong-call", message } };
+}
 
 async function answerOf<Outcome>(
   handled: () => Promise<Outcome>,
@@ -125,32 +155,6 @@ async function answerOf<Outcome>(
     // The tool learns nothing of why: the refusal is of The Office's page, not of its call.
     return { refusal: { code: "no-answer", message: "The Office didn't answer." } };
   }
-}
-
-/** The address a tool's link opens, never The Office itself. */
-function linkToOpen(address: string): URL | undefined {
-  if (!URL.canParse(address)) return undefined;
-  const url = new URL(address);
-  if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-  return isOfTheOffice(url) ? undefined : url;
-}
-
-function isOfTheOffice(url: URL): boolean {
-  const host = withoutLastDot(url.hostname);
-  return (
-    host === withoutLastDot(window.location.hostname) ||
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    // The URL parser writes each IPv4 address as four numbers, however it was given.
-    /^(?:127\.\d+\.\d+\.\d+|0\.0\.0\.0)$/.test(host) ||
-    /^\[::(?:1?|ffff:(?:7f[0-9a-f]{2}:[0-9a-f]{1,4}|0:0))\]$/.test(host) ||
-    // The Office may answer at another name as well.
-    url.pathname.startsWith(`${TOOL_PAGES_PATH}/`)
-  );
-}
-
-function withoutLastDot(host: string): string {
-  return host.replace(/\.$/, "");
 }
 
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {

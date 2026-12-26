@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
+  mutedToolListSchema,
   notificationRaisedEnvelopeSchema,
   notificationRoutingSchema,
   notificationSchema,
@@ -10,6 +11,7 @@ import {
   sinceYouLeftSchema,
   type UserActivityReport,
   type ChannelSetting,
+  type NamedShelfTool,
   type Notification,
   type NotificationRouting,
   type NotificationTiming,
@@ -24,6 +26,8 @@ import {
 import { readEvent, type EventCacheUpdates } from "./event-stream-provider.tsx";
 import { ROUTINES } from "./routine-keys.ts";
 import { usageTodayQuery } from "./work.ts";
+
+const MUTED_TOOLS_PATH = "/account/notifications/muted-tools";
 
 export const nowQueries = {
   /** Now and the status strip, kept current by `now.changed`. */
@@ -67,7 +71,27 @@ export const notificationQueries = {
       queryFn: ({ signal }) =>
         getFromApi("/account/notifications/timing", notificationTimingSchema, signal),
     }),
+  /** The tools on the shelf the signed-in user muted, by name. */
+  mutedTools: () =>
+    queryOptions({
+      queryKey: ["muted-tools"],
+      queryFn: ({ signal }) => getFromApi(MUTED_TOOLS_PATH, mutedToolListSchema, signal),
+    }),
 };
+
+/** Mutes a tool's own Notifications for the signed-in user alone; the answer is all they muted. */
+export function muteTool(toolId: string): Promise<NamedShelfTool[]> {
+  return sendToApi("PUT", `${MUTED_TOOLS_PATH}/${toolId}`, {}, mutedToolListSchema);
+}
+
+export function unmuteTool(toolId: string): Promise<NamedShelfTool[]> {
+  return deleteFromApiReturning(`${MUTED_TOOLS_PATH}/${toolId}`, mutedToolListSchema);
+}
+
+/** The user opened what a tool told them, which handles it for everyone. */
+export function markToolMessageOpened(notificationId: string): Promise<void> {
+  return sendToApiWithNoAnswer("POST", `/notifications/${notificationId}/opened`, {});
+}
 
 /** Keeps the signed-in user's whole timing; the answer is what the service kept. */
 export function setTiming(timing: NotificationTiming): Promise<NotificationTiming> {

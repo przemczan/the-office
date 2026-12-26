@@ -15,9 +15,11 @@ describe("the access list", () => {
     expect(source).not.toMatch(/^import\b|\bimport\s*\(|\bfrom\s*["']/m);
   });
 
-  it("guards every call that reads, creates or keeps files, each by one entry", () => {
+  it("guards every call that reads, creates, keeps files, tells or opens a record, each by one entry", () => {
     const guarded = SHELF_TOOL_ACCESS_KEYS.flatMap((key) => shelfToolAccessEntry(key).calls);
-    const ofTheOffice = callNames.filter((call) => /^(?:read|create|files)\./.test(call));
+    const ofTheOffice = callNames.filter((call) =>
+      /^(?:(?:read|create|files)\.|notify$|open-record$)/.test(call),
+    );
     expect(guarded.toSorted()).toEqual(ofTheOffice.toSorted());
   });
 

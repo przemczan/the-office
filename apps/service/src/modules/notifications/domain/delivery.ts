@@ -265,15 +265,17 @@ export function outcomesLine(outcomes: readonly Pick<Notification, "kind">[]): s
     .join(", ");
 }
 
-/** "During quiet hours: 2 need you, 3 Outcomes, 1 from the Office." */
+/** "During quiet hours: 2 need you, 3 Outcomes, 1 from the Office, 4 from your tools." */
 export function summaryLine(members: readonly Pick<Notification, "kind">[]): string {
   const count = (group: string): number =>
     members.filter(({ kind }) => levelsOf(kind).includes(group)).length;
   const [needsYou, outcomes, office] = [count("needs-you"), count("outcomes"), count("office")];
+  const tools = count("tools");
   const parts = [
     needsYou > 0 ? `${needsYou} ${needsYou === 1 ? "needs" : "need"} you` : undefined,
     outcomes > 0 ? `${outcomes} ${outcomes === 1 ? "Outcome" : "Outcomes"}` : undefined,
     office > 0 ? `${office} from the Office` : undefined,
+    tools > 0 ? `${tools} from your tools` : undefined,
   ].filter((part) => part !== undefined);
   return `During quiet hours: ${parts.join(", ")}.`;
 }

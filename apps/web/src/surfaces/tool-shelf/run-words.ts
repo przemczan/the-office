@@ -49,6 +49,7 @@ const EVENT_NAMES: Readonly<Record<ShelfToolEventKind, string>> = {
   "idea.shaped": "Idea shaped",
   "idea.dropped": "Idea dropped",
   "request.answered": "Request answered",
+  "schedule.due": "Schedule due",
 };
 
 export const eventName = ({ kind }: ShelfToolRunEvent): string => EVENT_NAMES[kind];

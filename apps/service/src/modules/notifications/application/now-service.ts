@@ -83,6 +83,7 @@ import {
   WaitsChangedOnShaping,
 } from "../../work/index.js";
 import {
+  NEVER_LEFT,
   nowOf,
   sinceYouLeftOf,
   type Now,
@@ -93,7 +94,9 @@ import {
   type StartedTask,
   type TaskResume,
 } from "../domain/now.js";
-import { NowChanged, ToolRequestsChanged } from "../domain/now-events.js";
+import { RoutingChanged } from "../domain/notification-events.js";
+import { channelsOf } from "../domain/notification-kinds.js";
+import { NowChanged, ToolMessagesChanged, ToolRequestsChanged } from "../domain/now-events.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { addTokenKinds } from "../domain/office-day.js";
 import type { TaskOutcomeKind } from "../domain/task-outcome.js";
@@ -101,6 +104,8 @@ import { recordActivity, type UserActivity } from "../domain/user-activity.js";
 import { AccountUsage } from "../ports/account-usage.js";
 import { DeskLimit } from "../ports/desk-limit.js";
 import { KnownPeople } from "../ports/known-people.js";
+import { NotificationRepository } from "../ports/notification-repository.js";
+import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import { OfficeDayFigures } from "../ports/office-day-figures.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
 import { OfficeInitiatives } from "../ports/office-initiatives.js";
@@ -201,7 +206,7 @@ type NowRead = "whole" | "tokens today";
  * domain events (spec §5.3): what only events tell, the outcomes, the day's figures and each user's
  * activity, is kept here. Each change is announced as `NowChanged` once the reads settle. Now is
  * shared; Since you left is each user's own (`sinceYouLeft`), read again on each `NowChanged`, which
- * is announced as well on a new outcome and when a user's Since you left moves.
+ * is announced as well on a new outcome, on what tools tell and when a user's Since you left moves.
  */
 @Injectable()
 export class NowService implements OnModuleInit, OnModuleDestroy {
@@ -235,6 +240,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly conversations: WaitingInConversations,
     private readonly offBoardTasks: OfficeOffBoardTasks,
     private readonly ready: ReadyAfterWaits,
+    private readonly notifications: NotificationRepository,
+    private readonly routing: NotificationRoutingRepository,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
   ) {}
@@ -246,6 +253,10 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     this.subscribeToOutcomes();
     this.subscribeToFigures();
     this.subscribeToShapingReplies();
+    // Only a user's Since you left moves, which isn't in Now.
+    for (const eventClass of [ToolMessagesChanged, RoutingChanged]) {
+      this.events.subscribe(eventClass, () => this.announceInBackground(true));
+    }
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -384,10 +395,18 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   /** The user's Since you left: from the start of their own last absence, with the outcomes since. */
   async sinceYouLeft(userId: string): Promise<SinceYouLeft> {
     const activity = await this.activity.find(userId);
-    if (!activity) return sinceYouLeftOf(undefined, [], []);
-    const outcomes = await this.outcomes.since(activity.leftAt);
+    if (!activity) return NEVER_LEFT;
+    const [outcomes, received, routing] = await Promise.all([
+      this.outcomes.since(activity.leftAt),
+      this.notifications.listReceived(userId),
+      this.routing.read(userId),
+    ]);
     const tasks = await this.tasks.findAll([...new Set(outcomes.map(({ taskId }) => taskId))]);
-    return sinceYouLeftOf(activity.leftAt, outcomes, tasks);
+    // By their routing now as well, so a tool leaves as they mute it.
+    const reaching = received.filter(
+      ({ kind, channels }) => channels.length > 0 && channelsOf(kind, routing).length > 0,
+    );
+    return sinceYouLeftOf(activity.leftAt, outcomes, tasks, reaching);
   }
 
   /**

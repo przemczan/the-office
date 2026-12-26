@@ -7,6 +7,7 @@ const GROUP_TITLES: Readonly<Record<AccessGroupKey, string>> = {
   reads: "Reads",
   creates: "Creates, changes and starts",
   files: "Files",
+  tells: "Tells and opens",
   runs: "When it runs",
   sends: "Where it can send things",
 };

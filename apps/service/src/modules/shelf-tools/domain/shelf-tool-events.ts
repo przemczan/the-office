@@ -1,6 +1,7 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { BackgroundStopReason } from "./shelf-tool.js";
 import type { ToolEvent } from "./tool-event.js";
+import type { NotificationOpens } from "./tool-notification.js";
 
 /** A tool was made, changed, switched on or off, removed, restored or deleted for good. */
 export class ShelfToolChanged extends DomainEvent {
@@ -35,6 +36,25 @@ export class ShelfToolCreateLimitReached extends DomainEvent {
     readonly toolId: string,
     /** Its name as it was then. */
     readonly name: string,
+  ) {
+    super();
+  }
+}
+
+/** A tool sent a Notification to every user. */
+export class ShelfToolNotified extends DomainEvent {
+  constructor(
+    /** The tool with its name and mark as they were then. */
+    readonly tool: {
+      readonly id: string;
+      readonly name: string;
+      readonly icon: string;
+      readonly colour: string;
+    },
+    readonly notificationId: string,
+    /** The tool's own words, one line. */
+    readonly text: string,
+    readonly opens: NotificationOpens,
   ) {
     super();
   }

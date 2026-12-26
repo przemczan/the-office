@@ -11,7 +11,7 @@ export type ShelfToolFilesSetting = (typeof SHELF_TOOL_FILES_SETTINGS)[number];
 
 interface AccessListEntry {
   /** The card of the Access tab its row is in. */
-  readonly group: "reads" | "creates" | "files" | "runs" | "sends";
+  readonly group: "reads" | "creates" | "files" | "tells" | "runs" | "sends";
   /** What it is, as a row's title and a badge say it. */
   readonly title: string;
   /** Short, as it fits after "It asks for". */
@@ -208,6 +208,57 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isReading: true,
     isPrivate: false,
     maker: { needs: "anyCommand", lacks: "reach your home network" },
+  },
+  "send-notifications": {
+    group: "tells",
+    title: "Send Notifications",
+    label: "sending Notifications",
+    letsTheTool:
+      "Tell every user one line, at most 20 a day, with its name before it. Each user can mute it.",
+    mayNot: "send Notifications",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: null,
+    calls: ["notify"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: null,
+  },
+  "open-records": {
+    group: "tells",
+    title: "Open Tasks, Ideas and Initiatives",
+    label: "opening Tasks, Ideas and Initiatives",
+    letsTheTool:
+      "Open one in The Office when you press for it in the tool. It learns nothing of it.",
+    mayNot: "open Tasks, Ideas and Initiatives",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: null,
+    calls: ["open-record"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: null,
+  },
+  "run-on-schedule": {
+    group: "runs",
+    title: "Runs on a schedule",
+    label: "running on a schedule",
+    letsTheTool:
+      "Run its background part on the server at the times you set, also while it is closed, with the rest of its access.",
+    mayNot: "run on a schedule",
+    askedBy: "background",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: null,
+    calls: [],
+    events: ["schedule.due"],
+    isReading: false,
+    isPrivate: false,
+    maker: null,
   },
   "run-in-background": {
     group: "runs",

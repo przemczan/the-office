@@ -4,12 +4,14 @@
 
 - The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the Examples (`examples.tsx`), the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
 - An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `access-group.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
-- The tool's own folder: on the Access tab `where-its-files-are.tsx`, on the Data tab `files-card.tsx`, worded by `own-folder-words.ts`; a file the tool opens for the user, `use-opened-file.ts` and `opened-file-window.tsx`.
+- The tool's own folder: on the Access tab `where-its-files-are.tsx`, on the Data tab `files-card.tsx`, worded by `own-folder-words.ts`; a file the tool opens for the user, `use-opened-file.ts` over the shell's `shelf-tools/`.
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
 - A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
-- The question before a held tool opens a site it didn't name (`open-link-dialog.tsx`, `tool-links.ts`, `use-tool-links.ts`).
-- What an open tool asks first: the queue (`use-create-asks.ts`), its window (`ask-to-create-dialog.tsx`) and the half second it takes no press in (`use-hold-presses.ts`).
+- The question before a held tool opens a site it didn't name (`use-tool-links.ts`), over the shell's `shelf-tools/`.
+- The times it runs at (`tool-schedule.tsx`, `schedule-editor.tsx`, `schedule-words.ts`), on the Access tab and in the review.
+- The record a tool opens on the user's press (`opened-record.ts`).
+- What an open tool asks first: the queue (`use-create-asks.ts`), its window (`ask-to-create-dialog.tsx`) and the half second it takes no press in (the shell's `use-hold-presses.ts`).
 - The one notice over an open tool's page (`tool-notice.tsx`): the fire alarm, a stop, a version that waits or one that is ready.
 - The Record tab (`record-tab.tsx`, `record-words.ts`), a background run in it (`run-details.tsx`, `run-words.ts`), and over it what the tool asked first in the background (`waiting-requests.tsx`).
 - The tool's one badge (`badge-of-tool.ts` says which), Start again and Ask for a fix.
@@ -26,6 +28,7 @@
 - The event `shelf-tool.folders-changed`, from `src/api/shelf-tools-folder.ts`: everything of the tools is read again, the folders with it.
 - Files spaces: a tool's folder is a link into them, **Try again** is their connection check, and a file opens in the shell's `FilesSpaceLinkWindow`.
 - The fire alarm's state, from the query of Now.
+- The shell's `shelf-tools/`: the question before a site, a file's window and what holds presses off, shared with a tool's Notification.
 - The shell's `ToolMark` (also on the chat card and the mention's chip) and `useAskInChat`, for the holder of Builds tools.
 - The routes in `router.tsx`: `/tools`, `/tools/removed`, `/tools/$toolId` with its Tool tab, `/versions`, `/record` (and `/record/$entryId`), `/access` and `/data`.
 
@@ -44,7 +47,7 @@
 - `openLink` and `openFile` count a press in the tool alone (`pressedInTool` in `tool-channel.ts`): one just made on The Office's own page is waited out first. What a tool hears of `openFile` is that it opened or why not, never the file's ids.
 - A held tool's HTML file opens as text: the tool wrote it, and a script in the preview could connect past its sites.
 - `ShelfTool.sites` null is the whole internet, an empty list no site at all.
-- `siteOf` in `tool-links.ts` names a site as the service's `named-sites.ts` does: change both together.
+- `siteOf` in the shell's `tool-links.ts` names a site as the service's `named-sites.ts` does: change both together.
 - `/record/$entryId` has no component: the Record tab reads the id, and further pages until it finds the entry.
 - The channel listens from a layout effect, so before a script in the frame can run, and closes as the frame leaves its page.
 - `crypto.randomUUID` is missing where The Office is open over plain HTTP, so an opening's id is made with `getRandomValues`.
@@ -83,11 +86,10 @@
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
 - `named-sites.ts`: allowedSites, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
 - `nothing-picked.tsx`: NothingPicked, focusFirstNothingPicked
-- `open-link-dialog.tsx`: OpenLinkDialog
 - `open-tool-context.ts`: OpenToolContext, useOpenTool
 - `open-tool-page.tsx`: OpenToolPage
 - `open-tool.fixtures.tsx`: PASSES, opensVersionOne, tabOf, tell, frameOf, helloFrom
-- `opened-file-window.tsx`: OpenedFileWindow
+- `opened-record.ts`: useOpenRecord
 - `own-folder-words.ts`: folderSizeWords, filesTroubleTitle
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
@@ -100,27 +102,27 @@
 - `run-details.tsx`: RunDetails
 - `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
+- `schedule-editor.tsx`: ScheduleEditor
+- `schedule-words.ts`: TimesOfDay, Weekday, EVERY_DAY, TOO_CLOSE, scheduleProblem, hasTimesTooClose, isSameSchedule, everyWords, scheduleWords, dueWords
 - `setting-row.tsx`: SettingRow, ToolSays
 - `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
 - `start-again.tsx`: StartAgain
 - `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
-- `tool-links.ts`: LinkRule, ruleOfLink, openInNewTab, partsOfLink
 - `tool-notice.tsx`: ToolNotice
+- `tool-schedule.tsx`: ToolSchedule, ReviewedSchedule
 - `tool-shelf-page.tsx`: ToolShelfPage
 - `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion, projectsNamed
 - `tool-tab.tsx`: ToolTab
 - `use-create-asks.ts`: CreateAsks, useCreateAsks
-- `use-focus-from-the-tool.ts`: useFocusFromTheTool
-- `use-hold-presses.ts`: useHoldPresses
-- `use-opened-file.ts`: OpenedFile, useOpenedFile
+- `use-opened-file.ts`: useOpenedFile
 - `use-tool-change.ts`: useToolChange
 - `use-tool-channel.ts`: useToolChannel
 - `use-tool-links.ts`: useToolLinks
 - `use-version-dialog.tsx`: UseVersionDialog
-- `version-review.ts`: isReading, startingSetting, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
+- `version-review.ts`: isReading, startingSetting, startingTimes, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
 - `versions-tab.tsx`: VersionsTab
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend
 - `where-its-files-are.tsx`: WhereItsFilesAre
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx

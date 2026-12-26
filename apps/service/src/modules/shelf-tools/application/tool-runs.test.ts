@@ -56,6 +56,10 @@ import { ToolCreates } from "./tool-creates.js";
 import { ToolEvents } from "./tool-events.js";
 import { ToolRecord } from "./tool-record.js";
 import { ToolRuns, TRIED_AGAIN_MS } from "./tool-runs.js";
+import { PostgresToolNotificationsRepository } from "../adapters/postgres/postgres-tool-notifications-repository.js";
+import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
+import { ToolScheduleClock } from "./tool-schedule-clock.js";
+import { ToolNotifications } from "./tool-notifications.js";
 
 const NOW = new Date("2026-12-26T10:00:00.000Z");
 const ANN = { userId: "user-ann", name: "Ann Lee" };
@@ -129,11 +133,14 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       ShelfTools,
       ToldCauses,
       RefusedSites,
+      { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
+      ToolNotifications,
       ToolCalls,
       ToolCreates,
       ToolEvents,
       ToolRecord,
       ToolRuns,
+      ToolScheduleClock,
     ],
   });
   const schedule: ManualSchedule = app.get(Schedule);
@@ -638,5 +645,146 @@ describe("the background runs", { timeout: 60_000 }, () => {
     expect(await runsOf(id)).toEqual([]);
     expect(await office.app.get(BackgroundRepository).waiting()).toEqual([]);
     expect(office.told.length).toBe(1);
+  });
+});
+
+function inMinutes(minutes: number): Date {
+  return new Date(NOW.getTime() + minutes * 60_000);
+}
+
+async function lookAt(minutes: number): Promise<void> {
+  office.schedule.setTime(inMinutes(minutes));
+  await office.app.get(ToolScheduleClock).look();
+}
+
+async function nextDueOf(toolId: string): Promise<Date | null> {
+  return (await office.app.get(ShelfTools).get(toolId)).scheduleNextDueAt;
+}
+
+describe("a schedule", { timeout: 60_000 }, () => {
+  const HOURLY = { kind: "every", minutes: 60 } as const;
+  const SCHEDULED: ToolAccess = { "run-on-schedule": "allowed" };
+
+  async function aScheduledTool(access: ToolAccess = SCHEDULED): Promise<string> {
+    const tools = office.app.get(ShelfTools);
+    const { id } = await tools.create(
+      { name: "Morning report", whatItDoes: "Reports.", icon: "sun", colour: "amber" },
+      {
+        changed: "Made it.",
+        files: {
+          write: [
+            {
+              path: "tool.json",
+              text: JSON.stringify({
+                format: 1,
+                page: "index.html",
+                access: { "read-tasks": "To see." },
+                background: {
+                  file: "report.js",
+                  events: ["task.created"],
+                  why: "To react.",
+                  schedule: { every: 60, why: "To report." },
+                },
+              }),
+            },
+            { path: "index.html", text: "<p>Hi</p>" },
+            { path: "report.js", text: "office.on('schedule.due', () => {});" },
+          ],
+          edit: [],
+          remove: [],
+        },
+      },
+      BY_CTO,
+    );
+    await tools.useReviewed(id, 1, {
+      access,
+      projects: access["read-tasks"] ? pickedForAll({ "read-tasks": "allowed" }, EVERYWHERE) : {},
+    });
+    return id;
+  }
+
+  it("takes the suggested times as it is allowed, and runs the tool at each", async () => {
+    const toolId = await aScheduledTool();
+    expect(await office.app.get(ShelfTools).get(toolId)).toMatchObject({
+      schedule: HOURLY,
+      scheduleNextDueAt: inMinutes(60),
+    });
+    await lookAt(59);
+    expect(await runsOf(toolId)).toEqual([]);
+    await lookAt(60);
+    const [run] = await ended(toolId, 1);
+    expect(run?.events).toMatchObject([
+      {
+        kind: "schedule.due",
+        record: toolId,
+        at: inMinutes(60).toISOString(),
+        dueTimes: 1,
+        tries: 1,
+      },
+    ]);
+    expect(await nextDueOf(toolId)).toEqual(inMinutes(120));
+  });
+
+  it("makes one event of the times missed, those under the fire alarm too", async () => {
+    const toolId = await aScheduledTool();
+    office.alarm.on = true;
+    await lookAt(185);
+    await lookAt(240);
+    office.alarm.on = false;
+    office.app.get(ToolRuns).wake();
+    const [run] = await ended(toolId, 1);
+    expect(run?.events).toMatchObject([{ at: inMinutes(240).toISOString(), dueTimes: 4 }]);
+    expect(run?.events).toHaveLength(1);
+  });
+
+  it("counts from now when the times change, and keeps the next one otherwise", async () => {
+    const toolId = await aScheduledTool();
+    const tools = office.app.get(ShelfTools);
+    office.schedule.setTime(inMinutes(5));
+    await tools.rename(toolId, { name: "Evening report" });
+    expect(await nextDueOf(toolId)).toEqual(inMinutes(60));
+    await tools.setSchedule(toolId, { kind: "every", minutes: 15 });
+    expect(await nextDueOf(toolId)).toEqual(inMinutes(15));
+    await expect(tools.setSchedule(toolId, { kind: "every", minutes: 10 })).rejects.toThrow(
+      "A tool runs every 15 or 30 minutes",
+    );
+  });
+
+  it("is due no more while it is switched off or its access is taken back, whose times are gone", async () => {
+    const toolId = await aScheduledTool();
+    const tools = office.app.get(ShelfTools);
+    await tools.switchOff(toolId, { kind: "user", user: ANN });
+    expect(await nextDueOf(toolId)).toBeNull();
+    office.schedule.setTime(inMinutes(150));
+    await tools.switchOn(toolId);
+    expect(await nextDueOf(toolId)).toEqual(inMinutes(180));
+    await tools.takeBackAccess(toolId, "run-on-schedule");
+    await lookAt(200);
+    expect(await nextDueOf(toolId)).toBeNull();
+    expect(await runsOf(toolId)).toEqual([]);
+  });
+
+  it("goes on with its events once the schedule is taken back, and drops the due times", async () => {
+    const toolId = await aScheduledTool({
+      ...SCHEDULED,
+      "read-tasks": "allowed",
+      "run-in-background": "allowed",
+    });
+    office.alarm.on = true;
+    await lookAt(60);
+    await taskCreated();
+    await office.app.get(ShelfTools).takeBackAccess(toolId, "run-on-schedule");
+    office.alarm.on = false;
+    office.app.get(ToolRuns).wake();
+    const [run] = await ended(toolId, 1);
+    expect(run?.events.map(({ kind }) => kind)).toEqual(["task.created"]);
+  });
+
+  it("gives the due times without Runs in the background, and no other event", async () => {
+    const toolId = await aScheduledTool({ ...SCHEDULED, "read-tasks": "allowed" });
+    await taskCreated();
+    await lookAt(60);
+    const [run] = await ended(toolId, 1);
+    expect(run?.events.map(({ kind }) => kind)).toEqual(["schedule.due"]);
   });
 });

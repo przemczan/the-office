@@ -50,6 +50,12 @@ export abstract class BackgroundRepository {
   /** Keeps the event for the tool's next run while its background part may run; past the limit the oldest go. */
   abstract keep(toolId: string, event: OfficeEvent): Promise<void>;
 
+  /**
+   * Keeps one `schedule.due` for each tool whose next due time has come, standing for every one that
+   * came by `now`, and moves its next due time on. Answers those tools.
+   */
+  abstract keepDueTimes(now: Date): Promise<readonly string[]>;
+
   /** Counts an event the tool isn't told of as it caused it. */
   abstract countLeftOut(toolId: string): Promise<void>;
 
@@ -57,8 +63,8 @@ export abstract class BackgroundRepository {
   abstract waiting(): Promise<readonly WaitingTool[]>;
 
   /**
-   * Starts a run with every event that waits for the tool, dropping those it may no longer be told
-   * of, which is each of them while its background part may not run; undefined when none is left.
+   * Starts a run with every event that waits for the tool, dropping those that may no
+   * longer start one, each kind by its own access; undefined when none is left.
    */
   abstract start(run: RunToStart): Promise<StartedRun | undefined>;
 
@@ -77,8 +83,8 @@ export abstract class BackgroundRepository {
   /** Cuts the runs an earlier start of The Office left. */
   abstract cutRunning(at: Date): Promise<void>;
 
-  /** Drops the events that wait for the tool. */
-  abstract dropWaiting(toolId: string): Promise<void>;
+  /** Drops what waits for the tool: its due times, or every other event. */
+  abstract dropWaiting(toolId: string, which: "due-times" | "events"): Promise<void>;
 
   /** How its last runs went, of those started after `since` where it is given. */
   abstract recent(toolId: string, hourBefore: Date, since: Date | null): Promise<RecentRuns>;

@@ -94,19 +94,38 @@ async function seedVersion(
 
 interface DeclaredBackground {
   readonly file: string;
-  readonly events: readonly string[];
-  readonly why: string;
+  readonly events?: readonly string[];
+  readonly why?: string;
+  readonly schedule?: {
+    readonly times: readonly string[];
+    readonly weekdays: readonly number[];
+    readonly why: string;
+  };
 }
 
-/** `tool.json` as the service keeps it: the background part's reason stands with the access's. */
+/** `tool.json` as the service keeps it: the background part's reasons stand with the access's. */
 function storedDeclaration(text: string): object {
   const declared = JSON.parse(text) as {
     readonly access?: Readonly<Record<string, string>>;
     readonly background?: DeclaredBackground;
   };
   if (!declared.background) return declared;
-  const { why, ...background } = declared.background;
-  return { ...declared, access: { ...declared.access, "run-in-background": why }, background };
+  const { file, events = [], why, schedule } = declared.background;
+  return {
+    ...declared,
+    access: {
+      ...declared.access,
+      ...(why !== undefined && { "run-in-background": why }),
+      ...(schedule && { "run-on-schedule": schedule.why }),
+    },
+    background: {
+      file,
+      events,
+      schedule: schedule
+        ? { kind: "times-of-day", times: schedule.times, weekdays: schedule.weekdays }
+        : null,
+    },
+  };
 }
 
 /**

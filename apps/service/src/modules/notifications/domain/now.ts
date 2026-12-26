@@ -1,4 +1,5 @@
 import type { TokenKinds } from "./office-day.js";
+import type { Notification, NamedTool, ToolMessageOpens } from "./notification.js";
 import { latestPerTask, type TaskOutcome, type TaskOutcomeKind } from "./task-outcome.js";
 
 /** A Task as Now shows it, from Work. */
@@ -552,24 +553,70 @@ export interface Now {
   readonly fireAlarm: FireAlarmOnNow | undefined;
 }
 
+/** What one Shelf tool told a user, still open, under the name and mark it had at the latest. */
+export interface ToolMessages {
+  readonly tool: NamedTool;
+  /** Latest first, one at least. */
+  readonly messages: readonly {
+    readonly id: string;
+    readonly line: string;
+    readonly opens: ToolMessageOpens;
+    readonly raisedAt: Date;
+  }[];
+}
+
 /**
  * Since you left for one user (spec §4): where it begins, at the start of their own last absence,
- * and each Task's latest outcome since then. Now is shared by every user; this is each one's own.
+ * each Task's latest outcome since then and what tools told them since. Now is shared by every user;
+ * this is each one's own.
  */
 export interface SinceYouLeft {
   /** Undefined until the user is first seen. */
   readonly leftAt: Date | undefined;
   /** Each Task's latest outcome since the user left, latest first. */
   readonly finished: readonly FinishedTask[];
+  /** The tool that spoke last first. */
+  readonly fromTools: readonly ToolMessages[];
 }
 
-/** Since you left from where it begins and the outcomes since then, of the Tasks Work knows. */
+/** Nothing yet, for a user never seen. */
+export const NEVER_LEFT: SinceYouLeft = { leftAt: undefined, finished: [], fromTools: [] };
+
+/**
+ * Since you left from where it begins and the outcomes since then, of the Tasks Work knows, with
+ * what of `reaching`, the open Notifications that reach the user, tools told them since.
+ */
 export function sinceYouLeftOf(
-  leftAt: Date | undefined,
+  leftAt: Date,
   outcomes: readonly TaskOutcome[],
   tasks: readonly OfficeTask[],
+  reaching: readonly Notification[],
 ): SinceYouLeft {
-  return { leftAt, finished: finishedTasksOf(outcomes, tasks) };
+  return {
+    leftAt,
+    finished: finishedTasksOf(outcomes, tasks),
+    fromTools: toolMessagesOf(
+      reaching.filter(({ raisedAt }) => raisedAt.getTime() >= leftAt.getTime()),
+    ),
+  };
+}
+
+function toolMessagesOf(notifications: readonly Notification[]): ToolMessages[] {
+  const latestFirst = notifications.toSorted(
+    (one, other) => other.raisedAt.getTime() - one.raisedAt.getTime(),
+  );
+  const byTool = new Map<
+    string,
+    { tool: NamedTool; messages: ToolMessages["messages"][number][] }
+  >();
+  for (const { id, line, pointsTo, raisedAt } of latestFirst) {
+    if (pointsTo.kind !== "tool-message") continue;
+    const { tool, opens } = pointsTo;
+    const told = byTool.get(tool.id) ?? { tool, messages: [] };
+    told.messages.push({ id, line, opens, raisedAt });
+    byTool.set(tool.id, told);
+  }
+  return [...byTool.values()];
 }
 
 export interface StartedTask {

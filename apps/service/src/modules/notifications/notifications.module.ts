@@ -40,6 +40,7 @@ import { TaskStageProgress } from "./ports/task-stage-progress.js";
 import { UserActivityRepository } from "./ports/user-activity-repository.js";
 import { ToolRequestsWaiting } from "./ports/tool-requests-waiting.js";
 import { ToolVersionsWaiting } from "./ports/tool-versions-waiting.js";
+import { ToolsOnShelf } from "./ports/tools-on-shelf.js";
 import { ReadyAfterWaits } from "./ports/ready-after-waits.js";
 import { WaitingInConversations } from "./ports/waiting-in-conversations.js";
 
@@ -63,6 +64,7 @@ export interface NotificationsModuleOptions {
   readonly standInChoicesWaiting: Type<StandInChoicesWaiting>;
   readonly toolVersionsWaiting: Type<ToolVersionsWaiting>;
   readonly toolRequestsWaiting: Type<ToolRequestsWaiting>;
+  readonly toolsOnShelf: Type<ToolsOnShelf>;
   readonly pullRequestsWaiting: Type<PullRequestsWaiting>;
   readonly skillUpdatesFound: Type<SkillUpdatesFound>;
   readonly officeUpdateAvailable: Type<OfficeUpdateAvailable>;
@@ -94,6 +96,7 @@ export class NotificationsModule {
     standInChoicesWaiting,
     toolVersionsWaiting,
     toolRequestsWaiting,
+    toolsOnShelf,
     pullRequestsWaiting,
     skillUpdatesFound,
     officeUpdateAvailable,
@@ -126,6 +129,7 @@ export class NotificationsModule {
         { provide: StandInChoicesWaiting, useExisting: standInChoicesWaiting },
         { provide: ToolVersionsWaiting, useExisting: toolVersionsWaiting },
         { provide: ToolRequestsWaiting, useExisting: toolRequestsWaiting },
+        { provide: ToolsOnShelf, useExisting: toolsOnShelf },
         { provide: PullRequestsWaiting, useExisting: pullRequestsWaiting },
         { provide: SkillUpdatesFound, useExisting: skillUpdatesFound },
         { provide: OfficeUpdateAvailable, useExisting: officeUpdateAvailable },

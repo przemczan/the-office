@@ -39,7 +39,7 @@
 
 ## Public entry (`index.ts`)
 
-RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
+RoutineClock, officeTimeZone, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions, atTimeOfDay, isTimeOfDay, weekdayOf, TimeOfDay, Weekday
 
 ## Domain events
 
@@ -63,6 +63,7 @@ RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
 
 ### ./
 
+- `index.domain.ts`: atTimeOfDay, isTimeOfDay, weekdayOf, TimeOfDay, Weekday
 - `routines.fixtures.ts`: CAPPED_ENGINE, UNCAPPED_ENGINE, RoutineProjectsStandIn, RoutinePipelinesStandIn, RoutineFindingTasksStandIn, RoutineRunTasksStandIn
 - `routines.module.ts`: RoutinesModuleOptions, RoutinesModule
 
@@ -132,6 +133,7 @@ RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
 
 ### domain/
 
+- `office-clock.ts`: Weekday, TimeOfDay, isTimeOfDay, weekdayOf, atTimeOfDay
 - `routine-events.ts`: RoutineChanged, RoutineCouldNotStart
 - `routine-finding.ts`: FindingHow, MOST_OPENED_BY_A_RUN, RoutineFinding, FindingTask, RunFinding, findingKeyOf, openedATask, howFound
 - `routine-not-found.ts`: RoutineNotFound
@@ -139,7 +141,7 @@ RoutineClock, RoutineCouldNotStart, RoutinesModule, RoutinesModuleOptions
 - `routine-refused.ts`: RoutineRefused
 - `routine-run.ts`: RunNowBy, RoutineRun, RoutineRunStart, RunTaskStatus, RunTaskStanding, RoutineRunRead, quietResultOf, endedDone, taskIdOf, madeTaskIdOf, PassedDueTimes, passedDueTimes
 - `routine.ts`: RoutineTaskKind, RoutinePriority, RoutinePublishing, UsageCap, RoutineFields, RoutineUser, Confirmation, Routine, NEW_ROUTINE_FIELDS, newRoutine, changedRoutine, confirmedRoutine, switchedOn, switchedOff, switchOnProblems, fieldsOf
-- `schedule.ts`: Weekday, TimeOfDay, DaysOfTheWeek, DayOfTheMonth, Schedule, EVERY_WEEKS, EVERY_MONTHS, scheduleProblems, nextDueTimes
+- `schedule.ts`: DaysOfTheWeek, DayOfTheMonth, Schedule, EVERY_WEEKS, EVERY_MONTHS, scheduleProblems, nextDueTimes, TimeOfDay, Weekday
 - Tests: routine.test.ts, schedule.test.ts
 
 ### ports/

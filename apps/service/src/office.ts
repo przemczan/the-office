@@ -8,7 +8,7 @@ import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversatio
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
 import { RoutineClock } from "./modules/routines/index.js";
-import { ToolRuns } from "./modules/shelf-tools/index.js";
+import { ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -197,6 +197,7 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
   await app.get(QueueService).putBlockersFirst();
   await app.get(QueueService).release();
   app.get(RoutineClock).start();
+  app.get(ToolScheduleClock).start();
   app.get(TaskArchiving).start();
   app.get(InitiativeArchiving).start();
   app.get(BranchCleanup).start();

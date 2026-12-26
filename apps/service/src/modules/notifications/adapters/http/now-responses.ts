@@ -22,6 +22,7 @@ import type {
   UsageWindow,
   WaitingForYouItem,
 } from "../../domain/now.js";
+import { toNamedToolResponse } from "./notification-responses.js";
 
 export function toNowResponse(now: Now): NowResponse {
   return {
@@ -52,12 +53,23 @@ export function toNowResponse(now: Now): NowResponse {
   };
 }
 
-export function toSinceYouLeftResponse({ leftAt, finished }: SinceYouLeft): SinceYouLeftResponse {
+export function toSinceYouLeftResponse({
+  leftAt,
+  finished,
+  fromTools,
+}: SinceYouLeft): SinceYouLeftResponse {
   return {
     leftAt: leftAt?.toISOString() ?? null,
     finished: finished.map(({ occurredAt, ...task }) => ({
       ...task,
       occurredAt: occurredAt.toISOString(),
+    })),
+    fromTools: fromTools.map(({ tool, messages }) => ({
+      tool: toNamedToolResponse(tool),
+      messages: messages.map(({ raisedAt, ...message }) => ({
+        ...message,
+        raisedAt: raisedAt.toISOString(),
+      })),
     })),
   };
 }

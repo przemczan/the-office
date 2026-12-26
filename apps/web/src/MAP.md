@@ -3,14 +3,13 @@
 ## Owns
 
 - The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`), top bar, status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
-- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx` (the phone strip's Figures sheet).
+- The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx`.
 - Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button, the console and network collectors (`main.tsx`) and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent.
 - Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions, search's Files group.
 - One document window and HTML preview (`document-window.tsx`, `HtmlPreviewWindow`).
-- Also shared: Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown, Installed app marks.
+- Also shared: `shelf-tools/` (windows a tool or its Notification opens), Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown, Installed app marks.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
-- Shared words (`*-words.ts`).
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
 ## Talks to
@@ -105,7 +104,7 @@
 - `linked-identities.ts`: LINKED_IDENTITIES, linkedIdentityQueries, continueWith, startLinking, unlinkIdentity
 - `live-view.ts`: liveViewQueries, liveViewEventCacheUpdates
 - `mcp-servers.ts`: mcpServerQueries, addMcpServer, readPastedConfig, changeMcpServer, changeMcpServerState, assignMcpServer, removeMcpServer, mcpServerEventInvalidations
-- `notifications.ts`: nowQueries, notificationQueries, setTiming, setRoutingChannel, resetRouting, reportActivity, notificationEventCacheUpdates
+- `notifications.ts`: nowQueries, notificationQueries, muteTool, unmuteTool, markToolMessageOpened, setTiming, setRoutingChannel, resetRouting, reportActivity, notificationEventCacheUpdates
 - `off-board-tasks.ts`: OFF_BOARD_TASKS, offBoardTaskQueries, startOnboard
 - `office-identity.ts`: officeIdentityQueries, regenerateSshKey, scanHost, confirmFingerprint
 - `office-updates.ts`: officeUpdateQueries, checkForUpdates, scheduleOfficeUpdate, cancelOfficeUpdate, scheduleOfficeRestart, cancelOfficeRestart, OFFICE_UPDATE_LOG_URL, officeUpdateEventInvalidations
@@ -126,7 +125,7 @@
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
 - `shelf-tools-folder.ts`: shelfToolsFolderQueries, SHELF_TOOL_FOLDER_READS, chooseShelfToolsFolder, moveTheRestOfShelfToolFolders, cancelShelfToolFoldersMove, removeShelfToolLeftover, shelfToolFoldersEventInvalidations
-- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOLS_OWN_FILES, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, setShelfToolSites, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, makeShelfToolFolder, readShelfToolFileToOpen, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOLS_OWN_FILES, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, setShelfToolSites, setShelfToolSchedule, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, makeShelfToolFolder, readShelfToolFileToOpen, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -480,25 +479,28 @@
 - `needs-you-panel-width.ts`: NEEDS_YOU_PANEL_WIDTH_STORAGE_KEY, NEEDS_YOU_PANEL_WIDTHS, showNeedsYouPanelWidth, rememberNeedsYouPanelWidth, useNeedsYouPanelLayout
 - `needs-you-panel.tsx`: NeedsYouPanel
 - `needs-you-tab.ts`: useNeedsYouTab
-- `notification-channel.ts`: NotificationPerson, NotificationLink, ShownNotification, NotificationChannel
+- `notification-channel.ts`: NotificationPerson, NotificationTool, NotificationLink, ShownNotification, NotificationChannel
 - `notification-channels.ts`: useNotificationChannels, NotificationChannels
-- `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, linkOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
+- `notification-words.ts`: OFFICE_TITLE, NotificationTarget, targetOf, toolMessageTarget, linkOf, serviceDown, tabTitle, blinkingTabTitle, personOf, aboutLine, notificationLineOf
 - `now-words.ts`: OUTCOME_NAMES, OUTCOME_TONES, OUTCOME_EDGES, needsYouWords, waitingForYouWords, desksWords, sinceWords, inStageWords, resetWords, resetMomentWords, UsageWindows, UsageWindow, NamedUsageWindows, namedUsageWindows, desksInUseShown, fiveHourWindowName, percentWords, UsageTone, usageTone, meterFilled, UsageReading, UsageColumn, UsageFigureWords, usageFigureWords, fullestFiveHour, usageFigureLabel
 - `off-board-failed-card.tsx`: OFF_BOARD_TASK_FAILED, RETRY, OPEN_THE_DECISION, failedLineWords, retryHintWords, agoWords, retryAnswer, OffBoardFailedCard, isOffBoardFailure
 - `office-messages-slot.tsx`: useOfficeMessages, OfficeMessages, OfficeMessageList
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
 - `stand-in-choice-card.tsx`: StandInChoiceCard, StandInChoiceOnTask, useShownChoices
 - `stand-in-choice-words.ts`: STAND_IN_CHOICE_TITLE, SWITCH_NOW, SWITCH_ALL_NOW, standInContextLine, contextSizeWords, ranOutWords, NO_ROOM, standInWords, waitsForResetWords, leftWithoutGoingOn, choiceName, whySwitchDisabled, whySwitchAllDisabled, shownChoices, ChoiceNarrowing
+- `tool-message-opener.tsx`: MessageToOpen, ToolMessageOpenerProvider, useOpenToolMessage
+- `tool-message-words.ts`: toolSpeakerWords, siteOpenedBy
 - `tool-request-card.tsx`: ToolRequestCard
 - `tool-version-card.tsx`: ToolVersionCard
 - `tool-version-words.ts`: toolVersionWaitsWords, whyToolVersionWaits
+- `use-mute-tool.ts`: useMuteTool
 - `use-needs-you-panel.ts`: NeedsYouPanelControls, useNeedsYouPanel
 - `use-needs-you.ts`: useNeedsYou
 - `use-usage-windows.ts`: useUsageWindows
 - `use-waiting-for-you.ts`: useWaitingForYou
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
 - `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, EVERYTHING_IT_WAITED_FOR_IS_DONE, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
-- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, tool-version-words.test.ts, waiting-for-you-feed.full.test.tsx
+- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, tool-message.test.tsx, tool-version-words.test.ts, waiting-for-you-feed.full.test.tsx
 
 ### shell/page-bridge/
 
@@ -628,6 +630,17 @@
 - `search-options.ts`: searchWords, peopleMatching, SearchPick, SearchOption, SearchGroup, searchGroups, matchesInOtherProjects
 - `top-bar-search.tsx`: TopBarSearch
 - Tests: search-options.full.test.ts
+
+### shell/shelf-tools/
+
+- `open-link-dialog.tsx`: OpenLinkDialog
+- `opened-file-window.tsx`: OpenedFileWindow
+- `opened-file.ts`: OpenedFile, openFileOfTool
+- `page-of-record.ts`: pageOfRecord
+- `tool-link-to-open.ts`: linkToOpen
+- `tool-links.ts`: LinkRule, ruleOfLink, openInNewTab, partsOfLink
+- `use-focus-from-the-tool.ts`: useFocusFromTheTool
+- `use-hold-presses.ts`: useHoldPresses
 
 ### shell/sub-agents-and-processes/
 

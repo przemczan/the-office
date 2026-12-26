@@ -1,4 +1,4 @@
-import type { Duty, Project, Role } from "@the-office/contracts";
+import type { Duty, Notification, Project, Role } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
   aboutLine,
@@ -100,6 +100,34 @@ describe("targetOf", () => {
     expect(targetOf({ pointsTo: { kind: "shelf-tool", toolId }, roleKey: "receptionist" })).toEqual(
       { to: "/tools/$toolId/record", params: { toolId } },
     );
+  });
+
+  it("opens the record a tool's own Notification names, and else the tool", () => {
+    const tool = {
+      id: "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60",
+      name: "Release radar",
+      icon: "radar",
+      colour: "teal",
+    } as const;
+    const id = "3f2a1b0c-4d5e-4f6a-8b7c-9d0e1f2a3b4c";
+    const targetFor = (
+      opens: Extract<Notification["pointsTo"], { kind: "tool-message" }>["opens"],
+    ): ReturnType<typeof targetOf> =>
+      targetOf({ pointsTo: { kind: "tool-message", tool, opens }, roleKey: null });
+
+    expect(targetFor({ kind: "task", id })).toEqual({
+      to: "/tasks/$taskId",
+      params: { taskId: id },
+    });
+    expect(targetFor({ kind: "idea", id })).toEqual({ to: "/work/ideas", search: { idea: id } });
+    expect(targetFor({ kind: "initiative", id })).toEqual({
+      to: "/work/initiatives/$initiativeId",
+      params: { initiativeId: id },
+    });
+    expect(targetFor({ kind: "tool" })).toEqual({
+      to: "/tools/$toolId",
+      params: { toolId: tool.id },
+    });
   });
 
   it("opens an Action run's log in its Action's History", () => {

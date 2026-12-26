@@ -13,7 +13,7 @@ export const shelfToolEventSchema = z.object({
   /** The same each time the tool is given it. */
   id: z.uuid(),
   kind: shelfToolEventKindSchema,
-  /** The record's id; for `request.answered` that of the tool's own request. */
+  /** The record's id; for `request.answered` that of the tool's own request, for `schedule.due` the tool's. */
   record: z.string(),
   at: z.iso.datetime(),
   /** The state before and after, for a change of state. */
@@ -21,6 +21,8 @@ export const shelfToolEventSchema = z.object({
   to: z.string().optional(),
   /** What the user's answer made, null for nothing; for `request.answered` alone. */
   created: z.string().nullable().optional(),
+  /** How many due times it stands for, `at` being the last; for `schedule.due` alone. */
+  dueTimes: z.int().positive().optional(),
 });
 export type ShelfToolEvent = z.infer<typeof shelfToolEventSchema>;
 
@@ -37,7 +39,7 @@ export const shelfToolBackgroundStopSchema = z.enum(["failing", "too-often"]);
 export type ShelfToolBackgroundStop = z.infer<typeof shelfToolBackgroundStopSchema>;
 
 export const shelfToolBackgroundSchema = z.object({
-  /** What sets it off. */
+  /** What sets it off beside its schedule. */
   events: z.array(shelfToolEventKindSchema),
   /** Until a user starts it again. */
   stopped: z.object({ why: shelfToolBackgroundStopSchema, at: z.iso.datetime() }).nullable(),

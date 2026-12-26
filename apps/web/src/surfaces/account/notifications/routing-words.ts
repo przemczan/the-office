@@ -60,6 +60,8 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
       { level: "office.shelf-tool", label: "A tool at its limit, or its background part stopped" },
     ],
   },
+  // One row for all of them, at the group's level: each tool's own level is set only by muting it.
+  { level: "tools", label: "What your tools tell you", kinds: [] },
 ];
 
 export interface RoutingColumn {

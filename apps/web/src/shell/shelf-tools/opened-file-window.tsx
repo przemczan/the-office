@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { FilesSpaceLinkWindow } from "../../shell/attachments/files-space-link-window.tsx";
+import { FilesSpaceLinkWindow } from "../attachments/files-space-link-window.tsx";
 import { useFocusFromTheTool } from "./use-focus-from-the-tool.ts";
-import type { OpenedFile } from "./use-opened-file.ts";
+import type { OpenedFile } from "./opened-file.ts";
+import "./tool-windows.css";
 
-/** A file the tool opened for the user, in The Office's own preview. */
+/** A file of a tool's own folder, opened for the user, in The Office's own preview. */
 export function OpenedFileWindow({
   opened: { file, kind, inert },
   onClose,

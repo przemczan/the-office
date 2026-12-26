@@ -4,6 +4,7 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import {
   CHANNELS,
   DEFAULT_ROUTING,
+  withEveryGroup,
   type Channel,
   type Routing,
 } from "../../domain/notification-kinds.js";
@@ -49,13 +50,13 @@ export class PostgresNotificationRoutingRepository extends NotificationRoutingRe
 
 /**
  * The user's rows as routing. A group always keeps a row for each channel, so none at all means
- * the user never set it: they have the defaults.
+ * the user never set it: they have the defaults, as for a group made since they did.
  */
 function routingOf(rows: readonly RoutingRow[]): Routing {
   if (rows.length === 0) return DEFAULT_ROUTING;
   const routing: Record<string, Partial<Record<Channel, boolean>>> = {};
   for (const { level, channel, on } of rows) routing[level] = { ...routing[level], [channel]: on };
-  return routing;
+  return withEveryGroup(routing);
 }
 
 function rowsOf(userId: string, routing: Routing): RoutingRow[] {

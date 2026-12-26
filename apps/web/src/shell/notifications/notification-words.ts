@@ -8,6 +8,7 @@ import {
   type Role,
   type Task,
 } from "@the-office/contracts";
+import { pageOfRecord } from "../shelf-tools/page-of-record.ts";
 import { namedTimeWords } from "../time.ts";
 import type { NotificationLink, NotificationPerson } from "./notification-channel.ts";
 import { needsYouWords } from "./now-words.ts";
@@ -53,7 +54,11 @@ export type NotificationTarget =
       readonly to: "/files-spaces/$filesSpaceId";
       readonly params: { readonly filesSpaceId: string };
     }
-  | { readonly to: "/tools/$toolId/record"; readonly params: { readonly toolId: string } };
+  | { readonly to: "/work/ideas"; readonly search: { readonly idea: string } }
+  | {
+      readonly to: "/tools/$toolId" | "/tools/$toolId/record";
+      readonly params: { readonly toolId: string };
+    };
 
 /**
  * An Office kind opens Now even when it opens its speaker's chat, since opening Now is what
@@ -77,6 +82,7 @@ export function targetOf({
   if (pointsTo.kind === "shelf-tool") {
     return { to: "/tools/$toolId/record", params: { toolId: pointsTo.toolId } };
   }
+  if (pointsTo.kind === "tool-message") return toolMessageTarget(pointsTo);
   if (pointsTo.kind === "initiative") {
     const { initiativeId, threadId, decisionId } = pointsTo;
     return {
@@ -111,6 +117,24 @@ export function targetOf({
   }
   if (pointsTo.taskId === undefined) return { to: "/work/ci" };
   return { to: "/tasks/$taskId", params: { taskId: pointsTo.taskId } };
+}
+
+/** The record a tool's own Notification names, or else the tool. */
+export function toolMessageTarget({
+  tool,
+  opens,
+}: Pick<
+  Extract<Notification["pointsTo"], { readonly kind: "tool-message" }>,
+  "tool" | "opens"
+>): NotificationTarget {
+  switch (opens.kind) {
+    case "task":
+    case "initiative":
+    case "idea":
+      return pageOfRecord(opens);
+    default:
+      return { to: "/tools/$toolId", params: { toolId: tool.id } };
+  }
 }
 
 /** The page outside The Office a Notification links besides what it opens: a failed CI run's. */

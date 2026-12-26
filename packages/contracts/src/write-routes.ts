@@ -139,6 +139,8 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   { route: "PUT /account/notifications/timing", specHeading: THE_USERS_ALONE },
   { route: "PUT /account/notifications/routing/:level", specHeading: THE_USERS_ALONE },
   { route: "DELETE /account/notifications/routing/:level", specHeading: THE_USERS_ALONE },
+  { route: "PUT /account/notifications/muted-tools/:toolId", specHeading: THE_USERS_ALONE },
+  { route: "DELETE /account/notifications/muted-tools/:toolId", specHeading: THE_USERS_ALONE },
 
   // Files spaces: adding and removing one are the user's alone.
   { route: "POST /files-spaces", specHeading: "2.17-files-space.md#who-may-do-what" },
@@ -181,6 +183,10 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   {
     route: "PUT /shelf-tools/:toolId/sites",
     specHeading: "2.19-tool-shelf.md#who-gives-access",
+  },
+  {
+    route: "PUT /shelf-tools/:toolId/schedule",
+    specHeading: "2.19.1-tool-access.md#schedule",
   },
   {
     route: "PUT /shelf-tools/:toolId/projects",
@@ -277,6 +283,10 @@ const NO_ACTION: readonly NoActionRoute[] = [
   // The browser's own: "seen", activity, refreshes and uploaded bytes.
   { route: "PUT /threads/:id/seen", reason: "Marks what the signed-in user has seen." },
   { route: "POST /activity", reason: "Reports the signed-in user as active." },
+  {
+    route: "POST /notifications/:id/opened",
+    reason: "Tells that the signed-in user opened what a tool told them.",
+  },
   {
     route: "POST /pull-requests/refresh",
     reason: "Refreshes the pull requests from the code host.",

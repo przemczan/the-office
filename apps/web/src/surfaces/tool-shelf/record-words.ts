@@ -19,6 +19,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
       : `Refused: ${entry.site}, a site it didn't name`;
   }
   if (entry.kind === "files") return "Changed its files";
+  if (entry.kind === "notification") return `Told everyone “${entry.text}”`;
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
@@ -45,13 +46,21 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "files") {
     return `${fileCountWords(entry.files)}. Version ${entry.version}, open by ${entry.openedBy}`;
   }
-  const { state, answered, openedBy, version, refusal } = entry;
+  if (entry.kind === "notification") return whereWords(entry);
+  const { state, answered, refusal } = entry;
   if (state === "asked") return NOT_ANSWERED;
   if (state === "refused") {
     return [refusal, timesWords(entry)].filter((words) => words !== undefined).join(" ");
   }
   if (answered)
     return state === "declined" ? `Declined by ${answered.by}` : `Allowed by ${answered.by}`;
+  return whereWords(entry);
+}
+
+function whereWords({
+  version,
+  openedBy,
+}: Pick<ShelfToolRecordCreate, "version" | "openedBy">): string {
   return `Version ${version}, ${openedBy === null ? "in the background" : `open by ${openedBy}`}`;
 }
 
@@ -86,6 +95,7 @@ export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return "zap";
   if (entry.kind === "refused-site") return "ban";
   if (entry.kind === "files") return "folder";
+  if (entry.kind === "notification") return "bell";
   switch (entry.state) {
     case "created":
       return MENTION_KINDS[entry.record].icon;

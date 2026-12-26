@@ -35,6 +35,9 @@ import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
+import { PostgresToolNotificationsRepository } from "../adapters/postgres/postgres-tool-notifications-repository.js";
+import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
+import { ToolNotifications } from "./tool-notifications.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
@@ -87,6 +90,8 @@ beforeAll(async () => {
       ShelfTools,
       ToldCauses,
       RefusedSites,
+      { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
+      ToolNotifications,
       ToolCalls,
       ToolCreates,
     ],

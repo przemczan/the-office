@@ -11,6 +11,7 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { EventStreamModule } from "../../../platform/websocket/event-stream.module.js";
 import { DecisionOpened } from "../../conversations/index.js";
+import { ShelfToolNotified } from "../../shelf-tools/index.js";
 import { TaskPaused, TaskStateChanged } from "../../work/index.js";
 import { RecordingPhonePush } from "../adapters/phone/recording-phone-push.js";
 import { NotificationRaised } from "../domain/notification-events.js";
@@ -35,6 +36,7 @@ import {
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
   ToolRequestsWaitingForTests,
+  ToolsOnShelfForTests,
   ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
@@ -64,6 +66,7 @@ const NOTIFICATIONS_FOR_TESTS = NotificationsModule.register({
   standInChoicesWaiting: StandInChoicesWaitingForTests,
   toolVersionsWaiting: ToolVersionsWaitingForTests,
   toolRequestsWaiting: ToolRequestsWaitingForTests,
+  toolsOnShelf: ToolsOnShelfForTests,
   pullRequestsWaiting: PullRequestsWaitingForTests,
   skillUpdatesFound: SkillUpdatesFoundForTests,
   officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -138,6 +141,19 @@ describe("Since you left, for each user", () => {
     return sinceYouLeftSchema.parse(await response.json());
   }
 
+  async function toldAt(tool: ShelfToolNotified["tool"], text: string, at: Date): Promise<void> {
+    vi.setSystemTime(at);
+    await events.publish(new ShelfToolNotified(tool, randomUUID(), text, { kind: "tool" }));
+  }
+
+  /** What Since you left lists under each tool, by the tool's name. */
+  async function toolLinesOf(user: SignedIn): Promise<[string, string[]][]> {
+    return (await sinceYouLeftOf(user)).fromTools.map(({ tool, messages }) => [
+      tool.name,
+      messages.map(({ line }) => line),
+    ]);
+  }
+
   it("leaves out a Routine's run that ended quietly", async () => {
     const ann = aUser("Ann Lee");
     await activeAt(ann, minutes(0));
@@ -202,6 +218,41 @@ describe("Since you left, for each user", () => {
     expect(finished.map(({ taskId }) => taskId)).toEqual([plain]);
   });
 
+  it("lists what tools told since the user left, folded a tool, without the tools they muted", async () => {
+    const [ann, ben] = [aUser("Ann Lee"), aUser("Ben Ito")];
+    app.get(OfficeUsersForTests).users = [{ id: ann.userId }, { id: ben.userId }];
+    const [radar, doors] = ["Release radar", "Door log"].map((name) => ({
+      id: randomUUID(),
+      name,
+      icon: "radar",
+      colour: "blue",
+    })) as [ShelfToolNotified["tool"], ShelfToolNotified["tool"]];
+    app.get(ToolsOnShelfForTests).tools = [doors, radar];
+    await activeAt(ann, minutes(0));
+    await activeAt(ben, minutes(0));
+    await toldAt(radar, "Before Ann left.", minutes(1));
+    await activeAt(ann, minutes(2));
+    await toldAt(radar, "Version 2 is out.", minutes(3));
+    await toldAt(doors, "The door opened.", minutes(4));
+    await toldAt(radar, "Version 3 is out.", minutes(5));
+    await activeAt(ann, minutes(20));
+    await activeAt(ben, minutes(20));
+
+    expect(await toolLinesOf(ann)).toEqual([
+      ["Release radar", ["Version 3 is out.", "Version 2 is out."]],
+      ["Door log", ["The door opened."]],
+    ]);
+
+    // Muted after it was told, it leaves that user's list alone.
+    const muted = await fetch(`${url}/api/account/notifications/muted-tools/${radar.id}`, {
+      method: "PUT",
+      headers: signedInAs(ann),
+    });
+    expect(muted.status).toBe(200);
+    expect(await toolLinesOf(ann)).toEqual([["Door log", ["The door opened."]]]);
+    expect((await toolLinesOf(ben)).map(([name]) => name)).toEqual(["Release radar", "Door log"]);
+  });
+
   it("has no start for a user not yet seen, and tells every web of an outcome by now.changed", async () => {
     const announced: NowChanged[] = [];
     events.subscribe(NowChanged, (event) => void announced.push(event));
@@ -212,7 +263,11 @@ describe("Since you left, for each user", () => {
     await doneAt("Add a filter", minutes(1));
 
     await vi.waitFor(() => expect(announced.length).toBeGreaterThan(seen));
-    expect(await sinceYouLeftOf(aUser("Cy Moss"))).toEqual({ leftAt: null, finished: [] });
+    expect(await sinceYouLeftOf(aUser("Cy Moss"))).toEqual({
+      leftAt: null,
+      finished: [],
+      fromTools: [],
+    });
   });
 });
 

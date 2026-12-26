@@ -21,6 +21,7 @@ import type {
   ToolRequestWaiting,
   ToolVersionWaiting,
 } from "../domain/now.js";
+import type { NamedTool } from "../domain/notification.js";
 import { AccountUsage } from "./account-usage.js";
 import { DeskLimit } from "./desk-limit.js";
 import { KnownPeople } from "./known-people.js";
@@ -36,6 +37,7 @@ import { PullRequestsWaiting } from "./pull-requests-waiting.js";
 import { ResumePlans } from "./resume-plans.js";
 import { ToolRequestsWaiting } from "./tool-requests-waiting.js";
 import { ToolVersionsWaiting } from "./tool-versions-waiting.js";
+import { ToolsOnShelf } from "./tools-on-shelf.js";
 import { SkillUpdatesFound } from "./skill-updates-found.js";
 import { StandInChoicesWaiting } from "./stand-in-choices-waiting.js";
 import { StartQueue } from "./start-queue.js";
@@ -191,6 +193,15 @@ export class ToolRequestsWaitingForTests extends ToolRequestsWaiting {
   }
 }
 
+/** The tools on the shelf, as a test sets them; none unless set. */
+export class ToolsOnShelfForTests extends ToolsOnShelf {
+  tools: NamedTool[] = [];
+
+  async onShelf(): Promise<readonly NamedTool[]> {
+    return this.tools;
+  }
+}
+
 /** The pull requests needing attention, as a test sets them; none unless set. */
 export class PullRequestsWaitingForTests extends PullRequestsWaiting {
   pullRequests: PullRequestNeedingAttention[] = [];
@@ -277,6 +288,7 @@ const PORTS = [
   StandInChoicesWaitingForTests,
   ToolVersionsWaitingForTests,
   ToolRequestsWaitingForTests,
+  ToolsOnShelfForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
   OfficeUpdateAvailableForTests,

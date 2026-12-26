@@ -2,6 +2,7 @@ import { Button, Dialog } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { openInNewTab, partsOfLink } from "./tool-links.ts";
 import { useFocusFromTheTool } from "./use-focus-from-the-tool.ts";
+import "./tool-windows.css";
 import { useHoldPresses } from "./use-hold-presses.ts";
 
 /**
@@ -11,10 +12,13 @@ import { useHoldPresses } from "./use-hold-presses.ts";
 export function OpenLinkDialog({
   toolName,
   address,
+  areSitesKnown = true,
   onClose,
 }: {
   readonly toolName: string;
   readonly address: URL;
+  /** False while the tool's sites couldn't be read, so whether it named this one isn't known. */
+  readonly areSitesKnown?: boolean;
   readonly onClose: () => void;
 }): ReactNode {
   const takesPresses = useHoldPresses();
@@ -23,7 +27,7 @@ export function OpenLinkDialog({
   return (
     <Dialog
       size="small"
-      title={`${toolName} opens a site it didn't name`}
+      title={areSitesKnown ? `${toolName} opens a site it didn't name` : `${toolName} opens a site`}
       unsavedChanges={false}
       stacksBarOnPhone
       onClose={onClose}

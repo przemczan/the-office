@@ -11,7 +11,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - On the Access tab, the requests of the last 7 days to each site and device; the refused sites are there.
 - The last error in the notice of a stop, which says only why it was stopped.
 - What [Remove](#remove)'s window says of what the tool created.
-- The new powers, but each row's Projects, the named sites and the files: [The Access tab with the rest of the new powers](#the-access-tab-with-the-rest-of-the-new-powers), [Allow access with the rest of the new powers](#allow-access-with-the-rest-of-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
+- The new powers, but each row's Projects, the named sites, the files, the schedule, the Notifications and opening records: [The Access tab with the rest of the new powers](#the-access-tab-with-the-rest-of-the-new-powers), [Allow access with the rest of the new powers](#allow-access-with-the-rest-of-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
 
 ## Where it is
 
@@ -140,7 +140,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### The Access tab with the rest of the new powers
 
-> **Designed, not built yet** ([the design](../../design/tool-powers.html)). It adds to the tab above.
+> **Built in part** ([the design](../../design/tool-powers.html)): **Tells and opens**, the [schedule](#its-schedule) in **When it runs**, and nothing else here. It adds to the tab above.
 
 - **More groups,** in this order among the others:
   - **Private things it reads,** after Reads: repositories, Threads, Attachments, the status and the logs of Installed apps;
@@ -213,7 +213,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Allow access with the rest of the new powers
 
-> **Designed, not built yet.**
+> **Built in part:** **When it runs** alone.
 
 - **Daily token limit** shows, with 200,000 in it, once Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty.
 - **When it runs:** the suggested times, changed in place.
@@ -223,7 +223,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 ### A site the tool didn't name
 
 - Small, over the open tool, when a tool held to its named sites opens another: "Release radar opens a site it didn't name", the whole address in a frame of its own with the site in bold, "What is in the address reaches that site.", **Open it**, **Don't open it** and Close, which doesn't either. As in Asked first, nothing takes a press in the first half second.
-- Designed, not built yet: the same from a tool's Notification.
+- The same from a tool's [Notification](../2.7-notifications.md#a-tools-own-notifications), over any page. While the tool's sites can't be read its title is "Release radar opens a site".
 
 ### Asked first
 
@@ -257,10 +257,10 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Elsewhere with the new powers
 
-> **Designed, not built yet.**
+> **Built in part:** the Notification, and Notifications in the record.
 
 - **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and what waits in a Thread the tool started, under "In a Thread the tool Morning report started with Andy", with **Open the Thread**.
-- **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line and **Mute this tool** ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
+- **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line as plain text, the site's name under it when it opens one, and **Mute this tool**. Muting says "Release radar is muted for you. Unmute it in Account › Notifications." A file that doesn't open says why in a toast ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
 - **In the record:** questions with their Thread and tokens, starts, changes with before and after, Notifications, secrets used by name and site. The filter, itself not built yet, gains **Questions and starts** and **Files**.
 - **In a Thread it started:** [thread.md](thread.md#a-thread-a-tool-started).
 

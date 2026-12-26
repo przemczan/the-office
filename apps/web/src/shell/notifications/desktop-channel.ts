@@ -1,5 +1,6 @@
 import type { NotificationChannel, ShownNotification } from "./notification-channel.ts";
 import { OFFICE_TITLE } from "./notification-words.ts";
+import { toolSpeakerWords } from "./tool-message-words.ts";
 
 /** Whether this browser can show desktop Notifications, and what the user allowed. */
 export type DesktopPermission = NotificationPermission | "unsupported";
@@ -26,8 +27,9 @@ export class DesktopChannel implements NotificationChannel {
     return desktopPermission() === "granted" && !document.hasFocus();
   }
 
-  show({ id, person, line, about, open }: ShownNotification): void {
-    const notification = new Notification(person?.name ?? OFFICE_TITLE, {
+  show({ id, person, tool, line, about, open }: ShownNotification): void {
+    const speaker = tool ? toolSpeakerWords(tool.face) : (person?.name ?? OFFICE_TITLE);
+    const notification = new Notification(speaker, {
       body: about ? `${line}\n${about}` : line,
       tag: id,
       icon: "/icons/icon-192.png",

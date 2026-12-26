@@ -9,6 +9,7 @@ import { callOfficeAction } from "../../api/api-client.ts";
 import { giveShelfToolAccess } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { AccessRow } from "./access-row.tsx";
+import { ToolSchedule } from "./tool-schedule.tsx";
 import { useToolChange } from "./use-tool-change.ts";
 
 interface AccessChange {
@@ -52,7 +53,11 @@ export function AccessRows({
               if (!setting.isPending) setting.mutate({ key: access.key, to });
             }}
             onPick={() => onPick(access)}
-          />
+          >
+            {access.key === "run-on-schedule" && tool.schedule && (
+              <ToolSchedule toolId={tool.id} version={version} schedule={tool.schedule} />
+            )}
+          </AccessRow>
         ))}
       </ul>
     </>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { shelfToolFileCountsSchema, shelfToolRecordRunSchema } from "./shelf-tool-background.js";
+import { shelfToolRecordNotificationSchema } from "./shelf-tool-notifications.js";
 import { prioritySchema, taskKindSchema } from "./work.js";
 
 // The Ideas and Tasks a Shelf tool creates with `office.create`, as far as a user allowed (spec
@@ -146,6 +147,7 @@ export type ShelfToolRecordFiles = z.infer<typeof shelfToolRecordFilesSchema>;
 export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordCreateSchema,
   shelfToolRecordFilesSchema,
+  shelfToolRecordNotificationSchema,
   shelfToolRecordRefusedSiteSchema,
   shelfToolRecordRunSchema,
 ]);

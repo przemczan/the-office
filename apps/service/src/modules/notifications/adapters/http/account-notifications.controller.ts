@@ -12,15 +12,20 @@ import {
   channelSettingSchema,
   notificationTimingSchema,
   type ChannelSetting,
+  type NamedShelfTool,
   type NotificationRouting as NotificationRoutingResponse,
   type NotificationTiming as NotificationTimingResponse,
 } from "@the-office/contracts";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
 import { NotificationDelivery } from "../../application/notification-delivery.js";
-import { NotificationRouting } from "../../application/notification-routing.js";
+import { NotAToolOnShelf, NotificationRouting } from "../../application/notification-routing.js";
 import { isGroup, isRoutingLevel } from "../../domain/notification-kinds.js";
-import { toRoutingResponse, toTimingResponse } from "./notification-responses.js";
+import {
+  toNamedToolResponse,
+  toRoutingResponse,
+  toTimingResponse,
+} from "./notification-responses.js";
 
 /** Account › Notifications: the signed-in user's own routing and timing (spec §2.7). */
 @Controller("account/notifications")
@@ -71,6 +76,37 @@ export class AccountNotificationsController {
     knownLevel(level);
     if (isGroup(level)) throw new BadRequestException(`"${level}" is a group: it can't be reset.`);
     return toRoutingResponse(await this.routing.reset(userId, level));
+  }
+
+  /** The tools on the shelf the user muted, by name. */
+  @Get("muted-tools")
+  async readMutedTools(@SignedIn() { userId }: SignedIn): Promise<NamedShelfTool[]> {
+    return (await this.routing.mutedTools(userId)).map(toNamedToolResponse);
+  }
+
+  @Put("muted-tools/:toolId")
+  async muteTool(
+    @SignedIn() { userId }: SignedIn,
+    @Param("toolId") toolId: string,
+  ): Promise<NamedShelfTool[]> {
+    return (await foundTool(this.routing.muteTool(userId, toolId))).map(toNamedToolResponse);
+  }
+
+  @Delete("muted-tools/:toolId")
+  async unmuteTool(
+    @SignedIn() { userId }: SignedIn,
+    @Param("toolId") toolId: string,
+  ): Promise<NamedShelfTool[]> {
+    return (await foundTool(this.routing.unmuteTool(userId, toolId))).map(toNamedToolResponse);
+  }
+}
+
+async function foundTool<Answer>(answer: Promise<Answer>): Promise<Answer> {
+  try {
+    return await answer;
+  } catch (error) {
+    if (error instanceof NotAToolOnShelf) throw new NotFoundException(error.message);
+    throw error;
   }
 }
 

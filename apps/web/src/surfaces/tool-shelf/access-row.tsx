@@ -20,13 +20,16 @@ export function AccessRow({
   backgroundEvents = [],
   onChange,
   onPick,
+  children,
 }: {
   readonly row: ShelfToolAccess;
-  /** What sets its background part off, for Runs in the background to say. */
+  /** The events that set its background part off, for Runs in the background to say. */
   readonly backgroundEvents?: readonly ShelfToolEventKind[] | undefined;
   readonly onChange: (setting: ShelfToolAccessSetting) => void;
   /** Asks to pick the row's Projects. */
   readonly onPick: () => void;
+  /** What else the user sets for it, shown while it isn't Off. */
+  readonly children?: ReactNode;
 }): ReactNode {
   const { title, letsTheTool } = shelfToolAccessEntry(row.key);
   return (
@@ -55,6 +58,7 @@ export function AccessRow({
           onPick={onPick}
         />
       )}
+      {row.setting !== "off" && children}
     </SettingRow>
   );
 }

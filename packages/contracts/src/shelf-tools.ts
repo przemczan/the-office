@@ -9,6 +9,7 @@ import {
   type ShelfToolAccessKey,
 } from "./shelf-tool-access-list.js";
 import { shelfToolBackgroundSchema, shelfToolEventKindSchema } from "./shelf-tool-background.js";
+import { shelfToolScheduleSchema, shelfToolScheduleStateSchema } from "./shelf-tool-schedule.js";
 
 /** How long a Shelf tool's name and its What it does may be. */
 export const SHELF_TOOL_NAME_MAX_LENGTH = 60;
@@ -95,7 +96,7 @@ export const shelfToolColourSchema = z.enum([
 export type ShelfToolColour = z.infer<typeof shelfToolColourSchema>;
 
 /** What the shelf shows a tool by: its name, its mark and its one line, which no version holds. */
-const shelfToolFaceSchema = z.object({
+export const shelfToolFaceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   whatItDoes: z.string(),
@@ -110,7 +111,7 @@ export const shelfToolSummarySchema = shelfToolFaceSchema.extend({
   versionInUse: z.int().positive().nullable(),
   /** The version that waits for the user's review, one at most (spec 2.19, "A version that waits for you"). */
   waitingVersion: z.int().positive().nullable(),
-  /** Whether it runs in the background; `stopped` by The Office, until a user starts it again. */
+  /** Whether it runs in the background, on events or on a schedule; `stopped` by The Office, until a user starts it again. */
   backgroundState: z.enum(["off", "on", "stopped"]),
 });
 export type ShelfToolSummary = z.infer<typeof shelfToolSummarySchema>;
@@ -205,8 +206,10 @@ export const shelfToolVersionSchema = z.object({
   asksFor: z.array(shelfToolAskedAccessSchema),
   /** The sites it names, which hold a tool to them; null for one that names none, `[]` for no site. */
   sites: z.array(shelfToolNamedSiteSchema).nullable(),
-  /** What sets its background part off; empty for one without. */
+  /** The events that set its background part off; empty for none. */
   backgroundEvents: z.array(shelfToolEventKindSchema),
+  /** The times it suggests its background part runs at; null for none. */
+  suggestedSchedule: shelfToolScheduleSchema.nullable(),
   /** Why a user reviews it before it is used; empty once one did, and for one that never waited. */
   waitsFor: z.array(shelfToolWaitReasonSchema),
 });
@@ -290,6 +293,8 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   sites: z.array(shelfToolSiteSchema).nullable(),
   /** The background part of the version in use; null for one without. */
   background: shelfToolBackgroundSchema.nullable(),
+  /** Null when the version in use suggests no times. */
+  schedule: shelfToolScheduleStateSchema.nullable(),
   versions: z.array(shelfToolVersionSchema),
 });
 export type ShelfTool = z.infer<typeof shelfToolSchema>;
@@ -353,6 +358,8 @@ export const useReviewedShelfToolVersionSchema = z.object({
    * every one it names when it is the first to name any.
    */
   sites: allowedSitesSchema.optional(),
+  /** The times it runs at; left out, the tool's own of today, else those the version suggests. */
+  schedule: shelfToolScheduleSchema.optional(),
   /**
    * Which data a version that reads an older shape starts with, and only such a one: a copy or,
    * with null, the data as it is now. Either way the data of before is kept as a copy.

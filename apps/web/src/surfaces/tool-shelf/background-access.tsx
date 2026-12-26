@@ -5,7 +5,7 @@ import { stopWords } from "./background-words.ts";
 import { StartAgain } from "./start-again.tsx";
 import { stopOf } from "./version-review.ts";
 
-/** Over Runs in the background: why it was stopped, or why its runs wait. */
+/** Over what sets it off, events and its schedule alike: why it was stopped, or why its runs wait. */
 export function WhyItDoesntRun({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const stopped = stopOf(tool);
   if (stopped) {

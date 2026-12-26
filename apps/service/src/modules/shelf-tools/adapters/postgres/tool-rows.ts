@@ -58,7 +58,12 @@ export function toolOf({
 }
 
 export function declarationOf(stored: StoredDeclaration): Declaration {
-  return { ...DECLARATION_DEFAULTS, ...stored };
+  const { background } = stored;
+  return {
+    ...DECLARATION_DEFAULTS,
+    ...stored,
+    background: background ? { ...background, schedule: background.schedule ?? null } : null,
+  };
 }
 
 function doneBy(by: DoneBy["by"] | null, at: Date | null): DoneBy | null {

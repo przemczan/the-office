@@ -1,6 +1,7 @@
 import type {
   ShelfToolRecordEntry,
   ShelfToolRecordFiles,
+  ShelfToolRecordNotification,
   ShelfToolRecordRefusedSite,
   ShelfToolRecordRun,
   ShelfToolRun,
@@ -9,6 +10,7 @@ import type { RecordEntry } from "../../application/tool-record.js";
 import type { RefusedSiteEntry } from "../../domain/refused-site.js";
 import type { ToolRun, WholeToolRun } from "../../domain/background-run.js";
 import type { ToolFilesEntry } from "../../domain/tool-folder.js";
+import type { ToolNotificationEntry } from "../../domain/tool-notification.js";
 import { toRecordCreate } from "./shelf-tool-create-responses.js";
 
 /** The record's entries as the web and the Agents both read them. */
@@ -20,6 +22,8 @@ export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
       return toRecordRefusedSite(entry.refusedSite);
     case "files":
       return toRecordFiles(entry.changes);
+    case "notification":
+      return toRecordNotification(entry.notification);
     case "run":
       return toRecordRun(entry.run);
   }
@@ -45,6 +49,19 @@ function toRecordFiles(changes: ToolFilesEntry): ShelfToolRecordFiles {
     at: at.toISOString(),
     firstAt: firstAt.toISOString(),
     files,
+  };
+}
+
+function toRecordNotification(sent: ToolNotificationEntry): ShelfToolRecordNotification {
+  const { id, text, opens, version, openedBy, at } = sent;
+  return {
+    kind: "notification",
+    id,
+    text,
+    opens,
+    version,
+    openedBy: openedBy?.name ?? null,
+    at: at.toISOString(),
   };
 }
 

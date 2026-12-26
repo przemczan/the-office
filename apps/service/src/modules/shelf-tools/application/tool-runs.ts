@@ -16,7 +16,8 @@ import {
   ShelfToolChanged,
   ShelfToolRecordChanged,
 } from "../domain/shelf-tool-events.js";
-import { runsInBackground } from "../domain/shelf-tool.js";
+import { runsInBackground, runsOnSchedule, runsWhileClosed } from "../domain/shelf-tool.js";
+import { SCHEDULE_DUE } from "../domain/tool-event.js";
 import { anHourBefore } from "../domain/tool-create.js";
 import {
   BackgroundContainers,
@@ -48,6 +49,8 @@ interface CurrentRun {
   readonly stop: AbortController;
   /** Whether the tool's code may already run, which the softer ways of the alarm let end. */
   begun: boolean;
+  /** What it was given, once it was: its due times, other events, or both. */
+  given: { readonly dueTimes: boolean; readonly events: boolean };
   stoppedAs?: StopReason;
   over: Promise<void>;
 }
@@ -171,16 +174,21 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
   private async toolChanged(toolId: string): Promise<void> {
     if (this.testInstance.on) return;
     const tool = await this.tools.find(toolId);
-    if (tool && runsInBackground(tool)) {
+    const onEvents = tool !== undefined && runsInBackground(tool);
+    const onSchedule = tool !== undefined && runsOnSchedule(tool);
+    const run = this.current.get(toolId);
+    if (run && !(onEvents && run.given.events) && !(onSchedule && run.given.dueTimes)) {
+      stopRun(run, "switched-off");
+    }
+    if (!onEvents) await this.background.dropWaiting(toolId, "events");
+    if (!onSchedule) await this.background.dropWaiting(toolId, "due-times");
+    if (onEvents || onSchedule) {
       this.prepareOnce(toolId);
       this.wake();
       return;
     }
     this.prepared.delete(toolId);
     this.heldBack.delete(toolId);
-    const run = this.current.get(toolId);
-    if (run) stopRun(run, "switched-off");
-    await this.background.dropWaiting(toolId);
   }
 
   /** Fetches the image as a user allows the tool to run, so its first run needn't wait for it. */
@@ -240,6 +248,7 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
       id: randomUUID(),
       stop: new AbortController(),
       begun: false,
+      given: { dueTimes: true, events: true },
       over: Promise.resolve(),
     };
     this.current.set(toolId, run);
@@ -277,6 +286,10 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
 
   private async runStarted(run: CurrentRun, started: StartedRun): Promise<void> {
     const { tool, version, background, events } = started;
+    run.given = {
+      dueTimes: events.some(({ kind }) => kind === SCHEDULE_DUE),
+      events: events.some(({ kind }) => kind !== SCHEDULE_DUE),
+    };
     const office = new RunOffice(this.calls, {
       toolId: tool.id,
       version,
@@ -314,7 +327,7 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
 
   private async stopIfItMust(toolId: string, at: Date): Promise<void> {
     const tool = await this.tools.find(toolId);
-    if (!tool || !runsInBackground(tool)) return;
+    if (!tool || !runsWhileClosed(tool)) return;
     const why = stopAfter(
       await this.background.recent(toolId, anHourBefore(at), tool.backgroundResumedAt),
     );

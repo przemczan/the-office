@@ -1,12 +1,31 @@
 import { withTimeMarksWorded } from "../../engine/index.domain.js";
 import type { StandInChoiceWaiting, ToolRequestWaiting } from "./now.js";
 import {
+  isToolMessageKind,
   levelsOf,
   NOTIFICATION_KINDS,
+  toolMessageKind,
   WINDOW_NEARLY_USED_PERCENT,
   type Channel,
   type NotificationKind,
+  type ToolMessageKind,
 } from "./notification-kinds.js";
+
+/** A Shelf tool by its name and mark; the contract closes the icons and colours. */
+export interface NamedTool {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: string;
+  readonly colour: string;
+}
+
+/** What pressing a tool's own Notification opens; a file by its path in the tool's own folder. */
+export type ToolMessageOpens =
+  | { readonly kind: "tool" }
+  | { readonly kind: "file"; readonly path: string }
+  | { readonly kind: "task" | "idea" | "initiative"; readonly id: string }
+  /** Another site, which the web asks about first when the tool didn't name it. */
+  | { readonly kind: "address"; readonly address: string };
 
 /** What a Notification opens: the thing that waits or happened (spec §2.7). */
 export type Pointer =
@@ -72,7 +91,13 @@ export type Pointer =
    * A Shelf tool, opened at its record (spec §2.7, "Tool shelf Notifications"), where what it asks
    * to create from the background, named by its request, waits too.
    */
-  | { readonly kind: "shelf-tool"; readonly toolId: string; readonly requestId?: string };
+  | { readonly kind: "shelf-tool"; readonly toolId: string; readonly requestId?: string }
+  /** What a Shelf tool told the users, by its name and mark as they were then. */
+  | {
+      readonly kind: "tool-message";
+      readonly tool: NamedTool;
+      readonly opens: ToolMessageOpens;
+    };
 
 /**
  * A Notification that stands for others rather than for a kind (spec §2.7 Defaults): Outcomes
@@ -108,6 +133,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "files-space": true,
   routine: true,
   "shelf-tool": true,
+  "tool-message": true,
 };
 
 /**
@@ -116,7 +142,8 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
  * release that knows it (spec §5.3, The Files space's first migrations).
  */
 export function isKnownNotification(kind: string, pointsTo: { readonly kind: string }): boolean {
-  return KNOWN_KINDS.has(kind) && Object.hasOwn(POINTER_KINDS, pointsTo.kind);
+  const isKnownKind = KNOWN_KINDS.has(kind) || isToolMessageKind(kind);
+  return isKnownKind && Object.hasOwn(POINTER_KINDS, pointsTo.kind);
 }
 
 /**
@@ -126,11 +153,11 @@ export function isKnownNotification(kind: string, pointsTo: { readonly kind: str
  */
 export interface Notification {
   readonly id: string;
-  readonly kind: NotificationKind | GatheringKind;
+  readonly kind: NotificationKind | ToolMessageKind | GatheringKind;
   /**
    * Who speaks, by their Role's key; undefined when The Office does, in the UI's own voice: a Task
    * with nobody on it, or an Initiative done while nobody holds Shapes Initiatives (spec §2.7
-   * Defaults).
+   * Defaults); undefined too for a `tool-message`, whose pointer names the tool that speaks.
    */
   readonly roleKey: string | undefined;
   /** In the person's first person, or the UI's own voice when nobody speaks. */
@@ -184,7 +211,7 @@ export interface ReceivedNotification extends Notification {
 
 /** What a Notification says, before it has an id and a time. */
 export interface NotificationDraft {
-  readonly kind: NotificationKind;
+  readonly kind: NotificationKind | ToolMessageKind;
   readonly roleKey: string | undefined;
   readonly line: string;
   readonly shortLine: string | undefined;
@@ -876,6 +903,21 @@ export function shelfToolBackgroundStopped(
   };
 }
 
+/** What a Shelf tool tells the users itself, in its own words (spec §2.7). */
+export function toolMessage(
+  tool: NamedTool,
+  text: string,
+  opens: ToolMessageOpens,
+): NotificationDraft {
+  return {
+    kind: toolMessageKind(tool.id),
+    roleKey: undefined,
+    line: text,
+    shortLine: undefined,
+    pointsTo: { kind: "tool-message", tool, opens },
+  };
+}
+
 /** An Office kind about one Files space, kept and handled apart from every other one's. */
 function filesSpaceKind(
   filesSpace: NamedFilesSpace,
@@ -1032,12 +1074,21 @@ export type Handling =
   | { readonly kind: "files-space-written"; readonly filesSpaceId: string }
   /** The Files space was removed, so nothing about it is left to act on. */
   | { readonly kind: "files-space-removed"; readonly filesSpaceId: string }
-  /** The user opened the Shelf tool, where its record says what happened. */
+  /** The user opened the Shelf tool, where its record says what happened and what it told. */
   | { readonly kind: "shelf-tool-opened"; readonly toolId: string }
   /** What a Shelf tool asked to create was answered, or can't be answered any more. */
-  | { readonly kind: "tool-request-ended"; readonly requestId: string };
+  | { readonly kind: "tool-request-ended"; readonly requestId: string }
+  /** The user opened what a tool told them, which may be a file or a site with no page here. */
+  | { readonly kind: "tool-message-opened"; readonly notificationId: string }
+  /** What a tool told by then has waited long enough to be opened. */
+  | { readonly kind: "tool-messages-expired"; readonly raisedBy: Date }
+  /** The tool left the shelf, so what it told leads nowhere. */
+  | { readonly kind: "shelf-tool-removed"; readonly toolId: string };
 
-export function handles(handling: Handling, { kind, pointsTo }: Notification): boolean {
+export function handles(
+  handling: Handling,
+  { id, kind, pointsTo, raisedAt }: Notification,
+): boolean {
   switch (handling.kind) {
     case "decision-answered":
       return (
@@ -1109,20 +1160,31 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
     case "shelf-tool-opened":
       // What it asks to create is handled only by the answer, never by a look.
       return (
-        pointsTo.kind === "shelf-tool" &&
-        pointsTo.toolId === handling.toolId &&
-        pointsTo.requestId === undefined
+        (pointsTo.kind === "shelf-tool" &&
+          pointsTo.toolId === handling.toolId &&
+          pointsTo.requestId === undefined) ||
+        isMessageOf(pointsTo, handling.toolId)
       );
     case "tool-request-ended":
       return pointsTo.kind === "shelf-tool" && pointsTo.requestId === handling.requestId;
+    case "tool-message-opened":
+      return pointsTo.kind === "tool-message" && id === handling.notificationId;
+    case "tool-messages-expired":
+      return pointsTo.kind === "tool-message" && raisedAt.getTime() <= handling.raisedBy.getTime();
+    case "shelf-tool-removed":
+      return isMessageOf(pointsTo, handling.toolId);
   }
 }
 
-/** Whether a later Notification would point at what an open one does, so only one is kept. */
+/**
+ * Whether a later Notification would point at what an open one does, so only one is kept. Each
+ * thing a tool tells is its own, though two open the same.
+ */
 export function samePointer(
   one: Pick<Notification, "kind" | "pointsTo">,
   other: Pick<Notification, "kind" | "pointsTo">,
 ): boolean {
+  if (one.pointsTo.kind === "tool-message") return false;
   // Compared field by field: a pointer read back from storage may list its fields in another order.
   const fields = Object.entries(one.pointsTo);
   const otherFields = new Map(Object.entries(other.pointsTo));
@@ -1131,6 +1193,10 @@ export function samePointer(
     fields.length === otherFields.size &&
     fields.every(([field, value]) => otherFields.get(field) === value)
   );
+}
+
+function isMessageOf(pointsTo: Pointer, toolId: string): boolean {
+  return pointsTo.kind === "tool-message" && pointsTo.tool.id === toolId;
 }
 
 function isFilesSpace(

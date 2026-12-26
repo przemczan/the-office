@@ -72,6 +72,7 @@ describe("ROUTING_LEVELS", () => {
       "office.shelf-tool",
       "office.shelf-tool.create-limit",
       "office.shelf-tool.background-stopped",
+      "tools",
     ]);
   });
 });

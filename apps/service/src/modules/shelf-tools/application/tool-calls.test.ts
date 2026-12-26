@@ -2,7 +2,12 @@ import type { INestApplication } from "@nestjs/common";
 import {
   SHELF_TOOL_DATA_MAX_BYTES,
   SHELF_TOOL_DATA_MAX_VALUES,
+  SHELF_TOOL_ADDRESS_MAX_LENGTH,
   SHELF_TOOL_FILE_CALL_MAX_BYTES,
+  SHELF_TOOL_NOTIFICATION_MAX_LENGTH,
+  SHELF_TOOL_NOTIFICATIONS_A_DAY,
+  SHELF_TOOL_SCHEDULE_EVERY_MINUTES,
+  SHELF_TOOL_SCHEDULE_MINUTES_APART,
   SHELF_TOOL_OTHER_SITES,
   SHELF_TOOL_VALUE_MAX_BYTES,
   SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
@@ -53,6 +58,19 @@ import { FILE_CHANGES_SWEEP } from "./file-changes.js";
 import { RunOffice } from "./run-office.js";
 import { ToolRecord } from "./tool-record.js";
 import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
+import { PostgresToolNotificationsRepository } from "../adapters/postgres/postgres-tool-notifications-repository.js";
+import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
+import type { ToolAccess } from "../domain/tool-access.js";
+import { EVERY_MINUTES, MINUTES_APART } from "../domain/tool-schedule.js";
+import { EventBus } from "../../../platform/events/event-bus.js";
+import { ShelfToolNotified } from "../domain/shelf-tool-events.js";
+import {
+  ADDRESS_LENGTH,
+  NOTIFICATION_LENGTH,
+  NOTIFICATIONS_A_DAY,
+  type NotificationOpens,
+} from "../domain/tool-notification.js";
+import { ToolNotifications } from "./tool-notifications.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
 const BY_CTO = {
@@ -101,6 +119,8 @@ beforeAll(async () => {
       ShelfTools,
       ToldCauses,
       RefusedSites,
+      { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
+      ToolNotifications,
       ToolCalls,
       ToolCreates,
       ToolData,
@@ -536,5 +556,92 @@ describe("the files in a tool's own folder", { timeout: 30_000 }, () => {
     await schedule.runDaily(FILE_CHANGES_SWEEP);
     schedule.followSystemTime();
     expect(await counts()).toEqual([]);
+  });
+});
+
+function notify(text = "vite 9 is out", opens: NotificationOpens = { kind: "tool" }): ToolCall {
+  return { call: "notify", text, opens };
+}
+
+function refusesCall(code: string, toolId: string, made: ToolCall): Promise<void> {
+  return expect(call(toolId, made)).rejects.toMatchObject({ code });
+}
+
+describe("telling the users, and opening records", { timeout: 30_000 }, () => {
+  it("has the limits the contract tells, as the schedule's", () => {
+    expect([ADDRESS_LENGTH, NOTIFICATION_LENGTH, NOTIFICATIONS_A_DAY]).toEqual([
+      SHELF_TOOL_ADDRESS_MAX_LENGTH,
+      SHELF_TOOL_NOTIFICATION_MAX_LENGTH,
+      SHELF_TOOL_NOTIFICATIONS_A_DAY,
+    ]);
+    expect(MINUTES_APART).toBe(SHELF_TOOL_SCHEDULE_MINUTES_APART);
+    expect(EVERY_MINUTES).toEqual(SHELF_TOOL_SCHEDULE_EVERY_MINUTES);
+  });
+
+  const TELL = {
+    "send-notifications": "To tell you.",
+    "own-folder": { setting: "read-only", why: "To keep." },
+  };
+  const told: ShelfToolNotified[] = [];
+
+  beforeAll(() => {
+    app.get(EventBus).subscribe(ShelfToolNotified, (event) => void told.push(event));
+  });
+
+  async function tellingTool(access: ToolAccess = { "send-notifications": "allowed" }) {
+    told.length = 0;
+    const id = await aTool({ sites: {}, access: { ...TELL, "open-records": "To show it." } });
+    await tools.useReviewed(id, 1, { access });
+    return id;
+  }
+  it("sends one line, told with the tool's name and mark and kept in its record", async () => {
+    const id = await tellingTool();
+    const opens = { kind: "task", id: PAGE } as const;
+    expect(await call(id, notify(" vite 9 is out ", opens))).toBeNull();
+    expect(told).toMatchObject([
+      {
+        tool: { id, name: "Bins", icon: "trash-2", colour: "green" },
+        text: "vite 9 is out",
+        opens,
+      },
+    ]);
+    const { entries } = await app.get(ToolRecord).page(id, undefined);
+    expect(entries).toMatchObject([
+      { kind: "notification", notification: { text: "vite 9 is out", opens, openedBy: ANN.user } },
+    ]);
+  });
+
+  it("refuses what it may not send, saying why", async () => {
+    await refusesCall("not-allowed", await tellingTool({}), notify());
+    const id = await tellingTool();
+    await refusesCall("wrong-call", id, notify("  "));
+    await refusesCall("wrong-call", id, notify("one\ntwo"));
+    await refusesCall("wrong-call", id, notify("a".repeat(201)));
+    await refusesCall("not-allowed", id, notify("New", { kind: "file", path: "a.md" }));
+    const address = (given: string) => notify("New", { kind: "address", address: given });
+    await refusesCall("wrong-call", id, address("http://example.com/"));
+    await refusesCall("limit", id, address(`https://example.com/${"a".repeat(2_000)}`));
+    expect(told).toEqual([]);
+  });
+
+  it("sends 20 an office day, then no more until the next", async () => {
+    const id = await tellingTool();
+    schedule.setTime(new Date(2026, 11, 26, 23, 0));
+    const sent = await Promise.allSettled(Array.from({ length: 21 }, () => call(id, notify())));
+    expect(sent.filter(({ status }) => status === "fulfilled")).toHaveLength(20);
+    await expect(call(id, notify())).rejects.toMatchObject({ code: "limit" });
+    schedule.setTime(new Date(2026, 11, 27, 0, 0));
+    expect(await call(id, notify())).toBeNull();
+    schedule.followSystemTime();
+    expect(told).toHaveLength(21);
+  });
+
+  it("lets the page alone open a record, once allowed, and tells nothing of it", async () => {
+    const open: ToolCall = { call: "open-record", record: { kind: "idea", id: PAGE } };
+    await expect(call(await tellingTool(), open)).rejects.toMatchObject({ code: "not-allowed" });
+    const id = await tellingTool({ "open-records": "allowed" });
+    expect(await call(id, open)).toBeNull();
+    const inBackground = { toolId: id, version: 1, page: PAGE, openedBy: null };
+    await expect(calls.answer(inBackground, open)).rejects.toMatchObject({ code: "wrong-call" });
   });
 });

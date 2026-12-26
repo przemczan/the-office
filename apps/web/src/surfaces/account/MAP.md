@@ -3,7 +3,7 @@
 ## Owns
 
 - The user's account (`/account`, `account-page.tsx`'s `SECTIONS` in a `SectionLayout`): Profile and Password (`profile-section.tsx`), Authenticator (`authenticator-section.tsx`, `authenticator-dialogs.tsx`, `recovery-codes-view.tsx`; QR by `uqr`), Appearance (`appearance-section.tsx`, `PalettePreview`, `DensityPreview`).
-- Notifications (`notifications/`: routing grid, `routing-words.ts`, `timing-cards.tsx`; `/settings/notifications` redirects here for one release), Passkeys (`passkeys-section.tsx`, `passkey-dialogs.tsx`, `add-passkey-dialog.tsx`), Signed-in devices (`signed-in-devices-section.tsx`, `browserWords`), Linked identities (`linked-identities-section.tsx`, `?linkFailed=`).
+- Notifications (`notifications/`: routing grid, `routing-words.ts`, `muted-tools-card.tsx`, `timing-cards.tsx`; `/settings/notifications` redirects here for one release), Passkeys (`passkeys-section.tsx`, `passkey-dialogs.tsx`, `add-passkey-dialog.tsx`), Signed-in devices (`signed-in-devices-section.tsx`, `browserWords`), Linked identities (`linked-identities-section.tsx`, `?linkFailed=`).
 
 ## Talks to
 
@@ -11,6 +11,7 @@
 
 ## Traps
 
+- The routing grid's Tools row is the group alone: a tool's own level is set only by muting it.
 - A signed-in device is never called a session, in words or names.
 - Signing out another device closes its WebSocket (4401); nothing here waits for that.
 - The authenticator secret and recovery codes live only in the mutation that answered them; nothing caches them.
@@ -46,6 +47,7 @@
 
 ### notifications/
 
+- `muted-tools-card.tsx`: MutedToolsCard
 - `notifications-problem.tsx`: NotificationsProblem
 - `notifications-section.tsx`: NotificationsSection
 - `routing-card.tsx`: RoutingCard

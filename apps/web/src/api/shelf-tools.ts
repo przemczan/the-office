@@ -20,6 +20,7 @@ import {
   type AnswerShelfToolCreate,
   type GiveShelfToolAccess,
   type SetShelfToolProjects,
+  type SetShelfToolSchedule,
   type SetShelfToolSites,
   type UseReviewedShelfToolVersion,
   type ShelfTool,
@@ -174,6 +175,14 @@ export function setShelfToolProjects(
 /** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */
 export function setShelfToolSites(toolId: string, sites: SetShelfToolSites): Promise<ShelfTool> {
   return sendToApi("PUT", `${toolPath(toolId)}/sites`, sites, shelfToolSchema);
+}
+
+/** Sets the times it runs at, counted from now; whether it runs at them is its access. */
+export function setShelfToolSchedule(
+  toolId: string,
+  schedule: SetShelfToolSchedule,
+): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/schedule`, schedule, shelfToolSchema);
 }
 
 /** Puts a version in use as the user chose on its review. */

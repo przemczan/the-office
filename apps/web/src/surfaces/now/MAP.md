@@ -2,7 +2,7 @@
 
 ## Owns
 
-- Now, the home: Needs you (the shell's `NeedsYouFeed`, the Stand-in choice card), Waiting for you (`WaitingForYouGroup`), Running, Agents (`working-agents.ts`, from the Live view's snapshot), the Queue, Shaping, Since you left and today's tokens; the fire alarm panel (`alarm-panel.tsx`) above them while it is on.
+- Now, the home: Needs you (the shell's `NeedsYouFeed`, the Stand-in choice card), Waiting for you (`WaitingForYouGroup`), Running, Agents (`working-agents.ts`, from the Live view's snapshot), the Queue, Shaping, Since you left (what tools told in `told-by-tool-card.tsx`) and today's tokens; the fire alarm panel (`alarm-panel.tsx`) above them while it is on.
 
 ## Talks to
 
@@ -11,7 +11,7 @@
 ## Traps
 
 - Waiting for you never counts in Needs you's heading.
-- The Project filter narrows the feeds (an Initiative with no Tasks yet, and a chat, always show); desks and tokens stay Office-wide.
+- The Project filter narrows the feeds (an Initiative with no Tasks yet, a chat, and what tools told, always show); desks and tokens stay Office-wide.
 - An Off-board Task's out-of-tries Decision shows as the shell's "Off-board Task failed" card; its Retry answers the first option with no guidance.
 
 ## Spec
@@ -27,5 +27,6 @@
 - `agents-section.tsx`: AgentsSection
 - `alarm-panel.tsx`: AlarmPanel
 - `now-page.tsx`: NowPage
+- `told-by-tool-card.tsx`: ToldByToolCard
 - `working-agents.ts`: WorkingAgentTarget, WorkingAgent, WorkingAgentRecords, workingAgentsOf
 - Tests: now-page.test.tsx, working-agents.test.ts

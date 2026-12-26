@@ -3,6 +3,7 @@ import {
   DECLARED_ACCESS_KEYS,
   FILES_ACCESS,
   FILES_SETTINGS,
+  SCHEDULE_ACCESS,
   isAccessKey,
   type AskedAccess,
 } from "./tool-access.js";
@@ -14,11 +15,13 @@ import {
 } from "./named-sites.js";
 import {
   accessOfEvent,
-  isToolEventKind,
-  TOOL_EVENT_KINDS,
+  DECLARED_EVENT_KINDS,
+  isDeclaredEventKind,
+  SCHEDULE_DUE,
   type ToolEventKind,
 } from "./tool-event.js";
 import { textOf, type ToolFile } from "./tool-files.js";
+import { EVERY_DAY, inOrder, scheduleProblems, type ToolSchedule } from "./tool-schedule.js";
 
 export const DECLARATION_FILE = "tool.json";
 
@@ -29,8 +32,10 @@ export const NEWEST_FORMAT = 1;
 export interface BackgroundPart {
   /** The path of the script that runs. */
   readonly file: string;
-  /** What sets it off. */
+  /** The events that set it off; it has some, a schedule or both. */
   readonly events: readonly ToolEventKind[];
+  /** The times it suggests, which a user sets; null for none. */
+  readonly schedule: ToolSchedule | null;
 }
 
 /** A Tool version's declaration, its file `tool.json` (spec §2.19, "The declaration"). */
@@ -40,7 +45,7 @@ export interface Declaration {
   readonly page: string;
   /** The shape its saved data has. */
   readonly dataFormat: number;
-  /** What it asks for, each with the tool's reason; that of `background` is its `why`. */
+  /** What it asks for, each with the tool's reason; those of `background` and its schedule are their `why`. */
   readonly access: AskedAccess;
   readonly background: BackgroundPart | null;
   /** The internet sites it names, which hold the tool to them (spec §2.19.1, "Named sites"). */
@@ -65,7 +70,8 @@ const HIGHEST_DATA_FORMAT = 2 ** 31 - 1;
 
 const FIELDS: readonly string[] = ["format", "page", "dataFormat", "access", "background", "sites"];
 const FILES_FIELDS: readonly string[] = ["setting", "why"];
-const BACKGROUND_FIELDS: readonly string[] = ["file", "events", "why"];
+const BACKGROUND_FIELDS: readonly string[] = ["file", "events", "why", "schedule"];
+const SCHEDULE_FIELDS: readonly string[] = ["times", "weekdays", "every", "why"];
 
 /**
  * The declaration among `files`, or every problem with it. A field this release doesn't know is
@@ -130,17 +136,43 @@ export function readDeclaration(
   }
   problems.push(...backgroundProblems(background, isObject(access) ? access : {}, files));
   if (problems.length > 0) return { problems };
-  const { file: script, events, why } = background as BackgroundPart & { readonly why: string };
+  const { file: script, events = [], why, schedule } = background as WrittenBackground;
   return {
     declaration: {
       format,
       page,
       dataFormat,
-      access: { ...(access as AskedAccess), [BACKGROUND_ACCESS]: why },
-      background: { file: script, events },
+      access: {
+        ...(access as AskedAccess),
+        ...(why !== undefined && { [BACKGROUND_ACCESS]: why }),
+        ...(schedule && { [SCHEDULE_ACCESS]: schedule.why }),
+      },
+      background: { file: script, events, schedule: schedule ? scheduleOf(schedule) : null },
       sites: sites ?? null,
     } as Declaration,
   };
+}
+
+/** `background` as `tool.json` writes it, once it has no problem. */
+interface WrittenBackground {
+  readonly file: string;
+  readonly events?: readonly ToolEventKind[];
+  readonly why?: string;
+  readonly schedule?: WrittenSchedule & { readonly why: string };
+}
+
+interface WrittenSchedule {
+  readonly times?: readonly string[];
+  readonly weekdays?: ToolScheduleWeekdays;
+  readonly every?: number;
+}
+
+type ToolScheduleWeekdays = Extract<ToolSchedule, { kind: "times-of-day" }>["weekdays"];
+
+function scheduleOf({ times = [], weekdays = EVERY_DAY, every }: WrittenSchedule): ToolSchedule {
+  return every === undefined
+    ? inOrder({ kind: "times-of-day", times, weekdays })
+    : { kind: "every", minutes: every };
 }
 
 /** Every problem with `background`, beside what `access` asks for. */
@@ -150,9 +182,11 @@ function backgroundProblems(
   files: readonly ToolFile[],
 ): string[] {
   if (!isObject(background)) {
-    return [`"background" in ${DECLARATION_FILE} is an object of "file", "events" and "why".`];
+    return [
+      `"background" in ${DECLARATION_FILE} is an object of "file" with "events" and "why", "schedule", or both.`,
+    ];
   }
-  const { file, events, why } = background;
+  const { file, events, why, schedule } = background;
   const problems = Object.keys(background)
     .filter((field) => !BACKGROUND_FIELDS.includes(field))
     .map((field) => `"background" has "${field}", which this Office doesn't know.`);
@@ -161,13 +195,22 @@ function backgroundProblems(
   } else if (!files.some(({ path }) => path === file)) {
     problems.push(`"background" names the file ${file}, which isn't in the tool.`);
   }
+  if (schedule !== undefined) problems.push(...writtenScheduleProblems(schedule));
+  if (events === undefined && schedule !== undefined) {
+    return why === undefined
+      ? problems
+      : [...problems, `"why" in "background" is the reason for "events", which it has none of.`];
+  }
   if (!isReason(why)) {
     problems.push(
       `"background" needs "why", its reason, one line of at most ${REASON_LENGTH} characters.`,
     );
   }
   if (!Array.isArray(events) || events.length === 0) {
-    return [...problems, `"background" needs "events", a list of what sets it off.`];
+    return [
+      ...problems,
+      `"background" needs "events", a list of what sets it off, or a "schedule".`,
+    ];
   }
   if (new Set(events).size < events.length) {
     problems.push(`"background" names an event more than once.`);
@@ -175,10 +218,41 @@ function backgroundProblems(
   return [...problems, ...events.flatMap((kind: unknown) => eventProblems(kind, access))];
 }
 
+const SCHEDULE_FORM = `"schedule" in "background" is { "times": ["06:00"], "weekdays": [1, 5], "why": "To be ready by the morning." }, from 1 for Monday to 7 for Sunday, every day without "weekdays", or { "every": 60, "why": "…" } in minutes.`;
+
+function writtenScheduleProblems(schedule: unknown): string[] {
+  if (!isObject(schedule)) return [SCHEDULE_FORM];
+  const { times, weekdays, every, why } = schedule;
+  const isForm =
+    every === undefined
+      ? isListOf(times, "string") && (weekdays === undefined || isListOf(weekdays, "number"))
+      : typeof every === "number" && times === undefined && weekdays === undefined;
+  return [
+    ...Object.keys(schedule)
+      .filter((field) => !SCHEDULE_FIELDS.includes(field))
+      .map((field) => `"schedule" has "${field}", which this Office doesn't know.`),
+    ...(isReason(why)
+      ? []
+      : [`"schedule" needs "why", its reason, one line of at most ${REASON_LENGTH} characters.`]),
+    ...(isForm
+      ? scheduleProblems(scheduleOf(schedule as WrittenSchedule)).map(
+          (problem) => `"schedule" can't be kept: ${problem}`,
+        )
+      : [SCHEDULE_FORM]),
+  ];
+}
+
+function isListOf(value: unknown, type: "string" | "number"): boolean {
+  return Array.isArray(value) && value.every((each) => typeof each === type);
+}
+
 function eventProblems(kind: unknown, access: Readonly<Record<string, unknown>>): string[] {
-  if (!isToolEventKind(kind)) {
+  if (kind === SCHEDULE_DUE) {
+    return [`"background" has ${SCHEDULE_DUE} by its "schedule", not in "events".`];
+  }
+  if (!isDeclaredEventKind(kind)) {
     return [
-      `"background" names the event ${JSON.stringify(kind)}, which this Office doesn't know. The events are: ${TOOL_EVENT_KINDS.join(", ")}.`,
+      `"background" names the event ${JSON.stringify(kind)}, which this Office doesn't know. The events are: ${DECLARED_EVENT_KINDS.join(", ")}.`,
     ];
   }
   const needed = accessOfEvent(kind);
@@ -198,6 +272,11 @@ function accessProblems(access: unknown): string[] {
   return Object.entries(access).flatMap(([key, reason]) => {
     if (key === BACKGROUND_ACCESS) {
       return [`${DECLARATION_FILE} asks for "${key}" by its "background", not in "access".`];
+    }
+    if (key === SCHEDULE_ACCESS) {
+      return [
+        `${DECLARATION_FILE} asks for "${key}" by the "schedule" in its "background", not in "access".`,
+      ];
     }
     if (!isAccessKey(key)) {
       return [

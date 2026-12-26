@@ -335,6 +335,7 @@ export class AppModule {
       standInChoicesWaiting: StandInChoices,
       toolVersionsWaiting: ShelfTools,
       toolRequestsWaiting: ToolCreates,
+      toolsOnShelf: ShelfTools,
       pullRequestsWaiting: PullRequestRecords,
       skillUpdatesFound: SkillLibrary,
       officeUpdateAvailable: OfficeUpdates,

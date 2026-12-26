@@ -207,7 +207,9 @@ async function* linesOf(
     let from = 0;
     for (let to = chunk.indexOf(NEWLINE); to !== -1; to = chunk.indexOf(NEWLINE, from)) {
       lines += 1;
-      if (lines > outputLines) throw new TooMuchOutput();
+      // A line may come whole in one chunk, so its size is checked at its end too.
+      const lineBytes = pendingBytes + to - from;
+      if (lines > outputLines || lineBytes > messageBytes) throw new TooMuchOutput();
       yield Buffer.concat([...pending, chunk.subarray(from, to)]).toString();
       pending = [];
       pendingBytes = 0;

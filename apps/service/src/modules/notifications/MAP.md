@@ -10,6 +10,7 @@
 
 - Reacts to the events of Work, Projects (CI failures), Pipelines, Conversations, People, Engine, Test instances, Actions, Files and Busy work; only Telemetry's Stats calls it (`DayTokenHistory`).
 - Shelf tools: `ToolVersionsWaiting`→`ShelfTools`, read again on `ShelfToolChanged`; `ToolRequestsWaiting`→`ToolCreates`, through `ToolRequestsWatch`; `ShelfToolCreateLimitReached` and `ShelfToolBackgroundStopped`.
+- What a tool tells the users itself: `ShelfToolNotified` raises it, and `ToolsOnShelf`→`ShelfTools` gives its name and mark.
 - Ports: `WaitingInConversations`, `PullRequestsWaiting`→`PullRequestRecords`, `SkillUpdatesFound`→`SkillLibrary`, `OfficeUpdateAvailable`→`OfficeUpdates`, `StandInChoicesWaiting`→`StandInChoices`, `OfficeStatusCards`→`ThreadCards`, `OfficeInitiatives`, `ReadyAfterWaits`→Work's `WaitService`; Work's `FireAlarmService.read`. Bindings in [app.module.ts](../../app.module.ts).
 
 ## Traps
@@ -31,6 +32,7 @@
 - Engine-down and window kinds are per engine id; a window `reset` only once its `resetsAt` came; a used-up window is handled only by `used-up-window-reset` or a later refusal.
 - `office.files-space.unreachable` and `.full` point at `files-space` (the Files space); a release before Task e2917336 (unknown kinds and pointers left out) can't read that pointer. Each is raised once per Files space (`samePointer`), handled by Files' `FilesSpaceReachableAgain` or `FilesSpaceWriteSucceeded` and by `FilesSpaceRemoved`, never by a look.
 - `office.shelf-tool.create-limit` and `.background-stopped` point at `shelf-tool`; each is raised once per tool while open, and handled only by opening that tool (the `shelf-tool` activity page). `needs-you.tool-request` points there with a `requestId`, and is handled only as the request ends, never by a look.
+- A tool's own (`tools.message.<tool id>`) is a kind a tool, in no list of the kinds: use `isToolMessageKind`. Muting is that level routed to no channel; never let the tool learn of it. Opening one (`POST /notifications/:id/opened`) handles it for every user, as do its tool opened or removed and the sweep after 7 days.
 - Now and the Notifications hear of a tool's requests by `ToolRequestsChanged`, never by `ShelfToolRecordChanged`, which comes with every background run. `ToolRequestsWatch` also looks as the next request can't be answered any more, and once as The Office starts.
 - The Stand-in choice raises one Notification per opening of the card, reacting to `StandInChoicesChanged` (not `StageAwaitsStandInChoice`); a test raising it clears it before and after.
 
@@ -47,7 +49,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 ## Domain events
 
 - `domain/notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
-- `domain/now-events.ts`: NowChanged, ToolRequestsChanged
+- `domain/now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged
 
 ## HTTP routes (under `/api`)
 
@@ -56,7 +58,11 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `GET /account/notifications/routing`: AccountNotificationsController.readRouting
 - `PUT /account/notifications/routing/:level`: AccountNotificationsController.setChannel
 - `DELETE /account/notifications/routing/:level`: AccountNotificationsController.reset
+- `GET /account/notifications/muted-tools`: AccountNotificationsController.readMutedTools
+- `PUT /account/notifications/muted-tools/:toolId`: AccountNotificationsController.muteTool
+- `DELETE /account/notifications/muted-tools/:toolId`: AccountNotificationsController.unmuteTool
 - `GET /notifications`: NotificationsController.listOpen
+- `POST /notifications/:id/opened`: NotificationsController.opened
 - `GET /now`: NowController.read
 - `GET /now/since-you-left`: NowController.readSinceYouLeft
 - `POST /activity`: NowController.recordActivity
@@ -75,7 +81,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 ### adapters/http/
 
 - `account-notifications.controller.ts`: AccountNotificationsController
-- `notification-responses.ts`: toNotificationResponse, toTimingResponse, toRoutingResponse
+- `notification-responses.ts`: toNotificationResponse, toNamedToolResponse, toTimingResponse, toRoutingResponse
 - `notifications.controller.ts`: NotificationsController
 - `now-responses.ts`: toNowResponse, toSinceYouLeftResponse
 - `now.controller.ts`: NowController
@@ -109,8 +115,8 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `day-figures.ts`: FailedTaskOnDay, DayFigures
 - `day-token-history.ts`: DayTokens, DayTokenHistory
 - `notification-delivery.ts`: NotificationDelivery
-- `notification-routing.ts`: NotificationRouting
-- `notification-service.ts`: Page, NotificationService
+- `notification-routing.ts`: NotAToolOnShelf, NotificationRouting
+- `notification-service.ts`: TOOL_MESSAGES_SWEEP, Page, NotificationService
 - `now-service.ts`: NowService
 - `tool-requests-watch.ts`: TOOL_REQUESTS_LOOK, ToolRequestsWatch
 - Tests: day-figures.test.ts, day-token-history.full.test.ts, notification-delivery.full.test.ts, notification-service.full.test.ts, now-service.full.test.ts, now-service.test.ts, since-you-left.test.ts, test-project-check.test.ts
@@ -119,11 +125,11 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 
 - `delivery.ts`: passesQuietHours, receivedOn, withQuietHours, deliveryOf, receivedBy, raisedBy, shownOf, isOutcome, outcomeToJoin, outcomesOf, collapsedOutcomes, quietHoursSummary, isHeld, emptiedGatherings, PhoneDelivery, phoneDeliveryOf, outcomesLine, summaryLine
 - `notification-events.ts`: NotificationRaised, NotificationsCleared, RoutingChanged, TimingChanged
-- `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset
+- `notification-kinds.ts`: NOTIFICATION_KINDS, NotificationKind, ToolMessageKind, toolMessageKind, isToolMessageKind, CHANNELS, Channel, ChannelSettings, Routing, DEFAULT_ROUTING, withEveryGroup, WINDOW_NEARLY_USED_PERCENT, levelsOf, ROUTING_LEVELS, isRoutingLevel, RoutedChannel, routedChannel, channelsOf, isGroup, withChannelSet, withLevelReset, withToolMuted, isToolMuted
 - `notification-timing.ts`: TimeOfDay, QuietHours, NotificationTiming, DEFAULT_TIMING, minutesMs, inQuietHours, quietHoursEnd
-- `notification.ts`: Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, toolRequestWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, routineCouldNotStart, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, shelfToolCreateLimit, BackgroundStopped, shelfToolBackgroundStopped, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
-- `now-events.ts`: NowChanged, ToolRequestsChanged
-- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, ToolVersionWaiting, ToolVersionWaitReason, WaitingToolVersion, ToolRequestWaiting, WaitingToolRequest, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, SinceYouLeft, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
+- `notification.ts`: NamedTool, ToolMessageOpens, Pointer, GatheringKind, isKnownNotification, Notification, Delivery, ReceivedNotification, NotificationDraft, notificationOf, decisionWaiting, decisionWaitingOnInitiative, standInChoiceWaiting, toolRequestWaiting, gateWaiting, taskDone, Failure, taskFailed, taskPaused, taskNotStarted, taskPausedByUsageWindow, UsedUpWindowWords, TIME, withTimeWorded, initiativeDone, TestInstanceWords, testInstanceRunning, testInstanceBuilt, testInstanceInstalled, testInstanceFailed, ActionRunWords, actionRunSucceeded, actionRunFailed, routineCouldNotStart, CiRunWords, ciFailureNotTheCodes, ciFailureLimitReached, windowNearlyUsed, windowReset, windowUsedUp, engineDown, officeUpdated, officeUpdateFailed, NamedFilesSpace, filesSpaceUnreachable, filesSpaceFull, shelfToolCreateLimit, BackgroundStopped, shelfToolBackgroundStopped, toolMessage, WindowReading, windowMove, windowHasReset, Handling, handles, samePointer
+- `now-events.ts`: NowChanged, ToolMessagesChanged, ToolRequestsChanged
+- `now.ts`: OfficeTask, OfficeInitiative, InitiativeTask, ShapingInitiative, NowFireAlarmWay, NowFireAlarm, TaskResume, OpenDecision, OffBoardTaskOnNow, OffBoardTaskFailure, StageOfTask, UsageWindow, EngineUsageWindows, WaitingDecision, WaitingInitiativeDecision, WaitingGate, StandInChoiceWaiting, WaitingStandInChoices, ToolVersionWaiting, ToolVersionWaitReason, WaitingToolVersion, ToolRequestWaiting, WaitingToolRequest, NeedsYouItem, ProposalHome, OpenProposal, PullRequestNeedingAttention, OfficeUpdateTarget, OfficeUpdateFound, ShapingReply, WaitingProposal, WaitingPullRequest, WaitingSkillUpdates, WaitingOfficeUpdate, WaitingShapingReply, ReadyRecord, WaitingIdeaReadyToShape, WaitingInitiativeReadyToStart, WaitingForYouItem, CurrentStage, RunningTask, FinishedTask, QueuedOnNow, QueuedTask, AlarmPausedTask, AlarmGoingOnTask, FireAlarmOnNow, Desks, Now, ToolMessages, SinceYouLeft, NEVER_LEFT, sinceYouLeftOf, StartedTask, NowParts, nowOf, waitingGateOf, currentStageOf
 - `office-day.ts`: TokenKinds, NO_TOKENS, addTokenKinds, tokensGrown
 - `office-status.ts`: officeStatusText
 - `task-outcome.ts`: TaskOutcomeKind, TaskOutcome, latestPerTask
@@ -139,7 +145,7 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `notification-repository.ts`: NotificationRepository
 - `notification-routing-repository.ts`: NotificationRoutingRepository
 - `notification-timing-repository.ts`: NotificationTimingRepository
-- `notifications-ports.fixtures.ts`: OfficeTasksForTests, OfficeOffBoardTasksForTests, OfficeInitiativesForTests, ReadyAfterWaitsForTests, TaskStageProgressForTests, DeskLimitForTests, StartQueueForTests, KnownPeopleForTests, AccountUsageForTests, OfficeStatusCardsForTests, OfficeFireAlarmForTests, ResumePlansForTests, StandInChoicesWaitingForTests, ToolVersionsWaitingForTests, ToolRequestsWaitingForTests, PullRequestsWaitingForTests, SkillUpdatesFoundForTests, OfficeUpdateAvailableForTests, WaitingInConversationsForTests, OfficeUsersForTests, NotificationsPortsForTestsModule
+- `notifications-ports.fixtures.ts`: OfficeTasksForTests, OfficeOffBoardTasksForTests, OfficeInitiativesForTests, ReadyAfterWaitsForTests, TaskStageProgressForTests, DeskLimitForTests, StartQueueForTests, KnownPeopleForTests, AccountUsageForTests, OfficeStatusCardsForTests, OfficeFireAlarmForTests, ResumePlansForTests, StandInChoicesWaitingForTests, ToolVersionsWaitingForTests, ToolRequestsWaitingForTests, ToolsOnShelfForTests, PullRequestsWaitingForTests, SkillUpdatesFoundForTests, OfficeUpdateAvailableForTests, WaitingInConversationsForTests, OfficeUsersForTests, NotificationsPortsForTestsModule
 - `office-day-figures.ts`: ThreadTokens, OfficeDayFigures
 - `office-fire-alarm.ts`: OfficeFireAlarm
 - `office-initiatives.ts`: OfficeInitiatives
@@ -159,5 +165,6 @@ NotificationsModule, DayTokenHistory, DayTokens, DayFigures, DayFiguresModule
 - `task-stage-progress.ts`: TaskStageProgress
 - `tool-requests-waiting.ts`: ToolRequestsWaiting
 - `tool-versions-waiting.ts`: ToolVersionsWaiting
+- `tools-on-shelf.ts`: ToolsOnShelf
 - `user-activity-repository.ts`: UserActivityRepository
 - `waiting-in-conversations.ts`: WaitingInConversations

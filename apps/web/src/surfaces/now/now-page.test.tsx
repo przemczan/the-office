@@ -14,6 +14,7 @@ import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { notificationEventCacheUpdates, nowQueries } from "../../api/notifications.ts";
 import { FireAlarmReviewProvider } from "../../shell/fire-alarm/fire-alarm-review.tsx";
+import { ToolMessageOpenerProvider } from "../../shell/notifications/tool-message-opener.tsx";
 import {
   buttonNamed,
   closePage,
@@ -49,6 +50,7 @@ function sinceYouLeftWith(title: string): SinceYouLeft {
         occurredAt: "2026-11-13T09:00:00.000Z",
       },
     ],
+    fromTools: [],
   };
 }
 
@@ -69,6 +71,69 @@ describe("Now's Since you left", () => {
     await until(() => expect(page.textContent).toContain("Add a filter"));
     expect(page.textContent).toContain("Since you left");
     expect(sent.map(({ request }) => request)).toContain("GET /api/now/since-you-left");
+  });
+
+  it("lists under the outcomes what each tool told, folded a tool, whichever Projects are chosen", async () => {
+    const tool = { id: "5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11", name: "Release radar" };
+    const messageId = "0b6a4f1e-6a55-4c1c-9d51-2f0d5a1c7e10";
+    const sent = stubService({
+      "GET /api/now": () => ({ status: 200, body: NOW }),
+      "GET /api/notifications": () => ({ status: 200, body: [] }),
+      [`POST /api/notifications/${messageId}/opened`]: () => ({ status: 204 }),
+      "GET /api/now/since-you-left": () => ({
+        status: 200,
+        body: {
+          ...sinceYouLeftWith("Add a filter"),
+          fromTools: [
+            {
+              tool: { ...tool, icon: "radar", colour: "teal" },
+              messages: [
+                {
+                  id: messageId,
+                  line: "Node 26 is out.",
+                  opens: { kind: "tool" },
+                  raisedAt: "2026-11-13T09:00:00.000Z",
+                },
+                {
+                  id: "7c1d6f0a-2f4b-4a35-8d0e-6a0f6f5d1b21",
+                  line: "Go 2 is out.",
+                  opens: { kind: "address", address: "https://go.example/2" },
+                  raisedAt: "2026-11-13T08:30:00.000Z",
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    });
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["another"]));
+    window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+
+    const { page, router } = await openPage("/now", {
+      now: () => (
+        <ToolMessageOpenerProvider>
+          <NowPage />
+        </ToolMessageOpenerProvider>
+      ),
+      "tools/$toolId": () => <p>The tool</p>,
+    });
+
+    await until(() =>
+      expect(page.querySelector(".now-told summary")?.textContent).toBe("Release radar · 2"),
+    );
+    localStorage.removeItem(PROJECT_FILTER_STORAGE_KEY);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+    expect(page.querySelector<HTMLDetailsElement>(".now-told")?.open).toBe(false);
+    expect(buttonNamed(page, "Go 2 is out.go.example")).toBeDefined();
+
+    act(() => buttonNamed(page, "Node 26 is out.")?.click());
+
+    await until(() => expect(router.state.location.pathname).toBe(`/tools/${tool.id}`));
+    expect(sent.map(({ request }) => request)).toContain(
+      `POST /api/notifications/${messageId}/opened`,
+    );
   });
 
   it("is read again on each now.changed, which is shared by every user", async () => {

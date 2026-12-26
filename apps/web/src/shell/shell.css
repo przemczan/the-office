@@ -2142,6 +2142,22 @@ button.shell-strip-alarm:hover {
   margin-top: 4px;
 }
 
+.notice-open .notice-line {
+  overflow-wrap: anywhere;
+}
+
+.notice-mute {
+  display: block;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---- a person by avatar and name; their name leads to their page */
 .person-tag {
   display: inline-flex;

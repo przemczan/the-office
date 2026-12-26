@@ -6,16 +6,19 @@ import {
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
   type ShelfToolRowProjects,
+  type ShelfToolSchedule,
+  type ShelfToolScheduleState,
   type ShelfToolSite,
   type ShelfToolSummary,
   type ShelfToolVersion,
   type ShelfToolWaitReason,
   type ShelfToolAskedAccess,
 } from "@the-office/contracts";
+import { officeTimeZone } from "../../../routines/index.js";
 import { authorWords } from "../../domain/author-words.js";
 import {
   deletedForGoodAt,
-  runsInBackground,
+  runsWhileClosed,
   type DoneBy,
   type ShelfTool,
   type ShelfToolDetails,
@@ -26,10 +29,12 @@ import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
 import {
   ACCESS_KEYS,
   BACKGROUND_ACCESS,
+  SCHEDULE_ACCESS,
   reasonFor,
   settingAsked,
   type AskedAccess,
 } from "../../domain/tool-access.js";
+import type { ToolSchedule } from "../../domain/tool-schedule.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { ExampleTool } from "../../ports/example-tools.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
@@ -62,7 +67,8 @@ export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
 }
 
 function backgroundStateOf(tool: ShelfTool): ShelfToolSummary["backgroundState"] {
-  if (tool.access[BACKGROUND_ACCESS] !== "allowed") return "off";
+  const { [BACKGROUND_ACCESS]: onEvents, [SCHEDULE_ACCESS]: onSchedule } = tool.access;
+  if (onEvents !== "allowed" && onSchedule !== "allowed") return "off";
   return tool.backgroundStopped ? "stopped" : "on";
 }
 
@@ -96,11 +102,32 @@ export function toToolResponse(
       ? {
           events: [...inUse.background.events],
           stopped: stopped && { why: stopped.why, at: stopped.at.toISOString() },
-          waitsWhy: runsInBackground(tool) ? waitsWhy : null,
+          waitsWhy: runsWhileClosed(tool) ? waitsWhy : null,
         }
       : null,
+    schedule: toScheduleState(tool, inUse?.background?.schedule ?? null),
     versions: versions.map((version) => toVersionResponse(version, chats)),
   };
+}
+
+function toScheduleState(
+  { schedule, scheduleNextDueAt }: ShelfTool,
+  suggested: ToolSchedule | null,
+): ShelfToolScheduleState | null {
+  return (
+    suggested && {
+      times: toSchedule(schedule ?? suggested),
+      suggested: toSchedule(suggested),
+      nextDueAt: scheduleNextDueAt?.toISOString() ?? null,
+      timeZone: officeTimeZone(),
+    }
+  );
+}
+
+function toSchedule(schedule: ToolSchedule): ShelfToolSchedule {
+  return schedule.kind === "every"
+    ? schedule
+    : { ...schedule, times: [...schedule.times], weekdays: [...schedule.weekdays] };
 }
 
 /** Those the version in use names, then those the tool goes on with from before it. */
@@ -123,6 +150,7 @@ function toVersionResponse(
 ): ShelfToolVersion {
   const { number, changed, filesChanged, author, madeAt, madeFrom, threadId, files, bytes } =
     version;
+  const suggested = version.declaration.background?.schedule;
   const roleKey = threadId === null ? undefined : chats.get(threadId);
   return {
     number,
@@ -140,6 +168,7 @@ function toVersionResponse(
       version.declaration.sites &&
       Object.entries(version.declaration.sites).map(([site, reason]) => ({ site, reason })),
     backgroundEvents: [...(version.declaration.background?.events ?? [])],
+    suggestedSchedule: suggested ? toSchedule(suggested) : null,
     waitsFor: version.waitsFor.map(toWaitReasonResponse),
   };
 }

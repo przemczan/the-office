@@ -60,7 +60,7 @@ import {
   CREATES_AN_HOUR,
   type ToolCreateEntry,
 } from "../../domain/tool-create.js";
-import { accessOfEvent, TOOL_EVENT_KINDS } from "../../domain/tool-event.js";
+import { accessOfEvent, DECLARED_EVENT_KINDS, SCHEDULE_DUE } from "../../domain/tool-event.js";
 import {
   FETCHED_FILE_BYTES,
   textOf,
@@ -71,6 +71,12 @@ import {
   type ToolFile,
 } from "../../domain/tool-files.js";
 import type { ToolFilesEntry } from "../../domain/tool-folder.js";
+import {
+  NOTIFICATION_LENGTH,
+  NOTIFICATIONS_A_DAY,
+  type ToolNotificationEntry,
+} from "../../domain/tool-notification.js";
+import { EVERY_MINUTES, MINUTES_APART } from "../../domain/tool-schedule.js";
 import type { RefusedSiteEntry } from "../../domain/refused-site.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
@@ -212,9 +218,15 @@ function entryLine(entry: RecordEntry): string {
       return filesLine(entry.changes);
     case "refused-site":
       return refusedSiteLine(entry.refusedSite);
+    case "notification":
+      return notificationLine(entry.notification);
     case "run":
       return runLine(entry.run);
   }
+}
+
+function notificationLine({ version, openedBy, at, text, opens }: ToolNotificationEntry): string {
+  return `- ${at.toISOString()}, version ${version}, ${openedBy ? `opened by ${openedBy.name}` : "in the background"}: told every user ${JSON.stringify(text)}, which opens ${JSON.stringify(opens)}.`;
 }
 
 function filesLine({ version, openedBy, at, firstAt, files }: ToolFilesEntry): string {
@@ -342,7 +354,7 @@ function fields({ shape }: { readonly shape: object }): string {
 
 /** The guide's part on events and the background part. */
 function backgroundWords(): string {
-  const events = TOOL_EVENT_KINDS.map((kind) => {
+  const events = DECLARED_EVENT_KINDS.map((kind) => {
     const needed = accessOfEvent(kind);
     return `${kind} (${needed === undefined ? "needs none" : `"${needed}"`})`;
   });
@@ -352,7 +364,9 @@ office.on(kind, (event) => …) calls the listener when something happens in The
 
     "background": { "file": "background.js", "events": ["task.done"], "why": "To tick a release off while the tool is closed." }
 
-- The events, each with the reading it needs in "access": ${events.join(", ")}. There is none of the clock.
+- The events, each with the reading it needs in "access": ${events.join(", ")}.
+- For set times give "schedule", beside "events" and its "why" or in place of both: { "times": ["06:00", "18:00"], "weekdays": [1, 5], "why": "To be ready by the morning." }, from 1 for Monday to 7 for Sunday and every day without "weekdays", the times at least ${MINUTES_APART} minutes apart; or { "every": 60, "why": "…" }, in minutes from midnight, one of ${EVERY_MINUTES.join(", ")}. They are on the office's clock, and only a suggestion: the user allows it at Runs on a schedule and sets the times.
+- A due time comes to the background part alone, as the event ${SCHEDULE_DUE}: listen with office.on("${SCHEDULE_DUE}", …). "at" is when it was due, and "dueTimes" how many due times it stands for, as those missed while The Office was off come as one.
 - "why" is the reason in one line. The user reads it at Runs in the background, which only a user allows; it is never named in "access".
 - An event is { id, kind, record, at }, with "from" and "to" for a change of a Task's or an Initiative's state. "record" is the id of what it happened to, never what that holds: read it with office.read, and expect null.
 - The tool is never told of an Idea or a Task it made itself being created.
@@ -360,7 +374,7 @@ office.on(kind, (event) => …) calls the listener when something happens in The
 
 The background file is an ES module in Node, not a page:
 
-- It has the same office calls, but no document, no office.copy, no office.openLink and no office.openFile, and office.data.onChange never calls there. It imports the tool's own files alone, by "./" or "../", so share code with the page that way; no package, and none of Node's modules.
+- It has the same office calls, but no document, no office.copy, no office.openLink, no office.openFile and no office.openRecord, and office.data.onChange never calls there. It imports the tool's own files alone, by "./" or "../", so share code with the page that way; no package, and none of Node's modules.
 - It has no network but office.fetch, and a file it writes is gone as the run ends: keep things with office.data or office.files. A version that raises "dataFormat" calls office.data.convert here first too.
 - Call office.on as the file loads. A run is given all events that wait, one after another, each once the listener's promise for the one before is settled.
 - A run ends as its work ends, so leave no timer going. It has ${RUN_MS / 1000} seconds and ${RUN_MEMORY_MEGABYTES} MB of memory.
@@ -461,11 +475,17 @@ await office.fetch(address, { method, headers, body }) sends the request from Th
 - The home network needs the access "reach-home-network". The Office itself and its workstation are always refused.
 - Limits: ${REQUEST_MS / 1000} seconds, ${SENT_BYTES / MB} MB sent, ${RECEIVED_BYTES / MB} MB received and ${REDIRECTS} redirects a request; ${REQUESTS_AT_ONCE} at once and ${REQUESTS_A_MINUTE} a minute a tool. An answer comes whole, never as a stream.
 
-office.openLink(address), on the user's press alone, opens an http or https address in a new tab. It never opens an address of The Office, so a tool can't link to a Task or an Idea: name it by its title. For a tool with "sites", an https address of a site it names, once the user allowed that site, opens at once. For any other, The Office first asks the user, with the whole address shown, and one over 2,000 characters never opens.
+office.openLink(address), on the user's press alone, opens an http or https address in a new tab. It never opens an address of The Office: office.openRecord does. For a tool with "sites", an https address of a site it names, once the user allowed that site, opens at once. For any other, The Office first asks the user, with the whole address shown, and one over 2,000 characters never opens.
 
 ${readingWords()}
 
 ${backgroundWords()}
+
+## Telling the user, and opening records
+
+- await office.notify(text, opens), with "send-notifications", sends every user a Notification from the page or the background: one line of at most ${NOTIFICATION_LENGTH} characters, shown after the tool's name, so don't repeat it. "opens" is what pressing it opens: { kind: "task", id }, "idea" or "initiative" alike, { kind: "file", path } in the tool's own folder (needs "own-folder"), or { kind: "address", address } with an https address, asked about first when it isn't of a site the tool names. Left out, it opens the tool.
+- A tool sends at most ${NOTIFICATIONS_A_DAY} a day; past that each is refused with limit. A user may mute the tool, which it isn't told. So send one only for what is worth an interruption, and gather many things into one.
+- await office.openRecord({ kind: "task", id }), "idea" or "initiative" alike, with "open-records", opens it in The Office in place of the tool, on the user's press in the page alone. It answers nothing about the record, not even whether it is there.
 
 ## Creating Ideas and Tasks
 
@@ -480,7 +500,7 @@ office.create makes an Idea or a Task, once a user allowed "create-ideas" or "cr
 
 ## When a call is refused
 
-An office.data, office.files, office.fetch, office.read or office.create call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
+An office.data, office.files, office.fetch, office.read, office.create, office.notify or office.openRecord call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
 
 ${Object.entries(REFUSAL_WORDS)
   .map(([code, words]) => `- ${code}: ${words}`)
@@ -495,7 +515,6 @@ Run scripts, draw (canvas and SVG, pictures at blob: and data: addresses), use f
 - Keep anything in the browser: no localStorage, IndexedDB or cookies. Use office.data or office.files.
 - Send a request itself: no fetch, XMLHttpRequest or WebSocket. Use office.fetch.
 - Change anything of The Office's work, or start a Task: it only reads, by office.read, and creates, by office.create.
-- Run on a schedule: its background part runs on events alone.
 - Open a window or a dialog (alert, confirm, prompt), or run text as code (eval).
 - Leave its page: a tool is one page, so a link to another .html file of its own, or location.reload(), stops it as a link to a site does. Show another view by changing what the page shows; a link to a place in the page (#later) is fine.
 

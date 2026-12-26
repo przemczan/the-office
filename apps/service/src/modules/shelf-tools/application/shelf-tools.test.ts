@@ -365,6 +365,7 @@ describe("a tool's background part", { timeout: 30_000 }, () => {
     events: ["request.answered"],
     why: "To tick it off.",
   };
+  const HOURLY = { every: 60, why: "To look." };
 
   it("is asked for as access, by its own reason", async () => {
     const access = { "read-tasks": "To see it." };
@@ -396,8 +397,39 @@ describe("a tool's background part", { timeout: 30_000 }, () => {
     [{ background: { ...background, why: "" } }, /needs "why"/],
     [{ background: { ...background, every: "hour" } }, /has "every"/],
     [{ access: { "run-in-background": "Why." } }, /by its "background", not in "access"/],
+    [{ access: { "run-on-schedule": "Why." } }, /by the "schedule" in its "background"/],
+    [{ background: { ...background, events: ["schedule.due"] } }, /by its "schedule", not in/],
+    [{ background: { file: "background.js", why: "Why.", schedule: HOURLY } }, /has none of/],
+    [{ background: { ...background, schedule: { every: 60 } } }, /"schedule" needs "why"/],
+    [{ background: { ...background, schedule: { ...HOURLY, every: 7 } } }, /every 15 or 30/],
+    [{ background: { ...background, schedule: { ...HOURLY, times: ["06:00"] } } }, /"schedule" in/],
+    [
+      { background: { ...background, schedule: { times: ["06:00", "06:10"], why: "Why." } } },
+      /At least 15 minutes apart/,
+    ],
   ])("is refused when declared as %j", async (declared, reason) => {
     expect(await reasonsAgainst(declared)).toEqual([expect.stringMatching(reason)]);
+  });
+
+  it("may have a schedule alone, whose times the user changes as they allow it", async () => {
+    const { id } = await declaring({
+      background: { file: "background.js", schedule: { times: ["18:00", "06:00"], why: "Daily." } },
+    });
+    const weekdays = [1, 2, 3, 4, 5, 6, 7];
+    const [version] = await tools.versions(id);
+    expect(version?.declaration).toMatchObject({
+      access: { "run-on-schedule": "Daily." },
+      background: {
+        events: [],
+        schedule: { kind: "times-of-day", times: ["06:00", "18:00"], weekdays },
+      },
+    });
+    const used = await tools.useReviewed(id, 1, {
+      access: { "run-on-schedule": "allowed" },
+      schedule: { kind: "times-of-day", times: ["07:00"], weekdays: [5, 1] },
+    });
+    expect(used.schedule).toEqual({ kind: "times-of-day", times: ["07:00"], weekdays: [1, 5] });
+    expect(used.scheduleNextDueAt).toBeInstanceOf(Date);
   });
 
   it("stays stopped, for its first reason, until it is started again", async () => {

@@ -2,7 +2,8 @@ import type { Declaration } from "./declaration.js";
 import type { AllowedSites } from "./named-sites.js";
 import type { ToolProjects } from "./row-projects.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
-import { BACKGROUND_ACCESS, type ToolAccess } from "./tool-access.js";
+import { BACKGROUND_ACCESS, SCHEDULE_ACCESS, type ToolAccess } from "./tool-access.js";
+import { isSameSchedule, nextDueAfter, type ToolSchedule } from "./tool-schedule.js";
 import type { WaitReason } from "./version-review.js";
 
 /** A user as a tool's records name them: their id, and their name as it was then. */
@@ -66,6 +67,10 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly backgroundStopped: BackgroundStop | null;
   /** When a user last did; the runs before it count toward no later stop. */
   readonly backgroundResumedAt: Date | null;
+  /** The times it runs at, the users' own from when they first allowed it; null until then. */
+  readonly schedule: ToolSchedule | null;
+  /** Null while it doesn't run on a schedule. */
+  readonly scheduleNextDueAt: Date | null;
 }
 
 /** One saved change of a tool, which never changes. Its files are kept apart. */
@@ -134,13 +139,38 @@ export function lineProblems(what: string, line: string, limit: number): string[
 
 /** Whether its background part runs when an event it declared happens. */
 export function runsInBackground(tool: ShelfTool): boolean {
-  return (
-    !tool.removed &&
-    !tool.switchedOff &&
-    tool.versionInUse !== null &&
-    tool.access[BACKGROUND_ACCESS] === "allowed" &&
-    !tool.backgroundStopped
-  );
+  return mayRun(tool) && tool.access[BACKGROUND_ACCESS] === "allowed";
+}
+
+/** Whether its background part runs at the times of its schedule. */
+export function runsOnSchedule(tool: ShelfTool): boolean {
+  return mayRun(tool) && tool.access[SCHEDULE_ACCESS] === "allowed";
+}
+
+/** Whether anything starts its background part. */
+export function runsWhileClosed(tool: ShelfTool): boolean {
+  return runsInBackground(tool) || runsOnSchedule(tool);
+}
+
+function mayRun({ removed, switchedOff, versionInUse, backgroundStopped }: ShelfTool): boolean {
+  return !removed && !switchedOff && versionInUse !== null && !backgroundStopped;
+}
+
+/**
+ * The tool after a change, with its next due time: the one it had while its times stay, counted from
+ * `now` as it starts to run on a schedule or its times change, and none while it doesn't.
+ */
+export function withNextDue(before: ShelfTool, after: ShelfTool, now: Date): ShelfTool {
+  const { schedule } = after;
+  if (!schedule || !runsOnSchedule(after)) return { ...after, scheduleNextDueAt: null };
+  const goesOn =
+    before.scheduleNextDueAt !== null &&
+    before.schedule !== null &&
+    isSameSchedule(before.schedule, schedule);
+  return {
+    ...after,
+    scheduleNextDueAt: goesOn ? before.scheduleNextDueAt : nextDueAfter(schedule, now),
+  };
 }
 
 /** The version the next change is made from: the one that waits, else the one in use. */

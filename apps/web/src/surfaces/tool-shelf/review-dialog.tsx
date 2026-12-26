@@ -8,6 +8,7 @@ import {
   type ShelfToolAccessSetting,
   type ShelfToolNamedSite,
   type ShelfToolRowProjects,
+  type ShelfToolSchedule,
   type ShelfToolVersion,
   type ShelfToolWaitReason,
 } from "@the-office/contracts";
@@ -44,6 +45,7 @@ import {
   takesProjects,
   type PickTarget,
 } from "./row-projects.ts";
+import { scheduleProblem } from "./schedule-words.ts";
 import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
 import {
   allowedAlready,
@@ -52,7 +54,9 @@ import {
   needsReview,
   sitesBeyond,
   startingSetting,
+  startingTimes,
 } from "./version-review.ts";
+import { ReviewedSchedule } from "./tool-schedule.tsx";
 
 const STOP_SHARING = "Stop sharing this tab first";
 
@@ -111,6 +115,7 @@ function ReviewDialog({
     Partial<Record<ShelfToolAccessKey, ShelfToolRowProjects>>
   >({});
   const [refusedSites, setRefusedSites] = useState<readonly string[]>([]);
+  const [times, setTimes] = useState<ShelfToolSchedule>();
   const [picking, setPicking] = useState<PickingStep>();
   const shown = useRef<HTMLDivElement>(null);
   const whereItSends = useRef<HTMLElement>(null);
@@ -128,6 +133,11 @@ function ReviewDialog({
   const toPickFor = rowsToPickFor(asked);
   const already = allowedAlready(tool, version);
   const given = asked.filter(({ setting }) => setting !== "off");
+  // Given as they show, so the tool runs at the times the user read.
+  const schedule = given.some(({ key }) => key === "run-on-schedule")
+    ? (times ?? startingTimes(tool, version))
+    : null;
+  const timesProblem = schedule ? scheduleProblem(schedule) : undefined;
   const beyond = sitesBeyond(tool, version);
   const wholeInternet = beyond === "whole-internet";
   const newSites = wholeInternet ? [] : beyond;
@@ -164,6 +174,7 @@ function ReviewDialog({
           access: Object.fromEntries(asked.map(({ key, setting }) => [key, setting])),
           projects: Object.fromEntries(toPickFor.map(({ key, projects: picked }) => [key, picked])),
           ...(beyond.length > 0 && { sites: sites && namesOf(sites) }),
+          ...(schedule && { schedule }),
         }),
         ...(starting.chosen && { data: starting.chosen }),
       });
@@ -182,12 +193,16 @@ function ReviewDialog({
     onError: () => queryClient.invalidateQueries({ queryKey: SHELF_TOOLS }),
   });
   const chosen = choosing.isPending ? choosing.variables : undefined;
-  const buttonToUse = (choice: Exclude<Choice, "keep">, words: string): ReactNode => (
+  const buttonToUse = (
+    choice: Exclude<Choice, "keep">,
+    words: string,
+    problem?: string,
+  ): ReactNode => (
     <Button
       variant={choice === "without" ? "secondary" : wholeInternet ? "danger" : "primary"}
       loading={chosen === choice || (choice === "as-set" && !starting.known)}
-      disabled={operated || choosing.isPending || !starting.known}
-      title={operated ? `${STOP_SHARING}.` : undefined}
+      disabled={operated || choosing.isPending || !starting.known || problem !== undefined}
+      title={operated ? `${STOP_SHARING}.` : problem}
       onClick={() => choosing.mutate(choice)}
     >
       {words}
@@ -263,7 +278,7 @@ function ReviewDialog({
       }
       actions={
         <>
-          {buttonToUse("as-set", wordsToUse(number, giving, wholeInternet))}
+          {buttonToUse("as-set", wordsToUse(number, giving, wholeInternet), timesProblem)}
           {giving > 0 && buttonToUse("without", "Use without it")}
           {tool.versionInUse !== null && (
             <Button
@@ -329,7 +344,18 @@ function ReviewDialog({
                         }
                       }}
                       onPick={() => pickFor({ rows: [row], allRows: false })}
-                    />
+                    >
+                      {row.key === "run-on-schedule" && schedule && (
+                        <ReviewedSchedule
+                          tool={tool}
+                          version={version}
+                          value={schedule}
+                          onChange={(changed) => {
+                            if (!choosing.isPending) setTimes(changed);
+                          }}
+                        />
+                      )}
+                    </AccessRow>
                   ))}
                   {group.key === "sends" &&
                     newSites.map(({ site, reason }) => (

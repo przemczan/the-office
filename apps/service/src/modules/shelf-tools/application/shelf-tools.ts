@@ -33,6 +33,7 @@ import {
   LINE_LIMITS,
   lineProblems,
   refuseUnlessNewest,
+  withNextDue,
   type BackgroundStopReason,
   type ShelfTool,
   type ShelfToolAuthor,
@@ -48,9 +49,11 @@ import {
   askedBeyond,
   narrowedTo,
   withAccess,
+  SCHEDULE_ACCESS,
   type AccessKey,
   type AccessSetting,
 } from "../domain/tool-access.js";
+import { chosenSchedule, type ToolSchedule } from "../domain/tool-schedule.js";
 import {
   makerLacks,
   withOlderData,
@@ -85,6 +88,8 @@ export interface VersionReview {
   readonly projects?: Readonly<Partial<Record<AccessKey, RowProjects | undefined>>>;
   /** The sites they allow; left out, those `sitesInUse` gives. */
   readonly sites?: AllowedSites | undefined;
+  /** The times it runs at; left out, the tool's own, else those the version suggests. */
+  readonly schedule?: ToolSchedule | undefined;
   /** Which data a version that reads an older shape starts with: a copy, or with null the data now. */
   readonly data?: { readonly copyId: string | null } | undefined;
 }
@@ -209,6 +214,8 @@ export class ShelfTools implements OnModuleInit {
       removed: null,
       backgroundStopped: null,
       backgroundResumedAt: null,
+      schedule: null,
+      scheduleNextDueAt: null,
     };
     const madeAt = this.schedule.now();
     await this.repository.add({
@@ -264,13 +271,15 @@ export class ShelfTools implements OnModuleInit {
         const waitsFor = needsOlderData(data, declaration.dataFormat)
           ? withOlderData(reasons, author)
           : reasons;
+        const placed = putInUseOrWaiting(
+          { ...now, tool: { ...tool, lastVersion: number } },
+          number,
+          { declaration, waitsFor },
+          madeAt,
+        );
         return {
-          ...putInUseOrWaiting(
-            { ...now, tool: { ...tool, lastVersion: number } },
-            number,
-            { declaration, waitsFor },
-            madeAt,
-          ),
+          ...placed,
+          tool: withNextDue(tool, placed.tool, madeAt),
           files: saved.files,
           version: {
             number,
@@ -328,7 +337,7 @@ export class ShelfTools implements OnModuleInit {
   useReviewed(
     toolId: string,
     version: number,
-    { access: set, projects: picked = {}, sites, data: chosen }: VersionReview,
+    { access: set, projects: picked = {}, sites, schedule, data: chosen }: VersionReview,
   ): Promise<ShelfTool> {
     return this.updated(toolId, (now) => {
       const { tool, versions, data } = now;
@@ -353,15 +362,19 @@ export class ShelfTools implements OnModuleInit {
         declaration,
         this.schedule.now(),
       );
+      const reviewed: ShelfTool =
+        sites === undefined
+          ? change.tool
+          : {
+              ...change.tool,
+              sites: chosenSites(declaration.sites, change.tool.sites, sites, version),
+            };
       return {
         ...change,
-        tool:
-          sites === undefined
-            ? change.tool
-            : {
-                ...change.tool,
-                sites: chosenSites(declaration.sites, change.tool.sites, sites, version),
-              },
+        tool: withTimes(
+          schedule === undefined ? reviewed : withChosenTimes(reviewed, declaration, schedule),
+          declaration,
+        ),
         ...this.dataChosen(data, version, declaration.dataFormat, chosen),
         waits: { version, for: [] },
       };
@@ -390,9 +403,10 @@ export class ShelfTools implements OnModuleInit {
   ): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions }) => {
       refuseUnlessInUse(tool, version);
-      const asked = keptVersion(versions, version).declaration.access;
-      if (asked[key] === undefined) throw notAskedFor(version);
-      return { tool: { ...tool, access: withAccess(tool.access, asked, key, setting) } };
+      const { declaration } = keptVersion(versions, version);
+      if (declaration.access[key] === undefined) throw notAskedFor(version);
+      const access = withAccess(tool.access, declaration.access, key, setting);
+      return { tool: withTimes({ ...tool, access }, declaration) };
     });
   }
 
@@ -424,6 +438,13 @@ export class ShelfTools implements OnModuleInit {
       const { sites: named } = keptVersion(versions, version).declaration;
       return { tool: { ...tool, sites: chosenSites(named, tool.sites, chosen, version) } };
     });
+  }
+
+  /** Sets the times it runs at, counted from now; the access to run at them stays as it is. */
+  setSchedule(toolId: string, schedule: ToolSchedule): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool, versions }) => ({
+      tool: withChosenTimes(tool, declarationInUse(tool, versions), schedule),
+    }));
   }
 
   /** Deletes everything the tool saved, a copy kept; with nothing saved, changes nothing. */
@@ -505,6 +526,7 @@ export class ShelfTools implements OnModuleInit {
   /** Brings a removed tool back; one already back stays as it is. */
   restore(toolId: string): Promise<ShelfTool> {
     return this.saved(toolId, () =>
+      // Its access went as it was removed, so it runs on no schedule.
       this.repository.update(toolId, ({ tool }) => ({ tool: { ...tool, removed: null } })),
     );
   }
@@ -555,7 +577,8 @@ export class ShelfTools implements OnModuleInit {
     return this.saved(toolId, () =>
       this.repository.update(toolId, (now) => {
         refuseRemoved(now.tool);
-        return change(now);
+        const changed = change(now);
+        return { ...changed, tool: withNextDue(now.tool, changed.tool, this.schedule.now()) };
       }),
     );
   }
@@ -632,6 +655,24 @@ function inUse(
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),
   };
+}
+
+/** The tool with the version's suggested times, once it may run at them and has none of its own. */
+function withTimes(tool: ShelfTool, { background }: Declaration): ShelfTool {
+  return tool.schedule === null && tool.access[SCHEDULE_ACCESS] === "allowed"
+    ? { ...tool, schedule: background?.schedule ?? null }
+    : tool;
+}
+
+function withChosenTimes(
+  tool: ShelfTool,
+  { background }: Declaration,
+  schedule: ToolSchedule,
+): ShelfTool {
+  if (!background?.schedule) {
+    throw new ShelfToolRefused(["This version of the tool doesn't run on a schedule."]);
+  }
+  return { ...tool, schedule: chosenSchedule(schedule) };
 }
 
 /** A kept version always has files, so none means it isn't kept. */

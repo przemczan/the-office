@@ -170,6 +170,10 @@ describe("a background run", () => {
   it.each([
     ["one endless line", `process.stdout.write("x".repeat(5000)); await office.data.list();`],
     [
+      "one long line that comes with its end",
+      `process.stdout.write("x".repeat(5000) + "\\n"); await office.data.list();`,
+    ],
+    [
       "lines without end",
       `for (let at = 0; at < 200; at += 1) process.stdout.write("x".repeat(100) + "\\n"); await office.data.list();`,
     ],

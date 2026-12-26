@@ -9,12 +9,13 @@ import {
   switchOnShelfTool,
 } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { OpenLinkDialog } from "../../shell/shelf-tools/open-link-dialog.tsx";
+import { OpenedFileWindow } from "../../shell/shelf-tools/opened-file-window.tsx";
 import { momentWords } from "../../shell/time.ts";
 import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
-import { OpenLinkDialog } from "./open-link-dialog.tsx";
-import { OpenedFileWindow } from "./opened-file-window.tsx";
+import { useOpenRecord } from "./opened-record.ts";
 import { ToolNotice } from "./tool-notice.tsx";
 import { useCreateAsks } from "./use-create-asks.ts";
 import { useOpenedFile } from "./use-opened-file.ts";
@@ -133,7 +134,16 @@ function ToolFrame({
   const { first, askUser, answer } = useCreateAsks(tool.id);
   const { asked: link, openLink, endAsk } = useToolLinks(tool.sites);
   const { opened, openFile, closeFile } = useOpenedFile(tool);
-  const closeChannel = useToolChannel(frame, tool.id, pass.version, askUser, openLink, openFile);
+  const openRecord = useOpenRecord();
+  const closeChannel = useToolChannel(
+    frame,
+    tool.id,
+    pass.version,
+    askUser,
+    openLink,
+    openFile,
+    openRecord,
+  );
   return (
     <>
       <iframe

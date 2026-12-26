@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { Injectable, Optional, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
+import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import {
   DecisionAnswered,
   DecisionClosed,
@@ -44,7 +45,9 @@ import {
   FAILED_RUNS_IN_A_ROW,
   RUNS_AN_HOUR,
   ShelfToolBackgroundStopped,
+  ShelfToolChanged,
   ShelfToolCreateLimitReached,
+  ShelfToolNotified,
 } from "../../shelf-tools/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
@@ -105,6 +108,7 @@ import {
   type NotificationDraft,
   type ReceivedNotification,
   type TestInstanceWords,
+  toolMessage,
   toolRequestWaiting,
   type WindowReading,
 } from "../domain/notification.js";
@@ -121,7 +125,7 @@ import {
 } from "../domain/delivery.js";
 import { NotificationsCleared } from "../domain/notification-events.js";
 import { channelsOf, type Channel } from "../domain/notification-kinds.js";
-import { ToolRequestsChanged } from "../domain/now-events.js";
+import { ToolMessagesChanged, ToolRequestsChanged } from "../domain/now-events.js";
 import { KnownPeople } from "../ports/known-people.js";
 import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import { NotificationRepository } from "../ports/notification-repository.js";
@@ -131,10 +135,16 @@ import { OfficeTasks } from "../ports/office-tasks.js";
 import { OfficeUsers } from "../ports/office-users.js";
 import { StandInChoicesWaiting } from "../ports/stand-in-choices-waiting.js";
 import { TaskStageProgress } from "../ports/task-stage-progress.js";
+import { ToolsOnShelf } from "../ports/tools-on-shelf.js";
 import { NotificationDelivery } from "./notification-delivery.js";
 
 /** Before an engine's first reading since a restart: nothing used, the window not begun. */
 const NO_READING: WindowReading = { percentUsed: 0, resetsAt: undefined };
+
+export const TOOL_MESSAGES_SWEEP = "clear what tools told long ago";
+const HOUR_MS = 60 * 60 * 1000;
+/** How long what a tool told waits to be opened. */
+const TOOL_MESSAGE_KEPT_MS = 7 * 24 * HOUR_MS;
 
 /** Where the user is in The Office, as the web reports it with their activity. */
 export type Page =
@@ -180,8 +190,10 @@ export class NotificationService implements OnModuleInit {
     private readonly routing: NotificationRoutingRepository,
     private readonly timing: NotificationTimingRepository,
     private readonly delivery: NotificationDelivery,
+    private readonly tools: ToolsOnShelf,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
+    @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
 
   onModuleInit(): void {
@@ -194,6 +206,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
     this.subscribeToShelfTools();
+    this.subscribeToToolMessages();
   }
 
   /**
@@ -226,6 +239,11 @@ export class NotificationService implements OnModuleInit {
     if (page.kind === "routine") {
       await this.handle({ kind: "routine-opened", routineId: page.routineId });
     }
+  }
+
+  /** The user opened what a tool told; it leaves any other Notification as it is. */
+  toolMessageOpened(notificationId: string): Promise<void> {
+    return this.handle({ kind: "tool-message-opened", notificationId });
   }
 
   private subscribeToNeedsYou(): void {
@@ -559,6 +577,35 @@ export class NotificationService implements OnModuleInit {
   }
 
   /**
+   * What tools tell the users themselves (spec §2.7, "A tool's own Notifications"), each its own
+   * until someone opens it or its tool, its tool leaves the shelf, or a week has passed.
+   */
+  private subscribeToToolMessages(): void {
+    this.events.subscribe(ShelfToolNotified, ({ tool, notificationId, text, opens }) =>
+      this.raise(toolMessage(tool, text, opens), notificationId),
+    );
+    this.events.subscribe(ShelfToolChanged, ({ toolId }) => this.clearOfToolsGone([toolId]));
+    this.schedule.every(TOOL_MESSAGES_SWEEP, HOUR_MS, async () => {
+      const open = await this.repository.listOpen();
+      await this.clearOfToolsGone(
+        open.flatMap(({ pointsTo }) =>
+          pointsTo.kind === "tool-message" ? [pointsTo.tool.id] : [],
+        ),
+      );
+      const raisedBy = new Date(this.schedule.now().getTime() - TOOL_MESSAGE_KEPT_MS);
+      await this.handle({ kind: "tool-messages-expired", raisedBy });
+    });
+  }
+
+  private async clearOfToolsGone(toolIds: readonly string[]): Promise<void> {
+    if (toolIds.length === 0) return;
+    const onShelf = new Set((await this.tools.onShelf()).map(({ id }) => id));
+    for (const toolId of new Set(toolIds)) {
+      if (!onShelf.has(toolId)) await this.handle({ kind: "shelf-tool-removed", toolId });
+    }
+  }
+
+  /**
    * Who the Office kinds come from (spec §2.7): whoever holds Default person to talk to, or the
    * Caretaker while nobody does.
    */
@@ -570,15 +617,24 @@ export class NotificationService implements OnModuleInit {
     await this.raise(taskFailed(taskId, (await this.tasks.read(taskId)).personRole, failure));
   }
 
-  private async raise(draft: NotificationDraft): Promise<void> {
+  private async raise(draft: NotificationDraft, id: string = randomUUID()): Promise<void> {
     const at = this.schedule.now();
     const open = await this.repository.listOpen();
     if (open.some((notification) => samePointer(notification, draft))) return;
-    const raised = notificationOf(draft, randomUUID(), at);
+    const raised = notificationOf(draft, id, at);
     await this.repository.add(raised);
+    const isToolMessage = draft.pointsTo.kind === "tool-message";
     for (const { id: userId } of await this.users.list()) {
-      await this.deliver(userId, raised, channelsOf(draft.kind, await this.routing.read(userId)));
+      const channels = channelsOf(draft.kind, await this.routing.read(userId));
+      // A tool in a test instance stays inside it (spec §2.19.1, "In a test instance").
+      const staysInside = isToolMessage && this.testInstance.on;
+      await this.deliver(
+        userId,
+        raised,
+        staysInside ? channels.filter((channel) => channel === "in-app") : channels,
+      );
     }
+    if (isToolMessage) await this.events.publish(new ToolMessagesChanged());
   }
 
   /**
@@ -627,6 +683,9 @@ export class NotificationService implements OnModuleInit {
     const ids = [...handled, ...emptiedGatherings(stillOpen)].map(({ id }) => id);
     await this.repository.clear(ids, this.schedule.now());
     await this.events.publish(new NotificationsCleared(ids));
+    if (handled.some(({ pointsTo }) => pointsTo.kind === "tool-message")) {
+      await this.events.publish(new ToolMessagesChanged());
+    }
   }
 
   /** The Stage's name as the Task's own Stages have it, its key when they no longer do. */

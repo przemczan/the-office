@@ -37,6 +37,7 @@ import { refuseGone, runningTool } from "./running-tool.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolFileCalls } from "./tool-file-calls.js";
+import { ToolNotifications } from "./tool-notifications.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
 export interface OpenedTool {
@@ -69,6 +70,7 @@ export class ToolCalls {
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
     private readonly files: ToolFileCalls,
+    private readonly notifications: ToolNotifications,
     private readonly toldCauses: ToldCauses,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
@@ -104,6 +106,11 @@ export class ToolCalls {
       case "files.move":
       case "files.delete":
         return this.useFiles(opened, call);
+      case "notify":
+        await this.notifications.send(await this.allowed(opened, call.call), opened, call);
+        return null;
+      case "open-record":
+        return this.openRecord(opened);
       default:
         return this.readOffice(opened, call);
     }
@@ -215,13 +222,31 @@ export class ToolCalls {
     }
   }
 
-  private async readOffice({ toolId }: OpenedTool, read: OfficeRead): Promise<unknown> {
+  private async readOffice(opened: OpenedTool, read: OfficeRead): Promise<unknown> {
+    const tool = await this.allowed(opened, read.call);
+    return this.office.answer(read, pickedFor(tool, accessOfCall(read.call).key));
+  }
+
+  /** Whether the user's page may open a record: the one it names isn't looked at, so nothing is said of it. */
+  private async openRecord(opened: OpenedTool): Promise<null> {
+    if (!opened.openedBy) {
+      throw new ToolCallRefused("wrong-call", "A record is opened from the tool's page alone.");
+    }
+    await this.allowed(opened, "open-record");
+    return null;
+  }
+
+  /** The tool, refused unless the access the call needs is Allowed. */
+  private async allowed(
+    { toolId }: OpenedTool,
+    call: Parameters<typeof accessOfCall>[0],
+  ): Promise<ShelfTool> {
     const tool = runningTool(await this.tools.find(toolId));
-    const { key, mayNot } = accessOfCall(read.call);
+    const { key, mayNot } = accessOfCall(call);
     if (tool.access[key] !== "allowed") {
       throw new ToolCallRefused("not-allowed", `This tool may not ${mayNot}.`);
     }
-    return this.office.answer(read, pickedFor(tool, key));
+    return tool;
   }
 
   private async useFiles(opened: OpenedTool, call: ToolFilesCall): Promise<unknown> {

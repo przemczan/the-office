@@ -15,6 +15,7 @@ const WHEN: Readonly<Record<ShelfToolEventKind, string>> = {
   "idea.captured": "an Idea is captured",
   "idea.shaped": "an Idea is shaped",
   "idea.dropped": "an Idea is dropped",
+  "schedule.due": "its times come",
   "request.answered": "you answer what it asked first",
 };
 const EITHER = new Intl.ListFormat("en", { type: "disjunction" });

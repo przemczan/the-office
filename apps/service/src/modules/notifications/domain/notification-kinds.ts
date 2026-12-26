@@ -37,6 +37,21 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
+/** The group of what Shelf tools tell the users themselves, a level of the tree and a grid's row. */
+const TOOLS = "tools";
+const TOOL_MESSAGE = `${TOOLS}.message.` as const;
+
+/** What one Shelf tool tells the users: a kind a tool, by its id, so no list names them. */
+export type ToolMessageKind = `${typeof TOOL_MESSAGE}${string}`;
+
+export function toolMessageKind(toolId: string): ToolMessageKind {
+  return `${TOOL_MESSAGE}${toolId}`;
+}
+
+export function isToolMessageKind(kind: string): kind is ToolMessageKind {
+  return kind.startsWith(TOOL_MESSAGE) && kind.length > TOOL_MESSAGE.length;
+}
+
 /** Where a Notification reaches the user: in-app and the desktop live in the browser. */
 export const CHANNELS = ["in-app", "desktop", "phone"] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -51,7 +66,7 @@ export type Routing = Readonly<Record<string, ChannelSettings>>;
  * Ticket 20's defaults (spec §2.7): Needs you goes in-app, to the desktop and the phone; Outcomes
  * in-app and to the desktop, a failed or paused Task also to the phone; Office kinds in-app, and
  * "the service or an Agent engine down" also to the desktop and the phone. The migration that made
- * `notification_routing` stored them.
+ * `notification_routing` stored them. What tools tell goes in-app and to the desktop.
  */
 export const DEFAULT_ROUTING: Routing = {
   "needs-you": { "in-app": true, desktop: true, phone: true },
@@ -60,7 +75,19 @@ export const DEFAULT_ROUTING: Routing = {
   "outcomes.task-paused": { phone: true },
   office: { "in-app": true, desktop: false, phone: false },
   "office.down": { desktop: true, phone: true },
+  [TOOLS]: { "in-app": true, desktop: true, phone: false },
 };
+
+/**
+ * What a user stored, with the defaults of each group it has nothing for: a group always keeps its
+ * channels, so one missing was made after the user set theirs.
+ */
+export function withEveryGroup(stored: Routing): Routing {
+  const missing = Object.entries(DEFAULT_ROUTING).filter(
+    ([level]) => isGroup(level) && stored[level] === undefined,
+  );
+  return { ...Object.fromEntries(missing), ...stored };
+}
 
 /**
  * "Window nearly used" at 90% of the 5-hour window: a default, told to the user (task 16). The
@@ -74,9 +101,13 @@ export function levelsOf(kind: string): string[] {
   return parts.map((_, index) => parts.slice(0, parts.length - index).join("."));
 }
 
-/** Every level routing can be set at: each kind and the levels above it, groups first. */
+/**
+ * Every level the grid sets: each kind and the levels above it, groups first. A tool's own kind
+ * isn't one, as it is only muted.
+ */
 export const ROUTING_LEVELS: readonly string[] = [
   ...new Set(NOTIFICATION_KINDS.flatMap((kind) => levelsOf(kind).toReversed())),
+  TOOLS,
 ];
 
 export function isRoutingLevel(level: string): boolean {
@@ -124,6 +155,22 @@ export function withChannelSet(
 /** The routing once a level gives every channel back to the levels above it. */
 export function withLevelReset(routing: Routing, level: string): Routing {
   return withLevel(routing, level, {});
+}
+
+/**
+ * The routing once the user mutes a tool: each channel off at its own kind, though its group's is
+ * off already, so turning the group on later doesn't unmute it. `withLevelReset` unmutes.
+ */
+export function withToolMuted(routing: Routing, toolId: string): Routing {
+  return withLevel(routing, toolMessageKind(toolId), {
+    "in-app": false,
+    desktop: false,
+    phone: false,
+  });
+}
+
+export function isToolMuted(routing: Routing, toolId: string): boolean {
+  return routing[toolMessageKind(toolId)] !== undefined;
 }
 
 function withLevel(routing: Routing, level: string, settings: ChannelSettings): Routing {

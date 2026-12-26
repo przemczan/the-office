@@ -171,6 +171,8 @@ function EventLink({
           {name}
         </Link>
       );
+    case "schedule.due":
+      return name;
     case "request.answered":
       // The tool's own request is the create's entry in this record.
       return (

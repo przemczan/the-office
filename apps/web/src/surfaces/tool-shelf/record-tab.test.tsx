@@ -1,4 +1,9 @@
-import type { ShelfToolRecordCreate, ShelfToolRecordFiles } from "@the-office/contracts";
+import type {
+  ShelfToolNotificationOpens,
+  ShelfToolRecordCreate,
+  ShelfToolRecordFiles,
+  ShelfToolRecordNotification,
+} from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -151,6 +156,30 @@ describe("the Record tab", () => {
     );
     expect(open(page)).toContain("3 written, 1 deleted");
     expect(open(page)).toMatch(/the last change since .*10:05/);
+  });
+
+  it.each<[ShelfToolNotificationOpens, string, string | undefined]>([
+    [{ kind: "task", id: TASK_ID }, "This Task", `/tasks/${TASK_ID}`],
+    [{ kind: "idea", id: TASK_ID }, "This Idea", `/work/ideas?idea=${TASK_ID}`],
+    [{ kind: "initiative", id: TASK_ID }, "This Initiative", `/work/initiatives/${TASK_ID}`],
+    [{ kind: "file", path: "reports/today.md" }, "Its file reports/today.md", undefined],
+    [{ kind: "address", address: "https://example.com/a" }, "https://example.com/a", undefined],
+    [{ kind: "tool" }, "The tool", undefined],
+  ])("says what a Notification opens: %o", async (opens, words, address) => {
+    const told: ShelfToolRecordNotification = {
+      kind: "notification",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c06",
+      text: "vite 8 is out",
+      opens,
+      version: 7,
+      openedBy: null,
+      at: "2025-12-24T10:00:00.000Z",
+    };
+    stubService({ [RECORD]: () => ({ status: 200, body: { entries: [told], next: null } }) });
+    const { page } = await openRecord();
+    await until(() => expect(open(page)).toContain("Told everyone “vite 8 is out”"));
+    expect(open(page)).toContain(`Opens${words}When`);
+    expect(page.querySelector(".tool-record-entry dd a")?.getAttribute("href")).toBe(address);
   });
 
   it("reads on to the entry its address names, and shows more on a press", async () => {

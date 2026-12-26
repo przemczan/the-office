@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   and,
@@ -12,7 +13,9 @@ import {
   isNotNull,
   isNull,
   lt,
+  lte,
   min,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -30,9 +33,10 @@ import {
   type WholeToolRun,
 } from "../../domain/background-run.js";
 import type { BackgroundPart } from "../../domain/declaration.js";
-import { runsInBackground, type ShelfTool } from "../../domain/shelf-tool.js";
+import { runsInBackground, runsOnSchedule, type ShelfTool } from "../../domain/shelf-tool.js";
 import type { RecordPlace } from "../../domain/tool-create.js";
-import { mayBeTold, type OfficeEvent } from "../../domain/tool-event.js";
+import { mayStartRun, SCHEDULE_DUE, type OfficeEvent } from "../../domain/tool-event.js";
+import { dueSince } from "../../domain/tool-schedule.js";
 import {
   BackgroundRepository,
   type EndedRun,
@@ -76,7 +80,44 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
       const tool = await heldTool(transaction, toolId);
       if (!tool || !runsInBackground(tool)) return;
       await transaction.insert(shelfToolEvents).values({ ...event, toolId });
-      await dropPastLimit(transaction, toolId);
+      await settleWaiting(transaction, toolId);
+    });
+  }
+
+  async keepDueTimes(now: Date): Promise<readonly string[]> {
+    const due = await this.database
+      .select({ id: shelfTools.id })
+      .from(shelfTools)
+      .where(lte(shelfTools.scheduleNextDueAt, now));
+    const kept: string[] = [];
+    for (const { id } of due) if (await this.keepDueTimesOf(id, now)) kept.push(id);
+    return kept;
+  }
+
+  private keepDueTimesOf(toolId: string, now: Date): Promise<boolean> {
+    return this.database.transaction(async (transaction) => {
+      const tool = await heldTool(transaction, toolId);
+      if (!tool?.scheduleNextDueAt || tool.scheduleNextDueAt > now) return false;
+      const { schedule, scheduleNextDueAt } = tool;
+      // The release before knows no schedule, so one it switched off or changed may still have a time.
+      const due =
+        schedule && runsOnSchedule(tool) ? dueSince(schedule, scheduleNextDueAt, now) : undefined;
+      await transaction
+        .update(shelfTools)
+        .set({ scheduleNextDueAt: due?.next ?? null })
+        .where(eq(shelfTools.id, toolId));
+      if (!due) return false;
+      await transaction.insert(shelfToolEvents).values({
+        id: randomUUID(),
+        toolId,
+        kind: SCHEDULE_DUE,
+        record: toolId,
+        at: due.last,
+        dueTimes: due.count,
+        projectIds: [],
+      });
+      await settleWaiting(transaction, toolId);
+      return true;
     });
   }
 
@@ -112,17 +153,14 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
       const tool = await heldTool(transaction, toolId);
       if (!tool) return undefined;
       const { versionInUse: version } = tool;
-      const background =
-        version !== null && runsInBackground(tool)
-          ? await backgroundOf(transaction, toolId, version)
-          : null;
+      const background = version === null ? null : await backgroundOf(transaction, toolId, version);
       const waiting = await transaction
         .select()
         .from(shelfToolEvents)
         .where(and(eq(shelfToolEvents.toolId, toolId), isNull(shelfToolEvents.runId)))
         .orderBy(asc(shelfToolEvents.place));
       const isTold = (event: EventRow): boolean =>
-        background !== null && mayBeTold(tool, background.events, event);
+        background !== null && mayStartRun(tool, background, event);
       const given = waiting.filter(isTold);
       await deleteEvents(
         transaction,
@@ -211,10 +249,17 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
     for (const { id } of left) await this.cut(id, at);
   }
 
-  async dropWaiting(toolId: string): Promise<void> {
+  async dropWaiting(toolId: string, which: "due-times" | "events"): Promise<void> {
+    const ofKind = which === "due-times" ? eq : ne;
     await this.database
       .delete(shelfToolEvents)
-      .where(and(eq(shelfToolEvents.toolId, toolId), isNull(shelfToolEvents.runId)));
+      .where(
+        and(
+          eq(shelfToolEvents.toolId, toolId),
+          isNull(shelfToolEvents.runId),
+          ofKind(shelfToolEvents.kind, SCHEDULE_DUE),
+        ),
+      );
   }
 
   async recent(toolId: string, hourBefore: Date, since: Date | null): Promise<RecentRuns> {
@@ -358,8 +403,36 @@ async function settleEvents(
       ...(afterwards === "as-if-never-given" && { tries: sql`${shelfToolEvents.tries} - 1` }),
     })
     .where(ofRun);
-  await dropPastLimit(transaction, toolId);
+  await settleWaiting(transaction, toolId);
   return skipped.length;
+}
+
+/** Leaves of the events that wait one `schedule.due`, and no more than may wait. */
+async function settleWaiting(transaction: Transaction, toolId: string): Promise<void> {
+  await joinDueTimes(transaction, toolId);
+  await dropPastLimit(transaction, toolId);
+}
+
+/** Makes the newest `schedule.due` that waits stand for the others, which go. */
+async function joinDueTimes(transaction: Transaction, toolId: string): Promise<void> {
+  const [newest, ...others] = await transaction
+    .select({ id: shelfToolEvents.id, dueTimes: shelfToolEvents.dueTimes })
+    .from(shelfToolEvents)
+    .where(
+      and(
+        eq(shelfToolEvents.toolId, toolId),
+        eq(shelfToolEvents.kind, SCHEDULE_DUE),
+        isNull(shelfToolEvents.runId),
+      ),
+    )
+    .orderBy(desc(shelfToolEvents.place));
+  if (!newest || others.length === 0) return;
+  const dueTimes = [newest, ...others].reduce((sum, event) => sum + (event.dueTimes ?? 1), 0);
+  await deleteEvents(transaction, toolId, others);
+  await transaction
+    .update(shelfToolEvents)
+    .set({ dueTimes })
+    .where(eventsAre(toolId, [newest]));
 }
 
 /** Drops the oldest events past those that may wait, counted on the tool, which is held. */
@@ -399,7 +472,7 @@ function eventsAre(toolId: string, events: readonly Pick<EventRow, "id">[]) {
 }
 
 /** The event as a tool gets it, without the fields its kind has none of. */
-function eventOf({ id, kind, record, at, from, to, created }: EventRow) {
+function eventOf({ id, kind, record, at, from, to, created, dueTimes }: EventRow) {
   return {
     id,
     kind,
@@ -408,5 +481,6 @@ function eventOf({ id, kind, record, at, from, to, created }: EventRow) {
     ...(from !== null && { from }),
     ...(to !== null && { to }),
     ...(kind === "request.answered" && { created }),
+    ...(dueTimes !== null && { dueTimes }),
   };
 }

@@ -299,6 +299,7 @@ describe("nowOf", () => {
         { taskId: "gone", outcome: "done", occurredAt: at(6) },
       ],
       [TASK, other],
+      [],
     );
 
     expect(since.leftAt).toEqual(at(0));
