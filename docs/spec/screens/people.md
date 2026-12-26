@@ -128,6 +128,7 @@ Covers: the People grid, the Authority section, a person's page (head, Overview,
   - inside an area, its named groups (Change Roles and Change Project settings among them) and single tools whose value differs from the area's, or that are capped; the single tools `post_link_card` and `show_office_status`, and the groups Read the page and Operate the page of the area Page bridge (Allowed or Never), take only the values they can have;
   - the area Operations lists its row "Workstation commands" (Allowed, Consult _person_, Ask me or Never; no Proposal), Ask me on every preset;
   - the area Work lists its rows "Branches and worktrees" (Allowed, Consult _person_, Ask me or Never; no Proposal) and "Discard uncommitted changes" (capped), Never on every preset;
+  - the area Tool shelf lists its row "Give tools access" (designed, not built yet; Allowed or Never), Never on every card, the Caretaker's too: "Gives a tool what this person's own card allows, never one they made.";
   - then the followed groups, "Run installs" and "Publish outside the Pipeline", each badged "Followed by the Agent", Run installs adding "enforced on run_environment_check"; no other row carries a badge;
   - beside them, the row "Approve held calls and apply Proposals", in no area ([6 The trust anchor](../6-permissions-and-safety.md#the-trust-anchor));
   - a value that consults a Role not yet hired carries the note that it asks the user until the Role is hired.

@@ -912,6 +912,26 @@ _Avoid_: Authority (a person's), permissions, scopes
 The devices and services on the private networks round the workstation, which a Shelf tool reaches only with its access `reach-home-network`. Told by the address a request connects to; never The Office or its workstation, which no tool reaches. See [2.19](docs/spec/2.19-tool-shelf.md#the-home-network).
 _Avoid_: LAN, local network, intranet
 
+**Named site**:
+An internet site a Shelf tool's declaration says it uses, by its exact host name and with the tool's reason. A tool that names its sites is **held to** them: The Office refuses it every other one. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+_Avoid_: allowlist, whitelisted domain, origin
+
+**Private reading**:
+An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+_Avoid_: sensitive scope, secret (a value the user types)
+
+**Tools' folder**, **tool folder**:
+The one folder of a Files space, set in Settings, that holds a folder for each Shelf tool allowed to keep files; the second is one tool's own, the only one it reaches. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#files).
+_Avoid_: global folder, workspace, Project space (a Project's)
+
+**Daily token limit** (of a Shelf tool):
+How many tokens a tool's questions to people and the Tasks it started may use in an office day, set by the user; at it the tool starts nothing new. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#the-daily-token-limit).
+_Avoid_: Daily cap (an engine's), Budget (a Stage's), usage cap (a Routine's)
+
+**Thread a tool started**:
+A chat Thread The Office opened with a person to put a Shelf tool's question, marked with the tool. What is off limits to every tool stays refused in it for good, whoever writes there. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#asking-a-person).
+_Avoid_: tool chat, bot Thread, Consultation
+
 **Background part**:
 The one file of a Shelf tool that runs on the server, whether its page is open or closed, on the events it declared, once the user allows it. See [2.19](docs/spec/2.19-tool-shelf.md#background-running).
 _Avoid_: worker, service, Process (a session's background command)

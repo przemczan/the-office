@@ -1,8 +1,8 @@
 # Tool shelf
 
-Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the empty shelf), an open tool's head and tabs (Tool, Versions, Record, Access, Data), its notices, Full screen, the windows Allow access, Review, "asks to create", Use version, Files, Name and icon and Remove, its cards in a chat and in Needs you, the phone layout.
+Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the empty shelf), an open tool's head and tabs (Tool, Versions, Record, Access, Data), its notices, Full screen, the windows Allow access, Review, "asks to create", Use version, Files, Name and icon and Remove, the new powers' rows and windows (Projects of a row, daily token limit, schedule, secrets, a link to a site not named), its cards in a chat and in Needs you, the phone layout.
 
-> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built).
+> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built). The new powers are drawn in [tool-powers.html](../../design/tool-powers.html) and marked as designed here.
 
 ## Not built yet
 
@@ -11,6 +11,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - On the Access tab, the sites and devices of the last 7 days.
 - The last error in the notice of a stop, which says only why it was stopped.
 - What [Remove](#remove)'s window says of what the tool created.
+- Everything of the new powers: [The Access tab with the new powers](#the-access-tab-with-the-new-powers), [Allow access with the new powers](#allow-access-with-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
 
 ## Where it is
 
@@ -116,10 +117,62 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - the sites and devices of the last 7 days with their requests, a device marked "at home", and **Open the record**.
   - The warning over the rows of The Office shows here instead when the home network is all the tool may read.
 
+### The Access tab with the new powers
+
+> **Designed, not built yet** ([the design](../../design/tool-powers.html)). It takes the place of the tab above, whose one In which Projects goes.
+
+- **Groups,** each a card, only those with a row the version in use asks for, in this order:
+  - **Reads:** Projects, Tasks, Initiatives and Roadmaps, Ideas, Stats;
+  - **Private things it reads:** repositories, Threads, Attachments, the status and the logs of Installed apps;
+  - **Creates, changes and starts:** Ideas, Tasks, changes, starts;
+  - **People and tokens:** Ask people, then the [daily token limit](#daily-token-limit), which Starts shares;
+  - **Tells and opens:** Notifications, opening records;
+  - **Files:** its folder's path, a link to it, with Off, Read only and Read and write;
+  - **When it runs:** in the background, and on a [schedule](#its-schedule);
+  - **[Secrets](#its-secrets)**;
+  - **Where it can send things:** its named sites, the home network and the last 7 days.
+- **Over the groups, the tab in one line:** "11 allowed, 4 asked first, 1 off. 2 rows have nothing picked yet." with **Pick Projects for all rows**. "2 rows have nothing picked yet" counts the rows that aren't Off and still need Projects, Installed apps or people, and leads to the first.
+- **A row:** what it is and what it lets the tool do, "The tool says:" with its reason, its setting at the end, and under them, while it isn't Off, its own choice as a button: "In 3 Projects", "In every Project, later ones too", "In no Project yet" (amber), with "and Office-wide" when ticked. Apps and people read alike: "2 Installed apps", "Andy", and in amber "No Installed app yet", "Nobody yet".
+  - "Given by <name> on <date>" is on its info mark; a person's shows their name in the row too.
+- **Picking:** the button opens the window **Where it may read Tasks**, small, named after the row: **Every Project** ("and those added later"), or the Projects with their marks as checkboxes, with a search over 10; under a line of its own **Office-wide**, on the rows that have it; **Save** and **Close**.
+  - For Installed apps: the apps, each with its Project, its Server and Production or Test, and "Agents may not read these logs. What this tool reads, they can find in its log." where so.
+  - For people: each with their Avatar and Role; the Caretaker isn't listed.
+- **Pick Projects for all rows** is the same window, "The same Projects on 9 rows. You can change each after.", which says how many rows it changes.
+- A change that narrows counts at once. A change that widens counts at once too, as the user makes it; it asks nothing more.
+
+#### Daily token limit
+
+- A field with its unit, "200,000 tokens a day", **Save** once it is changed, and today's use on a bar: "124,000 of 200,000 used today · resets 00:00".
+- Under it what used it, the most first: a question or a Task, a link, with its tokens; "Started yesterday" on one of an earlier day.
+- Used up: the bar is full in the danger colour, "Used up. It asks and starts nothing more until 00:00. What runs goes on."
+
+#### Its schedule
+
+- **At times of day** or **Every so often**, a segmented control; the times as chips with **Add a time** and the weekdays as toggles, or one select. "On the office's clock, Europe/Warsaw." and "Next: tomorrow at 03:00".
+- "Version 8 suggests every day at 06:00." with **Use these times**, when the tool's suggestion differs.
+- A time less than 15 minutes from another is refused under it: "At least 15 minutes apart."
+
+#### Its secrets
+
+- A row per secret the version names: its name, "for api.example.com", the tool's reason, and **Not set** with **Set**, or "Set by Ana on 24 Dec" with **Change** and **Remove**.
+- **Set** opens a small window of The Office's with a password field: "Sent only to api.example.com, by The Office. The tool and Agents never see it."
+- Note under them: "From now on each version a person makes waits for you."
+
+#### Its sites
+
+- **Held to named sites:** "It can send things to these 2 sites, and to no other.", each site in monospace with the tool's reason and its requests of the last 7 days; then the refused ones, "Refused: objects.example.com, 3 times"; then **What stays open**, folded with its count, the [accepted limits](../2.19.1-tool-access.md#the-ways-round-it).
+- **Not held:** "Any address on the internet", as today.
+
 ### Data tab
 
 - **Saved data**: how much of its limit is used, on a bar, how many values and when they last changed, **Download** and **Clear** (red), which asks first in a small window; and the note "Not a place for passwords or keys": "What is typed into a tool is plain data, readable in The Office's backups. A tool's code can also write it to its log, which Agents read."
 - **Copies**: a row per copy with what it was taken before, when, its size and until when it is kept, **Download** and **Bring back**, which asks first.
+
+- **Files** (designed, not built yet), a card between the two, while the tool has a folder: its path with **Open in Files spaces**, "84 files, 96 MB, 9 MB of them in the bin", "There is no limit on it." Each trouble of [2.19.1](../2.19.1-tool-access.md#when-its-files-space-doesnt-answer) shows as an alert here:
+  - "NAS can't be reached." with the storage's error and **Try again**; the size reads "at 14:02";
+  - "Its folder is gone." with **Make a new folder**;
+  - "Its folder is being moved." and "NAS is full.";
+  - "No folder is chosen for tools yet." with **Choose one in Settings**.
 
 ## Its windows
 
@@ -139,6 +192,28 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - Its bar: **Allow N and use version 8** (primary, N counting the rows not at Off), **Use without it**, **Keep version 7**, and Close, which chooses nothing. With every row at Off, or nothing asked, the first is **Use version 8** and the second goes. A first version has no Keep.
 - While a tab of the device is shared with operate access, a red alert "Stop sharing this tab first" with **Stop sharing** is at the top, and the buttons that give access are disabled, saying so. A share of another tab of the device shows as the service's refusal, once a button is pressed.
 
+### Allow access with the new powers
+
+> **Designed, not built yet.**
+
+- The window above, with the rows in the [Access tab's groups](#the-access-tab-with-the-new-powers), each with its setting and its own choice, and **Pick Projects for all rows**.
+- **Over the bar, never scrolled away,** for a tool held to named sites: "**Release radar can send what it reads to these 2 sites, and to no other:** registry.npmjs.org and libraries.io.", with "4 ways stay open", which leads to the block below. Over 3 sites it says how many, without their names. For any other tool the sentence is today's.
+- **Where it can send things,** the last block of the list, never folded: each site with its reason and **New** on one added, then **What stays open**, the accepted limits that apply. It isn't over the bar, so on a phone the rows keep their room.
+  - A version that names no sites any more shows it in red: "It could send what earlier versions read and saved anywhere on the internet." Its buttons are **Allow the whole internet and use version 10** (red), **Use without it** and **Keep version 9**, which is the primary one.
+- **Daily token limit** shows, with 200,000 in it, once Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty.
+- **When it runs:** the suggested times, changed in place.
+- **Its secrets** show as "Not set: you type them on its Access tab."
+- Over the buttons, "2 rows have nothing picked yet. You can use the version all the same.", which leads to the first and stops nothing.
+- **Picking** is a step of this window, with **Cancel** in place of Close, never a window over it ([4.1 A step before an action](../4.1-ui-rules.md#a-step-before-an-action)).
+- **A version that adds a site** has a row for it, "Send things to github.com", Off or Allowed.
+- **A person who gives access** has no window: the record and the row name them.
+
+### A site the tool didn't name
+
+> **Designed, not built yet.**
+
+- Small, over the open tool, or from a tool's Notification: "Release radar opens a site it didn't name", the whole address in a frame of its own with the site in bold, "What is in the address reaches that site.", **Open it** and **Don't open it**. As in Asked first, nothing takes a press in the first half second.
+
 ### Asked first
 
 - Medium, over the open tool, or from the [Record tab](#record-tab) for a request from the background: "Release radar asks to create a Task" (or "to capture an Idea"), with the record as it would be made: its Project (or "Office-wide"), and for a Task its Kind, Priority, Tags and "Comes to Backlog"; then its title and its whole text, as plain text in a frame of their own.
@@ -147,6 +222,10 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - Further asks wait behind it, each in a window of its own.
 - A toast says how it ended: "The Task was created in Backlog.", "The Idea was created.", or "The Task wasn't created." with why.
 - An answer that couldn't be sent keeps the window open, with "Your answer wasn't taken" and the service's words.
+- **For the new powers** (designed, not built yet), the same window:
+  - **a change:** "Release radar asks to change a Task", the Task as a link, then each field **Now** and **As it would be**; **Change it** and **Don't change it**; a drop is "asks to drop a Task", with **Drop it** in red;
+  - **a start:** "Release radar asks to start a Task", the Task with its Project, Pipeline and Usage estimate, and "Its tokens count toward the tool's 200,000 a day."; **Start it** and **Don't start it**;
+  - **a question:** "Morning report asks to put a question to Andy", the question and the material apart, "Andy works with their own Office tools. Settings, access and Plans stay refused."; **Ask Andy** and **Don't ask**.
 
 ### Name and icon
 
@@ -165,6 +244,15 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **In Activity,** each background run while it runs: [Activity › Other running work](activity.md#other-running-work).
 - **As Notifications,** a request from the background and the two that only tell: [2.7 Tool shelf Notifications](../2.7-notifications.md#tool-shelf-notifications).
 
+### Elsewhere with the new powers
+
+> **Designed, not built yet.**
+
+- **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and what waits in a Thread the tool started, under "In a Thread the tool Morning report started with Andy", with **Open the Thread**.
+- **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line and **Mute this tool** ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
+- **In the record:** questions with their Thread and tokens, starts, changes with before and after, Notifications, files written, moved and deleted, secrets used by name and site, sites refused. The filter gains **Questions and starts** and **Files**.
+- **In a Thread it started:** [thread.md](thread.md#a-thread-a-tool-started).
+
 ## States
 
 - **No tool yet:** a card "No tools yet", "Describe a small tool in a chat: a list you share, a converter, a page that watches something. An Agent builds it, and it stays here for everyone.", **New tool** and "New tool opens a chat with <name>, who holds Builds tools."; Examples under it.
@@ -181,7 +269,8 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - the notice line's buttons are full width under its words;
   - the Record tab shows the list, then the entry picked alone with **All entries**;
   - a row's settings go under its words, as wide as the row.
-- **Reviewing a version** and **Asked first** keep every choice in their bar, one under another, and not under More actions: a choice that gives less is never harder to find than the one that gives more.
+  - With the new powers (designed, not built yet), the Access tab's groups are folded cards, each head naming what is in it, "Private things it reads · 3 allowed", the first with something to fix open; a row's own choice is a button as wide as the row; Picking opens as a Sheet.
+- **Reviewing a version** and **Asked first** keep every choice in their bar, the main one across it and the others two beside each other, and not under More actions: a choice that gives less is never harder to find than the one that gives more.
 
 ## Domain facts
 

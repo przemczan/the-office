@@ -1,6 +1,6 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Tool shelf (designed), Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 
@@ -16,6 +16,7 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 - At a page width of 924px and under, the menu is a row above the open section, scrolling sideways.
 - On a phone the menu is a list of rows 48px high, each with a chevron at its end, shown alone while no section is open; a section opens alone, with **Back to Settings** in the top bar and the section's name as its title.
 - Menu items, in order, each with an icon: **Pipelines**, **Duties**, **Skills**, **MCP servers**, **Engines**, **Files spaces**, **Users**, **Signing in**, **Office identity**, **Office limits**, **Office instructions**, **Prompt templates**, **Drop reasons** (tag icon), **Telemetry**, **Updates**.
+  - **Tool shelf** (designed, not built yet) comes after Files spaces, with the Tool shelf's icon, at `/settings/tool-shelf`.
 - Each section is a page of its own at its route: `/settings/pipelines`, `/settings/duties`, `/settings/skills`, `/settings/mcp-servers`, `/settings/engines`, `/settings/files-spaces`, `/settings/users`, `/settings/signing-in`, `/settings/office-identity`, `/settings/office-limits`, `/settings/office-instructions`, `/settings/prompt-templates`, `/settings/drop-reasons`, `/settings/telemetry`, `/settings/updates`.
 - Most sections are cards. A card with a draft has **Save** and **Discard** (disabled while nothing changed; titles "No changes to save", "No changes to discard"); a refusal shows as an alert under the card with the service's reasons.
 - A section that can't read its data shows a problem alert named "The <thing> can't be read".
@@ -122,6 +123,21 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
   - Once it ends, the card says "Copied. The old storage still holds the files; removing them is up to you."; a failed or cancelled copy says "The copy didn't finish, so <Files space> stays on its old storage" with the error.
 - With no Files space yet, the list reads "No Files space yet. Add one to keep files for your Projects in a folder, a bucket or a share." and the new form is open.
 - Adding and removing a Files space, and changing its storage, root folder or credentials, are the users' alone, never an Office action; renaming it and Rescan follow the Agents' Authority ([6](../6-permissions-and-safety.md#the-users-alone), [2.17 Who may do what](../2.17-files-space.md#who-may-do-what)).
+
+## Tool shelf
+
+> **Designed, not built yet.** Drawn in [tool-powers.html](../../design/tool-powers.html).
+
+- One choice, where tools keep their files ([2.19.1 Files](../2.19.1-tool-access.md#files)), by the users alone.
+- **The tools' folder** card: "Each tool you allow Files gets a folder of its own in it, and reaches nothing else." The folder as "<Files space> › <path>", a link to it, its state as a Files space's ("Reachable · answered 14:02", or **Unreachable** with **Try again**), and **Choose another**.
+  - None yet: "No folder is chosen, so no tool keeps files." with **Choose a folder**, which opens the [Files space picker](files-space-picker.md), a new folder among its choices.
+  - One that is, is in or holds a Project space is refused under the picker, naming the Project.
+- **Tools' folders** card, a row a tool with a folder: the tool's mark and name, Read only or Read and write, its folder's name, how much it holds, and anything wrong with it. The sum is in the head. Empty: "No tool keeps files yet."
+- **Choose another**, while a tool has a folder, asks first: "Move 5 tools' folders?", "212 MB moves from NAS › tools to Cloud › tools, one tool after another. Until its folder is moved a tool can read its files but not write.", **Move them** and **Close**. When either storage doesn't answer: "Nothing was changed", with its error.
+- **While it moves:** a card over the others, "Moving the tools' folders: 2 of 5", a meter, the tool of now, and **Cancel** ("The rest stay where they are and go on working."). Each row says **Moved**, **Moving** or **Waiting**.
+- **Ended with some left:** an amber alert "3 of 5 tools' folders moved", "2 stay where they were, and go on working there.", each with why, and **Move the rest**.
+- What a failed copy left at the new place that couldn't be removed is listed with **Try again**.
+- On a phone each row's size and state go under its name, and the buttons are full width.
 
 ## Users
 

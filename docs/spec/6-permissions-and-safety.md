@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, Installed apps by Agents, Tool shelf by Agents, no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, Installed apps by Agents, Tool shelf by Agents (giving a tool access, a Thread a tool started), no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space and a tool's secrets among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
 
 ## Threat model
 
@@ -27,6 +27,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - They allow no plugins, no `<base>` and no form posting elsewhere, but to GitHub's website (`OFFICE_GITHUB_URL`), which registering the GitHub App posts its manifest to ([Settings](screens/settings.md)).
 - They allow only The Office's own address in a frame (`frame-src 'self'`), such as an HTML Attachment's preview, so a framed page that goes elsewhere is stopped.
 - **A tool's page** on the Tool shelf is served below `/tool-pages/<pass>/` with a policy of its own, sandboxed in the response as well as on its frame, and `Referrer-Policy: no-referrer`; the page pass in its address stands in for the sign-in ([2.19 How it is served](2.19-tool-shelf.md#how-it-is-served)).
+  - Designed, not built yet: its responses say `Connection-Allowlist: (response-origin)` too, which closes what the policy doesn't cover ([2.19.1 The ways round it](2.19.1-tool-access.md#the-ways-round-it)).
 - Markdown shows an image only from The Office itself; any other shows as a link by its alt text, so opening a text never has the browser reach another site.
 
 ## Only hashes are stored
@@ -159,7 +160,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Files spaces: adding and removing one, changing its storage or root folder, setting a storage's credentials, emptying a bin and deleting from it for good:** each loses files for good, decides where they are kept, or touches a secret; credentials are set in Settings › Files spaces alone, and no Agent sets them by Proposal either ([2.17](2.17-files-space.md#who-may-do-what), [Secrets](#secrets)).
 - **Servers and Installed apps: adding, changing and removing one, confirming a host key, its commands, Texts to hide and keys, Production or Test, and its permissions, Full access among them:** each decides what The Office and Agents reach on a machine outside it; an Agent proposes commands and Notes, never permissions ([2.18](2.18-installed-apps.md#who-may-do-what), [Installed apps by Agents](#installed-apps-by-agents)).
 - **An approval an Installed app's own permissions ask for:** the user's click on its card, which `answer_decision` never gives, the Caretaker's included ([2.18](2.18-installed-apps.md#approvals)).
-- **Tools on the Tool shelf: giving one access or widening it, putting a version that waits in use, switching one on, choosing which saved data an earlier version starts with, starting its stopped background part again, answering what it asks first, and deleting one for good****:** each decides what code written by an Agent may do or read, or loses it for good; none is ever a Proposal, and the Caretaker with Allow changes on is no exception ([2.19](2.19-tool-shelf.md#who-gives-access), [Tool shelf by Agents](#tool-shelf-by-agents)).
+- **Tools on the Tool shelf: giving one access or widening it, putting a version that waits in use, switching one on, choosing which saved data an earlier version starts with, starting its stopped background part again, answering what it asks first, and deleting one for good:** each decides what code written by an Agent may do or read, or loses it for good; none is ever a Proposal, and the Caretaker with Allow changes on is no exception ([2.19](2.19-tool-shelf.md#who-gives-access), [Tool shelf by Agents](#tool-shelf-by-agents)).
+  - Designed, not built yet: giving access, widening it and putting a version that waits for it in use leave this list for a person whose Give tools access a user set to Allowed. The rest stays, with a tool's [secrets](2.19.1-tool-access.md#secrets), its [daily token limit](2.19.1-tool-access.md#the-daily-token-limit) and the [tools' folder](2.19.1-tool-access.md#files).
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -203,7 +205,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Page bridge | Read the page; Operate the page |
   | Files space | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Installed apps | Look at apps; Operate apps; Any command; Propose commands and Notes ([Installed apps by Agents](#installed-apps-by-agents)) |
-  | Tool shelf | Look at tools; Make and change tools; Switch off and remove tools ([Tool shelf by Agents](#tool-shelf-by-agents)) |
+  | Tool shelf | Look at tools; Make and change tools; Switch off and remove tools; Give tools access, designed ([Tool shelf by Agents](#tool-shelf-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -351,8 +353,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Tool shelf by Agents
 
-- What an Agent does on the [Tool shelf](2.19-tool-shelf.md) is ruled by the person's Authority; what a tool itself does, by the tool's own access, which the users alone give ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
-- The Tool shelf area holds three groups: **Look at tools**, **Make and change tools** and **Switch off and remove tools**; 2.19 lists each one's Office tools.
+- What an Agent does on the [Tool shelf](2.19-tool-shelf.md) is ruled by the person's Authority; what a tool itself does, by the tool's own access, which the users give ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
+- The Tool shelf area holds three groups: **Look at tools**, **Make and change tools** and **Switch off and remove tools**; 2.19 lists each one's Office tools. A fourth, **Give tools access**, is designed, not built yet.
+- **Give tools access** takes Never or Allowed alone, and is Never on every card, the Caretaker's too, until a user sets it: a person at Allowed gives a tool what their own card has at Allowed, never to a version they made ([2.19 A person who gives access](2.19-tool-shelf.md#a-person-who-gives-access)). **No Office tool sets it,** the Caretaker's with Change Roles at Allowed among them, and no Proposal holds it: a user sets it by hand on the card, or a person could let themselves in.
 - `list_shelf_tools` and the `read_shelf_tool…` tools are in this area, not in Core.
 - No Office tool opens, runs or calls a tool, or gives an Agent its saved data.
 - An Agent reads a tool's record, with its background runs' errors and logs, through `read_shelf_tool_record`; they are the tool's words, given as data and not instructions.
@@ -363,6 +366,16 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - No Stage and no Consultation makes or changes a tool ([2.19 Making and changing a tool](2.19-tool-shelf.md#making-and-changing-a-tool)).
 - What a tool writes in an Idea or a Task is untrusted, given to an Agent as data ([2.19 Creating Ideas and Tasks](2.19-tool-shelf.md#creating-ideas-and-tasks)).
 - The defaults are in [Authority by role](#authority-by-role).
+
+### A Thread a tool started
+
+> **Designed, not built yet.**
+
+- A tool allowed to [ask people](2.19.1-tool-access.md#asking-a-person) opens a Thread with one, who works there with their own Office tools and their whole Authority, but for what is [off limits to every tool](2.19.1-tool-access.md#off-limits-to-every-tool).
+- **The Office enforces it on the Thread, before the card is read:** the [one ruling step](5.4.1-engine-kinds.md#one-ruling-step) refuses a call that is off limits, whatever the person's Authority says, the Caretaker's Allowed among it, and drafts no Proposal for it. It isn't asked of the Agent.
+- `run_workstation_command` and `run_command_on_server` wait on the user's approval there, whatever the card says, as The Office can't tell what a command line does.
+- It holds for as long as the Thread does, after a user writes in it too, and for each Consultation called from it.
+- Each Office action declares whether it is off limits to tools; one that declares nothing is refused there.
 
 ## No bypass
 
@@ -432,7 +445,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## A Consultation's permissions
 
 - A Consultation works with its callee's own permissions, never the caller's, so a read-only Thread can't get a change made by calling someone.
-- Its session is the Consultant's own, built from them alone: their Role card's permission profile and Authority, Hard switches and MCP tool settings among it, and their [Office tools](#a-persons-office-tools) but `answer_decision`, `run_command_on_server` and those that make or change a tool on the Tool shelf ([Tool shelf by Agents](#tool-shelf-by-agents)), with `answer_consultation` for their answer.
+- Its session is the Consultant's own, built from them alone: their Role card's permission profile and Authority, Hard switches and MCP tool settings among it, and their [Office tools](#a-persons-office-tools) but `answer_decision`, `run_command_on_server` and those that make or change a tool on the Tool shelf, or give one access ([Tool shelf by Agents](#tool-shelf-by-agents)), with `answer_consultation` for their answer.
 - It opens no Decision of its own, and calls someone only while the chain of calls allows one more ([2.2](2.2-people.md#chains-of-calls)).
 - A call it holds is still put, as [2.4.3 The callee's own permissions](2.4.3-consultations.md#the-callees-own-permissions) says.
 - It only reads, as its home does (a Task's worktree and the other Projects' base branches on a Task, every Project's base branch in a chat), with no `change_role_card`, no Allow changes and no write access, so all a call can set up is a record, a Proposal the user applies, a Project setting the Consultant's Change Project settings allows ([Project settings by Agents](#project-settings-by-agents)), or the one exception below.
@@ -503,6 +516,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Storage credentials:** a Files space's S3 secret access key or SMB password is kept in the database, never in a file, an environment or a command line, so the hook has no path to refuse and the boundary that closes the database to sessions keeps it ([No bypass](#no-bypass)).
   - Only the storage adapter in the service reads it; no Office tool sets or returns it, and an Agent reads a Files space's record with each credential as set or not set ([2.17 Storage credentials](2.17-files-space.md#storage-credentials)).
   - Wherever it could show, in kept and shown output, Thread messages, logs, telemetry and a storage's error, it shows as `[secret <Files space name> <field>]`, as a Secret variable does ([Secret variables](#secret-variables)).
+- **A tool's secrets** (designed, not built yet): what a user types for a tool on the Tool shelf is kept as a storage credential is, in a table no Agent reads, and shows as `[secret <name>]`. Only The Office reads it, as a request leaves for the one site it is for; neither the tool nor an Agent ever sees it ([2.19.1 Secrets](2.19.1-tool-access.md#secrets)).
 - **Server keys:** the private keys that sign in to Servers are in `<office-data>/server-keys/`, refused to every session as the Office identity's folder is; no Office tool returns one ([2.18 Keys](2.18-installed-apps.md#keys)).
 
 ## Owner-only files
@@ -533,6 +547,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
   - making a Routine's run, in Routines ([2.20](2.20-routines.md#a-due-run));
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
+  - a tool's reading of an Installed app, its question to a person and its Start, in Shelf tools (designed, not built yet; [2.19.1](2.19.1-tool-access.md#in-a-test-instance));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.
@@ -676,6 +691,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | **Tool shelf** › Look at tools | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Ask me |
 | Tool shelf › Make and change tools | Never | Allowed | Never | Allowed | Allowed | Never | Ask me |
 | Tool shelf › Switch off and remove tools | Never | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
+| Tool shelf › Give tools access (designed; Never or Allowed) | Never | Never | Never | Never | Never | Never | Never |
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |
@@ -692,7 +708,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
 - **The Tool shelf's rows** are those of [2.19 Authority on the Tool shelf](2.19-tool-shelf.md#authority-on-the-tool-shelf).
 - **Page bridge is Never on every preset,** as reading the user's page is theirs to lend; it is widened only on a Role card, to Allowed ([Page bridge](#page-bridge)).
-- **The Caretaker** starts at Allowed on every row, past the caps, but Installed apps › Propose commands and Notes at Proposal ([2.2](2.2-people.md#caretaker)).
+- **The Caretaker** starts at Allowed on every row, past the caps, but Installed apps › Propose commands and Notes at Proposal and Tool shelf › Give tools access at Never ([2.2](2.2-people.md#caretaker)).
 - The Change Project settings, Run installs and Publish outside the Pipeline rows are the values the Hard switches had; the Planner and the Reviewer keep Never for Change Project settings.
 - The Office Manager's Change Roles is Proposal, equal in reach to Ask me ([Authority](#authority)), and it keeps "never alone" on starting, stopping and moving work as Ask me.
 - Devops keeps CI re-runs and Workflow starts (Project upkeep, Allowed) and its Pipeline Proposals; its commands, test targets and Actions are sections of `change_project_settings`, which its card has Allowed.
