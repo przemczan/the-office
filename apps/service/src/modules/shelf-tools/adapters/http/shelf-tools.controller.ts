@@ -32,10 +32,10 @@ import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolPages } from "../../application/tool-pages.js";
 import { ShelfToolRefused } from "../../domain/shelf-tool-refused.js";
 import { textOf } from "../../domain/tool-files.js";
-import { OperatedTabs } from "../../ports/operated-tabs.js";
 import { OpenTools } from "./open-tools.js";
 import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
 import { toRemovedResponse, toSummaryResponse } from "./shelf-tool-responses.js";
+import { UsersOwnTab } from "./users-own-tab.js";
 
 const toolParamsSchema = z.object({ toolId: z.uuid() });
 type ToolParams = z.infer<typeof toolParamsSchema>;
@@ -54,7 +54,7 @@ export class ShelfToolsController {
     private readonly tools: ShelfTools,
     private readonly openTools: OpenTools,
     private readonly pages: ToolPages,
-    private readonly operatedTabs: OperatedTabs,
+    private readonly usersOwnTab: UsersOwnTab,
   ) {}
 
   @Get("shelf-tools")
@@ -93,7 +93,7 @@ export class ShelfToolsController {
     @Param(new ContractPipe(toolParamsSchema)) { toolId }: ToolParams,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.refuseOperatedTab(signedInDeviceId);
+    this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.switchOn(toolId);
     return this.openTools.response(toolId);
   }
@@ -132,14 +132,8 @@ export class ShelfToolsController {
     @Param(new ContractPipe(toolParamsSchema)) { toolId }: ToolParams,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<void> {
-    this.refuseOperatedTab(signedInDeviceId);
+    this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.deleteForGood(toolId);
-  }
-
-  /** What the users alone do here is refused from a tab an Agent may operate (spec §2.16). */
-  private refuseOperatedTab(signedInDeviceId: string): void {
-    if (!this.operatedTabs.isOperated(signedInDeviceId)) return;
-    throw new ShelfToolRefused(["Stop sharing this tab first."]);
   }
 }
 

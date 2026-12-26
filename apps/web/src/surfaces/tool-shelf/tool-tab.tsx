@@ -12,6 +12,7 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { momentWords } from "../../shell/time.ts";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
+import { useToolChannel } from "./use-tool-channel.ts";
 
 /** The Tool tab: the tool's own page, or why it doesn't open. */
 export function ToolTab(): ReactNode {
@@ -41,7 +42,6 @@ function ToolPage({
   readonly onReload: () => void;
 }): ReactNode {
   const { pass, error } = usePagePass(tool.id);
-  const loaded = useRef(false);
   const [left, setLeft] = useState(false);
   if (error) {
     return (
@@ -82,19 +82,41 @@ function ToolPage({
           </Button>
         </div>
       )}
-      <iframe
-        className="tool-frame"
-        title={tool.name}
-        sandbox="allow-scripts allow-forms allow-downloads"
-        referrerPolicy="no-referrer"
-        src={pass.address}
-        onLoad={() => {
-          // A tool is one page, so a second load is the frame going elsewhere, which was refused.
-          if (loaded.current) setLeft(true);
-          loaded.current = true;
-        }}
-      />
+      <ToolFrame key={pass.pass} tool={tool} pass={pass} onLeft={() => setLeft(true)} />
     </>
+  );
+}
+
+/** The frame itself, with the channel its tool speaks to The Office over while it is on its page. */
+function ToolFrame({
+  tool,
+  pass,
+  onLeft,
+}: {
+  readonly tool: ShelfTool;
+  readonly pass: ShelfToolPagePass;
+  readonly onLeft: () => void;
+}): ReactNode {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const loaded = useRef(false);
+  const closeChannel = useToolChannel(frame, tool.id, pass.version);
+  return (
+    <iframe
+      ref={frame}
+      className="tool-frame"
+      title={tool.name}
+      sandbox="allow-scripts allow-forms allow-downloads"
+      referrerPolicy="no-referrer"
+      src={pass.address}
+      onLoad={() => {
+        // A tool is one page, so a second load is the frame going elsewhere, which was refused.
+        if (loaded.current) {
+          closeChannel();
+          onLeft();
+        }
+        loaded.current = true;
+      }}
+    />
   );
 }
 
@@ -156,7 +178,7 @@ function SwitchedOff({
       <EmptyState
         icon="power-off"
         title={`${tool.name} is switched off`}
-        description={`Switched off by ${switchedOff.by}, ${momentWords(switchedOff.at)}. Its page doesn't open. Its files and versions stay as they are.`}
+        description={`Switched off by ${switchedOff.by}, ${momentWords(switchedOff.at)}. Its page doesn't open. Its data, versions and access stay as they are.`}
         action={
           <Button
             variant="primary"

@@ -87,6 +87,38 @@ export async function getFromApi<Schema extends z.ZodType>(
   return answerOf(response, schema);
 }
 
+/** A file the service sent, under the name it gave it. */
+export interface DownloadedFile {
+  readonly name: string;
+  readonly content: Blob;
+}
+
+/**
+ * Reads the file `path` under /api answers, for a download the service may refuse: a plain link to
+ * it would save the refusal or say nothing.
+ */
+export async function getFileFromApi(path: `/${string}`): Promise<DownloadedFile> {
+  const response = await fetch(`${API_PATH}${path}`);
+  if (!response.ok) throw await refusalOf(response);
+  return {
+    name: attachmentName(response.headers.get("Content-Disposition") ?? "") ?? "download",
+    content: await response.blob(),
+  };
+}
+
+/** The name a Content-Disposition gives its file: `filename*`, else `filename`. */
+function attachmentName(disposition: string): string | undefined {
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  if (encoded !== undefined) {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      // Not encoded as it says: the plain name stands.
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(disposition)?.[1];
+}
+
 /** Sends `body` as JSON to `path` under /api and checks the answer as getFromApi does. */
 export async function sendToApi<Schema extends z.ZodType>(
   method: "POST" | "PUT" | "PATCH",

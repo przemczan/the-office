@@ -2,7 +2,8 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { SHELF_TOOL_CHANGE_LINE_MAX_LENGTH, shelfToolDetailsSchema } from "@the-office/contracts";
 import { z } from "zod";
 import { OfficeToolRegistry, type OfficeToolCall } from "../../../engine/index.js";
-import { madeInSession } from "../../application/session-made-in.js";
+import { FetchedFiles } from "../../application/fetched-files.js";
+import { madeInSession, refuseWithoutWeb } from "../../application/session-made-in.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import type { ShelfTool } from "../../domain/shelf-tool.js";
 import { SessionMakers } from "../../ports/session-makers.js";
@@ -20,17 +21,21 @@ const createInput = shelfToolDetailsSchema.extend({
   files: z.array(writtenFile).describe("Every file of the tool, tool.json among them."),
 });
 
+const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
+const madeFrom = z
+  .int()
+  .positive()
+  .describe("The version the change is made from: the one in use, as read_shelf_tool gives it.");
+const changed = z
+  .string()
+  .describe(
+    `One line for the user saying what changed, at most ${SHELF_TOOL_CHANGE_LINE_MAX_LENGTH} characters.`,
+  );
+
 const changeInput = z.object({
-  toolId: z.uuid().describe("The tool's id, as list_shelf_tools gives it."),
-  madeFrom: z
-    .int()
-    .positive()
-    .describe("The version the change is made from: the one in use, as read_shelf_tool gives it."),
-  changed: z
-    .string()
-    .describe(
-      `One line for the user saying what changed, at most ${SHELF_TOOL_CHANGE_LINE_MAX_LENGTH} characters.`,
-    ),
+  toolId,
+  madeFrom,
+  changed,
   write: z.array(writtenFile).default([]).describe("Files to add, or to write anew whole."),
   edit: z
     .array(
@@ -52,12 +57,21 @@ const changeInput = z.object({
   remove: z.array(z.string()).default([]).describe("The paths of the files to delete."),
 });
 
+const fetchInput = z.object({
+  toolId,
+  madeFrom,
+  changed,
+  path: z.string().describe("Where the file goes in the tool, such as libraries/chart.js."),
+  address: z.string().describe("The file's http or https address on the internet."),
+});
+
 /** The tools that make a tool and its versions, each shown as a card in the Thread it was made in. */
 @Injectable()
 export class ShelfToolMakingTools implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly tools: ShelfTools,
+    private readonly fetchedFiles: FetchedFiles,
     private readonly makers: SessionMakers,
     private readonly threads: ToolThreads,
   ) {}
@@ -99,16 +113,46 @@ export class ShelfToolMakingTools implements OnModuleInit {
           id: (given as z.infer<typeof changeInput>).toolId,
         }),
       },
-      run: ({ toolId, madeFrom, changed, ...files }, call) =>
+      run: ({ toolId: id, madeFrom: version, changed: line, ...files }, call) =>
         answered(async () => {
           const tool = await this.tools.change(
-            toolId,
-            madeFrom,
-            { files, changed },
+            id,
+            version,
+            { files, changed: line },
             await madeInSession(this.makers, call.sessionId, call.allowedBy),
           );
           await this.postVersion(call, tool);
           return `Version ${tool.versionInUse} of ${tool.name} is saved and in use.`;
+        }),
+    });
+    this.registry.register({
+      name: "add_shelf_tool_file_from_address",
+      area: "toolShelf",
+      description:
+        "Has The Office fetch one file from the internet, such as a library, and saves it in a tool on the Tool shelf, at most 2 MB, as the tool's next version, put in use at once. A file already at that path is replaced. Pick a build in one file, as every file it loads must be in the tool too. Never reaches the home network. Needs Web on your Role card.",
+      input: fetchInput,
+      authority: {
+        group: "makeAndChangeTools",
+        title: "Add a file from an address to a tool",
+        subject: (given) => ({
+          kind: "shelf-tool",
+          id: (given as z.infer<typeof fetchInput>).toolId,
+        }),
+      },
+      run: ({ toolId: id, madeFrom: version, changed: line, path, address }, call) =>
+        answered(async () => {
+          const madeIn = await madeInSession(this.makers, call.sessionId, call.allowedBy);
+          await refuseWithoutWeb(this.makers, call.sessionId);
+          await this.tools.get(id);
+          const file = await this.fetchedFiles.fetch(path, address);
+          const tool = await this.tools.change(
+            id,
+            version,
+            { files: { write: [], edit: [], remove: [], fetched: [file] }, changed: line },
+            madeIn,
+          );
+          await this.postVersion(call, tool);
+          return `${path} (${file.content.byteLength} bytes) is in ${tool.name}, and version ${tool.versionInUse} is in use.`;
         }),
     });
   }

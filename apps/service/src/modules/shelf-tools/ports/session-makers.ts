@@ -5,6 +5,8 @@ export interface SessionMaker {
   readonly roleKey: string;
   readonly askedBy: UserMention | undefined;
   readonly threadId: string | undefined;
+  /** Whether their permission profile has Web, as their Role card is now. */
+  readonly mayUseWeb: boolean;
 }
 
 /** Who works in an engine session. */

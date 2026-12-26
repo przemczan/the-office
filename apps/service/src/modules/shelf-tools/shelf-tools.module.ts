@@ -1,23 +1,34 @@
 import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
+import { OfficeAddresses } from "../../platform/http/office-addresses.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { ConversationsSessionMakers } from "./adapters/conversations/conversations-session-makers.js";
 import { ConversationsToolThreads } from "./adapters/conversations/conversations-tool-threads.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
 import { OpenTools } from "./adapters/http/open-tools.js";
+import { ShelfToolCallsController } from "./adapters/http/shelf-tool-calls.controller.js";
+import { ShelfToolDataController } from "./adapters/http/shelf-tool-data.controller.js";
 import { ShelfToolOfficeActionsController } from "./adapters/http/shelf-tool-office-actions.controller.js";
 import { ShelfToolsController } from "./adapters/http/shelf-tools.controller.js";
 import { ToolPagesController } from "./adapters/http/tool-pages.controller.js";
+import { UsersOwnTab } from "./adapters/http/users-own-tab.js";
+import { NodeInternet } from "./adapters/internet/node-internet.js";
 import { ShelfToolOfficeActions } from "./adapters/office-actions/shelf-tool-office-actions.js";
 import { ShelfToolMakingTools } from "./adapters/office-tools/shelf-tool-making-tools.js";
 import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-reading-tools.js";
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
+import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
+import { FetchedFiles } from "./application/fetched-files.js";
 import { ShelfTools } from "./application/shelf-tools.js";
+import { ToolCalls } from "./application/tool-calls.js";
+import { ToolData } from "./application/tool-data.js";
 import { ToolPages } from "./application/tool-pages.js";
+import { Internet } from "./ports/internet.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
+import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
 import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
@@ -25,7 +36,7 @@ import { ToolThreads } from "./ports/tool-threads.js";
 export interface ShelfToolsModuleOptions {
   /**
    * Conversations' `SessionThreads`, `ThreadService`, `ThreadCards` and `ShelfToolMentionRegistry`,
-   * Page bridge's `SharedTabs` and the Engine's `OfficeToolRegistry`.
+   * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
@@ -38,13 +49,26 @@ export class ShelfToolsModule {
     return {
       module: ShelfToolsModule,
       imports: [...imports, ScheduleModule],
-      controllers: [ShelfToolsController, ShelfToolOfficeActionsController, ToolPagesController],
+      controllers: [
+        ShelfToolsController,
+        ShelfToolCallsController,
+        ShelfToolDataController,
+        ShelfToolOfficeActionsController,
+        ToolPagesController,
+      ],
       providers: [
         { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
+        { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
+        {
+          provide: Internet,
+          inject: [OfficeAddresses],
+          useFactory: ({ publicHostname }: OfficeAddresses) => new NodeInternet({ publicHostname }),
+        },
         { provide: SessionMakers, useClass: ConversationsSessionMakers },
         { provide: ToolThreads, useClass: ConversationsToolThreads },
         { provide: OperatedTabs, useClass: PageBridgeOperatedTabs },
         { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
+        FetchedFiles,
         OpenTools,
         ShelfToolMakingTools,
         ShelfToolMentions,
@@ -52,7 +76,10 @@ export class ShelfToolsModule {
         ShelfToolReadingTools,
         ShelfTools,
         ShelfToolWebEvents,
+        ToolCalls,
+        ToolData,
         ToolPages,
+        UsersOwnTab,
       ],
     };
   }

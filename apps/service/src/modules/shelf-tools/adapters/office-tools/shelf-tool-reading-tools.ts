@@ -2,9 +2,9 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
 import { OfficeToolRegistry } from "../../../engine/index.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
-import { textOf } from "../../domain/tool-files.js";
+import { ToolData } from "../../application/tool-data.js";
 import { answered } from "./tool-answers.js";
-import { guideWords, toolLine, toolWords } from "./words-for-agents.js";
+import { fileWords, guideWords, toolLine, toolWords } from "./words-for-agents.js";
 
 const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
 const readInput = z.object({ toolId });
@@ -26,6 +26,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly tools: ShelfTools,
+    private readonly data: ToolData,
   ) {}
 
   onModuleInit(): void {
@@ -48,7 +49,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
       name: "read_shelf_tool",
       area: "toolShelf",
       description:
-        "Reads one tool on the Tool shelf: its name and mark, the files of the version in use with their sizes, and its versions. Read it before you change the tool.",
+        "Reads one tool on the Tool shelf: its name and mark, the files of the version in use with their sizes, how much data it saved, the access the users allow it, and its versions. Read it before you change the tool.",
       input: readInput,
       authority: { group: "lookAtTools", title: "Read a tool", subject },
       run: ({ toolId: id }) =>
@@ -58,26 +59,28 @@ export class ShelfToolReadingTools implements OnModuleInit {
             tool,
             await this.tools.versions(id),
             await this.tools.files(id, tool.versionInUse),
+            await this.data.saved(id),
           );
         }),
     });
     this.registry.register({
       name: "read_shelf_tool_file",
       area: "toolShelf",
-      description: "Reads one file of a tool on the Tool shelf, whole, in one of its versions.",
+      description:
+        "Reads one file of a tool on the Tool shelf, whole, in one of its versions. A large file fetched from an address answers its address and size alone.",
       input: readFileInput,
       authority: { group: "lookAtTools", title: "Read a tool's file", subject },
       run: ({ toolId: id, path, version }) =>
         answered(async () => {
           const inUse = (await this.tools.get(id)).versionInUse;
-          return textOf(await this.tools.file(id, version ?? inUse, path));
+          return fileWords(await this.tools.file(id, version ?? inUse, path));
         }),
     });
     this.registry.register({
       name: "read_shelf_tool_guide",
       area: "toolShelf",
       description:
-        "Reads the guide to building a tool for the Tool shelf: its files, what its page can and can't do, The Office's look for it, the limits and a small example. Read it before you make your first tool.",
+        "Reads the guide to building a tool for the Tool shelf: its files, what its page can and can't do, how it saves data and reaches the internet, The Office's look for it, the limits and a small example. Read it before you make your first tool.",
       input: z.object({}),
       authority: {
         group: "lookAtTools",

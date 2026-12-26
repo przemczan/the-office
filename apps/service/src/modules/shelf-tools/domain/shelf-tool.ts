@@ -1,5 +1,6 @@
 import type { Declaration } from "./declaration.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
+import type { ToolAccess } from "./tool-access.js";
 
 /** A user as a tool's records name them: their id, and their name as it was then. */
 export interface UserMention {
@@ -37,6 +38,8 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly versionInUse: number;
   /** The highest number a version of it ever had, kept or not. */
   readonly lastVersion: number;
+  /** What the users allowed it. */
+  readonly access: ToolAccess;
   readonly switchedOff: DoneBy | null;
   readonly removed: DoneBy | null;
 }

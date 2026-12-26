@@ -16,7 +16,13 @@ import { RemoveToolDialog } from "./remove-tool-dialog.tsx";
 import "./tool-shelf.css";
 
 const TOOL_TAB = "/tools/$toolId";
-const VERSIONS_TAB = "/tools/$toolId/versions";
+const TABS = [
+  { value: TOOL_TAB, label: "Tool" },
+  { value: "/tools/$toolId/versions", label: "Versions" },
+  { value: "/tools/$toolId/access", label: "Access" },
+  { value: "/tools/$toolId/data", label: "Data" },
+] as const;
+type TabAddress = (typeof TABS)[number]["value"];
 
 /** An open tool (spec screens/tool-shelf.md): its head and tabs, or in full screen its bar alone. */
 export function OpenToolPage(): ReactNode {
@@ -56,11 +62,11 @@ function NotOnTheShelf({ toolId }: { readonly toolId: string }): ReactNode {
 
 function OpenTool({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const matchRoute = useMatchRoute();
-  const onVersions = matchRoute({ to: VERSIONS_TAB }) !== false;
+  const tab = TABS.find(({ value }) => matchRoute({ to: value }) !== false)?.value ?? TOOL_TAB;
   const [askedFullScreen, setFullScreen] = useState(false);
   const [leftFullScreen, setLeftFullScreen] = useState(false);
   // Going back to another tab leaves it, as only the tool's page has it.
-  const fullScreen = askedFullScreen && !onVersions;
+  const fullScreen = askedFullScreen && tab === TOOL_TAB;
   useWholeWindow(fullScreen);
   return (
     <OpenToolContext value={tool}>
@@ -78,16 +84,16 @@ function OpenTool({ tool }: { readonly tool: ShelfTool }): ReactNode {
             <ToolHead
               tool={tool}
               fullScreen={
-                onVersions
-                  ? undefined
-                  : {
+                tab === TOOL_TAB
+                  ? {
                       onEnter: () => setFullScreen(true),
                       focused: leftFullScreen,
                       onBlur: () => setLeftFullScreen(false),
                     }
+                  : undefined
               }
             />
-            <ToolTabs tool={tool} onVersions={onVersions} />
+            <ToolTabs tool={tool} open={tab} />
           </div>
         )}
         {/* Always this child, so the tool's frame never loads again as full screen comes and goes. */}
@@ -140,26 +146,21 @@ function FullScreenBar({
 
 function ToolTabs({
   tool,
-  onVersions,
+  open,
 }: {
   readonly tool: ShelfTool;
-  readonly onVersions: boolean;
+  readonly open: TabAddress;
 }): ReactNode {
   const navigate = useNavigate();
   return (
     <div className="tool-tabs" role="group" aria-label={tool.name}>
       <Tabs
-        tabs={[
-          { value: TOOL_TAB, label: "Tool" },
-          { value: VERSIONS_TAB, label: "Versions" },
-        ]}
-        value={onVersions ? VERSIONS_TAB : TOOL_TAB}
-        onChange={(value) =>
-          void navigate({
-            to: value === VERSIONS_TAB ? VERSIONS_TAB : TOOL_TAB,
-            params: { toolId: tool.id },
-          })
-        }
+        tabs={[...TABS]}
+        value={open}
+        onChange={(value) => {
+          const chosen = TABS.find((tab) => tab.value === value);
+          if (chosen) void navigate({ to: chosen.value, params: { toolId: tool.id } });
+        }}
       />
     </div>
   );

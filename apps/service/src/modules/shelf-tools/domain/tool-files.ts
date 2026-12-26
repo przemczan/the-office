@@ -4,6 +4,8 @@ import { ShelfToolRefused } from "./shelf-tool-refused.js";
 export interface ToolFile {
   readonly path: string;
   readonly content: Uint8Array;
+  /** Where The Office fetched it from; null for a file an Agent wrote. */
+  readonly fetchedFrom: string | null;
 }
 
 /** One replacement in a file: `oldText`, which is there exactly once, by `newText`. */
@@ -17,10 +19,13 @@ export interface FilesChange {
   readonly write: readonly { readonly path: string; readonly text: string }[];
   readonly edit: readonly { readonly path: string; readonly edits: readonly TextEdit[] }[];
   readonly remove: readonly string[];
+  /** Files fetched from an address, to add or to put in place of what is there. */
+  readonly fetched?: readonly ToolFile[];
 }
 
 /** Spec §2.19, "File limits". */
 export const WRITTEN_FILE_BYTES = 32 * 1024;
+export const FETCHED_FILE_BYTES = 2 * 1024 * 1024;
 export const VERSION_FILES = 100;
 export const VERSION_BYTES = 10 * 1024 * 1024;
 const PATH_LENGTH = 200;
@@ -71,7 +76,7 @@ export function changeFiles(files: readonly ToolFile[], change: FilesChange): To
       problems.push(`${path} is over 32 KB. Split it into smaller files.`);
       return;
     }
-    after.set(path, { path, content });
+    after.set(path, { path, content, fetchedFrom: null });
   };
 
   for (const path of change.remove) {
@@ -92,6 +97,12 @@ export function changeFiles(files: readonly ToolFile[], change: FilesChange): To
     if (!isFirstNaming(path)) continue;
     const problem = pathProblem(path);
     if (problem === undefined) save(path, text);
+    else problems.push(problem);
+  }
+  for (const file of change.fetched ?? []) {
+    if (!isFirstNaming(file.path)) continue;
+    const problem = pathProblem(file.path);
+    if (problem === undefined) after.set(file.path, file);
     else problems.push(problem);
   }
 

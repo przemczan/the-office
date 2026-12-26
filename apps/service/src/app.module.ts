@@ -348,9 +348,10 @@ export class AppModule {
     const installedApps = InstalledAppsModule.register({
       imports: [projects, work, conversations, PeopleModule, EngineModule],
     });
-    // The Tool shelf: Conversations' sessions, Threads and cards, and the tabs an Agent operates.
+    // The Tool shelf: Conversations' sessions, Threads and cards, the tabs an Agent operates, and the
+    // Role cards that give Web.
     const shelfTools = ShelfToolsModule.register({
-      imports: [conversations, pageBridge, EngineModule],
+      imports: [conversations, pageBridge, PeopleModule, EngineModule],
       fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
     });
     return {

@@ -1,3 +1,5 @@
+import type { Declaration } from "../domain/declaration.js";
+import type { DataChange, SavedData } from "../domain/saved-data.js";
 import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
 import type { ToolFile } from "../domain/tool-files.js";
 
@@ -7,8 +9,21 @@ export interface KeptVersion extends ToolVersion {
   readonly bytes: number;
 }
 
-export interface NewVersion {
+/** A tool as a change finds it. */
+export interface ToolToChange {
   readonly tool: ShelfTool;
+  /** The declarations of the versions kept, by number. */
+  readonly versions: ReadonlyMap<number, Declaration>;
+  readonly data: SavedData;
+}
+
+/** What a change makes of the tool, and does to its saved data. */
+export interface ToolChange {
+  readonly tool: ShelfTool;
+  readonly data?: DataChange | undefined;
+}
+
+export interface NewVersion extends ToolChange {
   readonly version: ToolVersion;
   readonly files: readonly ToolFile[];
 }
@@ -35,13 +50,12 @@ export abstract class ShelfToolRepository {
 
   /**
    * Saves what `change` makes of the tool, held from everyone else meanwhile; undefined when there
-   * is no such tool. What `change` throws leaves the tool as it was. `keptVersions` are the numbers
-   * of the versions kept as the change is made.
+   * is no such tool. What `change` throws leaves the tool and its data as they were.
    */
   abstract update(
     toolId: string,
-    change: (tool: ShelfTool, keptVersions: readonly number[]) => ShelfTool,
-  ): Promise<ShelfTool | undefined>;
+    change: (now: ToolToChange) => ToolChange,
+  ): Promise<ToolChange | undefined>;
 
   /**
    * As `update`, saving a new version made from the files of the one in use, and dropping the
@@ -49,8 +63,8 @@ export abstract class ShelfToolRepository {
    */
   abstract addVersion(
     toolId: string,
-    make: (tool: ShelfTool, filesInUse: readonly ToolFile[]) => NewVersion,
-  ): Promise<ShelfTool | undefined>;
+    make: (now: ToolToChange, filesInUse: readonly ToolFile[]) => NewVersion,
+  ): Promise<ToolChange | undefined>;
 
   /** Deletes a removed tool with its versions; false when it isn't under Removed tools. */
   abstract deleteRemoved(toolId: string): Promise<boolean>;

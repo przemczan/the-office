@@ -16,12 +16,14 @@ import {
   sum,
 } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import { oldestKeptVersion, type DoneBy, type ShelfTool } from "../../domain/shelf-tool.js";
+import { oldestKeptVersion, type ShelfTool } from "../../domain/shelf-tool.js";
 import type { ToolFile } from "../../domain/tool-files.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
   type NewVersion,
+  type ToolChange,
+  type ToolToChange,
 } from "../../ports/shelf-tool-repository.js";
 import {
   shelfToolFileContents,
@@ -29,9 +31,14 @@ import {
   shelfTools,
   shelfToolVersions,
 } from "./shelf-tools.schema.js";
+import { applyDataChange, savedDataOf, type Transaction } from "./stored-data.js";
+import { declarationOf, rowOf, toolOf } from "./tool-rows.js";
 
-type Row = typeof shelfTools.$inferSelect;
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+const FILE_COLUMNS = {
+  path: shelfToolFiles.path,
+  content: shelfToolFileContents.content,
+  fetchedFrom: shelfToolFiles.fetchedFrom,
+};
 
 @Injectable()
 export class PostgresShelfToolRepository extends ShelfToolRepository {
@@ -64,7 +71,7 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
 
   async versions(toolId: string): Promise<readonly KeptVersion[]> {
     const { toolId: _toolId, ...columns } = getTableColumns(shelfToolVersions);
-    return this.database
+    const kept = await this.database
       .select({
         ...columns,
         files: count(shelfToolFiles.path),
@@ -81,6 +88,10 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
       .where(eq(shelfToolVersions.toolId, toolId))
       .groupBy(shelfToolVersions.toolId, shelfToolVersions.number)
       .orderBy(desc(shelfToolVersions.number));
+    return kept.map((version) => ({
+      ...version,
+      declaration: declarationOf(version.declaration),
+    }));
   }
 
   files(toolId: string, version: number): Promise<readonly ToolFile[]> {
@@ -89,7 +100,7 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
 
   async file(toolId: string, version: number, path: string): Promise<ToolFile | undefined> {
     const [file] = await this.database
-      .select({ path: shelfToolFiles.path, content: shelfToolFileContents.content })
+      .select(FILE_COLUMNS)
       .from(shelfToolFiles)
       .innerJoin(shelfToolFileContents, eq(shelfToolFileContents.hash, shelfToolFiles.hash))
       .where(
@@ -106,38 +117,28 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
     await this.database.transaction(async (transaction) => {
       await transaction.insert(shelfTools).values(rowOf(made.tool));
       await saveVersion(transaction, made);
+      if (made.data) await applyDataChange(transaction, made.tool.id, made.data);
     });
   }
 
   update(
     toolId: string,
-    change: (tool: ShelfTool, keptVersions: readonly number[]) => ShelfTool,
-  ): Promise<ShelfTool | undefined> {
+    change: (now: ToolToChange) => ToolChange,
+  ): Promise<ToolChange | undefined> {
     return this.database.transaction(async (transaction) => {
-      const tool = await locked(transaction, toolId);
-      if (tool === undefined) return undefined;
-      const kept = await transaction
-        .select({ number: shelfToolVersions.number })
-        .from(shelfToolVersions)
-        .where(eq(shelfToolVersions.toolId, toolId));
-      return saveTool(
-        transaction,
-        change(
-          tool,
-          kept.map(({ number }) => number),
-        ),
-      );
+      const now = await locked(transaction, toolId);
+      return now && saveChange(transaction, change(now));
     });
   }
 
   addVersion(
     toolId: string,
-    make: (tool: ShelfTool, filesInUse: readonly ToolFile[]) => NewVersion,
-  ): Promise<ShelfTool | undefined> {
+    make: (now: ToolToChange, filesInUse: readonly ToolFile[]) => NewVersion,
+  ): Promise<ToolChange | undefined> {
     return this.database.transaction(async (transaction) => {
-      const tool = await locked(transaction, toolId);
-      if (tool === undefined) return undefined;
-      const made = make(tool, await filesOf(transaction, toolId, tool.versionInUse));
+      const now = await locked(transaction, toolId);
+      if (now === undefined) return undefined;
+      const made = make(now, await filesOf(transaction, toolId, now.tool.versionInUse));
       await saveVersion(transaction, made);
       await transaction
         .delete(shelfToolVersions)
@@ -148,7 +149,7 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
             ne(shelfToolVersions.number, made.tool.versionInUse),
           ),
         );
-      return saveTool(transaction, made.tool);
+      return saveChange(transaction, made);
     });
   }
 
@@ -187,18 +188,32 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
   }
 }
 
-async function locked(transaction: Transaction, toolId: string): Promise<ShelfTool | undefined> {
+/** The tool, its row held until the transaction ends. */
+async function locked(transaction: Transaction, toolId: string): Promise<ToolToChange | undefined> {
   const [row] = await transaction
     .select()
     .from(shelfTools)
     .where(eq(shelfTools.id, toolId))
     .for("update");
-  return row && toolOf(row);
+  if (row === undefined) return undefined;
+  const versions = await transaction
+    .select({ number: shelfToolVersions.number, declaration: shelfToolVersions.declaration })
+    .from(shelfToolVersions)
+    .where(eq(shelfToolVersions.toolId, toolId));
+  return {
+    tool: toolOf(row),
+    versions: new Map(
+      versions.map(({ number, declaration }) => [number, declarationOf(declaration)]),
+    ),
+    data: await savedDataOf(transaction, row),
+  };
 }
 
-async function saveTool(transaction: Transaction, tool: ShelfTool): Promise<ShelfTool> {
+async function saveChange(transaction: Transaction, change: ToolChange): Promise<ToolChange> {
+  const { tool, data } = change;
   await transaction.update(shelfTools).set(rowOf(tool)).where(eq(shelfTools.id, tool.id));
-  return tool;
+  if (data) await applyDataChange(transaction, tool.id, data);
+  return change;
 }
 
 async function saveVersion(
@@ -206,9 +221,10 @@ async function saveVersion(
   { tool, version, files }: NewVersion,
 ): Promise<void> {
   await transaction.insert(shelfToolVersions).values({ toolId: tool.id, ...version });
-  const hashed = files.map(({ path, content }) => ({
+  const hashed = files.map(({ path, content, fetchedFrom }) => ({
     path,
     content,
+    fetchedFrom,
     hash: createHash("sha256").update(content).digest("hex"),
   }));
   // By hash, so two versions saved at once insert the contents they share in one order.
@@ -217,11 +233,12 @@ async function saveVersion(
   ].toSorted((one, other) => (one.hash < other.hash ? -1 : 1));
   await transaction.insert(shelfToolFileContents).values(contents).onConflictDoNothing();
   await transaction.insert(shelfToolFiles).values(
-    hashed.map(({ path, hash, content }) => ({
+    hashed.map(({ path, hash, content, fetchedFrom }) => ({
       toolId: tool.id,
       version: version.number,
       path,
       hash,
+      fetchedFrom,
       bytes: content.byteLength,
     })),
   );
@@ -233,37 +250,9 @@ function filesOf(
   version: number,
 ): Promise<ToolFile[]> {
   return database
-    .select({ path: shelfToolFiles.path, content: shelfToolFileContents.content })
+    .select(FILE_COLUMNS)
     .from(shelfToolFiles)
     .innerJoin(shelfToolFileContents, eq(shelfToolFileContents.hash, shelfToolFiles.hash))
     .where(and(eq(shelfToolFiles.toolId, toolId), eq(shelfToolFiles.version, version)))
     .orderBy(asc(shelfToolFiles.path));
-}
-
-function rowOf({ switchedOff, removed, ...columns }: ShelfTool): Row {
-  return {
-    ...columns,
-    switchedOffBy: switchedOff?.by ?? null,
-    switchedOffAt: switchedOff?.at ?? null,
-    removedBy: removed?.by ?? null,
-    removedAt: removed?.at ?? null,
-  };
-}
-
-function toolOf({
-  switchedOffBy,
-  switchedOffAt,
-  removedBy,
-  removedAt,
-  ...columns
-}: Row): ShelfTool {
-  return {
-    ...columns,
-    switchedOff: doneBy(switchedOffBy, switchedOffAt),
-    removed: doneBy(removedBy, removedAt),
-  };
-}
-
-function doneBy(by: DoneBy["by"] | null, at: Date | null): DoneBy | null {
-  return by === null || at === null ? null : { by, at };
 }

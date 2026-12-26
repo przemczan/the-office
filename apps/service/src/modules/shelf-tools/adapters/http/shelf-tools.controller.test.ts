@@ -7,8 +7,11 @@ import {
   shelfToolFileSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
+  shelfToolCallResponseSchema,
+  shelfToolDataSchema,
   shelfToolSchema,
   type ShelfTool,
+  type ShelfToolCallResponse,
   type ShelfToolPagePass,
 } from "@the-office/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -29,16 +32,26 @@ import {
 import { RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
 import { ShelfToolsModule } from "../../shelf-tools.module.js";
-import { CTO_CHAT, CtosChat, shelfToolStandIns, SwitchedTabs } from "../../shelf-tools.fixtures.js";
+import {
+  CTO_CHAT,
+  CtosChat,
+  CtosSession,
+  EchoingInternet,
+  shelfToolStandIns,
+  SwitchedTabs,
+} from "../../shelf-tools.fixtures.js";
 
 const LOOK = {
   base: "dark",
   colours: Object.fromEntries(SHELF_TOOL_LOOK_COLOURS.map((name) => [name, "rgb(1, 2, 3)"])),
 };
+const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const chat = new CtosChat();
 const tabs = new SwitchedTabs();
+const internet = new EchoingInternet();
+const session = new CtosSession();
 let app: INestApplication;
 let database: FreshTestDatabase;
 let url: string;
@@ -54,7 +67,7 @@ beforeAll(async () => {
       EngineModule,
       ShelfToolsModule.register({ imports: [EngineModule], fontsFolder: "" }),
     ],
-    overrides: shelfToolStandIns(chat, tabs),
+    overrides: shelfToolStandIns(chat, tabs, internet, session),
     moduleOverrides: [
       { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
     ],
@@ -227,6 +240,176 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     expect((await send("POST", `/shelf-tools/${toolId}/page-passes`, LOOK)).status).toBe(422);
     expect((await send("POST", `/shelf-tools/${toolId}/switch-on`)).status).toBe(200);
     expect(await read(toolId)).toMatchObject({ state: "on", switchedOff: null });
+  });
+});
+
+/** What an open page's call of a tool answers, made of version 1 unless told. */
+async function calledByPage(
+  toolId: string,
+  toolsCall: unknown,
+  version = 1,
+): Promise<ShelfToolCallResponse> {
+  const response = await send("POST", `/shelf-tools/${toolId}/calls`, {
+    version,
+    page: PAGE,
+    call: toolsCall,
+  });
+  expect(response.status).toBe(200);
+  return shelfToolCallResponseSchema.parse(await response.json());
+}
+
+const access = (setting: string) => ({ version: 2, key: "reach-home-network", setting });
+
+describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
+  it("answers a call or says why not, whatever the tool sent", async () => {
+    const [mine, others] = [await made("Mine"), await made("Others")];
+
+    expect(await calledByPage(mine, { call: "data.set", name: "bins", value: [1] })).toEqual({
+      answer: { saved: true },
+    });
+    expect(await calledByPage(mine, { call: "data.get", name: "bins" })).toMatchObject({
+      answer: { value: [1] },
+    });
+    expect(await calledByPage(others, { call: "data.get", name: "bins" })).toEqual({
+      answer: { revision: 0 },
+    });
+    // Naming another tool is no part of any call.
+    for (const wrong of [
+      { call: "data.get", name: "bins", toolId: mine },
+      { call: "data.drop" },
+      "data.get",
+      null,
+    ]) {
+      expect(await calledByPage(others, wrong)).toMatchObject({ refusal: { code: "wrong-call" } });
+    }
+  });
+
+  it("sends a request's body and answers the address's, in base64", async () => {
+    const toolId = await made("Requests");
+    const body = Buffer.from([0, 255, 10]).toString("base64");
+
+    const { answer } = (await calledByPage(toolId, {
+      call: "fetch",
+      address: "https://example.com/",
+      method: "POST",
+      body,
+    })) as { answer: { status: number; body: string } };
+
+    expect([...internet.sent.at(-1)!.request.body!]).toEqual([0, 255, 10]);
+    expect(answer.status).toBe(200);
+    expect(Buffer.from(answer.body, "base64").toString()).toBe("https://example.com/");
+  });
+
+  it("downloads the data and its copies, clears it and brings a copy back", async () => {
+    const toolId = await made("Bin days");
+    await calledByPage(toolId, { call: "data.set", name: "bins", value: "glass" });
+    const saved = async () =>
+      shelfToolDataSchema.parse(await (await send("GET", `/shelf-tools/${toolId}/data`)).json());
+
+    const download = await send("GET", `/shelf-tools/${toolId}/data/values`);
+    expect(download.headers.get("content-disposition")).toMatch(/^attachment;.*Bin days data/);
+    expect(await download.json()).toEqual({ bins: "glass" });
+
+    expect((await send("DELETE", `/shelf-tools/${toolId}/data`)).status).toBe(204);
+    const { values, copies } = await saved();
+    expect([values, copies.length]).toEqual([0, 1]);
+    const copy = `/shelf-tools/${toolId}/data/copies/${copies[0]!.id}`;
+    expect(await (await send("GET", `${copy}/values`)).json()).toEqual({ bins: "glass" });
+    expect((await send("POST", `${copy}/bring-back`)).status).toBe(204);
+    expect((await saved()).values).toBe(1);
+  });
+
+  it("keeps the data and the access from a tab an Agent operates", async () => {
+    const toolId = await made("Shared");
+    const declaration = {
+      format: 1,
+      page: "index.html",
+      access: { "reach-home-network": "To read the meter." },
+    };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Asks.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    const tool = `/shelf-tools/${toolId}`;
+    const copy = `${tool}/data/copies/${PAGE}`;
+
+    tabs.operated = true;
+    const refused = await Promise.all([
+      send("PUT", `${tool}/access`, access("allowed")),
+      send("GET", `${tool}/data/values`),
+      send("GET", `${copy}/values`),
+      send("POST", `${copy}/bring-back`),
+      send("DELETE", `${tool}/data`),
+      send("POST", `${tool}/versions/1/use-with-data`, { copyId: null }),
+    ]);
+    const sentBefore = internet.sent.length;
+    const calls = [
+      await calledByPage(toolId, { call: "data.list" }, 2),
+      await calledByPage(toolId, { call: "fetch", address: "http://192.168.1.4/" }, 2),
+    ];
+    const takenBack = await send("PUT", `${tool}/access`, access("off"));
+    tabs.operated = false;
+
+    expect(refused.map(({ status }) => status)).toEqual(refused.map(() => 422));
+    expect(calls).toEqual(
+      calls.map(() => ({
+        refusal: { code: "not-allowed", message: "Stop sharing this tab first." },
+      })),
+    );
+    expect(internet.sent).toHaveLength(sentBefore);
+    expect(takenBack.status).toBe(200);
+    await send("PUT", `${tool}/access`, access("allowed"));
+    expect(await read(toolId)).toMatchObject({ access: [{ setting: "allowed" }] });
+    expect((await call("read_shelf_tool", { toolId })).text).toContain(
+      "reach-home-network is allowed",
+    );
+  });
+});
+
+describe("a file from an address", { timeout: 30_000 }, () => {
+  const address = "https://example.com/library.js";
+  const adding = (toolId: string, given: object = {}) =>
+    call("add_shelf_tool_file_from_address", {
+      toolId,
+      madeFrom: 1,
+      changed: "Adds the library.",
+      path: "libraries/library.txt",
+      address,
+      ...given,
+    });
+
+  it("is fetched from the internet alone, and makes the tool's next version", async () => {
+    const toolId = await made("Charts");
+
+    expect(await adding(toolId)).toMatchObject({ isError: false });
+
+    expect(internet.sent.at(-1)).toMatchObject({
+      request: { address, method: "GET" },
+      rules: { homeNetwork: false, receivedBytes: 2 * 1024 * 1024 },
+    });
+    expect(await read(toolId)).toMatchObject({
+      versionInUse: 2,
+      versions: [{ filesChanged: 1 }, {}],
+    });
+    expect((await call("read_shelf_tool", { toolId })).text).toContain(`fetched from ${address}`);
+  });
+
+  it("is refused without Web, at The Office's own path, and when no file answers", async () => {
+    const toolId = await made("No library");
+
+    session.mayUseWeb = false;
+    const withoutWeb = await adding(toolId);
+    session.mayUseWeb = true;
+    internet.status = 404;
+    const notThere = await adding(toolId);
+    internet.status = 200;
+
+    expect(withoutWeb).toMatchObject({ isError: true, text: expect.stringContaining("Web") });
+    expect(notThere).toMatchObject({ isError: true, text: expect.stringContaining("404") });
+    expect(await adding(toolId, { path: "office.js" })).toMatchObject({ isError: true });
+    expect(await read(toolId)).toMatchObject({ versionInUse: 1 });
   });
 });
 

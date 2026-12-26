@@ -12,7 +12,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { Declaration } from "../../domain/declaration.js";
+import type { CopyBefore } from "../../domain/saved-data.js";
 import type { ShelfToolAuthor } from "../../domain/shelf-tool.js";
+import type { ToolAccess } from "../../domain/tool-access.js";
+
+/** A version saved before a field was added to the declaration has none of it. */
+export type StoredDeclaration = Pick<Declaration, "format" | "page"> & Partial<Declaration>;
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => "bytea",
@@ -31,6 +36,11 @@ export const shelfTools = pgTable(
     colour: text("colour").notNull(),
     versionInUse: integer("version_in_use").notNull(),
     lastVersion: integer("last_version").notNull(),
+    access: jsonb("access").$type<ToolAccess>().notNull().default({}),
+    dataFormat: integer("data_format").notNull().default(1),
+    /** Counts every change of the saved data; a value keeps the count of its last change. */
+    dataRevision: integer("data_revision").notNull().default(0),
+    dataChangedAt: timestamp("data_changed_at", { withTimezone: true }),
     switchedOffBy: jsonb("switched_off_by").$type<ShelfToolAuthor>(),
     switchedOffAt: timestamp("switched_off_at", { withTimezone: true }),
     removedBy: jsonb("removed_by").$type<ShelfToolAuthor>(),
@@ -56,7 +66,7 @@ export const shelfToolVersions = pgTable(
     threadId: uuid("thread_id"),
     madeAt: timestamp("made_at", { withTimezone: true }).notNull(),
     madeFrom: integer("made_from"),
-    declaration: jsonb("declaration").$type<Declaration>().notNull(),
+    declaration: jsonb("declaration").$type<StoredDeclaration>().notNull(),
   },
   (table) => [primaryKey({ columns: [table.toolId, table.number] })],
 );
@@ -73,6 +83,8 @@ export const shelfToolFiles = pgTable(
     toolId: uuid("tool_id").notNull(),
     version: integer("version").notNull(),
     path: text("path").notNull(),
+    /** Where The Office fetched it from; null for a file an Agent wrote. */
+    fetchedFrom: text("fetched_from"),
     hash: text("hash")
       .notNull()
       .references(() => shelfToolFileContents.hash),
@@ -87,4 +99,49 @@ export const shelfToolFiles = pgTable(
     }).onDelete("cascade"),
     index("shelf_tool_files_hash").on(table.hash),
   ],
+);
+
+/** A tool's saved values, each as its JSON; `query_database` never reads them (spec §2.19). */
+export const shelfToolValues = pgTable(
+  "shelf_tool_values",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    json: text("json").notNull(),
+    bytes: integer("bytes").notNull(),
+    revision: integer("revision").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.toolId, table.name] })],
+);
+
+export const shelfToolDataCopies = pgTable(
+  "shelf_tool_data_copies",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    before: jsonb("before").$type<CopyBefore>().notNull(),
+    takenAt: timestamp("taken_at", { withTimezone: true }).notNull(),
+    dataFormat: integer("data_format").notNull(),
+  },
+  (table) => [
+    index("shelf_tool_data_copies_tool").on(table.toolId, table.takenAt),
+    index("shelf_tool_data_copies_taken_at").on(table.takenAt),
+  ],
+);
+
+export const shelfToolCopyValues = pgTable(
+  "shelf_tool_copy_values",
+  {
+    copyId: uuid("copy_id")
+      .notNull()
+      .references(() => shelfToolDataCopies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    json: text("json").notNull(),
+    bytes: integer("bytes").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.copyId, table.name] })],
 );

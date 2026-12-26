@@ -95,6 +95,8 @@ import {
   ServerPage,
   ServersPage,
 } from "./surfaces/servers/servers-page.tsx";
+import { AccessTab } from "./surfaces/tool-shelf/access-tab.tsx";
+import { DataTab } from "./surfaces/tool-shelf/data-tab.tsx";
 import { OpenToolPage } from "./surfaces/tool-shelf/open-tool-page.tsx";
 import { RemovedToolsPage } from "./surfaces/tool-shelf/removed-tools-page.tsx";
 import { ToolShelfPage } from "./surfaces/tool-shelf/tool-shelf-page.tsx";
@@ -654,6 +656,20 @@ const toolVersionsRoute = createRoute({
   getParentRoute: () => openToolRoute,
   path: "versions",
   component: VersionsTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolAccessRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "access",
+  component: AccessTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolDataRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "data",
+  component: DataTab,
   staticData: { title: "Tool shelf" },
 });
 
@@ -1328,7 +1344,7 @@ export const router = createRouter({
     ]),
     toolShelfRoute,
     removedToolsRoute,
-    openToolRoute.addChildren([toolTabRoute, toolVersionsRoute]),
+    openToolRoute.addChildren([toolTabRoute, toolVersionsRoute, toolAccessRoute, toolDataRoute]),
     filesSpacesRoute.addChildren([
       filesSpacesHomeRoute,
       filesSpaceRoute.addChildren([

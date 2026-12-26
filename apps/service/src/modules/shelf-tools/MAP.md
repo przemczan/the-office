@@ -4,15 +4,19 @@
 
 - The rules of a Tool version's files, in `domain/`: what a change does to them, their paths and limits (`changeFiles`), the declaration `tool.json` (`readDeclaration`), and what the files load (`referenceProblems`).
 - The tools, their versions and files (`ShelfTools` on `shelf_tools`, `shelf_tool_versions`, `shelf_tool_files` and `shelf_tool_file_contents`), the removed ones, and the daily sweep that deletes those for good after 30 days.
+- The one way in from an open tool (`ToolCalls`, behind `POST /shelf-tools/:toolId/calls`): each call is checked against the tool, its access and the limits as it comes. `office.js` (`domain/office-js.ts`) is the tool's end of it.
+- A tool's saved data and its copies (`SavedDataRepository` on `shelf_tool_values`, `shelf_tool_data_copies` and `shelf_tool_copy_values`), and `ToolData`, which the Data tab reads and which sweeps old copies daily.
+- The internet and the home network for tools (`NodeInternet`), with the addresses it refuses (`domain/address-rules.ts`), and the files fetched for an Agent (`FetchedFiles`).
 - The page passes and what they open (`ToolPages`): a version's files, `office.js`, `office.css` and the fonts, served below `/tool-pages/` by `ToolPagesController`.
 - The Agents' guide to building a tool (`guideWords`), made from the limits the module checks by.
 
 ## Talks to
 
 - Conversations: whose session a call came from (`SessionMakers`), the Threads and their version cards (`ToolThreads`), and the tools a message mentions (`ShelfToolMentions`).
-- Page bridge: whether an Agent may operate the user's tab (`OperatedTabs`), from which no tool is switched on or deleted for good.
+- Page bridge: whether an Agent may operate the user's tab (`OperatedTabs`), from which no tool is switched on or deleted for good, given access, has its data read or changed, or has a call answered (`UsersOwnTab`).
+- People: whether the session's person has Web (`RoleCards`), which fetching a file needs.
 - Engine: `OfficeToolRegistry`, for its Office actions and its hand-written tools.
-- The web, by `shelf-tool.changed` for every change.
+- The web, by `shelf-tool.changed` for every change, and `shelf-tool.data-changed`, which names the page that made it, so it isn't told its own.
 
 ## Traps
 
@@ -21,6 +25,12 @@
 - A file's bytes are kept once by their hash. The sweep locks the contents' table before it deletes, so a version being saved never loses contents it shares.
 - `/tool-pages/` is outside `/api` and open without sign-in: the pass in the address stands in for it. `configureHttp` leaves it out of the prefix, `localRequestRefusal` lets `Origin: null` through there alone, and telemetry skips it, as a span would keep the pass.
 - Passes are in memory, so a restart ends them all; an open page then needs **Reload**.
+- Only `ToolCalls` answers a tool. Which tool calls is The Office's page's word (`OpenedTool`), never in the call itself; the contract's strict schemas refuse a call that names one.
+- `NodeInternet` connects to the address it checked and never looks the name up again; anything that sends a tool's request goes through it.
+- Every version put in use starts with its access off, until versions can wait for the user (spec 2.19, "Until then").
+- The data's format is the shape the values have, not the version in use's `dataFormat`: they differ until the version converts it, and calls are refused with `convert-first` meanwhile.
+- The limits stand in `domain/` and in the contract both; `tool-calls.test.ts` holds them together.
+- `referenceProblems` reads fetched files of 2 MB: keep each pattern's reach bounded.
 - A new field of `tool.json`, call of `office.js` or limit goes into the guide (`words-for-agents.ts`) in the same change.
 
 ## Spec links
@@ -36,10 +46,18 @@ ShelfToolsModule
 
 ## Domain events
 
-- `domain/shelf-tool-events.ts`: ShelfToolChanged
+- `domain/shelf-tool-events.ts`: ShelfToolChanged, ShelfToolDataChanged
 
 ## HTTP routes (under `/api`)
 
+- `POST /shelf-tools/:toolId/calls`: ShelfToolCallsController.answer
+- `PUT /shelf-tools/:toolId/access`: ShelfToolDataController.setAccess
+- `GET /shelf-tools/:toolId/data`: ShelfToolDataController.read
+- `GET /shelf-tools/:toolId/data/values`: ShelfToolDataController.download
+- `GET /shelf-tools/:toolId/data/copies/:copyId/values`: ShelfToolDataController.downloadCopy
+- `DELETE /shelf-tools/:toolId/data`: ShelfToolDataController.clear
+- `POST /shelf-tools/:toolId/data/copies/:copyId/bring-back`: ShelfToolDataController.bringBack
+- `POST /shelf-tools/:toolId/versions/:version/use-with-data`: ShelfToolDataController.useVersionWithData
 - `GET /shelf-tools`: ShelfToolsController.list
 - `GET /shelf-tools/:toolId`: ShelfToolsController.read
 - `GET /shelf-tools/:toolId/versions/:version/files`: ShelfToolsController.files
@@ -52,13 +70,13 @@ ShelfToolsModule
 
 ## Tables
 
-- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_file_contents, shelf_tool_files
+- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_file_contents, shelf_tool_files, shelf_tool_values, shelf_tool_data_copies, shelf_tool_copy_values
 
 ## Files
 
 ### ./
 
-- `shelf-tools.fixtures.ts`: CTO_CHAT, CtosSession, CtosChat, SwitchedTabs, shelfToolStandIns
+- `shelf-tools.fixtures.ts`: CTO_CHAT, CtosSession, CtosChat, SwitchedTabs, EchoingInternet, shelfToolStandIns
 - `shelf-tools.module.ts`: ShelfToolsModuleOptions, ShelfToolsModule
 
 ### adapters/conversations/
@@ -74,12 +92,23 @@ ShelfToolsModule
 ### adapters/http/
 
 - `open-tools.ts`: OpenTools
+- `shelf-tool-calls.controller.ts`: ShelfToolCallsController
+- `shelf-tool-data.controller.ts`: ShelfToolDataController
 - `shelf-tool-office-actions.controller.ts`: ShelfToolOfficeActionsController
 - `shelf-tool-refusals.filter.ts`: ShelfToolRefusalsFilter
-- `shelf-tool-responses.ts`: toSummaryResponse, toToolResponse, toRemovedResponse
+- `shelf-tool-responses.ts`: toSummaryResponse, toToolResponse, toRemovedResponse, toDataResponse
 - `shelf-tools.controller.ts`: ShelfToolsController
 - `tool-pages.controller.ts`: ToolPagesController
+- `users-own-tab.ts`: UsersOwnTab
 - Tests: shelf-tools.controller.test.ts
+
+### adapters/internet/
+
+- `answer-body.ts`: AnswerBody, readAnswerBody
+- `node-internet.ts`: NodeInternetOptions, NodeInternet
+- `outgoing-request.ts`: OutgoingRequest, outgoingRequest, redirectedRequest, headersToSend
+- `workstation-networks.ts`: WorkstationSources, readWorkstationNetworks
+- Tests: node-internet.test.ts, workstation-networks.test.ts
 
 ### adapters/office-actions/
 
@@ -90,7 +119,7 @@ ShelfToolsModule
 - `shelf-tool-making-tools.ts`: ShelfToolMakingTools
 - `shelf-tool-reading-tools.ts`: ShelfToolReadingTools
 - `tool-answers.ts`: answered
-- `words-for-agents.ts`: toolLine, toolWords, guideWords
+- `words-for-agents.ts`: toolLine, toolWords, fileWords, guideWords
 
 ### adapters/page-bridge/
 
@@ -98,8 +127,11 @@ ShelfToolsModule
 
 ### adapters/postgres/
 
+- `postgres-saved-data-repository.ts`: PostgresSavedDataRepository
 - `postgres-shelf-tool-repository.ts`: PostgresShelfToolRepository
-- `shelf-tools.schema.ts`: shelfTools, shelfToolVersions, shelfToolFileContents, shelfToolFiles
+- `shelf-tools.schema.ts`: StoredDeclaration, shelfTools, shelfToolVersions, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolDataCopies, shelfToolCopyValues
+- `stored-data.ts`: Transaction, ToolRow, NEXT_REVISION, sizeOf, savedDataOf, applyDataChange
+- `tool-rows.ts`: rowOf, toolOf, declarationOf
 
 ### adapters/websocket/
 
@@ -107,31 +139,42 @@ ShelfToolsModule
 
 ### application/
 
-- `session-made-in.ts`: madeInSession
+- `fetched-files.ts`: FetchedFiles
+- `request-limits.ts`: RequestLimits
+- `session-made-in.ts`: madeInSession, refuseWithoutWeb
 - `shelf-tools.ts`: REMOVED_TOOLS_SWEEP, MadeIn, VersionChange, ShelfTools
+- `tool-calls.ts`: OpenedTool, ToolCalls
+- `tool-data.ts`: DATA_COPIES_SWEEP, ToolData
 - `tool-pages.ts`: GivenPass, PageFile, ToolPages
-- Tests: shelf-tools.test.ts
+- Tests: shelf-tools.test.ts, tool-calls.test.ts
 
 ### domain/
 
+- `address-rules.ts`: AddressPlace, WorkstationNetworks, placeOf, strictestPlace, isSameAddress
 - `author-words.ts`: authorWords
 - `content-type.ts`: contentTypeOf
-- `declaration.ts`: DECLARATION_FILE, NEWEST_FORMAT, Declaration, DeclarationRead, readDeclaration
+- `declaration.ts`: DECLARATION_FILE, NEWEST_FORMAT, Declaration, DECLARATION_DEFAULTS, DeclarationRead, readDeclaration
 - `file-references.ts`: referenceProblems
 - `guide-example.ts`: GUIDE_EXAMPLE
+- `internet-limits.ts`: REQUEST_MS, SENT_BYTES, RECEIVED_BYTES, REDIRECTS, REQUESTS_AT_ONCE, REQUESTS_A_MINUTE
 - `office-css.ts`: SANS_FONT, MONO_FONT, OFFICE_FONTS, ToolLook, officeCss
 - `office-js.ts`: OFFICE_JS
-- `shelf-tool-events.ts`: ShelfToolChanged
+- `saved-data.ts`: VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES, KEPT_COPIES, COPY_KEPT_DAYS, DataSize, CopyBefore, DataCopy, SavedData, DataChange, copyKeptUntil, oldestCopyKept, needsOlderData, dataAsVersionStarts, DataFormats, refuseUnlessReadable, convertsData, refuseBadName, StoredValue, storedValue, refusePastLimits
+- `shelf-tool-events.ts`: ShelfToolChanged, ShelfToolDataChanged
 - `shelf-tool-refused.ts`: ShelfToolRefused, ShelfToolNotFound
 - `shelf-tool.ts`: UserMention, ShelfToolAuthor, ShelfToolDetails, DoneBy, ShelfTool, ToolVersion, KEPT_VERSIONS, REMOVED_KEPT_DAYS, deletedForGoodAt, oldestKeptVersion, LineLimits, LINE_LIMITS, checkedDetails, lineProblems, refuseUnlessInUse
-- `tool-files.ts`: ToolFile, TextEdit, FilesChange, WRITTEN_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
+- `tool-access.ts`: ACCESS_KEYS, AccessKey, ToolAccess, AccessSetting, isAccessKey, withAccess
+- `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, ToolRequest, ToolRequestAnswer, ToolCall
+- `tool-files.ts`: ToolFile, TextEdit, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
 - `tool-page-policy.ts`: toolPageHeaders
-- Tests: tool-files.test.ts
+- Tests: address-rules.test.ts, file-references.test.ts, office-js.test.ts, tool-files.test.ts
 
 ### ports/
 
+- `internet.ts`: RequestRules, Internet
 - `office-fonts.ts`: OfficeFonts
 - `operated-tabs.ts`: OperatedTabs
+- `saved-data-repository.ts`: DataOfCall, SavedValue, ValuesReader, ValuesWriter, SavedDataRepository
 - `session-makers.ts`: SessionMaker, SessionMakers
-- `shelf-tool-repository.ts`: KeptVersion, NewVersion, ShelfToolRepository
+- `shelf-tool-repository.ts`: KeptVersion, ToolToChange, ToolChange, NewVersion, ShelfToolRepository
 - `tool-threads.ts`: ToolVersionMade, ToolThreads

@@ -1,12 +1,17 @@
 import { OFFICE_FILES, textOf, type ToolFile } from "./tool-files.js";
 
+// Each pattern looks only so far from where it starts, and a comment never closed runs to the end, so
+// a file fetched from an address can't hold The Office up.
+
 /** What an HTML file loads: a script's, picture's or other source, and a stylesheet or icon link. */
 const HTML_REFERENCE =
-  /<(?:script|img|audio|video|source|track)\b[^>]*?\ssrc\s*=\s*["']([^"']+)["']|<link\b[^>]*?\shref\s*=\s*["']([^"']+)["']/gi;
+  /<(?:script|img|audio|video|source|track)\b[^>]{0,1000}?\ssrc\s*=\s*["']([^"']+)["']|<link\b[^>]{0,1000}?\shref\s*=\s*["']([^"']+)["']/gi;
 /** A module's static imports and re-exports, each at the start of its line. */
-const MODULE_REFERENCE = /^[ \t]*(?:import|export)\b(?:[^"'`;()]*?\bfrom)?\s*["']([^"']+)["']/gm;
-const STYLESHEET_REFERENCE = /@import\s+["']([^"']+)["']|url\(\s*["']?([^"')\s]+)["']?\s*\)/gi;
-const COMMENTS = { html: /<!--[\s\S]*?-->/g, code: /\/\*[\s\S]*?\*\//g };
+const MODULE_REFERENCE =
+  /^[ \t]*(?:import|export)\b(?:[^"'`;()]{0,4000}?\bfrom)?\s*["']([^"']+)["']/gm;
+const STYLESHEET_REFERENCE =
+  /@import\s+["']([^"']+)["']|url\(\s*["']?([^"')\s]{1,500})["']?\s*\)/gi;
+const COMMENTS = { html: /<!--[\s\S]*?(?:-->|$)/g, code: /\/\*[\s\S]*?(?:\*\/|$)/g };
 
 /** An address with a scheme (`https:`), or one that only leaves the scheme out (`//`). */
 const ELSEWHERE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;

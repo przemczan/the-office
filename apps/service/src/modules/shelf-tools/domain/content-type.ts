@@ -9,6 +9,11 @@ const CONTENT_TYPES: ReadonlyMap<string, string> = new Map([
   ["svg", "image/svg+xml; charset=utf-8"],
   ["csv", "text/csv; charset=utf-8"],
   ["woff2", "font/woff2"],
+  ["png", "image/png"],
+  ["jpg", "image/jpeg"],
+  ["jpeg", "image/jpeg"],
+  ["gif", "image/gif"],
+  ["webp", "image/webp"],
 ]);
 
 /** What a tool's file is served as, by its extension; text a browser only shows when unknown. */

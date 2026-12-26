@@ -124,16 +124,94 @@ export const shelfToolVersionSchema = z.object({
   thread: z.object({ roleKey: z.string(), threadId: z.uuid() }).nullable(),
   files: z.int().positive(),
   bytes: z.int().nonnegative(),
+  /** The shape its saved data has: a version reads no data of a higher one. */
+  dataFormat: z.int().positive(),
 });
 export type ShelfToolVersion = z.infer<typeof shelfToolVersionSchema>;
+
+/**
+ * The access list (spec 2.19, "The access list"): what a tool may ask for in its declaration, and a
+ * user alone allows.
+ */
+export const SHELF_TOOL_ACCESS = ["reach-home-network"] as const;
+export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
+export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
+export const shelfToolAccessSettingSchema = z.enum(["off", "allowed"]);
+export type ShelfToolAccessSetting = z.infer<typeof shelfToolAccessSettingSchema>;
+
+/** One access the version in use asks for: the tool's own reason, and what the users set. */
+export const shelfToolAccessSchema = z.object({
+  key: shelfToolAccessKeySchema,
+  reason: z.string(),
+  setting: shelfToolAccessSettingSchema,
+});
+export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
+
+/** PUT /shelf-tools/:id/access, its body: one access set, counting from the tool's next call. */
+export const setShelfToolAccessSchema = z.object({
+  /** The version whose reason the user read: what they allow is never another version's. */
+  version: z.int().positive(),
+  key: shelfToolAccessKeySchema,
+  setting: shelfToolAccessSettingSchema,
+});
+export type SetShelfToolAccess = z.infer<typeof setShelfToolAccessSchema>;
 
 /** GET /shelf-tools/:id: an open tool with its kept versions, newest first. */
 export const shelfToolSchema = shelfToolSummarySchema.extend({
   /** Who switched it off and when, while it is switched off. */
   switchedOff: z.object({ by: z.string(), at: z.iso.datetime() }).nullable(),
+  /** What the version in use asks for, each with what the users set. */
+  access: z.array(shelfToolAccessSchema),
   versions: z.array(shelfToolVersionSchema),
 });
 export type ShelfTool = z.infer<typeof shelfToolSchema>;
+
+/** What a copy of the saved data was taken before (spec 2.19, "Copies of the data"). */
+export const shelfToolDataCopyBeforeSchema = z.discriminatedUnion("kind", [
+  /** A version that keeps its data in another shape was put in use. */
+  z.object({ kind: z.literal("version"), version: z.int().positive() }),
+  /** An earlier version that reads an older shape was gone back to. */
+  z.object({ kind: z.literal("going-back"), version: z.int().positive() }),
+  z.object({ kind: z.literal("bring-back") }),
+  z.object({ kind: z.literal("clear") }),
+]);
+export type ShelfToolDataCopyBefore = z.infer<typeof shelfToolDataCopyBeforeSchema>;
+
+export const shelfToolDataCopySchema = z.object({
+  id: z.uuid(),
+  before: shelfToolDataCopyBeforeSchema,
+  takenAt: z.iso.datetime(),
+  keptUntil: z.iso.datetime(),
+  /** The shape its values have: a version reads it when its own `dataFormat` is no lower. */
+  dataFormat: z.int().positive(),
+  values: z.int().nonnegative(),
+  bytes: z.int().nonnegative(),
+});
+export type ShelfToolDataCopy = z.infer<typeof shelfToolDataCopySchema>;
+
+/**
+ * GET /shelf-tools/:id/data: how much a tool saved, never the values, which a user downloads from
+ * GET /shelf-tools/:id/data/values and GET /shelf-tools/:id/data/copies/:copyId/values, each one
+ * JSON object of the values by name.
+ */
+export const shelfToolDataSchema = z.object({
+  /** The shape the values have now. */
+  dataFormat: z.int().positive(),
+  values: z.int().nonnegative(),
+  bytes: z.int().nonnegative(),
+  changedAt: z.iso.datetime().nullable(),
+  /** The copies kept, newest first. */
+  copies: z.array(shelfToolDataCopySchema),
+});
+export type ShelfToolData = z.infer<typeof shelfToolDataSchema>;
+
+/**
+ * POST /shelf-tools/:id/versions/:version/use-with-data, its body: which data an earlier version
+ * that reads an older shape starts with, a copy or, with null, the data as it is now. Either way
+ * the data of before is kept as a copy.
+ */
+export const useShelfToolVersionWithDataSchema = z.object({ copyId: z.uuid().nullable() });
+export type UseShelfToolVersionWithData = z.infer<typeof useShelfToolVersionWithDataSchema>;
 
 /** A tool under Removed tools. */
 export const removedShelfToolSchema = shelfToolFaceSchema.extend({
@@ -249,6 +327,19 @@ export const shelfToolWebEventSchema = webEventSchema.extend({
 });
 export type ShelfToolWebEvent = z.infer<typeof shelfToolWebEventSchema>;
 
+/**
+ * The web's event: a tool's saved data changed. `page` is the opening of the tool that changed it,
+ * null for a change made on the Data tab or with a version; `names` are the values changed, null
+ * when any may have.
+ */
+export const shelfToolDataWebEventSchema = webEventSchema.extend({
+  type: z.literal("shelf-tool.data-changed"),
+  toolId: z.uuid(),
+  page: z.uuid().nullable(),
+  names: z.array(z.string()).nullable(),
+});
+export type ShelfToolDataWebEvent = z.infer<typeof shelfToolDataWebEventSchema>;
+
 const toolIdInput = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
 
 /** What a tool shows itself by, as making one and Name and icon take it. */
@@ -283,7 +374,7 @@ export const USE_SHELF_TOOL_VERSION_ACTION = officeAction({
   name: "use_shelf_tool_version",
   title: "Use another version of a tool",
   description:
-    "Puts another version of a tool on the Tool shelf in use, such as an earlier one after a change that went wrong. Nothing is deleted: the later versions stay in the list, and the next change is made from the one in use and takes the next number.",
+    "Puts another version of a tool on the Tool shelf in use, such as an earlier one after a change that went wrong. Nothing is deleted: the later versions stay in the list, and the next change is made from the one in use and takes the next number. The tool's saved data stays as it is. A version that asks for the home network has it only once the user allows it on the tool's Access tab. A version that reads an older shape of the saved data is refused, as only the user chooses which data it starts with.",
   input: z.object({
     toolId: toolIdInput,
     version: z.int().positive().describe("The number of the version to use."),
@@ -300,7 +391,7 @@ export const SWITCH_OFF_SHELF_TOOL_ACTION = officeAction({
   name: "switch_off_shelf_tool",
   title: "Switch off a tool",
   description:
-    "Switches a tool on the Tool shelf off: its page no longer opens, for anyone, and its files and versions stay as they are. Only the user switches it on again.",
+    "Switches a tool on the Tool shelf off: its page no longer opens, for anyone, and its files, versions, saved data and access stay as they are. Only the user switches it on again.",
   input: z.object({ toolId: toolIdInput }),
   answer: shelfToolSchema,
   route: { method: "POST", path: "/shelf-tools/:toolId/switch-off" },
@@ -314,7 +405,7 @@ export const REMOVE_SHELF_TOOL_ACTION = officeAction({
   name: "remove_shelf_tool",
   title: "Remove a tool from the shelf",
   description:
-    "Removes a tool from the Tool shelf for everyone. It is kept with its versions for 30 days under Removed tools, where restore_shelf_tool brings it back, and is then deleted for good.",
+    "Removes a tool from the Tool shelf for everyone. It is kept with its versions and its saved data for 30 days under Removed tools, where restore_shelf_tool brings it back, and is then deleted for good.",
   input: z.object({ toolId: toolIdInput }),
   answer: z.void(),
   route: { method: "DELETE", path: "/shelf-tools/:toolId" },
@@ -329,7 +420,7 @@ export const RESTORE_SHELF_TOOL_ACTION = officeAction({
   name: "restore_shelf_tool",
   title: "Restore a removed tool",
   description:
-    "Brings a removed tool back to the Tool shelf with its versions, while it is still kept under Removed tools.",
+    "Brings a removed tool back to the Tool shelf with its versions and its saved data, while it is still kept under Removed tools. It has no access until the user allows it again.",
   input: z.object({ toolId: toolIdInput }),
   answer: shelfToolSchema,
   route: { method: "POST", path: "/removed-shelf-tools/:toolId/restore" },

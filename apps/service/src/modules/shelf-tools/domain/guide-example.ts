@@ -23,6 +23,7 @@ export const GUIDE_EXAMPLE: readonly { readonly path: string; readonly text: str
       <label>People <input name="people" type="number" min="1" value="4" /></label>
     </form>
     <p>Each pays <strong id="each"></strong></p>
+    <p id="problem" role="status"></p>
     <button id="copy" type="button">Copy</button>
     <button id="save" type="button">Save as CSV</button>
   </body>
@@ -44,9 +45,22 @@ const each = document.querySelector("#each");
 const show = () => {
   each.textContent = split(Number(form.total.value), Number(form.people.value) || 1);
 };
+const readPeople = async () => {
+  form.people.value = (await office.data.get("people")) ?? 4;
+  show();
+};
+const say = (problem) => {
+  document.querySelector("#problem").textContent = problem.message;
+};
+
 form.addEventListener("input", show);
+form.people.addEventListener("change", () => {
+  office.data.set("people", form.people.value).catch(say);
+});
 form.addEventListener("submit", (event) => event.preventDefault());
+office.data.onChange(() => readPeople().catch(say));
 show();
+readPeople().catch(say);
 
 document.querySelector("#copy").addEventListener("click", () => office.copy(each.textContent));
 

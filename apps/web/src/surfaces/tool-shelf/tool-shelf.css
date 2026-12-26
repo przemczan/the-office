@@ -252,11 +252,67 @@
   padding: 20px;
 }
 
-.tool-versions {
+.tool-tab-body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
   padding: 20px 24px 32px;
   overflow-y: auto;
+}
+
+.tool-tab-body > * {
+  flex: none;
+}
+
+/* ---- the Versions, Access and Data tabs */
+.tool-new-shape {
+  padding: 7px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-sunken);
+  color: var(--fg-2);
+  font: var(--type-caption);
+}
+
+.tool-row-words > .tool-row-why {
+  display: block;
+  color: var(--fg-2);
+}
+
+.tool-card-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tool-card-parts p {
+  margin: 0;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
+.tool-access {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tool-access-words {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-access-words > b {
+  font: var(--type-label);
+  font-weight: 600;
 }
 
 /* ---- full screen: the page takes the window, the shell around it hidden */
@@ -366,6 +422,20 @@
   font: var(--type-mono);
 }
 
+.tool-data-choice > * {
+  display: block;
+}
+
+.tool-data-choice > b {
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.tool-data-choice > small {
+  color: var(--fg-2);
+  font: var(--type-caption);
+}
+
 .tool-mark-tiles > span {
   display: block;
   margin-bottom: 6px;
@@ -396,7 +466,7 @@
 
 @media (max-width: 600px) {
   .tool-shelf,
-  .tool-versions {
+  .tool-tab-body {
     padding: 14px 14px 20px;
   }
 
@@ -462,6 +532,22 @@
 
   .tool-notice > button {
     width: 100%;
+  }
+
+  .tool-access-setting,
+  .tool-access-setting > [role="tablist"] {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* The design system sets a segment's height on the element. */
+  .tool-access-setting > [role="tablist"] {
+    height: 44px !important;
+  }
+
+  .tool-access-setting [role="tab"] {
+    flex: 1;
+    justify-content: center;
   }
 
   .tool-full-bar > span {

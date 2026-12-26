@@ -1,4 +1,9 @@
-import type { ShelfTool } from "@the-office/contracts";
+import {
+  shelfToolCallRequestSchema,
+  type ServerMessage,
+  type ShelfTool,
+  type ShelfToolDataWebEvent,
+} from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,10 +16,12 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import { ThreadDraftsProvider } from "../../shell/conversation/thread-drafts.tsx";
-import { SHELF_TOOLS } from "../../api/shelf-tools.ts";
+import { EventStreamProvider, useConnectedEventStream } from "../../api/event-stream-provider.tsx";
+import { SHELF_TOOLS, shelfToolEventInvalidations } from "../../api/shelf-tools.ts";
 import { ShelfToolVersionCard } from "../../shell/conversation/shelf-tool-version-card.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { ToolShelfPage } from "./tool-shelf-page.tsx";
+import { TOOL, TOOL_ID as ID } from "./tool-shelf.fixtures.ts";
 import { ToolTab } from "./tool-tab.tsx";
 
 vi.mock("../../shell/chat/use-chat.tsx", () => ({
@@ -23,18 +30,6 @@ vi.mock("../../shell/chat/use-chat.tsx", () => ({
 
 afterEach(closePage);
 
-const ID = "5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11";
-const TOOL: ShelfTool = {
-  id: ID,
-  name: "Tip splitter",
-  whatItDoes: "Splits a bill.",
-  icon: "receipt",
-  colour: "teal",
-  state: "on",
-  versionInUse: 1,
-  switchedOff: null,
-  versions: [],
-};
 const PASSES = `/api/shelf-tools/${ID}/page-passes`;
 
 const opensVersionOne: Answers = {
@@ -47,10 +42,60 @@ const opensVersionOne: Answers = {
 
 function tabOf(tool: ShelfTool): () => ReactNode {
   return () => (
-    <OpenToolContext value={tool}>
-      <ToolTab />
-    </OpenToolContext>
+    <EventStreamProvider
+      invalidations={shelfToolEventInvalidations}
+      cacheUpdates={{}}
+      onSignedOut={() => undefined}
+      openWebSocket={() => {
+        socket = new FakeWebSocket();
+        return socket as unknown as WebSocket;
+      }}
+    >
+      <OpenToolContext value={tool}>
+        <Connected />
+        <ToolTab />
+      </OpenToolContext>
+    </EventStreamProvider>
   );
+}
+
+let socket: FakeWebSocket | undefined;
+
+/** A WebSocket the test feeds as the service would. */
+class FakeWebSocket extends EventTarget {
+  readyState: number = WebSocket.OPEN;
+
+  send(): void {}
+
+  close(): void {}
+
+  receive(message: ServerMessage): void {
+    this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
+  }
+}
+
+function Connected(): ReactNode {
+  useConnectedEventStream(true);
+  return null;
+}
+
+/** Says hello from the frame as `office.js` does, and gives the end of the channel it is handed. */
+function helloFrom(frame: HTMLIFrameElement | null): MessagePort {
+  const opened = frame?.contentWindow;
+  if (!opened) throw new Error("The tool's frame isn't open.");
+  let port: MessagePort | undefined;
+  vi.spyOn(opened, "postMessage").mockImplementation((...sent: readonly unknown[]) => {
+    [port] = sent[2] as [MessagePort];
+  });
+  const hello = new MessageEvent("message", { data: { office: "hello" }, origin: "null" });
+  Object.defineProperty(hello, "source", { value: opened });
+  window.dispatchEvent(hello);
+  if (port === undefined) throw new Error("The frame was handed no port.");
+  return port;
+}
+
+function tell(event: ShelfToolDataWebEvent): void {
+  act(() => socket?.receive({ type: "event", event }));
 }
 
 function shelf(): ReactNode {
@@ -113,6 +158,51 @@ describe("a tool's page", () => {
 
     expect(page.textContent).toContain("The tool left its page");
     expect(frameOf(page)).toBeNull();
+  });
+
+  it("makes its tool's calls as the tool and version it opened, and tells it only of others' changes", async () => {
+    const sent = stubService({
+      ...opensVersionOne,
+      [`POST /api/shelf-tools/${ID}/calls`]: () => ({
+        status: 200,
+        body: { refusal: { code: "switched-off", message: "This tool is switched off." } },
+      }),
+    });
+    const { page } = await openPage("/", { "/": tabOf(TOOL) });
+    await until(() => expect(frameOf(page)).not.toBeNull());
+    const port = helloFrom(frameOf(page));
+    const heard: unknown[] = [];
+    port.addEventListener("message", ({ data }) => heard.push(data));
+    port.start();
+    const call = { call: "data.list", toolId: "another", version: 9 };
+
+    port.postMessage({ id: 1, call, toolId: "another", version: 9, page: "another" });
+    await until(() =>
+      expect(heard).toEqual([
+        { id: 1, refusal: { code: "switched-off", message: "This tool is switched off." } },
+      ]),
+    );
+    const calls = sent.filter(({ request }) => request.endsWith("/calls"));
+    expect(calls).toEqual([
+      {
+        request: `POST /api/shelf-tools/${ID}/calls`,
+        body: { version: 1, page: expect.any(String), call },
+      },
+    ]);
+
+    const { page: own } = shelfToolCallRequestSchema.parse(calls[0]?.body);
+    const changed: ShelfToolDataWebEvent = {
+      type: "shelf-tool.data-changed",
+      occurredAt: "2026-12-26T10:00:00.000Z",
+      toolId: ID,
+      page: null,
+      names: ["bins"],
+    };
+    tell({ ...changed, page: own, names: ["own"] });
+    tell({ ...changed, toolId: crypto.randomUUID(), names: ["another tool's"] });
+    tell(changed);
+    await until(() => expect(heard.slice(1)).toEqual([{ changed: ["bins"] }]));
+    port.close();
   });
 
   it("asks for no pass while the tool is switched off, and switches it on", async () => {

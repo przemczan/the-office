@@ -359,3 +359,97 @@ test("a removed tool is restored from Removed tools, or deleted there for good",
   await expect(removed).toHaveCount(0);
   expect((await page.request.get(`/api/shelf-tools/${toolId}`)).status()).toBe(404);
 });
+
+/** A tool that keeps a list with The Office, and shows it as it changes anywhere. */
+const KEEPER_FILES: ToolFiles = {
+  "tool.json": `{ "format": 1, "page": "index.html" }`,
+  "index.html": `<!doctype html>
+<title>Keeper</title>
+<script src="office.js"></script>
+<label>Entry <input id="entry" /></label>
+<button id="add" type="button">Add</button>
+<output id="entries"></output>
+<script type="module" src="keeper.js"></script>`,
+  "keeper.js": `const entries = document.querySelector("#entries");
+const show = async () => {
+  entries.textContent = JSON.stringify((await office.data.get("entries")) ?? []);
+};
+document.querySelector("#add").addEventListener("click", async () => {
+  const entry = document.querySelector("#entry").value;
+  await office.data.change("entries", (before = []) => [...before, entry]);
+  await show();
+});
+office.data.onChange(show);
+await show();`,
+};
+
+test(
+  "a tool's data is there on every device as it changes, and no other tool reads it",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const name = uniqueName("Keeper");
+    const keeper = {
+      whatItDoes: "Keeps a list.",
+      versions: [{ changed: "Keeps it.", files: KEEPER_FILES }],
+    } as const;
+    const toolId = await seedShelfTool({ name, ...keeper });
+    const add = async (on: Page, entry: string): Promise<void> => {
+      const tool = toolPage(on, name);
+      await tool.getByLabel("Entry").fill(entry);
+      await tool.getByRole("button", { name: "Add" }).click();
+    };
+    await page.goto(`/tools/${toolId}`);
+    await expect(toolPage(page, name).locator("#entries")).toHaveText("[]");
+    const other = await context.newPage();
+    await other.goto(`/tools/${toolId}`);
+    await expect(toolPage(other, name).locator("#entries")).toHaveText("[]");
+
+    await add(page, "glass");
+    await expect(toolPage(other, name).locator("#entries")).toHaveText('["glass"]');
+    await add(other, "paper");
+    await expect(toolPage(page, name).locator("#entries")).toHaveText('["glass","paper"]');
+
+    await page.reload();
+    await expect(toolPage(page, name).locator("#entries")).toHaveText('["glass","paper"]');
+
+    const anothersName = uniqueName("Another keeper");
+    await page.goto(`/tools/${await seedShelfTool({ name: anothersName, ...keeper })}`);
+    await expect(toolPage(page, anothersName).locator("#entries")).toHaveText("[]");
+  },
+);
+
+test(
+  "a tool's requests never reach The Office or its workstation, nor the home network unasked",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Knocker");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Tries addresses no tool may reach.",
+      versions: [
+        {
+          changed: "Tries them.",
+          files: {
+            "tool.json": `{ "format": 1, "page": "index.html" }`,
+            "index.html": `<!doctype html>
+<title>Knocker</title>
+<script src="office.js"></script>
+<pre id="outcomes"></pre>
+<script type="module" src="knock.js"></script>`,
+            "knock.js": `const own = new URL("/api/shelf-tools", location.href).href;
+const outcomes = [];
+for (const address of [own, "http://127.0.0.1/", "http://localhost/", "http://[::1]/", "http://0.0.0.0/", "http://169.254.169.254/", "http://10.255.255.1/"]) {
+  outcomes.push(await office.fetch(address).then(({ status }) => status, ({ code }) => code));
+}
+document.querySelector("#outcomes").textContent = outcomes.join(" ");`,
+          },
+        },
+      ],
+    });
+    await page.goto(`/tools/${toolId}`);
+
+    await expect(toolPage(page, name).locator("#outcomes")).toHaveText(
+      [...Array.from({ length: 6 }, () => "address-refused"), "not-allowed"].join(" "),
+    );
+  },
+);

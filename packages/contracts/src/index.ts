@@ -41,6 +41,7 @@ export * from "./record-links.js";
 export * from "./roadmaps.js";
 export * from "./run-environments.js";
 export * from "./servers.js";
+export * from "./shelf-tool-calls.js";
 export * from "./shelf-tools.js";
 export * from "./skills.js";
 export * from "./stage-context-limits.js";

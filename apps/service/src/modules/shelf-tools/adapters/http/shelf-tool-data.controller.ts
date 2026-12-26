@@ -1,0 +1,130 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Put,
+  StreamableFile,
+  UseFilters,
+} from "@nestjs/common";
+import {
+  setShelfToolAccessSchema,
+  useShelfToolVersionWithDataSchema,
+  type SetShelfToolAccess,
+  type ShelfTool as ShelfToolResponse,
+  type ShelfToolData,
+  type UseShelfToolVersionWithData,
+} from "@the-office/contracts";
+import { z } from "zod";
+import { dispositionOf } from "../../../../platform/http/content-disposition.js";
+import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
+import { ShelfTools } from "../../application/shelf-tools.js";
+import { ToolData } from "../../application/tool-data.js";
+import { OpenTools } from "./open-tools.js";
+import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
+import { toDataResponse } from "./shelf-tool-responses.js";
+import { UsersOwnTab } from "./users-own-tab.js";
+
+const toolParams = z.object({ toolId: z.uuid() });
+const copyParams = toolParams.extend({ copyId: z.uuid() });
+const versionParams = toolParams.extend({ version: z.coerce.number().int().positive() });
+
+/** A tool's access and its saved data, the users' alone (spec §2.19, "Who gives access"). */
+@Controller("shelf-tools/:toolId")
+@UseFilters(ShelfToolRefusalsFilter)
+export class ShelfToolDataController {
+  constructor(
+    private readonly tools: ShelfTools,
+    private readonly data: ToolData,
+    private readonly openTools: OpenTools,
+    private readonly usersOwnTab: UsersOwnTab,
+  ) {}
+
+  /** Taking access back only narrows, so a shared tab may do it. */
+  @Put("access")
+  async setAccess(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolAccessSchema))
+    { version, key, setting }: SetShelfToolAccess,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    if (setting !== "off") this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setAccess(toolId, version, key, setting);
+    return this.openTools.response(toolId);
+  }
+
+  @Get("data")
+  async read(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+  ): Promise<ShelfToolData> {
+    return toDataResponse(await this.data.saved(toolId));
+  }
+
+  @Get("data/values")
+  @Header("Cache-Control", "no-store")
+  async download(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<StreamableFile> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    const { name } = await this.tools.get(toolId);
+    return jsonFile(await this.data.valuesJson(toolId), `${name} data.json`);
+  }
+
+  @Get("data/copies/:copyId/values")
+  @Header("Cache-Control", "no-store")
+  async downloadCopy(
+    @Param(new ContractPipe(copyParams)) { toolId, copyId }: z.infer<typeof copyParams>,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<StreamableFile> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    const { name } = await this.tools.get(toolId);
+    return jsonFile(await this.data.copyJson(toolId, copyId), `${name} data copy.json`);
+  }
+
+  @Delete("data")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async clear(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<void> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.clearData(toolId);
+  }
+
+  @Post("data/copies/:copyId/bring-back")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async bringBack(
+    @Param(new ContractPipe(copyParams)) { toolId, copyId }: z.infer<typeof copyParams>,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<void> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.bringBackCopy(toolId, copyId);
+  }
+
+  @Post("versions/:version/use-with-data")
+  @HttpCode(HttpStatus.OK)
+  async useVersionWithData(
+    @Param(new ContractPipe(versionParams)) { toolId, version }: z.infer<typeof versionParams>,
+    @Body(new ContractPipe(useShelfToolVersionWithDataSchema))
+    { copyId }: UseShelfToolVersionWithData,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.useVersionWithData(toolId, version, copyId);
+    return this.openTools.response(toolId);
+  }
+}
+
+function jsonFile(json: string, name: string): StreamableFile {
+  return new StreamableFile(Buffer.from(json), {
+    type: "application/json",
+    disposition: dispositionOf("attachment", name),
+  });
+}

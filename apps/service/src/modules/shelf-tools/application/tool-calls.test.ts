@@ -1,0 +1,305 @@
+import type { INestApplication } from "@nestjs/common";
+import {
+  SHELF_TOOL_ACCESS,
+  SHELF_TOOL_DATA_MAX_BYTES,
+  SHELF_TOOL_DATA_MAX_VALUES,
+  SHELF_TOOL_VALUE_MAX_BYTES,
+  SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
+} from "@the-office/contracts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startTestApplication } from "../../../../test/test-application.js";
+import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
+import { EventsModule } from "../../../platform/events/events.module.js";
+import { Schedule } from "../../../platform/schedule/schedule.js";
+import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
+import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
+import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
+import { REQUESTS_A_MINUTE } from "../domain/internet-limits.js";
+import {
+  DATA_BYTES,
+  DATA_VALUES,
+  KEPT_COPIES,
+  VALUE_BYTES,
+  VALUE_NAME_LENGTH,
+} from "../domain/saved-data.js";
+import { ACCESS_KEYS } from "../domain/tool-access.js";
+import type { ToolCall } from "../domain/tool-call.js";
+import { Internet } from "../ports/internet.js";
+import { SavedDataRepository } from "../ports/saved-data-repository.js";
+import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { EchoingInternet } from "../shelf-tools.fixtures.js";
+import { ShelfTools } from "./shelf-tools.js";
+import { ToolCalls } from "./tool-calls.js";
+import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
+
+const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
+const BY_CTO = { author: { kind: "person", roleKey: "cto" }, threadId: null } as const;
+const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const FETCH: ToolCall = {
+  call: "fetch",
+  request: { address: "http://192.168.1.4/", method: "GET", headers: [], body: null },
+};
+
+const internet = new EchoingInternet();
+let app: INestApplication;
+let database: FreshTestDatabase;
+let tools: ShelfTools;
+let calls: ToolCalls;
+let data: ToolData;
+let schedule: ManualSchedule;
+
+beforeAll(async () => {
+  database = await freshTestDatabase();
+  ({ app } = await startTestApplication({
+    database: { url: database.url },
+    imports: [EventsModule, ScheduleModule],
+    providers: [
+      { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
+      { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
+      { provide: Internet, useValue: internet },
+      ShelfTools,
+      ToolCalls,
+      ToolData,
+    ],
+  }));
+  tools = app.get(ShelfTools);
+  calls = app.get(ToolCalls);
+  data = app.get(ToolData);
+  schedule = app.get(Schedule);
+});
+
+afterAll(async () => {
+  await app.close();
+  await database.drop();
+});
+
+function declaring(fields: object) {
+  const declaration = JSON.stringify({ format: 1, page: "index.html", ...fields });
+  return {
+    changed: "Declares it.",
+    files: {
+      write: [
+        { path: "tool.json", text: declaration },
+        { path: "index.html", text: "<p>Bins</p>" },
+      ],
+      edit: [],
+      remove: [],
+    },
+  };
+}
+
+async function aTool(fields: object = {}): Promise<string> {
+  const details = { name: "Bins", whatItDoes: "Says it.", icon: "trash-2", colour: "green" };
+  return (await tools.create(details, declaring(fields), BY_CTO)).id;
+}
+
+function call(toolId: string, made: ToolCall, version = 1): Promise<unknown> {
+  return calls.answer({ toolId, version, page: PAGE }, made);
+}
+
+function set(toolId: string, name: string, value: unknown, version = 1): Promise<unknown> {
+  return call(toolId, { call: "data.set", name, value }, version);
+}
+
+function get(toolId: string, name: string, version = 1): Promise<unknown> {
+  return call(toolId, { call: "data.get", name }, version);
+}
+
+/** A tool with "bins" saved by version 1, and version 2 in use, which keeps it in a new shape. */
+async function reshaped(): Promise<string> {
+  const id = await aTool();
+  await set(id, "bins", ["glass"]);
+  await tools.change(id, 1, declaring({ dataFormat: 2 }), BY_CTO);
+  return id;
+}
+
+async function converted(): Promise<string> {
+  const id = await reshaped();
+  const { revision } = (await call(id, { call: "data.read-to-convert" }, 2)) as {
+    revision: number;
+  };
+  await call(id, { call: "data.convert", revision, values: { bins: { glass: true } } }, 2);
+  return id;
+}
+
+describe("a tool's calls", { timeout: 30_000 }, () => {
+  it("are held to the limits and the access list the contract tells", () => {
+    expect([VALUE_NAME_LENGTH, VALUE_BYTES, DATA_BYTES, DATA_VALUES]).toEqual([
+      SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
+      SHELF_TOOL_VALUE_MAX_BYTES,
+      SHELF_TOOL_DATA_MAX_BYTES,
+      SHELF_TOOL_DATA_MAX_VALUES,
+    ]);
+    expect(ACCESS_KEYS).toEqual(SHELF_TOOL_ACCESS);
+  });
+
+  it("save and read the tool's own data, and never another's", async () => {
+    const [mine, others] = [await aTool(), await aTool()];
+    await set(mine, "bins/glass", { day: 3 });
+    await set(others, "theirs", "kept apart");
+
+    expect(await get(mine, "bins/glass")).toMatchObject({ value: { day: 3 } });
+    expect(await get(mine, "theirs")).toEqual({ revision: 0 });
+    expect(await call(mine, { call: "data.list", startsWith: "" })).toEqual({
+      names: ["bins/glass"],
+    });
+    await call(mine, { call: "data.delete", name: "theirs" });
+    expect(await get(others, "theirs")).toMatchObject({ value: "kept apart" });
+  });
+
+  it("don't write over a value changed meanwhile", async () => {
+    const id = await aTool();
+    const add = (value: number, ifRevision: number) =>
+      call(id, { call: "data.set", name: "count", value, ifRevision });
+
+    const outcomes = await Promise.all([add(1, 0), add(2, 0)]);
+    expect(outcomes).toEqual(expect.arrayContaining([{ saved: true }, { saved: false }]));
+    const { revision } = (await get(id, "count")) as { revision: number };
+    expect(await add(3, revision)).toEqual({ saved: true });
+  });
+
+  it("refuse what passes a limit, and change nothing", async () => {
+    const id = await aTool();
+    const megabyte = "a".repeat(VALUE_BYTES - 2);
+    await expect(set(id, "big", `${megabyte}a`)).rejects.toMatchObject({ code: "limit" });
+    await expect(set(id, "a".repeat(201), 1)).rejects.toMatchObject({ code: "limit" });
+    await expect(set(id, "a\0", 1)).rejects.toMatchObject({ code: "wrong-call" });
+
+    for (let each = 0; each < 20; each++) await set(id, `value ${each}`, megabyte);
+    await expect(set(id, "one more", 1)).rejects.toMatchObject({ code: "limit" });
+    expect(await data.saved(id)).toMatchObject({ values: 20, bytes: DATA_BYTES });
+  });
+
+  it("are refused while the tool is switched off or removed", async () => {
+    const id = await aTool();
+    await tools.switchOff(id, ANN);
+    await expect(set(id, "a", 1)).rejects.toMatchObject({ code: "switched-off" });
+    await expect(call(id, FETCH)).rejects.toMatchObject({ code: "switched-off" });
+    await tools.remove(id, ANN);
+    await expect(get(id, "a")).rejects.toMatchObject({ code: "switched-off" });
+  });
+
+  it("reach the home network only while the users allow it", async () => {
+    const id = await aTool({ access: { "reach-home-network": "To read the meter." } });
+    const homeNetwork = async () => {
+      await call(id, FETCH);
+      return internet.sent.at(-1)?.rules.homeNetwork;
+    };
+
+    expect(await homeNetwork()).toBe(false);
+    await tools.setAccess(id, 1, "reach-home-network", "allowed");
+    expect(await homeNetwork()).toBe(true);
+    await tools.setAccess(id, 1, "reach-home-network", "off");
+    expect(await homeNetwork()).toBe(false);
+
+    await tools.setAccess(id, 1, "reach-home-network", "allowed");
+    await tools.change(id, 1, declaring({}), BY_CTO);
+    expect(await homeNetwork()).toBe(false);
+    await expect(tools.setAccess(id, 2, "reach-home-network", "allowed")).rejects.toThrow(
+      "Version 2 doesn't ask for this access.",
+    );
+  });
+
+  it("reach it by no version but the one the user read as they allowed it", async () => {
+    const asking = { access: { "reach-home-network": "To read the meter." } };
+    const id = await aTool(asking);
+    await tools.change(id, 1, declaring(asking), BY_CTO);
+
+    await expect(tools.setAccess(id, 1, "reach-home-network", "allowed")).rejects.toThrow(
+      "Version 2 is in use now.",
+    );
+    await tools.setAccess(id, 2, "reach-home-network", "allowed");
+    expect(await tools.setAccess(id, 1, "reach-home-network", "off")).toMatchObject({ access: {} });
+  });
+
+  it("send at most 300 requests a minute", async () => {
+    const id = await aTool();
+    schedule.setTime(new Date());
+    for (let each = 0; each < REQUESTS_A_MINUTE; each++) await call(id, FETCH);
+    await expect(call(id, FETCH)).rejects.toMatchObject({ code: "limit" });
+    schedule.setTime(new Date(schedule.now().getTime() + 61_000));
+    await expect(call(id, FETCH)).resolves.toMatchObject({ status: 200 });
+    schedule.followSystemTime();
+  });
+});
+
+describe("saved data in a new shape", { timeout: 30_000 }, () => {
+  it("is converted whole, once, after a copy was kept", async () => {
+    const id = await reshaped();
+    expect((await data.saved(id)).copies).toMatchObject([
+      { before: { kind: "version", version: 2 }, dataFormat: 1, values: 1 },
+    ]);
+    await expect(get(id, "bins", 2)).rejects.toMatchObject({ code: "convert-first" });
+
+    const read = (await call(id, { call: "data.read-to-convert" }, 2)) as { revision: number };
+    expect(read).toMatchObject({ needed: true, from: 1, values: { bins: ["glass"] } });
+    const convert: ToolCall = {
+      call: "data.convert",
+      revision: read.revision,
+      values: { bins: { glass: true } },
+    };
+    expect(await call(id, convert, 2)).toEqual({ saved: true });
+    expect(await call(id, convert, 2)).toEqual({ saved: false });
+
+    expect(await call(id, { call: "data.read-to-convert" }, 2)).toEqual({ needed: false });
+    expect(await get(id, "bins", 2)).toMatchObject({ value: { glass: true } });
+    await expect(set(id, "bins", [], 1)).rejects.toMatchObject({ code: "reload-first" });
+  });
+
+  it("has a user choose what an earlier version starts with", async () => {
+    const id = await converted();
+    await expect(tools.useVersion(id, 1)).rejects.toThrow("Only the user chooses");
+    const [copy] = (await data.saved(id)).copies;
+
+    await tools.useVersionWithData(id, 1, copy!.id);
+    expect(await get(id, "bins")).toMatchObject({ value: ["glass"] });
+    // Version 2, still open somewhere, never converts the data under version 1.
+    await expect(call(id, { call: "data.read-to-convert" }, 2)).rejects.toMatchObject({
+      code: "reload-first",
+    });
+    expect((await data.saved(id)).copies).toMatchObject([
+      { before: { kind: "going-back", version: 1 }, dataFormat: 2 },
+      { before: { kind: "version", version: 2 }, dataFormat: 1 },
+    ]);
+  });
+
+  it("goes back with the data as it is now, when the user says so", async () => {
+    const id = await converted();
+    await tools.useVersionWithData(id, 1, null);
+    expect(await get(id, "bins")).toMatchObject({ value: { glass: true } });
+  });
+});
+
+describe("the copies of a tool's data", { timeout: 30_000 }, () => {
+  it("are kept before Clear and Bring back, and reached by their own tool alone", async () => {
+    const [id, another] = [await aTool(), await aTool()];
+    await set(id, "bins", 1);
+    await tools.clearData(id);
+    const [copy] = (await data.saved(id)).copies;
+    expect(copy).toMatchObject({ before: { kind: "clear" }, values: 1 });
+    expect(await get(id, "bins")).toEqual({ revision: 0 });
+
+    await expect(tools.bringBackCopy(another, copy!.id)).rejects.toThrow("isn't kept any more");
+    await expect(data.copyJson(another, copy!.id)).rejects.toThrow("isn't kept any more");
+    await set(id, "paper", 2);
+    await tools.bringBackCopy(id, copy!.id);
+    expect(JSON.parse(await data.valuesJson(id))).toEqual({ bins: 1 });
+    expect((await data.saved(id)).copies[0]).toMatchObject({ before: { kind: "bring-back" } });
+  });
+
+  it("are the newest five, for 30 days", async () => {
+    const id = await aTool();
+    for (let each = 0; each <= KEPT_COPIES; each++) {
+      await set(id, "round", each);
+      await tools.clearData(id);
+    }
+    expect((await data.saved(id)).copies).toHaveLength(KEPT_COPIES);
+
+    schedule.setTime(new Date(Date.now() + 31 * DAY_MS));
+    await schedule.runDaily(DATA_COPIES_SWEEP);
+    schedule.followSystemTime();
+    expect((await data.saved(id)).copies).toEqual([]);
+  });
+});

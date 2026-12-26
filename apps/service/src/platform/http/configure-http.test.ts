@@ -315,7 +315,7 @@ describe("the sign-in guard", () => {
 describe("the JSON body", () => {
   const LARGE = { text: "x".repeat(200 * 1024) };
 
-  it("is read up to 16 MB from a signed-in device", async () => {
+  it("is read up to 24 MB from a signed-in device", async () => {
     const reply = await send(
       "POST",
       "/api/probe",

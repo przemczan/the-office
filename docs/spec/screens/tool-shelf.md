@@ -6,12 +6,13 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ## Not built yet
 
-- The Record, Access and Data tabs, their routes and `?review=`: an open tool has the tabs **Tool** and **Versions**.
-- The windows [Reviewing a version](#reviewing-a-version) and [Asked first](#asked-first), and the choice of saved data in Use this version.
+- The Record tab, its route and `?review=`: an open tool has the tabs **Tool**, **Versions**, **Access** and **Data**.
+- On the Access tab, all but **Internet and home network**, and there the sites and devices of the last 7 days.
+- The windows [Reviewing a version](#reviewing-a-version) and [Asked first](#asked-first). Until the review is there, Use this version says when the tool's access goes off with it.
 - The badges **Waits for you** and **Background stopped**, "Runs in the background" on a tile, and every notice but "Version 8 is ready".
 - **Open the record** and **Ask for a fix**.
 - **Examples**, the cards in Needs you, and the Notifications.
-- What a window says of saved data, access and the record: until they are there, it speaks of the tool's files and versions alone.
+- What a window says of the record.
 
 ## Where it is
 

@@ -474,6 +474,7 @@ describe("the whole app, signed out", () => {
       ],
       projectsAndSettings: ["change_project_settings", "propose_project"],
       toolShelf: [
+        "add_shelf_tool_file_from_address",
         "change_shelf_tool",
         "create_shelf_tool",
         "list_shelf_tools",

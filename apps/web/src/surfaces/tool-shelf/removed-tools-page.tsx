@@ -28,7 +28,7 @@ export function RemovedToolsPage(): ReactNode {
           title="Removed tools"
           padding="none"
           actions={<Link to="/tools">Back to the shelf</Link>}
-          footer="Restore brings a tool back with its versions."
+          footer="Restore brings a tool back with its versions and data, and with no access until you allow it again."
         >
           {data.tools.length === 0 ? (
             <EmptyState compact icon="trash-2" title="No removed tools" />
@@ -119,7 +119,9 @@ function DeleteForGoodDialog({
         {deleting.error && (
           <RefusalAlert title={`${tool.name} wasn't deleted`} error={deleting.error} />
         )}
-        <p className="dialog-text">Its files and versions are deleted now and can't come back.</p>
+        <p className="dialog-text">
+          Its versions, its saved data and the copies are deleted now and can't come back.
+        </p>
       </div>
     </Dialog>
   );

@@ -7,6 +7,7 @@ import { changeFiles, pathProblem, textOf, type FilesChange, type ToolFile } fro
 const file = (path: string, text: string): ToolFile => ({
   path,
   content: new TextEncoder().encode(text),
+  fetchedFrom: null,
 });
 const NOTHING: FilesChange = { write: [], edit: [], remove: [] };
 
@@ -79,9 +80,13 @@ function declared(value: unknown) {
 }
 
 describe("readDeclaration", () => {
-  it("reads the format and the page", () => {
+  it("reads what is declared, and what a field left out means", () => {
     expect(declared({ format: 1, page: "index.html" })).toEqual({
-      declaration: { format: 1, page: "index.html" },
+      declaration: { format: 1, page: "index.html", dataFormat: 1, access: {} },
+    });
+    const access = { "reach-home-network": "To read the meter." };
+    expect(declared({ format: 1, page: "index.html", dataFormat: 2, access })).toEqual({
+      declaration: { format: 1, page: "index.html", dataFormat: 2, access },
     });
   });
 
@@ -90,8 +95,8 @@ describe("readDeclaration", () => {
       declared({ format: 1, page: "index.html", access: { "read-tasks": "x" }, background: {} }),
     ).toEqual({
       problems: [
-        'tool.json has "access", which this Office doesn\'t know.',
         'tool.json has "background", which this Office doesn\'t know.',
+        'tool.json asks for "read-tasks", which this Office doesn\'t know. A tool may ask for: reach-home-network.',
       ],
     });
   });
@@ -101,6 +106,11 @@ describe("readDeclaration", () => {
     ["no format", { page: "index.html" }],
     ["a page that isn't there", { format: 1, page: "other.html" }],
     ["a page that isn't HTML", { format: 1, page: "tool.json" }],
+    ["a data format that isn't a whole number", { format: 1, page: "index.html", dataFormat: 0 }],
+    [
+      "access without a reason",
+      { format: 1, page: "index.html", access: { "reach-home-network": " " } },
+    ],
     ["no object", []],
   ])("refuses %s", (_, value) => {
     expect(declared(value)).toMatchObject({ problems: [expect.any(String)] });

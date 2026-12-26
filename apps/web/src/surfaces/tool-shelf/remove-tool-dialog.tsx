@@ -44,7 +44,8 @@ export function RemoveToolDialog({
           <RefusalAlert title={`${tool.name} wasn't removed`} error={removing.error} />
         )}
         <p className="dialog-text">
-          It leaves the shelf for everyone. Its versions are kept for 30 days under Removed tools.
+          It leaves the shelf for everyone and loses its access. Its versions and data are kept for
+          30 days under Removed tools.
         </p>
       </div>
     </Dialog>

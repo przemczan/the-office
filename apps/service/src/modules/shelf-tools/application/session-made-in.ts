@@ -27,3 +27,9 @@ export async function madeInSession(
     threadId: threadId ?? null,
   };
 }
+
+/** Refuses a session whose person's permission profile lacks Web. */
+export async function refuseWithoutWeb(makers: SessionMakers, sessionId: string): Promise<void> {
+  if ((await makers.makerIn(sessionId))?.mayUseWeb) return;
+  throw new ShelfToolRefused(["Your Role card doesn't give you Web, which fetching a file needs."]);
+}

@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+import type { ShelfToolCallResponse } from "@the-office/contracts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { heldAnswer } from "../../shell/page.fixtures.tsx";
+import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
+
+type MakeCall = (call: unknown) => Promise<ShelfToolCallResponse>;
+
+let channel: ToolChannel | undefined;
+const ports: MessagePort[] = [];
+
+afterEach(() => {
+  channel?.close();
+  for (const port of ports.splice(0)) port.close();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const handed = vi.fn<(message: unknown, origin: string, ports: readonly MessagePort[]) => void>();
+const FRAME = { postMessage: handed } as unknown as Window;
+
+function open(makeCall: MakeCall = async () => ({ answer: "done" })): void {
+  handed.mockReset();
+  channel = openToolChannel({ frame: FRAME, makeCall });
+}
+
+function sayHello(source: unknown = FRAME, origin = "null"): void {
+  const event = new MessageEvent("message", { data: { office: "hello" }, origin });
+  Object.defineProperty(event, "source", { value: source });
+  window.dispatchEvent(event);
+}
+
+/** The tool's end, as the frame was handed it, with all it hears. */
+function toolsEnd(): { readonly port: MessagePort; readonly heard: unknown[] } {
+  sayHello();
+  const port = handed.mock.calls[0]?.[2][0];
+  if (port === undefined) throw new Error("The frame was handed no port.");
+  ports.push(port);
+  const heard: unknown[] = [];
+  port.addEventListener("message", ({ data }) => heard.push(data));
+  port.start();
+  return { port, heard };
+}
+
+describe("a tool's channel", () => {
+  it("is handed to the tool's own frame alone, once", () => {
+    open();
+
+    sayHello(window);
+    sayHello(FRAME, "https://example.com");
+    expect(handed).not.toHaveBeenCalled();
+
+    sayHello();
+    sayHello();
+    expect(handed).toHaveBeenCalledOnce();
+    expect(handed).toHaveBeenCalledWith({ office: "channel" }, "*", [expect.any(MessagePort)]);
+  });
+
+  it("forwards a call unread and answers it by its number, ignoring what is no call", async () => {
+    const makeCall = vi.fn<MakeCall>(async () => ({ answer: { names: [] } }));
+    open(makeCall);
+    const { port, heard } = toolsEnd();
+
+    port.postMessage("hello");
+    port.postMessage({ id: "1", call: {} });
+    port.postMessage({ id: 1 });
+    port.postMessage({ id: 2, call: { call: "data.list", more: true } });
+
+    await vi.waitFor(() => expect(heard).toEqual([{ id: 2, answer: { names: [] } }]));
+    expect(makeCall.mock.calls).toEqual([[{ call: "data.list", more: true }]]);
+  });
+
+  it("says The Office didn't answer when the request fails, and nothing of why", async () => {
+    open(async () => {
+      throw new Error("Sign in to The Office first.");
+    });
+    const { port, heard } = toolsEnd();
+
+    port.postMessage({ id: 1, call: {} });
+
+    await vi.waitFor(() =>
+      expect(heard).toEqual([
+        { id: 1, refusal: { code: "no-answer", message: "The Office didn't answer." } },
+      ]),
+    );
+  });
+
+  it("handles nothing more once it is closed", async () => {
+    const held = heldAnswer<ShelfToolCallResponse>();
+    const makeCall = vi.fn<MakeCall>(() => held.promise);
+    open(makeCall);
+    const { port, heard } = toolsEnd();
+    port.postMessage({ id: 1, call: {} });
+    await vi.waitFor(() => expect(makeCall).toHaveBeenCalledOnce());
+
+    channel?.close();
+    held.resolve({ answer: "late" });
+    port.postMessage({ id: 2, call: {} });
+    channel?.tellChanged(null);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(heard).toEqual([]);
+    expect(makeCall).toHaveBeenCalledOnce();
+  });
+
+  it("opens a link in a new tab on the user's press alone, and none of The Office's own", async () => {
+    const opened = vi.spyOn(window, "open").mockReturnValue(null);
+    const makeCall = vi.fn<MakeCall>(async () => ({ answer: null }));
+    open(makeCall);
+    const { port, heard } = toolsEnd();
+    const follow = async (...addresses: readonly string[]): Promise<void> => {
+      for (const openLink of addresses) port.postMessage({ openLink });
+      // Answered after them, as a port keeps its order.
+      const answers = heard.length;
+      port.postMessage({ id: 1, call: {} });
+      await vi.waitFor(() => expect(heard).toHaveLength(answers + 1));
+    };
+
+    vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+    await follow("https://example.com/");
+    expect(opened).not.toHaveBeenCalled();
+
+    vi.stubGlobal("navigator", { userActivation: { isActive: true } });
+    await follow(
+      "javascript:alert(1)",
+      "not an address",
+      "/tools",
+      `http://${window.location.hostname}:81/tools`,
+      "http://localhost./",
+      "http://2130706433/",
+      "http://[::1]/",
+      "http://[::ffff:127.0.0.1]/",
+      "http://office.example/tool-pages/a-pass/index.html",
+      "https://example.com/a",
+    );
+    expect(opened.mock.calls).toEqual([["https://example.com/a", "_blank", "noopener,noreferrer"]]);
+  });
+});

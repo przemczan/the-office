@@ -10,7 +10,8 @@
  * sign-in's token, an OAuth client's secret, a key, a Secret variable's or a Server value's value),
  * the Projects' and their checks' records whose environment keeps Secret variables' values, and the
  * Servers and their Installed apps, whose address, account, host key, Texts to hide and outputs
- * no Agent sees but through their own Office tools (spec §2.18, "Office tools").
+ * no Agent sees but through their own Office tools (spec §2.18, "Office tools"), and what the Shelf
+ * tools saved, with its copies, which no Agent sees (spec §2.19, "Authority and tools").
  * `postgres-database-reading.test.ts` fails on a new column that looks like one of these outside them.
  */
 export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
@@ -38,6 +39,9 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "installed_apps",
   "installed_app_record_entries",
   "installed_app_command_chats",
+  "shelf_tool_values",
+  "shelf_tool_data_copies",
+  "shelf_tool_copy_values",
 ]);
 
 /** The schema whose tables are read: The Office's own; never pg_catalog or another's. */
