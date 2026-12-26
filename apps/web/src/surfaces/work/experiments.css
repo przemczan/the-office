@@ -210,6 +210,18 @@
   color: var(--fg-3);
 }
 
+.experiment-start-name small,
+.experiment-start-name .experiment-private {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-final-failure {
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .experiment-start-running,
 .experiment-start-readings {
   display: inline-flex;

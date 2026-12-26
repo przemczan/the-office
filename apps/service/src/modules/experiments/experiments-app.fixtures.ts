@@ -36,7 +36,9 @@ import { UsageHolds } from "./application/usage-holds.js";
 import { Experiments } from "./application/experiments.js";
 import { FinalCheckFolders } from "./application/final-check-folders.js";
 import { FinalChecks } from "./application/final-checks.js";
+import { RunOutputs } from "./application/run-outputs.js";
 import { RunningExperiments } from "./application/running-experiments.js";
+import { RunningFinalChecks } from "./application/running-final-checks.js";
 import { Scorer } from "./application/scorer.js";
 import { StartScoring } from "./application/start-scoring.js";
 import { Tries } from "./application/tries.js";
@@ -54,6 +56,7 @@ import {
   ExperimentProjectsStandIn,
   ExperimentRoomStandIn,
   ExperimentUsageCapsStandIn,
+  FinalCheckCheckoutsStandIn,
 } from "./experiments.fixtures.js";
 import { ExperimentAgents } from "./ports/experiment-agents.js";
 import { ExperimentCheckouts } from "./ports/experiment-checkouts.js";
@@ -63,6 +66,7 @@ import { ExperimentProjects } from "./ports/experiment-projects.js";
 import { ExperimentRoom } from "./ports/experiment-room.js";
 import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
+import { FinalCheckCheckouts } from "./ports/final-check-checkouts.js";
 import { FinalCheckRepository } from "./ports/final-check-repository.js";
 import { ScoringRunRepository } from "./ports/scoring-run-repository.js";
 import { TryRepository } from "./ports/try-repository.js";
@@ -77,6 +81,7 @@ export const SECRET_COMMAND = "node hidden-score.js --year 2031";
 export function experimentsApp() {
   const projects = new ExperimentProjectsStandIn();
   const checkouts = new ExperimentCheckoutsStandIn();
+  const finalCheckouts = new FinalCheckCheckoutsStandIn(checkouts);
   const agents = new ExperimentAgentsStandIn();
   const alarm = new ExperimentFireAlarmStandIn();
   const room = new ExperimentRoomStandIn();
@@ -120,6 +125,7 @@ export function experimentsApp() {
         EventBus,
         { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
         { provide: ExperimentCheckouts, useValue: checkouts },
+        { provide: FinalCheckCheckouts, useValue: finalCheckouts },
         { provide: ExperimentFireAlarm, useValue: alarm },
         { provide: ExperimentRoom, useValue: room },
         { provide: ExperimentUsageCaps, useValue: usageCaps },
@@ -149,6 +155,8 @@ export function experimentsApp() {
         TryReads,
         TryScoring,
         RunningExperiments,
+        RunningFinalChecks,
+        RunOutputs,
         Scorer,
         Experiments,
         FinalCheckFolders,
@@ -172,6 +180,8 @@ export function experimentsApp() {
     checkouts.hangs = false;
     checkouts.unchanged = false;
     checkouts.changed.clear();
+    finalCheckouts.opened.length = 0;
+    finalCheckouts.removed.length = 0;
     agents.onTurn = undefined;
     agents.cannotOpen = 0;
     agents.stuckAtHardLimit = false;
@@ -312,6 +322,7 @@ export function experimentsApp() {
   return {
     projects,
     checkouts,
+    finalCheckouts,
     agents,
     alarm,
     room,

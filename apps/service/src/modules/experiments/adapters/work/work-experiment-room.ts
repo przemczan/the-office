@@ -20,11 +20,11 @@ export class WorkExperimentRoom extends ExperimentRoom {
     super();
   }
 
-  async takenBy({ id, projectId }: Experiment): Promise<string | undefined> {
+  async takenBy({ projectId }: Experiment, runEnvironment: string): Promise<string | undefined> {
     const atTheDesk = await this.desks.takenBy();
     if (atTheDesk) return atTheDesk.title;
     if ((await this.projects.find(projectId))?.runEnvironment !== "on") return undefined;
-    const holder = await this.runEnvironments.takenBy(id);
+    const holder = await this.runEnvironments.takenBy(runEnvironment);
     if (holder === undefined) return undefined;
     return (await this.tasks.find(holder))?.title ?? NO_TASK;
   }

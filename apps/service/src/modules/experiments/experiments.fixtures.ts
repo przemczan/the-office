@@ -18,6 +18,7 @@ import {
   type UsageHold,
   type UsageWeighing,
 } from "./ports/experiment-usage-caps.js";
+import { FinalCheckCheckouts, type FinalCheckVersion } from "./ports/final-check-checkouts.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
@@ -117,7 +118,9 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
       run: async ({ commandLine, signal }) => {
         this.ran.push(commandLine);
         if (this.hangs) {
-          await new Promise((resolve) => signal.addEventListener("abort", resolve));
+          if (!signal.aborted) {
+            await new Promise((resolve) => signal.addEventListener("abort", resolve));
+          }
           return { outcome: "stopped", exitCode: undefined, output: "" };
         }
         const [next = "", ...later] = this.outputs.get(commandLine) ?? [];
@@ -134,6 +137,34 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
 
   remove({ id }: Experiment): Promise<void> {
     this.removed.push(id);
+    return Promise.resolve();
+  }
+}
+
+/** Each version's commands run as `commands` scripts them. */
+export class FinalCheckCheckoutsStandIn extends FinalCheckCheckouts {
+  readonly opened: { readonly id: string; readonly commit: string }[] = [];
+  readonly removed: string[] = [];
+
+  constructor(private readonly commands: ExperimentCheckoutsStandIn) {
+    super();
+  }
+
+  open({ id }: FinalCheckVersion, commit: string): Promise<void> {
+    this.opened.push({ id, commit });
+    return Promise.resolve();
+  }
+
+  placeOf(): ScoringPlace {
+    return this.commands.placeOf();
+  }
+
+  remove({ id }: FinalCheckVersion): Promise<void> {
+    this.removed.push(id);
+    return Promise.resolve();
+  }
+
+  sweep(): Promise<void> {
     return Promise.resolve();
   }
 }

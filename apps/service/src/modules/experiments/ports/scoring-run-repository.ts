@@ -20,6 +20,8 @@ export abstract class ScoringRunRepository {
   /** One of the start's, unless `of` says which try's. */
   abstract add(experimentId: string, run: ScoringRun, of?: RunOfTry): Promise<void>;
   abstract end(runId: string, end: ScoringRunEnd & { readonly output: string }): Promise<void>;
+  /** Of every Experiment that ended before `before`; what the runs scored stays. */
+  abstract removeOutputsOfEnded(before: Date): Promise<void>;
   abstract removeOfTry(experimentId: string, number: number): Promise<void>;
   abstract removeAll(experimentId: string): Promise<void>;
 }

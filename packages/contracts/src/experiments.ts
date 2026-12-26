@@ -269,6 +269,8 @@ export const experimentProgressSchema = z.object({
   tokensSpent: z.int().nonnegative(),
   /** Whether it stops once the running try is finished. */
   stopAfterTry: z.boolean(),
+  /** Whether its tries have ended and only its final check is left, running or Held. */
+  inFinalCheck: z.boolean(),
   /** Null until it has ended. */
   end: z
     .object({
@@ -284,10 +286,14 @@ export const experimentProgressSchema = z.object({
 export type ExperimentProgress = z.infer<typeof experimentProgressSchema>;
 
 /** GET /experiments/:id/runs/:runId/output: the end of what a run printed, secrets masked. */
-export const experimentRunOutputSchema = z.object({ output: z.string() });
+export const experimentRunOutputSchema = z.object({
+  output: z.string(),
+  /** Whether it was kept long enough and is gone, rather than empty. */
+  removed: z.boolean(),
+});
 export type ExperimentRunOutput = z.infer<typeof experimentRunOutputSchema>;
 
-/** An Experiment as its page, its list and Agents read it: of the final check, only that it has one. */
+/** An Experiment as its page, its list and Agents read it: of the final check, only that it has one and has run. */
 export const experimentSchema = experimentSetupSchema.extend({
   id: z.uuid(),
   projectId: z.string(),
@@ -300,6 +306,8 @@ export const experimentSchema = experimentSetupSchema.extend({
   /** The engine the tries would run on, with its use now; null while there is none. */
   engine: routineEngineSchema.nullable(),
   hasFinalCheck: z.boolean(),
+  /** Whether it ran once the tries had ended, never how it went. */
+  finalCheckHasRun: z.boolean(),
   /** What a start would be refused for, read live; empty when nothing in the set-up refuses it. */
   cannotStart: z.array(experimentProblemSchema),
   /** What a Held one waits for, such as another Experiment; null while it isn't Held. */
@@ -348,13 +356,46 @@ export const experimentFinalCheckSchema = z.object({
 });
 export type ExperimentFinalCheck = z.infer<typeof experimentFinalCheckSchema>;
 
+/** The final check on one version; what it printed is read by its id, as `ExperimentRunOutput`. */
+export const experimentFinalCheckRunSchema = z.object({
+  id: z.uuid(),
+  /** Null for the start. */
+  tryNumber: z.int().positive().nullable(),
+  state: z.enum(["to-come", "running", "done", "failed"]),
+  startedAt: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
+  score: z.object({ value: z.number(), unit: z.string() }).nullable(),
+  /** Whether its score is better than the start's beside it; null for the start, or with no score. */
+  holdsUp: z.boolean().nullable(),
+  failure: z
+    .object({
+      reason: z.string(),
+      /** The command that failed; null when it failed outside of any. */
+      commandLine: z.string().nullable(),
+      /** The label no line of its output had; null when something else went wrong. */
+      labelNotFound: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type ExperimentFinalCheckRun = z.infer<typeof experimentFinalCheckRunSchema>;
+
 /**
- * GET /experiments/:id/final-check, PUT with an `ExperimentFinalCheck`, and DELETE, each the users'
- * alone: null while it has none, with what keeps it from running now.
+ * GET /experiments/:id/final-check, PUT with an `ExperimentFinalCheck`, DELETE, and POST
+ * /experiments/:id/final-check/run and /stop for an ended Experiment, each the users' alone.
  */
 export const experimentFinalCheckAnswerSchema = z.object({
+  /** Null while it has none. */
   finalCheck: experimentFinalCheckSchema.nullable(),
+  /** What keeps it from running now. */
   problems: z.array(z.string()),
+  /** Its run on the start as the Experiment started; null before, or with none. */
+  atStart: experimentFinalCheckRunSchema.nullable(),
+  /** Once the tries have ended: the start again, then the last kept tries; null while not run. */
+  atEnd: z.array(experimentFinalCheckRunSchema).nullable(),
+  /** Whether a user asked for it on the ended Experiment, and it waits or runs. */
+  isAskedFor: z.boolean(),
+  /** Whether a user can run it now, correcting it first when they want. */
+  canRun: z.boolean(),
 });
 export type ExperimentFinalCheckAnswer = z.infer<typeof experimentFinalCheckAnswerSchema>;
 

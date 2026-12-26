@@ -1,15 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
 import type {
   Experiment,
+  ExperimentFinalCheckRun,
   ExperimentStart,
   ExperimentStartRun,
   Project,
 } from "@the-office/contracts";
 import { Alert, Badge, Button, Card, Icon } from "@the-office/ui";
-import { useId, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { durationWords } from "../../shell/time.ts";
 import { useClock } from "../../shell/use-clock.ts";
+import { ONLY_USERS_SEE_THIS } from "./experiment-final-check-words.ts";
+import { FinalRunResult } from "./experiment-final-run-result.tsx";
+import { OnlyUsers } from "./experiment-only-users.tsx";
+import { RunOutput, RunOutputFold } from "./experiment-run-output.tsx";
 import {
   checkWords,
   couldNotStartWords,
@@ -22,10 +26,13 @@ import {
 export function ExperimentStartCard({
   experimentId,
   start,
+  finalRun,
   project,
 }: {
   readonly experimentId: string;
   readonly start: ExperimentStart;
+  /** The final check on the start; null before it, undefined with no final check. */
+  readonly finalRun: ExperimentFinalCheckRun | null | undefined;
   readonly project: Project | undefined;
 }): ReactNode {
   const { commit, score, scoredAt, runs, checks } = start;
@@ -58,7 +65,7 @@ export function ExperimentStartCard({
             />
           ))}
         </ul>
-        {checks.length > 0 && (
+        {(checks.length > 0 || finalRun !== undefined) && (
           <ul className="experiment-start-lines" aria-label="Checks at the start">
             {checks.map(({ check, state, number }, index) => (
               <li key={index}>
@@ -67,6 +74,15 @@ export function ExperimentStartCard({
                 <CheckBadge state={state} />
               </li>
             ))}
+            {finalRun !== undefined && (
+              <li data-private>
+                <span className="experiment-start-name">
+                  Final check
+                  <OnlyUsers words={ONLY_USERS_SEE_THIS} />
+                </span>
+                <FinalRunAtStart start={start} run={finalRun} />
+              </li>
+            )}
           </ul>
         )}
       </div>
@@ -93,6 +109,18 @@ function CheckBadge({
   );
 }
 
+/** How the final check went on the start; its card has why it failed. */
+function FinalRunAtStart({
+  start,
+  run,
+}: {
+  readonly start: ExperimentStart;
+  readonly run: ExperimentFinalCheckRun | null;
+}): ReactNode {
+  if (run && run.state !== "to-come") return <FinalRunResult run={run} />;
+  return <span>{start.failure ? "Not run" : "Then"}</span>;
+}
+
 function RunLine({
   experimentId,
   run,
@@ -104,8 +132,6 @@ function RunLine({
   readonly start: ExperimentStart;
   readonly isNext: boolean;
 }): ReactNode {
-  const [open, setOpen] = useState(false);
-  const outputId = useId();
   const name = runName(run);
   return (
     <li>
@@ -115,21 +141,7 @@ function RunLine({
       </span>
       <RunResult run={run} start={start} isNext={isNext} />
       {run.id !== null && run.endedAt !== null && (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={open}
-          aria-controls={outputId}
-          aria-label={`${open ? "Hide" : "Show"} the output of ${name}`}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? "Hide the output" : "Show the output"}
-        </Button>
-      )}
-      {open && run.id !== null && (
-        <div id={outputId} className="experiment-start-output">
-          <RunOutput experimentId={experimentId} runId={run.id} name={name} />
-        </div>
+        <RunOutputFold output={experimentQueries.runOutput(experimentId, run.id)} name={name} />
       )}
     </li>
   );
@@ -217,34 +229,9 @@ export function CouldNotStartAlert({
             {runName(run)}, <code>{run.commandLine}</code>
             {run.exitCode === null ? "" : `, exited with ${run.exitCode}`}. Its output ends with:
           </p>
-          <RunOutput experimentId={id} runId={run.id} name={runName(run)} />
+          <RunOutput output={experimentQueries.runOutput(id, run.id)} name={runName(run)} />
         </div>
       )}
     </Alert>
   );
-}
-
-function RunOutput({
-  experimentId,
-  runId,
-  name,
-}: {
-  readonly experimentId: string;
-  readonly runId: string;
-  readonly name: string;
-}): ReactNode {
-  const { data, error } = useQuery(experimentQueries.runOutput(experimentId, runId));
-  if (error) return <Alert tone="danger" title={error.message} />;
-  if (!data) return null;
-  if (data.output.trim() === "") return <p>It printed nothing.</p>;
-  return (
-    <pre ref={scrolledToItsEnd} tabIndex={0} role="group" aria-label={`Output of ${name}`}>
-      {data.output}
-    </pre>
-  );
-}
-
-/** The end of an output says how it went. */
-function scrolledToItsEnd(output: HTMLPreElement | null): void {
-  if (output) output.scrollTop = output.scrollHeight;
 }

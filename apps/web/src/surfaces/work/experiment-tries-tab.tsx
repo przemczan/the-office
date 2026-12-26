@@ -1,8 +1,16 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { ExperimentTry, Project } from "@the-office/contracts";
-import { Badge, Card, Icon } from "@the-office/ui";
-import { useEffect, useRef, type ReactNode } from "react";
+import type {
+  ExperimentFinalCheckAnswer,
+  ExperimentFinalCheckRun,
+  ExperimentTry,
+  Project,
+} from "@the-office/contracts";
+import { Badge, Card, Icon, SegmentedControl } from "@the-office/ui";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { finalRunOf } from "./experiment-final-check-words.ts";
+import { FinalRunResult } from "./experiment-final-run-result.tsx";
 import { ExperimentOpenTry } from "./experiment-open-try.tsx";
+import { placesOf, triesInOrder, type TriesOrder } from "./experiment-ranking.ts";
 import {
   differenceWords,
   isBetter,
@@ -13,40 +21,35 @@ import {
 } from "./experiment-try-words.ts";
 import { figureWords } from "./experiment-words.ts";
 
-/**
- * The try that shows while none was opened: the best, else the last finished, else the running one,
- * else the one the Experiment ended during.
- */
-export function firstOpenTry(
-  { progress }: TriedExperiment,
-  tries: readonly ExperimentTry[],
-): number | undefined {
-  return (
-    progress.best?.number ??
-    progress.finished.at(-1)?.number ??
-    progress.running?.number ??
-    tries.at(-1)?.number
-  );
-}
+const ORDER_NAMES: Readonly<Record<TriesOrder, string>> = {
+  ranking: "Ranking",
+  "as-they-came": "As they came",
+};
 
 /**
- * The tries as they came, beside the open one (spec screens/experiments.md, "Tries tab"). The
+ * The tries, ranked or as they came, beside the open one (spec screens/experiments.md, "Tries tab"). The
  * address names the try a user opened, so it stays open as others come in.
  */
 export function ExperimentTriesTab({
   tried,
   tries,
+  finalCheck,
   openedNumber,
+  openNumber,
   project,
 }: {
   readonly tried: TriedExperiment;
   readonly tries: readonly ExperimentTry[];
+  readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
   /** The try the address names; undefined while the user opened none. */
   readonly openedNumber: number | undefined;
+  /** The try that shows: the opened one, else the one that shows by itself. */
+  readonly openNumber: number | undefined;
   readonly project: Project | undefined;
 }): ReactNode {
   const { id } = tried.experiment;
-  const openNumber = openedNumber ?? firstOpenTry(tried, tries);
+  const [order, setOrder] = useState<TriesOrder>("ranking");
+  const places = placesOf(tried, tries);
   const openTry = useRef<HTMLDivElement>(null);
   const shownNumber = useRef(openedNumber);
   useEffect(() => {
@@ -64,16 +67,36 @@ export function ExperimentTriesTab({
       <Card padding="none">
         <div className="experiment-tries-panes">
           <section className="experiment-tries-list" aria-labelledby="experiment-tries-head">
-            <h3 id="experiment-tries-head">As they came</h3>
+            <div className="experiment-tries-head">
+              <h3 id="experiment-tries-head">{ORDER_NAMES[order]}</h3>
+              <SegmentedControl
+                size="sm"
+                options={[
+                  { value: "ranking", label: ORDER_NAMES.ranking },
+                  { value: "as-they-came", label: ORDER_NAMES["as-they-came"] },
+                ]}
+                value={order}
+                onChange={(chosen) => setOrder(chosen === "ranking" ? chosen : "as-they-came")}
+              />
+            </div>
             <ol>
-              <li>
-                <StartRow tried={tried} />
-              </li>
-              {tries.map((each) => (
-                <li key={each.number}>
-                  <TryRow tried={tried} shown={each} isOpen={each.number === openNumber} />
-                </li>
-              ))}
+              {triesInOrder(tried, tries, order).map((each) =>
+                each === "start" ? (
+                  <li key="start">
+                    <StartRow tried={tried} finalRun={finalRunOf(finalCheck, null)} />
+                  </li>
+                ) : (
+                  <li key={each.number}>
+                    <TryRow
+                      tried={tried}
+                      shown={each}
+                      place={places.get(each.number)}
+                      finalRun={finalRunOf(finalCheck, each.number)}
+                      isOpen={each.number === openNumber}
+                    />
+                  </li>
+                ),
+              )}
             </ol>
           </section>
           <div className="experiment-open-try" ref={openTry}>
@@ -91,6 +114,9 @@ export function ExperimentTriesTab({
                 key={openNumber}
                 tried={tried}
                 number={openNumber}
+                place={places.get(openNumber)}
+                ranked={places.size}
+                finalCheck={finalCheck}
                 listed={tries.find(({ number }) => number === openNumber)}
                 project={project}
               />
@@ -116,8 +142,10 @@ export function useOpenTry(experimentId: string): (number: number) => void {
 /** The start among the tries, at its own score and with its runs; it opens nothing. */
 function StartRow({
   tried: { experiment, start },
+  finalRun,
 }: {
   readonly tried: TriedExperiment;
+  readonly finalRun: ExperimentFinalCheckRun | undefined;
 }): ReactNode {
   const scores = (experiment.start?.runs ?? []).flatMap(({ readings }) =>
     readings.filter(({ check }) => check === null).map(figureWords),
@@ -133,6 +161,7 @@ function StartRow({
         <small>
           {scores.length === 1 ? "1 run" : `${scores.length} runs`}: {scores.join(", ")}
         </small>
+        <FinalScore run={finalRun} />
       </span>
     </div>
   );
@@ -141,10 +170,15 @@ function StartRow({
 function TryRow({
   tried: { experiment, start },
   shown,
+  place,
+  finalRun,
   isOpen,
 }: {
   readonly tried: TriedExperiment;
   readonly shown: ExperimentTry;
+  /** Undefined until it is finished. */
+  readonly place: number | undefined;
+  readonly finalRun: ExperimentFinalCheckRun | undefined;
   readonly isOpen: boolean;
 }): ReactNode {
   const { number, standing, why } = shown;
@@ -159,8 +193,12 @@ function TryRow({
       aria-current={isOpen ? "true" : undefined}
     >
       <span className="experiment-try-number">
-        <span className="visually-hidden">Try </span>
-        {number}
+        {place !== undefined && (
+          <>
+            <span className="visually-hidden">Place </span>
+            {place}
+          </>
+        )}
       </span>
       <span className="experiment-try-figure">
         <b>{standing === null ? "–" : standingWords(standing, start.unit)}</b>
@@ -174,11 +212,22 @@ function TryRow({
       </span>
       <span className="experiment-try-words">
         {tryChangeWords(shown)}
-        {why !== null && <small>{why}</small>}
+        <small>{why === null ? `Try ${number}` : `Try ${number}: ${why}`}</small>
+        <FinalScore run={finalRun} />
       </span>
       <Badge size="sm" tone={mark.tone}>
         {mark.words}
       </Badge>
     </Link>
+  );
+}
+
+/** What came of the final check, on a row's own line: users alone see it. */
+function FinalScore({ run }: { readonly run: ExperimentFinalCheckRun | undefined }): ReactNode {
+  if (!run) return null;
+  return (
+    <span data-private className="experiment-try-final">
+      Final check <FinalRunResult run={run} />
+    </span>
   );
 }

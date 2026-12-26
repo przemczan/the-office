@@ -11,6 +11,7 @@ const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "focu
 
 // "removed" is the list of Removed tools, not a tool's id.
 const SHELF_TOOL_PAGE = /^\/tools\/(?!removed(?:\/|$))([^/]+)/;
+const EXPERIMENT_PAGE = /^\/work\/experiments\/([0-9a-f-]{36})(?:\/|$)/;
 const CI_RUNS_PAGE = /^\/work\/ci\/?$/;
 const TASK_PAGE = /^\/tasks\/([^/]+)/;
 const INITIATIVE_PAGE = /^\/work\/initiatives\/([^/]+)/;
@@ -20,7 +21,7 @@ const ROUTINE_PAGE = /^\/projects\/([^/]+)\/routines\/([0-9a-f-]{36})\/?$/;
 
 /**
  * The page at a path, as far as Notifications care: Now, a Task's or an Initiative's page, a
- * Project's Test targets or an Action's History, a Routine, Work › CI runs, Settings › Updates,
+ * Project's Test targets or an Action's History, a Routine, an Experiment, Work › CI runs, Settings › Updates,
  * an open Shelf tool, or another.
  */
 export function pageAt(pathname: string): UserActivityReport["page"] {
@@ -31,6 +32,8 @@ export function pageAt(pathname: string): UserActivityReport["page"] {
   if (taskId) return { kind: "task", taskId };
   const initiativeId = INITIATIVE_PAGE.exec(pathname)?.[1];
   if (initiativeId) return { kind: "initiative", initiativeId };
+  const experimentId = EXPERIMENT_PAGE.exec(pathname)?.[1];
+  if (experimentId) return { kind: "experiment", experimentId };
   const toolId = SHELF_TOOL_PAGE.exec(pathname)?.[1];
   if (toolId) return { kind: "shelf-tool", toolId };
   const history = ACTION_HISTORY_PAGE.exec(pathname);

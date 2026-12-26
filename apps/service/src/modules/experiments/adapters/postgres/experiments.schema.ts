@@ -20,6 +20,7 @@ import type {
 import type { HeldFor } from "../../domain/experiment-hold.js";
 import type { StartFailure } from "../../domain/experiment-start.js";
 import type { TryState } from "../../domain/experiment-try.js";
+import type { FinalCheckRun } from "../../domain/final-check-run.js";
 import type { Measured, Reading, ScoringPlan, ScoringStep } from "../../domain/scoring.js";
 import type { ExperimentResult, TryResult } from "../../domain/tries-end.js";
 import type { TryCheck } from "../../domain/try-judgement.js";
@@ -138,6 +139,12 @@ export const experimentScores = pgTable(
   (table) => [index("experiment_scores_experiment").on(table.experimentId, table.position)],
 );
 
+/** A run as JSON holds it, its times as text. */
+export type KeptFinalCheckRun = Omit<FinalCheckRun, "startedAt" | "endedAt"> & {
+  readonly startedAt: string | null;
+  readonly endedAt: string | null;
+};
+
 /**
  * Each final check (spec §2.21, "How it stays hidden"), apart from its Experiment, so that
  * `query_database` leaves the whole table out.
@@ -151,4 +158,9 @@ export const experimentFinalChecks = pgTable("experiment_final_checks", {
   label: text("label").notNull(),
   timeLimitMinutes: integer("time_limit_minutes").notNull(),
   dataFolder: text("data_folder"),
+  /** What came of it: as the Experiment started, and once its tries had ended. */
+  atStart: jsonb("at_start").$type<KeptFinalCheckRun>(),
+  atEnd: jsonb("at_end").$type<readonly KeptFinalCheckRun[]>(),
+  /** When a user asked for it on an ended Experiment; null once it is over. */
+  askedAt: timestamp("asked_at", { withTimezone: true }),
 });

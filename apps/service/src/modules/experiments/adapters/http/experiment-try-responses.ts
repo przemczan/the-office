@@ -39,6 +39,7 @@ export function experimentProgressResponse({
     improvementNeeded: improvementNeeded(experiment.smallestImprovement, { varying, spread }),
     tokensSpent,
     stopAfterTry,
+    inFinalCheck: progress.endReason !== null && progress.endedAt === null,
     end: endResponse(progress),
   };
 }

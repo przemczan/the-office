@@ -93,7 +93,7 @@ import {
   type StartedTask,
   type TaskResume,
 } from "../domain/now.js";
-import { NowChanged, ToolRequestsChanged } from "../domain/now-events.js";
+import { ExperimentOutcomeKept, NowChanged, ToolRequestsChanged } from "../domain/now-events.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { addTokenKinds } from "../domain/office-day.js";
 import type { TaskOutcomeKind } from "../domain/task-outcome.js";
@@ -101,6 +101,7 @@ import { recordActivity, type UserActivity } from "../domain/user-activity.js";
 import { AccountUsage } from "../ports/account-usage.js";
 import { DeskLimit } from "../ports/desk-limit.js";
 import { KnownPeople } from "../ports/known-people.js";
+import { NotificationRepository } from "../ports/notification-repository.js";
 import { OfficeDayFigures } from "../ports/office-day-figures.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
 import { OfficeInitiatives } from "../ports/office-initiatives.js";
@@ -214,6 +215,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   private announced: Now | undefined;
 
   constructor(
+    private readonly notifications: NotificationRepository,
     private readonly tasks: OfficeTasks,
     private readonly initiatives: OfficeInitiatives,
     private readonly people: KnownPeople,
@@ -384,10 +386,13 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   /** The user's Since you left: from the start of their own last absence, with the outcomes since. */
   async sinceYouLeft(userId: string): Promise<SinceYouLeft> {
     const activity = await this.activity.find(userId);
-    if (!activity) return sinceYouLeftOf(undefined, [], []);
-    const outcomes = await this.outcomes.since(activity.leftAt);
+    if (!activity) return sinceYouLeftOf(undefined, [], [], []);
+    const [outcomes, experiments] = await Promise.all([
+      this.outcomes.since(activity.leftAt),
+      this.notifications.raisedSince("outcomes.experiment", activity.leftAt),
+    ]);
     const tasks = await this.tasks.findAll([...new Set(outcomes.map(({ taskId }) => taskId))]);
-    return sinceYouLeftOf(activity.leftAt, outcomes, tasks);
+    return sinceYouLeftOf(activity.leftAt, outcomes, tasks, experiments);
   }
 
   /**
@@ -403,6 +408,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   }
 
   private subscribeToOutcomes(): void {
+    this.events.subscribe(ExperimentOutcomeKept, () => this.announceInBackground(true));
     this.events.subscribe(TaskStateChanged, ({ taskId, to, occurredAt, quiet }) =>
       to === "done" && !quiet
         ? this.keepOutcome(taskId, "done", occurredAt)

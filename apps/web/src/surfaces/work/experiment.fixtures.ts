@@ -2,6 +2,8 @@ import {
   NEW_EXPERIMENT_SETUP,
   type Experiment,
   type ExperimentFinalCheck,
+  type ExperimentFinalCheckAnswer,
+  type ExperimentFinalCheckRun,
   type ExperimentProgress,
   type ExperimentStart,
   type ExperimentStartRun,
@@ -36,6 +38,7 @@ export function anExperiment(n: number, fields: Partial<Experiment> = {}): Exper
     personName: "Ada",
     engine: null,
     hasFinalCheck: false,
+    finalCheckHasRun: false,
     cannotStart: [],
     heldBy: null,
     heldUntil: null,
@@ -129,6 +132,7 @@ export function aProgress(fields: Partial<ExperimentProgress> = {}): ExperimentP
     improvementNeeded: 18.2,
     tokensSpent: 1_100_000,
     stopAfterTry: false,
+    inFinalCheck: false,
     end: null,
     ...fields,
   };
@@ -189,5 +193,38 @@ function aTryRun(n: number, ofBest: boolean): ExperimentTryRun {
     state: "done",
     startedAt: "2026-11-10T11:10:00.000Z",
     readings: [{ check: null, value, unit }],
+  };
+}
+
+/** The final check as its own route answers it: none, and never run. */
+export function aFinalCheckAnswer(
+  fields: Partial<ExperimentFinalCheckAnswer> = {},
+): ExperimentFinalCheckAnswer {
+  return {
+    finalCheck: null,
+    problems: [],
+    atStart: null,
+    atEnd: null,
+    isAskedFor: false,
+    canRun: false,
+    ...fields,
+  };
+}
+
+/** The final check done on a try, or on the start for null, at 20 s. */
+export function aFinalRun(
+  tryNumber: number | null,
+  fields: Partial<ExperimentFinalCheckRun> = {},
+): ExperimentFinalCheckRun {
+  return {
+    id: eid(70 + (tryNumber ?? 0)),
+    tryNumber,
+    state: "done",
+    startedAt: "2026-11-10T12:00:00.000Z",
+    endedAt: "2026-11-10T12:10:00.000Z",
+    score: { value: 20, unit: "s" },
+    holdsUp: tryNumber === null ? null : true,
+    failure: null,
+    ...fields,
   };
 }

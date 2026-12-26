@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Experiment, ExperimentFinalCheck, Project } from "@the-office/contracts";
-import { Alert, Button, Card, DescriptionList, Icon, usePhone } from "@the-office/ui";
+import { Alert, Button, Card, DescriptionList, usePhone } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { OnlyUsers } from "./experiment-only-users.tsx";
 import {
   BETTER_NAMES,
   budgetWords,
@@ -110,15 +111,7 @@ function FinalCheckFacts({ experiment }: { readonly experiment: Experiment }): R
   const { data, error } = useQuery(experimentQueries.finalCheck(experiment.id));
   return (
     <div data-private>
-      <Card
-        title="Final check"
-        subtitle={
-          <span className="experiment-private">
-            <Icon name="lock" size={12} />
-            {ONLY_USERS_SEE}
-          </span>
-        }
-      >
+      <Card title="Final check" subtitle={<OnlyUsers words={ONLY_USERS_SEE} />}>
         {error && <RefusalAlert title="The final check can't be read" error={error} />}
         {data && data.problems.length > 0 && (
           <Alert tone="warning" title="It can't run as it is">

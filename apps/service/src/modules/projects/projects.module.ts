@@ -63,6 +63,7 @@ import { CodeHosts } from "./application/code-hosts.js";
 import { ManualWorkflows } from "./application/manual-workflows.js";
 import { ActionLastRuns } from "./application/action-last-runs.js";
 import { ExperimentWorktrees } from "./application/experiment-worktrees.js";
+import { FinalCheckCheckouts } from "./application/final-check-checkouts.js";
 import { ActionRunCheckouts } from "./application/action-run-checkouts.js";
 import { ActionRunSettings } from "./application/action-run-settings.js";
 import { ActionWorkflows } from "./application/action-workflows.js";
@@ -262,6 +263,7 @@ export class ProjectsModule implements NestModule {
         ActionRunSettings,
         ActionRunCheckouts,
         ExperimentWorktrees,
+        FinalCheckCheckouts,
         ActionLastRuns,
         ProjectRoutineLines,
         PullRequestActions,
@@ -344,6 +346,7 @@ export class ProjectsModule implements NestModule {
         ActionRunSettings,
         ActionRunCheckouts,
         ExperimentWorktrees,
+        FinalCheckCheckouts,
         ActionLastRuns,
         BaseCheckouts,
         CommittedFiles,

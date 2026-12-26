@@ -71,6 +71,7 @@ export class Scorer {
       const runId = await log.began(position, step);
       const end = await place
         .run({
+          kind: step.kind,
           commandLine: step.command.commandLine,
           timeoutMs: step.timeLimitMinutes * MINUTE_MS,
           signal,

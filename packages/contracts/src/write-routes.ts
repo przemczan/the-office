@@ -80,6 +80,8 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   // Experiments: the final check, which no Agent sees, and going on past the usage cap.
   { route: "PUT /experiments/:id/final-check", specHeading: FINAL_CHECK },
   { route: "DELETE /experiments/:id/final-check", specHeading: FINAL_CHECK },
+  { route: "POST /experiments/:id/final-check/run", specHeading: FINAL_CHECK },
+  { route: "POST /experiments/:id/final-check/stop", specHeading: FINAL_CHECK },
   {
     route: "POST /experiments/:id/past-usage-cap",
     specHeading: "2.21-experiments.md#the-usage-cap",

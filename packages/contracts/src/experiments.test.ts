@@ -15,14 +15,14 @@ describe("an Experiment's set-up", () => {
 });
 
 describe("the final check", () => {
-  it("is in no action's input, no field and no Experiment but as hasFinalCheck", () => {
+  it("is in no action's input, no field and no Experiment but that there is one and it has run", () => {
     const names = [
       ...EXPERIMENTS_OFFICE_ACTIONS.flatMap(({ input }) => Object.keys(input.shape)),
       ...experimentFieldSchema.options,
       ...Object.keys(experimentSchema.shape),
     ];
     expect(new Set(names.filter((name) => /final|data/i.test(name)))).toEqual(
-      new Set(["hasFinalCheck"]),
+      new Set(["hasFinalCheck", "finalCheckHasRun"]),
     );
   });
 });

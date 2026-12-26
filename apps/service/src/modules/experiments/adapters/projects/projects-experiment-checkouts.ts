@@ -43,7 +43,8 @@ export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
 
   placeOf(experiment: Experiment): ScoringPlace {
     return {
-      run: (command) => this.worktrees.run(experiment, command),
+      run: ({ commandLine, timeoutMs, signal }) =>
+        this.worktrees.run(experiment, { commandLine, timeoutMs, signal }),
       installed: () => this.worktrees.rememberInstall(experiment),
     };
   }

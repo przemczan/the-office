@@ -1,10 +1,10 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { ScoringRun, ScoringRunEnd } from "../../domain/experiment-start.js";
 import type { TryRun } from "../../domain/experiment-try.js";
 import { ScoringRunRepository, type RunOfTry } from "../../ports/scoring-run-repository.js";
-import { experimentScores as scores } from "./experiments.schema.js";
+import { experiments, experimentScores as scores } from "./experiments.schema.js";
 
 /** Without the outputs, which are long and read one at a time. */
 const COLUMNS = {
@@ -80,6 +80,17 @@ export class PostgresScoringRunRepository extends ScoringRunRepository {
       .update(scores)
       .set({ endedAt, exitCode, readings, failed, output })
       .where(eq(scores.id, runId));
+  }
+
+  async removeOutputsOfEnded(before: Date): Promise<void> {
+    const ended = this.database
+      .select({ id: experiments.id })
+      .from(experiments)
+      .where(lt(experiments.endedAt, before));
+    await this.database
+      .update(scores)
+      .set({ output: "" })
+      .where(and(inArray(scores.experimentId, ended), ne(scores.output, "")));
   }
 
   async removeOfTry(experimentId: string, number: number): Promise<void> {

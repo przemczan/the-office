@@ -5,6 +5,7 @@ import {
   begunTry,
   finishedAmong,
   runningAmong,
+  triesHaveEnded,
   type Try,
 } from "../domain/experiment-try.js";
 import type { Hold } from "../domain/experiment-hold.js";
@@ -16,6 +17,7 @@ import { ExperimentPeople } from "../ports/experiment-people.js";
 import { ExperimentRepository } from "../ports/experiment-repository.js";
 import { TryRepository } from "../ports/try-repository.js";
 import { ExperimentMoves, WAITS_ITS_TURN, type Stopped } from "./experiment-moves.js";
+import { RunningFinalChecks } from "./running-final-checks.js";
 import { TryMaking, type StopSignals } from "./try-making.js";
 import { TryScoring, type TryingExperiment } from "./try-scoring.js";
 
@@ -36,6 +38,7 @@ export class Tries {
     private readonly checkouts: ExperimentCheckouts,
     private readonly people: ExperimentPeople,
     private readonly alarm: ExperimentFireAlarm,
+    private readonly finalChecks: RunningFinalChecks,
     private readonly moves: ExperimentMoves,
     private readonly clock: Schedule,
   ) {}
@@ -50,9 +53,13 @@ export class Tries {
     while (!signals.yield.aborted) {
       const trying = await this.trying(id);
       const tries = await this.tries.of(id);
+      if (triesHaveEnded(trying.progress)) {
+        return this.checkFinally(trying, signals.yield, whatHoldsIt);
+      }
       const running = runningAmong(tries);
       if (!running) {
         const next = await this.between(trying, tries, signals, whatHoldsIt);
+        if (next === "tries-ended") continue;
         if ("kind" in next) return next;
         begun = next.number;
         continue;
@@ -93,18 +100,21 @@ export class Tries {
     return this.making.make(trying, tries, running, signals, { justBegun });
   }
 
-  /** Between two tries: ends or holds the Experiment, or begins the next try and answers it. */
+  /** Between two tries: ends the tries or holds the Experiment, or begins the next try and answers it. */
   private async between(
     trying: TryingExperiment,
     tries: readonly Try[],
     signals: StopSignals,
     whatHoldsIt: () => Promise<Hold | undefined>,
-  ): Promise<Stopped | Try> {
+  ): Promise<Stopped | Try | "tries-ended"> {
     const { experiment, start } = trying;
     const finished = finishedAmong(tries);
     const results = finished.map(({ result }) => result);
     const why = whyItEnds(trying, results);
-    if (why !== undefined) return this.moves.end(experiment, resultOf(results), why);
+    if (why !== undefined) {
+      await this.moves.endTries(experiment, resultOf(results), why);
+      return "tries-ended";
+    }
     if (await this.alarm.isOn()) return WAITS_ITS_TURN;
     const hold = await whatHoldsIt();
     if (hold) return { kind: "held", hold };
@@ -123,6 +133,27 @@ export class Tries {
     await this.tries.add(experiment.id, next);
     await this.moves.changed(experiment);
     return next;
+  }
+
+  /** Runs the final check, when one is due, and ends the Experiment with what its tries found. */
+  private async checkFinally(
+    { experiment, start, progress }: TryingExperiment,
+    signal: AbortSignal,
+    whatHoldsIt: () => Promise<Hold | undefined>,
+  ): Promise<Stopped> {
+    const { result, endReason } = progress;
+    if (result === null || endReason === null) throw new Error("Its tries haven't ended.");
+    if (await this.finalChecks.isDue(experiment.id, await this.tries.of(experiment.id))) {
+      if (await this.alarm.isOn()) return WAITS_ITS_TURN;
+      const hold = await whatHoldsIt();
+      if (hold) return { kind: "held", hold };
+      const ran = await this.finalChecks.atEnd(
+        { experiment, plan: start.plan, commit: start.commit },
+        signal,
+      );
+      if (ran === "stopped") return WAITS_ITS_TURN;
+    }
+    return this.moves.end(experiment, result, endReason);
   }
 
   /** How it is held while nobody fills its Role; undefined while someone does. */

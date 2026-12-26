@@ -7,6 +7,7 @@ import type { TriesProgress } from "../../domain/experiment-try.js";
 import { setupOf, type Experiment, type ExperimentState } from "../../domain/experiment.js";
 import { ExperimentRepository, type KeptExperiment } from "../../ports/experiment-repository.js";
 import { experimentFinalChecks, experiments } from "./experiments.schema.js";
+import { FINAL_CHECK_COLUMNS, ONE_UNFINISHED } from "./postgres-final-check-repository.js";
 import { withoutItsValues } from "./without-its-values.js";
 
 @Injectable()
@@ -29,7 +30,7 @@ export class PostgresExperimentRepository extends ExperimentRepository {
       await transaction.insert(experiments).values(rowOf(experiment));
       if (finalCheckOf === undefined) return;
       const [finalCheck] = await transaction
-        .select()
+        .select(FINAL_CHECK_COLUMNS)
         .from(experimentFinalChecks)
         .where(eq(experimentFinalChecks.experimentId, finalCheckOf));
       if (!finalCheck) return;
@@ -95,6 +96,10 @@ export class PostgresExperimentRepository extends ExperimentRepository {
       .select({
         experiment: experiments,
         hasFinalCheck: isNotNull(experimentFinalChecks.experimentId).mapWith(Boolean),
+        finalCheckHasRun:
+          sql`${experimentFinalChecks.atEnd} is not null and not ${experimentFinalChecks.atEnd} @> ${ONE_UNFINISHED}`.mapWith(
+            Boolean,
+          ),
       })
       .from(experiments)
       .leftJoin(experimentFinalChecks, eq(experimentFinalChecks.experimentId, experiments.id));
@@ -109,13 +114,21 @@ function rowOf(experiment: Experiment): typeof experiments.$inferInsert {
 function keptOf({
   experiment: row,
   hasFinalCheck,
+  finalCheckHasRun,
 }: {
   experiment: typeof experiments.$inferSelect;
   hasFinalCheck: boolean;
+  finalCheckHasRun: boolean;
 }): KeptExperiment {
   const { id, projectId, state, setUpBy, createdAt, changedAt } = row;
   const experiment = { ...setupOf(row), id, projectId, state, setUpBy, createdAt, changedAt };
-  return { experiment, hasFinalCheck, start: startOf(row), progress: progressOf(row) };
+  return {
+    experiment,
+    hasFinalCheck,
+    finalCheckHasRun,
+    start: startOf(row),
+    progress: progressOf(row),
+  };
 }
 
 function holdColumns({ reason, until, heldFor }: Hold) {

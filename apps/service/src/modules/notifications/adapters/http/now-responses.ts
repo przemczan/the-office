@@ -52,11 +52,19 @@ export function toNowResponse(now: Now): NowResponse {
   };
 }
 
-export function toSinceYouLeftResponse({ leftAt, finished }: SinceYouLeft): SinceYouLeftResponse {
+export function toSinceYouLeftResponse({
+  leftAt,
+  finished,
+  experiments,
+}: SinceYouLeft): SinceYouLeftResponse {
   return {
     leftAt: leftAt?.toISOString() ?? null,
     finished: finished.map(({ occurredAt, ...task }) => ({
       ...task,
+      occurredAt: occurredAt.toISOString(),
+    })),
+    experiments: experiments.map(({ occurredAt, ...experiment }) => ({
+      ...experiment,
       occurredAt: occurredAt.toISOString(),
     })),
   };

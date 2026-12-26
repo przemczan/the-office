@@ -137,6 +137,7 @@ export class ProjectsTaskRunEnvironments implements TaskRunEnvironmentRunner, On
       worktreeGitFolder: task.worktreeGitFolder,
       autocrlf: task.autocrlf,
       stageRunsFolder: task.stageRunsFolder,
+      ...(task.readOnlyFolder !== undefined && { readOnlyFolder: task.readOnlyFolder }),
       installCommand: task.installCommand.trim() === "" ? undefined : task.installCommand,
       installInputs: task.installInputs,
       installVariables: task.installVariables,

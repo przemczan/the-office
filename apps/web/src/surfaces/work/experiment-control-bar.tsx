@@ -1,15 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import type { Experiment, ExperimentTryRun } from "@the-office/contracts";
+import type {
+  Experiment,
+  ExperimentFinalCheckAnswer,
+  ExperimentTryRun,
+} from "@the-office/contracts";
 import { useState, type ReactNode } from "react";
 import {
   experimentQueries,
   goOnPastUsageCap,
+  runFinalCheck,
   startExperiment,
   useExperimentChange,
 } from "../../api/experiments.ts";
 import { namedTimeWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
+import { finalCheckNowWords, runningFinalRun } from "./experiment-final-check-words.ts";
 import { ExperimentReasons } from "./experiment-reasons.tsx";
 import { TimeSoFar } from "./experiment-start-card.tsx";
 import { StopExperimentWindow } from "./experiment-stop-window.tsx";
@@ -33,9 +39,12 @@ import { useCopySetup } from "./use-copy-setup.ts";
 /** What is happening, and what can be done about it (spec screens/experiments.md, "Control bar"). */
 export function ExperimentControlBar({
   experiment,
+  finalCheck,
   onChange,
 }: {
   readonly experiment: Experiment;
+  /** Undefined with no final check, or when it can't be read. */
+  readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
   readonly onChange: () => void;
 }): ReactNode {
   const { id, state, cannotStart, heldFor } = experiment;
@@ -43,6 +52,8 @@ export function ExperimentControlBar({
   const showToast = useToast();
   const starting = useExperimentChange(startExperiment);
   const goingOnPastCap = useExperimentChange(goOnPastUsageCap);
+  const runningFinalCheck = useExperimentChange(runFinalCheck);
+  const canRunFinalCheck = state === "ended" && finalCheck?.canRun === true;
   const heldByItsCap = state === "held" && heldFor === "usage-cap";
   const { copySetup, isCopying } = useCopySetup(id);
   const scoringRun = useScoringRun(experiment);
@@ -78,7 +89,16 @@ export function ExperimentControlBar({
     },
     ...(heldByItsCap ? [pastCapAction] : []),
   ];
+  const finalCheckAction: RecordAction = {
+    key: "final-check",
+    label: "Run the final check",
+    icon: "shield",
+    tone: "go",
+    pending: runningFinalCheck.isPending,
+    onSelect: () => runningFinalCheck.mutate(id),
+  };
   const endedActions: RecordAction[] = [
+    ...(canRunFinalCheck ? [finalCheckAction] : []),
     {
       key: "copy",
       label: "Copy the set-up",
@@ -92,7 +112,7 @@ export function ExperimentControlBar({
     <div className={`experiment-control-bar ${state}`}>
       <ControlBar
         size="sm"
-        words={controlBarWords(experiment, scoringRun)}
+        words={controlBarWords(experiment, scoringRun, finalCheck)}
         actions={state === "draft" ? draftActions : goingOn ? goingOnActions : endedActions}
       >
         {state === "draft" && starting.error && (
@@ -106,6 +126,14 @@ export function ExperimentControlBar({
             title="The Experiment didn't go on"
             reasons={experimentReasons(goingOnPastCap.error)}
           />
+        )}
+        {canRunFinalCheck && runningFinalCheck.error && (
+          <div data-private>
+            <ExperimentReasons
+              title="The final check wasn't run"
+              reasons={experimentReasons(runningFinalCheck.error)}
+            />
+          </div>
         )}
         {state === "draft" && cannotStart.length > 0 && (
           <div className="experiment-needs">
@@ -140,16 +168,14 @@ function useScoringRun({ id, state, progress }: Experiment): ExperimentTryRun | 
 function controlBarWords(
   experiment: Experiment,
   scoringRun: ExperimentTryRun | undefined,
+  finalCheck: ExperimentFinalCheckAnswer | undefined,
 ): ControlBarWords {
-  const { lead, words, ...rest } = wordsNow(experiment, scoringRun);
+  const { lead, words, ...rest } = wordsNow(experiment, scoringRun, finalCheck);
+  const { progress } = experiment;
+  const stopsAfterTry = progress?.stopAfterTry === true && !progress.inFinalCheck;
   return {
     lead: asSentence(lead),
-    words:
-      isGoingOn(experiment) && experiment.progress?.stopAfterTry ? (
-        <>{words} It stops after this try.</>
-      ) : (
-        words
-      ),
+    words: isGoingOn(experiment) && stopsAfterTry ? <>{words} It stops after this try.</> : words,
     ...rest,
   };
 }
@@ -157,6 +183,7 @@ function controlBarWords(
 function wordsNow(
   experiment: Experiment,
   scoringRun: ExperimentTryRun | undefined,
+  finalCheck: ExperimentFinalCheckAnswer | undefined,
 ): ControlBarWords {
   const { state, start, heldBy, heldUntil, progress } = experiment;
   switch (state) {
@@ -173,7 +200,8 @@ function wordsNow(
             icon: "flask-conical",
           };
     case "running":
-      return tryWordsNow(experiment, scoringRun) ?? startWordsNow(experiment);
+      if (progress?.inFinalCheck) return finalCheckWordsNow(finalCheck);
+      return tryWordsNow(experiment, scoringRun) ?? startWordsNow(experiment, finalCheck);
     case "held":
       return {
         lead: heldBy ?? NEXT_IN_TURN,
@@ -185,6 +213,16 @@ function wordsNow(
     case "ended":
       return endWords(progress);
   }
+}
+
+/** The tries are over, so only their final check is left. */
+function finalCheckWordsNow(finalCheck: ExperimentFinalCheckAnswer | undefined): ControlBarWords {
+  const since = runningFinalRun(finalCheck)?.startedAt;
+  return {
+    lead: finalCheckNowWords(finalCheck),
+    words: <>The tries are over. {since && <TimeSoFar since={since} />}</>,
+    icon: "loader-circle",
+  };
 }
 
 /** The try being made or scored, with how long; undefined before the first. */
@@ -226,12 +264,23 @@ function scoringRunWords(run: ExperimentTryRun): string {
   return run.ofBest ? `the best beside it, ${which}` : which;
 }
 
-function startWordsNow({ start }: Experiment): ControlBarWords {
+function startWordsNow(
+  { start }: Experiment,
+  finalCheck: ExperimentFinalCheckAnswer | undefined,
+): ControlBarWords {
   if (start?.scoredAt && start.score) {
     return {
       lead: `The start is scored: ${figureWords(start.score)}`,
       words: "The score every try has to beat. No try was made yet.",
       icon: "circle-check",
+    };
+  }
+  const onStart = finalCheck?.atStart;
+  if (onStart?.state === "running" && onStart.startedAt !== null) {
+    return {
+      lead: "Running the final check on the start",
+      words: <TimeSoFar since={onStart.startedAt} />,
+      icon: "loader-circle",
     };
   }
   const since = start?.runs.find((run) => run.state === "running")?.startedAt;

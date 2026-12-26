@@ -265,6 +265,16 @@ export type ShapingOnNow = z.infer<typeof shapingOnNowSchema>;
 export const taskOutcomeSchema = z.enum(["done", "failed", "paused"]);
 export type TaskOutcome = z.infer<typeof taskOutcomeSchema>;
 
+/** An Experiment's latest outcome since the user left. */
+export const finishedExperimentSchema = z.object({
+  experimentId: z.uuid(),
+  projectId: z.string(),
+  /** Its Notification's line. */
+  line: z.string().min(1),
+  occurredAt: z.iso.datetime(),
+});
+export type FinishedExperiment = z.infer<typeof finishedExperimentSchema>;
+
 /** A Task's latest outcome since the user left. */
 export const finishedTaskSchema = z.object({
   taskId: z.uuid(),
@@ -359,6 +369,8 @@ export const sinceYouLeftSchema = z.object({
   leftAt: z.iso.datetime().nullable(),
   /** Latest first. */
   finished: z.array(finishedTaskSchema),
+  /** Latest first. */
+  experiments: z.array(finishedExperimentSchema),
 });
 export type SinceYouLeft = z.infer<typeof sinceYouLeftSchema>;
 
@@ -412,6 +424,7 @@ export const notificationKindSchema = z.enum([
   "outcomes.ci-failure.not-the-codes",
   "outcomes.ci-failure.limit-reached",
   "outcomes.routine-could-not-start",
+  "outcomes.experiment",
   "office.window.nearly-used",
   "office.window.used-up",
   "office.window.reset",
@@ -511,6 +524,12 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     kind: z.literal("routine"),
     projectId: z.string().min(1),
     routineId: z.uuid(),
+  }),
+  /** An Experiment's page. */
+  z.object({
+    kind: z.literal("experiment"),
+    projectId: z.string().min(1),
+    experimentId: z.uuid(),
   }),
   /** A Shelf tool, opened at its record, where what it asks to create, named by its request, waits too. */
   z.object({
@@ -641,6 +660,8 @@ export const userActivityReportSchema = z.object({
     }),
     /** An open Shelf tool, on any of its tabs. */
     z.object({ kind: z.literal("shelf-tool"), toolId: z.uuid() }),
+    /** An Experiment's page, an open try included. */
+    z.object({ kind: z.literal("experiment"), experimentId: z.uuid() }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
   /** The browser's IANA time zone, in which the phone words the times a Notification names. */

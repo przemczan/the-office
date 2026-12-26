@@ -249,6 +249,27 @@ test.describe("a started Experiment", () => {
       });
       const title = `Scored quotes ${crypto.randomUUID().slice(0, 8)}`;
       const { id } = await readyDraft(page, project, title, 3);
+      // On what the Agent never sees, the kept try does worse than the start.
+      const hidden = path.join(repository.folder, "hidden.mjs");
+      await writeFile(
+        hidden,
+        [
+          'import { readFileSync } from "node:fs";',
+          'const isStart = readFileSync("src/pricing/quote.ts", "utf8").includes("12.5");',
+          'console.log(`unseen: ${isStart ? "20s" : "23.5s"}`);',
+          "",
+        ].join("\n"),
+      );
+      const finalCheckSaved = await page.request.put(`/api/experiments/${id}/final-check`, {
+        data: {
+          commandLine: `node ${hidden}`,
+          better: "lower",
+          label: "unseen",
+          timeLimitMinutes: 5,
+          dataFolder: null,
+        },
+      });
+      expect(finalCheckSaved.status(), await finalCheckSaved.text()).toBe(200);
       const undoneWhy = "The score didn't improve: 11s against the best's 10s.";
       const start = page.getByRole("button", { name: "Start", exact: true });
       const stop = page.getByRole("button", { name: "Stop…", exact: true });
@@ -286,6 +307,7 @@ test.describe("a started Experiment", () => {
         await expect(runs.nth(1)).toContainText("Quoted 1000 baskets");
 
         await finishTry(page, id, 1, { file: "src/pricing/quote.ts", content: quoteTaking(10) });
+        await page.getByRole("tab", { name: "As they came", exact: true }).click();
         const tries = page.getByRole("region", { name: "As they came" }).getByRole("listitem");
         await expect(tries.nth(1)).toContainText("Quote 20% faster");
         await expect(tries.nth(1)).toContainText("Kept");
@@ -311,6 +333,16 @@ test.describe("a started Experiment", () => {
         await expect(tries.nth(3)).toContainText("Undone");
         await expect(page.getByText("Better found", { exact: true })).toBeVisible();
 
+        const finalCheck = page.getByRole("region", { name: "Final check", exact: true }).first();
+        await expect(finalCheck).toContainText("Try 1 scored best, but does no better");
+        await expect(finalCheck.getByRole("listitem").nth(1)).toContainText("23.5 s");
+        await page.getByRole("tab", { name: "Ranking", exact: true }).click();
+        const ranking = page.getByRole("region", { name: "Ranking" }).getByRole("listitem");
+        await expect(ranking.nth(0)).toContainText("Doesn't hold up");
+        await expect(ranking.nth(2)).toContainText("The start");
+        await screenshotScenario(page, "experiment-ranking", { fullPage: true });
+
+        await page.getByRole("tab", { name: "As they came", exact: true }).click();
         await tries.nth(2).getByRole("link").click();
         await expect(page).toHaveURL(new RegExp(`/work/experiments/${id}/tries/2$`));
         const openTry = page.getByRole("article", { name: "Try 2", exact: true });
@@ -324,6 +356,8 @@ test.describe("a started Experiment", () => {
 
         await page.goto("/work/experiments");
         await expect(row).toContainText("Better found");
+        await expect(row).toContainText("the final check has run");
+        await expect(row).not.toContainText("hold up");
         await screenshotScenario(page, "experiments-list");
       } finally {
         // Failed halfway, a script still at its wait would never take the stop of the removal.

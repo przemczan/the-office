@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import type { Experiment, ExperimentTry, Project } from "@the-office/contracts";
+import type {
+  Experiment,
+  ExperimentFinalCheckAnswer,
+  ExperimentTry,
+  Project,
+} from "@the-office/contracts";
 import {
   Alert,
   Badge,
@@ -27,12 +32,14 @@ import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
 import { ExperimentBudgetCard } from "./experiment-budget-card.tsx";
 import { ExperimentControlBar } from "./experiment-control-bar.tsx";
+import { ExperimentFinalCheckCard } from "./experiment-final-check-card.tsx";
+import { firstOpenTry } from "./experiment-ranking.ts";
 import { ExperimentScoreCard } from "./experiment-score-card.tsx";
 import { ExperimentSetupFacts } from "./experiment-setup-facts.tsx";
 import { ChangeSetupWindow } from "./experiment-setup-window.tsx";
 import { CouldNotStartAlert, ExperimentStartCard } from "./experiment-start-card.tsx";
 import { ExperimentThreadTab } from "./experiment-thread-tab.tsx";
-import { ExperimentTriesTab, firstOpenTry, useOpenTry } from "./experiment-tries-tab.tsx";
+import { ExperimentTriesTab, useOpenTry } from "./experiment-tries-tab.tsx";
 import { triedExperiment } from "./experiment-try-words.ts";
 import {
   RESULT_NAMES,
@@ -57,6 +64,11 @@ export function ExperimentPage(): ReactNode {
   const hasTries = experiment.data !== undefined && triedExperiment(experiment.data) !== undefined;
   // Read before there is any, so the page stays as it is while the first try begins.
   const tries = useQuery(experimentQueries.tries(experimentId));
+  const hasFinalCheck = experiment.data?.hasFinalCheck ?? false;
+  const finalCheck = useQuery({
+    ...experimentQueries.finalCheck(experimentId),
+    enabled: hasFinalCheck,
+  });
   const projects = useQuery(projectQueries.list()).data;
   usePageHeading({
     title: experiment.data?.title ?? "Work",
@@ -65,12 +77,15 @@ export function ExperimentPage(): ReactNode {
   });
   if (experiment.error) return <MissingExperiment error={experiment.error} />;
   if (hasTries && tries.error) return <MissingExperiment error={tries.error} />;
-  if (!experiment.data || (hasTries && !tries.data)) return <div className="experiment-page" />;
+  const isRead =
+    (!hasTries || tries.data !== undefined) && (!hasFinalCheck || !finalCheck.isPending);
+  if (!experiment.data || !isRead) return <div className="experiment-page" />;
   return (
     <ExperimentShown
       key={experimentId}
       experiment={experiment.data}
       tries={tries.data?.tries ?? []}
+      finalCheck={hasFinalCheck ? finalCheck.data : undefined}
       openedNumber={tryNumberOf(tryNumber)}
       projects={projects}
     />
@@ -86,11 +101,14 @@ type ExperimentTab = "tries" | "set-up" | "thread";
 function ExperimentShown({
   experiment,
   tries,
+  finalCheck,
   openedNumber,
   projects,
 }: {
   readonly experiment: Experiment;
   readonly tries: readonly ExperimentTry[];
+  /** Undefined with none, or when it can't be read, which the Set-up tab says. */
+  readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
   /** The try the address names. */
   readonly openedNumber: number | undefined;
   readonly projects: readonly Project[] | undefined;
@@ -101,11 +119,14 @@ function ExperimentShown({
   const change = (): void => setChanging(true);
   const project = projects?.find(({ id }) => id === experiment.projectId);
   const tried = triedExperiment(experiment);
+  const openNumber = openedNumber ?? (tried && firstOpenTry(tried, tries, finalCheck));
+  const showsFinalCheck =
+    (tried?.progress.finished.length ?? 0) > 0 || finalCheck?.atStart?.state === "failed";
   const tab = tried ? chosenTab : "set-up";
   return (
     <div className="experiment-page">
       <ExperimentHead experiment={experiment} projects={projects} />
-      <ExperimentControlBar experiment={experiment} onChange={change} />
+      <ExperimentControlBar experiment={experiment} finalCheck={finalCheck} onChange={change} />
       {experiment.state === "draft" && (
         <CouldNotStartAlert experiment={experiment} onChange={change} />
       )}
@@ -113,7 +134,7 @@ function ExperimentShown({
         <div className="experiment-cards">
           <ExperimentScoreCard
             tried={tried}
-            openNumber={openedNumber ?? firstOpenTry(tried, tries)}
+            openNumber={openNumber}
             onOpen={(number) => {
               setChosenTab("tries");
               openTry(number);
@@ -122,12 +143,21 @@ function ExperimentShown({
           <ExperimentBudgetCard tried={tried} />
         </div>
       )}
+      {finalCheck && showsFinalCheck && (
+        <ExperimentFinalCheckCard
+          experiment={experiment}
+          tried={tried}
+          finalCheck={finalCheck}
+          project={project}
+        />
+      )}
       {experiment.start && (
         <ExperimentStartCard
           // Another start is another scoring, so no output of the last one stays open.
           key={experiment.start.startedAt}
           experimentId={experiment.id}
           start={experiment.start}
+          finalRun={finalCheck?.atStart}
           project={project}
         />
       )}
@@ -142,7 +172,9 @@ function ExperimentShown({
         <ExperimentTriesTab
           tried={tried}
           tries={tries}
+          finalCheck={finalCheck}
           openedNumber={openedNumber}
+          openNumber={openNumber}
           project={project}
         />
       )}

@@ -23,7 +23,8 @@ export type OfficeDataFolder =
   | "test-builds"
   | "device-helper"
   | "action-runs"
-  | "files";
+  | "files"
+  | "final-checks";
 
 /** Where The Office keeps its files outside the database: OFFICE_DATA_DIR or the system's default. */
 export class OfficeDataDirectory {

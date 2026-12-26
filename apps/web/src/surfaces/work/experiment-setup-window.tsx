@@ -294,7 +294,7 @@ async function saveFinalCheckOf({
   readonly experimentId: string;
   readonly finalCheck: ReadDraft["finalCheck"];
 }): Promise<void> {
-  if (finalCheck) await saveFinalCheck(experimentId, finalCheck);
+  if (finalCheck) await saveFinalCheck({ experimentId, finalCheck });
   else await removeFinalCheck(experimentId);
 }
 

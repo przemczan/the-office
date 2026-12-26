@@ -151,6 +151,12 @@ describe("batching", () => {
     expect(outcomeToJoin([running], DEFAULT_TIMING, at(12, 2))).toBeUndefined();
   });
 
+  it("never batches an Experiment's Outcome", () => {
+    const experiment = notification({ id: "e1", kind: "outcomes.experiment" });
+
+    expect(isOutcome(experiment)).toBe(false);
+  });
+
   it("counts a test instance's Outcome among the Outcomes quiet hours held", () => {
     const failed = notification({
       id: "t1",

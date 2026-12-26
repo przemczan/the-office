@@ -51,6 +51,7 @@ export interface StepEnd {
 /** Where a scoring's commands run: a version of the code, checked out. */
 export interface ScoringPlace {
   run(command: {
+    readonly kind: ScoringStep["kind"];
     readonly commandLine: string;
     readonly timeoutMs: number;
     readonly signal: AbortSignal;

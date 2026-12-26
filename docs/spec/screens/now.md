@@ -117,10 +117,10 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Heading: moon icon, **Since you left**, and "since 22:00" (today) or "since 25 Oct, 22:00"; nothing until the user is first seen. Its action **See today** opens [Days](days.md) on today (`/work/days`).
 - One card per Task finished since the user left: an outcome badge (**Done**, **Failed** or **Paused**), its title (link), its Project chip, and the time of the outcome at the card's end.
 - A Routine's Task that ended quietly isn't listed ([2.20](../2.20-routines.md#a-quiet-end)).
-- An Experiment that ended, couldn't start or failed has a line here, never one still going on ([2.21](../2.21-experiments.md#what-ends-it)).
+- An Experiment that ended, couldn't start or failed has a line here, never one still going on ([2.21](../2.21-experiments.md#what-ends-it)): an **Experiment** badge, its Outcome's line (link to its page), its Project chip and the time, with no coloured edge.
 - Left edge by outcome.
 - Empty: "Nothing finished since you left." or, in a narrowed view, "Nothing finished in these Projects since you left."
-- Note: "N more Tasks in other Projects."
+- Note: "N more Tasks in other Projects.", and "N more Experiments in other Projects." for Experiments.
 - The status strip's "done since you left" reads the same list, but for its Experiments, as none is a Task done.
 
 ## Today's tokens

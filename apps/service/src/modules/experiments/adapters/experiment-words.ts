@@ -78,8 +78,11 @@ export function progressWords(read: ExperimentRead): string {
   if (start.failure) return `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`;
   if (start.scoredAt === null) return "Scoring the start";
   const { endReason } = read.progress;
-  if (endReason !== null)
-    return `Ended after ${triesWords(finishedAmong(tries).length)}: ${endReason}`;
+  if (endReason !== null) {
+    // Its final check may still run, which an Agent isn't told.
+    const ended = experiment.state === "ended" ? "Ended" : "Made its last try";
+    return `${ended} after ${triesWords(finishedAmong(tries).length)}: ${endReason}`;
+  }
   const running = runningAmong(tries);
   if (running) return `${running.state === "scoring" ? "Scoring" : "Making"} try ${running.number}`;
   if (tries.length > 0) return `Between two tries, ${triesWords(tries.length)} made`;

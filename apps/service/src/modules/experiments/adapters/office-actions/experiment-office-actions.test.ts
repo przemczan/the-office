@@ -158,7 +158,7 @@ describe("the start", () => {
       10, 14, 11,
     ]);
     const output = await send("GET", `/experiments/${id}/runs/${start?.runs[2]?.id}/output`);
-    expect(await output.json()).toEqual({ output: "score: 14s" });
+    expect(await output.json()).toEqual({ output: "score: 14s", removed: false });
     expect((await called("read_experiment", { experimentId: id })).text).toContain("10s, 14s, 11s");
     await send("DELETE", `/experiments/${id}`);
   });
@@ -273,19 +273,27 @@ describe("the start", () => {
   });
 });
 
+/** Where the final checks' runs keep their files, refused whether or not there is one. */
+const ofRuns = () => join(office.root, "office", "final-checks");
+
 describe("the final check", () => {
   it("is the users' to set, read and remove, its data folder refused to every session meanwhile", async () => {
     const { id } = await setUp();
     await saveFinalCheck(id);
     const read = await send("GET", `/experiments/${id}/final-check`);
-    expect(await read.json()).toEqual({ finalCheck: finalCheck(), problems: [] });
+    expect(await read.json()).toMatchObject({
+      finalCheck: finalCheck(),
+      problems: [],
+      atEnd: null,
+    });
     expect(refusedFolders.secretFolders()).toEqual([
+      ofRuns(),
       join(office.root, "link"),
       join(office.root, "held-back"),
     ]);
 
     expect((await send("DELETE", `/experiments/${id}/final-check`)).status).toBe(204);
-    expect(refusedFolders.secretFolders()).toEqual([]);
+    expect(refusedFolders.secretFolders()).toEqual([ofRuns()]);
   });
 
   it("is refused with no command, or with a data folder in a repository, keeping nothing", async () => {
@@ -301,7 +309,7 @@ describe("the final check", () => {
     expect(await (await send("GET", `/experiments/${id}`)).json()).toMatchObject({
       hasFinalCheck: false,
     });
-    expect(refusedFolders.secretFolders()).toEqual([]);
+    expect(refusedFolders.secretFolders()).toEqual([ofRuns()]);
   });
 
   it("is in no answer an Agent gets, but that there is one", async () => {

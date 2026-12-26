@@ -65,6 +65,7 @@ export interface TriesProgress {
   readonly capLiftedUntil: Date | null;
   /** Why the Agent has no idea left, in its words. */
   readonly endWords: string | null;
+  /** Set with `endReason` as the tries end, before the final check; `endedAt` comes after it. */
   readonly result: ExperimentResult | null;
   readonly endReason: string | null;
   readonly endedAt: Date | null;
@@ -85,6 +86,11 @@ export const NO_PROGRESS: TriesProgress = {
   endReason: null,
   endedAt: null,
 };
+
+/** Whether no further try begins: it has ended, or only its final check is left. */
+export function triesHaveEnded({ endReason }: Pick<TriesProgress, "endReason">): boolean {
+  return endReason !== null;
+}
 
 /** A try just begun on the version at `parent`. */
 export function begunTry(number: number, parent: string, startedAt: Date): Try {

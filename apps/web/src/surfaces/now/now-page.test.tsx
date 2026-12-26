@@ -40,6 +40,7 @@ const NOW: Now = {
 function sinceYouLeftWith(title: string): SinceYouLeft {
   return {
     leftAt: "2026-11-13T08:00:00.000Z",
+    experiments: [],
     finished: [
       {
         taskId: "3f2a1b0c-4d5e-4f6a-8b7c-9d0e1f2a3b4c",
@@ -69,6 +70,30 @@ describe("Now's Since you left", () => {
     await until(() => expect(page.textContent).toContain("Add a filter"));
     expect(page.textContent).toContain("Since you left");
     expect(sent.map(({ request }) => request)).toContain("GET /api/now/since-you-left");
+  });
+
+  it("has an Experiment's line, leading to its page", async () => {
+    const experimentId = "5b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e";
+    const line = "Faster unit tests ended after 24 tries: 61.2 s → 41.8 s.";
+    stubService({
+      "GET /api/now": () => ({ status: 200, body: NOW }),
+      "GET /api/now/since-you-left": () => ({
+        status: 200,
+        body: {
+          leftAt: "2026-11-13T08:00:00.000Z",
+          finished: [],
+          experiments: [
+            { experimentId, projectId: "p1", line, occurredAt: "2026-11-13T09:00:00.000Z" },
+          ],
+        },
+      }),
+    });
+
+    const { page } = await openPage("/now", { now: NowPage });
+
+    await until(() => expect(page.textContent).toContain(line));
+    const link = [...page.querySelectorAll("a")].find((each) => each.textContent === line);
+    expect(link?.getAttribute("href")).toBe(`/work/experiments/${experimentId}`);
   });
 
   it("is read again on each now.changed, which is shared by every user", async () => {

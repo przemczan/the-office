@@ -11,7 +11,7 @@ import { experimentReasons } from "./experiment-words.ts";
  * (spec screens/experiments.md, "Stop…").
  */
 export function StopExperimentWindow({
-  experiment: { id, title, progress },
+  experiment: { id, title, progress, hasFinalCheck },
   onClose,
 }: {
   readonly experiment: Experiment;
@@ -26,7 +26,14 @@ export function StopExperimentWindow({
   // Asked to stop after its try, all that is left to ask is to stop now.
   const stopsAfterTry = progress?.stopAfterTry ?? false;
   const way = running && stopsAfterTry ? "now" : chosen;
-  const cutOffWords = running && `Try ${running.number} is cut off and is Not finished.`;
+  const notRunWords = hasFinalCheck
+    ? " The final check isn't run, though you can run it after the end."
+    : "";
+  const runWords = hasFinalCheck
+    ? ` The final check runs then${progress?.best ? "" : ", if a try was kept"}.`
+    : "";
+  const cutOffWords =
+    running && `Try ${running.number} is cut off and is Not finished.${notRunWords}`;
   const stop = (): void =>
     stopping.mutate(
       { experimentId: id, way },
@@ -47,7 +54,7 @@ export function StopExperimentWindow({
       label: (
         <Way
           name="Stop after this try"
-          words={`Try ${running?.number} is finished and scored first.`}
+          words={`Try ${running?.number} is finished and scored first.${runWords}`}
         />
       ),
     },
@@ -84,6 +91,12 @@ export function StopExperimentWindow({
           <p className="dialog-text">
             It already stops after try {running.number}. Stopped now, it doesn&apos;t wait for that:
             the try is cut off and is Not finished.
+          </p>
+        )}
+        {progress?.inFinalCheck && (
+          <p className="dialog-text">
+            Its tries are over, so only the final check is cut off. Their result stays, and the
+            final check can be run again.
           </p>
         )}
         <p className="dialog-text">

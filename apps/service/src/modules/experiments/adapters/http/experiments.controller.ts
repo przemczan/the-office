@@ -29,6 +29,7 @@ import {
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import { RunOutputs } from "../../application/run-outputs.js";
 import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments } from "../../application/experiments.js";
 import { FinalChecks } from "../../application/final-checks.js";
@@ -78,6 +79,7 @@ export class ExperimentsController {
   constructor(
     private readonly experiments: Experiments,
     private readonly running: RunningExperiments,
+    private readonly outputs: RunOutputs,
     private readonly finalChecks: FinalChecks,
     private readonly tryReads: TryReads,
   ) {}
@@ -119,9 +121,9 @@ export class ExperimentsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Param("runId", ParseUUIDPipe) runId: string,
   ): Promise<ExperimentRunOutput> {
-    const output = await this.running.outputOf(id, runId);
+    const output = await this.outputs.ofRun(id, runId);
     if (output === undefined) throw new NotFoundException("The Experiment has no such run.");
-    return { output };
+    return output;
   }
 
   @Get("projects/:projectId/experiments/engine")
@@ -169,5 +171,31 @@ export class ExperimentsController {
   @HttpCode(204)
   removeFinalCheck(@Param("id", ParseUUIDPipe) id: string): Promise<void> {
     return this.finalChecks.remove(id);
+  }
+
+  @Post("experiments/:id/final-check/run")
+  @HttpCode(200)
+  async runFinalCheck(@Param("id", ParseUUIDPipe) id: string): Promise<ExperimentFinalCheckAnswer> {
+    await this.running.runFinalCheck(id);
+    return finalCheckResponse(await this.finalChecks.read(id));
+  }
+
+  @Post("experiments/:id/final-check/stop")
+  @HttpCode(200)
+  async stopFinalCheck(
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<ExperimentFinalCheckAnswer> {
+    await this.running.stopFinalCheck(id);
+    return finalCheckResponse(await this.finalChecks.read(id));
+  }
+
+  @Get("experiments/:id/final-check/runs/:runId/output")
+  async finalCheckOutput(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("runId", ParseUUIDPipe) runId: string,
+  ): Promise<ExperimentRunOutput> {
+    const output = await this.outputs.ofFinalCheckRun(id, runId);
+    if (output === undefined) throw new NotFoundException("The final check has no such run.");
+    return output;
   }
 }

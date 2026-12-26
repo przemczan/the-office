@@ -55,6 +55,14 @@ describe("pageAt", () => {
     expect(pageAt("/projects/billing/actions")).toEqual({ kind: "elsewhere" });
   });
 
+  it("tells an Experiment's page, an open try included, from the list", () => {
+    const experimentId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
+    for (const path of [experimentId, `${experimentId}/tries/3`]) {
+      expect(pageAt(`/work/experiments/${path}`)).toEqual({ kind: "experiment", experimentId });
+    }
+    expect(pageAt("/work/experiments")).toEqual({ kind: "elsewhere" });
+  });
+
   it("tells an open Routine from the Routines section", () => {
     const routineId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
     expect(pageAt(`/projects/billing/routines/${routineId}`)).toEqual({

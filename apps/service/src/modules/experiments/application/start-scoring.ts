@@ -8,7 +8,11 @@ import { ExperimentCheckouts } from "../ports/experiment-checkouts.js";
 import { ExperimentRepository } from "../ports/experiment-repository.js";
 import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
 import { ExperimentMoves } from "./experiment-moves.js";
+import { RunningFinalChecks } from "./running-final-checks.js";
 import { Scorer, type ScoringEnd, type ScoringLog } from "./scorer.js";
+
+/** All that anyone but a user on its page is told (spec 2.21, "The start"). */
+const FINAL_CHECK_FAILED = "its final check didn't run through.";
 
 type StartScored = "scored" | "back-to-draft" | "stopped";
 
@@ -22,6 +26,7 @@ export class StartScoring {
     private readonly runs: ScoringRunRepository,
     private readonly checkouts: ExperimentCheckouts,
     private readonly scorer: Scorer,
+    private readonly finalChecks: RunningFinalChecks,
     private readonly moves: ExperimentMoves,
     private readonly clock: Schedule,
   ) {}
@@ -43,6 +48,14 @@ export class StartScoring {
         this.logOf(experiment),
         signal,
       );
+      if (end.kind === "scored" && !signal.aborted) {
+        const checked = await this.finalChecks.atStart(
+          { experiment, plan: start.plan, commit },
+          signal,
+        );
+        if (checked === "stopped") return "stopped";
+        if (checked === "failed") end = { kind: "broken", reason: FINAL_CHECK_FAILED };
+      }
     } catch (error) {
       this.logger.error(`The scoring of the Experiment ${experiment.id} broke off.`, error);
       const reason = error instanceof Error ? error.message : String(error);
@@ -64,6 +77,7 @@ export class StartScoring {
         : { reason: end.reason, runId: null };
     await this.moves.removeCheckout(experiment);
     await this.move(experiment, "draft", { ...start, commit, failure });
+    await this.moves.tell(experiment, { kind: "could-not-start", reason: failure.reason });
     return "back-to-draft";
   }
 

@@ -19,7 +19,7 @@ export const OFFICE_TITLE = "The Office";
  * Where opening a Notification goes: the Task or the Initiative it is about (for a Decision on no
  * Task, the Initiative's Thread it waits in, at its card), a test instance's row in the Test
  * instances fold of its Initiative or, linked to none, its Project's Test targets, an Action run's
- * log in its Action's History, Work › CI runs for a failed CI run about no Task, Settings › Updates for an Office update, a Files space at its root
+ * log in its Action's History, Work › CI runs for a failed CI run about no Task, an Experiment's page, Settings › Updates for an Office update, a Files space at its root
  * for one Unreachable or full, a Shelf tool's record, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
  * Stages waiting for a Stand-in Engine, whose card is in Now's Needs you.
  */
@@ -47,6 +47,10 @@ export type NotificationTarget =
       readonly params: { readonly projectId: string; readonly routineId: string };
     }
   | { readonly to: "/work/ci" }
+  | {
+      readonly to: "/work/experiments/$experimentId";
+      readonly params: { readonly experimentId: string };
+    }
   | { readonly to: "/now"; readonly search?: { readonly chat: string } }
   | { readonly to: "/settings/updates" }
   | {
@@ -104,6 +108,10 @@ export function targetOf({
       params: { projectId, actionKey },
       search: { run: runId },
     };
+  }
+  if (pointsTo.kind === "experiment") {
+    const { experimentId } = pointsTo;
+    return { to: "/work/experiments/$experimentId", params: { experimentId } };
   }
   if (pointsTo.kind === "routine") {
     const { projectId, routineId } = pointsTo;

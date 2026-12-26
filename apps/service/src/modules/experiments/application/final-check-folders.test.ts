@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { ExperimentChanged } from "../domain/experiment-events.js";
+import { NO_FINAL_CHECK_RUN, type FinalCheckRecord } from "../domain/final-check-run.js";
 import { FinalCheckRepository } from "../ports/final-check-repository.js";
 import { WorkstationFolders } from "../ports/workstation-folders.js";
 import { FinalCheckFolders } from "./final-check-folders.js";
@@ -30,6 +32,26 @@ class RepositoryStandIn extends FinalCheckRepository {
   remove(): Promise<void> {
     return Promise.resolve();
   }
+
+  record(): Promise<FinalCheckRecord> {
+    return Promise.resolve(NO_FINAL_CHECK_RUN);
+  }
+
+  saveRecord(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  asked(): Promise<readonly string[]> {
+    return Promise.resolve([]);
+  }
+
+  removeOutputsOfEnded(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  dropUnfinished(): Promise<void> {
+    return Promise.resolve();
+  }
 }
 
 class WorkstationStandIn extends WorkstationFolders {
@@ -42,7 +64,12 @@ describe("FinalCheckFolders", () => {
   it("keeps a saved folder hidden when a read begun before the save ends after it", async () => {
     const repository = new RepositoryStandIn();
     const events = new EventBus();
-    const folders = new FinalCheckFolders(repository, new WorkstationStandIn(), events);
+    const folders = new FinalCheckFolders(
+      repository,
+      new WorkstationStandIn(),
+      events,
+      new OfficeDataDirectory("/office"),
+    );
     await folders.onModuleInit();
 
     let release!: () => void;
@@ -57,6 +84,6 @@ describe("FinalCheckFolders", () => {
     release();
     await Promise.all([earlierRead, saving]);
 
-    expect(folders.folders()).toEqual([DATA_FOLDER]);
+    expect(folders.folders()).toEqual(["/office/final-checks", DATA_FOLDER]);
   });
 });

@@ -49,7 +49,7 @@ export interface ScoringRunEnd {
 export interface StartedExperiment {
   readonly experiment: Experiment;
   readonly start: ExperimentStart;
-  readonly progress: Pick<TriesProgress, "hold" | "capLiftedUntil">;
+  readonly progress: Pick<TriesProgress, "hold" | "capLiftedUntil" | "endReason">;
 }
 
 /** What starting the set-up on the Project scores; throws when a command it names is gone. */

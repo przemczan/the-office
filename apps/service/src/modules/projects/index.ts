@@ -119,6 +119,11 @@ export {
   type ExperimentInProject,
 } from "./application/experiment-worktrees.js";
 export {
+  FinalCheckCheckouts,
+  type FinalCheckCommand,
+  type FinalCheckRun,
+} from "./application/final-check-checkouts.js";
+export {
   ActionRunSettings,
   type ActionRunProject,
   type ProjectCommandRunSettings,

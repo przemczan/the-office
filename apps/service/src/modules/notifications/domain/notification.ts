@@ -1,3 +1,4 @@
+import type { ExperimentOutcome } from "../../experiments/index.domain.js";
 import { withTimeMarksWorded } from "../../engine/index.domain.js";
 import type { StandInChoiceWaiting, ToolRequestWaiting } from "./now.js";
 import {
@@ -68,6 +69,8 @@ export type Pointer =
   | { readonly kind: "files-space"; readonly filesSpaceId: string }
   /** A Routine, open in its Project's Routines section. */
   | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string }
+  /** An Experiment's page. */
+  | { readonly kind: "experiment"; readonly projectId: string; readonly experimentId: string }
   /**
    * A Shelf tool, opened at its record (spec §2.7, "Tool shelf Notifications"), where what it asks
    * to create from the background, named by its request, waits too.
@@ -107,6 +110,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "ci-run": true,
   "files-space": true,
   routine: true,
+  experiment: true,
   "shelf-tool": true,
 };
 
@@ -642,6 +646,53 @@ export function routineCouldNotStart(
   };
 }
 
+/** What came out of an Experiment, in the UI's own voice (spec §2.21, "What ends it"). */
+export function experimentCameOut({
+  projectId,
+  experimentId,
+  title,
+  outcome,
+}: {
+  readonly projectId: string;
+  readonly experimentId: string;
+  readonly title: string;
+  readonly outcome: ExperimentOutcome;
+}): NotificationDraft {
+  return {
+    kind: "outcomes.experiment",
+    roleKey: undefined,
+    line: `${title} ${experimentWords(outcome)}`,
+    shortLine: undefined,
+    pointsTo: { kind: "experiment", projectId, experimentId },
+  };
+}
+
+function experimentWords(outcome: ExperimentOutcome): string {
+  if (outcome.kind === "could-not-start") return `couldn't start: ${sentence(outcome.reason)}`;
+  const tries = `${outcome.tries} ${outcome.tries === 1 ? "try" : "tries"}`;
+  if (outcome.kind === "failed") {
+    return `failed after ${tries}: ${sentence(outcome.reason)} The tries so far are kept.`;
+  }
+  const { startingScore, bestScore } = outcome;
+  const unit = startingScore?.unit ?? "";
+  const start = startingScore && scoreWords(startingScore.value, unit);
+  if (bestScore === null) {
+    return `ended after ${tries}: none was kept${start ? `, still ${start}` : ""}.`;
+  }
+  return `ended after ${tries}: ${start ? `${start} → ` : ""}${scoreWords(bestScore, unit)}.`;
+}
+
+/** The reason ending in one full stop, whether or not it came with one. */
+function sentence(reason: string): string {
+  return `${reason.replace(/\.+$/, "")}.`;
+}
+
+/** As the Experiment's page words a score: "61.2 s", "84%". */
+function scoreWords(value: number, unit: string): string {
+  const digits = value.toLocaleString("en-US", { maximumSignificantDigits: 10 });
+  return unit === "" || unit === "%" ? `${digits}${unit}` : `${digits} ${unit}`;
+}
+
 /** The failed CI run a Notification is about. */
 export interface CiRunWords {
   readonly projectId: string;
@@ -1013,6 +1064,8 @@ export type Handling =
   | { readonly kind: "ci-runs-opened" }
   /** The user opened the Routine, whose page says why it can't run, or a newer reason was told. */
   | { readonly kind: "routine-opened"; readonly routineId: string }
+  /** The user opened the Experiment, or a newer outcome of it is told. */
+  | { readonly kind: "experiment-opened"; readonly experimentId: string }
   /** The user opened Now, where the 5-hour window shows. */
   | { readonly kind: "now-opened" }
   | { readonly kind: "window-reset"; readonly engineId: string }
@@ -1086,6 +1139,8 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       return pointsTo.kind === "ci-run";
     case "routine-opened":
       return pointsTo.kind === "routine" && pointsTo.routineId === handling.routineId;
+    case "experiment-opened":
+      return pointsTo.kind === "experiment" && pointsTo.experimentId === handling.experimentId;
     case "now-opened":
       return levelsOf(kind).includes("office.window");
     case "window-reset":

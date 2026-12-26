@@ -2,7 +2,7 @@ import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { z } from "zod";
 import { SessionThreads } from "../../../conversations/index.js";
 import { CORE_AREA, OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
-import { RunningExperiments } from "../../application/running-experiments.js";
+import { RunOutputs } from "../../application/run-outputs.js";
 import { Experiments } from "../../application/experiments.js";
 import {
   experimentLine,
@@ -29,7 +29,7 @@ export class ExperimentOfficeTools implements OnModuleInit {
   constructor(
     private readonly registry: OfficeToolRegistry,
     private readonly experiments: Experiments,
-    private readonly running: RunningExperiments,
+    private readonly outputs: RunOutputs,
     private readonly sessions: SessionThreads,
   ) {}
 
@@ -76,11 +76,13 @@ export class ExperimentOfficeTools implements OnModuleInit {
         answered(async () => {
           const read = await this.experiments.read(experimentId);
           const failedRunId = read.start?.failure?.runId;
-          const output = failedRunId && (await this.running.outputOf(experimentId, failedRunId));
+          const failed = failedRunId
+            ? await this.outputs.ofRun(experimentId, failedRunId)
+            : undefined;
           const telling = await this.tellingTo(sessionId);
           return [
             experimentRecord(read, telling),
-            ...(output ? [failedOutputWords(output)] : []),
+            ...(failed?.output ? [failedOutputWords(failed.output)] : []),
           ].join("\n");
         }),
     };

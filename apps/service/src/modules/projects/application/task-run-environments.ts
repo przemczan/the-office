@@ -42,9 +42,10 @@ export interface TaskInRunEnvironment extends RunEnvironmentInstall {
   readonly worktree: string;
   /**
    * The git folder the worktree's repository shares, as git on the host names it, mounted
-   * read-only at its container path so git reads the worktree's history there.
+   * read-only at its container path so git reads the worktree's history there. None for a final
+   * check's checkout, which has no `.git`.
    */
-  readonly repositoryGitFolder: string;
+  readonly repositoryGitFolder: string | undefined;
   /**
    * A linked worktree's own git folder, inside `repositoryGitFolder`, as git on the host's records
    * of the repository's worktrees name it: the run environment's own `.git` file inside leads
@@ -59,6 +60,8 @@ export interface TaskInRunEnvironment extends RunEnvironmentInstall {
    * None for an Experiment.
    */
   readonly stageRunsFolder: string | undefined;
+  /** Mounted read-only at its container path too: the data of an Experiment's final check. */
+  readonly readOnlyFolder?: string;
 }
 
 /**

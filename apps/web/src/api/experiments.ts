@@ -46,6 +46,15 @@ function tryKey(experimentId: string): readonly unknown[] {
   return [...EXPERIMENTS, "try", experimentId];
 }
 
+function outputQuery(path: `/${string}`) {
+  return queryOptions({
+    queryKey: [...EXPERIMENTS, "run-output", path],
+    queryFn: ({ signal }) => getFromApi(path, experimentRunOutputSchema, signal),
+    staleTime: Infinity,
+  });
+}
+export type ExperimentOutputQuery = ReturnType<typeof outputQuery>;
+
 export const experimentQueries = {
   /** Every Project's Experiments, the one changed last first. */
   list: () =>
@@ -102,16 +111,10 @@ export const experimentQueries = {
     }),
   /** The end of what an ended run printed, at the start or in a try; it never changes. */
   runOutput: (experimentId: string, runId: string) =>
-    queryOptions({
-      queryKey: [...EXPERIMENTS, "run-output", experimentId, runId],
-      queryFn: ({ signal }) =>
-        getFromApi(
-          `/experiments/${experimentId}/runs/${runId}/output`,
-          experimentRunOutputSchema,
-          signal,
-        ),
-      staleTime: Infinity,
-    }),
+    outputQuery(`/experiments/${experimentId}/runs/${runId}/output`),
+  /** The end of what the final check printed on one version, as private as the final check. */
+  finalCheckOutput: (experimentId: string, runId: string) =>
+    outputQuery(`/experiments/${experimentId}/final-check/runs/${runId}/output`),
   /** The engine the tries would run on, with its use now; null for none chosen. */
   engine: (projectId: string, roleKey: string | null, engineId: string | null) =>
     queryOptions({
@@ -203,10 +206,13 @@ export function removeExperiment(experimentId: string): Promise<void> {
   return callOfficeAction(REMOVE_EXPERIMENT_ACTION, { experimentId });
 }
 
-export function saveFinalCheck(
-  experimentId: string,
-  finalCheck: ExperimentFinalCheck,
-): Promise<ExperimentFinalCheckAnswer> {
+export function saveFinalCheck({
+  experimentId,
+  finalCheck,
+}: {
+  readonly experimentId: string;
+  readonly finalCheck: ExperimentFinalCheck;
+}): Promise<ExperimentFinalCheckAnswer> {
   return sendToApiRefusedAs(
     "PUT",
     `/experiments/${experimentId}/final-check`,
@@ -218,6 +224,29 @@ export function saveFinalCheck(
 
 export function removeFinalCheck(experimentId: string): Promise<void> {
   return deleteFromApi(`/experiments/${experimentId}/final-check`);
+}
+
+/** Runs the final check of an ended Experiment, when it wasn't run or failed. */
+export function runFinalCheck(experimentId: string): Promise<ExperimentFinalCheckAnswer> {
+  return moveFinalCheck(experimentId, "run");
+}
+
+/** Stops the final check a user asked for; it then reads as not run. */
+export function stopFinalCheck(experimentId: string): Promise<ExperimentFinalCheckAnswer> {
+  return moveFinalCheck(experimentId, "stop");
+}
+
+function moveFinalCheck(
+  experimentId: string,
+  move: "run" | "stop",
+): Promise<ExperimentFinalCheckAnswer> {
+  return sendToApiRefusedAs(
+    "POST",
+    `/experiments/${experimentId}/final-check/${move}`,
+    {},
+    experimentFinalCheckAnswerSchema,
+    experimentRefusalSchema,
+  );
 }
 
 /** A change of the Experiments; it ends once they are read again, so the page never shows the old. */

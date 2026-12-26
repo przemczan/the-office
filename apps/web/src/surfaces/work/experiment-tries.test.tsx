@@ -82,6 +82,19 @@ function budgetWords(page: HTMLElement): string {
   return page.querySelector('section[aria-label="Budget"]')?.textContent ?? "";
 }
 
+function rows(page: HTMLElement): (string | null)[] {
+  return [...page.querySelectorAll(".experiment-tries-list li")].map(
+    ({ textContent }) => textContent,
+  );
+}
+
+async function chooseTab(page: HTMLElement, name: string): Promise<void> {
+  const tab = [...page.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+    ({ textContent }) => textContent === name,
+  );
+  await act(async () => tab?.click());
+}
+
 async function press(name: string): Promise<void> {
   await until(() => expect(buttonNamed(document.body, name)).toBeDefined());
   await act(async () => buttonNamed(document.body, name)?.click());
@@ -94,18 +107,17 @@ function tabs(page: HTMLElement): (string | null)[] {
 afterEach(closePage);
 
 describe("the tries", () => {
-  it("lists them as they came with their result and why, the best open first", async () => {
+  it("ranks them with the start at its own score, or lists them as they came", async () => {
     const { page } = await open(PAGE);
     await until(() => expect(openTry(page)?.getAttribute("aria-label")).toBe("Try 1"));
-    const rows = [...page.querySelectorAll(".experiment-tries-list li")].map(
-      ({ textContent }) => textContent,
-    );
-    expect(rows).toEqual([
-      "11 sThe start2 runs: 10 s, 11 s",
-      "Try 18.8 s−20%Cache the pricesKept",
-      "Try 29.9 s−10%Sort the baskets firstDidn't beat 8.8 s.Undone",
-      "Try 3–Quote in parallelExited with code 1.No score",
-    ]);
+    expect(openTry(page)?.textContent).toContain("Best score");
+    const start = "11 sThe start2 runs: 10 s, 11 s";
+    const first = "Place 18.8 s−20%Cache the pricesTry 1Kept";
+    const second = "Place 29.9 s−10%Sort the baskets firstTry 2: Didn't beat 8.8 s.Undone";
+    const third = "Place 3–Quote in parallelTry 3: Exited with code 1.No score";
+    expect(rows(page)).toEqual([first, second, start, third]);
+    await chooseTab(page, "As they came");
+    expect(rows(page)).toEqual([start, first, second, third]);
     expect(page.textContent).toContain("Try 1 is the best so far: Cache the prices.");
   });
 
@@ -173,11 +185,26 @@ describe("the tries", () => {
     expect(openTry(page)?.getAttribute("aria-label")).toBe("Try 2");
   });
 
+  it("says when a try's output was removed", async () => {
+    const { page } = await open(`${PAGE}/tries/1`, {
+      [`GET ${ONE}/runs/${eid(61)}/output`]: () => ({
+        status: 200,
+        body: { output: "", removed: true },
+      }),
+    });
+    await press("Output of bench");
+    await until(() =>
+      expect(page.textContent).toContain(
+        "Its output was removed 30 days after the Experiment ended.",
+      ),
+    );
+  });
+
   it("marks the line of the output its score was read from", async () => {
     const { page } = await open(`${PAGE}/tries/1`, {
       [`GET ${ONE}/runs/${eid(61)}/output`]: () => ({
         status: 200,
-        body: { output: "underscore 1\nScore: 9.6s\nDone, no score" },
+        body: { output: "underscore 1\nScore: 9.6s\nDone, no score", removed: false },
       }),
     });
     await press("Output of bench");
@@ -223,10 +250,7 @@ it("shows the Agent's Thread, which nobody writes in", async () => {
     [`GET /api/threads/${eid(80)}/messages`]: () => ({ status: 200, body: [] }),
   });
   await until(() => expect(page.querySelectorAll('[role="tab"]').length).toBeGreaterThan(2));
-  const tab = [...page.querySelectorAll<HTMLElement>('[role="tab"]')].find(
-    ({ textContent }) => textContent === "Thread",
-  );
-  await act(async () => tab?.click());
+  await chooseTab(page, "Thread");
   await until(() => expect(page.querySelector(".message-list")).not.toBeNull());
   expect(page.textContent).toContain("Only The Office and Ada write here. It opens no Decision");
   expect(page.querySelector("textarea")).toBeNull();

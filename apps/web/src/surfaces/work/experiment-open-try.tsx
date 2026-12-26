@@ -1,9 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ExperimentTry, ExperimentTryDetail, Project } from "@the-office/contracts";
+import type {
+  ExperimentFinalCheckAnswer,
+  ExperimentTry,
+  ExperimentTryDetail,
+  Project,
+} from "@the-office/contracts";
 import { Alert, Badge, type BadgeProps } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { BlockLoader } from "../../shell/block-loader.tsx";
+import { finalRunOf, ONLY_USERS_SEE_THIS } from "./experiment-final-check-words.ts";
+import { FinalRunResult } from "./experiment-final-run-result.tsx";
+import { OnlyUsers } from "./experiment-only-users.tsx";
 import { ExperimentTryChanges } from "./experiment-try-changes.tsx";
 import { ExperimentTryOutput } from "./experiment-try-output.tsx";
 import { ExperimentTryScore } from "./experiment-try-score.tsx";
@@ -19,11 +27,19 @@ import { commandName, figureWords } from "./experiment-words.ts";
 export function ExperimentOpenTry({
   tried,
   number,
+  place,
+  ranked,
+  finalCheck,
   listed,
   project,
 }: {
   readonly tried: TriedExperiment;
   readonly number: number;
+  /** Its place in the ranking; undefined until it is finished. */
+  readonly place: number | undefined;
+  /** How many tries have a place. */
+  readonly ranked: number;
+  readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
   /** The list's copy, which shows until the try's own is read. */
   readonly listed: ExperimentTry | undefined;
   readonly project: Project | undefined;
@@ -43,12 +59,20 @@ export function ExperimentOpenTry({
             {mark.words}
           </Badge>
           <span>Try {number}</span>
+          {place !== undefined && (
+            <span>
+              {place === 1 && shown.standing !== null
+                ? "Best score"
+                : `Place ${place} of ${ranked}`}
+            </span>
+          )}
         </div>
         <h3>{tryChangeWords(shown)}</h3>
       </header>
       <WhyAlert shown={shown} />
       {shown.reason !== "" && <p className="experiment-try-reason">{shown.reason}</p>}
       <ExperimentTryScore tried={tried} shown={shown} runs={detail?.runs ?? []} />
+      <FinalScore number={number} finalCheck={finalCheck} />
       {shown.state !== "making" && (
         <>
           <Checks tried={tried} shown={shown} project={project} />
@@ -58,6 +82,30 @@ export function ExperimentOpenTry({
       {detail && <Output tried={tried} detail={detail} />}
       {error && <Alert tone="danger" title={error.message} />}
     </article>
+  );
+}
+
+/** Its final score beside the start's, once the final check comes to it; users alone see it. */
+function FinalScore({
+  number,
+  finalCheck,
+}: {
+  readonly number: number;
+  readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
+}): ReactNode {
+  const run = finalRunOf(finalCheck, number);
+  if (!run) return null;
+  const startsScore = finalRunOf(finalCheck, null)?.score;
+  return (
+    <section data-private aria-label="Final check">
+      <h4>Final check</h4>
+      <div className="experiment-final-score">
+        <FinalRunResult run={run} />
+        {startsScore && <span>the start has {figureWords(startsScore)}</span>}
+        <OnlyUsers words={ONLY_USERS_SEE_THIS} />
+      </div>
+      {run.failure && <p className="experiment-hint">{asSentence(run.failure.reason)}</p>}
+    </section>
   );
 }
 

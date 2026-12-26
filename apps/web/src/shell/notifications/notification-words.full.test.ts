@@ -129,6 +129,16 @@ describe("targetOf", () => {
     });
   });
 
+  it("opens an Experiment's page", () => {
+    const experimentId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
+    expect(
+      targetOf({
+        pointsTo: { kind: "experiment", projectId: "billing", experimentId },
+        roleKey: null,
+      }),
+    ).toEqual({ to: "/work/experiments/$experimentId", params: { experimentId } });
+  });
+
   it("opens a failed CI run's Task, or CI runs without one, and links the run", () => {
     const taskId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
     const run = { kind: "ci-run", projectId: "billing", url: "https://ci.test/41" } as const;

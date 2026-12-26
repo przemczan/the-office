@@ -1,6 +1,7 @@
 import { Injectable, Logger, Optional, type OnModuleInit } from "@nestjs/common";
 import { failureMessage } from "../../../platform/database/root-cause-message.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { RefusedFolders, type FolderSource } from "../../engine/index.js";
 import { ExperimentChanged } from "../domain/experiment-events.js";
@@ -8,9 +9,9 @@ import { FinalCheckRepository } from "../ports/final-check-repository.js";
 import { WorkstationFolders } from "../ports/workstation-folders.js";
 
 /**
- * The final checks' data folders, which Engine's hook refuses to every session (spec §2.21, "How it
- * stays hidden"): kept in memory, as the hook reads them on every check, each as named and resolved
- * through its links. The Office doesn't start when they can't be read, rather than hide nothing.
+ * The final checks' data folders, and the one their runs keep their files in, which Engine's hook
+ * refuses to every session (spec §2.21, "How it stays hidden"): kept in memory, as the hook reads
+ * them on every check, each as named and resolved through its links. The Office doesn't start when they can't be read, rather than hide nothing.
  */
 @Injectable()
 export class FinalCheckFolders implements OnModuleInit, FolderSource {
@@ -25,6 +26,7 @@ export class FinalCheckFolders implements OnModuleInit, FolderSource {
     private readonly repository: FinalCheckRepository,
     private readonly workstation: WorkstationFolders,
     private readonly events: EventBus,
+    private readonly officeData: OfficeDataDirectory,
     // Engine's, which a test app's stand-in Engine may leave out: then no hook reads the folders.
     @Optional() private readonly refusedFolders?: RefusedFolders,
   ) {}
@@ -38,7 +40,8 @@ export class FinalCheckFolders implements OnModuleInit, FolderSource {
   }
 
   folders(): readonly string[] {
-    return [...new Set([...this.kept, ...[...this.saving].flat()])];
+    const ofRuns = this.officeData.folder("final-checks");
+    return [...new Set([ofRuns, ...this.kept, ...[...this.saving].flat()])];
   }
 
   /** Runs `save`, with `folder` hidden from before it starts. */

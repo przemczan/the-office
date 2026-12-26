@@ -4,7 +4,9 @@ import { OfficeDataDirectory } from "../../../platform/office-data/office-data-d
 import { RefusedFolders } from "../../engine/index.js";
 import { ExperimentChanged } from "../domain/experiment-events.js";
 import { ExperimentRefused } from "../domain/experiment-refused.js";
-import { refuseUnlessDraft } from "../domain/experiment.js";
+import { finishedAmong } from "../domain/experiment-try.js";
+import { refuseUnlessDraft, type Experiment } from "../domain/experiment.js";
+import { whyNotRunAgain, type FinalCheckRecord } from "../domain/final-check-run.js";
 import {
   finalCheckProblems,
   writtenFinalCheck,
@@ -13,15 +15,19 @@ import {
 } from "../domain/final-check.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { FinalCheckRepository } from "../ports/final-check-repository.js";
+import { TryRepository } from "../ports/try-repository.js";
 import { WorkstationFolders } from "../ports/workstation-folders.js";
 import { ExperimentLocks } from "./experiment-locks.js";
 import { Experiments } from "./experiments.js";
 import { FinalCheckFolders } from "./final-check-folders.js";
 
-/** A final check with why it couldn't run now. */
+/** A final check with what came of it, and why it couldn't run now. */
 export interface FinalCheckRead {
   readonly finalCheck: FinalCheck | undefined;
   readonly problems: readonly string[];
+  readonly record: FinalCheckRecord;
+  /** Whether a user can run it, or run it again, now that the Experiment has ended. */
+  readonly canRun: boolean;
 }
 
 /**
@@ -33,6 +39,7 @@ export class FinalChecks {
   constructor(
     private readonly experiments: Experiments,
     private readonly repository: FinalCheckRepository,
+    private readonly tries: TryRepository,
     private readonly folders: FinalCheckFolders,
     private readonly projects: ExperimentProjects,
     private readonly workstation: WorkstationFolders,
@@ -44,16 +51,25 @@ export class FinalChecks {
 
   /** Throws ExperimentNotFound. */
   async read(experimentId: string): Promise<FinalCheckRead> {
-    await this.experiments.find(experimentId);
+    const experiment = await this.experiments.find(experimentId);
     const finalCheck = await this.repository.find(experimentId);
-    return { finalCheck, problems: finalCheck ? await this.problemsOf(finalCheck) : [] };
+    const record = await this.repository.record(experimentId);
+    return {
+      finalCheck,
+      problems: finalCheck ? await this.problemsOf(finalCheck) : [],
+      record,
+      canRun: finalCheck !== undefined && (await this.whyNotRun(experiment, record)) === undefined,
+    };
   }
 
-  /** Refused, with every reason, for one that couldn't run, and once the Experiment has started. */
+  /**
+   * Refused, with every reason, for one that couldn't run, and once the Experiment has started;
+   * corrected once more when it ended and its final check can be run.
+   */
   save(experimentId: string, given: FinalCheck): Promise<FinalCheckRead> {
     return this.locks.run(experimentId, async () => {
       const experiment = await this.experiments.find(experimentId);
-      refuseUnlessDraft(experiment);
+      await this.refuseUnlessChangeable(experiment);
       const finalCheck = writtenFinalCheck(given);
       const problems = await this.problemsOf(finalCheck);
       if (problems.length > 0) throw new ExperimentRefused(problems);
@@ -61,7 +77,7 @@ export class FinalChecks {
         this.repository.save(experimentId, finalCheck),
       );
       await this.events.publish(new ExperimentChanged(experiment.projectId, experimentId));
-      return { finalCheck, problems: [] };
+      return this.read(experimentId);
     });
   }
 
@@ -72,6 +88,23 @@ export class FinalChecks {
       await this.repository.remove(experimentId);
       await this.events.publish(new ExperimentChanged(experiment.projectId, experimentId));
     });
+  }
+
+  private async refuseUnlessChangeable(experiment: Experiment): Promise<void> {
+    if (experiment.state !== "ended") return refuseUnlessDraft(experiment);
+    // One that had none when it started gets none after its end.
+    const isThere = (await this.repository.find(experiment.id)) !== undefined;
+    const why = isThere
+      ? await this.whyNotRun(experiment, await this.repository.record(experiment.id))
+      : "It has no final check.";
+    if (why !== undefined) throw new ExperimentRefused([why]);
+  }
+
+  private async whyNotRun(
+    { id, state }: Experiment,
+    record: FinalCheckRecord,
+  ): Promise<string | undefined> {
+    return whyNotRunAgain(state, finishedAmong(await this.tries.of(id)), record);
   }
 
   private async problemsOf(finalCheck: FinalCheck): Promise<string[]> {

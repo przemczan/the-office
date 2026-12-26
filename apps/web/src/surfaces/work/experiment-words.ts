@@ -123,7 +123,13 @@ export function varyingWords({ varying, spread }: ExperimentMeasured): string {
 }
 
 /** What it is doing, in the list's one line. */
-export function doingWords({ state, start, heldBy, progress }: Experiment): string {
+export function doingWords({
+  state,
+  start,
+  heldBy,
+  progress,
+  finalCheckHasRun,
+}: Experiment): string {
   switch (state) {
     case "draft":
       return couldNotStartWords(start) ?? NEVER_STARTED;
@@ -132,14 +138,17 @@ export function doingWords({ state, start, heldBy, progress }: Experiment): stri
     case "held":
       return heldBy ?? NEXT_IN_TURN;
     case "ended":
-      return progress?.end ? `Ended ${momentWords(progress.end.at)}` : STATE_NAMES.ended;
+      return progress?.end
+        ? `Ended ${momentWords(progress.end.at)}${finalCheckHasRun ? ", the final check has run" : ""}`
+        : STATE_NAMES.ended;
     case "paused":
       return STATE_NAMES.paused;
   }
 }
 
-/** What a Running one does with its tries: "Making try 17"; undefined before the first. */
+/** What a Running one does with its tries: "Making try 17", or their final check; undefined before the first. */
 export function triesNowWords(progress: Experiment["progress"]): string | undefined {
+  if (progress?.inFinalCheck) return "Running the final check";
   if (progress?.running) {
     const { state, number } = progress.running;
     return `${state === "making" ? "Making" : "Scoring"} try ${number}`;

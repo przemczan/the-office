@@ -21,7 +21,7 @@ function takenBy(): Promise<string | undefined> {
   const tasks = {
     find: async (id: string) => (TITLES.has(id) ? { title: TITLES.get(id) } : undefined),
   } as unknown as TaskService;
-  return new WorkExperimentRoom(desks, slots, projects, tasks).takenBy(EXPERIMENT);
+  return new WorkExperimentRoom(desks, slots, projects, tasks).takenBy(EXPERIMENT, EXPERIMENT.id);
 }
 
 beforeEach(() => {

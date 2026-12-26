@@ -37,6 +37,9 @@ function Output({
   const { data, error } = useQuery(experimentQueries.runOutput(experiment.id, run.id));
   if (error) return <Alert tone="danger" title={error.message} />;
   if (!data) return null;
+  if (data.removed) {
+    return <p className="task-quiet">Its output was removed 30 days after the Experiment ended.</p>;
+  }
   if (data.output.trim() === "") return <p className="task-quiet">It printed nothing.</p>;
   const lines = data.output.split(/\r\n|\n|\r/);
   const hasScore = run.readings.some(({ check }) => check === null);

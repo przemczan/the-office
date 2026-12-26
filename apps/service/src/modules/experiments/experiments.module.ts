@@ -11,6 +11,7 @@ import { PostgresFinalCheckRepository } from "./adapters/postgres/postgres-final
 import { PostgresScoringRunRepository } from "./adapters/postgres/postgres-scoring-run-repository.js";
 import { PostgresTryRepository } from "./adapters/postgres/postgres-try-repository.js";
 import { ProjectsExperimentCheckouts } from "./adapters/projects/projects-experiment-checkouts.js";
+import { ProjectsFinalCheckCheckouts } from "./adapters/projects/projects-final-check-checkouts.js";
 import { ProjectsExperimentProjects } from "./adapters/projects/projects-experiment-projects.js";
 import { ExperimentsGoingOnRegistration } from "./adapters/run-environments/experiments-going-on-registration.js";
 import { ExperimentWebEvents } from "./adapters/websocket/experiment-web-events.js";
@@ -23,7 +24,9 @@ import { TryOfficeTools } from "./adapters/office-tools/try-office-tools.js";
 import { ExperimentsPromptTemplates } from "./adapters/prompt-templates/experiments-prompt-templates.js";
 import { ChangeableFiles } from "./application/changeable-files.js";
 import { ExperimentLocks } from "./application/experiment-locks.js";
+import { RunOutputs } from "./application/run-outputs.js";
 import { RunningExperiments } from "./application/running-experiments.js";
+import { RunningFinalChecks } from "./application/running-final-checks.js";
 import { Experiments } from "./application/experiments.js";
 import { FinalCheckFolders } from "./application/final-check-folders.js";
 import { FinalChecks } from "./application/final-checks.js";
@@ -44,6 +47,7 @@ import { ExperimentProjects } from "./ports/experiment-projects.js";
 import { ExperimentRoom } from "./ports/experiment-room.js";
 import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
+import { FinalCheckCheckouts } from "./ports/final-check-checkouts.js";
 import { FinalCheckRepository } from "./ports/final-check-repository.js";
 import { ScoringRunRepository } from "./ports/scoring-run-repository.js";
 import { ExperimentAgents } from "./ports/experiment-agents.js";
@@ -52,7 +56,7 @@ import { WorkstationFolders } from "./ports/workstation-folders.js";
 
 export interface ExperimentsModuleOptions {
   /**
-   * Projects' `ProjectService`, `CommittedFiles`, `ExperimentWorktrees` and `SessionPeople`; Work's
+   * Projects' `ProjectService`, `CommittedFiles`, `ExperimentWorktrees`, `FinalCheckCheckouts` and `SessionPeople`; Work's
    * `EngineUses`, `FireAlarmService`, `FreeDesks`, `OwnCapHolds` and `TaskService`; Run
    * environments' `ExperimentsGoingOn` and `RunEnvironmentRoom`;
    * Conversations' `WorkRecords`, `StageThreads`, `SessionThreads`, `ExperimentThreadRemoval` and
@@ -76,6 +80,7 @@ export class ExperimentsModule {
         { provide: ExperimentPeople, useClass: PeopleExperimentPeople },
         { provide: WorkstationFolders, useClass: NodeWorkstationFolders },
         { provide: ExperimentCheckouts, useClass: ProjectsExperimentCheckouts },
+        { provide: FinalCheckCheckouts, useClass: ProjectsFinalCheckCheckouts },
         { provide: ExperimentFireAlarm, useClass: WorkExperimentFireAlarm },
         { provide: ScoringRunRepository, useClass: PostgresScoringRunRepository },
         { provide: TryRepository, useClass: PostgresTryRepository },
@@ -91,6 +96,8 @@ export class ExperimentsModule {
         ExperimentTurns,
         ExperimentsGoingOnRegistration,
         RunningExperiments,
+        RunningFinalChecks,
+        RunOutputs,
         ExperimentsPromptTemplates,
         ExperimentWebEvents,
         FinalCheckFolders,

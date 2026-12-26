@@ -11,12 +11,15 @@
 - The tries (`application/tries.ts`, table `experiment_tries`): between two it ends, holds or begins the next; the Agent's part is `try-making.ts` with its session `try-session.ts` and its texts `try-briefs.ts`, the scoring and the verdict `try-scoring.ts`, and what a user or an Agent reads of them `try-reads.ts`.
 - How a try is compared, judged and what ends the Experiment: `domain/try-comparison.ts`, `try-judgement.ts`, `tries-end.ts`.
 - What may change (`domain/what-may-change.ts`, `application/changeable-files.ts`): held as the Agent writes and again before scoring.
-- The final checks (`application/final-checks.ts`, table `experiment_final_checks`), the users' alone, and hiding their data folders from every session (`application/final-check-folders.ts`).
+- The final checks (`application/final-checks.ts`, table `experiment_final_checks`), the users' alone, and hiding their data folders, and `<office-data>/final-checks/`, from every session (`application/final-check-folders.ts`).
+- Running them (`application/running-final-checks.ts`, `domain/final-check-run.ts`): on the start, on the start again and the last kept tries, and again on an ended Experiment when a user asks, each version in a checkout of its own.
+- What a run printed, and removing it 30 days after the Experiment ended (`application/run-outputs.ts`, `domain/output-kept.ts`), the final check's included.
+- What came out of an Experiment, told once as `ExperimentCameOut`: never after Stop now, never how its final check went.
 - Its Office actions and the reading tools `list_experiments` and `read_experiment`; the tries' session alone has `finish_try` and `end_tries`; the final check has routes alone, as it is the users'.
 
 ## Talks to
 
-- Projects: a Project's commands, every Project's folder, the base branch's files as last fetched; `ExperimentWorktrees`, for an Experiment's worktree and the commands run in it, in its run environment when the Project's is On; `SessionPeople`, for who an Agent's call is by.
+- Projects: a Project's commands, every Project's folder, the base branch's files as last fetched; `ExperimentWorktrees`, for an Experiment's worktree and the commands run in it, in its run environment when the Project's is On; `FinalCheckCheckouts`, for a final check's own checkouts; `SessionPeople`, for who an Agent's call is by.
 - People: who holds Implements, a Role's person and whether they edit files, and their engine in the Project.
 - Run environments: `ExperimentsGoingOn`, which it tells whose run environments its sweep keeps; `RunEnvironmentRoom`, whether one is free and who takes it.
 - Work: `EngineUses`, the engine's caps and use now, as a Routine's cap is measured; `OwnCapHolds`, what its cap and the engine's hold it for; `FreeDesks`, whether a desk is free, and `TaskService`, for the title of the Task it gave way to; `FireAlarmService` and its events. Work never calls Experiments.
@@ -28,7 +31,10 @@
 
 - Nothing an Agent reads may hold any of a final check but that there is one: no Office tool's answer, `cannotStart`, event, refusal of an Office action, log line or error. Its queries go through `withoutItsValues`, as Drizzle's error lists a query's values.
 - A data folder is hidden before it is saved, and The Office doesn't start when the folders can't be read. A final check's problems are only in its own routes' answers.
-- Locks: `NEXT_START` before an Experiment's own. The scoring records its end without the Experiment's lock, as whoever stops it holds that lock while waiting for it.
+- `RunningFinalChecks` never throws or logs why a final check failed; a failed start's record says only that it didn't run through. Its runs are in `experiment_final_checks` alone.
+- A final check's run holds a run environment by its own id, so the room is asked with `runEnvironmentOf`; by the Experiment's id it would give way to itself.
+- `endReason` set with no `endedAt` means the tries have ended and the final check is left, Running or Held; no usage cap holds it then.
+- Locks: `NEXT_EXPERIMENT` before an Experiment's own. The scoring records its end without the Experiment's lock, as whoever stops it holds that lock while waiting for it.
 - Changes of room or use are ignored until `takeUp()` has run. Every hold frees the run environment and keeps the worktree.
 - A used-up window recorded as a hold stands until its reset time, even when it frees sooner, as a refused turn would loop.
 - `gaveWay` counts only being stopped while going on; one that never ran is Held for room without counting.
@@ -46,11 +52,11 @@
 
 ## Public entry (`index.ts`)
 
-ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
+ExperimentsModule, ExperimentsModuleOptions, ExperimentCameOut, RunOutputs, RunningExperiments
 
 ## Domain events
 
-- `domain/experiment-events.ts`: ExperimentChanged
+- `domain/experiment-events.ts`: ExperimentCameOut, ExperimentChanged
 
 ## HTTP routes (under `/api`)
 
@@ -66,6 +72,9 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 - `GET /experiments/:id/final-check`: ExperimentsController.finalCheck
 - `PUT /experiments/:id/final-check`: ExperimentsController.saveFinalCheck
 - `DELETE /experiments/:id/final-check`: ExperimentsController.removeFinalCheck
+- `POST /experiments/:id/final-check/run`: ExperimentsController.runFinalCheck
+- `POST /experiments/:id/final-check/stop`: ExperimentsController.stopFinalCheck
+- `GET /experiments/:id/final-check/runs/:runId/output`: ExperimentsController.finalCheckOutput
 
 ## Tables
 
@@ -76,8 +85,9 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 ### ./
 
 - `experiments-app.fixtures.ts`: SECRET_COMMAND, experimentsApp
-- `experiments.fixtures.ts`: WINDOWS_ENGINE, UNCAPPED_ENGINE, ExperimentProjectsStandIn, commandsOf, ExperimentCheckoutsStandIn, ExperimentFireAlarmStandIn, ExperimentRoomStandIn, ExperimentUsageCapsStandIn, ExperimentPeopleStandIn, ScriptedTurn, ExperimentAgentsStandIn
+- `experiments.fixtures.ts`: WINDOWS_ENGINE, UNCAPPED_ENGINE, ExperimentProjectsStandIn, commandsOf, ExperimentCheckoutsStandIn, FinalCheckCheckoutsStandIn, ExperimentFireAlarmStandIn, ExperimentRoomStandIn, ExperimentUsageCapsStandIn, ExperimentPeopleStandIn, ScriptedTurn, ExperimentAgentsStandIn
 - `experiments.module.ts`: ExperimentsModuleOptions, ExperimentsModule
+- `index.domain.ts`: ExperimentOutcome
 
 ### adapters/
 
@@ -116,9 +126,9 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 
 ### adapters/postgres/
 
-- `experiments.schema.ts`: experiments, experimentTries, experimentScores, experimentFinalChecks
+- `experiments.schema.ts`: experiments, experimentTries, experimentScores, KeptFinalCheckRun, experimentFinalChecks
 - `postgres-experiment-repository.ts`: PostgresExperimentRepository
-- `postgres-final-check-repository.ts`: PostgresFinalCheckRepository
+- `postgres-final-check-repository.ts`: PostgresFinalCheckRepository, ONE_UNFINISHED, FINAL_CHECK_COLUMNS
 - `postgres-scoring-run-repository.ts`: PostgresScoringRunRepository
 - `postgres-try-repository.ts`: PostgresTryRepository
 - `without-its-values.ts`: withoutItsValues
@@ -128,6 +138,7 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 
 - `projects-experiment-checkouts.ts`: ProjectsExperimentCheckouts
 - `projects-experiment-projects.ts`: ProjectsExperimentProjects
+- `projects-final-check-checkouts.ts`: ProjectsFinalCheckCheckouts
 
 ### adapters/prompt-templates/
 
@@ -161,7 +172,9 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 - `experiments.ts`: ExperimentRead, Experiments
 - `final-check-folders.ts`: FinalCheckFolders
 - `final-checks.ts`: FinalCheckRead, FinalChecks
+- `run-outputs.ts`: OUTPUT_SWEEP, RunOutput, RunOutputs
 - `running-experiments.ts`: StopWay, RunningExperiments
+- `running-final-checks.ts`: RunningFinalChecks
 - `scorer.ts`: ScoringLog, ScoringEnd, ScoringPart, Scorer, keptOutput
 - `start-scoring.ts`: StartScoring
 - `tries.ts`: Tries
@@ -171,21 +184,23 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 - `try-scoring.ts`: TryingExperiment, TryScoring
 - `try-session.ts`: TrySession
 - `usage-holds.ts`: UsageHolds
-- Tests: final-check-folders.test.ts, scorer.test.ts, tries.test.ts
+- Tests: final-check-folders.test.ts, running-final-checks.test.ts, scorer.test.ts, tries.test.ts
 
 ### domain/
 
-- `experiment-events.ts`: ExperimentChanged
+- `experiment-events.ts`: ExperimentOutcome, ExperimentCameOut, ExperimentChanged
 - `experiment-hold.ts`: HeldFor, Hold, NO_HOLD, holdsNow, standsUntilOver, sameHold, firstHoldOver
 - `experiment-not-found.ts`: ExperimentNotFound
 - `experiment-problems.ts`: ExperimentProblem, DailyMeasure, ExperimentEngine, ExperimentProject, ExperimentStaffing, ExperimentSurroundings, saveProblems, startProblems
 - `experiment-prompt-templates.ts`: TRIES_INSTRUCTIONS, TRIES_BRIEF, NEXT_TRY, GO_ON_WITH_TRY, TRY_NEEDS_TOOL, TRIES_BUDGET_SPENT, TRIES_HARD_LIMIT, EXPERIMENT_PROMPT_TEMPLATES
 - `experiment-refused.ts`: ExperimentRefused, refuseProblems
 - `experiment-start.ts`: ExperimentStart, StartFailure, ScoringRun, ScoringRunEnd, StartedExperiment, startingPlan, startedAmong, goingOnInOrder, holderOf
-- `experiment-try.ts`: TryState, Try, FinishedTry, TryRun, TriesProgress, NO_PROGRESS, begunTry, finishedAmong, runningAmong, bestAmong
+- `experiment-try.ts`: TryState, Try, FinishedTry, TryRun, TriesProgress, NO_PROGRESS, triesHaveEnded, begunTry, finishedAmong, runningAmong, bestAmong
 - `experiment.ts`: BetterScore, ExperimentCheck, ExperimentSetup, ExperimentState, SetUpBy, Experiment, refuseUnlessDraft, changedExperiment, setupOf, writtenSetup, changedFields
 - `file-patterns.ts`: pathProblem, matchesPattern, startsWithin
+- `final-check-run.ts`: FinalCheckRun, FinalCheckFailure, FinalCheckRecord, NO_FINAL_CHECK_RUN, finalCheckPlan, runToCome, finallyChecked, holdsUp, whyNotRunAgain
 - `final-check.ts`: FinalCheck, DataFolder, DataFolderSurroundings, writtenFinalCheck, finalCheckProblems
+- `output-kept.ts`: outputsKeptSince, isOutputRemoved
 - `score.ts`: Score, readScore, medianOf
 - `scoring.ts`: PlannedCommand, ScoringPlan, ScoringStep, Reading, StepEnd, ScoringPlace, StepFailure, Measured, LEAST_RUNS_AT_THE_START, stepsOf, scoreStepsOf, checkStepsOf, planOfATry, judgedStep, measured, checkResult
 - `tries-end.ts`: TryResult, ExperimentResult, nothingBetterInARow, whyNoMoreTries, bestIsToBeProvenAgain, needsAFreshLook, resultOf
@@ -194,7 +209,7 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 - `try-not-found.ts`: TryNotFound
 - `try-tool-names.ts`: FINISH_TRY_TOOL, END_TRIES_TOOL
 - `what-may-change.ts`: NamedByCommands, WhatMayChange, mayChange, lockedWords, whyAllLocked, namedByCommands
-- Tests: experiment-start.test.ts, file-patterns.test.ts, final-check.test.ts, score.test.ts, scoring.test.ts, tries-end.test.ts, try-comparison.test.ts, try-judgement.test.ts, what-may-change.test.ts
+- Tests: experiment-start.test.ts, file-patterns.test.ts, final-check-run.test.ts, final-check.test.ts, output-kept.test.ts, score.test.ts, scoring.test.ts, tries-end.test.ts, try-comparison.test.ts, try-judgement.test.ts, what-may-change.test.ts
 
 ### ports/
 
@@ -206,6 +221,7 @@ ExperimentsModule, ExperimentsModuleOptions, RunningExperiments
 - `experiment-repository.ts`: KeptExperiment, ExperimentRepository
 - `experiment-room.ts`: ExperimentRoom
 - `experiment-usage-caps.ts`: UsageHold, UsageWeighing, ExperimentUsageCaps
+- `final-check-checkouts.ts`: FinalCheckVersion, FinalCheckCheckouts
 - `final-check-repository.ts`: FinalCheckRepository
 - `scoring-run-repository.ts`: RunOfTry, ScoringRunRepository
 - `try-repository.ts`: TryRepository

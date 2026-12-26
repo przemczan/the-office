@@ -1,3 +1,4 @@
+import type { Notification } from "./notification.js";
 import type { TokenKinds } from "./office-day.js";
 import { latestPerTask, type TaskOutcome, type TaskOutcomeKind } from "./task-outcome.js";
 
@@ -559,15 +560,45 @@ export interface SinceYouLeft {
   readonly leftAt: Date | undefined;
   /** Each Task's latest outcome since the user left, latest first. */
   readonly finished: readonly FinishedTask[];
+  /** Each Experiment's latest outcome since the user left, latest first. */
+  readonly experiments: readonly FinishedExperiment[];
 }
 
-/** Since you left from where it begins and the outcomes since then, of the Tasks Work knows. */
+export interface FinishedExperiment {
+  readonly experimentId: string;
+  readonly projectId: string;
+  /** Its Notification's line. */
+  readonly line: string;
+  readonly occurredAt: Date;
+}
+
+/**
+ * Since you left from where it begins, the outcomes since then, of the Tasks Work knows, and the
+ * Experiments' Notifications raised since, oldest first.
+ */
 export function sinceYouLeftOf(
   leftAt: Date | undefined,
   outcomes: readonly TaskOutcome[],
   tasks: readonly OfficeTask[],
+  told: readonly Notification[],
 ): SinceYouLeft {
-  return { leftAt, finished: finishedTasksOf(outcomes, tasks) };
+  return {
+    leftAt,
+    finished: finishedTasksOf(outcomes, tasks),
+    experiments: finishedExperimentsOf(told),
+  };
+}
+
+function finishedExperimentsOf(told: readonly Notification[]): FinishedExperiment[] {
+  const latest = new Map<string, FinishedExperiment>();
+  for (const { pointsTo, line, raisedAt } of told) {
+    if (pointsTo.kind !== "experiment") continue;
+    const { experimentId, projectId } = pointsTo;
+    latest.set(experimentId, { experimentId, projectId, line, occurredAt: raisedAt });
+  }
+  return [...latest.values()].toSorted(
+    (one, other) => other.occurredAt.getTime() - one.occurredAt.getTime(),
+  );
 }
 
 export interface StartedTask {

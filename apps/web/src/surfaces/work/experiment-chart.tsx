@@ -20,12 +20,17 @@ export function ScoresByTry({
   readonly openNumber: number | undefined;
   readonly onOpen: (number: number) => void;
 }): ReactNode {
-  const { finished, running, best, end } = progress;
+  const { finished, running, best } = progress;
+  const triesAreOver = progress.end !== null || progress.inFinalCheck;
   const { better, tries } = experiment;
   const done = finished.length;
-  const chart = scoresChart(start.value, finished, end ? 1 : (tries ?? done + (running ? 1 : 0)));
+  const chart = scoresChart(
+    start.value,
+    finished,
+    triesAreOver ? 1 : (tries ?? done + (running ? 1 : 0)),
+  );
   const { x, y, last } = chart;
-  const left = end || tries === null ? 0 : Math.max(tries - done, 0);
+  const left = triesAreOver || tries === null ? 0 : Math.max(tries - done, 0);
   const bestAt = y(best?.standing ?? start.value);
   return (
     <>

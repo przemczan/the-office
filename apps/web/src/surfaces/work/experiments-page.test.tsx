@@ -16,6 +16,7 @@ import { PROJECT_FILTER_STORAGE_KEY } from "../../shell/project-filter/project-f
 import { ExperimentPage } from "./experiment-page.tsx";
 import {
   aFinalCheck,
+  aFinalCheckAnswer,
   anExperiment,
   aProjectWithCommands,
   aProgress,
@@ -37,7 +38,7 @@ let sent: Sent[] = [];
 async function open(path: string, answers: Answers): Promise<HTMLElement> {
   sent = stubService({
     "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
-    [`GET ${FINAL_CHECK}`]: () => ({ status: 200, body: { finalCheck: null, problems: [] } }),
+    [`GET ${FINAL_CHECK}`]: () => ({ status: 200, body: aFinalCheckAnswer() }),
     ...answers,
   });
   const { page } = await openPage(path, {
@@ -203,7 +204,7 @@ describe("an Experiment's page", () => {
       ...shown(anExperiment(1, { state: "running", start: aStart() })),
       [`GET ${ONE}/runs/${eid(52)}/output`]: () => ({
         status: 200,
-        body: { output: "score: 11s" },
+        body: { output: "score: 11s", removed: false },
       }),
     });
     await until(() => expect(page.textContent).toContain("Varying: its runs differed by 18%"));
@@ -251,7 +252,10 @@ describe("an Experiment's page", () => {
           }),
         }),
       ),
-      [`GET ${ONE}/runs/${run.id}/output`]: () => ({ status: 200, body: { output: "Time  61s" } }),
+      [`GET ${ONE}/runs/${run.id}/output`]: () => ({
+        status: 200,
+        body: { output: "Time  61s", removed: false },
+      }),
     });
     await until(() => expect(page.querySelector("pre")?.textContent).toBe("Time  61s"));
     expect(page.textContent).toContain(
@@ -308,7 +312,7 @@ describe("an Experiment's page", () => {
       ...shown(anExperiment(1, { hasFinalCheck: true })),
       [`GET ${FINAL_CHECK}`]: () => ({
         status: 200,
-        body: { finalCheck: aFinalCheck({ dataFolder: "/srv/hidden" }), problems: [] },
+        body: aFinalCheckAnswer({ finalCheck: aFinalCheck({ dataFolder: "/srv/hidden" }) }),
       }),
     });
     await until(() => expect(page.textContent).toContain("node hidden.ts"));
@@ -360,7 +364,9 @@ describe("the set-up window", () => {
       [CREATE]: () => ({ status: 201, body: anExperiment(1) }),
       ...shown(anExperiment(1)),
       [`PUT ${FINAL_CHECK}`]: (finalCheck) =>
-        refusals-- > 0 ? refused([reason]) : { status: 200, body: { finalCheck, problems: [] } },
+        refusals-- > 0
+          ? refused([reason])
+          : { status: 200, body: { ...aFinalCheckAnswer(), finalCheck } },
     });
     typed(document.body, "Title", "Faster quotes");
     const switchOn = document.querySelector<HTMLElement>(

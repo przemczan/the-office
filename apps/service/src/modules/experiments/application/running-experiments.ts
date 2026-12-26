@@ -11,7 +11,12 @@ import { ProjectNotFound } from "../../projects/index.js";
 import { ExperimentNotFound } from "../domain/experiment-not-found.js";
 import { ExperimentRefused } from "../domain/experiment-refused.js";
 import { startingPlan } from "../domain/experiment-start.js";
-import { NO_PROGRESS, finishedAmong, runningAmong } from "../domain/experiment-try.js";
+import {
+  NO_PROGRESS,
+  finishedAmong,
+  runningAmong,
+  triesHaveEnded,
+} from "../domain/experiment-try.js";
 import { NO_HOLD, type Hold } from "../domain/experiment-hold.js";
 import type { Experiment } from "../domain/experiment.js";
 import { resultOf } from "../domain/tries-end.js";
@@ -30,7 +35,9 @@ import { ExperimentTurns } from "./experiment-turns.js";
 import { UsageHolds } from "./usage-holds.js";
 import { ExperimentMoves, WAITS_ITS_TURN, type Stopped } from "./experiment-moves.js";
 import { Experiments, type ExperimentRead } from "./experiments.js";
+import { whyNotRunAgain } from "../domain/final-check-run.js";
 import { FinalChecks } from "./final-checks.js";
+import { RunningFinalChecks } from "./running-final-checks.js";
 import { StartScoring } from "./start-scoring.js";
 import { Tries } from "./tries.js";
 
@@ -92,6 +99,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     private readonly usage: UsageHolds,
     private readonly startScoring: StartScoring,
     private readonly tries: Tries,
+    private readonly runningFinalChecks: RunningFinalChecks,
     private readonly changeable: ChangeableFiles,
     private readonly moves: ExperimentMoves,
     private readonly locks: ExperimentLocks,
@@ -127,6 +135,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
   /** As The Office starts: an Experiment the restart cut off goes on from its record. */
   async takeUp(): Promise<void> {
     await this.locks.run(NEXT_EXPERIMENT, async () => {
+      await this.runningFinalChecks.takeUp();
       for (const kept of await this.repository.list()) {
         if (kept.experiment.state === "running") await this.holdAfterRestart(kept);
       }
@@ -142,6 +151,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       const project = await this.projects.find(experiment.projectId);
       if (!project) throw new ProjectNotFound(experiment.projectId);
       await this.runs.removeAll(id);
+      await this.runningFinalChecks.drop(id);
       const { tokensSpent: _, ...noProgress } = NO_PROGRESS;
       await this.repository.saveProgress(id, noProgress);
       await this.repository.saveStart(id, "held", {
@@ -186,7 +196,9 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
   async stop(id: string, way: StopWay): Promise<ExperimentRead> {
     await this.locks.run(id, async () => {
       await this.checkStop(id);
-      const cutsOff = way === "now" || (await this.tryRecords.of(id)).length === 0;
+      const { progress } = await this.kept(id);
+      const cutsOff =
+        way === "now" || triesHaveEnded(progress) || (await this.tryRecords.of(id)).length === 0;
       if (cutsOff) await this.takeOver(id);
       await this.recordStop(await this.kept(id), way, { cutsOff });
     });
@@ -221,6 +233,43 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     return this.experiments.read(id);
   }
 
+  /**
+   * Runs the final check of an ended Experiment, which stays Ended, in the background: when it
+   * wasn't run, or failed. The users' alone, as its refusals tell of the check.
+   */
+  async runFinalCheck(id: string): Promise<void> {
+    await this.locks.run(id, async () => {
+      const { experiment } = await this.kept(id);
+      const { finalCheck, record, problems } = await this.finalChecks.read(id);
+      const tries = finishedAmong(await this.tryRecords.of(id));
+      const why = finalCheck
+        ? whyNotRunAgain(experiment.state, tries, record)
+        : "It has no final check.";
+      const reasons = [
+        ...(this.testInstance.on ? ["A test instance of The Office runs no final check."] : []),
+        ...((await this.alarm.isOn()) ? ["The fire alarm is on: run it after the all clear."] : []),
+        ...(why === undefined ? [] : [why]),
+        ...problems,
+      ];
+      if (reasons.length > 0) throw new ExperimentRefused(reasons);
+      await this.runningFinalChecks.ask(experiment);
+    });
+    this.goOnWithNext();
+  }
+
+  /** Stops the final check a user asked for, which then reads as not run. */
+  async stopFinalCheck(id: string): Promise<void> {
+    await this.locks.run(id, async () => {
+      const { experiment } = await this.kept(id);
+      if (!(await this.runningFinalChecks.isAsked(id))) {
+        throw new ExperimentRefused(["Its final check isn't under way."]);
+      }
+      await this.takeOver(id);
+      await this.runningFinalChecks.forget(experiment);
+    });
+    this.goOnWithNext();
+  }
+
   /** With its tries, versions and Thread, stopped first when it goes on. */
   async remove(id: string, by: { readonly byAgent: boolean }): Promise<void> {
     await this.locks.run(id, async () => {
@@ -248,19 +297,13 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** The end of what a run of its scorings printed; throws ExperimentNotFound. */
-  async outputOf(id: string, runId: string): Promise<string | undefined> {
-    await this.kept(id);
-    return this.runs.output(id, runId);
-  }
-
   /** Waits until nothing goes on in the background. */
   async settled(): Promise<void> {
     while (this.background.size > 0) await Promise.all(this.background);
   }
 
   private async recordStop(
-    { experiment }: KeptExperiment,
+    { experiment, progress }: KeptExperiment,
     way: StopWay,
     { cutsOff }: { readonly cutsOff: boolean },
   ): Promise<void> {
@@ -271,17 +314,29 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     if (tries.length === 0) {
       await this.moves.removeCheckout(experiment);
       await this.runs.removeAll(id);
+      await this.runningFinalChecks.drop(id);
       await this.repository.saveStart(id, "draft", undefined);
       await this.moves.changed(experiment);
       return;
     }
+    // Its tries were over, so only its final check is cut off, and their result stays.
+    if (progress.result !== null && progress.endReason !== null) {
+      await this.moves.end(experiment, progress.result, progress.endReason, { cutOff: true });
+      return;
+    }
     if (way === "now") {
-      await this.moves.end(experiment, "stopped", "it was stopped at once");
+      await this.moves.end(experiment, "stopped", "it was stopped at once", { cutOff: true });
       return;
     }
     if (!runningAmong(tries) && this.going?.experiment.id !== id) {
       const results = finishedAmong(tries).map(({ result }) => result);
-      await this.moves.end(experiment, resultOf(results), "it was stopped");
+      const result = resultOf(results);
+      // Its final check, when one is due, comes once it is its turn.
+      if (await this.runningFinalChecks.isDue(id, tries)) {
+        await this.moves.endTries(experiment, result, "it was stopped");
+      } else {
+        await this.moves.end(experiment, result, "it was stopped");
+      }
       return;
     }
     await this.repository.saveProgress(id, { stopAfterTry: true });
@@ -321,6 +376,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     this.holdOver?.cancel();
     this.holdOver = undefined;
     if (this.shuttingDown || this.going || (await this.alarm.isOn())) return;
+    if (await this.beginAskedFinalCheck()) return;
     const { next, holdOver } = await this.turns.choose();
     if (!next) {
       this.waitForHoldOver(holdOver);
@@ -336,11 +392,41 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       await this.moves.changed(experiment);
       // Shut down meanwhile, which found nothing to cut off: `takeUp` goes on with it.
       if (this.shuttingDown) return;
-      this.begin(experiment);
+      this.begin(experiment, (going) => this.goOn(experiment, going));
     });
   }
 
-  private begin(experiment: Experiment): void {
+  /** The final check of an ended Experiment a user asked for first that has room, if any. */
+  private async beginAskedFinalCheck(): Promise<boolean> {
+    for (const id of await this.runningFinalChecks.asked()) {
+      const experiment = (await this.repository.find(id))?.experiment;
+      if (!experiment || (await this.turns.roomHoldOf(experiment))) continue;
+      const begun = await this.locks.run(id, async () => {
+        // Stopped or removed since.
+        if (this.shuttingDown || !(await this.runningFinalChecks.isAsked(id))) return false;
+        this.begin(experiment, (going) => this.checkFinallyAgain(experiment, going));
+        return true;
+      });
+      if (begun) return true;
+    }
+    return false;
+  }
+
+  /** Cut off, it stays asked for, and runs again from its start. */
+  private async checkFinallyAgain(
+    experiment: Experiment,
+    { yield: { signal } }: GoingExperiment,
+  ): Promise<void> {
+    const { start } = await this.kept(experiment.id);
+    if (start && start.commit !== null) {
+      const { plan, commit } = start;
+      const ran = await this.runningFinalChecks.atEnd({ experiment, plan, commit }, signal);
+      if (ran === "stopped") return;
+    }
+    await this.runningFinalChecks.answered(experiment);
+  }
+
+  private begin(experiment: Experiment, goOn: (going: GoingExperiment) => Promise<void>): void {
     const going: GoingExperiment = {
       experiment,
       yield: new AbortController(),
@@ -350,7 +436,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       over: Promise.resolve(),
     };
     this.going = going;
-    going.over = this.goOn(experiment, going);
+    going.over = goOn(going);
     this.inBackground(`The Experiment ${experiment.id} broke off.`, async () => {
       try {
         await going.over;

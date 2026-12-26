@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Tries tab in the order the tries came, with the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Raise…** in the Budget card, the Final check card and its lines on a try, **Ranking** and a try's place, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Final check card with its lines on a try, the Tries tab with its ranking, the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Raise…** in the Budget card, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -64,7 +64,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
   - the numbers it printed, "Done" or "Passed";
   - running: how long so far; to come: "Next", then "Then";
   - failed: "Exited with code 1" or "Failed", and "Not run" for those after it.
-- **Show the output** on each run that ended opens the end of what it printed under it.
+- **Show the output** on each run that ended opens the end of what it printed under it, or "It was removed after 30 days." ([2.21](../2.21-experiments.md#output-kept)).
 - Under them each check, with its number at the start and **Passed**, **Didn't pass** or **Not run**; the final check's row is marked private.
 
 ### Score card
@@ -95,7 +95,9 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 - The start's final score, "the final score to beat", then each of the last 3 kept tries with its score, its final score and **Holds up** (green) or **Doesn't hold up** (amber), "Running…" or "Next", or why it failed.
 - Before the tries have ended it shows the start's alone.
 - Its foot says in a sentence when the best try doesn't hold up, and that the ranking stays as it is.
-- Not run: "Not run, as you stopped the Experiment at once.", with **Change…** for its command. Run after the end, it shows how far it is here, with **Stop**, and the Experiment stays Ended.
+- Not run, or failed: why, such as "Not run, as you stopped the Experiment at once.", with **Change…** for its command, which opens the window **Change the final check**.
+- **Show the output** on each run that ended, as at the start.
+- Run after the end, it shows how far it is here, with **Stop**, and the Experiment stays Ended.
 - This card, the final check's part of the set-up and its lines on a try are marked `data-private` ([6 Page bridge](../6-permissions-and-safety.md#page-bridge)).
 
 ### Tabs
@@ -107,7 +109,8 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 - The list beside the open try, the next step's try open first, else the best place.
 - The head switches the list between **Ranking** and **As they came**.
-- A row: its place, its score and the difference from the start, its change, "Try 14" and why it was undone, and its result: **Kept** (green), **Undone** (neutral) or **No score** (neutral).
+- A row: its place, its score and the difference from the start, its change, "Try 14" and why it was undone, and its result: **Kept** (green), **Undone** (neutral) or **No score** (neutral); once the final check comes to it, a line with its final score and **Holds up** or **Doesn't hold up**, marked private.
+- A try that isn't finished has no place, and stands last in the ranking.
 - The start stands among them at its own score, with its runs; it opens nothing.
 - With the page narrower than 900px only the list or the open try shows, with **All tries** back to the list.
 
@@ -165,6 +168,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 - "Stop <title>": **Stop after this try**, chosen first, or **Stop now**, each with what happens to the running try and, with a final check, whether it is run.
 - "The 16 finished tries stay, and you can make a Task from any of them. It can't be started again."; **Stop the Experiment** (danger).
+- During the final check it says that only that is cut off, and can be run again.
 - With no try being made or scored, it asks nothing but to confirm; before the first try it says the Experiment goes back to Draft and the scores of its start are dropped.
 
 ### Raise the budget
@@ -184,7 +188,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 ## States
 
-- Loading: nothing is drawn until the Experiments are read; an Experiment's page until it and its tries are read.
+- Loading: nothing is drawn until the Experiments are read; an Experiment's page until it, its tries and its final check are read.
 - Error: a danger alert with the service's message.
 - No Experiment at all: "No Experiments yet", with when one helps and **New Experiment**.
 - All in other Projects: "No Experiment in the Projects shown."

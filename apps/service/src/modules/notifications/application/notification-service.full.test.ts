@@ -46,6 +46,7 @@ import {
 } from "../../shelf-tools/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
+import { ExperimentCameOut } from "../../experiments/index.js";
 import { RoutineCouldNotStart } from "../../routines/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
@@ -1050,6 +1051,78 @@ describe("NotificationService", () => {
         },
       ]);
       await reportActivity({ kind: "routine", projectId: "the-office", routineId });
+      expect(await openOnes()).toEqual([]);
+    });
+  });
+
+  describe("an Experiment's outcome", () => {
+    const title = "Faster unit tests";
+    const seconds = { value: 61.2, unit: "s" };
+
+    it.each([
+      [
+        { kind: "ended", tries: 24, startingScore: seconds, bestScore: 41.8 },
+        "ended after 24 tries: 61.2 s → 41.8 s.",
+      ],
+      [
+        { kind: "ended", tries: 1, startingScore: seconds, bestScore: null },
+        "ended after 1 try: none was kept, still 61.2 s.",
+      ],
+      [
+        { kind: "ended", tries: 0, startingScore: null, bestScore: null },
+        "ended after 0 tries: none was kept.",
+      ],
+      [
+        { kind: "failed", tries: 7, reason: "The command is broken." },
+        "failed after 7 tries: The command is broken. The tries so far are kept.",
+      ],
+      [
+        { kind: "could-not-start", reason: "Printed no line with “score” and a number" },
+        "couldn't start: Printed no line with “score” and a number.",
+      ],
+    ] as const)("tells %j", async (outcome, told) => {
+      const experimentId = randomUUID();
+
+      await events.publish(new ExperimentCameOut("the-office", experimentId, title, outcome));
+
+      expect(raised.map(({ notification }) => notification)).toMatchObject([
+        {
+          kind: "outcomes.experiment",
+          line: `${title} ${told}`,
+          pointsTo: { kind: "experiment", projectId: "the-office", experimentId },
+        },
+      ]);
+      await reportActivity({ kind: "experiment", experimentId });
+    });
+
+    it("is unbatched, leaving its latest open until the user opens the Experiment", async () => {
+      const [first, second] = [randomUUID(), randomUUID()];
+      const both: string[] = [first, second];
+      const cameOut = (experimentId: string, reason: string) =>
+        events.publish(
+          new ExperimentCameOut("the-office", experimentId, title, {
+            kind: "could-not-start",
+            reason,
+          }),
+        );
+      const openOnes = async () =>
+        (await openNotifications()).flatMap((open) =>
+          open.pointsTo.kind === "experiment" && both.includes(open.pointsTo.experimentId)
+            ? [open.line]
+            : [],
+        );
+
+      await cameOut(first, "No score.");
+      await cameOut(first, "No command.");
+      await cameOut(second, "No score.");
+
+      // Two raised in the same millisecond are listed in either order.
+      expect((await openOnes()).toSorted()).toEqual([
+        `${title} couldn't start: No command.`,
+        `${title} couldn't start: No score.`,
+      ]);
+      await reportActivity({ kind: "experiment", experimentId: first });
+      await reportActivity({ kind: "experiment", experimentId: second });
       expect(await openOnes()).toEqual([]);
     });
   });

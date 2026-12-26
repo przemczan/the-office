@@ -59,6 +59,7 @@ export function runningExperiment(
     personName: "Ada",
     engine: null,
     hasFinalCheck: false,
+    finalCheckHasRun: false,
     cannotStart: [],
     heldBy: null,
     heldUntil: null,

@@ -1,8 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { receivedBy } from "../../domain/delivery.js";
-import type { Channel } from "../../domain/notification-kinds.js";
+import type { Channel, NotificationKind } from "../../domain/notification-kinds.js";
 import {
   isKnownNotification,
   type Delivery,
@@ -64,6 +64,17 @@ export class PostgresNotificationRepository extends NotificationRepository {
       .select()
       .from(notifications)
       .where(isNull(notifications.clearedAt))
+      .orderBy(asc(notifications.raisedAt));
+    return rows
+      .filter(({ kind, pointsTo }) => isKnownNotification(kind, pointsTo))
+      .map(notificationOf);
+  }
+
+  async raisedSince(wanted: NotificationKind, since: Date): Promise<readonly Notification[]> {
+    const rows = await this.database
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.kind, wanted), gte(notifications.raisedAt, since)))
       .orderBy(asc(notifications.raisedAt));
     return rows
       .filter(({ kind, pointsTo }) => isKnownNotification(kind, pointsTo))

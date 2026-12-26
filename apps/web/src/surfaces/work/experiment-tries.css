@@ -285,10 +285,18 @@ button.experiment-dot:hover i {
   border-radius: var(--radius-card) 0 0 var(--radius-card);
 }
 
+.experiment-tries-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
 .experiment-tries-list h3 {
   margin: 0;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border);
   font: var(--type-card-title);
 }
 
@@ -358,6 +366,27 @@ a.experiment-try-row:focus-visible {
 
 .experiment-try-words small {
   display: block;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+.experiment-try-final,
+.experiment-final-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.experiment-try-final {
+  margin-top: 4px;
+  font: var(--type-caption);
+}
+
+.experiment-final-score .experiment-private {
   font: var(--type-caption);
   color: var(--fg-3);
 }
@@ -595,6 +624,7 @@ a.experiment-try-row:focus-visible {
   }
 
   /* !important: the design system sizes its segments inline. */
+  .experiment-tries-head [role="tablist"],
   .experiment-changes-of [role="tablist"] {
     height: 44px !important;
   }

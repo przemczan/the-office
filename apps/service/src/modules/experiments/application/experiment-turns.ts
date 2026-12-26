@@ -12,13 +12,14 @@ import {
   startedAmong,
   type StartedExperiment,
 } from "../domain/experiment-start.js";
-import { runningAmong } from "../domain/experiment-try.js";
+import { runningAmong, triesHaveEnded } from "../domain/experiment-try.js";
 import type { Experiment } from "../domain/experiment.js";
 import { ExperimentRepository } from "../ports/experiment-repository.js";
 import { ExperimentRoom } from "../ports/experiment-room.js";
 import { TryRepository } from "../ports/try-repository.js";
 import { ExperimentLocks } from "./experiment-locks.js";
 import { ExperimentMoves } from "./experiment-moves.js";
+import { RunningFinalChecks } from "./running-final-checks.js";
 import { UsageHolds } from "./usage-holds.js";
 
 export interface Turn {
@@ -41,6 +42,7 @@ export class ExperimentTurns {
     private readonly tries: TryRepository,
     private readonly room: ExperimentRoom,
     private readonly usage: UsageHolds,
+    private readonly finalChecks: RunningFinalChecks,
     private readonly moves: ExperimentMoves,
     private readonly locks: ExperimentLocks,
     private readonly clock: Schedule,
@@ -61,7 +63,10 @@ export class ExperimentTurns {
 
   /** What takes the room it needs; undefined while there is room. */
   async roomHoldOf(experiment: Experiment): Promise<Hold | undefined> {
-    const taker = await this.room.takenBy(experiment);
+    const taker = await this.room.takenBy(
+      experiment,
+      this.finalChecks.runEnvironmentOf(experiment.id),
+    );
     if (taker === undefined) return undefined;
     return { reason: `Gave way to ${taker}`, until: null, heldFor: "gave-way" };
   }
@@ -73,6 +78,8 @@ export class ExperimentTurns {
     }
     const noRoom = await this.roomHoldOf(experiment);
     if (noRoom) return noRoom;
+    // Its final check is a scoring too.
+    if (triesHaveEnded(progress)) return undefined;
     // What is left of its try is a scoring, which spends nothing on the engine.
     const running = runningAmong(await this.tries.of(experiment.id));
     if (running?.state === "scoring") return undefined;
