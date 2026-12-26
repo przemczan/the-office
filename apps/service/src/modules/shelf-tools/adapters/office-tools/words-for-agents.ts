@@ -286,10 +286,10 @@ office.on(kind, (event) => …) calls the listener when something happens in The
     "background": { "file": "background.js", "events": ["task.done"], "why": "To tick a release off while the tool is closed." }
 
 - The events, each with the reading it needs in "access": ${events.join(", ")}. There is none of the clock.
-- "why" is the reason in one line. The user reads it at Runs in the background, which they alone allow; it is never named in "access".
+- "why" is the reason in one line. The user reads it at Runs in the background, which only a user allows; it is never named in "access".
 - An event is { id, kind, record, at }, with "from" and "to" for a change of a Task's or an Initiative's state. "record" is the id of what it happened to, never what that holds: read it with office.read, and expect null.
 - The tool is never told of an Idea or a Task it made itself being created.
-- The page gets events only while it is open, and needs the reading alone allowed. Events aren't kept while the background part is off or stopped, so read how things stand as the page opens.
+- The page gets events only while it is open, and needs only the reading allowed, not Runs in the background; without it the listener is never called. The background part misses what happens while it is off or stopped, so read how things stand as the page opens.
 
 The background file is an ES module in Node, not a page:
 
@@ -345,11 +345,12 @@ The Office keeps a tool's data: values by name, each anything JSON holds, the sa
 
 - await office.data.get(name): the value, or undefined when there is none.
 - await office.data.set(name, value): saves it over what was there.
-- await office.data.change(name, (before) => after): saves what the function returns and answers it. When someone else changed the value meanwhile, the function runs again with the new one. Use it whenever the new value depends on the old, so two devices never lose each other's change.
+- await office.data.change(name, (before) => after): saves what the function returns and answers it. When someone else changed the value meanwhile, the function runs again with the new one. Use it whenever the new value depends on the old, so two devices never lose each other's change. "before" is undefined when there is no value yet; return undefined to leave things as they are.
 - await office.data.delete(name).
 - await office.data.list(startsWith): the names saved, all of them or those that start so.
-- office.data.onChange((names) => …): called when the data changed elsewhere, on another device or by a user, with the names, or null when any may have. Read them again and show them. It answers a function that stops it.
-- Limits: a value ${VALUE_BYTES / MB} MB, a tool ${DATA_BYTES / MB} MB and ${DATA_VALUES} values, a name ${VALUE_NAME_LENGTH} characters. Save a list that grows as a value per entry, such as "entry/2026-01-31", not as one value.
+- office.data.onChange((names) => …): called when the data changed elsewhere, on another device, by the background part or by a user, with the names, or null when any may have. Read them again and show them. It answers a function that stops it.
+- Limits: a value ${VALUE_BYTES / MB} MB, a tool ${DATA_BYTES / MB} MB and ${DATA_VALUES} values, a name ${VALUE_NAME_LENGTH} characters. Save a list that grows as a value per entry, such as "entry/2026-01-31", not as one value. A name may hold any characters but control ones, such as "/".
+- A tool can't tell which user has it open, so what one looked at or chose counts for all of them.
 - It is no place for a password or a key: the data is plain, in The Office's backups too.
 
 When a new version keeps its data in another shape, raise "dataFormat" and convert the data before any other office.data call, as the page starts:
@@ -363,10 +364,12 @@ When a new version keeps its data in another shape, raise "dataFormat" and conve
 await office.fetch(address, { method, headers, body }) sends the request from The Office's server and answers a Response, as the browser's own fetch does, so response.ok, response.json() and response.text() work. The browser's fetch itself is refused.
 
 - Any http or https address on the internet works, a site that allows no other page's requests too. It carries no cookie or sign-in of the user's.
+- A status such as 404 answers with response.ok false; only a request with no answer throws. Every header of the answer can be read, and a "user-agent" of your own is sent in place of The Office's.
+- Every user's requests come from this one server, so a site that limits an address counts them together. Keep what it answered with office.data, with when, and ask again only once that is old.
 - The home network needs the access "reach-home-network". The Office itself and its workstation are always refused.
 - Limits: ${REQUEST_MS / 1000} seconds, ${SENT_BYTES / MB} MB sent, ${RECEIVED_BYTES / MB} MB received and ${REDIRECTS} redirects a request; ${REQUESTS_AT_ONCE} at once and ${REQUESTS_A_MINUTE} a minute a tool. An answer comes whole, never as a stream.
 
-office.openLink(address), on the user's press alone, opens an http or https address in a new tab.
+office.openLink(address), on the user's press alone, opens an http or https address in a new tab. It never opens an address of The Office, so a tool can't link to a Task or an Idea: name it by its title.
 
 ${readingWords()}
 
@@ -377,8 +380,8 @@ ${backgroundWords()}
 office.create makes an Idea or a Task, once a user allowed "create-ideas" or "create-tasks". Each call answers a promise of the new record's id.
 
 - await office.create.idea({ title, notes, project }): "project" is a Project's id, or left out for an Office-wide Idea.
-- await office.create.task({ title, description, project, priority, kind, tags }): only "title" and "project" are needed. "priority" is ${prioritySchema.options.join(", ")} (normal when left out), "kind" ${taskKindSchema.options.join(", ")} (feature when left out). The Task lands in Backlog; a tool never starts one.
-- A user may have The Office ask them first. Then it shows them the whole Idea or Task over the tool, and the call waits for their answer: asked-and-declined means they chose not to.
+- await office.create.task({ title, description, project, priority, kind, tags }): only "title" and "project" are needed. "priority" is ${prioritySchema.options.join(", ")} (normal when left out), "kind" ${taskKindSchema.options.join(", ")} (feature when left out). The Task lands in Backlog; a tool never starts one. "description" is Markdown.
+- A user may have The Office ask them first. Then it shows them the whole Idea or Task over the tool, and the call waits for their answer: asked-and-declined means they chose not to. Closing or reloading the tool while it asks declines it too.
 - In the background nobody is there to ask, so the call answers { waiting: id } instead of the new record's id: it waits for the user. Their answer comes as the event request.answered, if you declared it, its "record" that id and its "created" the new record's id, or null for none. After ${REQUEST_DAYS} days without an answer it ends, and no event comes.
 - In the page, create on the user's press, not as it opens. A tool creates at most ${CREATES_AN_HOUR} Ideas and Tasks an hour, those asked first included; past that each is refused with limit.
 - The record's History names the tool. Nothing here changes a record afterwards, so keep its id with office.data to find it again.

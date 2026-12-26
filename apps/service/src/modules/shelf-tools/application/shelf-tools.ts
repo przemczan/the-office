@@ -46,6 +46,8 @@ import {
   type VersionToUse,
 } from "../ports/shelf-tool-repository.js";
 
+/** The line saying what changed in a version 1. */
+export const FIRST_VERSION = "The first version.";
 export const REMOVED_TOOLS_SWEEP = "delete removed tools for good";
 
 /** Who makes a version, and in which Thread. */
@@ -149,11 +151,15 @@ export class ShelfTools implements OnModuleInit {
     return file;
   }
 
-  /** Makes a tool, its first version in use at once unless it waits for the user. */
+  /**
+   * Makes a tool, its first version in use at once unless it waits for the user. `example` is the
+   * key of the example it is made from.
+   */
   async create(
     given: ShelfToolDetails,
     { files: change, changed }: VersionChange,
     { author, threadId, rights }: MadeIn,
+    example: string | null = null,
   ): Promise<ShelfTool> {
     const { details, problems } = checkedDetails(given);
     const saved = checkedVersion([], { files: change, changed }, problems);
@@ -163,6 +169,7 @@ export class ShelfTools implements OnModuleInit {
     const tool: ShelfTool = {
       id: randomUUID(),
       ...details,
+      example,
       versionInUse: waits ? null : 1,
       waitingVersion: waits ? 1 : null,
       lastVersion: 1,

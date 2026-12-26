@@ -25,6 +25,14 @@ vi.mock("../../shell/chat/use-chat.tsx", () => ({
   useChat: () => ({ open: vi.fn<() => void>() }),
 }));
 
+const EXAMPLE = {
+  key: "bin-days",
+  name: "Bin days",
+  whatItDoes: "Says which bin goes out.",
+  icon: "trash-2",
+  colour: "green",
+};
+
 afterEach(closePage);
 
 const toolTabOf = (tool: ShelfTool): (() => ReactNode) => tabOf(tool, <ToolTab />);
@@ -222,7 +230,10 @@ describe("the shelf", () => {
   it("shows a tile per tool and the way to the removed ones, read again on a change", async () => {
     let tools = [TOOL];
     stubService({
-      "GET /api/shelf-tools": () => ({ status: 200, body: { tools, removedCount: 2 } }),
+      "GET /api/shelf-tools": () => ({
+        status: 200,
+        body: { tools, examples: [EXAMPLE], removedCount: 2 },
+      }),
     });
     const { page, queryClient } = await openPage("/", { "/": shelf });
 
@@ -232,5 +243,27 @@ describe("the shelf", () => {
     tools = [];
     await act(() => queryClient.invalidateQueries({ queryKey: SHELF_TOOLS }));
     await until(() => expect(page.textContent).toContain("No tools yet"));
+  });
+
+  it("adds an example as a tool of the user's own, and opens its review", async () => {
+    const sent = stubService({
+      "GET /api/shelf-tools": () => ({
+        status: 200,
+        body: { tools: [], examples: [EXAMPLE], removedCount: 0 },
+      }),
+      "POST /api/example-shelf-tools/bin-days/add": () => ({
+        status: 200,
+        body: { ...TOOL, versionInUse: null, waitingVersion: 1 },
+      }),
+    });
+    const { page, router } = await openPage("/", { "/": shelf, "/tools/$toolId": () => null });
+
+    await until(() => expect(page.textContent).toContain("Bin days"));
+    await act(async () => buttonNamed(page, "Add to the shelf")?.click());
+
+    await until(() => expect(router.state.location.href).toBe(`/tools/${ID}?review=1`));
+    expect(sent.map(({ request }) => request)).toContain(
+      "POST /api/example-shelf-tools/bin-days/add",
+    );
   });
 });

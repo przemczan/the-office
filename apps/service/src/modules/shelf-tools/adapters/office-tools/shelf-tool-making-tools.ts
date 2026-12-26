@@ -1,17 +1,14 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { SHELF_TOOL_CHANGE_LINE_MAX_LENGTH, shelfToolDetailsSchema } from "@the-office/contracts";
 import { z } from "zod";
-import { OfficeToolRegistry, type OfficeToolCall } from "../../../engine/index.js";
+import { OfficeToolRegistry } from "../../../engine/index.js";
 import { FetchedFiles } from "../../application/fetched-files.js";
 import { madeInSession, refuseWithoutWeb } from "../../application/session-made-in.js";
-import { ShelfTools } from "../../application/shelf-tools.js";
-import type { ShelfTool } from "../../domain/shelf-tool.js";
+import { FIRST_VERSION, ShelfTools } from "../../application/shelf-tools.js";
 import { SessionMakers } from "../../ports/session-makers.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
-import { answered } from "./tool-answers.js";
+import { answered, postVersion } from "./tool-answers.js";
 import { versionStateWords } from "./words-for-agents.js";
-
-const FIRST_VERSION = "The first version.";
 
 const writtenFile = z.object({
   path: z.string().describe("The file's path in the tool, such as index.html or parts/chart.js."),
@@ -98,7 +95,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
             { files: { write: files, edit: [], remove: [] }, changed: FIRST_VERSION },
             await madeInSession(this.makers, call.sessionId, call.allowedBy),
           );
-          await this.postVersion(call, tool);
+          await postVersion(this.threads, call.sessionId, tool);
           return `${tool.name} is on the shelf, id ${tool.id}. ${versionStateWords(tool)}`;
         }),
     });
@@ -124,7 +121,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
             { files, changed: line },
             await madeInSession(this.makers, call.sessionId, call.allowedBy),
           );
-          await this.postVersion(call, tool);
+          await postVersion(this.threads, call.sessionId, tool);
           return versionStateWords(tool);
         }),
     });
@@ -154,17 +151,9 @@ export class ShelfToolMakingTools implements OnModuleInit {
             { files: { write: [], edit: [], remove: [], fetched: [file] }, changed: line },
             madeIn,
           );
-          await this.postVersion(call, tool);
+          await postVersion(this.threads, call.sessionId, tool);
           return `${path} (${file.content.byteLength} bytes) is in ${tool.name}. ${versionStateWords(tool)}`;
         }),
-    });
-  }
-
-  private postVersion({ sessionId }: OfficeToolCall, tool: ShelfTool): Promise<void> {
-    return this.threads.postVersion(sessionId, {
-      toolId: tool.id,
-      toolName: tool.name,
-      version: tool.lastVersion,
     });
   }
 }

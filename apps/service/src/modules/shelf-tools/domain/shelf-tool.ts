@@ -44,6 +44,8 @@ export interface DoneBy {
 /** A tool on the Tool shelf, or under Removed tools while `removed` is set (spec §2.19). */
 export interface ShelfTool extends ShelfToolDetails {
   readonly id: string;
+  /** The key of the example it was made from; null for any other tool. */
+  readonly example: string | null;
   /** Null while the first version still waits for the user. */
   readonly versionInUse: number | null;
   /** The version that waits for the user's review, one at most. */

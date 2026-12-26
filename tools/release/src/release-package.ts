@@ -44,6 +44,8 @@ export const RELEASE_FILES: readonly ReleaseFile[] = [
   { path: "apps/service/package.json" },
   { path: "apps/service/dist" },
   { path: "apps/service/drizzle" },
+  // The example tools the Tool shelf offers.
+  { path: "apps/service/shelf-tool-examples" },
   { path: "apps/web/package.json" },
   { path: "apps/web/dist" },
   { path: "packages/contracts/package.json" },

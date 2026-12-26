@@ -120,6 +120,66 @@
   display: none;
 }
 
+/* ---- the examples */
+.tool-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tool-examples-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.tool-examples-head > h2 {
+  margin: 0;
+  font: 600 15px/1.35 var(--font-sans);
+}
+
+.tool-examples-head > span {
+  color: var(--fg-3);
+  font: var(--type-body-sm);
+}
+
+.tool-examples > ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 14px 16px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.tool-example-words {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.tool-example-words > b {
+  display: block;
+  font: 600 14px/1.4 var(--font-sans);
+}
+
+.tool-example-words > span {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+}
+
 /* ---- rows: Removed tools and Versions */
 .tool-rows {
   margin: 0;

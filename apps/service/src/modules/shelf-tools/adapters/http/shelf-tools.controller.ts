@@ -29,12 +29,13 @@ import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
+import { ToolExamples } from "../../application/tool-examples.js";
 import { ToolPages } from "../../application/tool-pages.js";
 import { ShelfToolRefused } from "../../domain/shelf-tool-refused.js";
 import { textOf } from "../../domain/tool-files.js";
 import { OpenTools } from "./open-tools.js";
 import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
-import { toRemovedResponse, toSummaryResponse } from "./shelf-tool-responses.js";
+import { toExampleResponse, toRemovedResponse, toSummaryResponse } from "./shelf-tool-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const toolParamsSchema = z.object({ toolId: z.uuid() });
@@ -55,12 +56,21 @@ export class ShelfToolsController {
     private readonly openTools: OpenTools,
     private readonly pages: ToolPages,
     private readonly usersOwnTab: UsersOwnTab,
+    private readonly examples: ToolExamples,
   ) {}
 
   @Get("shelf-tools")
   async list(): Promise<ShelfToolList> {
-    const [tools, removed] = await Promise.all([this.tools.onShelf(), this.tools.removed()]);
-    return { tools: tools.map(toSummaryResponse), removedCount: removed.length };
+    const [tools, examples, removed] = await Promise.all([
+      this.tools.onShelf(),
+      this.examples.notOnShelf(),
+      this.tools.removed(),
+    ]);
+    return {
+      tools: tools.map(toSummaryResponse),
+      examples: examples.map(toExampleResponse),
+      removedCount: removed.length,
+    };
   }
 
   @Get("shelf-tools/:toolId")

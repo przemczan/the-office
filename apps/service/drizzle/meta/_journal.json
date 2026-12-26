@@ -1891,6 +1891,13 @@
       "when": 1798259197003,
       "tag": "0269_shelf_tool_background",
       "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1798261989648,
+      "tag": "0270_shelf_tool_examples",
+      "breakpoints": true
     }
   ]
 }

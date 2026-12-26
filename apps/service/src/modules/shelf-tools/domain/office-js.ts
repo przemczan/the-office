@@ -64,7 +64,9 @@ ${channel}
     change: async (name, change) => {
       for (;;) {
         const { value: before, revision } = await send({ call: "data.get", name });
-        const value = asJson(await change(before));
+        const after = await change(before);
+        if (after === undefined) return before;
+        const value = asJson(after);
         const { saved } = await send({ call: "data.set", name, value, ifRevision: revision });
         if (saved) return value;
       }

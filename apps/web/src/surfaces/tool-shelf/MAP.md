@@ -2,7 +2,7 @@
 
 ## Owns
 
-- The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
+- The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the Examples (`examples.tsx`), the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
 - An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - What an open tool asks first: the queue (`use-create-asks.ts`), its window (`ask-to-create-dialog.tsx`) and the half second it takes no press in (`use-hold-presses.ts`).
@@ -14,7 +14,7 @@
 
 ## Talks to
 
-- The service through `src/api/shelf-tools.ts`, the five Office actions through `callOfficeAction`, and `/tool-pages/<pass>/…`, which only the frame opens.
+- The service through `src/api/shelf-tools.ts`, the Office actions through `callOfficeAction`, and `/tool-pages/<pass>/…`, which only the frame opens.
 - The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`.
 - The event `shelf-tool.data-changed`: the saved data alone is read again, and an open tool is told, unless its own page changed it.
 - The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole and the requests that wait, whose keys are under its own.
@@ -64,6 +64,7 @@
 - `badge-of-tool.ts`: BadgedTool, ToolBadgeWords, badgeOf
 - `data-tab.tsx`: DataTab
 - `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
+- `examples.tsx`: Examples
 - `files-dialog.tsx`: FilesDialog
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog

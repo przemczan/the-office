@@ -1,0 +1,6 @@
+{
+  "name": "Release radar",
+  "whatItDoes": "New releases of the GitHub repositories you follow, an update Task in one click, and the release ticked off once that Task is Done.",
+  "icon": "radar",
+  "colour": "green"
+}

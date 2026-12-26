@@ -406,7 +406,7 @@ describe("a tool whose version waits", () => {
   it("wears Waits for you on its tile, its head and its row, and counts it on the Versions tab", async () => {
     stubService({
       [`GET ${PATH}`]: ok(ASKS_FIRST),
-      "GET /api/shelf-tools": ok({ tools: [ASKS_FIRST], removedCount: 0 }),
+      "GET /api/shelf-tools": ok({ tools: [ASKS_FIRST], examples: [], removedCount: 0 }),
     });
     const { page, router } = await openPage("/tools", {
       "/tools": inShell(<ToolShelfPage />),

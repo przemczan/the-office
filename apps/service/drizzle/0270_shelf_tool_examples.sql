@@ -1,0 +1,1 @@
+ALTER TABLE "shelf_tools" ADD COLUMN "example" text;

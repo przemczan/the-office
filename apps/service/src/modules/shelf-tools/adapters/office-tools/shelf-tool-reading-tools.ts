@@ -4,6 +4,7 @@ import { OfficeToolRegistry } from "../../../engine/index.js";
 import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolData } from "../../application/tool-data.js";
+import { ToolExamples } from "../../application/tool-examples.js";
 import { ToolRecord } from "../../application/tool-record.js";
 import { versionToChange } from "../../domain/shelf-tool.js";
 import { answered } from "./tool-answers.js";
@@ -56,6 +57,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
     private readonly tools: ShelfTools,
     private readonly data: ToolData,
     private readonly toolRecord: ToolRecord,
+    private readonly examples: ToolExamples,
   ) {}
 
   onModuleInit(): void {
@@ -65,7 +67,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
       name: "list_shelf_tools",
       area: "toolShelf",
       description:
-        "Lists the tools on the Tool shelf, the small pages Agents built for the users, and the removed ones that can still be restored: each one's id, name, what it does and version in use.",
+        "Lists the tools on the Tool shelf, the small pages Agents built for the users, the examples that can be added to it, and the removed ones that can still be restored: each one's id, name, what it does and version in use.",
       input: z.object({}),
       authority: {
         group: "lookAtTools",
@@ -136,11 +138,20 @@ export class ShelfToolReadingTools implements OnModuleInit {
   }
 
   private async list(): Promise<string> {
-    const [onShelf, removed] = await Promise.all([this.tools.onShelf(), this.tools.removed()]);
+    const [onShelf, examples, removed] = await Promise.all([
+      this.tools.onShelf(),
+      this.examples.notOnShelf(),
+      this.tools.removed(),
+    ]);
     return [
       onShelf.length === 0
         ? "There is no tool on the shelf."
         : onShelf.map((tool) => `- ${toolLine(tool)}`).join("\n"),
+      ...(examples.length === 0
+        ? []
+        : [
+            `Examples, which add_example_shelf_tool adds by their key:\n${examples.map(({ key, name, whatItDoes }) => `- ${name}, key ${key}: ${whatItDoes}`).join("\n")}`,
+          ]),
       ...(removed.length === 0
         ? []
         : [`Removed tools:\n${removed.map(({ id, name }) => `- ${name}, id ${id}`).join("\n")}`]),

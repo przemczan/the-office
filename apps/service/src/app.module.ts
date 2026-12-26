@@ -288,6 +288,7 @@ export class AppModule {
     const shelfTools = ShelfToolsModule.register({
       imports: [conversations, pageBridge, PeopleModule, EngineModule, projects, work],
       fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
+      examplesFolder: join(officeCheckout, "apps", "service", "shelf-tool-examples"),
     });
     // One instance, so Stats reads the same day figures Now counts.
     const notifications = NotificationsModule.register({

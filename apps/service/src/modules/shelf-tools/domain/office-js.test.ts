@@ -99,6 +99,13 @@ describe("office.data", () => {
     expect(calls.at(-1)).toEqual({ call: "data.set", name: "count", value: 6, ifRevision: 5 });
   });
 
+  it("leaves a value as it is when its change answers nothing", async () => {
+    const { office, calls } = opened({ answer: { value: 1, revision: 4 } });
+
+    expect(await office.data.change("count", () => undefined)).toBe(1);
+    expect(calls).toEqual([{ call: "data.get", name: "count" }]);
+  });
+
   it("converts the data only when it has an older shape", async () => {
     const convert = vi.fn<(values: object, from: number) => object>((values, from) => ({
       ...values,

@@ -1,5 +1,6 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import {
+  ADD_EXAMPLE_SHELF_TOOL_ACTION,
   REMOVE_SHELF_TOOL_ACTION,
   RENAME_SHELF_TOOL_ACTION,
   RESTORE_SHELF_TOOL_ACTION,
@@ -13,12 +14,23 @@ import type { z } from "zod";
 import type { SignedInUser } from "../../../../platform/http/signed-in-requests.js";
 import { officeActionTool, OfficeToolRegistry } from "../../../engine/index.js";
 import { madeInSession } from "../../application/session-made-in.js";
-import { ShelfTools } from "../../application/shelf-tools.js";
-import type { ShelfTool, ShelfToolAuthor } from "../../domain/shelf-tool.js";
+import { ShelfTools, type MadeIn } from "../../application/shelf-tools.js";
+import { ToolExamples } from "../../application/tool-examples.js";
+import type { ShelfTool } from "../../domain/shelf-tool.js";
+import type { MakerRights } from "../../domain/version-review.js";
 import { SessionMakers } from "../../ports/session-makers.js";
+import { ToolThreads } from "../../ports/tool-threads.js";
 import { OpenTools } from "../http/open-tools.js";
-import { answered } from "../office-tools/tool-answers.js";
+import { answered, postVersion } from "../office-tools/tool-answers.js";
 import { versionStateWords } from "../office-tools/words-for-agents.js";
+
+/** A user may do everything a tool can. */
+const USERS_RIGHTS: MakerRights = {
+  web: true,
+  anyCommand: true,
+  captureIdeas: true,
+  createTasks: true,
+};
 
 /**
  * One of the shelf's Office actions, carried out for the user's request and an Agent's call alike,
@@ -26,9 +38,11 @@ import { versionStateWords } from "../office-tools/words-for-agents.js";
  */
 interface ShelfToolActionHandler<Action extends OfficeAction> {
   readonly action: Action;
+  /** Whether it makes a version, shown as a card in the Thread of the Agent that called it. */
+  readonly makesVersion?: true;
   handle(
     input: z.output<Action["input"]>,
-    by: () => Promise<ShelfToolAuthor>,
+    by: () => Promise<MadeIn>,
   ): Promise<ShelfTool | undefined>;
   words(tool: ShelfTool | undefined): string;
 }
@@ -55,6 +69,8 @@ export class ShelfToolOfficeActions implements OnModuleInit {
     private readonly tools: ShelfTools,
     private readonly makers: SessionMakers,
     private readonly openTools: OpenTools,
+    private readonly examples: ToolExamples,
+    private readonly threads: ToolThreads,
   ) {
     this.handlers = new Map(this.actionHandlers().map((each) => [each.action.name, each]));
     const unhandled = SHELF_TOOL_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
@@ -64,17 +80,16 @@ export class ShelfToolOfficeActions implements OnModuleInit {
   }
 
   onModuleInit(): void {
-    for (const { action, handle, words } of this.handlers.values()) {
+    for (const { action, handle, words, makesVersion } of this.handlers.values()) {
       this.registry.register(
         officeActionTool(action, (input: never, { sessionId, allowedBy }) =>
-          answered(async () =>
-            words(
-              await handle(
-                input,
-                async () => (await madeInSession(this.makers, sessionId, allowedBy)).author,
-              ),
-            ),
-          ),
+          answered(async () => {
+            const tool = await handle(input, () =>
+              madeInSession(this.makers, sessionId, allowedBy),
+            );
+            if (makesVersion && tool) await postVersion(this.threads, sessionId, tool);
+            return words(tool);
+          }),
         ),
       );
     }
@@ -88,13 +103,24 @@ export class ShelfToolOfficeActions implements OnModuleInit {
   ): Promise<unknown> {
     const each = this.handlers.get(action.name);
     if (!each) throw new Error(`Shelf tools carries out no Office action ${action.name}.`);
-    const by: ShelfToolAuthor = { kind: "user", user: { userId, name } };
+    const by: MadeIn = {
+      author: { kind: "user", user: { userId, name } },
+      threadId: null,
+      rights: USERS_RIGHTS,
+    };
     const tool = await each.handle(input as never, () => Promise.resolve(by));
     return tool && this.openTools.response(tool.id);
   }
 
   private actionHandlers(): AnyShelfToolActionHandler[] {
     return [
+      handler({
+        action: ADD_EXAMPLE_SHELF_TOOL_ACTION,
+        makesVersion: true,
+        handle: async ({ example }, by) => this.examples.add(example, await by()),
+        words: (tool) =>
+          tool ? `${tool.name} is on the shelf, id ${tool.id}. ${versionStateWords(tool)}` : "",
+      }),
       handler({
         action: RENAME_SHELF_TOOL_ACTION,
         handle: ({ toolId, ...details }) => this.tools.rename(toolId, details),
@@ -103,12 +129,12 @@ export class ShelfToolOfficeActions implements OnModuleInit {
       handler({
         action: USE_SHELF_TOOL_VERSION_ACTION,
         handle: async ({ toolId, version }, by) =>
-          this.tools.useVersion(toolId, version, await by()),
+          this.tools.useVersion(toolId, version, (await by()).author),
         words: (tool) => (tool ? versionStateWords(tool) : ""),
       }),
       handler({
         action: SWITCH_OFF_SHELF_TOOL_ACTION,
-        handle: async ({ toolId }, by) => this.tools.switchOff(toolId, await by()),
+        handle: async ({ toolId }, by) => this.tools.switchOff(toolId, (await by()).author),
         words: (tool) => `${tool?.name} is switched off. Only the user switches it on again.`,
       }),
       handler({
@@ -119,7 +145,7 @@ export class ShelfToolOfficeActions implements OnModuleInit {
       handler({
         action: REMOVE_SHELF_TOOL_ACTION,
         handle: async ({ toolId }, by) => {
-          await this.tools.remove(toolId, await by());
+          await this.tools.remove(toolId, (await by()).author);
           return undefined;
         },
         words: () => "The tool is off the shelf. It is kept under Removed tools for 30 days.",

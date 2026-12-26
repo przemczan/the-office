@@ -13,6 +13,7 @@
 - A tool's saved data and its copies (`SavedDataRepository` on `shelf_tool_values`, `shelf_tool_data_copies` and `shelf_tool_copy_values`), and `ToolData`, which the Data tab reads and which sweeps old copies daily.
 - The internet and the home network for tools (`NodeInternet`), with the addresses it refuses (`domain/address-rules.ts`), and the files fetched for an Agent (`FetchedFiles`).
 - The page passes and what they open (`ToolPages`): a version's files, `office.js`, `office.css` and the fonts, served below `/tool-pages/` by `ToolPagesController`.
+- The example tools (`ToolExamples`), read by `FolderExampleTools` from `apps/service/shelf-tool-examples/<key>/`: `example.json` and the tool's `files/`. A tool made from one keeps its key in `shelf_tools.example`, which only says what the shelf still lists.
 - The Agents' guide to building a tool (`guideWords`), made from the limits the module checks by.
 
 ## Talks to
@@ -50,6 +51,8 @@
 - The data's format is the shape the values have, not the version in use's `dataFormat`: they differ until the version converts it, and calls are refused with `convert-first` meanwhile.
 - The limits stand in `domain/` and in the contract both; `tool-calls.test.ts` holds them together.
 - `referenceProblems` reads fetched files of 2 MB: keep each pattern's reach bounded.
+- An example goes through `ShelfTools` as an Agent's new tool does and never gets anything of its own here: what one lacks is added for every tool.
+- `ScriptedInternet` stands in for `NodeInternet` in the end-to-end service alone.
 - A new field of `tool.json`, call of `office.js` or limit goes into the guide (`words-for-agents.ts`) in the same change.
 
 ## Spec links
@@ -61,7 +64,7 @@
 
 ## Public entry (`index.ts`)
 
-UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolCreates, WaitingRequest, ToolRuns, ShelfTools, ShelfToolBackgroundStopped, ShelfToolChanged, ShelfToolCreateLimitReached, ShelfToolRecordChanged, FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR, CREATES_AN_HOUR, BackgroundContainers, RunningTool, ShelfToolsModule
+UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeStatsRegistry, ToolCreates, WaitingRequest, ToolRuns, ShelfTools, ShelfToolBackgroundStopped, ShelfToolChanged, ShelfToolCreateLimitReached, ShelfToolRecordChanged, FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR, CREATES_AN_HOUR, BackgroundContainers, RunningTool, Internet, ShelfToolsModule
 
 ## Domain events
 
@@ -121,6 +124,7 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 
 ### adapters/files/
 
+- `folder-example-tools.ts`: FolderExampleTools
 - `folder-office-fonts.ts`: FolderOfficeFonts
 
 ### adapters/http/
@@ -133,7 +137,7 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 - `shelf-tool-record-responses.ts`: toRecordEntry, toWholeRun
 - `shelf-tool-record.controller.ts`: ShelfToolRecordController
 - `shelf-tool-refusals.filter.ts`: ShelfToolRefusalsFilter
-- `shelf-tool-responses.ts`: toSummaryResponse, toToolResponse, toRemovedResponse, toDataResponse
+- `shelf-tool-responses.ts`: toExampleResponse, toSummaryResponse, toToolResponse, toRemovedResponse, toDataResponse
 - `shelf-tools.controller.ts`: ShelfToolsController
 - `tool-pages.controller.ts`: ToolPagesController
 - `users-own-tab.ts`: UsersOwnTab
@@ -144,6 +148,7 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 - `answer-body.ts`: AnswerBody, readAnswerBody
 - `node-internet.ts`: NodeInternetOptions, NodeInternet
 - `outgoing-request.ts`: OutgoingRequest, outgoingRequest, redirectedRequest, headersToSend
+- `scripted-internet.ts`: ScriptedAnswer, ScriptedInternet
 - `workstation-networks.ts`: WorkstationSources, readWorkstationNetworks
 - Tests: node-internet.test.ts, workstation-networks.test.ts
 
@@ -155,7 +160,7 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 
 - `shelf-tool-making-tools.ts`: ShelfToolMakingTools
 - `shelf-tool-reading-tools.ts`: ShelfToolReadingTools
-- `tool-answers.ts`: answered
+- `tool-answers.ts`: postVersion, answered
 - `words-for-agents.ts`: toolLine, versionStateWords, toolWords, fileWords, recordWords, runWords, guideWords
 
 ### adapters/page-bridge/
@@ -206,11 +211,12 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 - `run-office.ts`: RunOffice
 - `running-tool.ts`: runningTool, refuseGone
 - `session-made-in.ts`: madeInSession, refuseWithoutWeb
-- `shelf-tools.ts`: REMOVED_TOOLS_SWEEP, MadeIn, VersionReview, VersionChange, WaitingToolVersion, ShelfTools
+- `shelf-tools.ts`: FIRST_VERSION, REMOVED_TOOLS_SWEEP, MadeIn, VersionReview, VersionChange, WaitingToolVersion, ShelfTools
 - `tool-calls.ts`: OpenedTool, ToolCalls
 - `tool-creates.ts`: REFUSED_CREATES_SWEEP, CreatedByTool, WaitingRequest, ToolCreates
 - `tool-data.ts`: DATA_COPIES_SWEEP, ToolData
 - `tool-events.ts`: Happening, ToolEvents
+- `tool-examples.ts`: ToolExamples
 - `tool-pages.ts`: GivenPass, PageFile, ToolPages
 - `tool-record.ts`: OLD_RUNS_SWEEP, RecordEntry, ToolRecord
 - `tool-runs.ts`: TRIED_AGAIN_MS, ToolRuns
@@ -239,15 +245,16 @@ UnisolatedBackgroundContainers, TelemetryOfficeStats, OfficeStatsRegistry, ToolC
 - `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, ToolRequest, ToolRequestAnswer, ToolCall
 - `tool-create.ts`: CreateContent, CreatedRecord, OfficeCreate, CREATE_ACCESS, CreateAskedFirst, CreateState, CreateSource, NewToolCreate, RefusedCreate, ToolCreateEntry, RecordPlace, CREATES_AN_HOUR, REFUSALS_KEPT_DAYS, anHourBefore, OldestAnswerable, oldestAnswerable, answerableUntil, WaitingCreate, oldestRefusalKept, refusedTitle
 - `tool-event.ts`: TOOL_EVENT_KINDS, ToolEventKind, EVENT_ACCESS, ToolEvent, isToolEventKind, OfficeEvent, mayBeTold
-- `tool-files.ts`: ToolFile, TextEdit, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
+- `tool-files.ts`: ToolFile, TextEdit, WrittenFile, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
 - `tool-page-policy.ts`: toolPageHeaders
 - `version-review.ts`: MakerRights, MakerLack, WaitReason, makerLacks, withOlderData
-- Tests: address-rules.test.ts, file-references.test.ts, office-js.test.ts, repository-address.test.ts, tool-files.test.ts
+- Tests: address-rules.test.ts, file-references.test.ts, office-js.test.ts, repository-address.test.ts, shelf-tool-examples.test.ts, tool-files.test.ts
 
 ### ports/
 
 - `background-containers.ts`: BackgroundProgram, BackgroundOffice, BackgroundEnd, ContainersUnavailable, BackgroundContainers
 - `background-repository.ts`: WaitingTool, RunToStart, StartedRun, EndedRun, RunningTool, BackgroundRepository
+- `example-tools.ts`: ExampleTool, ExampleTools
 - `internet.ts`: RequestRules, Internet
 - `office-alarm.ts`: OfficeAlarm
 - `office-creates.ts`: CreatingTool, OfficeCreates

@@ -7,7 +7,13 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
-import { ideaSchema, projectSchema } from "@the-office/contracts";
+import {
+  ideaSchema,
+  pipelineSchema,
+  projectSchema,
+  shelfToolListSchema,
+  taskSchema,
+} from "@the-office/contracts";
 import { createTemporaryRepository } from "./temporary-repository.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { seedShelfTool, TIP_SPLITTER_FILES, type ToolFiles } from "./shelf-tool.ts";
@@ -558,6 +564,7 @@ document.querySelector("#make").addEventListener("click", async () => {
 });`,
 };
 
+/** A Project whose test command needs nothing installed, so its Script Stage passes anywhere. */
 async function addProject(page: Page, path: string): Promise<string> {
   const added = await page.request.post("/api/projects", {
     data: {
@@ -565,9 +572,15 @@ async function addProject(page: Page, path: string): Promise<string> {
       name: uniqueName("Libraries"),
       baseBranch: "main",
       mark: { label: "LB", colour: "teal" },
-      installCommand: "npm ci",
+      installCommand: "",
       commands: [
-        { key: "test", name: "Test", kind: "test", commandLine: "npm test", rerunCommandLine: "" },
+        {
+          key: "test",
+          name: "Test",
+          kind: "test",
+          commandLine: "node --version",
+          rerunCommandLine: "",
+        },
       ],
       installInputs: [],
       publishingMode: "push-and-pull-request",
@@ -706,5 +719,159 @@ test(
       .first()
       .click();
     await expect(page.getByText(`Looked at ${title}`)).toBeVisible();
+  },
+);
+
+/** A release as GitHub's API lists it. */
+const gitHubRelease = (repository: string, version: string, publishedAt: string) => ({
+  tag_name: `v${version}`,
+  published_at: publishedAt,
+  html_url: `https://github.com/${repository}/releases/tag/v${version}`,
+  draft: false,
+  prerelease: false,
+});
+
+/** Has the stand-in for GitHub list these as the repository's releases; the real one is never asked. */
+async function gitHubLists(
+  page: Page,
+  repository: string,
+  releases: readonly ReturnType<typeof gitHubRelease>[],
+): Promise<void> {
+  const set = await page.request.post("/api/e2e/internet", {
+    data: {
+      address: `https://api.github.com/repos/${repository}/releases?per_page=30`,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(releases),
+    },
+  });
+  expect(set.status(), await set.text()).toBe(204);
+}
+
+/** Works the Task to Done on a Pipeline of one Script Stage, so no Agent is needed. */
+async function workToDone(page: Page, projectId: string, taskId: string): Promise<void> {
+  const send = async (method: "post" | "put", path: string, data?: unknown): Promise<string> => {
+    const response = await page.request[method](path, { data });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.text();
+  };
+  const pipeline = pipelineSchema.parse(
+    JSON.parse(
+      await send("post", "/api/pipelines", {
+        name: uniqueName("Tests only"),
+        description: "",
+        stages: [{ kind: "script", key: "tests", name: "Tests", optional: false, command: "test" }],
+      }),
+    ),
+  );
+  // Nobody reports the Definition of Done here, and no user is asked about it.
+  await send("put", `/api/projects/${projectId}/ask-when-not-reported-met`, { on: false });
+  const task = `/api/tasks/${taskId}`;
+  await send("put", `${task}/plan`, { plan: "Update it." });
+  await send("put", `${task}/definition-of-done`, { definitionOfDone: ["It is updated."] });
+  await send("post", `${task}/plan/confirm`);
+  await send("post", `${task}/definition-of-done/confirm`);
+  await send("put", `${task}/pipeline`, { pipelineId: pipeline.id });
+  await send("post", `${task}/ready`);
+  await send("post", `${task}/start`, { onLimits: "start-anyway" });
+  await expect
+    .poll(async () => taskSchema.parse(await (await page.request.get(task)).json()).state, {
+      timeout: 20_000,
+    })
+    .toBe("done");
+}
+
+test(
+  "Release radar, added from Examples, makes the update Task of a new release and ticks it off once the Task is Done, while closed",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const example = page
+      .getByRole("list", { name: "Examples" })
+      .getByRole("listitem")
+      .filter({ hasText: "Release radar" });
+    const removeFromShelf = async (): Promise<void> => {
+      const { tools } = shelfToolListSchema.parse(
+        await (await page.request.get("/api/shelf-tools")).json(),
+      );
+      const left = tools.find(({ name }) => name === "Release radar");
+      if (!left) return;
+      await page.goto(`/tools/${left.id}`);
+      await button(page, "More actions").click();
+      await page.getByRole("menuitem", { name: "Remove from the shelf" }).click();
+      await button(page.getByRole("dialog", { name: "Remove Release radar?" }), "Remove").click();
+      await expect(page).toHaveURL(/\/tools$/);
+    };
+    const repository = await createTemporaryRepository();
+    try {
+      const projectId = await addProject(page, repository.path);
+      const library = `widget-${crypto.randomUUID().slice(0, 8)}`;
+      const followed = `acme/${library}`;
+      const first = gitHubRelease(followed, "1.2.2", "2026-10-01T08:00:00Z");
+      await gitHubLists(page, followed, [first]);
+
+      // A retry finds the tool an earlier try left.
+      await removeFromShelf();
+      await page.goto("/tools");
+      await button(example, "Add to the shelf").click();
+      const review = page.getByRole("dialog", { name: "Allow access" });
+      await expect(review.getByText("To make an update Task when you press")).toBeVisible();
+      await button(review, "Allow 4 and use version 1").click();
+      await expect(review).toBeHidden();
+      const toolId = /\/tools\/([^/?]+)/.exec(page.url())?.[1] ?? "";
+
+      const radar = toolPage(page, "Release radar");
+      await radar.getByLabel("GitHub repository").fill(`https://github.com/${followed}`);
+      await radar.getByRole("button", { name: "Follow", exact: true }).click();
+      const card = radar.getByRole("region", { name: followed });
+      await expect(card.getByRole("link", { name: "1.2.2" })).toBeVisible();
+      await expect(card.getByText("New", { exact: true })).toHaveCount(0);
+
+      const second = gitHubRelease(followed, "1.2.3", "2026-11-01T08:00:00Z");
+      await gitHubLists(page, followed, [second, first]);
+      await radar.getByRole("button", { name: "Check now" }).click();
+      const release = card.getByRole("listitem").filter({ hasText: "1.2.3" });
+      await expect(release.getByText("New", { exact: true })).toBeVisible();
+
+      await card.getByLabel(`Project for ${followed}'s updates`).selectOption(projectId);
+      await release.getByRole("button", { name: "Make the Task: 1.2.3" }).click();
+      const title = `Update ${library} to 1.2.3`;
+      const asks = page.getByRole("dialog", { name: "Release radar asks to create a Task" });
+      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
+      await button(asks, "Create the Task").click();
+      await expect(release.getByText(`Task made: ${title}`)).toBeVisible();
+
+      const [made] = await queryOfficeDatabase(
+        "select id, project_id from tasks where title = $1",
+        [title],
+      );
+      expect(made).toMatchObject({ project_id: projectId });
+      const taskId = String(made?.["id"]);
+
+      // The tool is closed as the Task ends, so only its background part can tick the release off.
+      await page.goto("/now");
+      await workToDone(page, projectId, taskId);
+      await expect
+        .poll(() =>
+          queryOfficeDatabase(
+            "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
+            [toolId],
+          ),
+        )
+        .toEqual([{ state: "done", record: taskId }]);
+      const saved = await queryOfficeDatabase(
+        "select name from shelf_tool_values where tool_id = $1 and name like 't%' order by name",
+        [toolId],
+      );
+      expect(saved).toEqual([{ name: `ticked/${followed}` }]);
+
+      await page.goto(`/tools/${toolId}`);
+      await expect(card.getByText("Nothing new.")).toBeVisible();
+      await card.getByText("Ticked off (1)").click();
+      await expect(release.getByText(/^Ticked off on /)).toBeVisible();
+
+      await removeFromShelf();
+      await expect(example).toBeVisible();
+    } finally {
+      await repository.remove();
+    }
   },
 );

@@ -1,4 +1,5 @@
 import type { Server } from "node:http";
+import type { INestApplication } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import type {
@@ -43,6 +44,11 @@ const E2E_COPILOT_CLI_APPROVAL_PATH = "/api/e2e/copilot-cli-sign-ins/:engineId/a
  * (`ScriptedStatsSource`). 204.
  */
 const E2E_STATS_SOURCE_PATH = "/api/e2e/stats-source";
+/**
+ * `POST` it to set what one address of the internet answers a Shelf tool; no other address is ever
+ * reached (`ScriptedInternet`). 204.
+ */
+const E2E_INTERNET_PATH = "/api/e2e/internet";
 /** What the end-to-end test instance app says, on its page and in its log. */
 const TEST_INSTANCE_APP_LINE = "Hello from the test instance";
 /** A Hosted test instance's compose project (`hostedProjectNameOf`): `office-<instance>-test-<id>`. */
@@ -179,6 +185,12 @@ const e2eStatsSourceSchema = z.object({
     .partial()
     .optional(),
 });
+const e2eInternetAnswerSchema = z.object({
+  address: z.url(),
+  status: z.number().int().default(200),
+  headers: z.record(z.string(), z.string()).default({}),
+  body: z.string(),
+});
 if (!scripts) throw new Error("The end-to-end service needs OFFICE_ENGINE_SCRIPTS.");
 if (!hostKey) throw new Error("The end-to-end service needs OFFICE_E2E_HOST_KEY.");
 if (!officeCheckout) throw new Error("The end-to-end service needs OFFICE_E2E_CHECKOUT.");
@@ -217,7 +229,7 @@ await launch(
       await import("./platform/telemetry/bundled-grafana/scripted-bundled-grafana.js");
     const { ContainerRuntime, ScriptedContainerRuntime } =
       await import("./modules/run-environments/index.js");
-    const { BackgroundContainers, UnisolatedBackgroundContainers } =
+    const { BackgroundContainers, Internet, ScriptedInternet, UnisolatedBackgroundContainers } =
       await import("./modules/shelf-tools/index.js");
     const scannedKey = hostKeyOf(hostKey);
     if (!scannedKey) throw new Error(`OFFICE_E2E_HOST_KEY is no ssh public key: ${hostKey}`);
@@ -234,6 +246,7 @@ await launch(
     const codexAccounts = new StandInCodexAccounts();
     const copilotCliAccounts = new StandInCopilotCliAccounts();
     const statsSource = new ScriptedStatsSource();
+    const internet = new ScriptedInternet();
     // No container runtime runs in the end-to-end tests: every run environment is scripted, and a
     // Hosted test instance's app is the one real app below, answering on the published port.
     const testInstanceApp = await startTestInstanceApp();
@@ -310,6 +323,8 @@ await launch(
       // A Shelf tool's background part is the tests' own code here, so it needs no container.
       .overrideProvider(BackgroundContainers)
       .useValue(new UnisolatedBackgroundContainers())
+      .overrideProvider(Internet)
+      .useValue(internet)
       // The testing module's own logger shows errors alone; the service logs as main.ts's does.
       .setLogger(new OfficeLogger())
       .compile();
@@ -344,20 +359,12 @@ await launch(
           response.status(copilotCliAccounts.approve(request.params.engineId) ? 204 : 404).end();
         },
       );
-    app.getHttpAdapter().post(E2E_STATS_SOURCE_PATH, (request: Request, response: Response) => {
-      jsonBodyOf(request)
-        .then((body) => e2eStatsSourceSchema.parse(body))
-        .then(
-          (stats) => {
-            statsSource.set(stats);
-            return response.status(204).end();
-          },
-          (error: unknown) =>
-            response.status(400).json({
-              message: error instanceof z.ZodError ? z.prettifyError(error) : String(error),
-            }),
-        );
-    });
+    postForTests(app, E2E_STATS_SOURCE_PATH, e2eStatsSourceSchema, (stats) =>
+      statsSource.set(stats),
+    );
+    postForTests(app, E2E_INTERNET_PATH, e2eInternetAnswerSchema, ({ address, ...answer }) =>
+      internet.answer(address, answer),
+    );
     return app;
   },
   officeCheckout,
@@ -383,6 +390,26 @@ async function startTestInstanceApp(): Promise<{ readonly server: Server; readon
   // Its connections never hold the service's exit.
   server.unref();
   return { server, port: address.port };
+}
+
+/** A test-only route that takes a JSON body: 204 once taken, or 400 with what is wrong with it. */
+function postForTests<Body>(
+  app: INestApplication,
+  path: string,
+  schema: z.ZodType<Body>,
+  take: (body: Body) => void,
+): void {
+  app.getHttpAdapter().post(path, (request: Request, response: Response) => {
+    jsonBodyOf(request)
+      .then((body) => take(schema.parse(body)))
+      .then(
+        () => response.status(204).end(),
+        (error: unknown) =>
+          response.status(400).json({
+            message: error instanceof z.ZodError ? z.prettifyError(error) : String(error),
+          }),
+      );
+  });
 }
 
 /** The request's JSON body, read here when no body parser ran before this route. */

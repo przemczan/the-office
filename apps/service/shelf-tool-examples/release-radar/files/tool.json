@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "page": "index.html",
+  "access": {
+    "read-projects": "To let you pick the Project an update Task goes to.",
+    "read-tasks": "To see when an update Task is Done or Dropped.",
+    "create-tasks": "To make an update Task when you press Make the Task."
+  },
+  "background": {
+    "file": "background.js",
+    "events": ["task.done", "task.dropped"],
+    "why": "To tick a release off when its Task is Done, while the tool is closed."
+  }
+}

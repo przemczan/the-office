@@ -108,9 +108,19 @@ export const shelfToolSummarySchema = shelfToolFaceSchema.extend({
 });
 export type ShelfToolSummary = z.infer<typeof shelfToolSummarySchema>;
 
-/** GET /shelf-tools: every tool on the shelf, by name, and how many are under Removed tools. */
+/** An example tool that comes with The Office, by its key (spec 2.19, "Examples"). */
+export const exampleShelfToolSchema = shelfToolFaceSchema
+  .omit({ id: true })
+  .extend({ key: z.string() });
+export type ExampleShelfTool = z.infer<typeof exampleShelfToolSchema>;
+
+/**
+ * GET /shelf-tools: every tool on the shelf, by name, the examples not on it, and how many are under
+ * Removed tools.
+ */
 export const shelfToolListSchema = z.object({
   tools: z.array(shelfToolSummarySchema),
+  examples: z.array(exampleShelfToolSchema),
   removedCount: z.int().nonnegative(),
 });
 export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
@@ -447,6 +457,22 @@ export const shelfToolDetailsSchema = z.object({
 });
 export type ShelfToolDetails = z.infer<typeof shelfToolDetailsSchema>;
 
+/** Office action: an example becomes a tool of the user's own (spec 2.19, "Examples"). */
+export const ADD_EXAMPLE_SHELF_TOOL_ACTION = officeAction({
+  name: "add_example_shelf_tool",
+  title: "Add an example tool to the shelf",
+  description:
+    "Adds one of the example tools that come with The Office to the Tool shelf, as a tool of the users' own: its version 1, which waits for the user to allow what it asks for. list_shelf_tools gives the examples not on the shelf.",
+  input: z.object({
+    example: z.string().describe("The example's key, as list_shelf_tools gives it."),
+  }),
+  answer: shelfToolSchema,
+  route: { method: "POST", path: "/example-shelf-tools/:example/add" },
+  area: "toolShelf",
+  group: "makeAndChangeTools",
+  subject: () => ({ kind: "shelf-tool", id: "" }),
+});
+
 /** Office action: a tool's name, What it does, icon or colour (spec 2.19, "Making and changing a tool"). */
 export const RENAME_SHELF_TOOL_ACTION = officeAction({
   name: "rename_shelf_tool",
@@ -539,6 +565,7 @@ export const RESTORE_SHELF_TOOL_ACTION = officeAction({
 });
 
 export const SHELF_TOOL_OFFICE_ACTIONS = [
+  ADD_EXAMPLE_SHELF_TOOL_ACTION,
   RENAME_SHELF_TOOL_ACTION,
   USE_SHELF_TOOL_VERSION_ACTION,
   SWITCH_OFF_SHELF_TOOL_ACTION,

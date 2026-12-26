@@ -9,10 +9,11 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
 import { NEW_TOOL_DRAFT, useAskForATool } from "./ask-for-a-tool.ts";
 import { badgeOf } from "./badge-of-tool.ts";
+import { Examples } from "./examples.tsx";
 import { ToolBadge } from "./tool-badge.tsx";
 import "./tool-shelf.css";
 
-/** The Tool shelf (spec screens/tool-shelf.md): every tool as a tile, New tool and Removed tools. */
+/** The Tool shelf (spec screens/tool-shelf.md): every tool as a tile, New tool, Examples and Removed tools. */
 export function ToolShelfPage(): ReactNode {
   const { data, error } = useQuery(shelfToolQueries.list());
   usePageHeading({ title: "Tool shelf", crumb: data && countWords(data.tools.length) });
@@ -21,6 +22,7 @@ export function ToolShelfPage(): ReactNode {
       {error && !data && <RefusalAlert title="The tools can't be read" error={error} />}
       {data?.tools.length === 0 && <NoToolsYet />}
       {data !== undefined && data.tools.length > 0 && <Shelf tools={data.tools} />}
+      {data !== undefined && data.examples.length > 0 && <Examples examples={data.examples} />}
       {data !== undefined && data.removedCount > 0 && (
         <Link className="tool-shelf-removed" to="/tools/removed">
           Removed tools ({data.removedCount})

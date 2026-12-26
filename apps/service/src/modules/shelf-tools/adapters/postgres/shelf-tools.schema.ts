@@ -50,6 +50,8 @@ export const shelfTools = pgTable(
     whatItDoes: text("what_it_does").notNull(),
     icon: text("icon").notNull(),
     colour: text("colour").notNull(),
+    /** The key of the example it was made from. */
+    example: text("example"),
     versionInUse: integer("version_in_use"),
     waitingVersion: integer("waiting_version"),
     lastVersion: integer("last_version").notNull(),

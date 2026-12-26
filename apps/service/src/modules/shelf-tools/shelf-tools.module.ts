@@ -6,6 +6,7 @@ import { instanceIdOf, officeLabels } from "../run-environments/index.js";
 import { ConversationsSessionMakers } from "./adapters/conversations/conversations-session-makers.js";
 import { ConversationsToolThreads } from "./adapters/conversations/conversations-tool-threads.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
+import { FolderExampleTools } from "./adapters/files/folder-example-tools.js";
 import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
 import { OpenTools } from "./adapters/http/open-tools.js";
 import { ShelfToolCallsController } from "./adapters/http/shelf-tool-calls.controller.js";
@@ -39,11 +40,13 @@ import { ToolCalls } from "./application/tool-calls.js";
 import { ToolCreates } from "./application/tool-creates.js";
 import { ToolData } from "./application/tool-data.js";
 import { ToolEvents } from "./application/tool-events.js";
+import { ToolExamples } from "./application/tool-examples.js";
 import { ToolPages } from "./application/tool-pages.js";
 import { ToolRecord } from "./application/tool-record.js";
 import { ToolRuns } from "./application/tool-runs.js";
 import { BackgroundContainers } from "./ports/background-containers.js";
 import { BackgroundRepository } from "./ports/background-repository.js";
+import { ExampleTools } from "./ports/example-tools.js";
 import { Internet } from "./ports/internet.js";
 import { OfficeAlarm } from "./ports/office-alarm.js";
 import { OfficeCreates } from "./ports/office-creates.js";
@@ -66,11 +69,17 @@ export interface ShelfToolsModuleOptions {
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
   readonly fontsFolder: string;
+  /** The folder of the example tools the shelf offers (spec §2.19, "Examples"). */
+  readonly examplesFolder: string;
 }
 
 @Module({})
 export class ShelfToolsModule {
-  static register({ imports, fontsFolder }: ShelfToolsModuleOptions): DynamicModule {
+  static register({
+    imports,
+    fontsFolder,
+    examplesFolder,
+  }: ShelfToolsModuleOptions): DynamicModule {
     return {
       module: ShelfToolsModule,
       imports: [...imports, ScheduleModule],
@@ -107,6 +116,7 @@ export class ShelfToolsModule {
         { provide: OfficeAlarm, useClass: WorkOfficeAlarm },
         { provide: OfficeStats, useExisting: OfficeStatsRegistry },
         { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
+        { provide: ExampleTools, useFactory: () => new FolderExampleTools(examplesFolder) },
         FetchedFiles,
         OfficeReads,
         OfficeStatsRegistry,
@@ -121,6 +131,7 @@ export class ShelfToolsModule {
         ToolCreates,
         ToolData,
         ToolEvents,
+        ToolExamples,
         ToolPages,
         ToolRecord,
         ToolRuns,

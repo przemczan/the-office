@@ -10,7 +10,6 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **Open the record**, on the Access tab and where a tool left its page.
 - On the Access tab, the sites and devices of the last 7 days.
 - The last error in the notice of a stop, which says only why it was stopped.
-- **Examples**.
 - What [Remove](#remove)'s window says of what the tool created.
 
 ## Where it is
@@ -33,7 +32,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - A badge at its corner only when there is something to know: **Waits for you**, **Background stopped** or **Switched off** (its mark and words muted too). Of several, the first of these shows.
 - **New tool** opens the chat drawer on a new Thread with the holder of the duty [Builds tools](../2.19-tool-shelf.md#builds-tools), its message box reading "Describe the tool, such as: a page that shows when the bins are collected".
   - While nobody holds the duty, a note takes the button's place: "Nobody holds Builds tools. Ask anyone who may make tools, or choose who in Settings › Duties."
-- **Examples**, under the tiles until each is added: a dashed card per [example](../2.19-tool-shelf.md#examples) with its mark, its name, what it does and **Add to the shelf**, which opens the review of its version 1.
+- **Examples**, under the tiles, or under the empty shelf, while no tool on the shelf came from them: "Adding one makes a tool of your own.", then a dashed card per [example](../2.19-tool-shelf.md#examples) with its mark, its name, what it does and **Add to the shelf**, which opens the review of its version 1.
 - **Removed tools (N)** at the foot, while there is one.
 
 ### Removed tools

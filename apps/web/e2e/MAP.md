@@ -11,7 +11,7 @@
 
 ## Talks to
 
-- The built service and web (`npm run build` first) through `apps/service/src/e2e.ts`, which binds the scripted engine, `ScriptedContainerRuntime`, Devices' `ScriptedAdb`, the stand-in accounts and the test-only routes (`POST /api/e2e/marks/:mark`, `/api/e2e/stats-source`, sign-in approvals).
+- The built service and web (`npm run build` first) through `apps/service/src/e2e.ts`, which binds the scripted engine, `ScriptedContainerRuntime`, Devices' `ScriptedAdb`, the stand-in accounts and the test-only routes (`POST /api/e2e/marks/:mark`, `/api/e2e/stats-source`, `/api/e2e/internet` for what an address answers a Shelf tool, sign-in approvals).
 
 ## Domains
 

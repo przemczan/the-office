@@ -14,9 +14,15 @@ export interface TextEdit {
   readonly newText: string;
 }
 
+/** A file an Agent writes whole. */
+export interface WrittenFile {
+  readonly path: string;
+  readonly text: string;
+}
+
 /** What one change does to a tool's files (spec §2.19, "Making and changing a tool"). */
 export interface FilesChange {
-  readonly write: readonly { readonly path: string; readonly text: string }[];
+  readonly write: readonly WrittenFile[];
   readonly edit: readonly { readonly path: string; readonly edits: readonly TextEdit[] }[];
   readonly remove: readonly string[];
   /** Files fetched from an address, to add or to put in place of what is there. */

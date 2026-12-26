@@ -51,6 +51,8 @@ const LOOK = {
   base: "dark",
   colours: Object.fromEntries(SHELF_TOOL_LOOK_COLOURS.map((name) => [name, "rgb(1, 2, 3)"])),
 };
+/** The examples The Office comes with. */
+const EXAMPLES = new URL("../../../../../shelf-tool-examples/", import.meta.url).pathname;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -71,7 +73,11 @@ beforeAll(async () => {
       EventStreamModule,
       TelemetryModule,
       EngineModule,
-      ShelfToolsModule.register({ imports: [EngineModule], fontsFolder: "" }),
+      ShelfToolsModule.register({
+        imports: [EngineModule],
+        fontsFolder: "",
+        examplesFolder: EXAMPLES,
+      }),
     ],
     overrides: shelfToolStandIns(chat, tabs, internet, session),
     moduleOverrides: [
@@ -221,6 +227,29 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     expect(refused.status).toBe(422);
     expect((await send("DELETE", `/removed-shelf-tools/${toolId}`)).status).toBe(204);
     expect((await send("POST", `/removed-shelf-tools/${toolId}/restore`)).status).toBe(404);
+  });
+
+  it("adds an example as a tool of the user's own, listed again once that is removed", async () => {
+    const listed = async () =>
+      shelfToolListSchema.parse(await (await send("GET", "/shelf-tools")).json()).examples;
+    const add = "/example-shelf-tools/release-radar/add";
+    expect((await listed()).map(({ key }) => key)).toEqual(["release-radar"]);
+
+    const added = await send("POST", add);
+
+    expect(added.status).toBe(200);
+    const tool = shelfToolSchema.parse(await added.json());
+    expect(tool).toMatchObject({ name: "Release radar", versionInUse: null, waitingVersion: 1 });
+    expect(tool.versions[0]).toMatchObject({ madeBy: "Ann Lee", thread: null, waitsFor: [] });
+    expect(await listed()).toEqual([]);
+    expect((await send("POST", add)).status).toBe(422);
+
+    await send("DELETE", `/shelf-tools/${tool.id}`);
+    expect((await call("list_shelf_tools", {})).text).toContain("key release-radar");
+    expect(await call("add_example_shelf_tool", { example: "release-radar" })).toMatchObject({
+      isError: false,
+    });
+    expect(chat.cards.at(-1)).toMatchObject({ toolName: "Release radar", version: 1 });
   });
 
   it("answers every problem at once, and makes nothing for a session nobody keeps", async () => {

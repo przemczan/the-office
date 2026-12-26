@@ -1,6 +1,7 @@
 import {
   shelfToolColourSchema,
   shelfToolIconSchema,
+  type ExampleShelfTool,
   type RemovedShelfTool,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
@@ -15,20 +16,29 @@ import {
   runsInBackground,
   type DoneBy,
   type ShelfTool,
+  type ShelfToolDetails,
 } from "../../domain/shelf-tool.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
 import { ACCESS_KEYS, BACKGROUND_ACCESS, type AskedAccess } from "../../domain/tool-access.js";
 import type { WaitReason } from "../../domain/version-review.js";
+import type { ExampleTool } from "../../ports/example-tools.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
-function faceOf({ id, name, whatItDoes, icon, colour }: ShelfTool) {
+function faceOf({ id, ...details }: ShelfTool) {
+  return { id, ...detailsOf(details) };
+}
+
+function detailsOf({ name, whatItDoes, icon, colour }: ShelfToolDetails) {
   return {
-    id,
     name,
     whatItDoes,
     icon: shelfToolIconSchema.parse(icon),
     colour: shelfToolColourSchema.parse(colour),
   };
+}
+
+export function toExampleResponse({ key, ...details }: ExampleTool): ExampleShelfTool {
+  return { key, ...detailsOf(details) };
 }
 
 export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
