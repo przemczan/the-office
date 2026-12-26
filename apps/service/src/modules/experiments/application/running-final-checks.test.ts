@@ -81,21 +81,21 @@ describe("the final check", () => {
   it("runs on the start, then on the start again and the last kept tries, the last first", async () => {
     checkouts.outputs.set("run test", TWO_KEPT);
     checkouts.outputs.set(SECRET_COMMAND, [
-      "profit: 501",
-      "profit: 502",
-      "profit: 477",
-      "profit: 533",
+      "profit: 501.125",
+      "profit: 502.125",
+      "profit: 477.125",
+      "profit: 533.125",
     ]);
     const id = await startedWithFinalCheck({ tries: 2 });
     expect(await ended(id)).toMatchObject({ result: "better-found" });
     const { atStart, atEnd, canRun } = await finalCheckOf(id);
-    expect(atStart).toMatchObject({ state: "done", score: { value: 501 } });
+    expect(atStart).toMatchObject({ state: "done", score: { value: 501.125 } });
     expect(
       atEnd?.map(({ tryNumber, score, holdsUp }) => [tryNumber, score?.value, holdsUp]),
     ).toEqual([
-      [null, 502, null],
-      [2, 477, false],
-      [1, 533, true],
+      [null, 502.125, null],
+      [2, 477.125, false],
+      [1, 533.125, true],
     ]);
     expect(canRun).toBe(false);
     expect(finalCheckouts.opened.map(({ commit }) => commit)).toEqual([
@@ -109,9 +109,10 @@ describe("the final check", () => {
       "GET",
       `/experiments/${id}/final-check/runs/${atEnd?.[1]?.id}/output`,
     );
-    expect(await output.json()).toEqual({ output: "profit: 477", removed: false });
+    expect(await output.json()).toEqual({ output: "profit: 477.125", removed: false });
     expect(await experimentNow(id)).toMatchObject({ state: "ended", finalCheckHasRun: true });
-    await expectHidden(id, "501", "502", "477", "533");
+    // With decimals no time or id beside them can hold by chance.
+    await expectHidden(id, "501.125", "502.125", "477.125", "533.125");
     expect((await runAgain(id)).status).toBe(422);
 
     const copy = (await (await send("POST", `/experiments/${id}/copy`)).json()) as { id: string };
@@ -125,7 +126,7 @@ describe("the final check", () => {
 
   it("keeps the start from going through, saying only so outside of its own record", async () => {
     checkouts.outputs.set("run test", ["score: 10"]);
-    checkouts.outputs.set(SECRET_COMMAND, ["earned: 12345"]);
+    checkouts.outputs.set(SECRET_COMMAND, ["earned: 12345.125"]);
     const id = await startedWithFinalCheck({});
     const { state, start } = await startEnded(id);
     expect(state).toBe("draft");
@@ -139,7 +140,12 @@ describe("the final check", () => {
       failure: { commandLine: SECRET_COMMAND, labelNotFound: "profit" },
     });
     await running().settled();
-    await expectHidden(id, "12345");
+    await expectHidden(id, "12345.125");
+    const { text: toOthers } = await called("list_experiments", {}, "session-cto");
+    expect(toOthers).toContain("its final check didn't run through");
+    const { text: toTheTries } = await called("list_experiments", {}, "session-tries");
+    expect(toTheTries).toContain("Couldn't start;");
+    expect(toTheTries).not.toContain("final check");
   });
 
   it("logs nothing of a command that couldn't run", async () => {

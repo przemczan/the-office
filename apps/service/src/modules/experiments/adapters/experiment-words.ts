@@ -71,12 +71,16 @@ export function cannotStartWords({ experiment, cannotStart }: ExperimentRead): s
 }
 
 /** How far it is, in a line: what holds it, its starting score, or why it couldn't start. */
-export function progressWords(read: ExperimentRead): string {
+export function progressWords(read: ExperimentRead, { ofFinalChecks }: Telling): string {
   const { experiment, hold, start, startRuns, tries } = read;
   if (experiment.state === "held") return heldWords(hold);
   if (!start) return "Never started";
-  // Whoever reads the line ends it.
-  if (start.failure) return `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`;
+  if (start.failure) {
+    // Its reason may be the final check. Whoever reads the line ends it.
+    return ofFinalChecks
+      ? `Couldn't start: ${start.failure.reason.replace(/\.$/, "")}`
+      : "Couldn't start";
+  }
   if (start.scoredAt === null) return "Scoring the start";
   const { endReason } = read.progress;
   if (endReason !== null) {
@@ -161,23 +165,23 @@ function startLines({ startRuns }: ExperimentRead, start: ExperimentStart): stri
 }
 
 /** An Experiment on a line of the list. */
-export function experimentLine(read: ExperimentRead, { ofFinalChecks }: Telling): string {
+export function experimentLine(read: ExperimentRead, telling: Telling): string {
   const { experiment, hasFinalCheck } = read;
   return [
     `- ${experiment.title} (id ${experiment.id}): ${STATE_WORDS[experiment.state]}`,
-    progressWords(read),
+    progressWords(read, telling),
     `Project ${experiment.projectId}`,
-    ...(ofFinalChecks && hasFinalCheck ? ["has a final check"] : []),
+    ...(telling.ofFinalChecks && hasFinalCheck ? ["has a final check"] : []),
   ].join("; ");
 }
 
 /** An Experiment's whole record, but its final check, of which it says only that there is one. */
-export function experimentRecord(read: ExperimentRead, { ofFinalChecks }: Telling): string {
+export function experimentRecord(read: ExperimentRead, telling: Telling): string {
   const { experiment, hasFinalCheck, personName, engine } = read;
   const { tries, tokens, endAfterNothingBetter } = experiment;
   return [
     `${experiment.title} (id ${experiment.id}), an Experiment of the Project ${experiment.projectId}`,
-    `- State: ${STATE_WORDS[experiment.state]}. ${progressWords(read)}.`,
+    `- State: ${STATE_WORDS[experiment.state]}. ${progressWords(read, telling)}.`,
     `- Set up by: ${experiment.setUpBy.name}, ${experiment.createdAt.toISOString()}`,
     `- ${cannotStartWords(read)}`,
     `- Score command: ${experiment.scoreCommand ?? "none"}`,
@@ -192,7 +196,7 @@ export function experimentRecord(read: ExperimentRead, { ofFinalChecks }: Tellin
     `- Who makes the tries: ${personName ?? "nobody"} (Role ${experiment.roleKey ?? "none"})`,
     `- Engine: ${engine ? `${engine.name} (id ${engine.engineId})` : "none"}`,
     `- Usage cap: ${usageCapWords(experiment.usageCap)}`,
-    ...(ofFinalChecks
+    ...(telling.ofFinalChecks
       ? [`- Final check: ${hasFinalCheck ? "it has one, which only users see" : "none"}`]
       : []),
     "",

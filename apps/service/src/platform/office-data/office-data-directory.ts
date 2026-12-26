@@ -34,6 +34,11 @@ export class OfficeDataDirectory {
     return join(this.path, name);
   }
 
+  /** Holds each Experiment's worktree (spec §5.5, "An Experiment's worktree and refs"). */
+  experimentWorktrees(): string {
+    return join(this.folder("worktrees"), "experiments");
+  }
+
   /**
    * The Task's folder of the file of its earlier Stage runs, which a condition command reads
    * (spec §2.3): written by Pipelines, mounted read-only in the Task's run environment.

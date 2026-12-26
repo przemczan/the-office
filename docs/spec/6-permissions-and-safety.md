@@ -227,7 +227,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `list_routines` and `read_routine` are reading tools in Core.
 - **Experiments** ([2.21](2.21-experiments.md#who-may-do-what)):
   - `create_experiment`, `change_experiment`, `copy_experiment` and `remove_experiment` are the group Work › Experiments;
-  - `start_experiment`, `pause_experiment`, `resume_experiment`, `stop_experiment` and `raise_experiment_budget` are in Work › Moving work;
+  - `start_experiment`, `pause_experiment`, `resume_experiment`, `stop_experiment` and `raise_experiment_budget` are in Work › Moving work, of which pausing, resuming and raising the budget aren't built yet;
   - `create_task_from_try` is in Work › Task records;
   - `list_experiments` and `read_experiment` are reading tools in Core.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
@@ -583,6 +583,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A tab shared with one Thread is never read from another, and one user's share is never read for another user's Thread.
 - **Redaction happens in the page, before anything is sent:**
   - the value of a password input, and anything under an element marked `data-private`, is never sent;
+  - a query of the web app's data cache marked private, as an Experiment's final check is, is never listed, and its data never sent;
   - a request's or response's body, and a request's headers, are never sent;
   - a URL's query string keeps its names and has its values cut short.
 - The page is untrusted: the service checks each answer against its request kind's shape, caps it and wraps it as page content, as data and not instructions ([2.16](2.16-page-bridge.md#untrusted-page-content)).

@@ -104,8 +104,9 @@ it("shows which tries hold up, on the card, the ranking and the open try, all pr
   const row = page.querySelector("a.experiment-try-row");
   expect(row?.textContent).toContain("Final check 23.5 sDoesn't hold up");
   expect(page.querySelector("article")?.textContent).toContain("the start has 20 s");
+  expect(buttonNamed(page, "Make a Task from try 1")).toBeDefined();
   for (const secret of page.querySelectorAll("[data-private]")) secret.remove();
-  expect(page.textContent).not.toMatch(/23\.5|20 s|hold up|hidden\.ts/);
+  expect(page.textContent).not.toMatch(/23\.5|20 s|hold up|hidden\.ts|Make a Task from try/);
 });
 
 it("says how far it is once the tries are over", async () => {

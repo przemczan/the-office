@@ -7,6 +7,7 @@ import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import {
   buttonNamed,
   closePage,
+  heldAnswer,
   openPage,
   stubService,
   until,
@@ -328,6 +329,59 @@ describe("Stop…", () => {
     await until(() =>
       expect(sent.find(({ request }) => request === `POST ${ONE}/stop`)?.body).toEqual({ way }),
     );
+  });
+
+  describe("before the first try", () => {
+    const scoring = anExperiment(1, { state: "running", start: aStart({ scoredAt: null }) });
+    const draft = anExperiment(1);
+    let experiment: Experiment;
+
+    async function openStopWindow(answers: Answers = {}) {
+      experiment = scoring;
+      const { page, queryClient } = await open(PAGE, {
+        [`GET ${ONE}`]: () => ({ status: 200, body: experiment }),
+        [`POST ${ONE}/start`]: () => {
+          experiment = scoring;
+          return { status: 200, body: scoring };
+        },
+        ...answers,
+      });
+      await press("Stop…");
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+      const readAsDraft = async (): Promise<void> => {
+        experiment = draft;
+        await act(() =>
+          queryClient.invalidateQueries({ queryKey: experimentQueries.one(eid(1)).queryKey }),
+        );
+        await until(() => expect(buttonNamed(page, "Start")).toBeDefined());
+        expect(document.querySelector('[role="dialog"]')).toBeNull();
+      };
+      const startAgain = async (): Promise<void> => {
+        await press("Start");
+        await until(() => expect(buttonNamed(page, "Stop…")).toBeDefined());
+      };
+      return { readAsDraft, startAgain };
+    }
+
+    it("says it stopped when that is read before the stop is answered", async () => {
+      const stopped = heldAnswer();
+      const { readAsDraft, startAgain } = await openStopWindow({
+        [`POST ${ONE}/stop`]: () => stopped.promise,
+      });
+      await press("Stop the Experiment");
+      await readAsDraft();
+      stopped.resolve({ status: 200, body: draft });
+      await until(() => expect(document.body.textContent).toContain("Experiment 1 stopped."));
+      await startAgain();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
+
+    it("doesn't open by itself at the next start, once its start ended behind it", async () => {
+      const { readAsDraft, startAgain } = await openStopWindow();
+      await readAsDraft();
+      await startAgain();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    });
   });
 
   it("only asks to confirm between two tries", async () => {

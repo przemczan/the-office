@@ -124,12 +124,16 @@ export function ExperimentControlBar({
             label: `Make a Task from try ${winner.number}`,
             icon: "plus",
             variant: "primary",
+            // Which try it names tells how the final check went, whether or not it is the best one.
+            isPrivate: Boolean(finalCheck?.atEnd),
             onSelect: () => setTaskFromTry(winner.number),
           } as const,
         ]
       : []),
   ];
   const goingOn = isGoingOn(experiment);
+  // It may end while the window is open: nothing is left to stop, and a later start opens none.
+  if (stopping && !goingOn) setStopping(false);
   return (
     <div className={`experiment-control-bar ${state}`}>
       <ControlBar
@@ -168,8 +172,7 @@ export function ExperimentControlBar({
           </div>
         )}
       </ControlBar>
-      {/* Its start may end while the window is open, which leaves nothing to stop. */}
-      {stopping && goingOn && (
+      {stopping && (
         <StopExperimentWindow experiment={experiment} onClose={() => setStopping(false)} />
       )}
       {taskFromTry !== undefined && (

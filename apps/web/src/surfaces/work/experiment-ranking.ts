@@ -54,8 +54,9 @@ export function triesInOrder(
 }
 
 /** Whether a Task can be made from it: it has a score, and no Task but a Dropped one. */
-export function canBecomeTask({ result, task }: ExperimentTry): boolean {
-  const hasScore = result === "kept" || result === "undone";
+export function canBecomeTask({ result, score, task }: ExperimentTry): boolean {
+  // One that changed nothing, or was given up, is undone before it is scored.
+  const hasScore = (result === "kept" || result === "undone") && score !== null;
   return hasScore && (task === null || task.state === "dropped");
 }
 

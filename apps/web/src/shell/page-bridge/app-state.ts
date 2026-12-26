@@ -6,16 +6,25 @@ import { capped, safeJson } from "./redaction.ts";
 
 type ReadParams = z.infer<typeof readAppStateParamsSchema>;
 
+declare module "@tanstack/react-query" {
+  interface Register {
+    /** `private`: the page bridge never tells of the query, as with an element's `data-private`. */
+    queryMeta: { readonly private?: boolean };
+  }
+}
+
 const DATA_CHARACTERS = 8000;
 
 /**
  * `read-app-state`: the TanStack Query cache's keys, oldest update first by sequence, with status,
- * update time and observer count. Data comes only for the one key asked for, cut to a size.
+ * update time and observer count. Data comes only for the one key asked for, cut to a size. A
+ * private query is left out, and asked for by its key reads as one the cache doesn't have.
  */
 export function readAppState(queryClient: QueryClient, { queryKey, limit, before }: ReadParams) {
   const queries = queryClient
     .getQueryCache()
     .getAll()
+    .filter(({ meta }) => meta?.private !== true)
     .map((query) => ({ query, key: capped(JSON.stringify(query.queryKey), 500) }))
     .toSorted(
       (a, b) =>

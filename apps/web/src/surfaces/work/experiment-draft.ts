@@ -275,11 +275,19 @@ interface NumberRule {
 }
 
 function readNumber(text: string, { min, max, whole }: NumberRule): number | undefined {
-  const digits = text.replaceAll(/[\s,]/g, "");
-  if (!/^\d+(\.\d+)?$/.test(digits)) return undefined;
-  const value = Number(digits);
+  const value = numberIn(text.trim());
+  if (value === undefined) return undefined;
   if (whole && !Number.isSafeInteger(value)) return undefined;
   return value < min || (max !== undefined && value > max) ? undefined : value;
+}
+
+/** Thousands set apart by commas or spaces, as in "1,500" and "3 000 000". */
+const IN_THOUSANDS = /^[1-9]\d{0,2}([\s,]\d{3})+$/;
+
+/** The number written; a comma that sets no thousands apart is the decimal one, so "1,5" is 1.5. */
+function numberIn(text: string): number | undefined {
+  const plain = IN_THOUSANDS.test(text) ? text.replaceAll(/[\s,]/g, "") : text.replace(",", ".");
+  return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : undefined;
 }
 
 function boundsWords({ min, max, whole }: NumberRule): string {

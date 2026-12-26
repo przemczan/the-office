@@ -8,7 +8,7 @@ import type {
   Project,
 } from "@the-office/contracts";
 import { Alert, Badge, Button, Icon, type BadgeProps } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { BlockLoader } from "../../shell/block-loader.tsx";
 import { TaskStateBadge } from "../../shell/work/task-state-badge.tsx";
@@ -16,7 +16,6 @@ import { finalRunOf, ONLY_USERS_SEE_THIS } from "./experiment-final-check-words.
 import { FinalRunResult } from "./experiment-final-run-result.tsx";
 import { OnlyUsers } from "./experiment-only-users.tsx";
 import { canBecomeTask } from "./experiment-ranking.ts";
-import { MakeTaskWindow } from "./experiment-task-window.tsx";
 import { ExperimentTryChanges } from "./experiment-try-changes.tsx";
 import { ExperimentTryOutput } from "./experiment-try-output.tsx";
 import { ExperimentTryScore } from "./experiment-try-score.tsx";
@@ -37,6 +36,7 @@ export function ExperimentOpenTry({
   finalCheck,
   listed,
   project,
+  onMakeTask,
 }: {
   readonly tried: TriedExperiment;
   readonly number: number;
@@ -48,9 +48,9 @@ export function ExperimentOpenTry({
   /** The list's copy, which shows until the try's own is read. */
   readonly listed: ExperimentTry | undefined;
   readonly project: Project | undefined;
+  readonly onMakeTask: () => void;
 }): ReactNode {
   const { data: detail, error } = useQuery(experimentQueries.oneTry(tried.experiment.id, number));
-  const [makingTask, setMakingTask] = useState(false);
   const shown = detail ?? listed;
   if (!shown) {
     if (error) return <Alert tone="danger" title={error.message} />;
@@ -77,7 +77,7 @@ export function ExperimentOpenTry({
               size="sm"
               className="experiment-try-make-task"
               iconLeft={<Icon name="plus" size={14} />}
-              onClick={() => setMakingTask(true)}
+              onClick={onMakeTask}
             >
               Make a Task
             </Button>
@@ -98,14 +98,6 @@ export function ExperimentOpenTry({
       )}
       {detail && <Output tried={tried} detail={detail} />}
       {error && <Alert tone="danger" title={error.message} />}
-      {makingTask && (
-        <MakeTaskWindow
-          experiment={tried.experiment}
-          number={number}
-          project={project}
-          onClose={() => setMakingTask(false)}
-        />
-      )}
     </article>
   );
 }

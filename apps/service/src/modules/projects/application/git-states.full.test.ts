@@ -346,6 +346,7 @@ describe("GitStates.ofProject", REAL_GIT_TEST, () => {
     const base = await detached(join(officeData.folder("bases"), project.id));
     const testInstance = await detached(join(officeData.folder("test-instances"), "instance-1"));
     const actionRun = await detached(join(officeData.folder("action-runs"), "run-1"));
+    const experiment = await detached(join(officeData.experimentWorktrees(), "experiment-1"));
     const elsewhere = await detached(join(repository.folder, "elsewhere"));
     await writeFile(join(elsewhere, "unsaved.txt"), "unsaved\n");
     await writeFile(join(repository.path, "own-unsaved.txt"), "unsaved\n");
@@ -372,6 +373,7 @@ describe("GitStates.ofProject", REAL_GIT_TEST, () => {
         { folder: base, kind: "base-checkout", taskId: null },
         { folder: testInstance, kind: "test-instance-checkout", taskId: null },
         { folder: actionRun, kind: "action-run-checkout", taskId: null },
+        { folder: experiment, kind: "experiment-worktree", taskId: null },
         { folder: elsewhere, kind: "elsewhere", taskId: null },
       ]),
     );
@@ -382,7 +384,7 @@ describe("GitStates.ofProject", REAL_GIT_TEST, () => {
     expect(read.worktrees.find(({ place }) => place.taskId === taskId)?.head.branch).toBe(
       `office/${taskId}`,
     );
-    for (const folder of [base, testInstance, actionRun, elsewhere]) {
+    for (const folder of [base, testInstance, actionRun, experiment, elsewhere]) {
       gitIn(repository.path, "worktree", "remove", "--force", folder);
     }
     await worktrees.removeThrowaway(project, throwaway.path, project.environment);

@@ -47,6 +47,8 @@ export interface RecordAction {
   readonly ariaLabel?: string;
   readonly disabled?: boolean;
   readonly pending?: boolean;
+  /** Whether its button is kept from who reads a shared tab, as what it says tells too much. */
+  readonly isPrivate?: boolean;
   readonly onSelect: () => void;
   /**
    * What the row shows instead of a plain button, such as a link, or a button with its switch;
@@ -137,6 +139,7 @@ export function RecordActionButton({
       aria-label={action.ariaLabel}
       disabled={action.disabled}
       loading={action.pending}
+      data-private={action.isPrivate || undefined}
       onClick={action.onSelect}
     >
       {action.label}

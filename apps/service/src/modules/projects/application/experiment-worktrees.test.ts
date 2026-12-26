@@ -1,6 +1,6 @@
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
@@ -14,6 +14,7 @@ import {
 } from "../adapters/git/temporary-repository.fixtures.js";
 import { ShellCommandRunner } from "../adapters/shell/shell-command-runner.js";
 import type { Project } from "../domain/project.js";
+import { GitCommandFailed } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { worktreesOnATemporaryRepository } from "../worktrees.fixtures.js";
 import { BranchUpdates } from "./branch-updates.js";
@@ -45,6 +46,7 @@ const projects = new OneProject();
 let project: Project;
 let repository: TemporaryRepository;
 let runEnvironments: ScriptedTaskRunEnvironments;
+let git: CommandLineGit;
 let experiments: ExperimentWorktrees;
 let worktrees: Worktrees;
 let branchUpdates: BranchUpdates;
@@ -70,7 +72,7 @@ beforeAll(async () => {
     title: "Faster unit tests",
   };
   folder = join(officeData.folder("worktrees"), "experiments", experiment.id);
-  const git = new CommandLineGit(
+  git = new CommandLineGit(
     new RepositoryLocks(),
     officeIdentityForTests(),
     externalCallsForTests(),
@@ -257,6 +259,71 @@ describe("An Experiment's versions (spec §5.5)", REAL_GIT_TEST, () => {
     await expect(experiments.setTo(experiment, base)).resolves.toEqual({ installStands: false });
 
     await gone("deps");
+  });
+
+  it.each([
+    ["left a file git doesn't ignore", () => write("generated/client.ts", "generated\n")],
+    ["changed a tracked file", () => write("src/index.ts", "by the install\n")],
+  ])("says the install doesn't stand when it %s", async (_how, install) => {
+    const base = await installed();
+    await install();
+    await experiments.rememberInstall(experiment);
+
+    await expect(experiments.setTo(experiment, base)).resolves.toEqual({ installStands: false });
+
+    await gone("deps");
+    expect(gitIn(folder, "status", "--porcelain")).toBe("");
+  });
+
+  describe("with files a scoring cut off with The Office left to another user", () => {
+    const refused = new GitCommandFailed(["clean"], 1, "failed to remove out: Permission denied");
+    let handBacks: number;
+
+    beforeEach(() => {
+      handBacks = runEnvironments.runs.length;
+      return () => {
+        vi.restoreAllMocks();
+        runEnvironments.refusal = undefined;
+      };
+    });
+    const handedBack = () => runEnvironments.runs.slice(handBacks);
+
+    it("is set to a version once its run environment handed them back", async () => {
+      const base = await installed();
+      projects.project = { ...project, runEnvironment: "on" };
+      await experiments.setTo(experiment, base);
+      expect(handedBack()).toEqual([]);
+      await write("out/score.txt", "x\n");
+      vi.spyOn(git, "clean").mockRejectedValueOnce(refused);
+
+      await experiments.setTo(experiment, base);
+
+      expect(handedBack()).toMatchObject([{ task: { taskId: experiment.id, worktree: folder } }]);
+      await gone("out");
+    });
+
+    it("is made anew at the base branch once they were handed back", async () => {
+      await installed();
+      projects.project = { ...project, runEnvironment: "on" };
+      vi.spyOn(git, "clean").mockRejectedValueOnce(refused);
+
+      const tip = await experiments.openAtBase(experiment);
+
+      expect(handedBack()).toHaveLength(1);
+      expect(gitIn(folder, "rev-parse", "HEAD")).toBe(tip);
+    });
+
+    it("says why it couldn't be set when they aren't handed back", async () => {
+      const base = await installed();
+      vi.spyOn(git, "clean").mockRejectedValue(refused);
+
+      await expect(experiments.setTo(experiment, base)).rejects.toBe(refused);
+      expect(handedBack()).toEqual([]);
+
+      projects.project = { ...project, runEnvironment: "on" };
+      runEnvironments.refusal = "The run environment couldn't start.";
+      await expect(experiments.setTo(experiment, base)).rejects.toBe(refused);
+    });
   });
 
   it("says the install is gone when none is remembered, as for a worktree made anew", async () => {

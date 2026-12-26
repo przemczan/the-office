@@ -522,7 +522,7 @@
 - `target.ts`: ElementSummary, summaryOf, resolveTarget
 - `type-text.ts`: typeText
 - `use-shared-tab.ts`: useThisTabsShareId, useThisTabsConnectionState, useThisTabsShare, useTabIsSharedWith, useSharedTabConnection
-- Tests: console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts, share-tab.test.tsx, use-shared-tab.test.tsx
+- Tests: app-state.test.ts, console-buffer.test.ts, operators.test.tsx, page-performance.test.ts, redaction.test.ts, run-script.test.ts, serialise.test.ts, share-tab.test.tsx, use-shared-tab.test.tsx
 
 ### shell/pipelines/
 

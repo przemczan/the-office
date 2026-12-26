@@ -11,6 +11,10 @@ describe("reading a score", () => {
     ["The score is out.\nscore: 7.", "score", 7, ""],
     ["\u001b[32mscore\u001b[0m: \u001b[1m9\u001b[0m", "score", 9, ""],
     ["Time (ms): 950ms", "Time (ms)", 950, "ms"],
+    ["score=12", "score=", 12, ""],
+    ["Total: $12.5", "Total: $", 12.5, ""],
+    ["Passed 3/5", "Passed", 3, ""],
+    ["Time 12 340", "Time", 12, ""],
   ])("reads %j", (output, label, value, unit) => {
     expect(readScore(output, label)).toEqual({ value, unit });
   });
@@ -29,6 +33,14 @@ describe("reading a score", () => {
     "score: 1,234",
     "score: 1.2.3",
     "score: 1e999",
+    "score: 1_000",
+    "score: 1'234",
+    "score: 1\u202f234",
+    "score: 1:23",
+    "score: 0m45.320s",
+    "score: 1m 23s",
+    "score: 1 min 2.5 s",
+    "score: 950\nscore: 1,050",
   ])("finds no score in %j", (output) => {
     expect(readScore(output, "score")).toBeUndefined();
   });

@@ -40,8 +40,8 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 ## The Tasks with the most tokens this week
 
 - Each row: the Task's title as a link to its Task page, its Project chip, its tokens and a bar against the first.
-- An Experiment is listed among them, its title linking to its page, with "Experiment, 16 tries" under it.
-- Hint: "Stage runs and Experiments' tries only: a Task's other Threads and Consultations aren't counted."
+- Not built yet: an Experiment is listed among them, its title linking to its page, with "Experiment, 16 tries" under it.
+- Hint: "Stage runs only: a Task's other Threads and Consultations aren't counted."
 - Empty: "No Stage has run this week yet."
 - The Project filter narrows it. While the full stats are shown, "The most expensive" replaces it.
 
@@ -86,7 +86,7 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 
 ## The most expensive
 
-- Control **Show**: **Tasks**, **Initiatives** or **Experiments**; a line says "the N with the most estimated cost in <range>" (10 when none is set).
+- Control **Show**: **Tasks** or **Initiatives** (**Experiments** isn't built yet); a line says "the N with the most estimated cost in <range>" (10 when none is set).
 - Each row: a link to the Task (`/tasks/<id>`) or Initiative (`/work/initiatives/<id>`), its Project chips, the estimated cost, tokens and a bar against the first; its Stage runs and retries ("N Stage runs · M retries") and "Retries: $4.10, 18%" counted from its tries.
 - A fold on each row (button with `aria-expanded`, label "Cost per Stage: <title>") shows each Stage's tries and "Outside a Stage"; an Initiative's fold shows its Tasks and "The Initiative's Threads".
 - Each try names the model and engine its calls ran on, in the Task page's words: "Run 2 · retry · $0.90 · Opus 5.5 on Personal".

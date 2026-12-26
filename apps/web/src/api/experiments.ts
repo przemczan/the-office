@@ -71,7 +71,7 @@ export const experimentQueries = {
       queryKey: [...EACH, experimentId],
       queryFn: ({ signal }) => getFromApi(`/experiments/${experimentId}`, experimentSchema, signal),
     }),
-  /** The hidden final check: whatever shows it is marked `data-private`. */
+  /** The hidden final check: its query is private, and whatever shows it is `data-private`. */
   finalCheck: (experimentId: string) =>
     queryOptions({
       queryKey: [...EXPERIMENTS, "final-check", experimentId],
@@ -81,6 +81,7 @@ export const experimentQueries = {
           experimentFinalCheckAnswerSchema,
           signal,
         ),
+      meta: { private: true },
     }),
   /** Its tries, as they came. */
   tries: (experimentId: string) =>
@@ -132,8 +133,10 @@ export const experimentQueries = {
   runOutput: (experimentId: string, runId: string) =>
     outputQuery(`/experiments/${experimentId}/runs/${runId}/output`),
   /** The end of what the final check printed on one version, as private as the final check. */
-  finalCheckOutput: (experimentId: string, runId: string) =>
-    outputQuery(`/experiments/${experimentId}/final-check/runs/${runId}/output`),
+  finalCheckOutput: (experimentId: string, runId: string) => ({
+    ...outputQuery(`/experiments/${experimentId}/final-check/runs/${runId}/output`),
+    meta: { private: true },
+  }),
   /** The engine the tries would run on, with its use now; null for none chosen. */
   engine: (projectId: string, roleKey: string | null, engineId: string | null) =>
     queryOptions({

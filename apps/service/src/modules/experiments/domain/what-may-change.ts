@@ -76,9 +76,8 @@ export function namedByCommands(
   const folders = new Set<string>();
   for (const line of commandLines) {
     const places = [""];
-    for (const word of line.split(/[\s"'`=;&|<>()]+/)) {
-      if (word === "" || word.startsWith("/")) continue;
-      for (const named of places.map((place) => resolved(place, word))) {
+    for (const name of namesIn(line)) {
+      for (const named of places.map((place) => resolved(place, name))) {
         // The repository's root itself is no name of a file: locking it would lock everything.
         if (named === undefined || named === "") continue;
         if (paths.includes(named)) files.add(named);
@@ -90,6 +89,40 @@ export function namedByCommands(
     }
   }
   return { files: [...files], folders: [...folders] };
+}
+
+/**
+ * Every word of the command line that may name a file or folder of the repository, in order: a
+ * quoted text also whole, `file:line` and lists also by their parts, and a wildcard's folder.
+ */
+function namesIn(line: string): string[] {
+  const written = line.replace(/\\\r?\n/g, " ").replace(/\$(?:PWD\b|\{PWD\}|\(pwd\))/g, ".");
+  const words = [...written.matchAll(/"([^"]+)"|'([^']+)'|[^"']+/g)].flatMap(
+    ([text, inDouble, inSingle]) => {
+      const quoted = inDouble ?? inSingle;
+      const split = text.split(/[\s"'`=;&|<>()]+/);
+      return quoted === undefined ? split : [quoted, ...split];
+    },
+  );
+  return words
+    .flatMap(bracesExpanded)
+    .flatMap((word) => [word, ...word.split(/[:,]/)])
+    .map(beforeWildcard)
+    .filter((word) => word !== "" && !word.startsWith("/"));
+}
+
+/** `bench/{run,other}.js` as `bench/run.js` and `bench/other.js`. */
+function bracesExpanded(word: string): string[] {
+  const [, before = "", choices, after = ""] = /^([^{]*)\{([^{}]*,[^{}]*)\}(.*)$/s.exec(word) ?? [];
+  if (choices === undefined) return [word];
+  const rests = bracesExpanded(after);
+  return choices.split(",").flatMap((choice) => rests.map((rest) => before + choice + rest));
+}
+
+/** The folder a word with a wildcard starts in, such as `tests` of `tests/*.py`. */
+function beforeWildcard(word: string): string {
+  const wildcardAt = word.search(/[*?]/);
+  return wildcardAt < 0 ? word : word.slice(0, word.lastIndexOf("/", wildcardAt) + 1);
 }
 
 function isInside(path: string, folder: string): boolean {

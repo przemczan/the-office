@@ -50,10 +50,38 @@ describe("reading the draft", () => {
     expect(setup).toMatchObject({ tries: null, tokens: null });
   });
 
-  it("reads numbers written with thousands separators", () => {
-    const { setup } = read({ ...newExperimentDraft("billing", null), tokens: "3,000 000" });
-    expect(setup.tokens).toBe(3_000_000);
+  it.each([
+    ["3,000 000", 3_000_000],
+    ["50,000", 50_000],
+    ["1 500 000", 1_500_000],
+  ])("reads thousands set apart, as in %s", (tokens, value) => {
+    expect(read({ ...newExperimentDraft("billing", null), tokens }).setup.tokens).toBe(value);
   });
+
+  it.each([
+    ["1,5", 1.5],
+    ["0,5", 0.5],
+    ["0,125", 0.125],
+    ["2.25", 2.25],
+  ])("reads how much worse a check may get, written %s, as %d", (mayGetWorseBy, value) => {
+    const check = {
+      ...newCheck(),
+      kind: "must-not-get-worse",
+      label: "MB",
+      mayGetWorseBy,
+    } as const;
+    const { setup } = read({ ...newExperimentDraft("billing", null), checks: [check] });
+    expect(setup.checks).toMatchObject([{ mayGetWorseBy: value }]);
+  });
+
+  it.each(["1,5,6", "1,500", "1,500,5", "1.234,5", "1,,5", "1 5", ",5", "5,"])(
+    "refuses %s as a percentage",
+    (smallestImprovement) => {
+      expect(errors({ smallestImprovement })).toEqual({
+        smallestImprovement: "The smallest improvement must be a number from 0 to 100.",
+      });
+    },
+  );
 
   it("reads no end after nothing better while that is switched off", () => {
     const draft = { ...newExperimentDraft("billing", null), endAfterNothingBetter: "none" };
@@ -65,6 +93,7 @@ describe("reading the draft", () => {
   it.each([
     ["runsPerTry", "0", "Runs per try must be a whole number from 1 to 20."],
     ["runsPerTry", "1.5", "Runs per try must be a whole number from 1 to 20."],
+    ["runsPerTry", "1,5", "Runs per try must be a whole number from 1 to 20."],
     ["tries", "501", "Tries must be a whole number from 1 to 500."],
     ["tokens", "49999", "Tokens must be a whole number, at least 50,000."],
     ["timeLimitMinutes", "241", "The minutes of a run must be a whole number from 1 to 240."],

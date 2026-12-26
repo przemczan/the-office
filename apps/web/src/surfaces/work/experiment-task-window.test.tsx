@@ -6,6 +6,7 @@ import type {
 } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { experimentQueries } from "../../api/experiments.ts";
 import { workEventInvalidations } from "../../api/work.ts";
 import { PageHeadingProvider } from "../../shell/page-heading.tsx";
 import {
@@ -13,6 +14,7 @@ import {
   closePage,
   openPage,
   stubService,
+  typed,
   until,
   type Answers,
 } from "../../shell/page.fixtures.tsx";
@@ -139,6 +141,7 @@ describe("Make a Task", () => {
       },
     });
     await press(FROM_TRY_1);
+    expect(buttonNamed(page, FROM_TRY_1)?.closest("[data-private]")).toBeNull();
     await until(() => expect(windowWords()).toContain("It goes to Backlog of Billing"));
     expect(document.querySelector('[role="dialog"] [role="status"]')).toBeNull();
     await press("Make the Task");
@@ -183,6 +186,27 @@ describe("Make a Task", () => {
     await until(() => expect(windowWords()).toContain(words));
     expect(windowWords().includes("new commits since")).toBe(words.includes("new commits since"));
     expect(windowWords().includes("the 2 kept before it included")).toBe(fields.keptBefore === 2);
+  });
+
+  it("keeps its try and what was typed as a better try opens behind it", async () => {
+    const tries = threeTries();
+    const better = aTry(4, { change: "Skip empty baskets", standing: 7 });
+    const { page, queryClient } = await open({
+      tries,
+      experiment: { ...ENDED, state: "running", progress: aProgress() },
+      answers: { [`GET ${ONE}/tries/4`]: () => ({ status: 200, body: tryDetail(better) }) },
+    });
+    await press("Make a Task");
+    await until(() => expect(windowWords()).toContain("It goes to Backlog of Billing"));
+    typed(document.body, "Title", "Cache every price");
+    tries.push(better);
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: experimentQueries.tries(eid(1)).queryKey }),
+    );
+    await until(() => expect(openTry(page).getAttribute("aria-label")).toBe("Try 4"));
+    expect(windowWords()).toContain("Make a Task from try 1");
+    const title = document.querySelector<HTMLInputElement>('[role="dialog"] input');
+    expect(title?.value).toBe("Cache every price");
   });
 
   it("stays open with why it was refused", async () => {

@@ -1,6 +1,8 @@
-import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import fs, { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
+import { basename, join } from "node:path";
+import { Logger } from "@nestjs/common";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
@@ -149,7 +151,44 @@ describe("A final check's checkout (spec §2.21)", REAL_GIT_TEST, () => {
 
     await checkouts.sweep();
 
-    await expect(access(checkouts.folder)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(await readdir(checkouts.folder)).toEqual([]);
     await expect(readFile(join(data, "prices.csv"), "utf8")).resolves.toBe("2031;12.5");
+  });
+
+  it("leaves what a sweep can't remove, telling no more than that, and runs all the same", async () => {
+    projects.project = { ...project, runEnvironment: "off" };
+    const stuck = join(checkouts.folder, "7d2a1b3c-5b4a-4c6d-8e7f-9a0b1c2d3e4f");
+    await mkdir(stuck, { recursive: true });
+    await writeFile(`${stuck}.log`, "score: 3");
+    const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
+    // As root's own files are to The Office's user, whoever runs the tests.
+    const { rm: remove } = fs;
+    const refusing = vi
+      .spyOn(fs, "rm")
+      .mockImplementation((path, options) =>
+        path === stuck
+          ? Promise.reject(new Error(`EACCES: permission denied, unlink '${stuck}/score.txt'`))
+          : remove(path, options),
+      );
+    // The modules under test import `rm` by its name.
+    syncBuiltinESMExports();
+    try {
+      await checkouts.sweep();
+    } finally {
+      refusing.mockRestore();
+      syncBuiltinESMExports();
+    }
+
+    expect(await readdir(checkouts.folder)).toEqual([basename(stuck)]);
+    expect(warn.mock.calls).toEqual([
+      [
+        "1 of 2 of the files the final checks left weren't removed; the next start of The Office tries again.",
+      ],
+    ]);
+    warn.mockRestore();
+    await checkouts.open(run, commit);
+    await expect(checkouts.run(run, command(READ))).resolves.toMatchObject({ outcome: "passed" });
+    await checkouts.sweep();
+    expect(await readdir(checkouts.folder)).toEqual([]);
   });
 });

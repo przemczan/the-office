@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { firstOpenTry, rankedTries, triesInOrder } from "./experiment-ranking.ts";
+import { canBecomeTask, firstOpenTry, rankedTries, triesInOrder } from "./experiment-ranking.ts";
 import { triedExperiment, type TriedExperiment } from "./experiment-try-words.ts";
 import {
   aFinalCheckAnswer,
@@ -55,4 +55,11 @@ it("opens the best place while it goes on, and the best kept try that holds up o
   expect(firstOpenTry(ended, TRIES, aFinalCheckAnswer({ atEnd: onlyTheFirst }))).toBe(1);
   const none = [aFinalRun(5, { holdsUp: false }), aFinalRun(1, { holdsUp: false })];
   expect(firstOpenTry(ended, TRIES, aFinalCheckAnswer({ atEnd: none }))).toBe(5);
+});
+
+it("makes a Task only from a try with a score, whether kept or undone", () => {
+  expect(canBecomeTask(aTry(1))).toBe(true);
+  expect(canBecomeTask(aTry(2, { result: "undone", why: "Didn't beat 8.8 s." }))).toBe(true);
+  const unscored = { result: "undone", score: null, standing: null } as const;
+  expect(canBecomeTask(aTry(3, { ...unscored, why: "Changed nothing." }))).toBe(false);
 });

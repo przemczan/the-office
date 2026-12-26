@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Final check card with its lines on a try, the Tries tab with its ranking, the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Make a Task, Copy the set-up, and Remove. Not built yet: **Pause**, and **Raise…** in the Budget card. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Final check card with its lines on a try, the Tries tab with its ranking, the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Make a Task, Copy the set-up, and Remove. Not built yet: **Pause**, and **Raise…** in the Budget card. They are drawn in [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -98,7 +98,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 - Not run, or failed: why, such as "Not run, as you stopped the Experiment at once.", with **Change…** for its command, which opens the window **Change the final check**.
 - **Show the output** on each run that ended, as at the start.
 - Run after the end, it shows how far it is here, with **Stop**, and the Experiment stays Ended.
-- This card, the final check's part of the set-up and its lines on a try are marked `data-private` ([6 Page bridge](../6-permissions-and-safety.md#page-bridge)).
+- This card, the final check's part of the set-up, its lines on a try and, once it has run at the end, the button that makes a Task from the try it chose are marked `data-private` ([6 Page bridge](../6-permissions-and-safety.md#page-bridge)).
 
 ### Tabs
 

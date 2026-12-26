@@ -248,7 +248,7 @@ export class ExperimentOfficeActions implements OnModuleInit {
       handle: ({ experimentId }) => this.running.start(experimentId),
       response: experimentResponse,
       words: (read: ExperimentRead) =>
-        `Started the Experiment ${read.experiment.title}. ${progressWords(read)}. The code as it is is scored first; read_experiment tells how it went.`,
+        `Started the Experiment ${read.experiment.title}. ${progressWords(read, { ofFinalChecks: true })}. The code as it is is scored first; read_experiment tells how it went.`,
       draft: (input) => this.moveDraft(START_EXPERIMENT_ACTION, input),
       check: ({ experimentId }) => this.running.checkStart(experimentId),
     });

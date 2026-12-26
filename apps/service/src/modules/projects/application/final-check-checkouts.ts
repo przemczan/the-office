@@ -1,6 +1,6 @@
-import { mkdir, rm, symlink } from "node:fs/promises";
+import { mkdir, readdir, rm, symlink } from "node:fs/promises";
 import { join } from "node:path";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { OutputMask } from "../domain/output-mask.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
@@ -48,6 +48,7 @@ const RUN_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export class FinalCheckCheckouts {
   /** Holds every run's files. */
   readonly folder: string;
+  private readonly logger = new Logger(FinalCheckCheckouts.name);
   private readonly checkouts: DetachedCheckouts;
 
   constructor(
@@ -126,9 +127,28 @@ export class FinalCheckCheckouts {
   /**
    * As The Office starts: removes what a run that was cut off left. Its run environment goes with
    * the run environments' own sweep, as its id is no open Task's and no Experiment's.
+   *
+   * Best effort, as a killed run environment may leave files only root can remove: they stay in
+   * the refused `folder`, in no later run's way, as each has an id of its own.
    */
   async sweep(): Promise<void> {
-    await rm(this.folder, { recursive: true, force: true });
+    try {
+      const left = await readdir(this.folder);
+      const removals = await Promise.allSettled(
+        left.map((name) => rm(join(this.folder, name), { recursive: true, force: true })),
+      );
+      const kept = removals.filter(({ status }) => status === "rejected").length;
+      if (kept > 0) this.warnOfLeftovers(`${kept} of ${left.length}`);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") this.warnOfLeftovers("Some");
+    }
+  }
+
+  /** Never says why: an Agent may read the log, and the error names the run's files. */
+  private warnOfLeftovers(howMany: string): void {
+    this.logger.warn(
+      `${howMany} of the files the final checks left weren't removed; the next start of The Office tries again.`,
+    );
   }
 
   private checkoutOf({ id }: FinalCheckRun): string {

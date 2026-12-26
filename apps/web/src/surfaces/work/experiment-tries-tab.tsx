@@ -11,6 +11,7 @@ import { finalRunOf } from "./experiment-final-check-words.ts";
 import { FinalRunResult } from "./experiment-final-run-result.tsx";
 import { ExperimentOpenTry } from "./experiment-open-try.tsx";
 import { placesOf, triesInOrder, type TriesOrder } from "./experiment-ranking.ts";
+import { MakeTaskWindow } from "./experiment-task-window.tsx";
 import {
   differenceWords,
   isBetter,
@@ -49,6 +50,8 @@ export function ExperimentTriesTab({
 }): ReactNode {
   const { id } = tried.experiment;
   const [order, setOrder] = useState<TriesOrder>("ranking");
+  /** The try its window makes a Task from, which stays while a better one opens behind it. */
+  const [taskFromTry, setTaskFromTry] = useState<number>();
   const places = placesOf(tried, tries);
   const openTry = useRef<HTMLDivElement>(null);
   const shownNumber = useRef(openedNumber);
@@ -119,11 +122,20 @@ export function ExperimentTriesTab({
                 finalCheck={finalCheck}
                 listed={tries.find(({ number }) => number === openNumber)}
                 project={project}
+                onMakeTask={() => setTaskFromTry(openNumber)}
               />
             )}
           </div>
         </div>
       </Card>
+      {taskFromTry !== undefined && (
+        <MakeTaskWindow
+          experiment={tried.experiment}
+          number={taskFromTry}
+          project={project}
+          onClose={() => setTaskFromTry(undefined)}
+        />
+      )}
     </div>
   );
 }

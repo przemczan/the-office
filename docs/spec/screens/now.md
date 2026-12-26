@@ -66,7 +66,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - Second line: "Starting" before a Stage exists; else the person's avatar and name (or "No Agent"), a badge with the Stage's name, and "<time> in Stage" counted from the Stage's latest run.
 - Left edge: running while In progress, paused otherwise, dashed and neutral for a Parked Task.
 - A Parked Task is listed last, its badge **Parked** with what it waits for ([2.4.5](../2.4.5-stopping-and-restarts.md#park-and-unpark)).
-- An Experiment's card comes after the Tasks, with what it is doing ("Making try 17 of 24. Best 41.8 s, from 61.2 s"); while Held its edge is amber and it says why ([2.21](../2.21-experiments.md#where-it-shows)).
+- Not built yet: an Experiment's card comes after the Tasks, with what it is doing ("Making try 17 of 24. Best 41.8 s, from 61.2 s"); while Held its edge is amber and it says why ([2.21](../2.21-experiments.md#where-it-shows)).
 - An Experiment holds no desk, so it isn't counted in "N of M desks" ([2.21](../2.21-experiments.md#giving-way)).
 - Empty: "Nothing is running." or "Nothing is running in these Projects."
 - Note: "N more Tasks in other Projects."
@@ -83,7 +83,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
     - an Initiative's Thread: **Shaping** while the Initiative is in Shaping, else **Planning**, the Initiative's name, the link opening its page at that Thread;
     - a Consultation: **Consultation**, "for <asker>" (or "for The Office"), the link opening its Task, Initiative or chat at that Thread;
     - a chat: **Chat**, "with you", the link opening that person's chat drawer.
-    - an Experiment's Agent: **Try <n>**, the Experiment's title, the link opening its page.
+    - an Experiment's Agent: **Experiment** (**Try <n>** isn't built yet), the Experiment's title, the link opening its page.
 - Second line: "on <engine>" (", standing in for <engine>" on a Stand-in Engine), then "<time> working" counted from when its turn began; no time for a turn running before it was kept.
 - A chat, and an Initiative with no Tasks yet, are in no Project, so the Project filter always shows them.
 - Empty (narrowed): "No Agent works in these Projects."
@@ -147,7 +147,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - One row per paused Task: Project chip, title, Stage and person, then how it goes on: a pill (**Continues**, **Fresh**, **Script**) and a line.
 - Lines: "Continues the same session · cache still warm · 41k read from cache"; "Continues the same session · cache expired · re-caches 41k"; "Starts fresh · brief and Handover note ~3k"; "Runs the <Stage> script again · no model call"; "Its push finished during the alarm; Publish records the result · no model call"; "Waits on you again · no model call"; "Goes on with <Stage> · no model call".
 - Each row has a group named "What happens to <title>": **Resume** (the default), **Hold**, **Drop**, joined, each a little taller than a control with room on either side of its word; a row not resuming is dimmed.
-- An Experiment Held by the fire alarm is listed too, with **Pause** and **Stop…**; it goes on by itself ([2.21](../2.21-experiments.md#the-fire-alarm-and-restarts)).
+- Not built yet: an Experiment Held by the fire alarm is listed too, with **Pause** and **Stop…**; it goes on by itself ([2.21](../2.21-experiments.md#the-fire-alarm-and-restarts)).
 - Empty: "Nothing to resume."
 - The foot: "N to resume · about 41k tokens before work continues" plus " · N held or dropped"; the buttons **Keep the alarm on** (secondary) and **All clear: resume N** (or **All clear** when none resume), with room between the summary and each button.
 - A refusal shows "The all clear wasn't given". On success the toast "All clear. N Tasks resume." ("1 Task resumes") and the review closes.

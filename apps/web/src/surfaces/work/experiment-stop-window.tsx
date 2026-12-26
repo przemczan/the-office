@@ -34,20 +34,20 @@ export function StopExperimentWindow({
     : "";
   const cutOffWords =
     running && `Try ${running.number} is cut off and is Not finished.${notRunWords}`;
-  const stop = (): void =>
-    stopping.mutate(
-      { experimentId: id, way },
-      {
-        onSuccess: () => {
-          showToast(
-            running && way === "after-try"
-              ? `${title} stops after try ${running.number}.`
-              : `${title} stopped.`,
-          );
-          onClose();
-        },
-      },
+  const stop = async (): Promise<void> => {
+    try {
+      await stopping.mutateAsync({ experimentId: id, way });
+    } catch {
+      return; // The window shows why.
+    }
+    // Awaited, as `mutate` drops its callbacks once the Experiment, read as ended, closes the window.
+    showToast(
+      running && way === "after-try"
+        ? `${title} stops after try ${running.number}.`
+        : `${title} stopped.`,
     );
+    onClose();
+  };
   const ways: RadioListOption[] = [
     {
       value: "after-try",
@@ -66,7 +66,7 @@ export function StopExperimentWindow({
       title={`Stop ${title}?`}
       onClose={onClose}
       actions={
-        <Button variant="danger" loading={stopping.isPending} onClick={stop}>
+        <Button variant="danger" loading={stopping.isPending} onClick={() => void stop()}>
           Stop the Experiment
         </Button>
       }

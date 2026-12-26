@@ -54,6 +54,29 @@ describe("What may change (spec 2.21)", () => {
     expect(open(line, file)).toEqual([]);
   });
 
+  it.each([
+    ["a test in it", "pytest bench/run.py::test_one"],
+    ["a line of it", "node --test bench/run.py:12"],
+    ["a list", "score --files=x,bench/run.py"],
+    ["braces", "node bench/{other,run}.py"],
+    ["the working folder", "node $PWD/bench/run.py ${PWD}/x"],
+    ["the working folder's command", "node $(pwd)/bench/run.py"],
+    ["a line break", "node \\\nbench/run.py"],
+    ["a command in quotes", `bash -c "node bench/run.py"`],
+  ])("locks a file named with %s", (_, line) => {
+    const paths = ["bench/run.py", "bench/kept.py", "src/a.py"];
+    expect(namedByCommands([line], paths)).toEqual({ files: ["bench/run.py"], folders: [] });
+  });
+
+  it("locks a quoted path with a space, a mounted folder and the folder a wildcard starts in", () => {
+    const paths = ["my dir/b.js", "bench/run.js", "tests/a.py", "src/a.ts"];
+    const lines = ["node 'my dir/b.js'", "docker run -v ./bench:/b x", "pytest tests/*.py", "ls *"];
+    expect(namedByCommands(lines, paths)).toEqual({
+      files: ["my dir/b.js"],
+      folders: ["bench", "tests"],
+    });
+  });
+
   it("looks a word up only from the folders its own line names before it", () => {
     const lines = ["node bench/score.mjs", "cd apps/service", "node bench/score.mjs ../../../x"];
     expect(namedByCommands(lines, SERVICE)).toEqual({ files: [], folders: ["apps/service"] });

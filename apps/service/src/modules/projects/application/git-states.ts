@@ -158,6 +158,10 @@ export class GitStates {
     }
     const taskId = await this.worktrees.taskOfWorktree(project, real);
     if (taskId !== undefined) return place("task-worktree", taskId);
+    // Before "worktrees", which holds them.
+    if (isInside(await realPathOf(this.officeData.experimentWorktrees()), real)) {
+      return place("experiment-worktree");
+    }
     for (const [name, kind] of PLACES) {
       if (isInside(await realPathOf(this.officeData.folder(name)), real)) return place(kind);
     }

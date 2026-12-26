@@ -65,6 +65,9 @@ export interface FitOnBase {
   readonly conflictedFiles: readonly string[];
 }
 
+/** Runs nothing: a run environment gives the worktree's files back after any command. */
+const HAND_BACK: ExperimentCommand = { commandLine: ":", timeoutMs: 60_000 };
+
 /** An Experiment's id, which names its folder. */
 const EXPERIMENT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
@@ -76,8 +79,9 @@ const EXPERIMENT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 @Injectable()
 export class ExperimentWorktrees {
   /**
-   * By Experiment id, the ignored files as its install left them. In memory only: after a restart
-   * nothing says what was touched since, so it installs again.
+   * By Experiment id, the ignored files as its install left them; none for an install that left
+   * more than those. In memory only: after a restart nothing says what was touched since, so it
+   * installs again.
    */
   private readonly installs = new Map<string, InstalledFiles>();
 
@@ -94,6 +98,11 @@ export class ExperimentWorktrees {
   async openAtBase(experiment: ExperimentInProject): Promise<string> {
     const project = await this.projectOf(experiment);
     this.installs.delete(experiment.id);
+    if (project.runEnvironment === "on" && (await this.isOpen(experiment))) {
+      // A scoring cut off in it may have left files only its run environment can hand back, which
+      // starts from the worktree's own files: so before they go. The removal says what is wrong.
+      await this.setTo(experiment, "HEAD").catch(() => undefined);
+    }
     return this.worktrees.addFreshAt(project, this.pathOf(experiment.id));
   }
 
@@ -157,9 +166,14 @@ export class ExperimentWorktrees {
     return this.git.changesBetween((await this.projectOf(experiment)).path, from, to);
   }
 
-  /** Remembers the ignored files as the install just left them, for `setTo` to tell by. */
+  /**
+   * Remembers the ignored files as the install just left them, for `setTo` to tell by. Nothing when
+   * it changed files git doesn't ignore, as `setTo` undoes those: the install runs again after it.
+   */
   async rememberInstall(experiment: ExperimentInProject): Promise<void> {
     const { folder, variables } = await this.placeOf(experiment);
+    this.installs.delete(experiment.id);
+    if ((await this.git.uncommittedPathsUnder(folder, ".", variables)).length > 0) return;
     const ignored = await this.git.ignoredFiles(folder, variables);
     this.installs.set(experiment.id, await installedFiles(folder, ignored));
   }
@@ -169,8 +183,24 @@ export class ExperimentWorktrees {
    * the ignored files that weren't there after the install. The install no longer stands when a
    * file it made was changed or removed since, or none is remembered: then every ignored file is
    * removed too, and the caller installs again.
+   *
+   * When that fails, once more after its run environment handed the files back, which a command cut
+   * off with The Office never did. Whatever the failure, as git words a refused permission in the
+   * workstation's language.
    */
   async setTo(
+    experiment: ExperimentInProject,
+    commit: string,
+  ): Promise<{ readonly installStands: boolean }> {
+    try {
+      return await this.setBackTo(experiment, commit);
+    } catch (error) {
+      if (!(await this.handBack(experiment))) throw error;
+      return this.setBackTo(experiment, commit);
+    }
+  }
+
+  private async setBackTo(
     experiment: ExperimentInProject,
     commit: string,
   ): Promise<{ readonly installStands: boolean }> {
@@ -187,6 +217,12 @@ export class ExperimentWorktrees {
     }
     await this.git.clean(folder, { ignoredToo: true }, variables);
     return { installStands: false };
+  }
+
+  /** Whether its run environment gave the worktree's files back to The Office's user. */
+  private async handBack(experiment: ExperimentInProject): Promise<boolean> {
+    if ((await this.projectOf(experiment)).runEnvironment !== "on") return false;
+    return (await this.run(experiment, HAND_BACK)).outcome === "passed";
   }
 
   /** Removes the refs of its versions, which outlive its worktree. */
@@ -326,7 +362,7 @@ export class ExperimentWorktrees {
 
   private pathOf(id: string): string {
     if (!EXPERIMENT_ID.test(id)) throw new Error(`"${id}" can't name an Experiment's worktree.`);
-    return join(this.officeData.folder("worktrees"), "experiments", id);
+    return join(this.officeData.experimentWorktrees(), id);
   }
 
   private async projectOf({ projectId }: ExperimentInProject): Promise<Project> {
