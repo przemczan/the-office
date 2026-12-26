@@ -68,7 +68,10 @@ export class WorkEarlierRecords implements OnModuleInit {
   }
 }
 
-/** Whether the jsonb Author is a user's with no user named: one from before users existed. */
+/**
+ * Whether the jsonb Author is a user's with no user named: one from before users existed, never a
+ * tool's (`CreatorRow`).
+ */
 function unnamedUser(author: SQL): SQL {
-  return sql`(${author} ->> 'kind' = 'user' and ${author} ->> 'user' is null)`;
+  return sql`(${author} ->> 'kind' = 'user' and ${author} ->> 'user' is null and ${author} -> 'tool' is null)`;
 }

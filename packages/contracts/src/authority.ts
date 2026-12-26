@@ -43,6 +43,9 @@ export const authorityGroupSchema = z.enum([
   "operateApps",
   "anyCommand",
   "proposeCommandsAndNotes",
+  "lookAtTools",
+  "makeAndChangeTools",
+  "switchOffAndRemoveTools",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -85,6 +88,7 @@ export const AUTHORITY_AREA_GROUPS = {
   pageBridge: ["readThePage", "operateThePage"],
   filesSpace: ["readFiles", "writeFiles"],
   installedApps: ["lookAtApps", "operateApps", "anyCommand", "proposeCommandsAndNotes"],
+  toolShelf: ["lookAtTools", "makeAndChangeTools", "switchOffAndRemoveTools"],
   operations: ["fireAlarm", "checks", "updatesAndRestarts", "workstationCommands"],
 } as const satisfies Record<string, readonly AuthorityGroup[]>;
 

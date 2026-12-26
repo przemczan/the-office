@@ -1,0 +1,146 @@
+import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
+import { OfficeAddresses } from "../../platform/http/office-addresses.js";
+import { OfficeDataDirectory } from "../../platform/office-data/office-data-directory.js";
+import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
+import { instanceIdOf, officeLabels } from "../run-environments/index.js";
+import { ConversationsSessionMakers } from "./adapters/conversations/conversations-session-makers.js";
+import { ConversationsToolThreads } from "./adapters/conversations/conversations-tool-threads.js";
+import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
+import { FolderExampleTools } from "./adapters/files/folder-example-tools.js";
+import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
+import { OpenTools } from "./adapters/http/open-tools.js";
+import { ShelfToolCallsController } from "./adapters/http/shelf-tool-calls.controller.js";
+import { ShelfToolDataController } from "./adapters/http/shelf-tool-data.controller.js";
+import { ShelfToolOfficeActionsController } from "./adapters/http/shelf-tool-office-actions.controller.js";
+import { ShelfToolRecordController } from "./adapters/http/shelf-tool-record.controller.js";
+import { ShelfToolsController } from "./adapters/http/shelf-tools.controller.js";
+import { ToolPagesController } from "./adapters/http/tool-pages.controller.js";
+import { UsersOwnTab } from "./adapters/http/users-own-tab.js";
+import { DockerBackgroundContainers } from "./adapters/containers/docker-background-containers.js";
+import { NodeInternet } from "./adapters/internet/node-internet.js";
+import { ShelfToolOfficeActions } from "./adapters/office-actions/shelf-tool-office-actions.js";
+import { ShelfToolMakingTools } from "./adapters/office-tools/shelf-tool-making-tools.js";
+import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-reading-tools.js";
+import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
+import { PostgresBackgroundRepository } from "./adapters/postgres/postgres-background-repository.js";
+import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
+import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
+import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
+import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
+import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
+import { WorkOfficeAlarm } from "./adapters/work/work-office-alarm.js";
+import { WorkOfficeCreates } from "./adapters/work/work-office-creates.js";
+import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
+import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
+import { FetchedFiles } from "./application/fetched-files.js";
+import { OfficeReads } from "./application/office-reads.js";
+import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
+import { ShelfTools } from "./application/shelf-tools.js";
+import { ToldCauses } from "./application/told-causes.js";
+import { ToolCalls } from "./application/tool-calls.js";
+import { ToolCreates } from "./application/tool-creates.js";
+import { ToolData } from "./application/tool-data.js";
+import { ToolEvents } from "./application/tool-events.js";
+import { ToolExamples } from "./application/tool-examples.js";
+import { ToolPages } from "./application/tool-pages.js";
+import { ToolRecord } from "./application/tool-record.js";
+import { ToolRuns } from "./application/tool-runs.js";
+import { BackgroundContainers } from "./ports/background-containers.js";
+import { BackgroundRepository } from "./ports/background-repository.js";
+import { ExampleTools } from "./ports/example-tools.js";
+import { Internet } from "./ports/internet.js";
+import { OfficeAlarm } from "./ports/office-alarm.js";
+import { OfficeCreates } from "./ports/office-creates.js";
+import { OfficeFonts } from "./ports/office-fonts.js";
+import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
+import { OperatedTabs } from "./ports/operated-tabs.js";
+import { SavedDataRepository } from "./ports/saved-data-repository.js";
+import { SessionMakers } from "./ports/session-makers.js";
+import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
+import { ToolCreatesRepository } from "./ports/tool-creates-repository.js";
+import { ToolThreads } from "./ports/tool-threads.js";
+
+export interface ShelfToolsModuleOptions {
+  /**
+   * Conversations' `SessionThreads`, `ThreadService`, `AllowChanges`, `ThreadCards` and `ShelfToolMentionRegistry`,
+   * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
+   * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
+   * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs. The composition root registers Stats with `OfficeStatsRegistry`.
+   */
+  readonly imports: NonNullable<ModuleMetadata["imports"]>;
+  /** The folder of The Office's own fonts, which `office.css` gives every tool. */
+  readonly fontsFolder: string;
+  /** The folder of the example tools the shelf offers (spec §2.19, "Examples"). */
+  readonly examplesFolder: string;
+}
+
+@Module({})
+export class ShelfToolsModule {
+  static register({
+    imports,
+    fontsFolder,
+    examplesFolder,
+  }: ShelfToolsModuleOptions): DynamicModule {
+    return {
+      module: ShelfToolsModule,
+      imports: [...imports, ScheduleModule],
+      controllers: [
+        ShelfToolsController,
+        ShelfToolCallsController,
+        ShelfToolDataController,
+        ShelfToolOfficeActionsController,
+        ShelfToolRecordController,
+        ToolPagesController,
+      ],
+      providers: [
+        { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
+        { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
+        {
+          provide: Internet,
+          inject: [OfficeAddresses],
+          useFactory: ({ publicHostname }: OfficeAddresses) => new NodeInternet({ publicHostname }),
+        },
+        { provide: SessionMakers, useClass: ConversationsSessionMakers },
+        { provide: ToolThreads, useClass: ConversationsToolThreads },
+        { provide: OperatedTabs, useClass: PageBridgeOperatedTabs },
+        { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
+        { provide: OfficeWork, useClass: WorkOfficeWork },
+        { provide: OfficeCreates, useClass: WorkOfficeCreates },
+        { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+        { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
+        {
+          provide: BackgroundContainers,
+          inject: [OfficeDataDirectory],
+          useFactory: ({ path }: OfficeDataDirectory) =>
+            new DockerBackgroundContainers(officeLabels(instanceIdOf(path))),
+        },
+        { provide: OfficeAlarm, useClass: WorkOfficeAlarm },
+        { provide: OfficeStats, useExisting: OfficeStatsRegistry },
+        { provide: OfficeFonts, useFactory: () => new FolderOfficeFonts(fontsFolder) },
+        { provide: ExampleTools, useFactory: () => new FolderExampleTools(examplesFolder) },
+        FetchedFiles,
+        OfficeReads,
+        OfficeStatsRegistry,
+        OpenTools,
+        ShelfToolMakingTools,
+        ShelfToolMentions,
+        ShelfToolOfficeActions,
+        ShelfToolReadingTools,
+        ShelfTools,
+        ShelfToolWebEvents,
+        ToldCauses,
+        ToolCalls,
+        ToolCreates,
+        ToolData,
+        ToolEvents,
+        ToolExamples,
+        ToolPages,
+        ToolRecord,
+        ToolRuns,
+        UsersOwnTab,
+        WorkToolEvents,
+      ],
+      exports: [OfficeStatsRegistry, ShelfTools, ToolCreates, ToolRuns],
+    };
+  }
+}

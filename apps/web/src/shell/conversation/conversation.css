@@ -2127,6 +2127,11 @@
   background: var(--surface);
 }
 
+/* A Tool version that waits for the user. */
+.message.chat-card[data-waits] {
+  border-color: var(--warning);
+}
+
 .chat-card-head {
   display: flex;
   align-items: center;

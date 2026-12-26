@@ -41,6 +41,7 @@ describe("list_people", () => {
           "Nobody holds Answers for the user in Auto mode: it falls to the user.",
           "Nobody holds Onboards and repairs Projects: it falls to the user.",
           "Nobody holds Looks after Servers and Installed apps: it falls to the user.",
+          "Nobody holds Builds tools: it falls to the user.",
           "Nobody holds Default Consultant for MCP tool hard switches: it falls to the user.",
           "Nobody holds Reviews: the Pipelines naming it can't start.",
         ].join("\n"),

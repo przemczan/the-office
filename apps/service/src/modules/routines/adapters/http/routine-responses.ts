@@ -4,10 +4,16 @@ import type {
   RoutineRun as RoutineRunResponse,
   RoutineRunResult,
   RoutineSchedule,
+  TaskRoutineFinding,
 } from "@the-office/contracts";
+import type { FindingOrigin } from "../../application/routine-findings.js";
 import type { RoutineRead } from "../../application/routines.js";
 import type { RoutineEngine } from "../../domain/routine-problems.js";
-import type { RoutineRunRead, RunTaskStatus } from "../../domain/routine-run.js";
+import {
+  quietResultOf,
+  type RoutineRunRead,
+  type RunTaskStatus,
+} from "../../domain/routine-run.js";
 import { fieldsOf } from "../../domain/routine.js";
 
 export function routineResponse(read: RoutineRead): RoutineResponse {
@@ -50,13 +56,33 @@ export function routineRunResponse(read: RoutineRunRead): RoutineRunResponse {
       : null,
     task: own ? { id: own.taskId, title: own.title } : null,
     result: resultOf(read),
+    findings: read.findings.map(({ how, task: { id, title } }) => ({ how, task: { id, title } })),
     startedAt: own?.startedAt?.toISOString() ?? null,
     endedAt: own?.endedAt?.toISOString() ?? null,
     tokens: own?.tokens ?? 0,
   };
 }
 
-function resultOf({ run: { start }, task }: RoutineRunRead): RoutineRunResult {
+export function taskRoutineFindingResponse(origin: FindingOrigin | undefined): TaskRoutineFinding {
+  if (!origin) return { finding: null };
+  const { routine, runNumber, foundAgainBy, cameBackFrom } = origin;
+  return {
+    finding: {
+      routine: { id: routine.id, title: routine.title, projectId: routine.projectId },
+      runNumber,
+      foundAgainBy: [...foundAgainBy],
+      cameBackFrom: cameBackFrom ? { id: cameBackFrom.id, title: cameBackFrom.title } : null,
+    },
+  };
+}
+
+function resultOf(read: RoutineRunRead): RoutineRunResult {
+  const {
+    run: { start },
+    task,
+  } = read;
+  const quiet = quietResultOf(read);
+  if (quiet) return { kind: quiet };
   switch (start.kind) {
     case "skipped":
       return { kind: "skipped", openTask: task ? { id: task.taskId, title: task.title } : null };

@@ -1,13 +1,17 @@
 // The Office's own checkout as the end-to-end service sees it: a clone of a local bare upstream
 // that has moved ahead by two commits, so Settings › Updates finds an update. Nothing installs it:
 // the tests cancel every update they schedule. It carries a stand-in Office device helper where a
-// build puts the real one, kept out of git as a build's is.
+// build puts the real one, kept out of git as a build's is, and this worktree's fonts and
+// example tools, which the service gives the Tool shelf.
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 /** Where the service takes the helper from (`npm run build:device-helper` writes it there). */
 const DEVICE_HELPER_FOLDER = "tools/device-helper/dist";
+
+/** Where the service takes the fonts of a tool's page and the example tools from. */
+const TOOL_SHELF_FOLDERS = ["design-system/assets/fonts", "apps/service/shelf-tool-examples"];
 
 /** The subjects of the commits the checkout is behind, oldest first. */
 export const NEWER_SUBJECTS = ["Add the launcher", "Add Settings › Updates"] as const;
@@ -26,6 +30,7 @@ export function createOfficeCheckout(folder: string): string {
   for (const subject of NEWER_SUBJECTS) commit(other, subject);
   git(other, "push", "--quiet");
   addStandInDeviceHelper(checkout);
+  for (const shelfFolder of TOOL_SHELF_FOLDERS) linkFolder(checkout, shelfFolder);
   return checkout;
 }
 
@@ -41,7 +46,19 @@ function addStandInDeviceHelper(checkout: string): void {
     writeFileSync(path.join(folder, `office-device-helper-${architecture}`), "stand-in\n");
   }
   writeFileSync(path.join(folder, "version"), "e2e");
-  appendFileSync(path.join(checkout, ".git", "info", "exclude"), `/${DEVICE_HELPER_FOLDER}/\n`);
+  keepOutOfGit(checkout, DEVICE_HELPER_FOLDER);
+}
+
+function linkFolder(checkout: string, folder: string): void {
+  const link = path.join(checkout, folder);
+  mkdirSync(path.dirname(link), { recursive: true });
+  symlinkSync(path.resolve(import.meta.dirname, "../../..", folder), link);
+  keepOutOfGit(checkout, folder);
+}
+
+/** Without a slash at its end, so it holds for a link to a folder too. */
+function keepOutOfGit(checkout: string, folder: string): void {
+  appendFileSync(path.join(checkout, ".git", "info", "exclude"), `/${folder}\n`);
 }
 
 function commit(repository: string, subject: string): void {

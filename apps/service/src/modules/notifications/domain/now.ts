@@ -208,9 +208,70 @@ export interface WaitingStandInChoices {
   readonly count: number;
 }
 
+/** A version of a Shelf tool that waits for the user's review (spec §2.19), from the Tool shelf. */
+export interface ToolVersionWaiting {
+  readonly tool: {
+    readonly id: string;
+    readonly name: string;
+    readonly icon: string;
+    readonly colour: string;
+    /** Null while it is on. */
+    readonly switchedOff: object | null;
+  };
+  readonly version: number;
+  readonly madeAt: Date;
+  /** What it asks for beyond what the tool is allowed now. */
+  readonly asksFor: readonly string[];
+  /** Why else it waits. */
+  readonly waitsFor: readonly ToolVersionWaitReason[];
+}
+
+export type ToolVersionWaitReason =
+  | { readonly kind: "maker-lacks"; readonly lacks: readonly string[] }
+  | { readonly kind: "older-data"; readonly by: string }
+  | { readonly kind: "made-from-waiting"; readonly version: number };
+
+export interface WaitingToolVersion extends Omit<ToolVersionWaiting, "madeAt" | "tool"> {
+  readonly kind: "tool-version";
+  readonly tool: Omit<ToolVersionWaiting["tool"], "switchedOff"> & { readonly isOn: boolean };
+  /** When the version was made. */
+  readonly waitingSince: Date;
+}
+
+/**
+ * An Idea or a Task a Shelf tool asked first to create, from the background, which waits for the
+ * user's answer (spec §2.19), from the Tool shelf.
+ */
+export interface ToolRequestWaiting {
+  readonly id: string;
+  readonly toolId: string;
+  readonly toolName: string;
+  readonly toolIcon: string;
+  readonly toolColour: string;
+  /** The whole of it as it would be made, which the contracts' schema reads. */
+  readonly content: { readonly record: "idea" | "task" };
+  readonly askedAt: Date;
+  /** Past it, it can't be answered any more. */
+  readonly answerableUntil: Date;
+}
+
+export interface WaitingToolRequest {
+  readonly kind: "tool-request";
+  readonly requestId: string;
+  readonly tool: Omit<ToolVersionWaiting["tool"], "switchedOff">;
+  readonly content: ToolRequestWaiting["content"];
+  /** When the tool asked. */
+  readonly waitingSince: Date;
+}
+
 /** What waits on the user. A message from a person joins with tier 2 (the user's answer of 2026-10-27). */
 export type NeedsYouItem =
-  WaitingDecision | WaitingInitiativeDecision | WaitingGate | WaitingStandInChoices;
+  | WaitingDecision
+  | WaitingInitiativeDecision
+  | WaitingGate
+  | WaitingStandInChoices
+  | WaitingToolVersion
+  | WaitingToolRequest;
 
 /** Where a Proposal's Thread lives, from Conversations. */
 export type ProposalHome =
@@ -537,6 +598,8 @@ export interface NowParts {
   /** How each Task the alarm paused would resume, by its id; read only while the alarm is on. */
   readonly resumes: ReadonlyMap<string, TaskResume | undefined>;
   readonly standInChoices: readonly StandInChoiceWaiting[];
+  readonly toolVersions: readonly ToolVersionWaiting[];
+  readonly toolRequests: readonly ToolRequestWaiting[];
   readonly openProposals: readonly OpenProposal[];
   readonly pullRequests: readonly PullRequestNeedingAttention[];
   /** The installed Skills with an update available, by name. */
@@ -722,7 +785,16 @@ export function currentStageOf(stages: readonly StageOfTask[]): CurrentStage | u
  * knows or that ended (Done or Dropped).
  */
 function needsYouOf(
-  { openDecisions, tasks, offBoardTasks, initiatives, initiativeTasks, standInChoices }: NowParts,
+  {
+    openDecisions,
+    tasks,
+    offBoardTasks,
+    initiatives,
+    initiativeTasks,
+    standInChoices,
+    toolVersions,
+    toolRequests,
+  }: NowParts,
   gates: readonly WaitingGate[],
 ): NeedsYouItem[] {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
@@ -760,6 +832,8 @@ function needsYouOf(
     }),
     ...gates,
     ...waitingStandInChoicesOf(standInChoices),
+    ...toolVersions.map(waitingToolVersionOf),
+    ...toolRequests.map(waitingToolRequestOf),
   ];
   return waiting.toSorted(
     (one, other) => one.waitingSince.getTime() - other.waitingSince.getTime(),
@@ -936,6 +1010,41 @@ function waitingStandInChoicesOf(
       count: choices.length,
     },
   ];
+}
+
+function waitingToolVersionOf({
+  tool: { id, name, icon, colour, switchedOff },
+  version,
+  madeAt,
+  asksFor,
+  waitsFor,
+}: ToolVersionWaiting): WaitingToolVersion {
+  return {
+    kind: "tool-version",
+    tool: { id, name, icon, colour, isOn: switchedOff === null },
+    version,
+    asksFor,
+    waitsFor,
+    waitingSince: madeAt,
+  };
+}
+
+function waitingToolRequestOf({
+  id,
+  toolId,
+  toolName,
+  toolIcon,
+  toolColour,
+  content,
+  askedAt,
+}: ToolRequestWaiting): WaitingToolRequest {
+  return {
+    kind: "tool-request",
+    requestId: id,
+    tool: { id: toolId, name: toolName, icon: toolIcon, colour: toolColour },
+    content,
+    waitingSince: askedAt,
+  };
 }
 
 /** An outcome of a Task Work no longer knows is left out. */

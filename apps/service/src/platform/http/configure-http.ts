@@ -1,5 +1,5 @@
-import type { INestApplication, NestApplicationOptions } from "@nestjs/common";
-import { API_PATH } from "@the-office/contracts";
+import { RequestMethod, type INestApplication, type NestApplicationOptions } from "@nestjs/common";
+import { API_PATH, TOOL_PAGES_PATH } from "@the-office/contracts";
 import express from "express";
 import { recordRequests } from "../system-health/request-recording.js";
 import { SystemHealthRecorder } from "../system-health/system-health-recorder.js";
@@ -26,9 +26,10 @@ export const HTTP_APPLICATION_OPTIONS = {
 
 /**
  * The largest JSON body read from a signed-in device. An engine's hook call carries the tool call's
- * input whole, a Write's file among it, so the parser's 100 kB default would refuse large writes.
+ * input whole, a Write's file among it, so the parser's 100 kB default would refuse large writes. A
+ * Shelf tool converts all its saved data in one call, up to 20 MB of values beside their names.
  */
-const SIGNED_IN_JSON_LIMIT = "16mb";
+const SIGNED_IN_JSON_LIMIT = "24mb";
 
 /** The largest JSON body read from anyone else: a sign-in's fields, or a passkey's answer. */
 const SIGNED_OUT_JSON_LIMIT = "64kb";
@@ -55,7 +56,9 @@ export function configureHttp(app: INestApplication): void {
   app.use(jsonBody());
   // After the body parser, whose callbacks would run outside the scope.
   app.use(readOncePerRequest());
-  app.setGlobalPrefix(API_PATH);
+  app.setGlobalPrefix(API_PATH, {
+    exclude: [{ path: `${TOOL_PAGES_PATH}/{*path}`, method: RequestMethod.GET }],
+  });
 }
 
 /**

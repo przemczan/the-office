@@ -78,6 +78,7 @@ function isMentioned(page: OpenPage, mention: Mention): boolean {
     case "decision":
     case "server":
     case "installed-app":
+    case "shelf-tool":
       return false;
   }
 }

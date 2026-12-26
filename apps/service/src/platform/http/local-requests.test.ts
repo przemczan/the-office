@@ -10,6 +10,8 @@ const NOT_OFFICE_PAGE = "The Office answers only its own pages.";
 
 function addressing(fields: Partial<RequestAddressing>): RequestAddressing {
   return {
+    method: "GET",
+    url: "/api/tasks",
     host: undefined,
     origin: undefined,
     forwardedProto: undefined,
@@ -24,6 +26,21 @@ function refusal(fields: Partial<RequestAddressing>, publicAddress?: string): st
 }
 
 describe("localRequestRefusal", () => {
+  it.each([
+    ["GET", "/tool-pages/pass/main.js", undefined],
+    ["POST", "/tool-pages/pass/main.js", NOT_OFFICE_PAGE],
+    ["GET", "/tool-pages/../api/tasks", NOT_OFFICE_PAGE],
+    ["GET", "/tool-pages/%2e%2e/api/tasks", NOT_OFFICE_PAGE],
+    ["GET", "/api/tool-pages/pass/main.js", NOT_OFFICE_PAGE],
+  ])("answers a page of no origin at %s %s only below the tools' pages", (method, url, answer) => {
+    expect(refusal({ host: "localhost:4310", origin: "null", method, url })).toBe(answer);
+  });
+
+  it("holds the Host check for a tool's page too", () => {
+    const url = "/tool-pages/pass/main.js";
+    expect(refusal({ host: "evil.example:4310", origin: "null", url })).toBe(NOT_ADDRESSED_LOCALLY);
+  });
+
   it.each(["localhost:4310", "127.0.0.1:4310", "LOCALHOST:4310"])(
     "lets a request addressed to %s through",
     (host) => {

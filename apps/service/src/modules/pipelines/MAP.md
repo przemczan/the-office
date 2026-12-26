@@ -199,7 +199,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 
 ### application/
 
-- `agent-stage-runner.ts`: AGENT_STAGE_OFFICE_TOOLS, AgentStageRunner
+- `agent-stage-runner.ts`: AGENT_STAGE_OFFICE_TOOLS, ROUTINE_STAGE_OFFICE_TOOLS, AgentStageRunner
 - `alarm-resumes.ts`: AlarmResumes
 - `auto-mode-gates.ts`: AutoModeGates, OpenedGate
 - `command-set-up-by.ts`: setUpByOf

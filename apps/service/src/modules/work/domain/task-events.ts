@@ -27,6 +27,8 @@ export class TaskStateChanged extends DomainEvent {
     readonly taskId: string,
     readonly from: TaskState,
     readonly to: TaskState,
+    /** Set as a Routine's run ends quietly (spec 2.20, "A quiet end"): the user isn't told of it. */
+    readonly quiet = false,
   ) {
     super();
   }

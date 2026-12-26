@@ -1,4 +1,10 @@
-import type { Routine, RoutineRun, RoutineRunResult } from "@the-office/contracts";
+import type {
+  Routine,
+  RoutineFindingHow,
+  RoutineRun,
+  RoutineRunFinding,
+  RoutineRunResult,
+} from "@the-office/contracts";
 import { shortCommit } from "../../../shell/code-host-words.ts";
 import { tokensShort } from "../../../shell/conversation/context-words.ts";
 import { durationWords, timeMarkWords } from "../../../shell/time.ts";
@@ -20,6 +26,8 @@ export const RUN_RESULT_WORDS: Readonly<
   ready: { label: "Ready", tone: "neutral" },
   failed: { label: "Failed", tone: "danger" },
   published: { label: "Published", tone: "success" },
+  "nothing-found": { label: "Nothing found", tone: "neutral" },
+  findings: { label: "Findings", tone: "info" },
   done: { label: "Done", tone: "success" },
   dropped: { label: "Dropped", tone: "neutral" },
   skipped: { label: "Skipped", tone: "neutral" },
@@ -67,6 +75,34 @@ export function publishedAs({ kind, commit, pullRequestUrl }: Published): string
   if (kind === "merged") return `Merged as ${shortCommit(commit)}`;
   const number = pullRequestUrl && /\/(\d+)\/?$/.exec(pullRequestUrl)?.[1];
   return number ? `Pull request #${number}` : "Pull request";
+}
+
+export const FINDING_HOW_WORDS: Readonly<
+  Record<RoutineFindingHow, Pick<ToneWords, "label" | "tone">>
+> = {
+  new: { label: "New", tone: "info" },
+  "found-again": { label: "Found again", tone: "neutral" },
+  "came-back": { label: "Came back", tone: "warning" },
+  "dropped-before": { label: "Dropped before", tone: "neutral" },
+};
+
+/** "2 opened · 1 found again · 1 dropped before": one that came back was opened too. */
+export function findingCountsWords(findings: readonly RoutineRunFinding[]): string {
+  const counts: readonly (readonly [string, readonly RoutineFindingHow[]])[] = [
+    ["opened", ["new", "came-back"]],
+    ["found again", ["found-again"]],
+    ["dropped before", ["dropped-before"]],
+  ];
+  return counts
+    .flatMap(([words, hows]) => {
+      const count = findings.filter(({ how }) => hows.includes(how)).length;
+      return count === 0 ? [] : [`${count} ${words}`];
+    })
+    .join(" · ");
+}
+
+export function nextLooksFromWords(commit: string): string {
+  return `The next run looks at what changed since ${shortCommit(commit)}.`;
 }
 
 /** A run as its own row, or Skipped runs next to each other as one line. */

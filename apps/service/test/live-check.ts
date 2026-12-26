@@ -90,6 +90,8 @@ export function messageLine(message: Message): string {
       return `idea card: ${message.ideaId}`;
     case "office-status":
       return "office-status card";
+    case "shelf-tool-version":
+      return `shelf-tool-version card: ${message.toolName}, version ${message.version}`;
     case "refusal":
       return `refusal ${message.tool}: ${message.reason}`;
     case "mcp-server-not-started":

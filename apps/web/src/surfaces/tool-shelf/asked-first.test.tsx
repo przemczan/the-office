@@ -1,0 +1,206 @@
+import type { ShelfToolCreateContent } from "@the-office/contracts";
+import { act } from "react";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  buttonNamed,
+  closePage,
+  heldAnswer,
+  openPage,
+  stubService,
+  until,
+  type Answer,
+  type Answers,
+  type Sent,
+} from "../../shell/page.fixtures.tsx";
+import { frameOf, helloFrom, opensVersionOne, tabOf } from "./open-tool.fixtures.tsx";
+import { TOOL, TOOL_ID } from "./tool-shelf.fixtures.ts";
+import { ToolTab } from "./tool-tab.tsx";
+
+const PATH = `/api/shelf-tools/${TOOL_ID}`;
+const [FIRST, SECOND] = [
+  "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c01",
+  "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c02",
+];
+const TASK: ShelfToolCreateContent = {
+  record: "task",
+  title: "Update vite",
+  description: "[The Office](https://example.com) says so.\n<img src=x>",
+  projectId: "the-office",
+  priority: "high",
+  kind: "chore",
+  tags: ["updates"],
+};
+const IDEA: ShelfToolCreateContent = {
+  record: "idea",
+  title: "Watch zod",
+  notes: "",
+  projectId: null,
+};
+
+const ports: MessagePort[] = [];
+afterEach(() => {
+  for (const port of ports.splice(0)) port.close();
+  closePage();
+});
+
+const answerPath = (id: string): string => `POST ${PATH}/creates/${id}/answer`;
+const dialog = (): HTMLElement | null =>
+  document.querySelector('[role="dialog"]:not([aria-hidden="true"] *)');
+const button = (name: string): HTMLButtonElement => {
+  const open = dialog();
+  const found = open && buttonNamed(open, name);
+  if (!found) throw new Error(`The window has no button named ${name}.`);
+  return found;
+};
+const press = (name: string): Promise<void> => act(async () => button(name).click());
+const takesPresses = (): Promise<void> =>
+  until(() => expect(button("Don't create it").disabled).toBe(false));
+const answersIn = (sent: readonly Sent[]): readonly Sent[] =>
+  sent.filter(({ request }) => request.includes("/creates/"));
+
+/** An open tool that asks for a Task and then an Idea, and what it hears back. */
+async function askingTool(answers: Answers) {
+  const asked = [
+    { id: FIRST, content: TASK },
+    { id: SECOND, content: IDEA },
+  ];
+  const sent = stubService({
+    ...opensVersionOne,
+    [`POST ${PATH}/calls`]: () => ({ status: 200, body: { asked: asked.shift() } }),
+    ...answers,
+  });
+  const { page } = await openPage("/", { "/": tabOf(TOOL, <ToolTab />) });
+  await until(() => expect(frameOf(page)).not.toBeNull());
+  const port = helloFrom(frameOf(page));
+  ports.push(port);
+  const heard: unknown[] = [];
+  port.addEventListener("message", ({ data }) => heard.push(data));
+  port.start();
+  port.postMessage({ id: 1, call: {} });
+  port.postMessage({ id: 2, call: {} });
+  await until(() =>
+    expect(sent.filter(({ request }) => request.endsWith("/calls"))).toHaveLength(2),
+  );
+  await until(() => expect(dialog()).not.toBeNull());
+  return { page, sent, heard };
+}
+
+const created = (id: string) => (): Answer => ({ status: 200, body: { answer: { id } } });
+const declined = {
+  refusal: { code: "asked-and-declined", message: "The user chose not to create it." },
+};
+
+describe("a create the user is asked first", () => {
+  it("shows whole and as plain text, one at a time, and the tool hears how each ended alone", async () => {
+    const { heard, sent } = await askingTool({
+      [answerPath(FIRST)]: created("a-task"),
+      [answerPath(SECOND)]: () => ({ status: 200, body: declined }),
+    });
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(dialog()?.querySelector("h2")?.textContent).toBe("Tip splitter asks to create a Task");
+    for (const words of ["the-office", "Chore", "High", "updates", "Backlog", TASK.title]) {
+      expect(dialog()?.textContent).toContain(words);
+    }
+    const words = dialog()?.querySelector(`[aria-label="The tool's words"]`);
+    expect(words?.textContent).toContain("[The Office](https://example.com) says so.\n<img src=x>");
+    expect(words?.querySelector("a, img")).toBeNull();
+    expect(heard).toEqual([]);
+
+    await takesPresses();
+    await press("Create the Task");
+    await until(() => expect(heard).toEqual([{ id: 1, answer: { id: "a-task" } }]));
+    await until(() =>
+      expect(dialog()?.querySelector("h2")?.textContent).toBe(
+        "Tip splitter asks to capture an Idea",
+      ),
+    );
+    expect(dialog()?.textContent).toContain("Office-wide");
+
+    // The next window holds presses off afresh.
+    await press("Close");
+    expect(answersIn(sent)).toHaveLength(1);
+    await takesPresses();
+    await press("Close");
+    await until(() => expect(heard.slice(1)).toEqual([{ id: 2, ...declined }]));
+    expect(answersIn(sent).map(({ body }) => body)).toEqual([{ create: true }, { create: false }]);
+    expect(dialog()).toBeNull();
+  });
+
+  it("takes no press, Close, Esc or press outside in its first half second", async () => {
+    const { sent } = await askingTool({});
+    const outside = dialog()?.parentElement;
+    await act(async () => {
+      button("Create the Task").click();
+      button("Close").click();
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      outside?.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      outside?.dispatchEvent(new Event("pointerup", { bubbles: true }));
+      outside?.click();
+    });
+    // Begun in that time, so it doesn't count though it ends after.
+    act(() => void button("Close").dispatchEvent(new Event("pointerdown", { bubbles: true })));
+    await takesPresses();
+    await press("Close");
+
+    expect(dialog()?.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.closest("button")).toBeNull();
+    expect(answersIn(sent)).toEqual([]);
+  });
+
+  it("stays open with the service's words while the answer is refused, to press again", async () => {
+    let shared = true;
+    const { heard } = await askingTool({
+      [answerPath(FIRST)]: () =>
+        shared
+          ? { status: 422, body: { message: "Stop sharing this tab first." } }
+          : { status: 200, body: { answer: { id: "a-task" } } },
+    });
+    await takesPresses();
+    await press("Create the Task");
+    await until(() => expect(dialog()?.textContent).toContain("Stop sharing this tab first."));
+    expect(heard).toEqual([]);
+
+    shared = false;
+    await press("Create the Task");
+    await until(() => expect(heard).toEqual([{ id: 1, answer: { id: "a-task" } }]));
+  });
+
+  it("tells the user when what they allowed wasn't created", async () => {
+    await askingTool({
+      [answerPath(FIRST)]: () => ({
+        status: 200,
+        body: { refusal: { code: "alarm", message: "The fire alarm is on." } },
+      }),
+    });
+    await takesPresses();
+    await press("Create the Task");
+    await until(() =>
+      expect(document.body.textContent).toContain("The Task wasn't created. The fire alarm is on."),
+    );
+  });
+
+  it("is declined, with those behind it, as the user leaves the tool", async () => {
+    const { sent } = await askingTool({});
+    closePage();
+    expect(answersIn(sent)).toEqual(
+      [FIRST, SECOND].map((id) => ({ request: answerPath(id), body: { create: false } })),
+    );
+  });
+
+  it("isn't declined over the answer on its way as the browser tab goes", async () => {
+    const held = heldAnswer();
+    const { sent } = await askingTool({ [answerPath(FIRST)]: () => held.promise });
+    await takesPresses();
+    await press("Create the Task");
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+    expect(answersIn(sent)).toHaveLength(1);
+    window.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: false }));
+
+    expect(answersIn(sent)).toEqual([
+      { request: answerPath(FIRST), body: { create: true } },
+      { request: answerPath(SECOND), body: { create: false } },
+    ]);
+  });
+});

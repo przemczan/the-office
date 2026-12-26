@@ -8,7 +8,8 @@
 
 ## Talks to
 
-- Nothing calls it but its Office tools. It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks, the platform's Health readings, Files' `FilesSpacesHealthReadings` (`FilesSpacesHealth`) and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
+- Called by its Office tools, and by Shelf tools for what a tool reads of Stats (`BasicStats`, `FullStats`).
+- It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks, the platform's Health readings, Files' `FilesSpacesHealthReadings` (`FilesSpacesHealth`) and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
 
 ## Traps
 
@@ -34,7 +35,7 @@
 
 ## Public entry (`index.ts`)
 
-GrafanaStatsSource, ScriptedStatsSource, BrowserConnections, HealthReadings, SessionsRunning, StageRunsRunning, StatsSource, StatsModule
+GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnections, HealthReadings, SessionsRunning, StageRunsRunning, StatsSource, StatsModule
 
 ## HTTP routes (under `/api`)
 

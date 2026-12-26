@@ -1,0 +1,81 @@
+import { Injectable, type OnModuleInit } from "@nestjs/common";
+import { Schedule } from "../../../platform/schedule/schedule.js";
+import { RUNS_KEPT_DAYS } from "../domain/background-limits.js";
+import type { ToolRun, WholeToolRun } from "../domain/background-run.js";
+import { ShelfToolNotFound } from "../domain/shelf-tool-refused.js";
+import type { RecordPlace, ToolCreateEntry } from "../domain/tool-create.js";
+import { BackgroundRepository } from "../ports/background-repository.js";
+import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
+
+export const OLD_RUNS_SWEEP = "delete old background runs from the tools' records";
+const ENTRIES_A_PAGE = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type RecordEntry =
+  | { readonly kind: "create"; readonly create: ToolCreateEntry }
+  | { readonly kind: "run"; readonly run: ToolRun };
+
+/** What a tool did, newest first, which nobody edits (spec §2.19, "The record"). */
+@Injectable()
+export class ToolRecord implements OnModuleInit {
+  constructor(
+    private readonly tools: ShelfToolRepository,
+    private readonly creates: ToolCreatesRepository,
+    private readonly background: BackgroundRepository,
+    private readonly schedule: Schedule,
+  ) {}
+
+  onModuleInit(): void {
+    this.schedule.daily(OLD_RUNS_SWEEP, () =>
+      this.background.deleteRunsBefore(
+        new Date(this.schedule.now().getTime() - RUNS_KEPT_DAYS * DAY_MS),
+      ),
+    );
+  }
+
+  /** A page of it, from after `after`. */
+  async page(
+    toolId: string,
+    after: RecordPlace | undefined,
+  ): Promise<{ readonly entries: readonly RecordEntry[]; readonly next: RecordPlace | null }> {
+    await this.refuseUnlessOnShelf(toolId);
+    // One past the page tells whether another follows, whichever of them it is.
+    const [creates, runs] = await Promise.all([
+      this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
+    ]);
+    const read: RecordEntry[] = [
+      ...creates.map((create) => ({ kind: "create", create }) as const),
+      ...runs.map((run) => ({ kind: "run", run }) as const),
+    ];
+    const newest = read.toSorted((one, other) => newestFirst(placeOf(one), placeOf(other)));
+    const entries = newest.slice(0, ENTRIES_A_PAGE);
+    const last = entries.at(-1);
+    return { entries, next: newest.length > ENTRIES_A_PAGE && last ? placeOf(last) : null };
+  }
+
+  /** One background run whole, with what it logged. */
+  async run(toolId: string, runId: string): Promise<WholeToolRun> {
+    await this.refuseUnlessOnShelf(toolId);
+    const run = await this.background.run(toolId, runId);
+    if (!run) throw new ShelfToolNotFound(runId);
+    return run;
+  }
+
+  private async refuseUnlessOnShelf(toolId: string): Promise<void> {
+    const tool = await this.tools.find(toolId);
+    if (!tool || tool.removed) throw new ShelfToolNotFound(toolId);
+  }
+}
+
+function placeOf(entry: RecordEntry): RecordPlace {
+  return entry.kind === "create"
+    ? { at: entry.create.at, id: entry.create.id }
+    : { at: entry.run.startedAt, id: entry.run.id };
+}
+
+/** As Postgres orders each kind: by time, and by id for two at the same time. */
+function newestFirst(one: RecordPlace, other: RecordPlace): number {
+  return other.at.getTime() - one.at.getTime() || (one.id < other.id ? 1 : -1);
+}

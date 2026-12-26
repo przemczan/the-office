@@ -155,6 +155,10 @@
   background: var(--surface-sunken);
 }
 
+.dialog-above-bar {
+  flex: none;
+}
+
 .dialog-bar {
   display: flex;
   flex: none;
@@ -252,17 +256,21 @@
     display: none;
   }
 
-  /* A sheet stacks its actions, the main one first, each across the width. */
-  .dialog-frame.small .dialog-bar {
+  /* A sheet stacks its actions, the main one first, each across the width, as does a window that
+     asks to. */
+  .dialog-frame.small .dialog-bar,
+  .dialog-frame.stacks-bar .dialog-bar {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .dialog-frame.small .dialog-bar > :first-child:not(.dialog-bar-gap) {
+  .dialog-frame.small .dialog-bar > :first-child:not(.dialog-bar-gap),
+  .dialog-frame.stacks-bar .dialog-bar > :first-child:not(.dialog-bar-gap) {
     flex: none;
   }
 
-  .dialog-frame.small .dialog-bar button {
+  .dialog-frame.small .dialog-bar button,
+  .dialog-frame.stacks-bar .dialog-bar button {
     width: 100%;
     justify-content: center;
   }

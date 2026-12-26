@@ -57,6 +57,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Brief**: [2.5 The Brief](2.5-context-policy.md#the-brief)
 - **Budget (a Stage's)**: [2.3.1 A Stage's Budget](2.3.1-stages.md#a-stages-budget); screen: [Pipeline flow editor](screens/pipeline-flow-editor.md)
 - **Bug Task Decision**: [2.4.2 The Bug Task Decision](2.4.2-decisions.md#the-bug-task-decision); screen: [Decision card › The Bug Task card](screens/decision-card.md#the-bug-task-card)
+- **Builds tools (the duty)**: [2.19 Builds tools](2.19-tool-shelf.md#builds-tools); [2.2 Duties](2.2-people.md#duties); screen: [Settings › Duties](screens/settings.md#duties)
 
 ### C
 
@@ -352,6 +353,11 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Stop in a person's Thread, /stop, Not delivered: you stopped**: [2.4.5 Stop in a person's Thread](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread); screen: [Thread › Composer](screens/thread.md#composer)
 - **Deleting a chat Thread, Select (the Thread list)**: [2.4.1 Deleting a chat Thread](2.4.1-threads.md#deleting-a-chat-thread); screens: [Shell › A person's chat](screens/shell.md#a-persons-chat), [Thread › Head](screens/thread.md#head)
 - **Turn**: [2.4.4 Barge-in](2.4.4-messages.md#barge-in); [2.4.5 Stop and Pause](2.4.5-stopping-and-restarts.md#stop-and-pause)
+- **Tool shelf, Shelf tool, its states, its record, removing one, example tools** (never an Agent's Office tools or an MCP server's tools): [2.19 Tool shelf](2.19-tool-shelf.md#tool-shelf); [2.19 The record](2.19-tool-shelf.md#the-record); [2.19 Removing a tool](2.19-tool-shelf.md#removing-a-tool); [2.19 Examples](2.19-tool-shelf.md#examples); screen: [Tool shelf](screens/tool-shelf.md)
+- **A Shelf tool's versions, a version that waits for you, going back, the declaration (`tool.json`)**: [2.19 Versions](2.19-tool-shelf.md#versions); [2.19 The declaration](2.19-tool-shelf.md#the-declaration)
+- **Tool access, allowing access, who gives it, what a tool reads and creates**: [2.19 Access](2.19-tool-shelf.md#access); [2.19 What a read answers](2.19-tool-shelf.md#what-a-read-answers); [2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools); [2.19 Creating Ideas and Tasks](2.19-tool-shelf.md#creating-ideas-and-tasks); [6 Tool shelf by Agents](6-permissions-and-safety.md#tool-shelf-by-agents); [2.7 Tool shelf Notifications](2.7-notifications.md#tool-shelf-notifications)
+- **A Shelf tool's events (`office.on`), its background part, background runs, Start again, loops**: [2.19 Events](2.19-tool-shelf.md#events); [2.19 Background running](2.19-tool-shelf.md#background-running); [2.19 When it is stopped](2.19-tool-shelf.md#when-it-is-stopped); [2.19 Loops](2.19-tool-shelf.md#loops); [2.8 Tools during the alarm](2.8-fire-alarm.md#tools-during-the-alarm); [2.14 Other running work](2.14-activity.md#other-running-work); screen: [Tool shelf › Record tab](screens/tool-shelf.md#record-tab)
+- **A Shelf tool's page and its isolation, the way in, saved data, the internet, the home network**: [2.19 The page](2.19-tool-shelf.md#the-page); [2.19 The way in](2.19-tool-shelf.md#the-way-in); [2.19 Saved data](2.19-tool-shelf.md#saved-data); [2.19 The internet](2.19-tool-shelf.md#the-internet); [2.19 The home network](2.19-tool-shelf.md#the-home-network); [5.3 Tool shelf is its own module](5.3-modules.md#tool-shelf-is-its-own-module)
 
 ### U
 
@@ -416,7 +422,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Window sizes (UI)**: [4.1 Window sizes](4.1-ui-rules.md#window-sizes); [4.1 Windows](4.1-ui-rules.md#windows)
 - **Worktree per Task**: [5.5 A worktree per Task](5.5-git-and-isolation.md#a-worktree-per-task); [5.5 Guards](5.5-git-and-isolation.md#guards)
 - **Words and copy (UI)**: [4.1 Words](4.1-ui-rules.md#words); [4 Copy](4-ux-direction.md#copy)
-- **Known risks**: [8 Subscription terms](8-risks.md#subscription-terms); [8 No sandbox](8-risks.md#no-sandbox)
+- **Known risks**: [8 Subscription terms](8-risks.md#subscription-terms); [8 No sandbox](8-risks.md#no-sandbox); [8 Tools on the Tool shelf](8-risks.md#tools-on-the-tool-shelf)
 
 ## Contents
 
@@ -466,6 +472,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
 - [2.17 Files space](2.17-files-space.md): Files space, Project space, Initiatives and Tasks, what a Task's work reaches, folders and files, names, uploads and downloads, a name already there, moving and copying, files written outside The Office, who may do what, the bin, removing a Files space, archived work, storage on the local disk, S3-compatible providers and SMB, the storage port, the index, the connection check, storage credentials, Agents in the Files space, the work's places, the Files space's Office tools, reaching a Files space from a worktree, two writers on one file, Threads that write, linking files and folders, where they are linked, what a link shows, folder links, Agents and links, a full storage, versions, search, preview, editing a text file, a Files space's History, changes on the work's History, notifications, System health, what the first release leaves out, and its Defaults; the decisions behind it, every group settled, are in [docs/files-space/open-questions.md](../files-space/open-questions.md).
 - [2.18 Servers and Installed apps](2.18-installed-apps.md): Server and its host key, Installed app, operations and their commands, version and health, logs and masking, Notes, updating with a backup first, permissions and levels, the setup on the Server, keys, Full access, the record, example commands for three apps.
+- [2.19 Tool shelf](2.19-tool-shelf.md): Shelf tools and their states, making and changing one in a chat, versions, the declaration, access, creating Ideas and Tasks, the isolated page, the way in, events, saved data, the internet, the home network, the background part, the record, removing one, examples.
 - [2.20 Routines](2.20-routines.md): Routine, confirming it, schedule, due, skipped and catch-up runs, usage cap, the wait before publishing, quiet ends, findings, what a run knows of the last one, when it can't run, its runs, its Office tools.
 
 ### 4. UX
@@ -489,6 +496,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Servers](screens/servers.md): the Servers list, an open Server, its host key and the Installed apps on it.
 - [Pipeline flow editor](screens/pipeline-flow-editor.md): shared by Settings › Pipelines, Project Pipelines and a Task's Stages.
 - [Files spaces](screens/files-spaces.md): one folder at a time, a file's page, the Bin and History tabs; and the [Files space picker](screens/files-space-picker.md), the window other screens pick files and folders with.
+- [Tool shelf](screens/tool-shelf.md): the tools, an open tool, its versions, access, data and record (built in part).
 - [People](screens/people.md)
 - [Settings](screens/settings.md)
 - [Stats](screens/stats.md)
@@ -687,6 +695,7 @@ Where each default lives, by page:
   - [Test instance Outcomes](2.7-notifications.md#test-instance-outcomes)
   - [Action run Outcomes](2.7-notifications.md#action-run-outcomes)
   - [CI failure Outcomes](2.7-notifications.md#ci-failure-outcomes)
+  - [Tool shelf Notifications](2.7-notifications.md#tool-shelf-notifications)
   - [Initiatives being shaped on Now](2.7-notifications.md#initiatives-being-shaped-on-now)
   - [Ready to shape and ready to start on Now](2.7-notifications.md#ready-to-shape-and-ready-to-start-on-now)
   - [Today's figures](2.7-notifications.md#todays-figures)
@@ -788,6 +797,16 @@ Where each default lives, by page:
   - [How long the record is kept](2.18-installed-apps.md#how-long-the-record-is-kept)
   - [Authority on Installed apps](2.18-installed-apps.md#authority-on-installed-apps)
   - [Not in the first release](2.18-installed-apps.md#not-in-the-first-release)
+- 2.19 Tool shelf
+  - [File limits](2.19-tool-shelf.md#file-limits)
+  - [Data limits](2.19-tool-shelf.md#data-limits)
+  - [Internet limits](2.19-tool-shelf.md#internet-limits)
+  - [Reading limits](2.19-tool-shelf.md#reading-limits)
+  - [Background limits](2.19-tool-shelf.md#background-limits)
+  - [Limits](2.19-tool-shelf.md#limits)
+  - [Builds tools](2.19-tool-shelf.md#builds-tools)
+  - [Authority on the Tool shelf](2.19-tool-shelf.md#authority-on-the-tool-shelf)
+  - [Left for later](2.19-tool-shelf.md#left-for-later)
 - 2.20 Routines
   - [A new Routine](2.20-routines.md#a-new-routine)
   - [The Routine's usage cap](2.20-routines.md#the-routines-usage-cap)

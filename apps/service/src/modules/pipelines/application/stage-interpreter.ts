@@ -30,6 +30,7 @@ import {
 } from "../../work/index.js";
 import { ConditionCommands, type WeighCommandMove } from "./condition-commands.js";
 import { StaffingHolds } from "./staffing-holds.js";
+import type { LeftToCheck } from "../domain/definition-of-done-reports.js";
 import { asFlow } from "../domain/flow.js";
 import { gateActionOfAnswer, gateActionProblems, gateEvent } from "../domain/gate.js";
 import { nextMove, passingUnasked, type NextMove } from "../domain/pipeline-walk.js";
@@ -82,6 +83,7 @@ import { RoleEngineCascade } from "../ports/role-engine-cascade.js";
 import { RoutineCaps } from "../ports/routine-caps.js";
 import { StageThreads } from "../ports/stage-threads.js";
 import { StartedTasks, type StartedTask } from "../ports/started-tasks.js";
+import { TaskGit } from "../ports/task-git.js";
 import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
 import { OpenGateDecisions } from "./open-gate-decisions.js";
 import { InitiativeBranchStages } from "./initiative-branch-stages.js";
@@ -196,6 +198,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     private readonly openGateDecisions: OpenGateDecisions,
     private readonly cascade: RoleEngineCascade,
     private readonly routineCaps: RoutineCaps,
+    private readonly git: TaskGit,
   ) {}
 
   onModuleInit(): void {
@@ -960,12 +963,30 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
         return;
       case "complete":
         // A Task paused meanwhile stays Paused, and completes once resumed.
-        if ((await this.tasks.complete(taskId, move.leftToCheck)).state !== "done") return;
+        if ((await this.complete(taskId, move.leftToCheck, runs)).state !== "done") return;
         await this.events.publish(new PipelineCompleted(taskId));
         return;
       case "drop":
         await this.tasks.changeState(taskId, "dropped", move.reason);
     }
+  }
+
+  /** Ends the Task, quietly when it is a Routine's with nothing to tell the user (spec 2.20). */
+  private async complete(
+    taskId: string,
+    leftToCheck: readonly LeftToCheck[],
+    runs: readonly StageRun[],
+  ): Promise<StartedTask> {
+    const { projectId, routineRun } = await this.tasks.read(taskId);
+    // Weighed before the branch, which a merge leaves with no change against its base either.
+    const mayEndQuietly =
+      routineRun !== undefined &&
+      leftToCheck.every(({ reason }) => reason === "yours") &&
+      runs.every(({ published }) => published === undefined);
+    if (mayEndQuietly && (await this.git.changesSoFar(projectId, taskId)) === undefined) {
+      return this.tasks.completeQuietly(taskId);
+    }
+    return this.tasks.complete(taskId, leftToCheck);
   }
 
   /**

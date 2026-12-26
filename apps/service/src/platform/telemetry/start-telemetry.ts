@@ -9,6 +9,7 @@ import { BatchLogRecordProcessor } from "@opentelemetry/sdk-logs";
 import { PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
+import { TOOL_PAGES_PATH } from "@the-office/contracts";
 import { createAddHookMessageChannel } from "import-in-the-middle";
 import { rememberTelemetryInEffect } from "./telemetry-in-effect.js";
 import type { TelemetryInEffect } from "./telemetry-settings.js";
@@ -77,7 +78,11 @@ export async function startTelemetry(inEffect: TelemetryInEffect): Promise<Start
     instrumentations: [
       // Outgoing requests would put their addresses on spans, and the export would measure itself:
       // External calls have spans of their own (`ExternalCalls`), by name only.
-      new HttpInstrumentation({ disableOutgoingRequestInstrumentation: true }),
+      new HttpInstrumentation({
+        disableOutgoingRequestInstrumentation: true,
+        // Its address holds a page pass (spec §2.19), which no span may keep.
+        ignoreIncomingRequestHook: ({ url }) => url?.startsWith(`${TOOL_PAGES_PATH}/`) ?? false,
+      }),
       // Names server spans after their routes; middleware layers would add a span each per request.
       new ExpressInstrumentation({ ignoreLayersType: [ExpressLayerType.MIDDLEWARE] }),
       // A query outside a request or a module's span, such as a migration at start, is not traced.

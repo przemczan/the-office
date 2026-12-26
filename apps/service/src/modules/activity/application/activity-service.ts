@@ -30,6 +30,7 @@ import {
   EnvironmentCheckStarted,
 } from "../../projects/index.js";
 import { ActionRunStarted, ActionRunStateChanged } from "../../actions/index.js";
+import { ShelfToolRecordChanged } from "../../shelf-tools/index.js";
 import { TestInstanceLaunched, TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   TaskLeftQueue,
@@ -61,6 +62,7 @@ import { ActivityStages } from "../ports/activity-stages.js";
 import { ActivityTasks } from "../ports/activity-tasks.js";
 import { ActivityTestInstances } from "../ports/activity-test-instances.js";
 import { ActivityActionRuns } from "../ports/activity-action-runs.js";
+import { ActivityBackgroundRuns } from "../ports/activity-background-runs.js";
 
 /** The events of the modules Activity reads that can change what it lists. */
 const SOURCE_CHANGES: readonly DomainEventClass[] = [
@@ -90,6 +92,8 @@ const SOURCE_CHANGES: readonly DomainEventClass[] = [
   TestInstanceStateChanged,
   ActionRunStarted,
   ActionRunStateChanged,
+  // A tool's background run starts or ends, among what else its record tells.
+  ShelfToolRecordChanged,
   CiRunsChecked,
   EnvironmentCheckStarted,
   EnvironmentCheckFinished,
@@ -131,6 +135,7 @@ export class ActivityService implements OnModuleInit, OnModuleDestroy {
     private readonly offBoardTasks: ActivityOffBoardTasks,
     private readonly testInstances: ActivityTestInstances,
     private readonly actionRuns: ActivityActionRuns,
+    private readonly backgroundRuns: ActivityBackgroundRuns,
     private readonly ciRuns: ActivityCiRuns,
     private readonly environmentChecks: ActivityEnvironmentChecks,
     private readonly devices: ActivityDevices,
@@ -167,6 +172,7 @@ export class ActivityService implements OnModuleInit, OnModuleDestroy {
       offBoardTasks,
       testInstances,
       actionRuns,
+      backgroundRuns,
       environmentChecks,
       devices,
     ] = await Promise.all([
@@ -177,6 +183,7 @@ export class ActivityService implements OnModuleInit, OnModuleDestroy {
       // Those Building or Running; any ended before now are left out by the domain.
       this.testInstances.activity(now),
       this.actionRuns.runningCommandRuns(),
+      this.backgroundRuns.running(),
       this.environmentChecks.latestOfAll(),
       this.devices.open(),
     ]);
@@ -190,6 +197,7 @@ export class ActivityService implements OnModuleInit, OnModuleDestroy {
       offBoardTasks,
       testInstances,
       actionRuns,
+      backgroundRuns,
       ciRuns: this.ciRuns.list().runs,
       environmentChecks,
       devices,

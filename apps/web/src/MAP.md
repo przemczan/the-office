@@ -76,7 +76,7 @@
 
 - `app.tsx`: App
 - `main.tsx`
-- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
+- `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, OpenToolSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
 - Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
@@ -86,7 +86,7 @@
 - `action-runs.ts`: actionRunQueries, startActionRun, stopActionRun, readActionRunLog, changeActionSettings, ACTION_RUN_CHANGED, actionRunEventInvalidations
 - `actions.ts`: actionQueries, saveActions, useSaveActions
 - `activity.ts`: activityQueries, activityEventInvalidations
-- `api-client.ts`: ApiError, SignedOut, RefusedAs, UnreadableAnswer, shouldRetry, getFromApi, sendToApi, deleteFromApiReturning, callOfficeAction, sendFileToApi, putBytesToApi, sendToApiWithNoAnswer, sendToApiRefusedAs, sendToApiWithNoAnswerRefusedAs, deleteFromApi
+- `api-client.ts`: ApiError, SignedOut, RefusedAs, UnreadableAnswer, shouldRetry, getFromApi, DownloadedFile, getFileFromApi, sendToApi, deleteFromApiReturning, callOfficeAction, sendFileToApi, putBytesToApi, sendToApiWithNoAnswer, sendToApiRefusedAs, sendToApiWithNoAnswerRefusedAs, deleteFromApi
 - `attachment-copies.ts`: AttachmentCopies, attachmentCopiesOf
 - `branch-deletions.ts`: BranchOwnerRef, branchQueries, deleteBranch
 - `ci-runs.ts`: ciRunQueries, refreshCiRuns, rerunCiRun, startWorkflow, ciRunEventInvalidations
@@ -125,6 +125,7 @@
 - `routines.ts`: routineQueries, addRoutine, changeRoutine, switchRoutine, confirmRoutine, runRoutineNow, removeRoutine, useRoutineChange, routineEventInvalidations
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -210,6 +211,7 @@
 - `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `server-words.ts`: SERVER_STATE_BADGES, testedWords
+- `shelf-tool-words.ts`: filesChangedWords, shelfToolAccessLabel, shelfToolAccessWords, shelfToolLackWords
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -237,6 +239,9 @@
 - `token-words.ts`: NO_TOKENS, sumTokens, tokenKindLines
 - `tone-badge.tsx`: ToneBadge
 - `tone-words.ts`: Tone, ToneWords
+- `tool-create-content.tsx`: ToolCreateContent
+- `tool-create-words.ts`: DONT_CREATE_IT, asksWords, createWords, noTextWords, createOutcomeWords
+- `tool-mark.tsx`: ToolMark
 - `top-bar.tsx`: TopBar
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
 - `unified-diff-view.tsx`: UnifiedDiffView
@@ -254,6 +259,7 @@
 - `use-sign-out.ts`: SignOutOf, useSignOut
 - `use-streamed-log.ts`: StreamedLog, LogRead, LogSource, useStreamedLog
 - `use-tab-visible.ts`: useTabVisible
+- `use-tool-on-shelf.ts`: useToolOnShelf
 - `use-user-name.ts`: You, UserNamer, isSignedInUser, userName, useSignedInUserId, useUserName
 - `user-activity.ts`: pageAt, reportedTimeZone, useReportingActivity
 - `user-menu.tsx`: UserMenuItem, useUserMenuItems, UserMenu
@@ -271,7 +277,7 @@
 - `activity-sessions-words.ts`: SessionStateWords, sessionStateWords, sessionKindWords, sessionTimeWords, sessionQuestionWords
 - `activity-sessions.ts`: PersonActivity, PersonSessions, THE_OFFICE_KEY, personKey, byPerson, bySubject
 - `activity-words.ts`: ActivityGroup, ACTIVITY_GROUPS, GroupedActivity, groupedActivity, StateWords, stateWords, kindWords, inStateWords, spanWords, detailWords, ActivityPlace, placeOfSubject, activityPlaceOf, activityCountWords, NOTHING_RUNNING, NOTHING_RUNNING_HERE, WHAT_SHOWS_HERE
-- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
+- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
 - `use-activity-panel.ts`: ActivityPanelControls, useActivityPanel
 - Tests: activity-feed.test.tsx, activity-figure.test.tsx, activity-grouping-store.test.ts, activity-sessions-words.test.ts, activity-sessions.test.ts, activity-words.full.test.ts
 
@@ -385,6 +391,7 @@
 - `proposal-search.ts`: ProposalSearch, proposalSearchOf
 - `proposed-route-changes.tsx`: ProposedRouteChanges, RoutesOutChange, ProposedFlow
 - `proposed-routes.fixtures.ts`: FULL_NOW, FULL_PROPOSED, FULL_ROUTES, ROUTES_PROPOSAL_ID, ROUTES_PROPOSAL, PROJECT_ROUTES_PROPOSAL_ID, PROJECT_ROUTES_PROPOSAL
+- `shelf-tool-version-card.tsx`: ShelfToolVersionCard
 - `stop-button.tsx`: mayStopThread, Stopping, useStopping, StopButton
 - `stopped-messages.ts`: UserMessage, stoppedMessages
 - `thread-composer.tsx`: ThreadComposer, ReadOnlyNote
@@ -481,13 +488,16 @@
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
 - `stand-in-choice-card.tsx`: StandInChoiceCard, StandInChoiceOnTask, useShownChoices
 - `stand-in-choice-words.ts`: STAND_IN_CHOICE_TITLE, SWITCH_NOW, SWITCH_ALL_NOW, standInContextLine, contextSizeWords, ranOutWords, NO_ROOM, standInWords, waitsForResetWords, leftWithoutGoingOn, choiceName, whySwitchDisabled, whySwitchAllDisabled, shownChoices, ChoiceNarrowing
+- `tool-request-card.tsx`: ToolRequestCard
+- `tool-version-card.tsx`: ToolVersionCard
+- `tool-version-words.ts`: toolVersionWaitsWords, whyToolVersionWaits
 - `use-needs-you-panel.ts`: NeedsYouPanelControls, useNeedsYouPanel
 - `use-needs-you.ts`: useNeedsYou
 - `use-usage-windows.ts`: useUsageWindows
 - `use-waiting-for-you.ts`: useWaitingForYou
 - `waiting-for-you-feed.tsx`: WaitingForYouGroup, WaitingForYouFeed
 - `waiting-for-you-words.ts`: WAITING_FOR_YOU_KIND_NAMES, WAITING_FOR_YOU_KIND_TONES, EVERYTHING_IT_WAITED_FOR_IS_DONE, pullRequestTroubleWords, skillUpdatesWords, officeUpdateWords
-- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, waiting-for-you-feed.full.test.tsx
+- Tests: needs-you-feed.full.test.tsx, needs-you-tab.full.test.tsx, notification-channels.full.test.tsx, notification-words.full.test.ts, now-words.full.test.ts, office-messages.test.ts, stand-in-choice-card.full.test.tsx, stand-in-choice-words.full.test.ts, tool-version-words.test.ts, waiting-for-you-feed.full.test.tsx
 
 ### shell/page-bridge/
 

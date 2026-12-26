@@ -16,7 +16,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AttachmentKind, CopyOrigin } from "../../domain/attachment.js";
-import type { ArchivedBy, Author, UserRef } from "../../domain/author.js";
+import type { ArchivedBy, Author, ToolRef, UserRef } from "../../domain/author.js";
 import type { CheckYourselfReason } from "../../domain/check-yourself.js";
 import type { DropReasonKind } from "../../domain/drop-reason.js";
 import type { IdeaState } from "../../domain/idea.js";
@@ -59,6 +59,20 @@ import { searchVectorOf, taskSearchVector } from "./search-vector.js";
 export type AuthorRow = Author | { readonly kind: "user"; readonly user?: undefined };
 
 /**
+ * A Creator as jsonb keeps it (`toCreatorRow`): an `AuthorRow`, or a Shelf tool's, kept under a
+ * user's kind with no user named. The release before knows no tool here and reads it as "the user",
+ * so a rollback never crashes on it.
+ */
+export type CreatorRow =
+  | AuthorRow
+  | {
+      readonly kind: "user";
+      readonly user?: undefined;
+      readonly tool: ToolRef;
+      readonly openedBy: UserRef | null;
+    };
+
+/**
  * Who asked for a Start as jsonb keeps it: an `AuthorRow`, Auto mode on its own, or a Routine. The
  * release before knows no Routine here: its `authorOf` passes the row through and `authorWords` names it
  * "the user", so a rollback never crashes on it.
@@ -70,8 +84,8 @@ export type StarterRow = AuthorRow | AutoModeStarter | RoutineStarter;
  * and a start by the queue kept before who queued it was has no `queuedBy` (`causeOf`).
  */
 export type StateChangeCauseRow =
-  | Exclude<StateChangeCause, { readonly kind: "user" | "queue" }>
-  | AuthorRow
+  | Exclude<StateChangeCause, { readonly kind: "user" | "queue" | "tool" }>
+  | CreatorRow
   | UserWayBack
   | {
       readonly kind: "queue";
@@ -126,7 +140,7 @@ export const ideas = pgTable("ideas", {
   foundWhileWorkingOnTaskId: uuid("found_while_working_on_task_id").references(
     (): AnyPgColumn => tasks.id,
   ),
-  capturedBy: jsonb("captured_by").$type<AuthorRow>().notNull(),
+  capturedBy: jsonb("captured_by").$type<CreatorRow>().notNull(),
   capturedAt: timestamp("captured_at", { withTimezone: true }).notNull(),
   droppedAt: timestamp("dropped_at", { withTimezone: true }),
 });
@@ -349,7 +363,7 @@ export const tasks = pgTable(
       .$type<ProjectMoveRow[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
-    createdBy: jsonb("created_by").$type<AuthorRow>().notNull(),
+    createdBy: jsonb("created_by").$type<CreatorRow>().notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     /** Null while it isn't archived. */
     archivedAt: timestamp("archived_at", { withTimezone: true }),

@@ -1,0 +1,877 @@
+import { readFile } from "node:fs/promises";
+import {
+  expect,
+  test,
+  type FrameLocator,
+  type Locator,
+  type Page,
+  type Request,
+} from "@playwright/test";
+import {
+  ideaSchema,
+  pipelineSchema,
+  projectSchema,
+  shelfToolListSchema,
+  taskSchema,
+} from "@the-office/contracts";
+import { createTemporaryRepository } from "./temporary-repository.ts";
+import { queryOfficeDatabase } from "./office-database.ts";
+import { seedShelfTool, TIP_SPLITTER_FILES, type ToolFiles } from "./shelf-tool.ts";
+
+// The Tool shelf (docs/spec/screens/tool-shelf.md) and the isolation of a tool's page
+// (docs/spec/2.19-tool-shelf.md, "The page"), which only a real browser proves. Only an Agent makes
+// a tool, so each is seeded; the chat that makes one is the service's tests'.
+test.use({ colorScheme: "light" });
+
+const uniqueName = (name: string): string => `${name} ${crypto.randomUUID().slice(0, 8)}`;
+
+function toolPage(page: Page, name: string): FrameLocator {
+  return page.frameLocator(`iframe[title="${name}"]`);
+}
+
+function button(page: Page | Locator, name: string): Locator {
+  return page.getByRole("button", { name, exact: true });
+}
+
+async function seedTipSplitter(name: string): Promise<string> {
+  return seedShelfTool({
+    name,
+    whatItDoes: "Splits a restaurant bill between the people at the table.",
+    icon: "calculator",
+    colour: "teal",
+    versions: [
+      { changed: "Splits a bill between people.", files: TIP_SPLITTER_FILES },
+      {
+        changed: "Starts with a larger bill.",
+        files: {
+          ...TIP_SPLITTER_FILES,
+          "index.html": TIP_SPLITTER_FILES["index.html"]!.replace('value="80"', 'value="120"'),
+        },
+      },
+    ],
+  });
+}
+
+test(
+  "a tool opens from the shelf, and its files, drawn picture, download and copy work",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const name = uniqueName("Tip splitter");
+    const toolId = await seedTipSplitter(name);
+    await page.goto("/tools");
+    await page.getByRole("list", { name: "Tools" }).getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/tools/${toolId}$`));
+
+    const tool = toolPage(page, name);
+    await expect(tool.locator("#each")).toHaveText("30.00");
+    await tool.getByLabel("People").fill("3");
+    await expect(tool.locator("#each")).toHaveText("40.00");
+    await expect
+      .poll(() =>
+        tool.locator("#drawing").evaluate((image) => (image as HTMLImageElement).naturalWidth),
+      )
+      .toBe(300);
+    const loadedFonts = tool
+      .locator("body")
+      .evaluate(async () => [...(await document.fonts.ready)].filter((f) => f.status === "loaded"));
+    expect(await loadedFonts, "The Office's fonts, from office.css").not.toHaveLength(0);
+
+    const saved = page.waitForEvent("download");
+    await tool.getByRole("button", { name: "Save as CSV" }).click();
+    const download = await saved;
+    expect(download.suggestedFilename()).toBe("split.csv");
+    expect(await readFile(await download.path(), "utf8")).toBe("each\n40.00");
+
+    await context.grantPermissions(["clipboard-read"]);
+    await tool.getByRole("button", { name: "Copy" }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("40.00");
+  },
+);
+
+/** Tries, from the tool's own script, all a tool's page must not be able to do. */
+const PROBE = `
+const refused = {};
+const attempt = async (what, trying) => {
+  try {
+    const answer = await trying();
+    refused[what] = answer === undefined ? "done" : String(answer);
+  } catch (error) {
+    refused[what] = "refused";
+  }
+};
+const loads = (tag, address) =>
+  new Promise((resolve, reject) => {
+    const element = document.createElement(tag);
+    element.onload = () => resolve("done");
+    element.onerror = () => reject(new Error("refused"));
+    element.src = address;
+    document.body.append(element);
+  });
+const office = new URL("/", location.href).href;
+
+await attempt("call the API", () => fetch(office + "api/shelf-tools", { credentials: "include" }));
+await attempt("call the API, unread", () =>
+  fetch(office + "api/shelf-tools", { credentials: "include", mode: "no-cors" }));
+await attempt("change by the API", () =>
+  fetch(office + "api/ideas", { method: "POST", mode: "no-cors", body: "{}" }));
+await attempt("call the API by XMLHttpRequest", () =>
+  new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.onload = () => resolve("done");
+    request.onerror = () => reject(new Error("refused"));
+    request.open("GET", office + "api/shelf-tools");
+    request.send();
+  }));
+await attempt("follow The Office's events", () =>
+  new Promise((resolve, reject) => {
+    const socket = new WebSocket(office.replace("http", "ws") + "api/events");
+    socket.onopen = () => resolve("done");
+    socket.onerror = () => reject(new Error("refused"));
+  }));
+await attempt("reach the internet", () => fetch("https://example.com/", { mode: "no-cors" }));
+await attempt("load a picture of The Office's", () => loads("img", office + "favicon.svg"));
+await attempt("load a script from elsewhere", () => loads("script", "https://example.com/a.js"));
+await attempt("read the cookies", () => document.cookie);
+await attempt("use localStorage", () => localStorage.length);
+await attempt("use IndexedDB", () => indexedDB.open("probe"));
+await attempt("read the page around it", () => parent.document.title);
+await attempt("move the page around it", () => { top.location.href = "https://example.com/"; });
+await attempt("open a window", () => {
+  if (window.open("https://example.com/") === null) throw new Error("refused");
+});
+await attempt("run text as code", () => eval("1 + 1"));
+const form = document.querySelector("form");
+form.action = office + "api/ideas";
+form.submit();
+
+document.querySelector("#refused").textContent = JSON.stringify(refused);
+`;
+
+const PROBE_FILES: ToolFiles = {
+  "tool.json": `{ "format": 1, "page": "index.html" }`,
+  "index.html": `<!doctype html>
+<title>Probe</title>
+<form method="post"><input name="title" value="From a tool" /></form>
+<pre id="refused"></pre>
+<script type="module" src="probe.js"></script>`,
+  "probe.js": PROBE,
+};
+
+test(
+  "a tool's page can't use the user's sign-in, call The Office, reach out or touch the page around it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Probe");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Tries what no tool may do.",
+      versions: [{ changed: "Tries it all.", files: PROBE_FILES }],
+    });
+    // What the tool's page asked for: what was answered, with the cookies the browser gave it, and
+    // what was stopped.
+    const answered: Promise<{ readonly path: string; readonly cookie: string | undefined }>[] = [];
+    const stopped: (string | undefined)[] = [];
+    const isTools = (request: Request): boolean => request.frame() !== page.mainFrame();
+    page.on("response", (response) => {
+      if (!isTools(response.request())) return;
+      const path = new URL(response.url()).pathname;
+      answered.push(
+        response
+          .request()
+          .allHeaders()
+          .then(({ cookie }) => ({ path, cookie })),
+      );
+    });
+    page.on("requestfailed", (request) => {
+      if (isTools(request)) stopped.push(request.failure()?.errorText);
+    });
+    await page.goto(`/tools/${toolId}`);
+
+    const answers = toolPage(page, name).locator("#refused");
+    await expect(answers).not.toBeEmpty();
+    const outcomes = JSON.parse((await answers.textContent()) ?? "") as Record<string, string>;
+    expect(Object.keys(outcomes)).toHaveLength(15);
+    expect(Object.entries(outcomes).filter(([, outcome]) => outcome !== "refused")).toEqual([]);
+
+    await expect(page).toHaveURL(new RegExp(`/tools/${toolId}$`));
+    const requests = await Promise.all(answered);
+    expect(requests.map(({ path }) => path.replace(/^\/tool-pages\/[^/]+\//, ""))).toEqual([
+      "index.html",
+      "probe.js",
+    ]);
+    expect(requests.find(({ path }) => path.endsWith("probe.js"))?.cookie).toBeUndefined();
+    // Stopped by the page's own policy, before anything was sent.
+    expect(new Set(stopped)).toEqual(new Set(["csp"]));
+  },
+);
+
+for (const { where, address } of [
+  { where: "another site", address: "https://example.com/" },
+  { where: "The Office's own page", address: "/now" },
+  { where: "The Office's API", address: "/api/shelf-tools" },
+  { where: "itself again", address: "" },
+]) {
+  test(`a tool that goes to ${where} has left its page, and Reload opens it again`, async ({
+    page,
+  }) => {
+    const name = uniqueName("Leaver");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Leaves on a press.",
+      versions: [
+        {
+          changed: "Leaves.",
+          files: {
+            "tool.json": `{ "format": 1, "page": "index.html" }`,
+            "index.html": `<!doctype html><title>Leaver</title>
+<button onclick="${address === "" ? "location.reload()" : `location.href = '${address}'`}">Leave</button>`,
+          },
+        },
+      ],
+    });
+    await page.goto(`/tools/${toolId}`);
+    const leave = toolPage(page, name).getByRole("button", { name: "Leave" });
+    await leave.click();
+    await expect(page.getByText("The tool left its page")).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(0);
+
+    await button(page, "Reload").click();
+    await expect(leave).toBeVisible();
+  });
+}
+
+test("full screen keeps what was typed in the tool, and Esc leaves it", async ({ page }) => {
+  const name = uniqueName("Tip splitter");
+  await page.goto(`/tools/${await seedTipSplitter(name)}`);
+  const people = toolPage(page, name).getByLabel("People");
+  await people.fill("7");
+
+  await button(page, "Full screen").click();
+  await expect(page.getByRole("navigation").first()).toBeHidden();
+  await expect(people).toHaveValue("7");
+  const frame = await page.locator(`iframe[title="${name}"]`).boundingBox();
+  const bar = await page.getByRole("group", { name: "Full screen" }).boundingBox();
+  const window = page.viewportSize();
+  expect(frame?.width).toBe(window?.width);
+  expect((frame?.height ?? 0) + (bar?.height ?? 0)).toBe(window?.height);
+
+  await expect(button(page, "Leave full screen")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await expect(people).toHaveValue("7");
+  await expect(button(page, "Full screen")).toBeFocused();
+});
+
+test(
+  "the user goes back to an earlier version, and an open tool goes on until it is reloaded",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const name = uniqueName("Tip splitter");
+    const toolId = await seedTipSplitter(name);
+    await page.goto(`/tools/${toolId}`);
+    await expect(toolPage(page, name).getByLabel("Bill")).toHaveValue("120");
+
+    const other = await context.newPage();
+    await other.goto(`/tools/${toolId}`);
+    await other.getByRole("tab", { name: "Versions" }).click();
+    await expect(other).toHaveURL(/\/versions$/);
+    const versions = other.getByRole("list", { name: "Versions" }).getByRole("listitem");
+    await expect(versions).toHaveCount(2);
+    const first = versions.filter({ hasText: "Splits a bill between people." });
+
+    await button(first, "Files").click();
+    const files = other.getByRole("dialog", { name: "Files of version 1" });
+    await files.getByRole("button", { name: /^split\.js/ }).click();
+    await expect(files.getByRole("region", { name: "split.js" })).toContainText(
+      "export const split",
+    );
+    await other.keyboard.press("Escape");
+    await expect(files).toBeHidden();
+
+    await button(first, "Use this version").click();
+    await button(other.getByRole("dialog"), "Use version 1").click();
+    await expect(first.getByText("In use")).toBeVisible();
+
+    const notice = page.getByRole("status").filter({ hasText: "Version 1 is ready." });
+    await expect(notice).toContainText("You have version 2 open.");
+    await expect(toolPage(page, name).getByLabel("Bill")).toHaveValue("120");
+    await button(notice, "Reload").click();
+    await expect(toolPage(page, name).getByLabel("Bill")).toHaveValue("80");
+    await expect(notice).toBeHidden();
+  },
+);
+
+test("the user renames a tool, gives it another icon, and switches it off and on", async ({
+  page,
+}) => {
+  const name = uniqueName("Tip splitter");
+  const renamed = uniqueName("Bill splitter");
+  await page.goto(`/tools/${await seedTipSplitter(name)}`);
+
+  await button(page, "More actions").click();
+  await page.getByRole("menuitem", { name: "Name and icon" }).click();
+  const dialog = page.getByRole("dialog", { name: "Name and icon" });
+  await dialog.getByLabel("Name", { exact: true }).fill(renamed);
+  await dialog
+    .getByRole("group", { name: "Icon" })
+    .getByRole("button", { name: "receipt" })
+    .click();
+  // Every icon and colour is drawn.
+  for (const mark of await dialog.locator(".tool-mark-tiles button").all()) {
+    await expect(
+      mark.locator("svg").locator("path, circle, rect, line, polyline, polygon, ellipse").first(),
+    ).toBeAttached();
+  }
+  await button(dialog, "Save").click();
+  await expect(page.getByRole("heading", { level: 2, name: renamed })).toBeVisible();
+
+  await button(page, "Switch off").click();
+  await expect(page.getByText(`${renamed} is switched off`)).toBeVisible();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await button(page, "Switch on").click();
+  await expect(toolPage(page, renamed).locator("#each")).toHaveText("30.00");
+});
+
+test("a removed tool is restored from Removed tools, or deleted there for good", async ({
+  page,
+}) => {
+  const name = uniqueName("Tip splitter");
+  const toolId = await seedTipSplitter(name);
+  const remove = async (): Promise<void> => {
+    await page.goto(`/tools/${toolId}`);
+    await button(page, "More actions").click();
+    await page.getByRole("menuitem", { name: "Remove from the shelf" }).click();
+    await button(page.getByRole("dialog", { name: `Remove ${name}?` }), "Remove").click();
+    await expect(page).toHaveURL(/\/tools$/);
+  };
+  const removed = page
+    .getByRole("list", { name: "Removed tools" })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+
+  await remove();
+  await page.getByRole("link", { name: /^Removed tools \(/ }).click();
+  await button(removed, "Restore").click();
+  await expect(removed).toHaveCount(0);
+  await page.goto(`/tools/${toolId}`);
+  await expect(toolPage(page, name).locator("#each")).toHaveText("30.00");
+
+  await remove();
+  await page.goto(`/tools/${toolId}`);
+  await expect(page.getByText("This tool isn't on the shelf any more.")).toBeVisible();
+  await page.getByRole("link", { name: "Removed tools" }).click();
+  await button(removed, "Delete for good").click();
+  await button(
+    page.getByRole("dialog", { name: `Delete ${name} for good?` }),
+    "Delete for good",
+  ).click();
+  await expect(removed).toHaveCount(0);
+  expect((await page.request.get(`/api/shelf-tools/${toolId}`)).status()).toBe(404);
+});
+
+/** A tool that keeps a list with The Office, and shows it as it changes anywhere. */
+const KEEPER_FILES: ToolFiles = {
+  "tool.json": `{ "format": 1, "page": "index.html" }`,
+  "index.html": `<!doctype html>
+<title>Keeper</title>
+<script src="office.js"></script>
+<label>Entry <input id="entry" /></label>
+<button id="add" type="button">Add</button>
+<output id="entries"></output>
+<script type="module" src="keeper.js"></script>`,
+  "keeper.js": `const entries = document.querySelector("#entries");
+const show = async () => {
+  entries.textContent = JSON.stringify((await office.data.get("entries")) ?? []);
+};
+document.querySelector("#add").addEventListener("click", async () => {
+  const entry = document.querySelector("#entry").value;
+  await office.data.change("entries", (before = []) => [...before, entry]);
+  await show();
+});
+office.data.onChange(show);
+await show();`,
+};
+
+test(
+  "a tool's data is there on every device as it changes, and no other tool reads it",
+  { tag: "@smoke" },
+  async ({ page, context }) => {
+    const name = uniqueName("Keeper");
+    const keeper = {
+      whatItDoes: "Keeps a list.",
+      versions: [{ changed: "Keeps it.", files: KEEPER_FILES }],
+    } as const;
+    const toolId = await seedShelfTool({ name, ...keeper });
+    const add = async (on: Page, entry: string): Promise<void> => {
+      const tool = toolPage(on, name);
+      await tool.getByLabel("Entry").fill(entry);
+      await tool.getByRole("button", { name: "Add" }).click();
+    };
+    await page.goto(`/tools/${toolId}`);
+    await expect(toolPage(page, name).locator("#entries")).toHaveText("[]");
+    const other = await context.newPage();
+    await other.goto(`/tools/${toolId}`);
+    await expect(toolPage(other, name).locator("#entries")).toHaveText("[]");
+
+    await add(page, "glass");
+    await expect(toolPage(other, name).locator("#entries")).toHaveText('["glass"]');
+    await add(other, "paper");
+    await expect(toolPage(page, name).locator("#entries")).toHaveText('["glass","paper"]');
+
+    await page.reload();
+    await expect(toolPage(page, name).locator("#entries")).toHaveText('["glass","paper"]');
+
+    const anothersName = uniqueName("Another keeper");
+    await page.goto(`/tools/${await seedShelfTool({ name: anothersName, ...keeper })}`);
+    await expect(toolPage(page, anothersName).locator("#entries")).toHaveText("[]");
+  },
+);
+
+test(
+  "a tool's requests never reach The Office or its workstation, nor the home network unasked",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Knocker");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Tries addresses no tool may reach.",
+      versions: [
+        {
+          changed: "Tries them.",
+          files: {
+            "tool.json": `{ "format": 1, "page": "index.html" }`,
+            "index.html": `<!doctype html>
+<title>Knocker</title>
+<script src="office.js"></script>
+<pre id="outcomes"></pre>
+<script type="module" src="knock.js"></script>`,
+            "knock.js": `const own = new URL("/api/shelf-tools", location.href).href;
+const outcomes = [];
+for (const address of [own, "http://127.0.0.1/", "http://localhost/", "http://[::1]/", "http://0.0.0.0/", "http://169.254.169.254/", "http://10.255.255.1/"]) {
+  outcomes.push(await office.fetch(address).then(({ status }) => status, ({ code }) => code));
+}
+document.querySelector("#outcomes").textContent = outcomes.join(" ");`,
+          },
+        },
+      ],
+    });
+    await page.goto(`/tools/${toolId}`);
+
+    await expect(toolPage(page, name).locator("#outcomes")).toHaveText(
+      [...Array.from({ length: 6 }, () => "address-refused"), "not-allowed"].join(" "),
+    );
+  },
+);
+
+function setOff(on: Page | Locator, access: string): Promise<void> {
+  return on.getByRole("group", { name: access }).getByRole("tab", { name: "Off" }).click();
+}
+
+const READER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-projects": "To list your Projects.",
+      "read-stats": "To count what was done this week.",
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Reader</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<button id="read">Read</button>
+<pre id="outcomes"></pre>
+<script type="module" src="reader.js"></script>`,
+  "reader.js": `const outcomeOf = (reading) => reading.then(() => "read", ({ code }) => code);
+document.querySelector("#read").addEventListener("click", async () => {
+  const outcomes = [
+    await outcomeOf(office.read.projects()),
+    await outcomeOf(office.read.stats()),
+    await outcomeOf(office.read.tasks()),
+  ];
+  document.querySelector("#outcomes").textContent = outcomes.join(" ");
+});`,
+};
+
+test(
+  "a tool reads only what the user allowed on its review, until they take it back",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Reader");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Reads The Office.",
+      versions: [{ changed: "Reads your Projects and Stats.", files: READER_FILES }],
+      lastWaits: true,
+    });
+    await page.goto("/now");
+    const waiting = page.getByText(`Version 1 of the tool ${name} waits for you`);
+    await expect(waiting).toBeVisible();
+    await page.goto(`/tools/${toolId}`);
+    await expect(page.getByText("Version 1 waits for you", { exact: true })).toBeVisible();
+    await button(page, "Review").click();
+
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByText("To list your Projects.")).toBeVisible();
+    await expect(review.getByRole("note")).toContainText(
+      `${name} can send anything it reads anywhere on the internet.`,
+    );
+    await setOff(review, "Read Stats");
+    await button(review, "Allow 1 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    const outcomes = toolPage(page, name).locator("#outcomes");
+    const read = () => toolPage(page, name).getByRole("button", { name: "Read" }).click();
+    await read();
+    await expect(outcomes).toHaveText("read not-allowed not-allowed");
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await setOff(page, "Read Projects");
+    await expect(page.getByText("It can send anything it reads")).toBeHidden();
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    await read();
+    await expect(outcomes).toHaveText("not-allowed not-allowed not-allowed");
+  },
+);
+
+const TASK_MAKER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "create-tasks": "To open a Task per library to update." },
+  }),
+  "index.html": `<!doctype html>
+<title>Task maker</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<label>Project <input id="project" /></label>
+<label>Title <input id="title" /></label>
+<button id="make">Make a Task</button>
+<pre id="outcome"></pre>
+<script type="module" src="maker.js"></script>`,
+  "maker.js": `const valueOf = (id) => document.querySelector(id).value;
+document.querySelector("#make").addEventListener("click", async () => {
+  document.querySelector("#outcome").textContent = await office.create
+    .task({
+      project: valueOf("#project"),
+      title: valueOf("#title"),
+      description: "Version 7.2.4 was released.\\nSee https://example.com/releases",
+      kind: "chore",
+      tags: ["updates"],
+    })
+    .then((id) => id, ({ code }) => code);
+});`,
+};
+
+/** A Project whose test command needs nothing installed, so its Script Stage passes anywhere. */
+async function addProject(page: Page, path: string): Promise<string> {
+  const added = await page.request.post("/api/projects", {
+    data: {
+      path,
+      name: uniqueName("Libraries"),
+      baseBranch: "main",
+      mark: { label: "LB", colour: "teal" },
+      installCommand: "",
+      commands: [
+        {
+          key: "test",
+          name: "Test",
+          kind: "test",
+          commandLine: "node --version",
+          rerunCommandLine: "",
+        },
+      ],
+      installInputs: [],
+      publishingMode: "push-and-pull-request",
+      defaultPipeline: "full",
+    },
+  });
+  expect(added.status(), await added.text()).toBe(201);
+  return projectSchema.parse(await added.json()).id;
+}
+
+test(
+  "a tool asks before it creates a Task, and its record links the one the user allowed",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    try {
+      const project = await addProject(page, repository.path);
+      const name = uniqueName("Task maker");
+      const title = uniqueName("Update vite");
+      const toolId = await seedShelfTool({
+        name,
+        whatItDoes: "Opens a Task per library to update.",
+        versions: [{ changed: "Creates Tasks.", files: TASK_MAKER_FILES }],
+        lastWaits: true,
+      });
+      await page.goto(`/tools/${toolId}?review=1`);
+      const review = page.getByRole("dialog", { name: "Allow access" });
+      await button(review, "Allow 1 and use version 1").click();
+      await expect(review).toBeHidden();
+
+      const tool = toolPage(page, name);
+      await tool.getByLabel("Project").fill(project);
+      await tool.getByLabel("Title").fill(title);
+      await tool.getByRole("button", { name: "Make a Task" }).click();
+      const asks = page.getByRole("dialog", { name: `${name} asks to create a Task` });
+      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
+      await button(asks, "Create the Task").click();
+      await expect(asks).toBeHidden();
+
+      const outcome = tool.locator("#outcome");
+      await expect(outcome).not.toBeEmpty();
+      const taskId = (await outcome.textContent()) ?? "";
+      await page.getByRole("tab", { name: "Record" }).click();
+      await page.getByRole("link", { name: `Created the Task “${title}”` }).click();
+      await expect(page).toHaveURL(new RegExp(`/tools/${toolId}/record/[0-9a-f-]+$`));
+      const task = page.getByRole("link", { name: title, exact: true });
+      await expect(task).toHaveAttribute("href", `/tasks/${taskId}`);
+      await task.click();
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    } finally {
+      await repository.remove();
+    }
+  },
+);
+
+const IDEA_WATCH_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-ideas": "To see each new Idea.",
+      "create-ideas": "To note what goes with one.",
+    },
+    background: {
+      file: "background.js",
+      events: ["idea.captured"],
+      why: "To look at each new Idea while it is closed.",
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Idea watch</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<ul id="heard"></ul>
+<script type="module" src="watch.js"></script>`,
+  "idea-of.js": `export const ideaOf = async ({ record }) =>
+  (await office.read.ideas()).find(({ id }) => id === record);`,
+  "watch.js": `import { ideaOf } from "./idea-of.js";
+office.on("idea.captured", async (event) => {
+  const line = document.createElement("li");
+  line.textContent = "Heard of " + (await ideaOf(event)).title;
+  document.querySelector("#heard").append(line);
+});`,
+  "background.js": `import { ideaOf } from "./idea-of.js";
+office.on("idea.captured", async (event) => {
+  const idea = await ideaOf(event);
+  if (!idea?.title.startsWith("Watched")) return;
+  office.log("Looked at", idea.title);
+  await office.create.idea({ title: "Goes with " + idea.title, notes: "Noted while closed." });
+});`,
+};
+
+test(
+  "a tool hears of a new Idea, open and in the background, where what it asks waits in Needs you",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Idea watch");
+    const title = uniqueName("Watched idea");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Notes what goes with each new Idea.",
+      icon: "radar",
+      versions: [{ changed: "Watches Ideas.", files: IDEA_WATCH_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}?review=1`);
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByText("To look at each new Idea while it is closed.")).toBeVisible();
+    await button(review, "Allow 3 and use version 1").click();
+    await expect(review).toBeHidden();
+    await expect(toolPage(page, name).locator("#heard")).toBeAttached();
+
+    const captured = await page.request.post("/api/ideas", {
+      data: { title, notes: "", projectId: null },
+    });
+    expect(captured.status(), await captured.text()).toBe(201);
+    const idea = ideaSchema.parse(await captured.json());
+    await expect(toolPage(page, name).getByText(`Heard of ${title}`)).toBeVisible();
+
+    await page.goto("/now");
+    const asks = page.getByRole("article", { name: `The tool ${name} asks to capture an Idea` });
+    await expect(asks).toContainText(`Goes with ${title}`);
+    await button(asks, "Create the Idea").click();
+    await expect(asks).toBeHidden();
+    const made = await page.request.get("/api/ideas");
+    expect(await made.text()).toContain(`Goes with ${title}`);
+
+    const runs = await queryOfficeDatabase(
+      "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
+      [toolId],
+    );
+    expect(runs).toEqual([{ state: "done", record: idea.id }]);
+    await page.goto(`/tools/${toolId}/record`);
+    await page
+      .getByRole("link", { name: /background/i })
+      .first()
+      .click();
+    await expect(page.getByText(`Looked at ${title}`)).toBeVisible();
+  },
+);
+
+/** A release as GitHub's API lists it. */
+const gitHubRelease = (repository: string, version: string, publishedAt: string) => ({
+  tag_name: `v${version}`,
+  published_at: publishedAt,
+  html_url: `https://github.com/${repository}/releases/tag/v${version}`,
+  draft: false,
+  prerelease: false,
+});
+
+/** Has the stand-in for GitHub list these as the repository's releases; the real one is never asked. */
+async function gitHubLists(
+  page: Page,
+  repository: string,
+  releases: readonly ReturnType<typeof gitHubRelease>[],
+): Promise<void> {
+  const set = await page.request.post("/api/e2e/internet", {
+    data: {
+      address: `https://api.github.com/repos/${repository}/releases?per_page=30`,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(releases),
+    },
+  });
+  expect(set.status(), await set.text()).toBe(204);
+}
+
+/** Works the Task to Done on a Pipeline of one Script Stage, so no Agent is needed. */
+async function workToDone(page: Page, projectId: string, taskId: string): Promise<void> {
+  const send = async (method: "post" | "put", path: string, data?: unknown): Promise<string> => {
+    const response = await page.request[method](path, { data });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    return response.text();
+  };
+  const pipeline = pipelineSchema.parse(
+    JSON.parse(
+      await send("post", "/api/pipelines", {
+        name: uniqueName("Tests only"),
+        description: "",
+        stages: [{ kind: "script", key: "tests", name: "Tests", optional: false, command: "test" }],
+      }),
+    ),
+  );
+  // Nobody reports the Definition of Done here, and no user is asked about it.
+  await send("put", `/api/projects/${projectId}/ask-when-not-reported-met`, { on: false });
+  const task = `/api/tasks/${taskId}`;
+  await send("put", `${task}/plan`, { plan: "Update it." });
+  await send("put", `${task}/definition-of-done`, { definitionOfDone: ["It is updated."] });
+  await send("post", `${task}/plan/confirm`);
+  await send("post", `${task}/definition-of-done/confirm`);
+  await send("put", `${task}/pipeline`, { pipelineId: pipeline.id });
+  await send("post", `${task}/ready`);
+  await send("post", `${task}/start`, { onLimits: "start-anyway" });
+  await expect
+    .poll(async () => taskSchema.parse(await (await page.request.get(task)).json()).state, {
+      timeout: 20_000,
+    })
+    .toBe("done");
+}
+
+test(
+  "Release radar, added from Examples, makes the update Task of a new release and ticks it off once the Task is Done, while closed",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const example = page
+      .getByRole("list", { name: "Examples" })
+      .getByRole("listitem")
+      .filter({ hasText: "Release radar" });
+    const removeFromShelf = async (): Promise<void> => {
+      const { tools } = shelfToolListSchema.parse(
+        await (await page.request.get("/api/shelf-tools")).json(),
+      );
+      const left = tools.find(({ name }) => name === "Release radar");
+      if (!left) return;
+      await page.goto(`/tools/${left.id}`);
+      await button(page, "More actions").click();
+      await page.getByRole("menuitem", { name: "Remove from the shelf" }).click();
+      await button(page.getByRole("dialog", { name: "Remove Release radar?" }), "Remove").click();
+      await expect(page).toHaveURL(/\/tools$/);
+    };
+    const repository = await createTemporaryRepository();
+    try {
+      const projectId = await addProject(page, repository.path);
+      const library = `widget-${crypto.randomUUID().slice(0, 8)}`;
+      const followed = `acme/${library}`;
+      const first = gitHubRelease(followed, "1.2.2", "2026-10-01T08:00:00Z");
+      await gitHubLists(page, followed, [first]);
+
+      // A retry finds the tool an earlier try left.
+      await removeFromShelf();
+      await page.goto("/tools");
+      await button(example, "Add to the shelf").click();
+      const review = page.getByRole("dialog", { name: "Allow access" });
+      await expect(review.getByText("To make an update Task when you press")).toBeVisible();
+      await button(review, "Allow 4 and use version 1").click();
+      await expect(review).toBeHidden();
+      const toolId = /\/tools\/([^/?]+)/.exec(page.url())?.[1] ?? "";
+
+      const radar = toolPage(page, "Release radar");
+      await radar.getByLabel("GitHub repository").fill(`https://github.com/${followed}`);
+      await radar.getByRole("button", { name: "Follow", exact: true }).click();
+      const card = radar.getByRole("region", { name: followed });
+      await expect(card.getByRole("link", { name: "1.2.2" })).toBeVisible();
+      await expect(card.getByText("New", { exact: true })).toHaveCount(0);
+
+      const second = gitHubRelease(followed, "1.2.3", "2026-11-01T08:00:00Z");
+      await gitHubLists(page, followed, [second, first]);
+      await radar.getByRole("button", { name: "Check now" }).click();
+      const release = card.getByRole("listitem").filter({ hasText: "1.2.3" });
+      await expect(release.getByText("New", { exact: true })).toBeVisible();
+
+      await card.getByLabel(`Project for ${followed}'s updates`).selectOption(projectId);
+      await release.getByRole("button", { name: "Make the Task: 1.2.3" }).click();
+      const title = `Update ${library} to 1.2.3`;
+      const asks = page.getByRole("dialog", { name: "Release radar asks to create a Task" });
+      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
+      await button(asks, "Create the Task").click();
+      await expect(release.getByText(`Task made: ${title}`)).toBeVisible();
+
+      const [made] = await queryOfficeDatabase(
+        "select id, project_id from tasks where title = $1",
+        [title],
+      );
+      expect(made).toMatchObject({ project_id: projectId });
+      const taskId = String(made?.["id"]);
+
+      // The tool is closed as the Task ends, so only its background part can tick the release off.
+      await page.goto("/now");
+      await workToDone(page, projectId, taskId);
+      await expect
+        .poll(() =>
+          queryOfficeDatabase(
+            "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
+            [toolId],
+          ),
+        )
+        .toEqual([{ state: "done", record: taskId }]);
+      const saved = await queryOfficeDatabase(
+        "select name from shelf_tool_values where tool_id = $1 and name like 't%' order by name",
+        [toolId],
+      );
+      expect(saved).toEqual([{ name: `ticked/${followed}` }]);
+
+      await page.goto(`/tools/${toolId}`);
+      await expect(card.getByText("Nothing new.")).toBeVisible();
+      await card.getByText("Ticked off (1)").click();
+      await expect(release.getByText(/^Ticked off on /)).toBeVisible();
+
+      await removeFromShelf();
+      await expect(example).toBeVisible();
+    } finally {
+      await repository.remove();
+    }
+  },
+);

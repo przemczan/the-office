@@ -48,11 +48,15 @@ afterEach(async () => {
 /** A started Task of a Routine, its branch changed, walked over `stages` until its walk stops. */
 async function walkRoutineTask(
   stages: readonly Stage[],
-  options: { publishing?: "waits-for-you" | "on-its-own"; changed?: boolean } = {},
+  options: {
+    publishing?: "waits-for-you" | "on-its-own";
+    changed?: boolean;
+    definitionOfDone?: readonly string[];
+  } = {},
 ): Promise<string> {
-  const { publishing = "waits-for-you", changed = true } = options;
+  const { publishing = "waits-for-you", changed = true, definitionOfDone = [] } = options;
   const taskId = randomUUID();
-  pipelines.records.put(taskId, aTaskRecord({ autoMode: true, definitionOfDone: [] }));
+  pipelines.records.put(taskId, aTaskRecord({ autoMode: true, definitionOfDone }));
   if (changed) pipelines.git.changes.set(taskId, "1 file changed");
   await pipelines.app.get(TaskStagesRepository, { strict: false }).save({
     taskId,
@@ -120,6 +124,32 @@ describe("a Task of a Routine that waits for the user", () => {
     const taskId = await walkRoutineTask([draft, publish("publish")], { changed: false });
 
     expect(await walkOf(taskId)).toEqual(["draft", `${READY_TO_PUBLISH_KEY} skipped`, "publish"]);
+  });
+
+  it("ends quietly with nothing published, the user's own statements left out", async () => {
+    const taskId = await walkRoutineTask([draft], {
+      changed: false,
+      definitionOfDone: ["You check: it reads well."],
+    });
+
+    expect(await stateOf(taskId)).toBe("done");
+    expect(pipelines.tasks.endedQuietly).toEqual([taskId]);
+  });
+
+  it("doesn't end quietly with changes its Pipeline doesn't publish", async () => {
+    const taskId = await walkRoutineTask([draft]);
+
+    expect(await stateOf(taskId)).toBe("done");
+    expect(pipelines.tasks.endedQuietly).toEqual([]);
+  });
+
+  it("doesn't end quietly once it published, though the merge left its branch no change", async () => {
+    const taskId = await walkRoutineTask([draft, publish("publish")]);
+    pipelines.git.changes.delete(taskId);
+    await letThrough(taskId);
+
+    expect(await stateOf(taskId)).toBe("done");
+    expect(pipelines.tasks.endedQuietly).toEqual([]);
   });
 
   it("waits again before a second Publish once an Agent changed the branch", async () => {

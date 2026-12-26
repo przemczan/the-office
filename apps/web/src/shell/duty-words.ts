@@ -12,6 +12,7 @@ export const DUTY_LABELS: Readonly<Record<DutyKey, string>> = {
   "answers-in-auto-mode": "Answers for the user in Auto mode",
   "onboards-projects": "Onboards and repairs Projects",
   "looks-after-servers": "Looks after Servers and Installed apps",
+  "builds-tools": "Builds tools",
   "mcp-tool-consultant": "Default Consultant for MCP tool hard switches",
   plans: "Plans",
   implements: "Implements",
@@ -64,6 +65,11 @@ const DUTY_WORDS: Readonly<
   "looks-after-servers": {
     description:
       "The chat button on a Server or an Installed app opens a chat with them, with it already mentioned.",
+    fallback: "user",
+  },
+  "builds-tools": {
+    description:
+      "New tool and Ask for a change on the Tool shelf open a chat with them, and they build it.",
     fallback: "user",
   },
   "mcp-tool-consultant": {

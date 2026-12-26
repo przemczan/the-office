@@ -1,5 +1,5 @@
 import type { PromptTexts } from "../../prompt-templates/index.js";
-import { authorWords } from "./author.js";
+import { authorWords, creatorWords } from "./author.js";
 import type { InitiativePlanningThread } from "./initiative.js";
 import { renderedText } from "./rendered-text.js";
 import { stateChangeCauseWords, type StateChange } from "./state-change.js";
@@ -36,7 +36,7 @@ export function taskWhoAsked(
 ): TaskWhoAsked {
   const last = stateChanges.findLast((change) => isTheMove(move, change));
   return {
-    createdBy: authorWords(task.createdBy),
+    createdBy: creatorWords(task.createdBy),
     movedBy: last ? stateChangeCauseWords(last.by) : "",
   };
 }

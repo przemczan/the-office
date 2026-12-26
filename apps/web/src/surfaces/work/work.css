@@ -4874,6 +4874,17 @@ button.initiative-track-body:hover .stage-mark {
   color: var(--danger-fg);
 }
 
+/* Which Routine found a finding's Task, under the Task it was found while working on. */
+.routine-finding {
+  margin-top: 8px;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.routine-finding p {
+  margin: 4px 0 0;
+}
+
 /* A section title with its icon, as the Bug and GitHub issue sections have. */
 .task-record-section-title-icon {
   display: inline-flex;

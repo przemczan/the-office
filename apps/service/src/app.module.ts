@@ -81,6 +81,12 @@ import {
   TaskWorktrees,
 } from "./modules/projects/index.js";
 import { InstalledAppsModule } from "./modules/installed-apps/index.js";
+import {
+  ShelfTools,
+  ShelfToolsModule,
+  ToolCreates,
+  ToolRuns,
+} from "./modules/shelf-tools/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
 import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
@@ -131,6 +137,7 @@ import { ProjectSpacesRegistration } from "./project-spaces-registration.js";
 import { BriefFilesSpacesRegistration } from "./brief-files-spaces-registration.js";
 import { BriefInstalledAppsRegistration } from "./brief-installed-apps-registration.js";
 import { FilesSpaceOutputMasksRegistration } from "./files-space-output-masks-registration.js";
+import { ShelfToolStatsRegistration } from "./shelf-tool-stats-registration.js";
 import { FilesSpaceWorkRegistration } from "./files-space-work-registration.js";
 import type { OfficeConfig } from "./platform/config/office-config.js";
 import { DatabaseModule } from "./platform/database/database.module.js";
@@ -277,6 +284,15 @@ export class AppModule {
       officeDataDirectory: config.officeDataDirectory,
       gitHubApiUrl: config.gitHub.apiUrl,
     });
+    // The tabs users share with a Thread, from Conversations' Threads and People's Authority.
+    const pageBridge = PageBridgeModule.register({ imports: [conversations, PeopleModule] });
+    // The Tool shelf: Conversations' sessions, Threads and cards, the tabs an Agent operates, and the
+    // Role cards that give Web, and for what tools read, Projects and Work.
+    const shelfTools = ShelfToolsModule.register({
+      imports: [conversations, pageBridge, PeopleModule, EngineModule, projects, work],
+      fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
+      examplesFolder: join(officeCheckout, "apps", "service", "shelf-tool-examples"),
+    });
     // One instance, so Stats reads the same day figures Now counts.
     const notifications = NotificationsModule.register({
       imports: [
@@ -287,6 +303,7 @@ export class AppModule {
         EngineModule,
         projects,
         SkillsModule,
+        shelfTools,
         officeUpdates,
         users,
       ],
@@ -301,6 +318,8 @@ export class AppModule {
       officeFireAlarm: FireAlarmService,
       resumePlans: AlarmResumes,
       standInChoicesWaiting: StandInChoices,
+      toolVersionsWaiting: ShelfTools,
+      toolRequestsWaiting: ToolCreates,
       pullRequestsWaiting: PullRequestRecords,
       skillUpdatesFound: SkillLibrary,
       officeUpdateAvailable: OfficeUpdates,
@@ -314,8 +333,6 @@ export class AppModule {
       imports: [work, projects, runEnvironments, conversations],
       sessionPeople: SessionThreads,
     });
-    // The tabs users share with a Thread, from Conversations' Threads and People's Authority.
-    const pageBridge = PageBridgeModule.register({ imports: [conversations, PeopleModule] });
     // Initiatives' branches from Work, test targets and checkouts from Projects, Hosted instances
     // and install environments from Run environments, which take no run environment slot, and the
     // Project devices an Install on a device holds from Devices.
@@ -331,10 +348,19 @@ export class AppModule {
     const actions = ActionsModule.register({
       imports: [work, projects, runEnvironments, testInstances, devices],
     });
-    // Routines: Projects' commands and default Pipelines, the Pipelines' Stages with who works them
-    // and on which engine there, and Work's caps.
+    // Routines: Projects' commands, default Pipelines and Tasks' branches, the Pipelines' Stages with
+    // who works them and on which engine there, Work's Tasks and caps, and Conversations' sessions
+    // and Brief.
     const routines = RoutinesModule.register({
-      imports: [projects, work, engineCascade, PeopleModule, PipelineLibraryModule, EngineModule],
+      imports: [
+        projects,
+        work,
+        conversations,
+        engineCascade,
+        PeopleModule,
+        PipelineLibraryModule,
+        EngineModule,
+      ],
     });
     // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
     // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
@@ -360,7 +386,16 @@ export class AppModule {
       imports: [
         actions,
         ActivityModule.register({
-          imports: [work, pipelines, conversations, testInstances, actions, projects, devices],
+          imports: [
+            work,
+            pipelines,
+            conversations,
+            testInstances,
+            actions,
+            projects,
+            devices,
+            shelfTools,
+          ],
           tasks: TaskService,
           initiatives: InitiativeService,
           sessions: ActivitySessions,
@@ -369,6 +404,7 @@ export class AppModule {
           offBoardTasks: OffBoardTaskReader,
           testInstances: TestInstances,
           actionRuns: ActionRuns,
+          backgroundRuns: ToolRuns,
           ciRuns: CiRunWatch,
           environmentChecks: EnvironmentChecks,
           devices: ConnectedDevices,
@@ -407,6 +443,7 @@ export class AppModule {
           signedInRequests: CookieSignedInRequests,
         }),
         routines,
+        shelfTools,
         runEnvironments,
         SkillsModule,
         StatsModule.register({
@@ -459,6 +496,7 @@ export class AppModule {
         BriefInstalledAppsRegistration,
         FilesSpaceOutputMasksRegistration,
         FilesSpaceWorkRegistration,
+        ShelfToolStatsRegistration,
       ],
     };
   }

@@ -126,7 +126,9 @@ export function ThreadComposer({
       />
       {readOnlyReason === undefined ? (
         <Composer
-          placeholder={placeholder ?? writingPlaceholder(thread, personName)}
+          placeholder={
+            placeholder ?? startingDraft?.placeholder ?? writingPlaceholder(thread, personName)
+          }
           busy={closed}
           busyHint="You write here while a Stage runs"
           prefilledNote={

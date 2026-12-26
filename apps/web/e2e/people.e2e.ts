@@ -3275,7 +3275,19 @@ const A_SCREENSHOT = Buffer.from(
   "base64",
 );
 
-/** The Task's Stages: a Gate first, so it waits there with no session, then Build. */
+/**
+ * The tab's title counts Needs you across every Project. Both are read again until they agree, as
+ * other files' Decisions and Gates come and go between the two reads.
+ */
+async function expectTabCountsNeedsYou(page: Page): Promise<void> {
+  await expect(async () => {
+    const { needsYou } = nowSchema.parse(await (await page.request.get("/api/now")).json());
+    expect(await page.title()).toBe(
+      needsYou.length === 0 ? "The Office" : `(${needsYou.length}) The Office`,
+    );
+  }).toPass({ timeout: 10_000 });
+}
+
 /**
  * Answers the Decision the walk opens when the Pipeline ends with the Definition of Done not
  * reported met, in Needs you as the user does: its form's "Mark the Task Done", then Submit.
@@ -3286,6 +3298,7 @@ async function markDoneInNeedsYou(needsYou: Locator): Promise<void> {
   await expect(needsYou).toContainText("Nothing needs you: this Task is Done.");
 }
 
+/** The Task's Stages: a Gate first, so it waits there with no session, then Build. */
 async function seedGateFirst(page: Page, taskId: string): Promise<void> {
   const edited = await page.request.put(`/api/tasks/${taskId}/stages`, {
     data: {
@@ -3371,7 +3384,7 @@ test(
       // The tab counts Needs you across every Project, the Gate among them.
       const now = nowSchema.parse(await (await page.request.get("/api/now")).json());
       expect(now.needsYou).toContainEqual(expect.objectContaining({ kind: "gate", taskId }));
-      await expect(page).toHaveTitle(`(${now.needsYou.length}) The Office`);
+      await expectTabCountsNeedsYou(page);
       // Both favicons, the light system setting's and the dark one's.
       const favicons = page.locator("link[rel='icon']");
       await expect(favicons).toHaveCount(2);
@@ -3795,12 +3808,7 @@ test(
       if ((await aloneToast.count()) > 0) {
         await expect(aloneToast).toContainText("Settings keep their changes · Settings");
         // An Outcome doesn't count in the tab, which counts Needs you alone.
-        const waitingNow = nowSchema.parse(
-          await (await page.request.get("/api/now")).json(),
-        ).needsYou;
-        await expect(page).toHaveTitle(
-          waitingNow.length === 0 ? "The Office" : `(${waitingNow.length}) The Office`,
-        );
+        await expectTabCountsNeedsYou(page);
         await aloneToast.click();
         await expect(page).toHaveURL(new RegExp(`/tasks/${taskId}$`));
         await expect
@@ -3851,15 +3859,6 @@ test(
   async ({ page }) => {
     const DAY = "Which day should the weekly digest go out?";
     const WHO = "Who else should get the digest?";
-    const openNeedsYouDecisions = async (): Promise<number> => {
-      const open = notificationListSchema.parse(
-        await (await page.request.get("/api/notifications")).json(),
-      );
-      return open.filter(({ kind }) => kind === "needs-you.decision").length;
-    };
-    const needsYouBefore = nowSchema.parse(await (await page.request.get("/api/now")).json())
-      .needsYou.length;
-    const notificationsBefore = await openNeedsYouDecisions();
 
     await page.goto("/people");
     await page.getByRole("button", { name: "Open the chat with Marta" }).click();
@@ -3882,16 +3881,25 @@ test(
     await expect(form.getByRole("button", { name: "Ask me again" })).toBeVisible();
     await expect(form).not.toContainText("Needs you");
 
-    // Never in Needs you: not on Now, not counted in the tab, no Notification.
+    // Never in Needs you: not on Now, not counted in the tab, no Notification. Looked for by its own
+    // id and words, as other files' Decisions come and go meanwhile.
     await page.goto(`/now?chat=office-manager&thread=${threadId}`);
     await expect(form).toBeVisible();
     await expect(page.locator(".shell-main").getByText(DAY)).toHaveCount(0);
-    const now = nowSchema.parse(await (await page.request.get("/api/now")).json());
-    expect(now.needsYou).toHaveLength(needsYouBefore);
-    await expect(page).toHaveTitle(
-      now.needsYou.length === 0 ? "The Office" : `(${now.needsYou.length}) The Office`,
+    const [asked] = z
+      .tuple([z.object({ id: z.uuid() })])
+      .parse(
+        await queryOfficeDatabase(`select id from decisions where thread_id = $1`, [threadId]),
+      );
+    const { needsYou } = nowSchema.parse(await (await page.request.get("/api/now")).json());
+    expect(needsYou.filter((item) => "decisionId" in item && item.decisionId === asked.id)).toEqual(
+      [],
     );
-    expect(await openNeedsYouDecisions()).toBe(notificationsBefore);
+    await expectTabCountsNeedsYou(page);
+    const notifications = notificationListSchema.parse(
+      await (await page.request.get("/api/notifications")).json(),
+    );
+    expect(notifications.filter(({ line }) => line.includes(DAY))).toEqual([]);
 
     const screenshots = async (name: string, card: Locator): Promise<void> => {
       for (const colorScheme of ["light", "dark"] as const) {

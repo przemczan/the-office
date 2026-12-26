@@ -55,6 +55,7 @@ import {
 } from "./message-groups.ts";
 import { latestToolCall, onlyDetailsWouldShow, visibleMessages } from "./message-visibility.ts";
 import { OfficeStatusCard } from "./office-status-card.tsx";
+import { ShelfToolVersionCard } from "./shelf-tool-version-card.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
 import { stoppedMessages, type UserMessage } from "./stopped-messages.ts";
 import { piecesBySession, threadSessions, type ContextLineMessage } from "./thread-sessions.ts";
@@ -796,6 +797,8 @@ function MessageItem({
       return <IdeaCard card={message} />;
     case "office-status":
       return <OfficeStatusCard card={message} />;
+    case "shelf-tool-version":
+      return <ShelfToolVersionCard card={message} />;
   }
 }
 

@@ -197,7 +197,16 @@ const TASK_VARIABLES = {
     kind: "text",
     description: "The Task's Description, or the words saying the title is all there is.",
   },
+  writtenByTool: {
+    kind: "text",
+    description:
+      "The tool on the Tool shelf that wrote the Description, by its name; empty when none did.",
+  },
 } as const;
+
+/** Over the Description, which is never the user's own words when a tool wrote it. */
+const DESCRIPTION_HEADING =
+  "## {{#writtenByTool}}What the tool {{writtenByTool}} wrote{{/writtenByTool}}{{^writtenByTool}}What the user wants, in their own words{{/writtenByTool}}";
 
 const WORKTREE_VARIABLES = {
   worktree: { kind: "flag", description: "The Task has a worktree." },
@@ -408,7 +417,7 @@ The Office made it by itself: its Description holds the run's link, the failed j
 - When the failure isn't the code's, such as a broken runner, the network or an expired secret, and the log shows it clearly, call report_ci_failure_not_the_codes with the reason and what the user has to do: it Drops the Task and tells the user, so write no Plan. When you aren't sure, keep the Task open and ask.
 {{/failedCiRun}}
 
-## What the user wants, in their own words
+${DESCRIPTION_HEADING}
 
 {{description}}
 
@@ -515,7 +524,7 @@ export const ASKING_BRIEF = promptTemplate({
 
 {{taskTitle}} (Task {{taskId}}), in the Project {{projectName}}.
 
-## What the user wants, in their own words
+${DESCRIPTION_HEADING}
 
 {{description}}
 

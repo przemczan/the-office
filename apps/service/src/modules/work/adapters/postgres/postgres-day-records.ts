@@ -91,7 +91,7 @@ export class PostgresDayRecords extends DayRecords {
       .orderBy(desc(ideas.capturedAt));
   }
 
-  /** Each Task once, at its latest move to the state in the day. */
+  /** Each Task once, at its latest move to the state in the day; none for a Routine's quiet end. */
   private async movedTo(
     state: "done" | "dropped",
     { start, end }: DayRange,
@@ -100,9 +100,11 @@ export class PostgresDayRecords extends DayRecords {
     return this.database
       .select({ id: taskStateChanges.taskId, at: latest.mapWith(taskStateChanges.changedAt) })
       .from(taskStateChanges)
+      .innerJoin(tasks, eq(tasks.id, taskStateChanges.taskId))
       .where(
         and(
           eq(taskStateChanges.toState, state),
+          sql`${tasks.routineRun}->>'endedQuietly' is distinct from 'true'`,
           gte(taskStateChanges.changedAt, start),
           lt(taskStateChanges.changedAt, end),
         ),

@@ -207,6 +207,15 @@ function MessageAction({
       </p>
     );
   }
+  if (pointsTo?.kind === "shelf-tool") {
+    return (
+      <p className="shell-office-message-action">
+        <Link to="/tools/$toolId/record" params={{ toolId: pointsTo.toolId }}>
+          Open the tool
+        </Link>
+      </p>
+    );
+  }
   if (message.kind === "updated") {
     return (
       <p className="shell-office-message-action">

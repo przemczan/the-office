@@ -8,6 +8,9 @@ export function waitingWords(needsYou: readonly NeedsYouItem[]): string {
       "Decision",
     ),
     counted(needsYou.filter(({ kind }) => kind === "gate").length, "Gate"),
+    counted(needsYou.filter(({ kind }) => kind === "stand-in-choice").length, "Stand-in choice"),
+    counted(needsYou.filter(({ kind }) => kind === "tool-version").length, "Tool version"),
+    counted(needsYou.filter(({ kind }) => kind === "tool-request").length, "Tool request"),
   ].filter((count) => count !== undefined);
   return counts.length === 0 ? "Nothing waits on you." : `Waiting on you: ${counts.join(", ")}`;
 }

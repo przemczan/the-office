@@ -1,0 +1,60 @@
+import { DECLARATION_DEFAULTS, type Declaration } from "../../domain/declaration.js";
+import type { DoneBy, ShelfTool } from "../../domain/shelf-tool.js";
+import type { StoredDeclaration } from "./shelf-tools.schema.js";
+import type { ToolRow } from "./stored-data.js";
+
+/** The columns a change of the tool writes; those of its saved data and its events change apart. */
+type ToolColumns = Omit<
+  ToolRow,
+  "dataFormat" | "dataRevision" | "dataChangedAt" | "eventsDropped" | "eventsLeftOut"
+>;
+
+export function rowOf({
+  switchedOff,
+  removed,
+  backgroundStopped,
+  ...columns
+}: ShelfTool): ToolColumns {
+  return {
+    ...columns,
+    switchedOffBy: switchedOff?.by ?? null,
+    switchedOffAt: switchedOff?.at ?? null,
+    removedBy: removed?.by ?? null,
+    removedAt: removed?.at ?? null,
+    backgroundStoppedWhy: backgroundStopped?.why ?? null,
+    backgroundStoppedAt: backgroundStopped?.at ?? null,
+  };
+}
+
+export function toolOf({
+  switchedOffBy,
+  switchedOffAt,
+  removedBy,
+  removedAt,
+  backgroundStoppedWhy,
+  backgroundStoppedAt,
+  eventsDropped: _eventsDropped,
+  eventsLeftOut: _eventsLeftOut,
+  dataFormat: _dataFormat,
+  dataRevision: _dataRevision,
+  dataChangedAt: _dataChangedAt,
+  ...columns
+}: ToolRow): ShelfTool {
+  return {
+    ...columns,
+    switchedOff: doneBy(switchedOffBy, switchedOffAt),
+    removed: doneBy(removedBy, removedAt),
+    backgroundStopped:
+      backgroundStoppedWhy && backgroundStoppedAt
+        ? { why: backgroundStoppedWhy, at: backgroundStoppedAt }
+        : null,
+  };
+}
+
+export function declarationOf(stored: StoredDeclaration): Declaration {
+  return { ...DECLARATION_DEFAULTS, ...stored };
+}
+
+function doneBy(by: DoneBy["by"] | null, at: Date | null): DoneBy | null {
+  return by === null || at === null ? null : { by, at };
+}

@@ -50,6 +50,8 @@ export { BriefFilesSpaceRegistry } from "./application/brief-files-space-registr
 export { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
 export { ServerMentionRegistry } from "./application/server-mention-registry.js";
 export type { ServerMentionSource } from "./ports/server-mentions.js";
+export { ShelfToolMentionRegistry } from "./application/shelf-tool-mention-registry.js";
+export type { ShelfToolMentionSource } from "./ports/shelf-tool-mentions.js";
 export type { ServerMention } from "./domain/mention.js";
 export { DatabaseAnswerMaskRegistry } from "./application/database-answer-mask-registry.js";
 export { FilesSpaceOutputMaskRegistry } from "./application/files-space-output-mask-registry.js";
@@ -71,6 +73,8 @@ export type {
   BriefWorkPlace,
 } from "./ports/brief-files-spaces.js";
 export { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
+export { BriefRoutineRegistry } from "./application/brief-routine-registry.js";
+export type { BriefRoutineSource } from "./ports/brief-routine.js";
 export type { BriefInstalledAppSource } from "./ports/brief-installed-apps.js";
 export type { BriefWork } from "./ports/brief-work.js";
 export { INSTALLED_APP_STAGE_TOOLS } from "./domain/installed-app-tool-names.js";
@@ -83,6 +87,7 @@ export type {
   ActiveSessionWaitingOn,
 } from "./domain/activity-sessions.js";
 export { ThreadsAtWork } from "./application/threads-at-work.js";
+export { AllowChanges } from "./application/allow-changes.js";
 export { ThreadService } from "./application/thread-service.js";
 export { WaitingOnTheUser, type InitiativeReply } from "./application/waiting-on-the-user.js";
 export {
@@ -149,4 +154,5 @@ export {
 } from "./domain/session-instructions.js";
 export { ProposalRefused } from "./domain/proposal-refused.js";
 export { ChatNotFound } from "./domain/chat-not-found.js";
+export { ThreadNotFound } from "./domain/thread-not-found.js";
 export { ThreadRefused } from "./domain/thread-refused.js";

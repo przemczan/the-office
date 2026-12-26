@@ -136,6 +136,42 @@ describe("officeStatusText", () => {
     );
   });
 
+  it("counts the Tool versions that wait for the user's review", () => {
+    const text = officeStatusText(
+      nowWith({
+        needsYou: [
+          {
+            kind: "tool-version",
+            tool: { id: "tool1", name: "Bins", icon: "trash-2", colour: "green", isOn: true },
+            version: 2,
+            asksFor: ["read-tasks"],
+            waitsFor: [],
+            waitingSince: AN_HOUR_AGO,
+          },
+        ],
+        running: [],
+      }),
+    );
+
+    expect(text.split("\n")[0]).toBe("Waiting on the user: 1 Tool version.");
+  });
+
+  it("counts what tools ask to create", () => {
+    const request = {
+      kind: "tool-request",
+      requestId: "request1",
+      tool: { id: "tool1", name: "Bins", icon: "trash-2", colour: "green" },
+      content: { record: "task" },
+      waitingSince: AN_HOUR_AGO,
+    } as const;
+
+    const text = officeStatusText(
+      nowWith({ needsYou: [request, { ...request, requestId: "request2" }], running: [] }),
+    );
+
+    expect(text.split("\n")[0]).toBe("Waiting on the user: 2 tool requests.");
+  });
+
   it("says when nothing waits and nothing is started", () => {
     expect(officeStatusText(nowWith({ needsYou: [], running: [] }))).toBe(
       "Nothing waits on the user.\nNo Task is started: everyone is available.",

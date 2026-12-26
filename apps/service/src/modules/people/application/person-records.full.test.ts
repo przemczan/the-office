@@ -71,6 +71,7 @@ describe("PersonRecords.everyone", () => {
         "Nobody holds Shapes Initiatives: it falls to the user.",
         "Nobody holds Asked first when a Stage runs out of tries: it falls to the user.",
         "Nobody holds Answers for the user in Auto mode: it falls to the user.",
+        "Nobody holds Builds tools: it falls to the user.",
         "Nobody holds Implements: the Pipelines naming it can't start.",
         "Nobody holds Reviews: the Pipelines naming it can't start.",
       ].join("\n"),

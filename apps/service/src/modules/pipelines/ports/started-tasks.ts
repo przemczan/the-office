@@ -145,6 +145,12 @@ export abstract class StartedTasks {
   abstract complete(taskId: string, leftToCheck: readonly LeftToCheck[]): Promise<StartedTask>;
 
   /**
+   * As `complete`, for a Routine's Task that published nothing and leaves nothing to check (spec
+   * 2.20, "A quiet end"): Done and archived at once, the user not told.
+   */
+  abstract completeQuietly(taskId: string): Promise<StartedTask>;
+
+  /**
    * Holds the Task Paused as the user's Pause does, for a reason the walk can't go on with; its
    * record names The Office and the reason.
    */

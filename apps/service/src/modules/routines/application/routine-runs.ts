@@ -24,6 +24,13 @@ const RUNS_KEPT = 50;
 
 type RunAsked = Pick<RoutineRun, "dueAt" | "dueTimes" | "ranBy">;
 
+export interface RoutineRunsWithNextLook {
+  /** Newest first. */
+  readonly runs: readonly RoutineRunRead[];
+  /** Undefined while no run ended Done, or when it isn't known. */
+  readonly nextLooksFrom: string | undefined;
+}
+
 /**
  * The runs of Routines (spec 2.20, "A due run"). A run is recorded with its Task's id before the
  * Task is made, and opened again at the next look until that answered, so a restart in between makes
@@ -63,6 +70,13 @@ export class RoutineRuns implements OnModuleInit {
   async listOf(routineId: string): Promise<readonly RoutineRunRead[]> {
     await this.routines.find(routineId);
     return this.reader.listOf(routineId);
+  }
+
+  /** The runs with the commit the next one looks from; throws RoutineNotFound. */
+  async listWithNextLook(routineId: string): Promise<RoutineRunsWithNextLook> {
+    const { projectId } = await this.routines.find(routineId);
+    const runs = await this.reader.listOf(routineId);
+    return { runs, nextLooksFrom: await this.reader.lookedAt(projectId, runs) };
   }
 
   /** Opens the runs cut short, then makes a run of every Routine that is due. */

@@ -1,0 +1,187 @@
+import type { ShelfToolRecordCreate } from "@the-office/contracts";
+import { act } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  buttonNamed,
+  closePage,
+  openPage,
+  stubService,
+  until,
+  type Answers,
+} from "../../shell/page.fixtures.tsx";
+import { tabOf, tell } from "./open-tool.fixtures.tsx";
+import { ToolRecordTab } from "./record-tab.tsx";
+import { TOOL, TOOL_ID } from "./tool-shelf.fixtures.ts";
+
+afterEach(() => {
+  closePage();
+  vi.restoreAllMocks();
+});
+
+const RECORD = `GET /api/shelf-tools/${TOOL_ID}/record`;
+const TASK_ID = "7c1f2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f";
+
+const entry = (number: number, over: Partial<ShelfToolRecordCreate>): ShelfToolRecordCreate => ({
+  kind: "create",
+  id: `0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c0${number}`,
+  record: "task",
+  title: "Update vite",
+  state: "created",
+  recordId: null,
+  version: 7,
+  openedBy: "Ada",
+  at: "2025-12-24T10:00:00",
+  firstAt: "2025-12-24T10:00:00",
+  times: 1,
+  answered: null,
+  refusal: null,
+  ...over,
+});
+const at = (time: string) => ({
+  at: new Date(time).toISOString(),
+  firstAt: new Date(time).toISOString(),
+});
+
+const CREATED = entry(1, {
+  recordId: TASK_ID,
+  answered: { by: "Marta", at: new Date("2025-12-24T10:01:00").toISOString() },
+  ...at("2025-12-24T10:00:00"),
+});
+const ASKED = entry(2, {
+  record: "idea",
+  title: "Watch zod",
+  state: "asked",
+  ...at("2025-12-24T09:00:00"),
+});
+const REFUSED = entry(3, {
+  title: "",
+  state: "refused",
+  refusal: "This tool may not create Tasks.",
+  times: 12,
+  at: new Date("2025-12-23T09:40:00").toISOString(),
+  firstAt: new Date("2025-12-23T09:05:00").toISOString(),
+});
+const DECLINED = entry(4, {
+  state: "declined",
+  answered: { by: "Marta", at: new Date("2025-12-22T10:01:00").toISOString() },
+  ...at("2025-12-22T10:00:00"),
+});
+
+const answersWith = (entries: () => readonly ShelfToolRecordCreate[]): Answers => ({
+  [RECORD]: () => ({ status: 200, body: { entries: entries(), next: null } }),
+});
+
+const PAGES = {
+  "/tools/$toolId/record": tabOf(TOOL, <ToolRecordTab />),
+  "/tools/$toolId/record/$entryId": tabOf(TOOL, <ToolRecordTab />),
+};
+const openRecord = (entryId?: string) =>
+  openPage(`/tools/${TOOL_ID}/record${entryId ? `/${entryId}` : ""}`, PAGES);
+const open = (page: ParentNode): string =>
+  page.querySelector(".tool-record-entry")?.textContent ?? "";
+
+function onAPhone(): void {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    (query) =>
+      ({
+        matches: query.startsWith("(max-width"),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList,
+  );
+}
+
+describe("the Record tab", () => {
+  it("lists what the tool created by day, the newest open beside it with a link to it", async () => {
+    stubService(answersWith(() => [CREATED, ASKED, REFUSED, DECLINED]));
+    const { page } = await openRecord();
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(4));
+
+    const days = [...page.querySelectorAll(".tool-record-list section")];
+    expect(days.map((day) => day.querySelectorAll("li").length)).toEqual([2, 1, 1]);
+    const lines = [...page.querySelectorAll(".tool-record-item")].map((item) => [
+      item.querySelector("bdi")?.textContent,
+      item.querySelector("small")?.textContent,
+    ]);
+    expect(lines).toEqual([
+      ["Created the Task “Update vite”", "Allowed by Marta"],
+      ["Asked to create the Idea “Watch zod”", "Not answered"],
+      ["Refused: the Task with no title", "This tool may not create Tasks. 12 times."],
+      ["Asked to create the Task “Update vite”", "Declined by Marta"],
+    ]);
+    expect(page.querySelector(`.tool-record-entry a[href="/tasks/${TASK_ID}"]`)?.textContent).toBe(
+      "Update vite",
+    );
+    expect(open(page)).toContain("Marta allowed it");
+    expect(open(page)).toContain("Ada");
+  });
+
+  it("opens the entry pressed, by its address, with why and how often it was refused", async () => {
+    stubService(answersWith(() => [CREATED, REFUSED]));
+    const { page, router } = await openRecord();
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(2));
+    await act(async () => page.querySelectorAll<HTMLElement>(".tool-record-item")[1]?.click());
+
+    await until(() => expect(open(page)).toContain("This tool may not create Tasks."));
+    expect(router.state.location.pathname).toBe(`/tools/${TOOL_ID}/record/${REFUSED.id}`);
+    expect(open(page)).toMatch(/the last of 12 times since .*09:05/);
+    expect(page.querySelector("[aria-current]")?.textContent).toContain("Refused");
+  });
+
+  it("reads on to the entry its address names, and shows more on a press", async () => {
+    stubService({
+      [RECORD]: () => ({ status: 200, body: { entries: [CREATED], next: "a b" } }),
+      [`${RECORD}?after=a+b`]: () => ({ status: 200, body: { entries: [DECLINED], next: "c" } }),
+      [`${RECORD}?after=c`]: () => ({ status: 200, body: { entries: [REFUSED], next: null } }),
+    });
+    const { page } = await openRecord(DECLINED.id);
+    await until(() => expect(open(page)).toContain("Marta declined it"));
+    expect(page.querySelectorAll(".tool-record-item")).toHaveLength(2);
+
+    await act(async () => buttonNamed(page, "Show more")?.click());
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(3));
+    expect(buttonNamed(page, "Show more")).toBeUndefined();
+  });
+
+  it("says so while there is nothing, and reads again as the record changes", async () => {
+    let entries: readonly ShelfToolRecordCreate[] = [];
+    stubService(answersWith(() => entries));
+    const { page } = await openRecord();
+    await until(() => expect(page.textContent).toContain("Nothing here yet"));
+
+    entries = [CREATED];
+    tell({
+      type: "shelf-tool.record-changed",
+      occurredAt: "2025-12-24T10:00:00.000Z",
+      toolId: TOOL_ID,
+    });
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(1));
+  });
+
+  it("shows why it can't be read, and says an entry isn't there", async () => {
+    stubService({ [RECORD]: () => ({ status: 500, body: { message: "The database is down." } }) });
+    const failed = await openRecord();
+    await until(() => expect(failed.page.textContent).toContain("The record can't be read"));
+    expect(failed.page.textContent).toContain("The database is down.");
+    closePage();
+
+    stubService(answersWith(() => [CREATED]));
+    const { page } = await openRecord(REFUSED.id);
+    await until(() => expect(open(page)).toBe("This entry isn't in the record."));
+  });
+
+  it("shows the list on a phone, then the entry alone with All entries", async () => {
+    onAPhone();
+    stubService(answersWith(() => [CREATED, ASKED]));
+    const { page } = await openRecord();
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(2));
+    expect(page.querySelector(".tool-record-entry")).toBeNull();
+
+    await act(async () => page.querySelectorAll<HTMLElement>(".tool-record-item")[1]?.click());
+    await until(() => expect(open(page)).toContain("Not answered"));
+    expect(page.querySelector(".tool-record-list")).toBeNull();
+    await act(async () => page.querySelector<HTMLElement>(".tool-record-back")?.click());
+    await until(() => expect(page.querySelectorAll(".tool-record-item")).toHaveLength(2));
+  });
+});

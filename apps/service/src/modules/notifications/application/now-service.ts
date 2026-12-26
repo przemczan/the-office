@@ -51,6 +51,7 @@ import {
   SkillUpdateFound,
   SkillUpdateGone,
 } from "../../skills/index.js";
+import { ShelfToolChanged } from "../../shelf-tools/index.js";
 import {
   AlarmSounded,
   AllClearGiven,
@@ -92,7 +93,7 @@ import {
   type StartedTask,
   type TaskResume,
 } from "../domain/now.js";
-import { NowChanged } from "../domain/now-events.js";
+import { NowChanged, ToolRequestsChanged } from "../domain/now-events.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { addTokenKinds } from "../domain/office-day.js";
 import type { TaskOutcomeKind } from "../domain/task-outcome.js";
@@ -114,6 +115,8 @@ import { StandInChoicesWaiting } from "../ports/stand-in-choices-waiting.js";
 import { StartQueue } from "../ports/start-queue.js";
 import { TaskOutcomeRepository } from "../ports/task-outcome-repository.js";
 import { TaskStageProgress } from "../ports/task-stage-progress.js";
+import { ToolRequestsWaiting } from "../ports/tool-requests-waiting.js";
+import { ToolVersionsWaiting } from "../ports/tool-versions-waiting.js";
 import { UserActivityRepository } from "../ports/user-activity-repository.js";
 import { WaitingInConversations } from "../ports/waiting-in-conversations.js";
 
@@ -132,6 +135,8 @@ const NOW_CHANGES: readonly DomainEventClass[] = [
   GateDropped,
   TaskStagesEdited,
   StandInChoicesChanged,
+  ShelfToolChanged,
+  ToolRequestsChanged,
   DecisionOpened,
   DecisionAnswered,
   DecisionClosed,
@@ -222,6 +227,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly fireAlarm: OfficeFireAlarm,
     private readonly resumePlans: ResumePlans,
     private readonly standInChoices: StandInChoicesWaiting,
+    private readonly toolVersions: ToolVersionsWaiting,
+    private readonly toolRequests: ToolRequestsWaiting,
     private readonly pullRequests: PullRequestsWaiting,
     private readonly skillUpdates: SkillUpdatesFound,
     private readonly officeUpdate: OfficeUpdateAvailable,
@@ -275,6 +282,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       initiativeTasks,
       shaper,
       standInChoices,
+      toolVersions,
+      toolRequests,
       pullRequests,
       skillUpdates,
       officeUpdate,
@@ -295,6 +304,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       this.initiatives.tasksByInitiative(),
       this.people.holderOf(SHAPES_INITIATIVES),
       this.standInChoices.waiting(),
+      this.toolVersions.waitingVersions(),
+      this.toolRequests.waitingRequests(),
       this.pullRequests.needingAttention(),
       this.skillUpdates.withUpdate(),
       this.officeUpdate.available(),
@@ -325,6 +336,8 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       fireAlarm,
       resumes: fireAlarm.on ? await this.resumesOf(started) : new Map(),
       standInChoices,
+      toolVersions,
+      toolRequests,
       openProposals,
       pullRequests,
       skillUpdates,
@@ -390,8 +403,10 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
   }
 
   private subscribeToOutcomes(): void {
-    this.events.subscribe(TaskStateChanged, ({ taskId, to, occurredAt }) =>
-      to === "done" ? this.keepOutcome(taskId, "done", occurredAt) : this.announceInBackground(),
+    this.events.subscribe(TaskStateChanged, ({ taskId, to, occurredAt, quiet }) =>
+      to === "done" && !quiet
+        ? this.keepOutcome(taskId, "done", occurredAt)
+        : this.announceInBackground(),
     );
     // What the fire alarm or an Initiative's Pause holds is no Outcome: Now shows it with the
     // alarm, and the Initiative that it is paused. A refusal for a used-up usage window is, unless

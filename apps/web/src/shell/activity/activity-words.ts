@@ -35,6 +35,7 @@ export const ACTIVITY_GROUPS: readonly ActivityGroup[] = [
     kinds: ["test-instance"],
   },
   { key: "action-runs", title: "Action runs", icon: "play", kinds: ["action-run"] },
+  { key: "background-runs", title: "Background runs", icon: "wrench", kinds: ["background-run"] },
   { key: "ci-runs", title: "CI runs", icon: "workflow", kinds: ["ci-run"] },
   {
     key: "off-board-tasks",
@@ -94,6 +95,7 @@ export function stateWords(item: ActivityItem): StateWords {
         tone: TEST_INSTANCE_STATE_TONES[item.state],
       };
     case "action-run":
+    case "background-run":
       // Listed only while it runs: an ended one leaves Activity (spec §2.14).
       return { label: "Running", tone: "info" };
     case "ci-run": {
@@ -188,6 +190,7 @@ export type ActivityPlace =
   | { readonly kind: "test-targets"; readonly projectId: string }
   | { readonly kind: "environment"; readonly projectId: string }
   | { readonly kind: "actions"; readonly projectId: string; readonly actionKey: string }
+  | { readonly kind: "shelf-tool"; readonly toolId: string }
   | { readonly kind: "ci-runs"; readonly url: string }
   | {
       readonly kind: "chat";
@@ -244,6 +247,8 @@ export function activityPlaceOf(item: ActivityItem): ActivityPlace {
       return { kind: "environment", projectId: item.projectId };
     case "action-run":
       return { kind: "actions", projectId: item.projectId, actionKey: item.actionKey };
+    case "background-run":
+      return { kind: "shelf-tool", toolId: item.toolId };
   }
 }
 
@@ -259,4 +264,4 @@ export function activityCountWords({
 export const NOTHING_RUNNING = "Nothing is running.";
 export const NOTHING_RUNNING_HERE = "Nothing is running in these Projects.";
 export const WHAT_SHOWS_HERE =
-  "Sessions, test instances, CI runs, environment checks, Off-board Tasks, Connected devices and stalled Tasks show here while they run.";
+  "Sessions, test instances, CI runs, environment checks, Off-board Tasks, Connected devices, background runs and stalled Tasks show here while they run.";

@@ -225,6 +225,16 @@ export class TaskWorktrees {
     return this.branchUpdates.movedAlongBase(await this.projects.read(projectId), taskId, from);
   }
 
+  /** The base's tip the Task's branch started from; undefined while it isn't known. */
+  async startedFrom(projectId: string, taskId: string): Promise<string | undefined> {
+    return this.worktrees.startedFromOf(await this.projects.read(projectId), taskId);
+  }
+
+  /** Whether `commit` is in the history the Task's branch started from. */
+  async startedAfter(projectId: string, taskId: string, commit: string): Promise<boolean> {
+    return this.worktrees.startedAfter(await this.projects.read(projectId), taskId, commit);
+  }
+
   /** The commit and branch the Task's worktree has checked out. */
   async head(projectId: string, taskId: string): Promise<Head> {
     return this.worktrees.head(await this.projects.read(projectId), taskId);

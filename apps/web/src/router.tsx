@@ -95,6 +95,14 @@ import {
   ServerPage,
   ServersPage,
 } from "./surfaces/servers/servers-page.tsx";
+import { AccessTab } from "./surfaces/tool-shelf/access-tab.tsx";
+import { DataTab } from "./surfaces/tool-shelf/data-tab.tsx";
+import { OpenToolPage } from "./surfaces/tool-shelf/open-tool-page.tsx";
+import { ToolRecordTab } from "./surfaces/tool-shelf/record-tab.tsx";
+import { RemovedToolsPage } from "./surfaces/tool-shelf/removed-tools-page.tsx";
+import { ToolShelfPage } from "./surfaces/tool-shelf/tool-shelf-page.tsx";
+import { ToolTab } from "./surfaces/tool-shelf/tool-tab.tsx";
+import { VersionsTab } from "./surfaces/tool-shelf/versions-tab.tsx";
 import { SigningInSection } from "./surfaces/settings/signing-in/signing-in-section.tsx";
 import { TelemetrySection } from "./surfaces/settings/telemetry/telemetry-section.tsx";
 import { UsersSection } from "./surfaces/settings/users/users-section.tsx";
@@ -615,6 +623,77 @@ const serverRoute = createRoute({
   path: "$serverId",
   component: ServerPage,
   staticData: { title: "Servers" },
+});
+
+const toolShelfRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools",
+  component: ToolShelfPage,
+  staticData: { title: "Tool shelf" },
+});
+
+// Its own static segment, so "removed" never reads as a tool's id.
+const removedToolsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools/removed",
+  component: RemovedToolsPage,
+  staticData: { title: "Tool shelf" },
+});
+
+/** What an open tool's address may add: the version whose review is open. */
+export interface OpenToolSearch {
+  readonly review?: number;
+}
+
+const openToolRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "tools/$toolId",
+  component: OpenToolPage,
+  validateSearch: ({ review }: Record<string, unknown>): OpenToolSearch =>
+    typeof review === "number" && Number.isInteger(review) ? { review } : {},
+  staticData: { title: "Tool shelf" },
+});
+
+const toolTabRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "/",
+  component: ToolTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolVersionsRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "versions",
+  component: VersionsTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolRecordRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "record",
+  component: ToolRecordTab,
+  staticData: { title: "Tool shelf" },
+});
+
+// The entry open on the Record tab, which reads it from the address itself.
+const toolRecordEntryRoute = createRoute({
+  getParentRoute: () => toolRecordRoute,
+  path: "$entryId",
+  staticData: { title: "Tool shelf" },
+});
+
+const toolAccessRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "access",
+  component: AccessTab,
+  staticData: { title: "Tool shelf" },
+});
+
+const toolDataRoute = createRoute({
+  getParentRoute: () => openToolRoute,
+  path: "data",
+  component: DataTab,
+  staticData: { title: "Tool shelf" },
 });
 
 /** Stats' Tokens and cost, its full stats over the range named, 7 d when none is (spec 2.11). */
@@ -1302,6 +1381,15 @@ export const router = createRouter({
         projectFeaturesRoute,
         projectAppearanceRoute,
       ]),
+    ]),
+    toolShelfRoute,
+    removedToolsRoute,
+    openToolRoute.addChildren([
+      toolTabRoute,
+      toolVersionsRoute,
+      toolRecordRoute.addChildren([toolRecordEntryRoute]),
+      toolAccessRoute,
+      toolDataRoute,
     ]),
     filesSpacesRoute.addChildren([
       filesSpacesHomeRoute,

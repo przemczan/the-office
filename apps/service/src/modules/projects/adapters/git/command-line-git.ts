@@ -1222,18 +1222,19 @@ export class CommandLineGit extends Git {
   }
 
   async diffSummary(
-    worktreePath: string,
+    folder: string,
     bases: readonly string[],
+    revision: string,
     forkPoints?: readonly string[],
   ): Promise<string> {
     const output = await this.process.output({
-      folder: worktreePath,
+      folder,
       gitArguments: [
         "diff",
         ...DIFF_OPTIONS,
         `--stat=${DIFF_SUMMARY_WIDTH}`,
         `--stat-count=${DIFF_SUMMARY_FILES}`,
-        ...(await this.sinceForked(worktreePath, bases, "HEAD", forkPoints)),
+        ...(await this.sinceForked(folder, bases, revision, forkPoints)),
         "--",
       ],
     });

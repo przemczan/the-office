@@ -1,0 +1,56 @@
+/* A Shelf tool's mark (screens/tool-shelf.md, "A tool's mark"): its icon on a tint of its colour,
+   which reads on the light and the dark palettes alike. */
+.tool-mark {
+  --hue: var(--gray-500);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in oklab, var(--hue) 26%, var(--surface));
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--hue) 13%, var(--surface));
+  color: color-mix(in oklab, var(--hue) 78%, var(--fg-1));
+}
+
+.tool-mark[data-size="head"] {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.tool-mark[data-size="chip"] {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.tool-mark[data-colour="blue"] {
+  --hue: var(--blue-500);
+}
+
+.tool-mark[data-colour="green"] {
+  --hue: var(--green-500);
+}
+
+.tool-mark[data-colour="amber"] {
+  --hue: var(--amber-500);
+}
+
+.tool-mark[data-colour="violet"] {
+  --hue: var(--violet-500);
+}
+
+.tool-mark[data-colour="red"] {
+  --hue: var(--red-500);
+}
+
+/* The design system has no pink. */
+.tool-mark[data-colour="pink"] {
+  --hue: #d6409f;
+}
+
+.tool-mark[data-colour="teal"] {
+  --hue: var(--teal-500);
+}

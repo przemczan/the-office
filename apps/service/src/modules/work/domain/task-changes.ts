@@ -1,5 +1,10 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
-import { userBehind as userBehindAuthor, type Author, type UserRef } from "./author.js";
+import {
+  userBehind as userBehindAuthor,
+  type Author,
+  type Creator,
+  type UserRef,
+} from "./author.js";
 import type { CheckYourselfPlace, LeftToCheck } from "./check-yourself.js";
 import { boardOrder, placementBetween, type Neighbours } from "./manual-order.js";
 import { dropReasonProblems, keptDropReason, type DropReason } from "./drop-reason.js";
@@ -132,7 +137,7 @@ export interface NewTaskSetting extends NewTaskOrigin {
   readonly order: string;
   readonly originIdeaId: string | undefined;
   readonly initiativeId: string | undefined;
-  readonly createdBy: Author;
+  readonly createdBy: Creator;
 }
 
 /**

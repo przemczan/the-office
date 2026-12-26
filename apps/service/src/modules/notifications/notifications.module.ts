@@ -15,6 +15,7 @@ import { NotificationDelivery } from "./application/notification-delivery.js";
 import { NotificationRouting } from "./application/notification-routing.js";
 import { NotificationService } from "./application/notification-service.js";
 import { NowService } from "./application/now-service.js";
+import { ToolRequestsWatch } from "./application/tool-requests-watch.js";
 import { AccountUsage } from "./ports/account-usage.js";
 import { DeskLimit } from "./ports/desk-limit.js";
 import { StartQueue } from "./ports/start-queue.js";
@@ -37,13 +38,15 @@ import { StandInChoicesWaiting } from "./ports/stand-in-choices-waiting.js";
 import { DayFiguresModule } from "./day-figures.module.js";
 import { TaskStageProgress } from "./ports/task-stage-progress.js";
 import { UserActivityRepository } from "./ports/user-activity-repository.js";
+import { ToolRequestsWaiting } from "./ports/tool-requests-waiting.js";
+import { ToolVersionsWaiting } from "./ports/tool-versions-waiting.js";
 import { ReadyAfterWaits } from "./ports/ready-after-waits.js";
 import { WaitingInConversations } from "./ports/waiting-in-conversations.js";
 
 export interface NotificationsModuleOptions {
   /**
    * The modules that provide the ports below: Work, Conversations, Pipelines, People, Projects,
-   * Skills, Office-updates, Users and the Engine, whose Office tool registry takes the Office Manager's
+   * Skills, Tool shelf, Office-updates, Users and the Engine, whose Office tool registry takes the Office Manager's
    * Office status.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
@@ -58,6 +61,8 @@ export interface NotificationsModuleOptions {
   readonly officeFireAlarm: Type<OfficeFireAlarm>;
   readonly resumePlans: Type<ResumePlans>;
   readonly standInChoicesWaiting: Type<StandInChoicesWaiting>;
+  readonly toolVersionsWaiting: Type<ToolVersionsWaiting>;
+  readonly toolRequestsWaiting: Type<ToolRequestsWaiting>;
   readonly pullRequestsWaiting: Type<PullRequestsWaiting>;
   readonly skillUpdatesFound: Type<SkillUpdatesFound>;
   readonly officeUpdateAvailable: Type<OfficeUpdateAvailable>;
@@ -87,6 +92,8 @@ export class NotificationsModule {
     officeFireAlarm,
     resumePlans,
     standInChoicesWaiting,
+    toolVersionsWaiting,
+    toolRequestsWaiting,
     pullRequestsWaiting,
     skillUpdatesFound,
     officeUpdateAvailable,
@@ -117,6 +124,8 @@ export class NotificationsModule {
         { provide: OfficeFireAlarm, useExisting: officeFireAlarm },
         { provide: ResumePlans, useExisting: resumePlans },
         { provide: StandInChoicesWaiting, useExisting: standInChoicesWaiting },
+        { provide: ToolVersionsWaiting, useExisting: toolVersionsWaiting },
+        { provide: ToolRequestsWaiting, useExisting: toolRequestsWaiting },
         { provide: PullRequestsWaiting, useExisting: pullRequestsWaiting },
         { provide: SkillUpdatesFound, useExisting: skillUpdatesFound },
         { provide: OfficeUpdateAvailable, useExisting: officeUpdateAvailable },
@@ -130,6 +139,7 @@ export class NotificationsModule {
         NotificationRouting,
         NotificationsWebEvents,
         OfficeStatusOfficeTools,
+        ToolRequestsWatch,
         DayTokenHistory,
       ],
       exports: [DayTokenHistory],

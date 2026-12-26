@@ -143,7 +143,8 @@ export interface OfferedIn {
  * and for the Caretaker without those its rows leave out at their default
  * (`withoutLeftOutAtDefault`; `setRows` are the rows the card sets). A Stage's fixed list
  * (`stageThread`) is narrowed the same way, never widened (spec 2.3.1). A `consultation` has the
- * tools of its Consultant but `run_command_on_server`.
+ * tools of its Consultant but `run_command_on_server` and those that make or change a tool on the
+ * Tool shelf.
  */
 export function offeredToPerson(
   roleKey: string,
@@ -167,7 +168,7 @@ export function offeredToPerson(
   const named = stageThread
     ? [...homeTools]
     : [...new Set([...homeTools, ...actionTools.map(({ name }) => name)])].filter(
-        (name) => !consultation || name !== RUN_COMMAND_ON_SERVER_TOOL,
+        (name) => !consultation || !isLeftOutOfConsultations(name, groupOf.get(name)),
       );
   // A tool with a row of its own on own work, or ruled by the record a call acts on, is offered
   // while one of those rows isn't Never.
@@ -181,6 +182,19 @@ export function offeredToPerson(
   );
   const offered = offeredTools(named, groupOf, authority, otherGroupsOf);
   return roleKey === CARETAKER ? withoutLeftOutAtDefault(offered, groupOf, setRows) : offered;
+}
+
+/** The groups that make, change, switch off or remove a tool on the Tool shelf (spec 2.19). */
+const CHANGES_THE_TOOL_SHELF: ReadonlySet<AuthorityGroup> = new Set([
+  "makeAndChangeTools",
+  "switchOffAndRemoveTools",
+]);
+
+function isLeftOutOfConsultations(name: string, group: AuthorityGroup | undefined): boolean {
+  return (
+    name === RUN_COMMAND_ON_SERVER_TOOL ||
+    (group !== undefined && CHANGES_THE_TOOL_SHELF.has(group))
+  );
 }
 
 /** The groups of the tools of other modules an Agent Stage's list is narrowed by. */

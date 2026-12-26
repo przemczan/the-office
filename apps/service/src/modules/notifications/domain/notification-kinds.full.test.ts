@@ -35,6 +35,7 @@ describe("ROUTING_LEVELS", () => {
       "needs-you.decision",
       "needs-you.gate",
       "needs-you.message",
+      "needs-you.tool-request",
       "outcomes",
       "outcomes.task-done",
       "outcomes.task-failed",
@@ -68,6 +69,9 @@ describe("ROUTING_LEVELS", () => {
       "office.files-space",
       "office.files-space.unreachable",
       "office.files-space.full",
+      "office.shelf-tool",
+      "office.shelf-tool.create-limit",
+      "office.shelf-tool.background-stopped",
     ]);
   });
 });
@@ -82,6 +86,7 @@ describe("channelsOf", () => {
       "needs-you.decision": ["in-app", "desktop", "phone"],
       "needs-you.gate": ["in-app", "desktop", "phone"],
       "needs-you.message": ["in-app", "desktop", "phone"],
+      "needs-you.tool-request": ["in-app", "desktop", "phone"],
       "outcomes.task-done": ["in-app", "desktop"],
       "outcomes.task-failed": ["in-app", "desktop", "phone"],
       "outcomes.task-paused": ["in-app", "desktop", "phone"],
@@ -106,6 +111,8 @@ describe("channelsOf", () => {
       "office.update.failed": ["in-app"],
       "office.files-space.unreachable": ["in-app"],
       "office.files-space.full": ["in-app"],
+      "office.shelf-tool.create-limit": ["in-app"],
+      "office.shelf-tool.background-stopped": ["in-app"],
     });
   });
 

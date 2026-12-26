@@ -1,11 +1,25 @@
 import { routineScheduleWords } from "@the-office/contracts";
 import type { RoutineEngine, RoutineProblem } from "../domain/routine-problems.js";
-import type { RoutineRunRead } from "../domain/routine-run.js";
+import type { FindingHow, FindingTask, RunFinding } from "../domain/routine-finding.js";
+import { quietResultOf, type RoutineRunRead } from "../domain/routine-run.js";
 import type { Routine, RoutinePublishing, UsageCap } from "../domain/routine.js";
 
 export const PUBLISHING_WORDS: Readonly<Record<RoutinePublishing, string>> = {
   "waits-for-you": "Waits for you",
   "on-its-own": "Publishes on its own",
+};
+
+export const FINDING_HOW_WORDS: Readonly<Record<FindingHow, string>> = {
+  new: "New",
+  "found-again": "Found again",
+  "came-back": "Came back",
+  "dropped-before": "Dropped before",
+};
+
+export const FINDING_STATE_WORDS: Readonly<Record<FindingTask["state"], string>> = {
+  open: "open",
+  done: "Done",
+  dropped: "Dropped",
 };
 
 export function onOffWords(on: boolean): string {
@@ -48,10 +62,21 @@ function runLine(read: RoutineRunRead): string {
   return [
     `- Run ${number}, ${dueAt.toISOString()}${asked}: ${resultWords(read)}`,
     ...(task ? [`"${task.title}" (Task id ${task.taskId})`] : []),
+    ...read.findings.map(findingWords),
   ].join("; ");
 }
 
-function resultWords({ run: { start }, task }: RoutineRunRead): string {
+function findingWords({ how, task }: RunFinding): string {
+  return `finding, ${FINDING_HOW_WORDS[how]}: "${task.title}" (Task id ${task.id})`;
+}
+
+export function resultWords(read: RoutineRunRead): string {
+  const {
+    run: { start },
+    task,
+  } = read;
+  const quiet = quietResultOf(read);
+  if (quiet) return quiet === "findings" ? "Findings" : "Nothing found";
   if (start.kind === "skipped") return "Skipped, as the last Task was still open";
   if (start.kind === "could-not-start") return `Couldn't start: ${start.reasons.join(" ")}`;
   if (!task) return start.kind === "opening" ? "starting" : "Dropped";

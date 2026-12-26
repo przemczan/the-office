@@ -41,6 +41,7 @@ function partsWith(overrides: Partial<ActivityParts>): ActivityParts {
     offBoardTasks: [],
     testInstances: [],
     actionRuns: [],
+    backgroundRuns: [],
     ciRuns: [],
     environmentChecks: [],
     devices: [],
@@ -412,6 +413,30 @@ describe("activityOf, the other work", () => {
         since: hoursAgo(1),
       }),
     ]);
+  });
+
+  it("lists a tool's background run since its start, in no Project, and counts it", () => {
+    const [runId, toolId] = ["run-1", "tool-1"];
+
+    const activity = activityOf(
+      partsWith({
+        backgroundRuns: [{ runId, toolId, name: "Release radar", startedAt: hoursAgo(1) }],
+      }),
+    );
+
+    expect(activity).toMatchObject({
+      count: 1,
+      otherWork: [
+        {
+          kind: "background-run",
+          id: "background-run:run-1",
+          projectId: null,
+          title: "Release radar",
+          link: { kind: "shelf-tool", toolId },
+          since: hoursAgo(1),
+        },
+      ],
+    });
   });
 
   it("lists only CI runs queued, waiting or running", () => {

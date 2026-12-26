@@ -191,13 +191,18 @@ export function authorName(
     : person;
 }
 
-/** Who made a Task, as `authorName` says an Author: The Office for one it made by itself. */
+/**
+ * Who made a Task or captured an Idea, as `authorName` says an Author: "The tool Release radar" for
+ * a Shelf tool, and The Office for a Task it made by itself.
+ */
 export function creatorName(
   creator: TaskCreator,
   roles: readonly Role[] | undefined,
   signedInUserId: string | undefined,
 ): string {
-  return creator.kind === "office" ? "The Office" : authorName(creator, roles, signedInUserId);
+  if (creator.kind === "office") return "The Office";
+  if (creator.kind === "tool") return `The tool ${creator.tool.name}`;
+  return authorName(creator, roles, signedInUserId);
 }
 
 /** Which statements are Reported met and which are the user's own, as the service numbers them. */

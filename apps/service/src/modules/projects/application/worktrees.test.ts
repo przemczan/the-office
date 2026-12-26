@@ -48,6 +48,24 @@ describe("Worktrees.prepare", REAL_GIT_TEST, () => {
     expect(installation).toMatchObject({ kind: "ran", run: { outcome: "passed" } });
   });
 
+  it("keeps the commit the Task's branch started from, whatever it takes in or commits later", async () => {
+    const before = gitIn(repository.path, "rev-parse", "origin/main");
+    const startedAt = await commitOnOrigin(repository, "main", "started-at.txt");
+    const taskId = aTaskId();
+    expect(await worktrees.startedFromOf(project, taskId)).toBeUndefined();
+
+    const { worktree } = await worktrees.prepare(project, taskId);
+    await writeFile(join(worktree.path, "work.txt"), "work\n");
+    const work = await worktrees.commit(project, taskId, "Work");
+    await worktrees.remove(project, taskId);
+    await worktrees.prepare(project, taskId);
+
+    expect(await worktrees.startedFromOf(project, taskId)).toBe(startedAt);
+    expect(await worktrees.startedAfter(project, taskId, before)).toBe(true);
+    expect(await worktrees.startedAfter(project, taskId, String(work))).toBe(false);
+    expect(await worktrees.startedAfter(project, taskId, "f".repeat(40))).toBe(false);
+  });
+
   it.each(["../escape", "a/b", "", "with space"])("refuses the Task id %j", async (taskId) => {
     await expect(worktrees.prepare(project, taskId)).rejects.toThrow(
       /can't name a Task's worktree/,
@@ -99,5 +117,19 @@ describe("Worktrees.remove", REAL_GIT_TEST, () => {
     expect(await stat(worktree.path).catch(() => undefined)).toBeUndefined();
     expect(gitIn(repository.path, "branch", "--list", worktree.branch)).toContain(worktree.branch);
     await rm(installLog, { force: true });
+  });
+
+  it("leaves the Task's changes so far to be read from its branch", async () => {
+    const [unchanged, changed] = [aTaskId(), aTaskId()];
+    await worktrees.prepare(project, unchanged);
+    const { worktree } = await worktrees.prepare(project, changed);
+    await writeFile(join(worktree.path, "kept.txt"), "kept\n");
+    await worktrees.commit(project, changed, "Implement: kept");
+
+    await worktrees.remove(project, unchanged);
+    await worktrees.remove(project, changed);
+
+    await expect(worktrees.changesSoFar(project, unchanged)).resolves.toBeUndefined();
+    await expect(worktrees.changesSoFar(project, changed)).resolves.toContain("kept.txt");
   });
 });

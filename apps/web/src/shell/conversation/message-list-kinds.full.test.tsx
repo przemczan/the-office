@@ -164,6 +164,18 @@ const EVERY_KIND: {
     { at, id: "15", kind: "office-status", roleKey: "office-manager" },
     "An Office status card",
   ],
+  "shelf-tool-version": [
+    {
+      at,
+      id: "16",
+      kind: "shelf-tool-version",
+      roleKey: "cto",
+      toolId: "17",
+      toolName: "Release radar",
+      version: 2,
+    },
+    "Release radarVersion 2",
+  ],
   refusal: [
     { at, id: "16", kind: "refusal", roleKey: "developer", tool: "Write", reason: "Not there" },
     "Write refused",
@@ -282,17 +294,21 @@ describe("MessageList's kinds", () => {
     expect(fold?.querySelector(".message-brief-text")?.textContent).toContain("the Plan");
   });
 
-  it.each(["decision", "proposal", "link-card", "idea", "office-status"] as const)(
-    "keeps a %s in its place between one person's messages",
-    (kind) => {
-      const [card, words] = EVERY_KIND[kind];
-      const log = shownLog([fromPerson("a", "Before"), card, fromPerson("b", "After")]);
-      const text = log.textContent;
-      expect(log.querySelectorAll(".turn")).toHaveLength(2);
-      expect(text.indexOf("Before")).toBeLessThan(text.indexOf(words));
-      expect(text.indexOf(words)).toBeLessThan(text.indexOf("After"));
-    },
-  );
+  it.each([
+    "decision",
+    "proposal",
+    "link-card",
+    "idea",
+    "office-status",
+    "shelf-tool-version",
+  ] as const)("keeps a %s in its place between one person's messages", (kind) => {
+    const [card, words] = EVERY_KIND[kind];
+    const log = shownLog([fromPerson("a", "Before"), card, fromPerson("b", "After")]);
+    const text = log.textContent;
+    expect(log.querySelectorAll(".turn")).toHaveLength(2);
+    expect(text.indexOf("Before")).toBeLessThan(text.indexOf(words));
+    expect(text.indexOf(words)).toBeLessThan(text.indexOf("After"));
+  });
 
   it("tells a Decision card whether the person is answering now", () => {
     const [card] = EVERY_KIND.decision;

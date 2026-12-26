@@ -1,5 +1,5 @@
 import type { EngineId } from "../../engine/index.js";
-import type { ArchivedBy, Author } from "./author.js";
+import type { ArchivedBy, Author, Creator } from "./author.js";
 import type { BranchDeletionRecord } from "./branch-deletion.js";
 import type { DropReason } from "./drop-reason.js";
 import type { EngineStandIn } from "./stand-ins-at-start.js";
@@ -98,6 +98,8 @@ export interface RoutineRunOfTask {
    * from when on taking it out is the user's.
    */
   readonly parkedByCap?: "resume-to-queue" | "resume-queued";
+  /** Set once it ended with nothing published and nothing left to tell the user (spec 2.20). */
+  readonly endedQuietly?: true;
 }
 
 /** One unit of work in one Project, done when its Definition of Done is met. */
@@ -242,7 +244,7 @@ export interface Task {
   readonly initiativeId: string | undefined;
   /** Each Move to another Project, oldest first (task-move.ts). */
   readonly projectMoves: readonly ProjectMove[];
-  readonly createdBy: Author;
+  readonly createdBy: Creator;
   readonly createdAt: Date;
   /**
    * When it was archived, while it is (task-archive.ts): a mark on a Done or Dropped Task that takes

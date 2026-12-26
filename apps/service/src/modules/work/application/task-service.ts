@@ -9,7 +9,7 @@ import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
-import type { Author, UserRef } from "../domain/author.js";
+import type { Author, Creator, UserRef } from "../domain/author.js";
 import type { LeftToCheck } from "../domain/check-yourself.js";
 import { boardOrder, orderAfter } from "../domain/manual-order.js";
 import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/state-change.js";
@@ -71,7 +71,9 @@ import {
   removeDependency,
   type DependencyChanges,
 } from "../domain/task-dependencies.js";
+import { endQuietly } from "../domain/routine-task.js";
 import {
+  TaskArchived,
   TaskAutoModeMerged,
   TaskResumed,
   type TaskMovedToProject,
@@ -115,7 +117,12 @@ import { KnownProjects } from "../ports/known-projects.js";
 import { ProjectGitStateOperations } from "../ports/project-git-state-operations.js";
 import { ProjectWorktrees } from "../ports/project-worktrees.js";
 import { RecordEdits } from "../ports/record-edits.js";
-import { TaskRepository, type NeighbourIds, type TaskUpdate } from "../ports/task-repository.js";
+import {
+  TaskRepository,
+  type NeighbourIds,
+  type NewestTasksQuery,
+  type TaskUpdate,
+} from "../ports/task-repository.js";
 import { publishDependencyChanges } from "./dependency-events.js";
 import { HeldBranches } from "./held-branches.js";
 import { changeTaskAutoMode } from "../domain/auto-mode.js";
@@ -170,6 +177,11 @@ export class TaskService {
     private readonly filesSpaceChanges: FilesSpaceWorkChangeRepository,
   ) {}
 
+  /** Why `create` would refuse the Task, its Project aside. */
+  problemsOf(given: NewTask): readonly string[] {
+    return newTaskProblems(given);
+  }
+
   /**
    * A new Task in Backlog, with no Pipeline yet, last on the board, with a Plan and a Definition of
    * Done, unconfirmed, when its creator writes both, and where it comes from: whether The Office
@@ -178,7 +190,7 @@ export class TaskService {
    */
   async create(
     given: NewTask,
-    createdBy: Author,
+    createdBy: Creator,
     written?: WrittenPlanAndDefinitionOfDone,
     origin: NewTaskOrigin = {},
     id: string = randomUUID(),
@@ -285,6 +297,14 @@ export class TaskService {
   /** Those of the Tasks there are, archived ones too, by their ids, in one read. */
   async findAll(ids: readonly string[]): Promise<readonly Task[]> {
     return ids.length === 0 ? [] : this.repository.findAll(ids);
+  }
+
+  /**
+   * The Tasks the query asks for, archived ones too, without their long texts, the newest created
+   * first; none kept off the board.
+   */
+  newestCreated(query: NewestTasksQuery): Promise<readonly TaskSummary[]> {
+    return this.repository.newestCreated(query);
   }
 
   /** The Tasks that moved to Done at or after `since`, each once, archived ones too. */
@@ -910,6 +930,20 @@ export class TaskService {
    */
   async complete(id: string, leftToCheck: readonly LeftToCheck[]): Promise<Task> {
     return this.update(id, (task) => completeTask(task, leftToCheck));
+  }
+
+  /**
+   * The Pipeline of a Routine's Task is over with nothing to tell the user (spec 2.20, "A quiet
+   * end"): Done and archived at once. A Task held meanwhile stays as it is.
+   */
+  async completeQuietly(id: string): Promise<Task> {
+    const at = new Date();
+    const { task, event } = await this.repository.update(id, (held) => endQuietly(held, at));
+    if (event) {
+      await this.events.publish(event);
+      await this.events.publish(new TaskArchived(id, at));
+    }
+    return task;
   }
 
   /** Refuses a link to a Task there is none of. */

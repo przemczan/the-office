@@ -14,6 +14,8 @@ import {
   officeUpdated,
   officeUpdateFailed,
   samePointer,
+  shelfToolBackgroundStopped,
+  shelfToolCreateLimit,
   taskDone,
   taskFailed,
   taskNotStarted,
@@ -31,6 +33,7 @@ import {
   withTimeWorded,
   type NotificationDraft,
   type WindowReading,
+  toolRequestWaiting,
 } from "./notification.js";
 
 const CLAUDE_CODE = { id: "claude-code", name: "Claude Code" };
@@ -239,6 +242,76 @@ describe("the Notifications' content", () => {
       filesSpaceId: DOCS.id,
     });
     expect(raised(filesSpaceUnreachable(DOCS, "refused", undefined)).channels).toEqual(["in-app"]);
+  });
+
+  it("tells of a tool at its limit, in the first person or the UI's voice, until it is opened", () => {
+    const tool = { id: "tool-1", name: "Invoice splitter" };
+    const draft = shelfToolCreateLimit(tool, 20, undefined);
+
+    expect([shelfToolCreateLimit(tool, 20, "office-manager"), draft].map(content)).toEqual([
+      [
+        "office.shelf-tool.create-limit",
+        "office-manager",
+        "I'm refusing more from the tool Invoice splitter: it reached its limit of 20 Ideas and Tasks an hour.",
+      ],
+      [
+        "office.shelf-tool.create-limit",
+        null,
+        "The tool Invoice splitter reached its limit of 20 Ideas and Tasks an hour. More are refused for now.",
+      ],
+    ]);
+    expect(draft.shortLine).toBe("Invoice splitter reached its limit");
+    expect(draft.pointsTo).toEqual({ kind: "shelf-tool", toolId: "tool-1" });
+    expect(raised(draft).channels).toEqual(["in-app"]);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(draft))).toBe(true);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-2" }, raised(draft))).toBe(false);
+  });
+
+  it("tells why a tool's background part was stopped, until the tool is opened", () => {
+    const tool = { id: "tool-1", name: "Release radar" };
+    const failing = { why: "failing", runs: 5 } as const;
+    const draft = shelfToolBackgroundStopped(tool, failing, undefined);
+
+    expect(
+      [
+        shelfToolBackgroundStopped(tool, failing, "office-manager"),
+        draft,
+        shelfToolBackgroundStopped(tool, { why: "too-often", runs: 100 }, undefined),
+      ].map(({ line }) => line),
+    ).toEqual([
+      "I stopped the background part of the tool Release radar: 5 runs failed in a row.",
+      "The background part of the tool Release radar was stopped: 5 runs failed in a row.",
+      "The background part of the tool Release radar was stopped: it ran 100 times within an hour.",
+    ]);
+    expect(draft.kind).toBe("office.shelf-tool.background-stopped");
+    expect(draft.shortLine).toBe("Release radar's background part stopped");
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(draft))).toBe(true);
+  });
+
+  it("tells what a tool asks to create, until that request ends and never by a look", () => {
+    const request = { id: "request-1", toolId: "tool-1", toolName: "Advisory watch" };
+    const task = toolRequestWaiting({ ...request, content: { record: "task" } }, "office-manager");
+    const idea = toolRequestWaiting({ ...request, content: { record: "idea" } }, undefined);
+
+    expect([task, idea].map(content)).toEqual([
+      [
+        "needs-you.tool-request",
+        "office-manager",
+        "The tool Advisory watch asks to create a Task, and waits for your answer.",
+      ],
+      [
+        "needs-you.tool-request",
+        null,
+        "The tool Advisory watch asks to capture an Idea, and waits for your answer.",
+      ],
+    ]);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(task))).toBe(false);
+    expect(handles({ kind: "tool-request-ended", requestId: "request-2" }, raised(task))).toBe(
+      false,
+    );
+    expect(handles({ kind: "tool-request-ended", requestId: "request-1" }, raised(task))).toBe(
+      true,
+    );
   });
 
   it("tells a test instance's state in the UI's voice, naming its Initiative or its branch", () => {

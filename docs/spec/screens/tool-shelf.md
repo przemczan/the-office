@@ -1,0 +1,190 @@
+# Tool shelf
+
+Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the empty shelf), an open tool's head and tabs (Tool, Versions, Record, Access, Data), its notices, Full screen, the windows Allow access, Review, "asks to create", Use version, Files, Name and icon and Remove, its cards in a chat and in Needs you, the phone layout.
+
+> **Built in part** ([the design](../../design/tool-shelf.html)). The rules behind it are in [2.19](../2.19-tool-shelf.md), and what waits for later Tasks in [2.19 What is built](../2.19-tool-shelf.md#what-is-built).
+
+## Not built yet
+
+- On the [Record tab](#record-tab), the filter, openings and changes.
+- **Open the record**, on the Access tab and where a tool left its page.
+- On the Access tab, the sites and devices of the last 7 days.
+- The last error in the notice of a stop, which says only why it was stopped.
+- What [Remove](#remove)'s window says of what the tool created.
+
+## Where it is
+
+- Routes:
+  - `/tools`: the shelf;
+  - `/tools/removed`: Removed tools;
+  - `/tools/$toolId`: an open tool, on its Tool tab;
+  - `/tools/$toolId/versions`, `/record`, `/access` and `/data`: its other tabs; `/record/$entryId` has that entry open;
+  - `?review=<version>` on any of an open tool's addresses opens that version's [review](#reviewing-a-version).
+- Open it from the Tool shelf item in the rail, on a phone from the More sheet ([shell.md](shell.md#rail)).
+- The page title is "Tool shelf"; its crumb is the count of tools ("1 tool" or "N tools") on the shelf, "Removed tools" there, else the open tool's name.
+- The Project filter doesn't narrow it: a tool is in no Project.
+
+## The shelf
+
+- A line, "Small tools Agents built for you, shared by everyone here.", with **New tool** (primary, plus icon) at its end.
+- Every tool as a tile, by name, in as many columns as fit at 248px or wider. The whole tile opens the tool.
+- A tile: the tool's [mark](#a-tools-mark), its name, What it does in two lines at most, then "Version N", with "· Runs in the background" while it is allowed, not stopped, and the tool is on.
+- A badge at its corner only when there is something to know: **Waits for you**, **Background stopped** or **Switched off** (its mark and words muted too). Of several, the first of these shows.
+- **New tool** opens the chat drawer on a new Thread with the holder of the duty [Builds tools](../2.19-tool-shelf.md#builds-tools), its message box reading "Describe the tool, such as: a page that shows when the bins are collected".
+  - While nobody holds the duty, a note takes the button's place: "Nobody holds Builds tools. Ask anyone who may make tools, or choose who in Settings › Duties." While its holder has no chat, the note starts "Marek holds Builds tools, and has no chat."
+- **Examples**, under the tiles, or under the empty shelf, while no tool on the shelf came from them: "Adding one makes a tool of your own.", then a dashed card per [example](../2.19-tool-shelf.md#examples) with its mark, its name, what it does and **Add to the shelf**, which opens the review of its version 1.
+- **Removed tools (N)** at the foot, while there is one.
+
+### Removed tools
+
+- A card with a row per tool: "Removed by <user> on <date>, deleted for good on <date>", **Restore** and **Delete for good** (red), which asks first in a small window; **Back to the shelf** in its head.
+- Foot: "Restore brings a tool back with its versions and data, and with no access until you allow it again."
+
+### A tool's mark
+
+- An icon in a rounded square, in one of eight colours: blue, green, amber, grey, violet, red, pink and teal. It is grey while the tool is switched off.
+- It stands for the tool everywhere: its tile, its head, its windows, its chat card, its chip and its Needs you card.
+
+## An open tool
+
+- Its head: its mark, its name and its badge, then **Ask for a change** (message icon), **Switch off**, **Full screen** (an icon, on the Tool tab alone) and **More actions**.
+- **More actions**: **Name and icon** and, in red, **Remove from the shelf**.
+- Its tabs: **Tool**, **Versions** (with "1" while a version waits), **Record** (with the count of the requests that wait for you), **Access**, **Data**.
+- **Ask for a change** opens a new Thread as New tool does, with the tool mentioned in its message box.
+
+### Tool tab
+
+- The tool's own page fills everything under the tabs, edge to edge, with nothing of The Office's over it but the one notice line above it:
+  - blue: "Version 8 waits for you." with what it asks for, "Version 7 goes on meanwhile." and **Review**;
+  - blue: "Version 8 is ready. You have version 7 open." with **Reload**;
+  - red: "Its background part was stopped today at 03:12," with why, "after 5 failed runs in a row." or "after 100 runs within an hour.", **Ask for a fix** and **Start again**, whose toast says "The background part runs again.";
+  - red, under the [fire alarm](../2.19-tool-shelf.md#the-fire-alarm-and-restarts): "The fire alarm is on." with what the tool can't do now: "Its background runs wait for the all clear.", under ASAP "Release radar can't create Tasks" too. A tool the alarm doesn't touch shows none.
+- Of several, one shows: the fire alarm, then the stop, then the version that waits, then the one that is ready.
+- In the page's place, a centred block with one main button:
+  - **Switched off:** "Release radar is switched off", by whom and when, "Its page doesn't open and nothing of it runs. Its data, versions and access stay as they are." and **Switch on**;
+  - **no version in use yet:** "Version 1 waits for you", who made it and what it asks for, and **Review**;
+  - **it left its page:** "The tool left its page", **Reload** and **Open the record**.
+- **Full screen** gives the page the whole window under a dark bar with the tool's name, "a tool on your Tool shelf" and **Leave full screen**; Esc leaves it while the bar has the focus.
+
+### Versions tab
+
+- A card **Versions** with its count, newest first. A row: its number, the line saying what changed, "<who>, <when> · N files, N KB", **Files** and **Use this version**.
+- The version in use is tinted, with the accent bar and **In use** in the button's place; the one that waits has **Waits for you** and **Review**.
+- A line between two rows says where the saved data changed shape, and until when a copy from before it is kept.
+- **Files** opens a window "Files of version N": the files with their sizes on the left, the one picked on the right, to read only.
+- **Use this version** opens a window:
+  - small, when the data has the same shape: "Use version 6?", what the tool opens as, "Your saved data stays as it is", **Use version 6**;
+  - medium, when it hasn't: "Use version 5?" and which data to start with, **The copy from before version 6** (recommended, picked at first) or **The data as it is now**, each with what is in it; "The data you don't pick is kept as a copy for 30 days, on the Data tab.";
+  - when that version asks for more than is allowed now, the [review](#reviewing-a-version) opens instead, with that choice of data in it when it needs one.
+
+### Record tab
+
+- A card **Waits for you** over everything, while the tool asked first from the background: a row per request, "Asks to create the Task “<title>”", "In the background, <when>. You can answer it until <when>." and **Answer**.
+  - Answer opens the window [Asked first](#asked-first). Closing it there leaves the request waiting.
+- A filter, **Everything**, **Runs**, **Openings**, **Creates and changes** and **Errors and refusals**; a failed run is in Runs and in the last.
+- A [list and details](../4.1-ui-rules.md#list-and-details): the entries by day, newest first, each with an icon, what happened, its time and a line under it; everything about the one picked on the right.
+- A **create**: "Created the Task “<title>”", "Asked to create the Task “<title>”" or "Refused: the Task “<title>”", an Idea alike.
+  - Under it: "Allowed by <user>", "Declined by <user>", "Not answered", "Version N, open by <user>" (or "in the background"), or why it was refused, with "N times." when more than once.
+  - Its details: the Task or Idea (a link to the one made), Why it was refused, When, Version, Who had it open ("Nobody: it ran in the background"), and Asked first with who answered and when.
+- With no entry in the address the newest is open. **Show more** reads the next page.
+- A **background run**: "Running in the background", "Ran in the background", "Failed in the background", "Stopped by the fire alarm", "Stopped, as it was switched off" or "Cut by a restart".
+  - Under it: its error with the file and line, else how many events it had.
+  - Its details:
+    - its error in a red block with the file and line;
+    - When, with how long it took, and Version;
+    - What set it off: each event, a link to its record (a request's to its entry here), with the states before and after and when;
+    - What it read, "3 Projects, 14 Tasks", or "Nothing";
+    - Internet: a line per site, "2 requests, 12 KB, 1 failed", or "Nothing";
+    - Tries: whether its events were given the first time or the second;
+    - Events not given, only when there are any: how many were skipped, dropped or left out, each with why;
+    - **What it logged**, as plain text, with how many more lines weren't kept.
+- A failed run or an opening with an error has **Ask for a fix**, which opens a Thread as Ask for a change does; beside it, "The Agent reads this record itself, so there is nothing to copy."
+- Foot: "Kept for 90 days; creates and changes for as long as the tool."
+
+### Access tab
+
+- **What it may do in The Office**: a row per access the version in use asks for (what it is, what it lets the tool do, "The tool says:" with its reason) and its setting, a segmented control of Off, Asked first and Allowed as the [access list](../2.19-tool-shelf.md#the-access-list) has them; then **In which Projects**. Each change counts at once.
+  - While any reading is Allowed, over the rows: "It can send anything it reads anywhere on the internet. Set reading to Off if you wouldn't be fine with that."
+  - A tool that asks for nothing: "It asks for nothing of The Office."
+- **No version in use yet:** it says so, with **Review**, as access is given on the version's review.
+- **Background**: **Runs in the background**, Off or Allowed, with its reason and "What sets it off: when a Task is Done."; else "Version 7 has no background part.", with what version 8 asks to run on and **Review version 8** when that one asks for it.
+  - While it is stopped, the red block of the [notice](#tool-tab), with **Start again**.
+  - While its runs wait, such as for Docker, a warning "Its background runs wait" with why.
+- **Internet and home network**: "Any address on the internet, through The Office's server. Every tool may, so there is nothing to allow for it. The Office itself and its workstation are never reachable.", then:
+  - a tool that asks for the home network: the row **Reach your home network**, "Read from and send commands to any device there, such as a router, a meter or a server.", with its reason and Off or Allowed;
+  - else "Version 7 doesn't ask for your home network, so it can't reach it.";
+  - the sites and devices of the last 7 days with their requests, a device marked "at home", and **Open the record**.
+  - The warning over the rows of The Office shows here instead when the home network is all the tool may read.
+
+### Data tab
+
+- **Saved data**: how much of its limit is used, on a bar, how many values and when they last changed, **Download** and **Clear** (red), which asks first in a small window; and the note "Not a place for passwords or keys": "What is typed into a tool is plain data, readable in The Office's backups. A tool's code can also write it to its log, which Agents read."
+- **Copies**: a row per copy with what it was taken before, when, its size and until when it is kept, **Download** and **Bring back**, which asks first.
+
+## Its windows
+
+- Each is a [window](../4.1-ui-rules.md#windows) of The Office's, drawn outside the tool's page.
+
+### Reviewing a version
+
+- Medium. Its title is **Allow access** when the version asks for more, else **Review version N**, with the tool's mark, name and version.
+- From the top:
+  - what changed, who made it, when, in which Thread (a link), how many files changed, and **Show its files**;
+  - **Why it waits for you**, when it isn't for what it asks: who may not do themselves what the tool may, or who asked to use a version that reads an older shape of the saved data;
+  - **Which data to start with**, for such a version: the two choices of [Use this version](#versions-tab);
+  - **It asks for** (a first version) or **It asks for N more**, the rows of the [Access tab](#access-tab) with their settings, **Reach your home network** among them;
+  - **Allowed already**, as badges, "Change these on its Access tab"; a first version that asks to read or create anything of The Office shows **In which Projects** here;
+  - "Every tool may reach any address on the internet, but your home network only if you allow it, and The Office and its workstation never."
+- Between the body and the bar, never scrolled away, while any reading, the home network included, is allowed already, or asked for and not at Off: "**Release radar can send anything it reads anywhere on the internet.** Allow it only if you'd be fine with that."
+- Its bar: **Allow N and use version 8** (primary, N counting the rows not at Off), **Use without it**, **Keep version 7**, and Close, which chooses nothing. With every row at Off, or nothing asked, the first is **Use version 8** and the second goes. A first version has no Keep.
+- While a tab of the device is shared with operate access, a red alert "Stop sharing this tab first" with **Stop sharing** is at the top, and the buttons that give access are disabled, saying so. A share of another tab of the device shows as the service's refusal, once a button is pressed.
+
+### Asked first
+
+- Medium, over the open tool, or from the [Record tab](#record-tab) for a request from the background: "Release radar asks to create a Task" (or "to capture an Idea"), with the record as it would be made: its Project (or "Office-wide"), and for a Task its Kind, Priority, Tags and "Comes to Backlog"; then its title and its whole text, as plain text in a frame of their own.
+- Above the bar, never scrolled away: "These are the tool's words. Nothing starts by itself: the Task comes to Backlog with Auto mode off. To stop being asked, set Create Tasks to Allowed on the tool's Access tab." For an Idea, it waits in Ideas, and the access is Capture Ideas.
+- **Create the Task** or **Create the Idea** (primary), **Don't create it**, and Close, which means don't for an ask from the page and leaves one from the background waiting. Nothing in the window, Close and Esc included, takes a press in its first half second.
+- Further asks wait behind it, each in a window of its own.
+- A toast says how it ended: "The Task was created in Backlog.", "The Idea was created.", or "The Task wasn't created." with why.
+- An answer that couldn't be sent keeps the window open, with "Your answer wasn't taken" and the service's words.
+
+### Name and icon
+
+- Medium: **Name**, **What it does** ("One line, shown on its tile."), **Icon** and **Colour**, each a row of tiles, and **Save**.
+
+### Remove
+
+- Small, "Remove Release radar?": "It leaves the shelf for everyone, stops running and loses its access. Its versions, data and record are kept for 30 days under Removed tools.", what it created that stays, and **Remove** (red).
+
+## Elsewhere
+
+- **In a chat,** each version an Agent makes shows as a card: the tool's mark, its name, "Version 8 · 3 files changed", **In use** or **Waits for you** (with an amber edge), what changed, then **Open**, or **Review** and **Open version 7**.
+- **In Needs you:**
+  - "Version 8 of the tool Release radar waits for you", when it was made, what it asks for or why else it waits, and **Review**;
+  - "The tool Advisory watch asks to create a Task", the record as in [Asked first](#asked-first), "A request nobody answers ends after 7 days.", **Create the Task** and **Don't create it**; the answer is final, and the toast is Asked first's.
+- **In Activity,** each background run while it runs: [Activity › Other running work](activity.md#other-running-work).
+- **As Notifications,** a request from the background and the two that only tell: [2.7 Tool shelf Notifications](../2.7-notifications.md#tool-shelf-notifications).
+
+## States
+
+- **No tool yet:** a card "No tools yet", "Describe a small tool in a chat: a list you share, a converter, a page that watches something. An Agent builds it, and it stays here for everyone.", **New tool** and "New tool opens a chat with <name>, who holds Builds tools."; Examples under it.
+- **An empty record:** "Nothing here yet", "What the tool creates, what it is refused and its background runs show here." A failed read of it: "The record can't be read"; an entry that isn't there: "This entry isn't in the record."
+- A failed read of the tools shows the danger alert "The tools can't be read" with the service's words.
+- An address of no tool says "This tool isn't on the shelf any more.", with **Removed tools** when it is there.
+- **Page width 1000px and under:** the record's list narrows to 300px at most; nothing else changes.
+
+### On a phone
+
+- 600px and under ([Phone](../4.1-ui-rules.md#phone)):
+  - the shelf is one card of rows with a chevron, each with its badge under its words, and **New tool** is full width;
+  - an open tool shows alone with **Back to Tool shelf** in the top bar; Full screen stays in its head, and Ask for a change and Switch off move to its **More actions** Sheet, above Name and icon and Remove;
+  - the notice line's buttons are full width under its words;
+  - the Record tab shows the list, then the entry picked alone with **All entries**;
+  - a row's settings go under its words, as wide as the row.
+- **Reviewing a version** and **Asked first** keep every choice in their bar, one under another, and not under More actions: a choice that gives less is never harder to find than the one that gives more.
+
+## Domain facts
+
+- The tools, their versions, access, data, record and limits: [2.19](../2.19-tool-shelf.md).
+- What the users alone may do here: [2.19 Who gives access](../2.19-tool-shelf.md#who-gives-access).
+- The duty Builds tools: [2.2 Duties](../2.2-people.md#duties).

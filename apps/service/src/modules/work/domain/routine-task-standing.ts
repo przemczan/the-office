@@ -36,6 +36,8 @@ export interface RoutineTaskStanding {
   readonly taskId: string;
   readonly title: string;
   readonly status: RoutineTaskStatus;
+  /** Whether it is Done by a quiet end, with nothing published. */
+  readonly endedQuietly: boolean;
   /** When it first started; undefined before. */
   readonly startedAt: Date | undefined;
   /** When it was Done or Dropped; undefined while it is open. */
@@ -60,6 +62,7 @@ export function routineTaskStandingOf(task: Task, parts: RoutineTaskParts): Rout
     taskId: task.id,
     title: task.title,
     status: statusOf(task, parts),
+    endedQuietly: task.state === "done" && task.routineRun?.endedQuietly === true,
     startedAt: parts.stateChanges.find(({ to }) => to === "in-progress")?.at,
     endedAt: task.state === "done" || task.state === "dropped" ? task.endedAt : undefined,
     tokens: parts.tokens,

@@ -95,6 +95,13 @@ describe("targetOf", () => {
     });
   });
 
+  it("opens a Shelf tool at its record", () => {
+    const toolId = "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
+    expect(targetOf({ pointsTo: { kind: "shelf-tool", toolId }, roleKey: "receptionist" })).toEqual(
+      { to: "/tools/$toolId/record", params: { toolId } },
+    );
+  });
+
   it("opens an Action run's log in its Action's History", () => {
     const runId = "4e9d7c4b-9d88-4f4f-8a84-5c3a8d4f0b43";
     expect(

@@ -1,5 +1,5 @@
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
-import type { Author } from "./author.js";
+import type { Author, Creator } from "./author.js";
 import { newIdeaProblems, trimmedNewIdea, type Idea, type IdeaEdit, type NewIdea } from "./idea.js";
 import {
   IdeaCaptured,
@@ -32,7 +32,7 @@ export interface IdeaChange<Event extends DomainEvent> {
 export function captureIdea(
   id: string,
   given: NewIdea,
-  capturedBy: Author,
+  capturedBy: Creator,
   capturedAt: Date,
   foundWhileWorkingOn?: string,
 ): IdeaChange<IdeaCaptured> {
@@ -80,6 +80,7 @@ const SHAPED_IDEA_NOT_EDITABLE = "A shaped Idea can't be edited; edit what it wa
 export interface Shaping {
   readonly ideaShaped: IdeaChange<IdeaShaped>;
   readonly taskCreated: TaskChange<TaskCreated>;
+  readonly shapedBy: Author;
 }
 
 /**
@@ -100,7 +101,9 @@ export interface IdeaTaskShaping {
 export function shapeIdeaIntoTask(
   idea: Idea,
   task: IdeaTaskShaping,
-  setting: Omit<NewTaskSetting, "originIdeaId" | "initiativeId">,
+  setting: Omit<NewTaskSetting, "originIdeaId" | "initiativeId" | "createdBy"> & {
+    readonly createdBy: Author;
+  },
   at: Date,
 ): Shaping {
   refuseShaping(idea);
@@ -122,6 +125,7 @@ export function shapeIdeaIntoTask(
       event: new IdeaShaped(idea.id, task.projectId, task.id, at),
     },
     taskCreated,
+    shapedBy: setting.createdBy,
   };
 }
 

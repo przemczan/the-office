@@ -9,17 +9,21 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
+import { PostgresRoutineFindingRepository } from "../adapters/postgres/postgres-routine-finding-repository.js";
 import { PostgresRoutineRepository } from "../adapters/postgres/postgres-routine-repository.js";
 import { PostgresRoutineRunRepository } from "../adapters/postgres/postgres-routine-run-repository.js";
 import { RoutineChanged, RoutineCouldNotStart } from "../domain/routine-events.js";
 import type { RoutineRun, RunNowBy } from "../domain/routine-run.js";
 import type { Routine } from "../domain/routine.js";
+import { RoutineFindingRepository } from "../ports/routine-finding-repository.js";
+import { RoutineFindingTasks } from "../ports/routine-finding-tasks.js";
 import { RoutinePipelines } from "../ports/routine-pipelines.js";
 import { RoutineProjects } from "../ports/routine-projects.js";
 import { RoutineRepository } from "../ports/routine-repository.js";
 import { RoutineRunRepository } from "../ports/routine-run-repository.js";
 import { RoutineRunTasks } from "../ports/routine-run-tasks.js";
 import {
+  RoutineFindingTasksStandIn,
   RoutinePipelinesStandIn,
   RoutineProjectsStandIn,
   RoutineRunTasksStandIn,
@@ -43,6 +47,7 @@ function dayAt(days: number, hours: number): Date {
 
 const projects = new RoutineProjectsStandIn();
 const pipelines = new RoutinePipelinesStandIn();
+const findingTasks = new RoutineFindingTasksStandIn();
 let database: FreshTestDatabase;
 let schedule: ManualSchedule;
 let tasks: RoutineRunTasksStandIn;
@@ -63,6 +68,8 @@ function startOffice(testInstance = OfficeTestInstance.OFF) {
       { provide: RoutineProjects, useValue: projects },
       { provide: RoutinePipelines, useValue: pipelines },
       { provide: RoutineRunTasks, useValue: tasks },
+      { provide: RoutineFindingRepository, useClass: PostgresRoutineFindingRepository },
+      { provide: RoutineFindingTasks, useValue: findingTasks },
       EventBus,
       RoutineClock,
       RoutineLocks,

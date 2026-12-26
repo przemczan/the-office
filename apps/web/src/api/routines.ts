@@ -12,6 +12,7 @@ import {
   routineRunsSchema,
   routineSchema,
   routineWebEventSchema,
+  taskRoutineFindingSchema,
   type Routine,
   type RoutineConfirmation,
   type RoutineFields,
@@ -47,6 +48,13 @@ export const routineQueries = {
     queryOptions({
       queryKey: [...ROUTINES, "runs", routineId],
       queryFn: ({ signal }) => getFromApi(`/routines/${routineId}/runs`, routineRunsSchema, signal),
+    }),
+  /** Where a finding's Task comes from; null for any other Task. */
+  taskFinding: (taskId: string) =>
+    queryOptions({
+      queryKey: [...ROUTINES, "task-finding", taskId],
+      queryFn: ({ signal }) =>
+        getFromApi(`/tasks/${taskId}/routine-finding`, taskRoutineFindingSchema, signal),
     }),
   /** The engines a Pipeline's Stages would run on, for the editor's Usage cap. */
   engines: (projectId: string, pipelineId: string) =>
@@ -128,6 +136,8 @@ export const routineEventInvalidations: Readonly<
       routineQueries.ofProject(projectId).queryKey,
       routineQueries.one(routineId).queryKey,
       routineQueries.runs(routineId).queryKey,
+      // A run can find any finding's Task again.
+      [...ROUTINES, "task-finding"],
       // An unchanged schedule's due times count from its last save.
       [...ROUTINES, "due-times", projectId],
       // Each change is a Project setting change, which Recent activity shows.

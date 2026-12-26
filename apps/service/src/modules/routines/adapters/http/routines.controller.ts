@@ -18,15 +18,22 @@ import {
   type RoutineDueTimes,
   type RoutineEngines,
   type RoutineRuns as RoutineRunsResponse,
+  type TaskRoutineFinding,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
+import { RoutineFindings } from "../../application/routine-findings.js";
 import { RoutineRuns } from "../../application/routine-runs.js";
 import { Routines } from "../../application/routines.js";
 import { officeTimeZone } from "../office-time-zone.js";
 import { RoutineRefusalsFilter } from "./routine-refusals.filter.js";
-import { routineEngineResponse, routineResponse, routineRunResponse } from "./routine-responses.js";
+import {
+  routineEngineResponse,
+  routineResponse,
+  routineRunResponse,
+  taskRoutineFindingResponse,
+} from "./routine-responses.js";
 
 const enginesQuerySchema = z.object({ pipelineId: z.string().min(1) });
 
@@ -56,6 +63,7 @@ export class RoutinesController {
   constructor(
     private readonly routines: Routines,
     private readonly runs: RoutineRuns,
+    private readonly findings: RoutineFindings,
   ) {}
 
   @Get("projects/:projectId/routines")
@@ -71,7 +79,13 @@ export class RoutinesController {
 
   @Get("routines/:id/runs")
   async runsOf(@Param("id", ParseUUIDPipe) id: string): Promise<RoutineRunsResponse> {
-    return { runs: (await this.runs.listOf(id)).map(routineRunResponse) };
+    const { runs, nextLooksFrom = null } = await this.runs.listWithNextLook(id);
+    return { runs: runs.map(routineRunResponse), nextLooksFrom };
+  }
+
+  @Get("tasks/:id/routine-finding")
+  async findingOf(@Param("id", ParseUUIDPipe) id: string): Promise<TaskRoutineFinding> {
+    return taskRoutineFindingResponse(await this.findings.originOf(id));
   }
 
   @Get("projects/:projectId/routines/engines")

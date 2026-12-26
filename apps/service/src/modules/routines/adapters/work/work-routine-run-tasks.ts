@@ -73,6 +73,10 @@ export class WorkRoutineRunTasks extends RoutineRunTasks {
     return this.standings.ofTasks(taskIds);
   }
 
+  lastHandoverNoteOf(taskId: string): Promise<string | undefined> {
+    return this.standings.lastHandoverNoteOf(taskId);
+  }
+
   onMoved(tell: (taskId: string) => Promise<void>): void {
     for (const eventClass of [
       TaskStateChanged,

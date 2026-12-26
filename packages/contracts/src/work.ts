@@ -53,6 +53,24 @@ export const authorSchema = z.discriminatedUnion("kind", [
 ]);
 export type Author = z.infer<typeof authorSchema>;
 
+/** A Shelf tool a record names: its id, with its name and version as they were then. */
+export const toolRefSchema = z.object({
+  toolId: z.uuid(),
+  name: z.string(),
+  version: z.int().positive(),
+});
+export type ToolRef = z.infer<typeof toolRefSchema>;
+
+/**
+ * Who captured an Idea: an Author, or a Shelf tool, with the user who had it open, null for one
+ * that ran in the background (spec 2.19, "Creating Ideas and Tasks").
+ */
+export const creatorSchema = z.discriminatedUnion("kind", [
+  ...authorSchema.options,
+  z.object({ kind: z.literal("tool"), tool: toolRefSchema, openedBy: userRefSchema.nullable() }),
+]);
+export type Creator = z.infer<typeof creatorSchema>;
+
 /** A Task's Kind (spec §2.1): what it is, which decides its default Pipeline and its commit type. */
 export const TASK_KINDS = ["feature", "bug", "chore"] as const;
 export const taskKindSchema = z.enum(TASK_KINDS);
@@ -70,8 +88,8 @@ export const dropReasonSchema = z.discriminatedUnion("kind", [
 ]);
 export type DropReason = z.infer<typeof dropReasonSchema>;
 
-/** Who created a Task, as the read model gives it: an Author, or The Office itself. */
-export const taskCreatorSchema = z.union([authorSchema, z.object({ kind: z.literal("office") })]);
+/** Who created a Task, as the read model gives it: an Author, a Shelf tool, or The Office itself. */
+export const taskCreatorSchema = z.union([creatorSchema, z.object({ kind: z.literal("office") })]);
 export type TaskCreator = z.infer<typeof taskCreatorSchema>;
 
 export const ideaStateSchema = z.enum(["new", "shaped", "dropped"]);
@@ -101,7 +119,7 @@ export const ideaSchema = newIdeaSchema.extend({
    * Task and never changed; null for none.
    */
   foundWhileWorkingOn: z.uuid().nullable(),
-  capturedBy: authorSchema,
+  capturedBy: creatorSchema,
   capturedAt: z.iso.datetime(),
   droppedAt: z.iso.datetime().nullable(),
 });
@@ -1486,18 +1504,26 @@ export const editedFieldSchema = z.enum([
 export type EditedField = z.infer<typeof editedFieldSchema>;
 
 /**
- * One line of a record's History, oldest first: a Task's move between states (`from` null for its
+ * One line of a record's History, oldest first: an Idea's capture, a Task's move between states (`from` null for its
  * creation), an edit of one field, which keeps no old or new value, or the removal of an
  * Attachment, kept with its name. `by` is who or what made it,
- * as the record words it after "by": "the user Ann Lee", "the person in the Role planner".
+ * as the record words it after "by": "the user Ann Lee", "the person in the Role planner"; `tool` is the Shelf
+ * tool that made it, which `by` names first, for a link to it.
  */
 export const historyEntrySchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("captured"),
+    at: z.iso.datetime(),
+    by: z.string(),
+    tool: toolRefSchema.optional(),
+  }),
   z.object({
     kind: z.literal("state-change"),
     at: z.iso.datetime(),
     from: taskStateSchema.nullable(),
     to: taskStateSchema,
     by: z.string(),
+    tool: toolRefSchema.optional(),
   }),
   z.object({
     kind: z.literal("edit"),

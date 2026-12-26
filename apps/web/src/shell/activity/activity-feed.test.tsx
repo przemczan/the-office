@@ -7,6 +7,7 @@ import { choosePalette, closePage, openPage, stubService, until } from "../page.
 import { ChatProvider, useChat } from "../chat/use-chat.tsx";
 import { PROJECT_FILTER_STORAGE_KEY } from "../project-filter/project-filter-store.ts";
 import {
+  backgroundRunItem,
   environmentCheckItem,
   failedTaskItem,
   INITIATIVE_ID,
@@ -97,6 +98,23 @@ describe("the Activity feed", () => {
     );
     expect(task?.textContent).toContain("Implement");
     expect(task?.textContent).toMatch(/Working for /);
+  });
+
+  it("shows a tool's background run whatever the Project filter, with no Project, opening the tool", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["admin"]));
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+    const run = backgroundRunItem();
+    stubService({ "GET /api/activity": () => ({ status: 200, body: activityOf([run]) }) });
+
+    const { page } = await openPage("/now", { now: ActivityWithChat });
+
+    await until(() => expect(cards(page)).toHaveLength(1));
+    const [card] = cards(page);
+    expect(sectionTitles(page)).toEqual(["Background runs1"]);
+    expect(card?.querySelector("a")?.getAttribute("href")).toBe(`/tools/${run.toolId}`);
+    expect(card?.querySelector(".project-chip")).toBeNull();
   });
 
   it("shows The Office by its icon, in the version for the palette shown", async () => {

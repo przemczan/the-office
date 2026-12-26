@@ -19,6 +19,11 @@ export class RoutineTaskStandings {
     private readonly tokens: TaskTokens,
   ) {}
 
+  /** The last Handover note its Stages left; undefined when none did. */
+  async lastHandoverNoteOf(taskId: string): Promise<string | undefined> {
+    return (await this.stageResults.ofTask(taskId)).handoverNotes.at(-1)?.note;
+  }
+
   /** One for each of the Tasks that is there, the queue and their Stage runs read once. */
   async ofTasks(taskIds: readonly string[]): Promise<readonly RoutineTaskStanding[]> {
     if (taskIds.length === 0) return [];

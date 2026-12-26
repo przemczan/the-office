@@ -50,6 +50,7 @@ export function aRoutineRun(fields: Partial<RoutineRun> = {}): RoutineRun {
       kind: "published",
       published: { kind: "merged", commit: "4f1c2ab9d0", pullRequestUrl: null },
     },
+    findings: [],
     startedAt: "2026-12-14T06:00:05.000Z",
     endedAt: "2026-12-14T06:24:05.000Z",
     tokens: 182_000,

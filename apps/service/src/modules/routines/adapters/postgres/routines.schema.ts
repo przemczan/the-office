@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -17,6 +18,7 @@ import type {
   RoutineUser,
   UsageCap,
 } from "../../domain/routine.js";
+import type { FindingHow } from "../../domain/routine-finding.js";
 import type { RoutineRunStart, RunNowBy } from "../../domain/routine-run.js";
 import type { Schedule } from "../../domain/schedule.js";
 
@@ -84,5 +86,29 @@ export const routineRuns = pgTable(
   (table) => [
     uniqueIndex("routine_runs_routine_number").on(table.routineId, table.number),
     uniqueIndex("routine_runs_task").on(table.taskId),
+  ],
+);
+
+/**
+ * What each run found (spec §2.20, "Findings"), by its run's number, as findings outlive the runs
+ * that are forgotten. The Tasks are Work's records, named by id alone.
+ */
+export const routineFindings = pgTable(
+  "routine_findings",
+  {
+    routineId: uuid("routine_id")
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+    runNumber: integer("run_number").notNull(),
+    key: text("key").notNull(),
+    how: text("how").$type<FindingHow>().notNull(),
+    taskId: uuid("task_id").notNull(),
+    /** Null unless it came back. */
+    cameBackFromTaskId: uuid("came_back_from_task_id"),
+    foundAt: timestamp("found_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.routineId, table.runNumber, table.key] }),
+    index("routine_findings_task").on(table.taskId),
   ],
 );

@@ -9,4 +9,8 @@ export abstract class RoutineProjects {
     projectId: string,
     kind: RoutineTaskKind,
   ): Promise<string | undefined>;
+  /** The base branch's tip a run's Task started from; undefined while it isn't known. */
+  abstract startedFrom(projectId: string, taskId: string): Promise<string | undefined>;
+  /** Whether the commit is in the history the Task's branch started from. */
+  abstract startedAfter(projectId: string, taskId: string, commit: string): Promise<boolean>;
 }

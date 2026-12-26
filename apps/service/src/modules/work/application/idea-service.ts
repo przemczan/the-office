@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { moveAttachment } from "../domain/attachment-changes.js";
-import type { Author } from "../domain/author.js";
+import type { Author, Creator } from "../domain/author.js";
 import { newIdeaProblems, type Idea, type IdeaEdit, type NewIdea } from "../domain/idea.js";
 import {
   captureIdea,
@@ -46,22 +46,26 @@ export class IdeaService {
     private readonly roadmaps: RoadmapRepository,
   ) {}
 
+  /** Why `capture` would refuse the Idea, its Project aside. */
+  problemsOf(given: NewIdea): readonly string[] {
+    return newIdeaProblems(given);
+  }
+
   /**
    * A new Idea, found while working on the Task `foundWhileWorkingOn` when one is given, which the
    * caller has found to be there. Refuses with every reason, before saving, when the Idea breaks a
-   * rule.
+   * rule. `id` is given only by a maker that recorded it before, to make it once.
    */
-  async capture(given: NewIdea, capturedBy: Author, foundWhileWorkingOn?: string): Promise<Idea> {
+  async capture(
+    given: NewIdea,
+    capturedBy: Creator,
+    foundWhileWorkingOn?: string,
+    id: string = randomUUID(),
+  ): Promise<Idea> {
     if (given.projectId !== undefined && !(await this.projects.find(given.projectId))) {
       throw new IdeaRefused([...newIdeaProblems(given), unknownProject(given.projectId)]);
     }
-    const { idea, event } = captureIdea(
-      randomUUID(),
-      given,
-      capturedBy,
-      new Date(),
-      foundWhileWorkingOn,
-    );
+    const { idea, event } = captureIdea(id, given, capturedBy, new Date(), foundWhileWorkingOn);
     await this.repository.add(idea);
     await this.events.publish(event);
     return idea;
@@ -113,11 +117,11 @@ export class IdeaService {
   }
 
   /**
-   * The Idea's History, oldest first: the edits of its fields, the removals of its Attachments, the
+   * The Idea's History, oldest first: its capture, the edits of its fields, the removals of its Attachments, the
    * changes of its waits and its moves into and out of a Roadmap, each with who made it.
    */
   async history(id: string): Promise<readonly HistoryEntry[]> {
-    await this.read(id);
+    const { capturedAt, capturedBy } = await this.read(id);
     const record = { kind: "idea", id } as const;
     const [edits, removals, waitChanges, roadmapChanges] = await Promise.all([
       this.edits.of(record),
@@ -125,7 +129,10 @@ export class IdeaService {
       this.waits.changesOf(id),
       this.roadmaps.changesOf(id),
     ]);
-    return historyOf([], edits, removals, [], [], [], [], [], waitChanges, roadmapChanges);
+    return [
+      { kind: "captured", at: capturedAt, by: capturedBy },
+      ...historyOf([], edits, removals, [], [], [], [], [], waitChanges, roadmapChanges),
+    ];
   }
 
   /** The Idea's kept edits, oldest first, each with who made it. */

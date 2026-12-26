@@ -22,6 +22,7 @@ export const EDITED_FIELD_NAMES: Readonly<Record<EditedField, string>> = {
  * "Created in Backlog by …", "Title edited by the person in the Role planner".
  */
 export function historyEntryWords(entry: HistoryEntry): string {
+  if (entry.kind === "captured") return `Captured by ${entry.by}`;
   if (entry.kind === "edit") return `${EDITED_FIELD_NAMES[entry.field]} edited by ${entry.by}`;
   if (entry.kind === "attachment-removal")
     return `Attachment “${entry.name}” removed by ${entry.by}`;

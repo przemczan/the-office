@@ -15,8 +15,8 @@
 - Skills (session skills, `SkillCommands`), MCP servers (`SessionMcpServers`), Prompt templates (`PromptTemplates.textsOf`), Busy work (`BusyWork` for background Sub-agents).
 - Projects: `ProjectBases`→`BaseCheckouts`, `ProjectRecordSource`→`ProjectRecords`, `ProjectOutputMasks`→`ProjectService`, `EnvironmentChecks.check`, `RunEnvironmentSwitchRegistry` (filled by Run environments); fills `TestTargetsChatThreads`.
 - Work fills `TaskThreadSetups`, `InitiativeThreadSetups`, `WorkRecords`, `FireAlarmInThreads`, `MessageImages` and Bug-task/Initiative/Project appliers; Work and Pipelines reach Conversations through ports bound to `StageThreads`, `StageDecisions`, `ThreadRunner`, `WorkThreads`, `SessionThreads`, `DecisionService`.
-- By `src/*-registration.ts`, Files fills `FilesSpaceOutputMaskRegistry`, `BriefFilesSpaceRegistry` and `FilesSpaceMentionRegistry`; Installed apps `BriefInstalledAppRegistry`, `DatabaseAnswerMaskRegistry` (`ServerMentionRegistry` by itself); `ThreadLinkedFrom` fills Files' Linked from.
-- `SessionThreads` alone tells which Thread a session is in (Work, Pipelines, Devices, Test instances); People, Projects and Skills get it through `SessionPeopleForModules`. `ThreadService` is the Threads page's alone.
+- By `src/*-registration.ts`, Files fills `FilesSpaceOutputMaskRegistry`, `BriefFilesSpaceRegistry` and `FilesSpaceMentionRegistry`; Installed apps `BriefInstalledAppRegistry`, `DatabaseAnswerMaskRegistry`, `ServerMentionRegistry`; Routines `BriefRoutineRegistry`. `ThreadLinkedFrom` fills Files' Linked from.
+- `SessionThreads` alone tells which Thread a session is in (Work, Pipelines, Devices, Routines); People, Projects and Skills get it through `SessionPeopleForModules`. `ThreadService` is the Threads page's.
 - Notifications: `WaitingInConversations`→`WaitingOnTheUser`; Activity: `ActivitySessions`→`ActivitySessions`; Telemetry: `ThreadsAtWork.sessionsWorking()`; Pipelines: `ConsultationsOnTasks`→`TaskConsultations`, `StageThreadMessages`.
 
 ## Traps
@@ -70,7 +70,7 @@
 
 ## Public entry (`index.ts`)
 
-ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaitingOnTheUser, ConsultationsOnTasks, ConsultationOnTask, InitiativeThreadSetups, InitiativeThreadRequest, InitiativeThreadSetup, InitiativeThreadSource, InitiativeBranchReads, FireAlarmInThreads, ThreadsFireAlarm, InterruptedAnswers, SubAgentsAndProcesses, ProposalAppliers, BugTaskApplier, CreatedBugTask, ProposalApplier, SettingProposalApplier, BugTaskFields, StageDecisions, StageDecisionRequest, stageAnswerOf, StageAnswer, decisionSummary, StageThreads, StageSessionSettings, StageThread, StageThreadRequest, StageTurn, SwitchFailed, StageThreadMessages, StageRunWindow, TaskTokens, TaskThreadSetups, TaskThreadRequest, TaskThreadSetup, TaskThreadSource, ThreadRunner, SessionStops, SessionThreads, BriefFilesSpaceRegistry, FilesSpaceMentionRegistry, ServerMentionRegistry, ServerMentionSource, ServerMention, DatabaseAnswerMaskRegistry, FilesSpaceOutputMaskRegistry, FilesSpaceOutputMasks, ThreadLinkedFrom, FilesSpaceMentionSource, MentionReader, FilesSpaceEntryAddress, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, ThreadLinkPlace, FILES_SPACE_STAGE_TOOLS, BriefFilesSpace, BriefFilesSpaceSource, BriefFilesSpaces, BriefWorkPlace, BriefInstalledAppRegistry, BriefInstalledAppSource, BriefWork, INSTALLED_APP_STAGE_TOOLS, ShareableThreads, ShareableThread, ThreadCards, ActivitySessions, ActiveSession, ActiveSessionSubject, ActiveSessionWaitingOn, ThreadsAtWork, ThreadService, WaitingOnTheUser, InitiativeReply, WorkThreads, InitiativeThreadOpening, TaskThreadStarting, WorkRecords, ProjectWork, TaskSubject, WorkRecordSource, MessageImageOwner, MessageImages, MessageImageSource, NewMessageImage, StoredMessageImage, ConversationsModule, PlanningThreadElsewhere, APPROVAL_OPTIONS, DecisionAnswered, DecisionClosed, DecisionOpened, DecisionReopened, DeliveryMarked, MessagesLogged, ProposalApplied, ProposalDeclined, ProposalDrafted, ThreadSeen, ThreadSessionMovedToEngine, ThreadStarted, TokensCounted, TurnEnded, ProposalService, PipelineStage, ProjectPipelineFields, ProposedInitiativeChange, ProposedPipelineChange, ProposedFeatureSwitches, ProposedProject, ProposedProjectPipelineChange, ProposedSettingChange, ProposedStageTemplateChange, CALLING_RULE, CHANGE_PROJECT_SETTINGS_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, PROPOSE_PROJECT_TOOL, PERSON_READING_OFFICE_TOOLS, READ_REPOSITORY_TOOL, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, READING_OFFICE_TOOLS, RUN_ENVIRONMENT_CHECK_TOOL, ProposalRefused, ChatNotFound, ThreadRefused
+ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaitingOnTheUser, ConsultationsOnTasks, ConsultationOnTask, InitiativeThreadSetups, InitiativeThreadRequest, InitiativeThreadSetup, InitiativeThreadSource, InitiativeBranchReads, FireAlarmInThreads, ThreadsFireAlarm, InterruptedAnswers, SubAgentsAndProcesses, ProposalAppliers, BugTaskApplier, CreatedBugTask, ProposalApplier, SettingProposalApplier, BugTaskFields, StageDecisions, StageDecisionRequest, stageAnswerOf, StageAnswer, decisionSummary, StageThreads, StageSessionSettings, StageThread, StageThreadRequest, StageTurn, SwitchFailed, StageThreadMessages, StageRunWindow, TaskTokens, TaskThreadSetups, TaskThreadRequest, TaskThreadSetup, TaskThreadSource, ThreadRunner, SessionStops, SessionThreads, BriefFilesSpaceRegistry, FilesSpaceMentionRegistry, ServerMentionRegistry, ServerMentionSource, ShelfToolMentionRegistry, ShelfToolMentionSource, ServerMention, DatabaseAnswerMaskRegistry, FilesSpaceOutputMaskRegistry, FilesSpaceOutputMasks, ThreadLinkedFrom, FilesSpaceMentionSource, MentionReader, FilesSpaceEntryAddress, MentionedEntryState, MentionedFolderEntry, MentionedFolderReading, ThreadLinkPlace, FILES_SPACE_STAGE_TOOLS, BriefFilesSpace, BriefFilesSpaceSource, BriefFilesSpaces, BriefWorkPlace, BriefInstalledAppRegistry, BriefRoutineRegistry, BriefRoutineSource, BriefInstalledAppSource, BriefWork, INSTALLED_APP_STAGE_TOOLS, ShareableThreads, ShareableThread, ThreadCards, ActivitySessions, ActiveSession, ActiveSessionSubject, ActiveSessionWaitingOn, ThreadsAtWork, AllowChanges, ThreadService, WaitingOnTheUser, InitiativeReply, WorkThreads, InitiativeThreadOpening, TaskThreadStarting, WorkRecords, ProjectWork, TaskSubject, WorkRecordSource, MessageImageOwner, MessageImages, MessageImageSource, NewMessageImage, StoredMessageImage, ConversationsModule, PlanningThreadElsewhere, APPROVAL_OPTIONS, DecisionAnswered, DecisionClosed, DecisionOpened, DecisionReopened, DeliveryMarked, MessagesLogged, ProposalApplied, ProposalDeclined, ProposalDrafted, ThreadSeen, ThreadSessionMovedToEngine, ThreadStarted, TokensCounted, TurnEnded, ProposalService, PipelineStage, ProjectPipelineFields, ProposedInitiativeChange, ProposedPipelineChange, ProposedFeatureSwitches, ProposedProject, ProposedProjectPipelineChange, ProposedSettingChange, ProposedStageTemplateChange, CALLING_RULE, CHANGE_PROJECT_SETTINGS_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, PROPOSE_PROJECT_TOOL, PERSON_READING_OFFICE_TOOLS, READ_REPOSITORY_TOOL, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, READING_OFFICE_TOOLS, RUN_ENVIRONMENT_CHECK_TOOL, ProposalRefused, ChatNotFound, ThreadNotFound, ThreadRefused
 
 ## Domain events
 
@@ -249,6 +249,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `barge-ins.ts`: BargeInMessage, BargeInsAfterTurn, BargeIns
 - `brief-files-space-registry.ts`: BriefFilesSpaceRegistry
 - `brief-installed-app-registry.ts`: BriefInstalledAppRegistry
+- `brief-routine-registry.ts`: BriefRoutineRegistry
 - `briefs.ts`: Briefs
 - `bug-task-decisions.ts`: BugTaskProposal, BugTaskDecisions
 - `call-chains.ts`: CallChains
@@ -296,6 +297,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `session-stops.ts`: SessionStops
 - `session-threads.ts`: SessionThreads
 - `shareable-threads.ts`: ShareableThread, ShareableThreads
+- `shelf-tool-mention-registry.ts`: ShelfToolMentionRegistry
 - `skill-commands.fixtures.ts`: SkillCommandsStandIn, skillCommandsProvider
 - `skill-install-proposals.ts`: SkillInstallProposals
 - `skill-proposals.ts`: SkillProposals
@@ -321,15 +323,15 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `work-records.fixtures.ts`: NO_WORK_RECORDS, taskSubjectsAs
 - `work-records.ts`: WorkRecordSource, TaskSubject, ProjectWork, WorkRecords
 - `work-threads.ts`: InitiativeThreadWaiting, InitiativeThreadOpening, TaskThreadStarting, WorkThreads
-- Tests: briefs.full.test.ts, consultations.full.test.ts, consultations.test.ts, copilot-cli-test-project-check.test.ts, decision-service.test.ts, devops-proposals.full.test.ts, devops-skill-sources.full.test.ts, files-space-mention-registry.test.ts, files-space-output-mask-registry.test.ts, files-spaces-brief.test.ts, held-calls.full.test.ts, held-calls.test.ts, installed-apps-brief.test.ts, link-cards.full.test.ts, live-sessions.test.ts, live-view.full.test.ts, message-images-test-project-check.test.ts, missing-command-set-up-by-devops.full.test.ts, office-instructions.full.test.ts, office-instructions.test.ts, office-tool-rulings.full.test.ts, openai-compatible-api-test-project-check.test.ts, proposal-appliers.test.ts, proposal-service.full.test.ts, proposal-service.test.ts, server-mention-registry.test.ts, session-log.test.ts, session-memory.full.test.ts, session-start-watch.test.ts, session-telemetry.full.test.ts, stage-threads.full.test.ts, stage-threads.test.ts, sub-agents-and-processes.test.ts, task-tokens.test.ts, thread-history.test.ts, thread-runner.test.ts, threads-at-work.test.ts, waiting-on-the-user.full.test.ts
+- Tests: briefs.full.test.ts, consultations.full.test.ts, consultations.test.ts, copilot-cli-test-project-check.test.ts, decision-service.test.ts, devops-proposals.full.test.ts, devops-skill-sources.full.test.ts, files-space-mention-registry.test.ts, files-space-output-mask-registry.test.ts, files-spaces-brief.test.ts, held-calls.full.test.ts, held-calls.test.ts, installed-apps-brief.test.ts, link-cards.full.test.ts, live-sessions.test.ts, live-view.full.test.ts, message-images-test-project-check.test.ts, missing-command-set-up-by-devops.full.test.ts, office-instructions.full.test.ts, office-instructions.test.ts, office-tool-rulings.full.test.ts, openai-compatible-api-test-project-check.test.ts, proposal-appliers.test.ts, proposal-service.full.test.ts, proposal-service.test.ts, server-mention-registry.test.ts, session-log.test.ts, session-memory.full.test.ts, session-start-watch.test.ts, session-telemetry.full.test.ts, shelf-tool-mention-registry.test.ts, stage-threads.full.test.ts, stage-threads.test.ts, sub-agents-and-processes.test.ts, task-tokens.test.ts, thread-history.test.ts, thread-runner.test.ts, threads-at-work.test.ts, waiting-on-the-user.full.test.ts
 
 ### domain/
 
 - `activity-sessions.ts`: ActiveSessionWaitingOn, ActiveSessionSubject, ActiveSession, activeSessionsOf
 - `auto-mode-consultation-template.ts`: AUTO_MODE_CONSULTATION, autoModeConsultationPart
 - `auto-mode-switch.ts`: AutoModeSwitch, AskedIn, autoModeSwitchOf
-- `brief-templates.ts`: BRIEF_MEMORY, BRIEF_PROJECTS, BRIEF_LATEST_EXCHANGES, BRIEF_ANSWERED_DECISIONS, BRIEF_OPEN_DECISION, BRIEF_OPEN_DECISION_ON_INITIATIVE, NEW_CHAT_THREAD_BRIEF, FRESH_CHAT_THREAD_BRIEF, FRESH_PERSONS_THREAD_BRIEF, TASK_THREAD_BRIEF, INITIATIVE_THREAD_BRIEF, BRIEF_OFFICE_TOOLS, BRIEF_FILES_SPACES, BRIEF_INSTALLED_APPS, BRIEF_TEMPLATES
-- `brief.ts`: Brief, BriefProject, CHAT_EXCHANGES_TOKENS, MEMORY_TOKENS, estimatedTokens, BriefMemoryNote, BriefMemory, NO_MEMORY, MemoryReach, selectMemory, newChatThreadBrief, freshChatThreadBrief, freshPersonsThreadBrief, TaskThreadRecord, taskThreadBrief, InitiativeThreadRecord, initiativeThreadBrief, knowledgeBaseLine, withKnowledgeBase, BriefToolArea, BriefOfficeTools, withOfficeToolAreas, BriefFilesSpacesPart, withFilesSpaces, BriefInstalledApp, withInstalledApps
+- `brief-templates.ts`: BRIEF_MEMORY, BRIEF_PROJECTS, BRIEF_LATEST_EXCHANGES, BRIEF_ANSWERED_DECISIONS, BRIEF_OPEN_DECISION, BRIEF_OPEN_DECISION_ON_INITIATIVE, NEW_CHAT_THREAD_BRIEF, FRESH_CHAT_THREAD_BRIEF, FRESH_PERSONS_THREAD_BRIEF, TASK_THREAD_BRIEF, INITIATIVE_THREAD_BRIEF, BRIEF_OFFICE_TOOLS, BRIEF_FILES_SPACES, BRIEF_INSTALLED_APPS, BRIEF_ROUTINE, BRIEF_TEMPLATES
+- `brief.ts`: Brief, BriefProject, CHAT_EXCHANGES_TOKENS, MEMORY_TOKENS, estimatedTokens, BriefMemoryNote, BriefMemory, NO_MEMORY, MemoryReach, selectMemory, newChatThreadBrief, freshChatThreadBrief, freshPersonsThreadBrief, TaskThreadRecord, taskThreadBrief, InitiativeThreadRecord, initiativeThreadBrief, knowledgeBaseLine, withKnowledgeBase, BriefToolArea, BriefOfficeTools, withOfficeToolAreas, BriefFilesSpacesPart, withFilesSpaces, BriefInstalledApp, withInstalledApps, BriefRoutine, BriefRoutineLastRun, BriefRoutineFinding, withRoutine
 - `canonical-call.ts`: canonicalCall
 - `chat-activity.ts`: ChatThreadActivity, AnsweredThread, PersonChatActivity, hasAnswered, chatActivityOfPeople
 - `chat-not-found.ts`: ChatNotFound
@@ -354,10 +356,10 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `link-card.ts`: LinkedTask, linkCardNote
 - `live-view.ts`: HiredPerson, LiveViewState, LiveAgent, LiveAgentEngine, LiveConsulting, LiveWaitingOnYou, LivePerson, LiveView, LiveViewRecords, liveViewOf
 - `mcp-tool-call.ts`: mcpToolCallWords
-- `mention.ts`: Mention, ServerMention, MentionedRecord, briefWithMentionedRecords, withMentionedRecords, decisionRecordText
+- `mention.ts`: Mention, ServerMention, ShelfToolMention, MentionedRecord, briefWithMentionedRecords, withMentionedRecords, decisionRecordText
 - `message-image-owner.ts`: MessageImageOwner, imageOwnerOf
 - `message-not-found.ts`: MessageNotFound
-- `message.ts`: Message, MessageDraft, USERS_OWN_MESSAGE_KINDS, latestWriter, StageWorkClosing, StoppedByUser, stoppedByUserLine, HeldBy, UsageWindowUsedUpLine, usageWindowUsedUpWords, ModelGaveWayLine, modelGaveWayWords, StageContextLimitLine, StageSessionRestartedLine, EngineSwitchedLine, engineSwitchedWords, MessageDelivery, MessageImage, IdeaCard, OfficeStatusCard
+- `message.ts`: Message, MessageDraft, USERS_OWN_MESSAGE_KINDS, latestWriter, StageWorkClosing, StoppedByUser, stoppedByUserLine, HeldBy, UsageWindowUsedUpLine, usageWindowUsedUpWords, ModelGaveWayLine, modelGaveWayWords, StageContextLimitLine, StageSessionRestartedLine, EngineSwitchedLine, engineSwitchedWords, MessageDelivery, MessageImage, IdeaCard, OfficeStatusCard, ShelfToolVersionCard
 - `office-instructions-version-not-found.ts`: OfficeInstructionsVersionNotFound
 - `office-instructions.ts`: OfficeInstructionsVersion, NO_OFFICE_INSTRUCTIONS, versionAfter
 - `office-tool-ruling.ts`: ToolRuling, PlacesAndElsewhereSetting, WritePlace, valueOnSubject, valueInPlaces, ownWorkValue, isOffered, toolRuling, officeToolCallWords, strictestValue, offeredTools
@@ -394,6 +396,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 - `brief-files-spaces.ts`: BriefFilesSpace, BriefWorkPlace, BriefFilesSpaces, BriefFilesSpaceSource
 - `brief-installed-apps.ts`: BriefInstalledAppSource
+- `brief-routine.ts`: BriefRoutineSource
 - `brief-work.ts`: BriefWork
 - `changes-allowed-repository.ts`: ChangesAllowedOutcome, ChangesSwitchedOff, ChangesAllowedRepository
 - `chat-activity-repository.ts`: SeenMark, ChatActivityRepository
@@ -413,5 +416,6 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `project-output-masks.ts`: TextMask, NO_MASK, combinedMask, ProjectOutputMasks
 - `project-record-source.ts`: ProjectRecordSource
 - `server-mentions.ts`: ServerMentionSource
+- `shelf-tool-mentions.ts`: ShelfToolMentionSource
 - `sub-agent-and-process-repository.ts`: ItemKey, SubAgentAndProcessRepository
 - `thread-repository.ts`: ThreadUpdate, LoggedMessagesRange, PersonsThreads, NewestFirstAfter, PersonsThreadsRead, TaskThreadTitle, LoggedMessage, ProposalInHome, NewestInitiativeThread, ThreadRepository

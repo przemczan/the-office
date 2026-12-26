@@ -31,7 +31,7 @@ function serving(routines: readonly Routine[], more: Answers = {}) {
     ...Object.fromEntries(
       routines.map(({ id }) => [
         `GET /api/routines/${id}/runs`,
-        () => ({ status: 200, body: { runs: [] } }),
+        () => ({ status: 200, body: { runs: [], nextLooksFrom: null } }),
       ]),
     ),
     ...more,
@@ -79,6 +79,10 @@ function press(scope: ParentNode, name: string): void {
 }
 
 afterEach(closePage);
+
+function findingTask(last: number, title: string) {
+  return { id: `00000000-0000-4000-8000-00000000030${last}`, title };
+}
 
 describe("the Project page's Routines", () => {
   it("lists each with its schedule, when it is next due and its switch", async () => {
@@ -195,7 +199,10 @@ describe("the Project page's Routines", () => {
       aRoutineRun(),
     ];
     serving([aRoutine({ lastRun: runs[0] ?? null })], {
-      [`GET /api/routines/${UPDATES.id}/runs`]: () => ({ status: 200, body: { runs } }),
+      [`GET /api/routines/${UPDATES.id}/runs`]: () => ({
+        status: 200,
+        body: { runs, nextLooksFrom: null },
+      }),
     });
     const page = await opened(`${LIST}/${UPDATES.id}`);
     await until(() => expect(page.querySelector(".routine-runs")).not.toBeNull());
@@ -210,6 +217,40 @@ describe("the Project page's Routines", () => {
     press(page, "2 runs skipped");
     expect(rows()).toHaveLength(5);
     expect(page.querySelector(`.routine-runs a[href="/tasks/${openTask.id}"]`)).not.toBeNull();
+  });
+
+  it("lists a run's findings and says where the next run looks from", async () => {
+    const run = aRoutineRun({
+      result: { kind: "findings" },
+      findings: [
+        { how: "new", task: findingTask(1, "Unused export") },
+        { how: "came-back", task: findingTask(2, "Flaky sign-in test") },
+        { how: "found-again", task: findingTask(3, "Old config key") },
+        { how: "dropped-before", task: findingTask(4, "Long function") },
+      ],
+    });
+    serving([aRoutine({ lastRun: run })], {
+      [`GET /api/routines/${UPDATES.id}/runs`]: () => ({
+        status: 200,
+        body: { runs: [run], nextLooksFrom: "4f1c2ab9d04f1c2ab9d04f1c2ab9d04f1c2ab9d0" },
+      }),
+    });
+    const page = await opened(`${LIST}/${UPDATES.id}`);
+    await until(() => expect(page.querySelector(".routine-runs")).not.toBeNull());
+
+    const row = shownText(page.querySelector(".routine-run") ?? page);
+    expect(row).toContain("2 opened · 1 found again · 1 dropped before");
+    expect(row).toContain("The next run looks at what changed since 4f1c2ab.");
+    const findings = [...page.querySelectorAll('[aria-label="Findings of run 12"] li')];
+    expect(findings.map(shownText)).toEqual([
+      expect.stringMatching(/New.*Unused export/),
+      expect.stringMatching(/Came back.*Flaky sign-in test/),
+      expect.stringMatching(/Found again.*Old config key/),
+      expect.stringMatching(/Dropped before.*Long function/),
+    ]);
+    expect(findings[0]?.querySelector("a")?.getAttribute("href")).toBe(
+      `/tasks/${findingTask(1, "").id}`,
+    );
   });
 
   it("runs one now and says when that couldn't start", async () => {

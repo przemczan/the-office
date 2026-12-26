@@ -23,7 +23,7 @@ import { RoadmapNotFound } from "../../domain/roadmap.js";
 import { roadmapText } from "../../domain/roadmap-words.js";
 import { plansTheTask } from "../../domain/planning.js";
 import { TaskNotFound } from "../../domain/task-not-found.js";
-import type { Author } from "../../domain/author.js";
+import type { Creator } from "../../domain/author.js";
 import { InitiativeThreads } from "../../ports/initiative-threads.js";
 import { KnownPeople } from "../../ports/known-people.js";
 import { TaskThreads } from "../../ports/task-threads.js";
@@ -242,6 +242,6 @@ export class MentionedWorkRecords implements WorkRecordSource, OnModuleInit {
   }
 }
 
-function createdBy(roleKey: string, author: Author): boolean {
-  return author.kind === "person" && author.roleKey === roleKey;
+function createdBy(roleKey: string, creator: Creator): boolean {
+  return creator.kind === "person" && creator.roleKey === roleKey;
 }

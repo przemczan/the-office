@@ -1,0 +1,98 @@
+body {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#follow label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+#repository {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+#status:empty {
+  display: none;
+}
+
+#repositories {
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.card h2 {
+  flex: 1 1 200px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.release {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.release-words {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.release small {
+  display: block;
+}
+
+.new {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--accent-subtle);
+  color: var(--accent-subtle-fg);
+  font-size: 12px;
+}
+
+.problem {
+  color: var(--danger-fg);
+}
+
+.quiet {
+  color: var(--fg-2);
+}
+
+summary {
+  color: var(--fg-2);
+  cursor: pointer;
+}

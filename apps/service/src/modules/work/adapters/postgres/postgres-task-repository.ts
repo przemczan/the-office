@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   not,
+  notInArray,
   or,
   sql,
   type SQL,
@@ -28,6 +29,7 @@ import {
   type WorkFilter,
 } from "../../domain/person-tasks.js";
 import { ARCHIVE_PAGE_SIZE } from "../../domain/initiative-archive.js";
+import { OFF_BOARD_TASK_KINDS } from "../../domain/off-board-task.js";
 import type { ProjectFilter } from "../../domain/project-filter.js";
 import type { TaskMatch } from "../../domain/search.js";
 import type { StateChange } from "../../domain/state-change.js";
@@ -40,6 +42,7 @@ import { STARTED_STATES } from "../../domain/task-states.js";
 import {
   TaskRepository,
   type NeighbourIds,
+  type NewestTasksQuery,
   type PersonsTasksRead,
   type PersonsTasksQuery,
   type TaskUpdate,
@@ -340,6 +343,26 @@ export class PostgresTaskRepository extends TaskRepository {
     ]);
     const { elsewhere, ...filterCounts } = counted ?? { ...ZERO_COUNTS, elsewhere: 0 };
     return { tasks: rows.map(toTask), counts: filterCounts, elsewhere };
+  }
+
+  async newestCreated(query: NewestTasksQuery): Promise<readonly TaskSummary[]> {
+    const { projects, initiativeId, state, after, limit } = query;
+    if (initiativeId !== undefined && !canBeRowId(initiativeId)) return [];
+    const rows = await this.database
+      .select(TASK_SUMMARY_COLUMNS)
+      .from(tasks)
+      .where(
+        and(
+          or(isNull(tasks.madeFor), notInArray(tasks.madeFor, [...OFF_BOARD_TASK_KINDS])),
+          inProjects(projects),
+          initiativeId === undefined ? undefined : eq(tasks.initiativeId, initiativeId),
+          state === undefined ? undefined : inTaskStates([state]),
+          afterCursor(after, tasks.createdAt, tasks.id),
+        ),
+      )
+      .orderBy(...newestFirst(tasks.createdAt, tasks.id))
+      .limit(limit);
+    return rows.map(toTaskSummary);
   }
 
   async stateChangesOf(taskId: string): Promise<readonly StateChange[]> {

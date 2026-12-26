@@ -31,7 +31,7 @@ import { PromptTemplates } from "../../prompt-templates/index.js";
 import { SIGNED_IN_FOR_TESTS } from "../../../platform/http/signed-in-requests.fixtures.js";
 import { userOf } from "../../../platform/http/signed-in-requests.js";
 import { STAGE_BRIEF, STAGE_MESSAGE } from "../domain/agent-stage-brief-templates.js";
-import { AGENT_STAGE_OFFICE_TOOLS } from "./agent-stage-runner.js";
+import { AGENT_STAGE_OFFICE_TOOLS, ROUTINE_STAGE_OFFICE_TOOLS } from "./agent-stage-runner.js";
 import { CHOOSE_ROUTE_TOOL } from "./stage-route-choices.js";
 import { choiceCondition, plainRoute } from "../domain/route.js";
 import { AgentStageRunner } from "./agent-stage-runner.js";
@@ -405,6 +405,20 @@ describe("An Agent Stage's Office tools", () => {
   it("propose a Bug Task, and never create a Task", () => {
     expect(AGENT_STAGE_OFFICE_TOOLS).toContain("propose_bug_task");
     expect(AGENT_STAGE_OFFICE_TOOLS).not.toContain("create_task");
+    expect(AGENT_STAGE_OFFICE_TOOLS).not.toContain("open_finding");
+  });
+
+  it("open a finding instead of proposing a Bug Task in a Routine's Task", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+
+    await walkStages(pipelines, [implement], undefined, {
+      routineRun: { publishing: "on-its-own" },
+    });
+
+    const [request] = pipelines.stageThreads.requests;
+    expect(request?.session.officeTools).toEqual(ROUTINE_STAGE_OFFICE_TOOLS);
+    expect(ROUTINE_STAGE_OFFICE_TOOLS).toContain("open_finding");
+    expect(ROUTINE_STAGE_OFFICE_TOOLS).not.toContain("propose_bug_task");
   });
 
   it("offer choose_route, with the Routes out section, only to a Stage with choice rows", async () => {

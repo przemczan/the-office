@@ -1,4 +1,4 @@
-import type { Author } from "./author.js";
+import type { Author, Creator } from "./author.js";
 import type { FilesSpaceAddress, MentioningRecordKind } from "./files-space-links.js";
 import type { HandoverNote } from "./record-words.js";
 import type { StateChangeCause } from "./state-change.js";
@@ -19,7 +19,7 @@ export interface MentioningText {
 /** A file or folder a text mentions, with who wrote the text and when, as Linked from shows it. */
 export interface WorkMention extends FilesSpaceAddress {
   readonly text: MentioningText;
-  readonly mentionedBy: Author;
+  readonly mentionedBy: Creator;
   readonly mentionedAt: Date;
 }
 

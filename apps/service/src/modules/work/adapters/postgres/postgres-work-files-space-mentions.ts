@@ -4,7 +4,8 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import type { WorkMention } from "../../domain/files-space-mentions.js";
 import { WorkFilesSpaceMentions } from "../../ports/work-files-space-mentions.js";
 import { workFilesSpaceMentions } from "./files-space-links.schema.js";
-import { authorOf, canBeRowId, isAnyUuid } from "./work-rows.js";
+import { creatorOf } from "./author-rows.js";
+import { canBeRowId, isAnyUuid } from "./work-rows.js";
 import { mentionRow } from "./work-text-mentions.js";
 
 /** The Handover notes' Mentions in `work_files_space_mentions`, and every Mention for Linked from. */
@@ -82,7 +83,7 @@ function toMention(row: typeof workFilesSpaceMentions.$inferSelect): WorkMention
       recordId: row.recordId,
       ...(row.stageRunId === null ? {} : { stageRunId: row.stageRunId }),
     },
-    mentionedBy: authorOf(row.mentionedBy),
+    mentionedBy: creatorOf(row.mentionedBy),
     mentionedAt: row.mentionedAt,
   };
 }

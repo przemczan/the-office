@@ -9,7 +9,8 @@ import {
   type FilesSpaceLinkRecord,
 } from "../../ports/files-space-link-repository.js";
 import { filesSpaceLinks } from "./files-space-links.schema.js";
-import { authorOf, canBeRowId, isAnyUuid, type Transaction } from "./work-rows.js";
+import { authorOf } from "./author-rows.js";
+import { canBeRowId, isAnyUuid, type Transaction } from "./work-rows.js";
 
 type FilesSpaceLinkRow = typeof filesSpaceLinks.$inferSelect;
 

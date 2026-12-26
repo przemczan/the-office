@@ -5,12 +5,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { Idea, IssueLink, Task } from "@the-office/contracts";
+import type { Idea, IssueLink, Task, TaskRoutineFinding } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { ciRunQueries } from "../../api/ci-runs.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { routineQueries } from "../../api/routines.ts";
 import { ideaQueries, taskQueries } from "../../api/work.ts";
 import { ToastProvider } from "../../shell/toasts.tsx";
 import { DescriptionBlock } from "./description-block.tsx";
@@ -91,6 +92,7 @@ async function descriptionOf(
   task: Task,
   others: readonly Task[] = [],
   issue: IssueLink | null = null,
+  finding: TaskRoutineFinding["finding"] = null,
 ): Promise<HTMLElement> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
@@ -98,6 +100,7 @@ async function descriptionOf(
   queryClient.setQueryData(taskQueries.list().queryKey, [task, ...others]);
   queryClient.setQueryData(taskQueries.archived().queryKey, []);
   queryClient.setQueryData(projectQueries.list().queryKey, []);
+  queryClient.setQueryData(routineQueries.taskFinding(task.id).queryKey, { finding });
   queryClient.setQueryData(ideaQueries.one(IDEA.id).queryKey, IDEA);
   queryClient.setQueryData(projectQueries.issueLink(task.id).queryKey, issue);
   queryClient.setQueryData(ciRunQueries.taskFailure(task.id).queryKey, { failure: null });
@@ -246,6 +249,30 @@ describe("the Description block", () => {
     expect(section?.textContent).toContain("Passkeys on the sign-in page");
     expect(section?.querySelector("a")?.getAttribute("href")).toBe(`/tasks/${working.id}`);
     expect(section?.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("says which Routine found a finding's Task, when again and what came back", async () => {
+    const earlier = { id: "00000000-0000-4000-8000-000000000024", title: "Flaky sign-in test" };
+    const routine = {
+      id: "00000000-0000-4000-8000-000000000025",
+      title: "Review the changes",
+      projectId: "firmware",
+    };
+    const page = await descriptionOf(
+      { ...BACKLOG_TASK, foundWhileWorkingOn: "00000000-0000-4000-8000-000000000026" },
+      [],
+      null,
+      { routine, runNumber: 13, foundAgainBy: [14, 15], cameBackFrom: earlier },
+    );
+    const section = sectionOf(page, "Found while working on");
+
+    expect(section?.textContent).toContain(
+      "Found by Routine Review the changes, run 13Found again by run 14Found again by run 15Came back: Flaky sign-in test",
+    );
+    expect([...(section?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"))).toEqual([
+      `/projects/firmware/routines/${routine.id}`,
+      `/tasks/${earlier.id}`,
+    ]);
   });
 
   it("shows a Done Bug's details read-only, its empty rows hidden", async () => {

@@ -133,6 +133,7 @@ export const SURFACES: readonly Surface[] = [
   { to: "/projects", label: "Projects", icon: "folder-git-2", phone: "more" },
   { to: "/servers", label: "Servers", icon: "server", phone: "more" },
   { to: "/files-spaces", label: "Files spaces", icon: "folder", phone: "more" },
+  { to: "/tools", label: "Tool shelf", icon: "wrench", phone: "more" },
   {
     to: "/people",
     label: "People",

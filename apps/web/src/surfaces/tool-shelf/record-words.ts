@@ -1,0 +1,79 @@
+import type { ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
+import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
+import { momentWords, sameDay } from "../../shell/time.ts";
+import { runLine, runTitle } from "./run-words.ts";
+
+export const RECORD_NAMES = { idea: "Idea", task: "Task" } as const;
+
+/** What happened, as "Created the Task “Update vite”". */
+export function entryTitle(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return runTitle(entry);
+  const { record, title, state } = entry;
+  const name = RECORD_NAMES[record];
+  // A refused one may have had none.
+  const named = title.trim() === "" ? `${name} with no title` : `${name} “${title}”`;
+  switch (state) {
+    case "created":
+      return `Created the ${named}`;
+    case "asked":
+    case "declined":
+      return `Asked to create the ${named}`;
+    case "refused":
+      return `Refused: the ${named}`;
+  }
+}
+
+/** The line under it: who answered, or why it was refused. */
+export function entryLine(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return runLine(entry);
+  const { state, answered, openedBy, version, refusal } = entry;
+  if (state === "asked") return NOT_ANSWERED;
+  if (state === "refused") {
+    return [refusal, timesWords(entry)].filter((words) => words !== undefined).join(" ");
+  }
+  if (answered)
+    return state === "declined" ? `Declined by ${answered.by}` : `Allowed by ${answered.by}`;
+  return `Version ${version}, ${openedBy === null ? "in the background" : `open by ${openedBy}`}`;
+}
+
+export const NOT_ANSWERED = "Not answered";
+
+/** How the user answered it, when it was asked first. */
+export function answerWords({ state, answered }: ShelfToolRecordCreate): string | undefined {
+  if (state === "asked") return NOT_ANSWERED;
+  if (!answered) return undefined;
+  const how = state === "declined" ? "declined it" : "allowed it";
+  return `${answered.by} ${how}, ${momentWords(answered.at)}`;
+}
+
+/** How often it was refused for the same reason, when more than once. */
+export function timesWords({ times }: ShelfToolRecordCreate): string | undefined {
+  return times > 1 ? `${times} times.` : undefined;
+}
+
+export function entryIcon(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return "zap";
+  switch (entry.state) {
+    case "created":
+      return MENTION_KINDS[entry.record].icon;
+    case "asked":
+      return "hourglass";
+    case "declined":
+      return "circle-x";
+    case "refused":
+      return "ban";
+  }
+}
+
+/** The entries, newest first, under each day they happened on. */
+export function entriesByDay(
+  entries: readonly ShelfToolRecordEntry[],
+): readonly (readonly [ShelfToolRecordEntry, ...ShelfToolRecordEntry[]])[] {
+  const days: [ShelfToolRecordEntry, ...ShelfToolRecordEntry[]][] = [];
+  for (const entry of entries) {
+    const day = days.at(-1);
+    if (day && sameDay(day[0].at, entry.at)) day.push(entry);
+    else days.push([entry]);
+  }
+  return days;
+}

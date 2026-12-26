@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { EarlierRecords } from "../../../../platform/earlier-records/earlier-records.js";
+import type { ToolCreator } from "../../domain/author.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { TaskRecords } from "../../application/task-records.js";
@@ -117,6 +118,12 @@ async function rowsOf(taskId: string, ideaId: string) {
   };
 }
 
+const BY_A_TOOL: ToolCreator = {
+  kind: "tool",
+  tool: { toolId: randomUUID(), name: "Release radar", version: 7 },
+  openedBy: null,
+};
+
 describe("Work's claim on its records from before users existed", () => {
   it("reads them as by the user, unnamed, until the first user claims them", async () => {
     const { idea, task } = await earlierRecords();
@@ -132,10 +139,14 @@ describe("Work's claim on its records from before users existed", () => {
 
   it("names the first user in every one, once, leaving other Authors as they are", async () => {
     const { idea, task, link } = await earlierRecords();
+    const captured = await work.app
+      .get(IdeaService)
+      .capture({ title: "A tool's own", notes: "", projectId: undefined }, BY_A_TOOL);
 
     await work.app.get(EarlierRecords).claimFor(FIRST_USER);
 
     expect((await work.app.get(IdeaService).read(idea.id)).capturedBy).toEqual(BY_THE_FIRST_USER);
+    expect((await work.app.get(IdeaService).read(captured.id)).capturedBy).toEqual(BY_A_TOOL);
     const claimed = await work.app.get(TaskService).read(task.id);
     expect(claimed.createdBy).toEqual(BY_THE_FIRST_USER);
     expect(claimed.restoredBy).toEqual(BY_THE_FIRST_USER);

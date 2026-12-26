@@ -7,6 +7,7 @@ export const NOTIFICATION_KINDS = [
   "needs-you.decision",
   "needs-you.gate",
   "needs-you.message",
+  "needs-you.tool-request",
   "outcomes.task-done",
   "outcomes.task-failed",
   "outcomes.task-paused",
@@ -31,6 +32,8 @@ export const NOTIFICATION_KINDS = [
   "office.update.failed",
   "office.files-space.unreachable",
   "office.files-space.full",
+  "office.shelf-tool.create-limit",
+  "office.shelf-tool.background-stopped",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

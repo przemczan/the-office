@@ -1,6 +1,8 @@
+import type { FindingTask } from "./domain/routine-finding.js";
 import type { RoutineEngine, RoutineProject, RoutineStaffing } from "./domain/routine-problems.js";
 import type { RunTaskStanding, RunTaskStatus } from "./domain/routine-run.js";
 import type { Routine, RoutineTaskKind } from "./domain/routine.js";
+import { RoutineFindingTasks, type FindingToOpen } from "./ports/routine-finding-tasks.js";
 import { RoutinePipelines, type StaffedPipeline } from "./ports/routine-pipelines.js";
 import { RoutineProjects } from "./ports/routine-projects.js";
 import {
@@ -24,6 +26,9 @@ export const UNCAPPED_ENGINE: RoutineEngine = {
 /** Projects a test sets, each new Task of theirs on the Pipeline "<kind>-default". */
 export class RoutineProjectsStandIn extends RoutineProjects {
   readonly projects = new Map<string, RoutineProject>();
+  /** The commit each Task's branch started from. */
+  readonly startedFromCommits = new Map<string, string>();
+  readonly goneCommits = new Set<string>();
 
   find(projectId: string): Promise<RoutineProject | undefined> {
     return Promise.resolve(this.projects.get(projectId));
@@ -31,6 +36,14 @@ export class RoutineProjectsStandIn extends RoutineProjects {
 
   defaultPipelineFor(_projectId: string, kind: RoutineTaskKind): Promise<string | undefined> {
     return Promise.resolve(`${kind}-default`);
+  }
+
+  startedFrom(_projectId: string, taskId: string): Promise<string | undefined> {
+    return Promise.resolve(this.startedFromCommits.get(taskId));
+  }
+
+  startedAfter(_projectId: string, _taskId: string, commit: string): Promise<boolean> {
+    return Promise.resolve(!this.goneCommits.has(commit));
   }
 }
 
@@ -58,12 +71,40 @@ export class RoutinePipelinesStandIn extends RoutinePipelines {
   }
 }
 
+/** Findings' Tasks, whose states a test sets, in place of Work's. */
+export class RoutineFindingTasksStandIn extends RoutineFindingTasks {
+  readonly opened = new Map<string, FindingToOpen>();
+  /** Where a Task stands, as a test sets it; else open. */
+  readonly states = new Map<string, FindingTask["state"]>();
+  /** Fails the next open before its Task is made, as a restart would cut it off. */
+  cutOff = false;
+
+  open(finding: FindingToOpen): Promise<void> {
+    const { cutOff } = this;
+    this.cutOff = false;
+    if (cutOff) return Promise.reject(new Error("Cut off."));
+    this.opened.set(finding.taskId, finding);
+    return Promise.resolve();
+  }
+
+  findAll(taskIds: readonly string[]): Promise<readonly FindingTask[]> {
+    return Promise.resolve(
+      taskIds.flatMap((id) => {
+        const title = this.opened.get(id)?.title;
+        return title === undefined ? [] : [{ id, title, state: this.states.get(id) ?? "open" }];
+      }),
+    );
+  }
+}
+
 /** Tasks a test ends, refuses or breaks, in place of Work's. */
 export class RoutineRunTasksStandIn extends RoutineRunTasks {
   readonly made = new Map<string, { readonly routine: Routine; readonly run: RoutineRunToOpen }>();
   readonly ended = new Set<string>();
   /** Where a Task stands, as a test sets it; else Running, or Done once ended. */
   readonly statuses = new Map<string, RunTaskStatus>();
+  readonly endedQuietly = new Set<string>();
+  readonly handoverNotes = new Map<string, string>();
   refusal: readonly string[] | undefined;
   /** Thrown by the next open, once its Task was made or before, as a restart would cut it off. */
   cutOff: "before-making" | "after-making" | undefined;
@@ -100,8 +141,19 @@ export class RoutineRunTasksStandIn extends RoutineRunTasks {
           startedAt: undefined,
           endedAt: undefined,
           tokens: 0,
+          endedQuietly: this.endedQuietly.has(taskId),
         })),
     );
+  }
+
+  lastHandoverNoteOf(taskId: string): Promise<string | undefined> {
+    return Promise.resolve(this.handoverNotes.get(taskId));
+  }
+
+  /** Ends the Task Done with nothing published. */
+  endQuietly(taskId: string): void {
+    this.ended.add(taskId);
+    this.endedQuietly.add(taskId);
   }
 
   onMoved(tell: (taskId: string) => Promise<void>): void {

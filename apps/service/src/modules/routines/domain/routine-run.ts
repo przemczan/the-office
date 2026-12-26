@@ -1,3 +1,4 @@
+import type { RunFinding } from "./routine-finding.js";
 import type { Routine, RoutineUser } from "./routine.js";
 import { nextDueTimes } from "./schedule.js";
 
@@ -54,6 +55,8 @@ export interface RunTaskStanding {
   readonly taskId: string;
   readonly title: string;
   readonly status: RunTaskStatus;
+  /** Whether it is Done by a quiet end, with nothing published. */
+  readonly endedQuietly: boolean;
   /** When it first started; undefined before. */
   readonly startedAt: Date | undefined;
   /** When it was Done or Dropped; undefined while it is open. */
@@ -66,6 +69,26 @@ export interface RoutineRunRead {
   readonly run: RoutineRun;
   /** Undefined when it made none, or its Task is gone. */
   readonly task: RunTaskStanding | undefined;
+  /** In the order found. */
+  readonly findings: readonly RunFinding[];
+}
+
+/** What a quiet end came to (spec 2.20, "Runs"); undefined for a run that didn't end quietly. */
+export function quietResultOf({
+  run,
+  task,
+  findings,
+}: RoutineRunRead): "nothing-found" | "findings" | undefined {
+  if (run.start.kind === "skipped" || !task?.endedQuietly) return undefined;
+  return findings.length > 0 ? "findings" : "nothing-found";
+}
+
+/** Whether the run's Task ended Done, so what it looked at counts as looked at. */
+export function endedDone({ run, task }: RoutineRunRead): boolean {
+  return (
+    run.start.kind === "opened" &&
+    (task?.status.state === "done" || task?.status.state === "published")
+  );
 }
 
 /** The Task the run is about: its own, or the one it was Skipped for. */

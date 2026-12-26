@@ -648,15 +648,17 @@ export abstract class Git {
   abstract head(worktreePath: string): Promise<Head>;
 
   /**
-   * git's summary of what the worktree's commits changed since they forked from its bases, each a
-   * revision, such as the base branch as its upstream has it (spec §9), without fetching: a line
-   * per file, the first ones only when there are many, and a total. Empty when nothing did. Since
-   * `forkPoints` instead, when given. With two bases, an Initiative's branch then the base branch,
-   * the changes are counted from both, so neither one's commits taken in count as the worktree's.
+   * git's summary, read in `folder`, of what `revision`'s commits changed since they forked from its
+   * bases, each a revision, such as the base branch as its upstream has it (spec §9), without
+   * fetching: a line per file, the first ones only when there are many, and a total. Empty when
+   * nothing did. Since `forkPoints` instead, when given. With two bases, an Initiative's branch then
+   * the base branch, the changes are counted from both, so neither one's commits taken in count as
+   * its own.
    */
   abstract diffSummary(
-    worktreePath: string,
+    folder: string,
     bases: readonly string[],
+    revision: string,
     forkPoints?: readonly string[],
   ): Promise<string>;
 

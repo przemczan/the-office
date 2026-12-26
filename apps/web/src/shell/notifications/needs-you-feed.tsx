@@ -21,6 +21,8 @@ import { waitingGateOf } from "../work/gate-words.ts";
 import { NeedsYouList } from "../work/needs-you-list.tsx";
 import { isOffBoardFailure, OffBoardFailedCard } from "./off-board-failed-card.tsx";
 import { StandInChoiceCard } from "./stand-in-choice-card.tsx";
+import { ToolRequestCard } from "./tool-request-card.tsx";
+import { ToolVersionCard } from "./tool-version-card.tsx";
 import "./notifications.css";
 
 /**
@@ -29,8 +31,8 @@ import "./notifications.css";
  * Task it is, and a Decision on no Task in an Initiative's Thread under the Initiative's title and
  * Projects; The Office's own Decision on the Stages waiting for a Stand-in Engine, one card for
  * them all, its rows narrowed by the Project filter too; an Off-board Task's out-of-tries Decision,
- * once it is the user's, as its "Off-board Task failed" card with Retry. The same on Now and in the
- * Needs you panel.
+ * once it is the user's, as its "Off-board Task failed" card with Retry; a Tool version that waits,
+ * reviewed on the Tool shelf; what a tool asks to create from the background. The same on Now and in the Needs you panel.
  */
 export function NeedsYouFeed({
   needsYou,
@@ -88,6 +90,10 @@ export function NeedsYouFeed({
                 projectShown={(projectId) => shows([projectId])}
               />
             );
+          case "tool-version":
+            return <ToolVersionCard key={`${item.tool.id}:${item.version}`} item={item} />;
+          case "tool-request":
+            return <ToolRequestCard key={item.requestId} item={item} projects={projects} />;
         }
       })}
       <InOtherProjectsNote count={elsewhere} one="needs you" many="need you" />

@@ -131,6 +131,11 @@ function speakerAndText(
       return { speaker: records.person(message.roleKey), text: `Captured Idea ${message.ideaId}.` };
     case "office-status":
       return { speaker: records.person(message.roleKey), text: "Showed the Office status." };
+    case "shelf-tool-version":
+      return {
+        speaker: records.person(message.roleKey),
+        text: `Made version ${message.version} of the tool ${message.toolName} (${message.toolId}).`,
+      };
     case "context":
       return {
         speaker: THE_OFFICE,

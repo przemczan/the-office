@@ -11,6 +11,7 @@ import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
 import { SessionPeople } from "../../../projects/index.js";
 import { RoutineLocks } from "../../application/routine-locks.js";
+import { RoutineFindings } from "../../application/routine-findings.js";
 import { RoutineRunReader } from "../../application/routine-run-reader.js";
 import { RoutineRuns } from "../../application/routine-runs.js";
 import { Routines } from "../../application/routines.js";
@@ -18,10 +19,14 @@ import { RoutinePipelines } from "../../ports/routine-pipelines.js";
 import { RoutineProjects } from "../../ports/routine-projects.js";
 import { RoutineRepository } from "../../ports/routine-repository.js";
 import { RoutineRunRepository } from "../../ports/routine-run-repository.js";
+import { RoutineFindingRepository } from "../../ports/routine-finding-repository.js";
+import { RoutineFindingTasks } from "../../ports/routine-finding-tasks.js";
+import { PostgresRoutineFindingRepository } from "../postgres/postgres-routine-finding-repository.js";
 import { RoutineRunTasks } from "../../ports/routine-run-tasks.js";
 import {
   RoutinePipelinesStandIn,
   RoutineProjectsStandIn,
+  RoutineFindingTasksStandIn,
   RoutineRunTasksStandIn,
 } from "../../routines.fixtures.js";
 import { RoutineOfficeActionsController } from "../http/routine-office-actions.controller.js";
@@ -64,7 +69,10 @@ beforeAll(async () => {
       EventBus,
       { provide: RoutineRunRepository, useClass: PostgresRoutineRunRepository },
       { provide: RoutineRunTasks, useValue: tasks },
+      { provide: RoutineFindingRepository, useClass: PostgresRoutineFindingRepository },
+      { provide: RoutineFindingTasks, useValue: new RoutineFindingTasksStandIn() },
       RoutineLocks,
+      RoutineFindings,
       RoutineRunReader,
       RoutineRuns,
       Routines,
@@ -214,7 +222,10 @@ describe("Routines through their routes", () => {
       task: { title: "Updates" },
       result: { kind: "running" },
     });
-    expect(await (await send("GET", `/routines/${id}/runs`)).json()).toEqual({ runs: [run] });
+    expect(await (await send("GET", `/routines/${id}/runs`)).json()).toEqual({
+      runs: [run],
+      nextLooksFrom: null,
+    });
     expect(await (await send("GET", `/routines/${id}`)).json()).toMatchObject({
       lastRun: { number: 1 },
       openRun: { number: 1 },

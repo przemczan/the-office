@@ -120,10 +120,11 @@ import { StageRunners } from "./stage-runners.js";
  * branch from the base, runs the Project's commands where they run (`StageProjectCommands`), and
  * reads the Stage history, an earlier run's whole outputs and Stage Thread too, so a later Stage
  * doesn't repeat a failed approach, and proposes a Bug Task for an issue outside its Task
- * (`propose_bug_task`, Conversations'), never creating a Task itself, and reads and writes the Files
- * spaces (Files') and uses the Installed apps (Installed apps', but `propose_installed_app_commands`,
- * which works only in its own chat, and `run_command_on_server`), both narrowed by the person's Authority in Conversations. Never
- * `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
+ * (`propose_bug_task`, Conversations'), never creating a Task itself, or in a Routine's Task opens a
+ * finding instead (`open_finding`, Routines'), and reads and writes the Files spaces (Files') and
+ * uses the Installed apps (Installed apps', but `propose_installed_app_commands`, which works only in
+ * its own chat, and `run_command_on_server`), both narrowed by the person's Authority in
+ * Conversations. Never `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
  * tools' own, which the modules they belong to register. A session's person gets each only as their
  * Authority rules it, and a call on another Task than the Stage's is refused (spec 5.4.1).
  */
@@ -142,6 +143,11 @@ export const AGENT_STAGE_OFFICE_TOOLS = [
   ...FILES_SPACE_STAGE_TOOLS,
   ...INSTALLED_APP_STAGE_TOOLS,
 ] as const;
+
+/** A Routine's Task opens findings itself, as a Bug Task Decision would stop its run (spec 2.20). */
+export const ROUTINE_STAGE_OFFICE_TOOLS: readonly string[] = AGENT_STAGE_OFFICE_TOOLS.map((name) =>
+  name === "propose_bug_task" ? "open_finding" : name,
+);
 
 type Ending = Parameters<StageThread["end"]>[0];
 
@@ -440,6 +446,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
       installProblem,
     );
     const held = heldRun(stage, earlierRuns);
+    const { routineRun } = await this.startedTasks.read(run.taskId);
+    const officeTools = routineRun ? ROUTINE_STAGE_OFFICE_TOOLS : AGENT_STAGE_OFFICE_TOOLS;
     return this.threads.open({
       taskId: run.taskId,
       projectId: task.project.id,
@@ -464,8 +472,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         profile: { ...profile, run: commands.permission },
         // choose_route only for a Stage whose Agent chooses its route (spec §2.3).
         officeTools: hasChoiceRows(stage.key, stages)
-          ? [...AGENT_STAGE_OFFICE_TOOLS, CHOOSE_ROUTE_TOOL]
-          : AGENT_STAGE_OFFICE_TOOLS,
+          ? [...officeTools, CHOOSE_ROUTE_TOOL]
+          : officeTools,
         outputSchema: STAGE_RESULT_SCHEMA,
       },
       engineStandIns: task.engineStandIns,

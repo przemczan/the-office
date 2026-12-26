@@ -20,6 +20,7 @@ import { addLocalDiskFilesSpace, deleteIntoBin, makeFolderIn, writeFileIn } from
 import { addedProjectPipeline } from "./project-pipelines.ts";
 import { addInstalledAppRead } from "./installed-apps.ts";
 import { seedInitiative } from "./seeded-initiative.ts";
+import { seedShelfTool, TIP_SPLITTER_FILES } from "./shelf-tool.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
 
 // No page scrolls sideways on a phone (docs/spec/4.1-ui-rules.md, Narrow pages): every route opens
@@ -51,6 +52,7 @@ interface Seeded {
   readonly filesSpaceId: string;
   readonly filesFolderId: string;
   readonly filesFileId: string;
+  readonly shelfToolId: string;
 }
 
 interface PhoneRoute {
@@ -195,6 +197,17 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
     path: ({ unconfirmedServerId }) => `/servers/${unconfirmedServerId}`,
     ready: (page) => page.locator(".server-command-line"),
   },
+  { path: () => "/tools", ready: (page) => page.locator(".tool-tile") },
+  { path: () => "/tools/removed" },
+  { path: ({ shelfToolId }) => `/tools/${shelfToolId}`, ready: (page) => page.locator("iframe") },
+  {
+    path: ({ shelfToolId }) => `/tools/${shelfToolId}/versions`,
+    ready: (page) => page.locator(".tool-row"),
+  },
+  {
+    path: ({ shelfToolId }) => `/tools/${shelfToolId}/record`,
+    ready: (page) => page.getByText("Nothing here yet"),
+  },
   { path: () => "/stats", ready: (page) => page.locator(".stats-chart") },
   { path: () => "/stats/system-health" },
   { path: () => "/live-view", ready: (page) => page.locator(".live-floor canvas") },
@@ -338,7 +351,16 @@ test.beforeAll(async ({ request }) => {
     },
   });
   expect(unconfirmed.ok(), await unconfirmed.text()).toBe(true);
+  const shelfToolId = await seedShelfTool({
+    name: `A tool whose name is long enough to wrap on a phone ${suffix}`,
+    whatItDoes: "What it does in more words than one line of a phone holds, as many tools say.",
+    versions: [
+      { changed: "A line saying what changed, long enough to wrap.", files: TIP_SPLITTER_FILES },
+      { changed: "Another version.", files: TIP_SPLITTER_FILES },
+    ],
+  });
   seeded = {
+    shelfToolId,
     filesSpaceId: filesSpace.id,
     filesFolderId: filesFolder.id,
     filesFileId: filesFile.id,
@@ -502,6 +524,7 @@ for (const size of SIZES) {
         filesSpaceId: ":files-space",
         filesFolderId: ":folder",
         filesFileId: ":file",
+        shelfToolId: ":tool",
       });
       const smoke = size.width === 390 && SMOKE_PATHS.has(name);
       test(`${name} doesn't scroll sideways`, { tag: smoke ? "@smoke" : [] }, async ({ page }) => {

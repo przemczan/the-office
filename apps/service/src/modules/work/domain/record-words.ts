@@ -3,7 +3,13 @@ import { initiativeBranchOf } from "./short-name.js";
 import { branchDeletionWords } from "./branch-deletion.js";
 import { attachmentLines } from "./attachment.js";
 import type { ListedAttachment } from "./listed-attachments.js";
-import { archivedByWords, authorWords, type ArchivedBy, type Author } from "./author.js";
+import {
+  archivedByWords,
+  authorWords,
+  creatorWords,
+  type ArchivedBy,
+  type Author,
+} from "./author.js";
 import { checkYourselfLines, type CheckYourselfStatement } from "./check-yourself.js";
 import type { TaskGitStateOperation } from "./git-state-operation-words.js";
 import type { Idea } from "./idea.js";
@@ -31,7 +37,7 @@ import type { StateChange } from "./state-change.js";
 import { isPublishingTask, type Task } from "./task.js";
 import { taskCiFailureLines, type TaskCiFailure } from "./task-ci-failure.js";
 import { commitMessageOf } from "./task-commit-message.js";
-import { NO_DESCRIPTION } from "./task-description.js";
+import { descriptionWords } from "./task-description.js";
 import { pullRequestEndWords } from "./task-pull-request.js";
 import { TASK_KIND_NAMES } from "./task-kind-words.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
@@ -43,6 +49,13 @@ import {
   type WaitChange,
   type WaitRecord,
 } from "./waits-for.js";
+import {
+  toolBehindTask,
+  toolThatWrote,
+  toolWrittenNote,
+  toolWrittenWords,
+  type TextEdits,
+} from "./tool-written.js";
 import { initiativeEngineLines, taskEngineLines, type EngineNames } from "./work-engine.js";
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
@@ -88,6 +101,8 @@ export interface TaskRecordParts {
   readonly stateChanges: readonly StateChange[];
   /** The edits of its fields, oldest first; none when left out. */
   readonly edits?: readonly RecordEdit[];
+  /** Who changed what a tool wrote in it and its Idea; none when left out. */
+  readonly textEdits?: TextEdits;
   /** The changes of its Auto mode switch, oldest first; none when left out. */
   readonly autoModeChanges?: readonly AutoModeChange[];
   /** The Decisions routed in Auto mode, the first asked first; none when left out. */
@@ -133,6 +148,7 @@ export function taskRecordText(
     stageResults,
     stateChanges,
     edits = [],
+    textEdits,
     autoModeChanges = [],
     autoModeDecisions = [],
     autoModeActions = [],
@@ -155,7 +171,7 @@ export function taskRecordText(
     ...publishingTaskLines(task, links),
     ...publishesIntoLines(task, links, project),
     ...(task.tags.length > 0 ? [`- Tags: ${task.tags.join(", ")}`] : []),
-    `- Created by ${authorWords(task.createdBy)} on ${task.createdAt.toISOString()}`,
+    `- Created by ${creatorWords(task.createdBy)} on ${task.createdAt.toISOString()}`,
     ...archiveLines(task),
     ...(task.pullRequestEnd ? [`- ${pullRequestEndWords(task.pullRequestEnd)}`] : []),
     ...(task.branchDeletion ? [`- ${branchDeletionWords(task.branchDeletion)}`] : []),
@@ -170,7 +186,7 @@ export function taskRecordText(
       : []),
     "",
     "Description:",
-    task.description === "" ? NO_DESCRIPTION : task.description,
+    descriptionWords(task.description, toolBehindTask(task, links.idea), textEdits),
     "",
     task.plan === "" ? "Plan:" : `Plan, ${confirmationWords(task.planConfirmed)}:`,
     task.plan === "" ? "No Plan yet." : task.plan,
@@ -383,7 +399,7 @@ export function initiativeRecordText({
   return [
     `${initiative.name} (Initiative ${initiative.id})`,
     `- ${initiative.state}; spans ${projectsWords(initiativeProjectIds(tasks))}`,
-    ...(idea ? [`- Shaped from: ${linkedIdeaWords(idea)}`] : []),
+    ...(idea ? shapedFromLines(idea) : []),
     ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
     `- Created by ${authorWords(initiative.createdBy)} on ${initiative.createdAt.toISOString()}`,
@@ -521,16 +537,32 @@ export function ideaRecordText(
       : []),
     ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
-    `- Captured by ${authorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
+    `- Captured by ${creatorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
     "",
     "Notes:",
-    idea.notes === "" ? "None." : idea.notes,
+    ideaNotesWords(idea, edits),
     "",
     "Attachments:",
     ...attachmentLines(attachments),
     "",
     ...historyLines(historyOf([], edits, [], [], [], [], [], [], waitChanges, roadmapChanges)),
   ].join("\n");
+}
+
+/** The Idea an Initiative was shaped from, by its title, a tool's marked as data. */
+function shapedFromLines(idea: Idea): string[] {
+  const tool = toolThatWrote(idea.capturedBy);
+  return [
+    `- Shaped from: ${linkedIdeaWords(idea)}`,
+    ...(tool ? [`  ${toolWrittenNote(tool, "Idea's title")}`] : []),
+  ];
+}
+
+/** Its notes, "None." for none, a tool's marked as data. */
+function ideaNotesWords({ notes, capturedBy }: Idea, edits: readonly RecordEdit[]): string {
+  const words = notes === "" ? "None." : notes;
+  const tool = toolThatWrote(capturedBy);
+  return tool ? toolWrittenWords(tool, "Idea's title and notes", words, edits) : words;
 }
 
 function shapedIntoWords(shapedInto: ShapedInto): string {

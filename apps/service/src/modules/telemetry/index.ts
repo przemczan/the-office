@@ -1,5 +1,7 @@
 export { GrafanaStatsSource } from "./adapters/grafana/grafana-stats-source.js";
 export { ScriptedStatsSource } from "./adapters/scripted/scripted-stats-source.js";
+export { BasicStats } from "./application/basic-stats.js";
+export { FullStats } from "./application/full-stats.js";
 export { BrowserConnections } from "./ports/browser-connections.js";
 export { HealthReadings } from "./ports/health-readings.js";
 export { SessionsRunning } from "./ports/sessions-running.js";

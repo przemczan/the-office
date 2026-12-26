@@ -8,7 +8,7 @@ import {
 import type { Initiative, NeedsYouItem, Now, Project, Thread } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { decisionQueries, threadQueries } from "../../api/conversations.ts";
 import { nowQueries } from "../../api/notifications.ts";
 import { roleQueries } from "../../api/people.ts";
@@ -127,6 +127,21 @@ async function shown(needsYou: readonly NeedsYouItem[]): Promise<HTMLElement> {
   return page;
 }
 
+const TOOL_VERSION: NeedsYouItem = {
+  kind: "tool-version",
+  tool: {
+    id: "3f1c9a52-7f0a-4c55-9d1f-2b6e8a4c0d11",
+    name: "Release radar",
+    icon: "radar",
+    colour: "blue",
+    state: "on",
+  },
+  version: 8,
+  asksFor: ["read-ideas"],
+  waitsFor: [],
+  waitingSince: "2026-12-24T09:00:00.000Z",
+};
+
 describe("a Decision on no Task in Needs you", () => {
   it("is headed by the Initiative's name, linking to its Thread at the card, with its Projects", async () => {
     const page = await shown([ON_THE_INITIATIVE]);
@@ -165,5 +180,99 @@ describe("a Decision on no Task in Needs you", () => {
 
     expect(page.querySelector("[aria-label='Decision on Usage exports']")).toBeNull();
     expect(page.textContent).toContain("Nothing needs you in these Projects.");
+  });
+});
+
+describe("a Tool version in Needs you", () => {
+  it("shows with its tool's mark, when it was made, what it asks for and Review", async () => {
+    const page = await shown([TOOL_VERSION]);
+
+    const card = page.querySelector(
+      "[aria-label='Version 8 of the tool Release radar waits for you']",
+    );
+    expect(card?.querySelector(".tool-mark")?.getAttribute("data-colour")).toBe("blue");
+    expect(card?.querySelector("time")?.dateTime).toBe(TOOL_VERSION.waitingSince);
+    expect(card?.textContent).toContain("It asks for your Ideas.");
+    const review = card?.querySelector("a");
+    expect(review?.textContent).toBe("Review");
+    expect(review?.getAttribute("href")).toBe(
+      "/tools/3f1c9a52-7f0a-4c55-9d1f-2b6e8a4c0d11?review=8",
+    );
+  });
+
+  it("shows whatever the Project filter, as a tool is in no Project", async () => {
+    localStorage.setItem(PROJECT_FILTER_STORAGE_KEY, JSON.stringify(["admin"]));
+    const page = await shown([TOOL_VERSION, ON_THE_INITIATIVE]);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PROJECT_FILTER_STORAGE_KEY }));
+    });
+
+    expect(
+      [...page.querySelectorAll("article")].map((card) => card.getAttribute("aria-label")),
+    ).toEqual(["Version 8 of the tool Release radar waits for you"]);
+  });
+});
+
+const TOOL_REQUEST: NeedsYouItem = {
+  kind: "tool-request",
+  requestId: "0b2d3c4e-5f60-4a71-8b92-c3d4e5f60718",
+  tool: {
+    id: "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60",
+    name: "Advisory watch",
+    icon: "radar",
+    colour: "blue",
+  },
+  content: {
+    record: "task",
+    title: "Update OpenSSL",
+    description: "See <b>CVE-1</b>.",
+    projectId: "billing",
+    priority: "high",
+    kind: "chore",
+    tags: ["security"],
+  },
+  waitingSince: "2026-12-24T09:00:00.000Z",
+};
+
+describe("what a tool asks to create, in Needs you", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows the whole Task as it would be made, its words as plain text", async () => {
+    const page = await shown([TOOL_REQUEST]);
+
+    const card = page.querySelector("[aria-label='The tool Advisory watch asks to create a Task']");
+    expect(card?.querySelector("dl")?.textContent).toBe(
+      "ProjectBIBillingKindChorePriorityHighTagssecurityComes toBacklog",
+    );
+    expect(card?.querySelector('[aria-label="The tool\'s words"]')?.textContent).toBe(
+      "Update OpenSSLSee <b>CVE-1</b>.",
+    );
+    expect(card?.textContent).toContain("A request nobody answers ends after 7 days.");
+    expect(
+      [...(card?.querySelectorAll("button") ?? [])].map((each) => each.firstChild?.textContent),
+    ).toEqual(["Create the Task", "Don't create it"]);
+  });
+
+  it("sends the answer once, and says why nothing was made", async () => {
+    const sent: { readonly path: string; readonly body: unknown }[] = [];
+    vi.stubGlobal("fetch", async (path: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method !== "POST") return Response.error();
+      sent.push({ path: String(path), body: JSON.parse(String(init.body)) });
+      return Response.json({ refusal: { code: "alarm", message: "The fire alarm is on." } });
+    });
+    const page = await shown([TOOL_REQUEST]);
+    const create = page.querySelector<HTMLButtonElement>("article button");
+
+    await act(async () => create?.click());
+    await vi.waitFor(() =>
+      expect(document.body.textContent).toContain("The Task wasn't created. The fire alarm is on."),
+    );
+    await act(async () => create?.click());
+
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.path).toMatch(
+      /shelf-tools\/7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60\/creates\/0b2d3c4e-5f60-4a71-8b92-c3d4e5f60718\/answer$/,
+    );
+    expect(sent[0]?.body).toEqual({ create: true });
   });
 });

@@ -45,6 +45,7 @@ describe("the More sheet", () => {
       "Projects",
       "Servers",
       "Files spaces",
+      "Tool shelf",
       "People",
       "Stats",
       "Live view",

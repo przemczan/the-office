@@ -414,6 +414,15 @@ export class StartedTasksForTests extends StartedTasks {
     return task;
   }
 
+  /** The Tasks of Routines that ended quietly, in order. */
+  readonly endedQuietly: string[] = [];
+
+  async completeQuietly(taskId: string): Promise<StartedTask> {
+    const task = await this.changeState(taskId, "done");
+    if (task.state === "done") this.endedQuietly.push(taskId);
+    return task;
+  }
+
   /** Each hold by The Office, with the reason its record gives, in order. */
   readonly holds: { readonly taskId: string; readonly reason: string }[] = [];
 

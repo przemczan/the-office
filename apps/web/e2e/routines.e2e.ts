@@ -4,12 +4,14 @@ import {
   pipelineSchema,
   projectSchema,
   routineSchema,
+  taskSchema,
   type NewProject,
   type PipelineEdit,
   type Project,
   type Routine,
   type RoutineFields,
 } from "@the-office/contracts";
+import { queryOfficeDatabase } from "./office-database.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import {
   createTemporaryRepositoryWithRemote,
@@ -22,10 +24,13 @@ test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
 const REPORT = "unused-code.md";
 const REPORT_TEXT = "Nothing calls format-export.";
 
-/** A Project published by Merge, whose build writes one file for a run to publish. */
-async function projectWithSomethingToPublish(
+const WRITE_REPORT = `node -e "require('fs').writeFileSync('${REPORT}', '${REPORT_TEXT}')"`;
+
+/** A Project published by Merge; its build writes one file for a run to publish, unless told else. */
+async function routineProject(
   page: Page,
   own: TemporaryRepositoryWithRemote,
+  buildLine = WRITE_REPORT,
 ): Promise<Project> {
   // The base branch checked out can't be merged into, so the folder is left on a detached HEAD.
   execFileSync("git", ["checkout", "--quiet", "--detach", "main"], { cwd: own.path });
@@ -43,7 +48,7 @@ async function projectWithSomethingToPublish(
           key: "build",
           name: "Build",
           kind: "build",
-          commandLine: `node -e "require('fs').writeFileSync('${REPORT}', '${REPORT_TEXT}')"`,
+          commandLine: buildLine,
           rerunCommandLine: "",
         },
         { key: "lint", name: "Lint", kind: "lint", ...quick },
@@ -59,7 +64,11 @@ async function projectWithSomethingToPublish(
 }
 
 /** A confirmed Routine, Off, that waits for the user: Build, then Publish, so it needs nobody hired. */
-async function confirmedRoutine(page: Page, project: Project): Promise<Routine> {
+async function confirmedRoutine(
+  page: Page,
+  project: Project,
+  definitionOfDone = ["The build passes."],
+): Promise<Routine> {
   const pipeline = await page.request.post("/api/pipelines", {
     data: {
       name: `Build and publish ${crypto.randomUUID().slice(0, 8)}`,
@@ -75,7 +84,7 @@ async function confirmedRoutine(page: Page, project: Project): Promise<Routine> 
     title: "Remove unused code",
     description: "Take out code that nothing calls any more.",
     plan: "Look for code with no reader.",
-    definitionOfDone: ["The build passes."],
+    definitionOfDone,
     pipelineId: pipelineSchema.parse(await pipeline.json()).id,
     publishing: "waits-for-you",
   };
@@ -95,7 +104,7 @@ test(
   async ({ page }) => {
     const own = await createTemporaryRepositoryWithRemote();
     try {
-      const project = await projectWithSomethingToPublish(page, own);
+      const project = await routineProject(page, own);
       const routine = await confirmedRoutine(page, project);
       const routinePage = `/projects/${project.id}/routines/${routine.id}`;
 
@@ -161,3 +170,84 @@ test(
     }
   },
 );
+
+/** A Backlog Bug, as a finding's Task is. */
+async function addedBug(page: Page, project: Project, title: string): Promise<string> {
+  const response = await page.request.post("/api/tasks", {
+    data: { title, projectId: project.id, priority: "normal", kind: "bug" },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return taskSchema.parse(await response.json()).id;
+}
+
+/** What `open_finding` keeps, which only an Agent's Stage calls. */
+async function seedFinding(
+  routine: Routine,
+  runNumber: number,
+  how: string,
+  taskId: string,
+  cameBackFrom: string | null = null,
+): Promise<void> {
+  await queryOfficeDatabase(
+    `insert into routine_findings
+       (routine_id, run_number, key, how, task_id, came_back_from_task_id, found_at)
+     values ($1, $2, $3, $4, $5, $6, now())`,
+    [routine.id, runNumber, `${how} ${taskId}`, how, taskId, cameBackFrom],
+  );
+}
+
+test("a run's findings show on the Routine's runs and on their Tasks", async ({ page }) => {
+  const own = await createTemporaryRepositoryWithRemote();
+  try {
+    const project = await routineProject(page, own, "node --version");
+    // Nothing for an Agent to report met, so a run that changes nothing ends quietly.
+    const routine = await confirmedRoutine(page, project, ["You check: the report reads well."]);
+    const routinePage = `/projects/${project.id}/routines/${routine.id}`;
+    await page.goto(routinePage);
+    const runNow = page.getByRole("button", { name: "Run now" });
+    const runs = page.getByRole("list", { name: "Runs of Remove unused code" });
+    for (const number of [1, 2]) {
+      await runNow.click();
+      await expect(runs.getByText(`Run ${number}`, { exact: true })).toBeVisible();
+      await expect(runNow).toBeEnabled({ timeout: 60_000 });
+    }
+    await expect(runs.getByText("Nothing found")).toHaveCount(2);
+
+    const found = await addedBug(page, project, "The export helper is never called");
+    const before = await addedBug(page, project, "The sign-in test fails now and then");
+    const back = await addedBug(page, project, "The sign-in test is flaky again");
+    const [run] = await queryOfficeDatabase(
+      "select task_id from routine_runs where routine_id = $1 and number = 1",
+      [routine.id],
+    );
+    await queryOfficeDatabase(
+      "update tasks set found_while_working_on_task_id = $1 where id = any($2::uuid[])",
+      [run?.task_id, [found, back]],
+    );
+    await seedFinding(routine, 1, "new", found);
+    await seedFinding(routine, 1, "came-back", back, before);
+    await seedFinding(routine, 2, "found-again", back);
+
+    await page.reload();
+    await expect(runs.getByText("Findings", { exact: true })).toHaveCount(2);
+    await expect(runs.getByText("2 opened")).toBeVisible();
+    await expect(runs.getByText("1 found again")).toBeVisible();
+    await expect(
+      page.getByText(/^The next run looks at what changed since \w{7}\.$/),
+    ).toBeVisible();
+    await screenshotScenario(page, "routine-runs-findings", { inView: runs });
+
+    await runs.getByRole("link", { name: "The sign-in test is flaky again" }).first().click();
+    const section = page.getByRole("region", { name: "Found while working on" });
+    await expect(section).toContainText("Found by Routine Remove unused code, run 1");
+    await expect(section).toContainText("Found again by run 2");
+    await expect(
+      section.getByRole("link", { name: "The sign-in test fails now and then" }),
+    ).toBeVisible();
+    await screenshotScenario(page, "task-found-by-routine", { inView: section });
+    await section.getByRole("link", { name: "Remove unused code", exact: true }).last().click();
+    await expect(page).toHaveURL(new RegExp(`${routinePage}$`));
+  } finally {
+    await own.remove();
+  }
+});

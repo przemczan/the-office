@@ -1,0 +1,440 @@
+import type { INestApplication } from "@nestjs/common";
+import {
+  SHELF_TOOL_CHANGE_LINE_MAX_LENGTH,
+  SHELF_TOOL_NAME_MAX_LENGTH,
+  SHELF_TOOL_WHAT_IT_DOES_MAX_LENGTH,
+} from "@the-office/contracts";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startTestApplication } from "../../../../test/test-application.js";
+import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
+import { DATABASE, type Database } from "../../../platform/database/database.js";
+import { EventsModule } from "../../../platform/events/events.module.js";
+import { Schedule } from "../../../platform/schedule/schedule.js";
+import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
+import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
+import { shelfToolFileContents } from "../adapters/postgres/shelf-tools.schema.js";
+import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
+import { LINE_LIMITS } from "../domain/shelf-tool.js";
+import type { ToolAccess } from "../domain/tool-access.js";
+import { textOf, type FilesChange } from "../domain/tool-files.js";
+import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { REMOVED_TOOLS_SWEEP, ShelfTools } from "./shelf-tools.js";
+
+const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
+const BY_CTO = {
+  author: { kind: "person", roleKey: "cto", askedBy: ANN.user },
+  threadId: null,
+  rights: { web: true, anyCommand: true, captureIdeas: true, createTasks: true },
+} as const;
+const DETAILS = {
+  name: "Bins",
+  whatItDoes: "Says which bin goes out.",
+  icon: "trash-2",
+  colour: "green",
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+let app: INestApplication;
+let database: FreshTestDatabase;
+let tools: ShelfTools;
+let schedule: ManualSchedule;
+
+beforeAll(async () => {
+  database = await freshTestDatabase();
+  ({ app } = await startTestApplication({
+    database: { url: database.url },
+    imports: [EventsModule, ScheduleModule],
+    providers: [
+      { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
+      ShelfTools,
+    ],
+  }));
+  tools = app.get(ShelfTools);
+  schedule = app.get(Schedule);
+});
+
+afterAll(async () => {
+  await app.close();
+  await database.drop();
+});
+
+function writes(files: Record<string, string>): FilesChange {
+  return {
+    write: Object.entries(files).map(([path, text]) => ({ path, text })),
+    edit: [],
+    remove: [],
+  };
+}
+
+function aTool(page: string) {
+  return tools.create(
+    DETAILS,
+    {
+      changed: "The first version.",
+      files: writes({
+        "tool.json": '{"format":1,"page":"index.html"}',
+        "index.html": page,
+      }),
+    },
+    BY_CTO,
+  );
+}
+
+async function contentsKept(): Promise<number> {
+  return await app.get<Database>(DATABASE).$count(shelfToolFileContents);
+}
+
+describe("the Tool shelf", { timeout: 30_000 }, () => {
+  it("checks each line by the length the contract tells", () => {
+    expect(LINE_LIMITS).toEqual({
+      name: SHELF_TOOL_NAME_MAX_LENGTH,
+      whatItDoes: SHELF_TOOL_WHAT_IT_DOES_MAX_LENGTH,
+      changed: SHELF_TOOL_CHANGE_LINE_MAX_LENGTH,
+    });
+  });
+
+  it("saves each change as the next version, and goes back to an earlier one", async () => {
+    const { id } = await aTool("<p>one</p>");
+
+    await tools.change(
+      id,
+      1,
+      { changed: " Says two. ", files: writes({ "index.html": "<p>two</p>" }) },
+      BY_CTO,
+    );
+    expect(await tools.versions(id)).toMatchObject([
+      { number: 2, changed: "Says two.", filesChanged: 1, madeFrom: 1, files: 2 },
+      { number: 1, madeFrom: null, author: BY_CTO.author, files: 2 },
+    ]);
+    expect(textOf(await tools.file(id, 1, "index.html"))).toBe("<p>one</p>");
+
+    expect(await tools.useVersion(id, 1, ANN)).toMatchObject({ versionInUse: 1, lastVersion: 2 });
+    const third = await tools.change(
+      id,
+      1,
+      { changed: "Says three.", files: writes({ "index.html": "<p>three</p>" }) },
+      BY_CTO,
+    );
+    expect(third).toMatchObject({ versionInUse: 3, lastVersion: 3 });
+    await expect(tools.useVersion(id, 9, ANN)).rejects.toThrow("Version 9 isn't among");
+  });
+
+  it("lets only one of two changes made from the same version through", async () => {
+    const { id } = await aTool("<p>one</p>");
+    const change = (word: string) =>
+      tools.change(id, 1, { changed: word, files: writes({ "index.html": word }) }, BY_CTO);
+
+    const outcomes = await Promise.allSettled([change("left"), change("right")]);
+
+    expect(outcomes.map(({ status }) => status).toSorted()).toEqual(["fulfilled", "rejected"]);
+    expect(await tools.versions(id)).toHaveLength(2);
+  });
+
+  it("refuses a change with every problem at once, saving nothing", async () => {
+    const refused = tools.create(
+      { ...DETAILS, name: " " },
+      { changed: "", files: writes({ "index.html": '<script src="gone.js"></script>' }) },
+      BY_CTO,
+    );
+
+    await expect(refused).rejects.toThrow(ShelfToolRefused);
+    await expect(refused).rejects.toMatchObject({
+      reasons: [
+        "The name is empty.",
+        "The line saying what changed is empty.",
+        "The tool has no tool.json, its declaration.",
+        "index.html loads gone.js, which isn't in the tool.",
+      ],
+    });
+  });
+
+  it("keeps the newest 100 versions, and always the one in use", async () => {
+    const { id } = await aTool("0");
+    for (let from = 1; from <= 100; from++) {
+      await tools.change(
+        id,
+        from,
+        { changed: "Counts on.", files: writes({ "index.html": `${from}` }) },
+        BY_CTO,
+      );
+    }
+    const kept = await tools.versions(id);
+    expect(kept).toHaveLength(100);
+    expect(kept.at(-1)?.number).toBe(2);
+    await expect(tools.useVersion(id, 1, ANN)).rejects.toThrow(
+      "Version 1 isn't among the versions kept.",
+    );
+  });
+
+  it("removes a tool, restores it, and deletes it for good after 30 days", async () => {
+    const { id } = await aTool("<p>only here</p>");
+    await tools.switchOff(id, ANN);
+    await tools.remove(id, ANN);
+
+    await expect(tools.get(id)).rejects.toThrow(ShelfToolNotFound);
+    await expect(tools.rename(id, { name: "Other" })).rejects.toThrow(ShelfToolNotFound);
+    expect(await tools.removed()).toMatchObject([{ id, removed: { by: ANN } }]);
+    expect(await tools.restore(id)).toMatchObject({ removed: null, switchedOff: { by: ANN } });
+    await expect(tools.deleteForGood(id)).rejects.toThrow(ShelfToolNotFound);
+
+    await tools.remove(id, ANN);
+    await schedule.runDaily(REMOVED_TOOLS_SWEEP);
+    expect(await tools.removed()).toHaveLength(1);
+    const before = await contentsKept();
+
+    schedule.setTime(new Date(Date.now() + 31 * DAY_MS));
+    await schedule.runDaily(REMOVED_TOOLS_SWEEP);
+    schedule.followSystemTime();
+
+    expect(await tools.removed()).toEqual([]);
+    expect(await contentsKept()).toBe(before - 1);
+  });
+});
+
+const TASKS = { "read-tasks": "To see what is Done." };
+const asking = (access: object) => ({
+  changed: "Declares it.",
+  files: writes({
+    "tool.json": JSON.stringify({ format: 1, page: "index.html", access }),
+    "index.html": "<p>it</p>",
+  }),
+});
+const accessOf = async (id: string): Promise<ToolAccess> => (await tools.get(id)).access;
+const waitsForOf = async (id: string, version: number) =>
+  (await tools.versions(id)).find(({ number }) => number === version)?.waitsFor;
+
+/** Makes a tool of this declaration, with a background.js in it. */
+function declaring(declared: object) {
+  return tools.create(
+    { name: "Radar", whatItDoes: "Watches.", icon: "radar", colour: "green" },
+    {
+      changed: "Made it.",
+      files: {
+        write: [
+          {
+            path: "tool.json",
+            text: JSON.stringify({ format: 1, page: "index.html", ...declared }),
+          },
+          { path: "index.html", text: "<p>Hi</p>" },
+          { path: "background.js", text: "" },
+        ],
+        edit: [],
+        remove: [],
+      },
+    },
+    BY_CTO,
+  );
+}
+
+async function reasonsAgainst(declared: object): Promise<readonly string[]> {
+  try {
+    await declaring(declared);
+    return [];
+  } catch (error) {
+    if (error instanceof ShelfToolRefused) return error.reasons;
+    throw error;
+  }
+}
+
+describe("a tool's background part", { timeout: 30_000 }, () => {
+  const background = {
+    file: "background.js",
+    events: ["request.answered"],
+    why: "To tick it off.",
+  };
+
+  it("is asked for as access, by its own reason", async () => {
+    const access = { "read-tasks": "To see it." };
+    const { id } = await declaring({
+      access,
+      background: { ...background, events: ["task.done"] },
+    });
+
+    const [version] = await tools.versions(id);
+    expect(version?.declaration).toMatchObject({
+      access: { ...access, "run-in-background": background.why },
+      background: { file: background.file, events: ["task.done"] },
+    });
+    const { access: given } = await tools.useReviewed(id, 1, {
+      access: { "run-in-background": "allowed" },
+    });
+    expect(given).toEqual({ "run-in-background": "allowed" });
+  });
+
+  it.each([
+    [{ background: { ...background, events: ["task.done"] } }, /task\.done needs "read-tasks"/],
+    [{ background: { ...background, events: ["clock"] } }, /"clock", which this Office doesn't/],
+    [{ background: { ...background, events: [] } }, /needs "events"/],
+    [
+      { background: { ...background, events: ["request.answered", "request.answered"] } },
+      /more than once/,
+    ],
+    [{ background: { ...background, file: "gone.js" } }, /gone\.js, which isn't in the tool/],
+    [{ background: { ...background, why: "" } }, /needs "why"/],
+    [{ background: { ...background, every: "hour" } }, /has "every"/],
+    [{ access: { "run-in-background": "Why." } }, /by its "background", not in "access"/],
+  ])("is refused when declared as %j", async (declared, reason) => {
+    expect(await reasonsAgainst(declared)).toEqual([expect.stringMatching(reason)]);
+  });
+
+  it("stays stopped, for its first reason, until it is started again", async () => {
+    const { id } = await declaring({});
+    await tools.stopBackground(id, "failing");
+
+    const { backgroundStopped } = await tools.stopBackground(id, "too-often");
+    expect(backgroundStopped).toMatchObject({ why: "failing" });
+
+    const again = await tools.startBackgroundAgain(id);
+    expect(again).toMatchObject({
+      backgroundStopped: null,
+      backgroundResumedAt: expect.any(Date) as Date,
+    });
+    expect(await tools.get(id)).toEqual(again);
+  });
+});
+
+describe("a version that waits for the user", { timeout: 30_000 }, () => {
+  it("asks for more, and leaves the one in use going on until the user reviewed it", async () => {
+    const { id } = await aTool("<p>one</p>");
+
+    expect(await tools.change(id, 1, asking(TASKS), BY_CTO)).toMatchObject({
+      versionInUse: 1,
+      waitingVersion: 2,
+      access: {},
+    });
+    expect(await tools.useReviewed(id, 2, { access: { "read-tasks": "allowed" } })).toMatchObject({
+      versionInUse: 2,
+      waitingVersion: null,
+      access: { "read-tasks": "allowed" },
+    });
+
+    expect(await tools.change(id, 2, asking(TASKS), BY_CTO)).toMatchObject({
+      versionInUse: 3,
+      access: { "read-tasks": "allowed" },
+    });
+    const more = { ...TASKS, "read-ideas": "To list them." };
+    expect(await tools.change(id, 3, asking(more), BY_CTO)).toMatchObject({
+      versionInUse: 3,
+      waitingVersion: 4,
+      access: { "read-tasks": "allowed" },
+    });
+    // Used without it: what was allowed stays, and the new part stays Off.
+    expect(await tools.useReviewed(id, 4, { access: {} })).toMatchObject({
+      versionInUse: 4,
+      access: { "read-tasks": "allowed" },
+    });
+    expect(await tools.change(id, 4, asking({}), BY_CTO)).toMatchObject({ access: {} });
+  });
+
+  it("waits as a tool's first, with none in use", async () => {
+    const { id, versionInUse, waitingVersion } = await tools.create(DETAILS, asking(TASKS), BY_CTO);
+    expect([versionInUse, waitingVersion]).toEqual([null, 1]);
+    await expect(tools.keepUnused(id, 1)).rejects.toThrow("No version of this tool is in use yet");
+    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed")).rejects.toThrow(
+      "No version is in use yet",
+    );
+    expect(await tools.useReviewed(id, 1, { access: {} })).toMatchObject({ versionInUse: 1 });
+  });
+
+  it("waits for what its maker may not do, and so does one made from it", async () => {
+    const { id } = await aTool("<p>one</p>");
+    const withoutWeb = {
+      ...BY_CTO,
+      rights: { web: false, anyCommand: false, captureIdeas: true, createTasks: true },
+    };
+    await tools.change(id, 1, asking({}), withoutWeb);
+    expect(await waitsForOf(id, 2)).toEqual([{ kind: "maker-lacks", lacks: ["web"] }]);
+    await expect(tools.change(id, 1, asking({}), BY_CTO)).rejects.toThrow(
+      "Version 2 waits for the user",
+    );
+
+    expect(await tools.change(id, 2, asking({}), BY_CTO)).toMatchObject({ waitingVersion: 3 });
+    expect(await waitsForOf(id, 3)).toEqual([{ kind: "made-from-waiting", version: 2 }]);
+    expect(await tools.keepUnused(id, 3)).toMatchObject({ versionInUse: 1, waitingVersion: null });
+
+    // Kept unused, it still needs the review: a person leaves it waiting, a user is told so.
+    await expect(tools.useVersion(id, 3, ANN)).rejects.toThrow("once you reviewed it");
+    expect(await tools.useVersion(id, 3, BY_CTO.author)).toMatchObject({ waitingVersion: 3 });
+    await tools.useReviewed(id, 3, { access: {} });
+    expect(await waitsForOf(id, 3)).toEqual([]);
+  });
+
+  it("waits for the home network and Stats though they are allowed already", async () => {
+    const access = { "reach-home-network": "The meter.", "read-stats": "The tokens." };
+    const inAChat = {
+      ...BY_CTO,
+      rights: { web: true, anyCommand: false, captureIdeas: true, createTasks: true },
+    };
+    const { id } = await tools.create(DETAILS, asking(access), inAChat);
+    await tools.useReviewed(id, 1, {
+      access: { "reach-home-network": "allowed", "read-stats": "allowed" },
+    });
+
+    expect(await tools.change(id, 1, asking(access), inAChat)).toMatchObject({ waitingVersion: 2 });
+    expect(await waitsForOf(id, 2)).toEqual([
+      { kind: "maker-lacks", lacks: ["reach-home-network", "read-stats"] },
+    ]);
+  });
+
+  it("waits when its maker may not create what it creates, and has creates alone Asked first", async () => {
+    const access = { "read-tasks": "To list.", "create-ideas": "Notes.", "create-tasks": "Bins." };
+    const asksForIdeas = { ...BY_CTO, rights: { ...BY_CTO.rights, createTasks: false } };
+    const { id } = await tools.create(DETAILS, asking(access), asksForIdeas);
+    expect(await waitsForOf(id, 1)).toEqual([{ kind: "maker-lacks", lacks: ["create-tasks"] }]);
+
+    await expect(tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } })).rejects.toThrow(
+      "Only creating Ideas and Tasks can be set to Asked first.",
+    );
+    const set = {
+      "read-tasks": "allowed",
+      "create-ideas": "asked",
+      "create-tasks": "asked",
+    } as const;
+    expect(await tools.useReviewed(id, 1, { access: set })).toMatchObject({ access: set });
+    // Asked first is given already, so the next version asks for nothing more.
+    expect(await tools.change(id, 1, asking(access), BY_CTO)).toMatchObject({ versionInUse: 2 });
+  });
+
+  it("is listed with what it asks for and why else it waits, until it is reviewed or its tool removed", async () => {
+    const { id } = await aTool("<p>one</p>");
+    const listed = async () => (await tools.waitingVersions()).filter(({ tool }) => tool.id === id);
+    expect(await listed()).toEqual([]);
+
+    await tools.change(id, 1, asking(TASKS), BY_CTO);
+    expect(await listed()).toMatchObject([
+      { version: 2, madeAt: expect.any(Date), asksFor: ["read-tasks"], waitsFor: [] },
+    ]);
+    await tools.change(id, 2, asking(TASKS), BY_CTO);
+    expect(await listed()).toMatchObject([
+      { version: 3, waitsFor: [{ kind: "made-from-waiting", version: 2 }] },
+    ]);
+
+    await tools.keepUnused(id, 3);
+    expect(await listed()).toEqual([]);
+    await tools.useVersion(id, 3, BY_CTO.author);
+    expect(await listed()).toHaveLength(1);
+    await tools.useReviewed(id, 3, { access: { "read-tasks": "allowed" } });
+    expect(await listed()).toEqual([]);
+
+    await tools.change(id, 3, asking({ ...TASKS, "read-ideas": "To list them." }), BY_CTO);
+    expect(await listed()).toMatchObject([{ version: 4, asksFor: ["read-ideas"] }]);
+    await tools.remove(id, ANN);
+    expect(await listed()).toEqual([]);
+  });
+
+  it("is given nothing it doesn't ask for, nor a secret by its declaration", async () => {
+    const { id } = await aTool("<p>one</p>");
+    await tools.change(id, 1, asking(TASKS), BY_CTO);
+
+    await expect(tools.useReviewed(id, 2, { access: { "read-ideas": "allowed" } })).rejects.toThrow(
+      "Version 2 doesn't ask for this access.",
+    );
+    expect(await accessOf(id)).toEqual({});
+    for (const key of ["read-secrets", "read-sign-ins", "read-users"]) {
+      await expect(tools.change(id, 2, asking({ [key]: "Why not." }), BY_CTO)).rejects.toThrow(
+        `asks for "${key}", which this Office doesn't know`,
+      );
+    }
+  });
+});

@@ -34,6 +34,8 @@ import {
   OfficeTasksForTests,
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
+  ToolRequestsWaitingForTests,
+  ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
   OfficeUpdateAvailableForTests,
@@ -60,6 +62,8 @@ const NOTIFICATIONS_FOR_TESTS = NotificationsModule.register({
   officeFireAlarm: OfficeFireAlarmForTests,
   resumePlans: ResumePlansForTests,
   standInChoicesWaiting: StandInChoicesWaitingForTests,
+  toolVersionsWaiting: ToolVersionsWaitingForTests,
+  toolRequestsWaiting: ToolRequestsWaitingForTests,
   pullRequestsWaiting: PullRequestsWaitingForTests,
   skillUpdatesFound: SkillUpdatesFoundForTests,
   officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -110,7 +114,7 @@ describe("Since you left, for each user", () => {
     expect(response.status).toBe(204);
   }
 
-  async function doneAt(title: string, at: Date): Promise<string> {
+  async function doneAt(title: string, at: Date, quiet = false): Promise<string> {
     vi.setSystemTime(at);
     const taskId = randomUUID();
     tasks.tasks = [
@@ -124,7 +128,7 @@ describe("Since you left, for each user", () => {
         resumesAt: undefined,
       },
     ];
-    await events.publish(new TaskStateChanged(taskId, "in-progress", "done"));
+    await events.publish(new TaskStateChanged(taskId, "in-progress", "done", quiet));
     return taskId;
   }
 
@@ -133,6 +137,18 @@ describe("Since you left, for each user", () => {
     expect(response.status).toBe(200);
     return sinceYouLeftSchema.parse(await response.json());
   }
+
+  it("leaves out a Routine's run that ended quietly", async () => {
+    const ann = aUser("Ann Lee");
+    await activeAt(ann, minutes(0));
+    const published = await doneAt("Published", minutes(1));
+    await doneAt("Nothing found", minutes(2), true);
+    await activeAt(ann, minutes(20));
+
+    const { finished } = await sinceYouLeftOf(ann);
+
+    expect(finished.map(({ taskId }) => taskId)).toEqual([published]);
+  });
 
   it("begins at each user's own absence, with the outcomes since then", async () => {
     const [ann, ben] = [aUser("Ann Lee"), aUser("Ben Ito")];

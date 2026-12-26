@@ -1,4 +1,6 @@
 import type { IncomingMessage } from "node:http";
+import { TOOL_PAGES_PATH } from "@the-office/contracts";
+import { isAmbiguousPath } from "./api-path.js";
 
 const LOCALHOST = "localhost";
 const LOOPBACK_IP = "127.0.0.1";
@@ -6,6 +8,9 @@ const HTTP_DEFAULT_PORT = 80;
 
 /** The parts of a request that say who addressed it, and the address and port it arrived on. */
 export interface RequestAddressing {
+  readonly method: string | undefined;
+  /** The path and query as the request sent them. */
+  readonly url: string;
   readonly host: string | undefined;
   readonly origin: string | undefined;
   /** `X-Forwarded-Proto`, which the reverse proxy in front of the public address sets. */
@@ -31,7 +36,8 @@ export interface RequestAddress {
  * localhost, 127.0.0.1 or the IP address it arrived at, at the port it arrived on, which defeats
  * DNS rebinding (a rebound name is never an IP address), or to the public address's name, and an
  * Origin, when sent, must be one of those addresses' own, since browsers let any page open a
- * WebSocket to localhost.
+ * WebSocket to localhost. `Origin: null` passes for a tool's page alone, which sends it for a module
+ * script (spec §2.19, "How it is served").
  */
 export function localRequestRefusal(
   addressing: RequestAddressing,
@@ -47,11 +53,16 @@ export function localRequestRefusal(
   if (
     origin !== undefined &&
     origin !== publicAddress &&
+    !(origin === "null" && isToolPageRead(addressing)) &&
     !localHosts.some((localHost) => origin === `http://${localHost}`)
   ) {
     return "The Office answers only its own pages.";
   }
   return undefined;
+}
+
+function isToolPageRead({ method, url }: RequestAddressing): boolean {
+  return method === "GET" && url.startsWith(`${TOOL_PAGES_PATH}/`) && !isAmbiguousPath(url);
 }
 
 /** The kind of address a request that localRequestRefusal let through was addressed to. */
@@ -70,6 +81,8 @@ export function requestAddressOf(
 export function addressingOf(request: IncomingMessage): RequestAddressing {
   const forwardedProto = request.headers["x-forwarded-proto"];
   return {
+    method: request.method,
+    url: request.url ?? "/",
     host: request.headers.host,
     origin: request.headers.origin,
     forwardedProto: Array.isArray(forwardedProto) ? forwardedProto[0] : forwardedProto,

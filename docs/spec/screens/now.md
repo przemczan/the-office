@@ -35,6 +35,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - **Ready to publish**: a Routine's Task that waits before publishing, as a Gate, in Auto mode too ([2.20](../2.20-routines.md#the-wait-before-publishing)).
 - A card on a Routine's Task, a failed run's Decision among them, names the Routine beside its Project chip ([2.20](../2.20-routines.md#a-failed-run)).
 - A **Stand-in choice**: The Office's own Decision on the Stages Paused by a used-up usage window whose context is over Settings › Engines' size; one card for all of them, its rows read from `GET /stand-in-choices` and narrowed by each Task's Project. Each row has **Switch now** and, with two or more, **Switch all now**; each run's result shows beside its row while the row is still listed.
+- A **tool's version that waits** and a **tool's request** to create a Task or an Idea from the background, each a card named after the tool, answered here ([tool-shelf.md](tool-shelf.md#elsewhere)); Office-wide, so shown whatever the Project filter.
 - Counted once in the tab and the strip.
 - Empty: "Nothing needs you. Enjoy it." or, while other Projects have items, "Nothing needs you in these Projects."
 - The note "N more need you in other Projects" ("1 more needs you…") with **Show all projects** ([shell.md](shell.md#project-filter)).

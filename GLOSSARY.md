@@ -881,8 +881,52 @@ The program the setup command puts on the Server, the only one an Installed app'
 _Avoid_: gate (a Gate is a Stage), agent, wrapper
 
 **Record**:
-An Installed app's list of all that was done on it and changed about it, newest first: what ran, who asked and approved, how it ended and what it printed, masked. Nobody edits it. See [2.18](docs/spec/2.18-installed-apps.md#the-record).
+An Installed app's list of all that was done on it and changed about it, newest first: what ran, who asked and approved, how it ended and what it printed, masked. Nobody edits it. See [2.18](docs/spec/2.18-installed-apps.md#the-record). A Shelf tool has a record of its own ([2.19](docs/spec/2.19-tool-shelf.md#the-record)).
 _Avoid_: audit log, history, Logs (what the app itself prints)
+
+**Tool shelf**:
+The one Office-wide list of small tools that Agents built for the users, Tool shelf in the rail; every user sees and opens the same ones. See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
+_Avoid_: toolbox, app store, plugins, Library
+
+**Shelf tool**:
+One tool on the Tool shelf: a page of a few small files an Agent wrote, with its versions, saved data, access and record, and no Project, branch or Pipeline. "Tool" on the Tool shelf's own screens; elsewhere with its name, "the tool Release radar". Never an Office tool, which an Agent calls, nor an MCP server's tool. See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
+_Avoid_: app, widget, plugin, mini app, Installed app
+
+**Tool version**:
+What each saved change of a Shelf tool makes: its files and declaration as they were, numbered from 1 and never changed. Exactly one is **in use**, unless the first still waits. See [2.19](docs/spec/2.19-tool-shelf.md#versions).
+_Avoid_: revision, release, build
+
+**Version that waits for you**:
+A Tool version not put in use until the user reviews it, as it asks for more access than the tool has, its maker may not do themselves what the tool may, a person went back to it or made it though it reads an older shape of the saved data, or it was made from one that waits. It is in Needs you, never in Waiting for you. See [2.19](docs/spec/2.19-tool-shelf.md#a-version-that-waits-for-you).
+_Avoid_: draft, pending version, Proposal
+
+**Declaration** (of a Shelf tool):
+Its file `tool.json`, part of each Tool version: its page, its background part, and the access it asks for with the tool's own reasons. See [2.19](docs/spec/2.19-tool-shelf.md#the-declaration).
+_Avoid_: manifest, config
+
+**Tool access**:
+What the users allow one Shelf tool to read and do of The Office, and whether it may reach the home network, starting with nothing; "access" on the tool's own screens. It binds the tool, whoever has it open, as Authority binds a person. See [2.19](docs/spec/2.19-tool-shelf.md#access).
+_Avoid_: Authority (a person's), permissions, scopes
+
+**Home network**:
+The devices and services on the private networks round the workstation, which a Shelf tool reaches only with its access `reach-home-network`. Told by the address a request connects to; never The Office or its workstation, which no tool reaches. See [2.19](docs/spec/2.19-tool-shelf.md#the-home-network).
+_Avoid_: LAN, local network, intranet
+
+**Background part**:
+The one file of a Shelf tool that runs on the server, whether its page is open or closed, on the events it declared, once the user allows it. See [2.19](docs/spec/2.19-tool-shelf.md#background-running).
+_Avoid_: worker, service, Process (a session's background command)
+
+**Background run**:
+One start of a Shelf tool's background part, in a container of its own, with the events that wait for it. See [2.19](docs/spec/2.19-tool-shelf.md#runs).
+_Avoid_: job, Action run, Stage run, execution
+
+**Event** (of a Shelf tool):
+Something that happened in The Office which a Shelf tool declared, such as a Task Done or the user's answer to what it asked first: it names the record and never what it holds. The tool's open page and its background part are told of it. See [2.19](docs/spec/2.19-tool-shelf.md#events).
+_Avoid_: trigger, hook, webhook, Notification
+
+**Page pass**:
+The random part of an open Shelf tool's page address: it reads that one version's files while the tool is open, and does nothing else. See [2.19](docs/spec/2.19-tool-shelf.md#how-it-is-served).
+_Avoid_: token, sign-in, Hand-off link
 
 **Stage**:
 One node of a Pipeline's flow, with its routes out, each with its condition and its route limit; of one of four kinds: an Agent Stage (work by an Agent in a Role, or in the Role holding a duty), a Script Stage (a Project command run without an Agent), a Gate, or a Publish Stage.
@@ -951,11 +995,11 @@ Everything that defines a Role: its person's name and title, responsibilities, i
 _Avoid_: Role config, definition, settings
 
 **Duty**:
-A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Looks after Servers and Installed apps, Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
+A built-in job The Office gives to whichever hired Role holds it, set in Settings › Duties: Default person to talk to, Shapes Initiatives, Asked first when a Stage runs out of tries, Answers for the user in Auto mode, Onboards and repairs Projects, Looks after Servers and Installed apps, Builds tools (whom the Tool shelf's buttons ask), Default Consultant for MCP tool hard switches, Plans, Implements and Reviews. A Role **holds** a duty and is its **holder**; each duty has one holder or none, and falls back while nobody holds it. Where the spec names the Planner, the CTO, Devops or the Office Manager for a duty's job, it means that duty's holder. A duty is a job (who does it, and who is asked first), never a permission: what a person may do with Office tools is their authority. See [2.2](docs/spec/2.2-people.md#duty).
 _Avoid_: Responsibility (the Role card has responsibilities), assignment, function
 
 **Office action**:
-One thing the user can do on a record, such as adding a Task to an Initiative, declared once with its tool area, its group and its default authority; its route on the record's page and its Office tool for Agents both come from that declaration. A person is offered its tool where their [Authority](docs/spec/6-permissions-and-safety.md#authority) for it isn't Never, loaded by its area; in an Agent Stage only the Stage's tools ([5.4.1](docs/spec/5.4.1-engine-kinds.md#office-actions)). Not an Action, which is a Project's on-demand run.
+One thing the user can do on a record, such as adding a Task to an Initiative, declared once with its tool area, its group and its default authority; its route on the record's page and its Office tool for Agents both come from that declaration. A person is offered its tool where their [Authority](docs/spec/6-permissions-and-safety.md#authority) for it isn't Never, loaded by its area; in an Agent Stage only the Stage's tools ([5.4.1](docs/spec/5.4.1-engine-kinds.md#office-actions)). Not an Action, which is a Project's on-demand run; and a tool on the Tool shelf is a Shelf tool, never an Office tool.
 _Avoid_: Command, operation, endpoint (in the UI), capability (a Role card's capabilities are another thing)
 
 **Avatar**:

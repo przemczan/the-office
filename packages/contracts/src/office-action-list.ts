@@ -13,6 +13,7 @@ import { PIPELINES_OFFICE_ACTIONS } from "./pipelines.js";
 import { PROMPT_TEMPLATES_OFFICE_ACTIONS } from "./prompt-templates.js";
 import { ROUTINES_OFFICE_ACTIONS } from "./routines.js";
 import { RUN_ENVIRONMENTS_OFFICE_ACTIONS } from "./run-environments.js";
+import { SHELF_TOOL_OFFICE_ACTIONS } from "./shelf-tools.js";
 import { SKILLS_OFFICE_ACTIONS } from "./skills.js";
 import { TELEMETRY_OFFICE_ACTIONS } from "./stats.js";
 import { TEST_INSTANCE_OFFICE_ACTIONS } from "./test-instances.js";
@@ -40,4 +41,5 @@ export const OFFICE_ACTIONS: readonly OfficeAction[] = [
   ...ROUTINES_OFFICE_ACTIONS,
   ...ENGINES_OFFICE_ACTIONS,
   ...FILES_SPACE_OFFICE_ACTIONS,
+  ...SHELF_TOOL_OFFICE_ACTIONS,
 ];

@@ -30,6 +30,7 @@ import {
   taskThreadBrief,
   withFilesSpaces,
   withInstalledApps,
+  withRoutine,
   type Brief,
 } from "../domain/brief.js";
 import { COPY_TO_WORKTREE_TOOL, withWorktreeTools } from "../domain/files-space-tool-names.js";
@@ -56,6 +57,7 @@ import { handWrittenGroupOf, narrowedStageTools } from "../domain/hand-written-t
 import { isOffered, offeredTools } from "../domain/office-tool-ruling.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { BriefInstalledAppRegistry } from "./brief-installed-app-registry.js";
+import { BriefRoutineRegistry } from "./brief-routine-registry.js";
 import { SessionMemory } from "./session-memory.js";
 import {
   openingMessage,
@@ -351,22 +353,24 @@ export class StageThreads {
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
     private readonly bases: ProjectBases,
-    // Left out by test apps that don't give the Brief its Files spaces and Installed apps parts.
+    // Left out by test apps that don't give the Brief other modules' parts.
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
     @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
+    @Optional() private readonly routines?: BriefRoutineRegistry,
   ) {}
 
   /** The Stage's Brief followed by the parts other modules give, in the order a Thread's has them. */
-  private async withFilesSpacesAndApps(
+  private async withOtherModulesParts(
     prompts: PromptTexts,
     brief: Brief,
     request: Pick<StageThreadRequest, "taskId" | "roleKey"> &
       Partial<Pick<StageThreadRequest, "session">>,
     authority: AuthorityInEffect,
   ): Promise<Brief> {
+    const routine = await this.routines?.forTask(request.taskId);
     return this.withInstalledApps(
       prompts,
-      await this.withFilesSpaces(prompts, brief, request, authority),
+      await this.withFilesSpaces(prompts, withRoutine(prompts, brief, routine), request, authority),
       request,
       authority,
     );
@@ -528,7 +532,7 @@ export class StageThreads {
       ...BRIEF_TEMPLATES,
       ...SESSION_INSTRUCTION_TEMPLATES,
     ]);
-    const brief = await this.withFilesSpacesAndApps(
+    const brief = await this.withOtherModulesParts(
       prompts,
       taskThreadBrief(prompts, {
         record: request.record,
@@ -1332,7 +1336,7 @@ export class StageThreads {
       const role = await this.roleCards.forNewSession(roleKey);
       // Briefed as the Stage's first session is, with the Memory and answered Decisions as they are now.
       const brief = (
-        await this.withFilesSpacesAndApps(
+        await this.withOtherModulesParts(
           prompts,
           taskThreadBrief(prompts, {
             record: fresh.record,

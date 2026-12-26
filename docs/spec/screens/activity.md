@@ -34,6 +34,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
 - Its groups, in this order:
   - **Test instances**.
   - **Action runs**.
+  - **Background runs**: a tool's on the Tool shelf, with no Project chip.
   - **CI runs**.
   - **Off-board Tasks and environment checks**: Onboarding runs, Run environment set-ups and environment checks.
   - **Connected devices**.
@@ -46,12 +47,13 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
   - a stalled Task, an Off-board Task and a Connected device: the Task's page;
   - a test instance: its Initiative's page, or the Project's Test targets when it has none;
   - an Action run: the Action in its Project's Actions;
+  - a background run: the tool on the Tool shelf;
   - a CI run: the CI runs section, with its run on the code host beside it ("Open on the code host");
   - an environment check: the Project's Environment.
 
 ## Project filter
 
-- The [Project filter](shell.md#project-filter) narrows Task activities and other running work; Initiatives and chats always show.
+- The [Project filter](shell.md#project-filter) narrows Task activities and other running work; Initiatives, chats and background runs always show.
 - At the panel's foot, the "N more items in other Projects" note counts what it leaves out.
 
 ## States

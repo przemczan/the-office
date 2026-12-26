@@ -113,6 +113,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - Picks sharing a name link its places in the text in the order they were picked, the last one again for any more; a name already a link stays as it is.
 - Empty: "Reading The Office's records…" while the records, or the first files found, are read, then "Nothing matches “<query>”."
 - The picker offers no Server and no Installed app: their [chat buttons](servers.md#chat-buttons) write the Mention, and a pasted link to the page of one reads as one ([2.4.4](../2.4.4-messages.md#mentions)).
+- The picker offers no tool of the Tool shelf either: Ask for a change writes the Mention, and its chip shows the [tool's mark](tool-shelf.md#a-tools-mark) and name.
 - A Server's chip shows the server icon and an Installed app's the grid icon, each with its name as it is now, leading to its page.
 - A Mention of a waiting Decision in a chat opens its window.
 - A Task's Description in New Task and on the Task page, an Idea's notes (Capture an Idea, Edit the Idea) and an Initiative's outcome use the same picker ([2.4.4](../2.4.4-messages.md#mentions)).

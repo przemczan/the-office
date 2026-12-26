@@ -1,0 +1,132 @@
+import { z } from "zod";
+import { webEventSchema } from "./events.js";
+
+// What a Shelf tool is told of, and its background part, which The Office runs on the server while
+// the tool is closed (spec 2.19, "Events" and "Background running").
+
+export const SHELF_TOOL_EVENT_KINDS = [
+  "task.created",
+  "task.state-changed",
+  "task.done",
+  "task.dropped",
+  "initiative.state-changed",
+  "idea.captured",
+  "idea.shaped",
+  "idea.dropped",
+  "request.answered",
+] as const;
+export const shelfToolEventKindSchema = z.enum(SHELF_TOOL_EVENT_KINDS);
+export type ShelfToolEventKind = z.infer<typeof shelfToolEventKindSchema>;
+
+/** What happened to which record, never what the record holds. */
+export const shelfToolEventSchema = z.object({
+  /** The same each time the tool is given it. */
+  id: z.uuid(),
+  kind: shelfToolEventKindSchema,
+  /** The record's id; for `request.answered` that of the tool's own request. */
+  record: z.string(),
+  at: z.iso.datetime(),
+  /** The state before and after, for a change of state. */
+  from: z.string().optional(),
+  to: z.string().optional(),
+  /** What the user's answer made, null for nothing; for `request.answered` alone. */
+  created: z.string().nullable().optional(),
+});
+export type ShelfToolEvent = z.infer<typeof shelfToolEventSchema>;
+
+/** The web's event: something an open tool declared happened, for The Office's page to hand it. */
+export const shelfToolEventWebEventSchema = webEventSchema.extend({
+  type: z.literal("shelf-tool.event"),
+  toolId: z.uuid(),
+  event: shelfToolEventSchema,
+});
+export type ShelfToolEventWebEvent = z.infer<typeof shelfToolEventWebEventSchema>;
+
+/** Why The Office stopped a background part: 5 runs failed in a row, or 100 ran within an hour. */
+export const shelfToolBackgroundStopSchema = z.enum(["failing", "too-often"]);
+export type ShelfToolBackgroundStop = z.infer<typeof shelfToolBackgroundStopSchema>;
+
+export const shelfToolBackgroundSchema = z.object({
+  /** What sets it off. */
+  events: z.array(shelfToolEventKindSchema),
+  /** Until a user starts it again. */
+  stopped: z.object({ why: shelfToolBackgroundStopSchema, at: z.iso.datetime() }).nullable(),
+  /** Why its runs wait though it may run, such as Docker not answering; null when they don't. */
+  waitsWhy: z.string().nullable(),
+});
+export type ShelfToolBackground = z.infer<typeof shelfToolBackgroundSchema>;
+
+/** How a background run stands: `cut` by a restart of The Office, `switched-off` with its tool or access. */
+export const shelfToolRunStateSchema = z.enum([
+  "running",
+  "done",
+  "failed",
+  "stopped-by-alarm",
+  "switched-off",
+  "cut",
+]);
+export type ShelfToolRunState = z.infer<typeof shelfToolRunStateSchema>;
+
+/** What a tool may read of The Office, as a run counts it. */
+export const shelfToolReadKindSchema = z.enum([
+  "projects",
+  "tasks",
+  "initiatives",
+  "roadmaps",
+  "ideas",
+  "stats",
+]);
+export type ShelfToolReadKind = z.infer<typeof shelfToolReadKindSchema>;
+
+const countSchema = z.int().nonnegative();
+
+/** An event as a run was given it; `tries` counts the runs given it so far, this one included. */
+export const shelfToolRunEventSchema = shelfToolEventSchema.extend({ tries: z.int().positive() });
+export type ShelfToolRunEvent = z.infer<typeof shelfToolRunEventSchema>;
+
+/** The most events a run has in the record's list; GET /shelf-tools/:id/runs/:runId has them all. */
+export const SHELF_TOOL_RUN_LISTED_EVENTS = 20;
+
+/** One background run in a tool's record. */
+export const shelfToolRecordRunSchema = z.object({
+  kind: z.literal("run"),
+  id: z.uuid(),
+  version: z.int().positive(),
+  state: shelfToolRunStateSchema,
+  /** When it started. */
+  at: z.iso.datetime(),
+  endedAt: z.iso.datetime().nullable(),
+  /** The first of them, in the order given. */
+  events: z.array(shelfToolRunEventSchema),
+  eventCount: countSchema,
+  /** What it failed on, with the tool's file and line where the error names one. */
+  error: z
+    .object({ message: z.string(), file: z.string().nullable(), line: z.int().nullable() })
+    .nullable(),
+  /** How many records it read, by kind; a kind it didn't read isn't there. */
+  read: z.partialRecord(shelfToolReadKindSchema, countSchema),
+  /** Its requests, by the site or the device of the home network they went to. */
+  requests: z.array(
+    z.object({
+      site: z.string(),
+      requests: countSchema,
+      /** Sent and received together. */
+      bytes: countSchema,
+      failed: countSchema,
+    }),
+  ),
+  /** The lines kept of what it logged, and those past the limit, which aren't. */
+  logLines: countSchema,
+  logLinesLeftOut: countSchema,
+  /** Its events that are never given again, as it was their second failed run. */
+  eventsSkipped: countSchema,
+  /** The events before it that were dropped, as too many waited. */
+  eventsDropped: countSchema,
+  /** The events before it the tool wasn't told of, as it caused them itself. */
+  eventsLeftOut: countSchema,
+});
+export type ShelfToolRecordRun = z.infer<typeof shelfToolRecordRunSchema>;
+
+/** GET /shelf-tools/:id/runs/:runId: the run whole, with all its events and what it logged. */
+export const shelfToolRunSchema = shelfToolRecordRunSchema.extend({ log: z.array(z.string()) });
+export type ShelfToolRun = z.infer<typeof shelfToolRunSchema>;

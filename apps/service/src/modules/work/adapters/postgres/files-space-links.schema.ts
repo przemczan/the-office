@@ -5,7 +5,7 @@ import type {
   FilesSpaceWorkChange,
   MentioningRecordKind,
 } from "../../domain/files-space-links.js";
-import { ideas, initiatives, tasks, type AuthorRow } from "./work.schema.js";
+import { ideas, initiatives, tasks, type AuthorRow, type CreatorRow } from "./work.schema.js";
 
 // Work's side of the Files space (spec §5.3, "Files is reached through ports of the reader's own").
 // A Files space and its entries are Files' records, named by id alone with no foreign key, so a
@@ -56,7 +56,7 @@ export const workFilesSpaceMentions = pgTable(
     filesSpaceId: uuid("files_space_id").notNull(),
     entryId: uuid("entry_id").notNull(),
     /** Who wrote the text that mentions it, and when, as Linked from shows them. */
-    mentionedBy: jsonb("mentioned_by").$type<AuthorRow>().notNull(),
+    mentionedBy: jsonb("mentioned_by").$type<CreatorRow>().notNull(),
     mentionedAt: timestamp("mentioned_at", { withTimezone: true }).notNull(),
   },
   (table) => [

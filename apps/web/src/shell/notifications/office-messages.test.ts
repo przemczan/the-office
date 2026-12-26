@@ -113,6 +113,19 @@ describe("officeMessageWords", () => {
     });
   });
 
+  it("shows a tool at its limit in amber, by its short line", () => {
+    const limited: Notification = {
+      ...notification("n7", "office.shelf-tool.create-limit", "Radar is full.", "Radar reached it"),
+      pointsTo: { kind: "shelf-tool", toolId: "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60" },
+    };
+
+    expect(officeMessageWords({ kind: "notification", notification: limited })).toMatchObject({
+      shortLine: "Radar reached it",
+      tone: "warning",
+      icon: "wrench",
+    });
+  });
+
   it("shows a Notification raised before short lines by its whole line", () => {
     const older = notification("n4", "office.window.nearly-used", "We've used 91% of it.");
 

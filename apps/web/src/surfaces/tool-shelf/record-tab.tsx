@@ -1,0 +1,192 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link, useParams } from "@tanstack/react-router";
+import type { ShelfTool, ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
+import { EmptyState, Icon, usePhone } from "@the-office/ui";
+import { useEffect, type ReactNode } from "react";
+import { shelfToolQueries } from "../../api/shelf-tools.ts";
+import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { ShowMore } from "../../shell/show-more.tsx";
+import { clockOf, dayLineWords, momentWords } from "../../shell/time.ts";
+import { useOpenTool } from "./open-tool-context.ts";
+import {
+  answerWords,
+  entriesByDay,
+  entryIcon,
+  entryLine,
+  entryTitle,
+  RECORD_NAMES,
+} from "./record-words.ts";
+import { RunDetails } from "./run-details.tsx";
+import { WaitingRequests } from "./waiting-requests.tsx";
+
+/**
+ * The Record tab (spec screens/tool-shelf.md): what the tool did, newest first, beside the entry the
+ * address names, or the newest. A phone shows the list, or that entry alone.
+ */
+export function ToolRecordTab(): ReactNode {
+  const tool = useOpenTool();
+  const { entryId } = useParams({ strict: false });
+  const phone = usePhone();
+  const record = useInfiniteQuery(shelfToolQueries.record(tool.id));
+  const { hasNextPage, isFetching, error, fetchNextPage } = record;
+  const entries = record.data?.pages.flatMap((page) => page.entries) ?? [];
+  const named = entries.find(({ id }) => id === entryId);
+  // The address may name one further back than was read.
+  const reading = entryId !== undefined && named === undefined && hasNextPage && !error;
+  useEffect(() => {
+    if (reading && !isFetching) void fetchNextPage();
+  }, [reading, isFetching, fetchNextPage]);
+
+  const open = entryId === undefined && !phone ? entries[0] : named;
+  const showsList = !phone || entryId === undefined;
+  const showsEntry = !phone || entryId !== undefined;
+  return (
+    <div className="tool-tab-body">
+      <WaitingRequests tool={tool} />
+      {error && <RefusalAlert title="The record can't be read" error={error} />}
+      {record.data &&
+        (entries.length === 0 ? (
+          <EmptyState
+            icon="history"
+            title="Nothing here yet"
+            description="What the tool creates, what it is refused and its background runs show here."
+          />
+        ) : (
+          <div className="tool-record">
+            {showsList && (
+              <div className="tool-record-list">
+                <EntryList toolId={tool.id} entries={entries} openId={open?.id} />
+                <ShowMore list={record} />
+              </div>
+            )}
+            {showsEntry && (
+              <div className="tool-record-entry">
+                {phone && (
+                  <Link
+                    className="tool-record-back"
+                    to="/tools/$toolId/record"
+                    params={{ toolId: tool.id }}
+                  >
+                    <Icon name="chevron-left" size={14} />
+                    All entries
+                  </Link>
+                )}
+                {open ? (
+                  <EntryDetails tool={tool} entry={open} />
+                ) : (
+                  !reading && <p className="tool-hint">This entry isn't in the record.</p>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      {record.data && (
+        <p className="tool-hint">Kept for 90 days; creates and changes for as long as the tool.</p>
+      )}
+    </div>
+  );
+}
+
+function EntryList({
+  toolId,
+  entries,
+  openId,
+}: {
+  readonly toolId: string;
+  readonly entries: readonly ShelfToolRecordEntry[];
+  readonly openId: string | undefined;
+}): ReactNode {
+  return entriesByDay(entries).map((day) => {
+    const words = dayLineWords(day[0].at);
+    return (
+      <section key={words}>
+        <h3>{words}</h3>
+        <ul aria-label={words}>
+          {day.map((entry) => (
+            <li key={entry.id}>
+              <Link
+                className="tool-record-item"
+                data-refused={entry.state === "refused" || undefined}
+                data-failed={entry.state === "failed" || undefined}
+                to="/tools/$toolId/record/$entryId"
+                params={{ toolId, entryId: entry.id }}
+                resetScroll={false}
+                aria-current={entry.id === openId || undefined}
+              >
+                <Icon name={entryIcon(entry)} size={16} />
+                <bdi>{entryTitle(entry)}</bdi>
+                <time dateTime={entry.at}>{clockOf(entry.at)}</time>
+                <small>{entryLine(entry)}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
+}
+
+function EntryDetails({
+  tool,
+  entry,
+}: {
+  readonly tool: ShelfTool;
+  readonly entry: ShelfToolRecordEntry;
+}): ReactNode {
+  return entry.kind === "run" ? (
+    <RunDetails key={entry.id} tool={tool} run={entry} />
+  ) : (
+    <CreateDetails entry={entry} />
+  );
+}
+
+function CreateDetails({ entry }: { readonly entry: ShelfToolRecordCreate }): ReactNode {
+  const { record, title, recordId, refusal, times, firstAt } = entry;
+  const answer = answerWords(entry);
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>{RECORD_NAMES[record]}</dt>
+        <dd>
+          <bdi>
+            {recordId === null ? (
+              title.trim() || "No title"
+            ) : record === "task" ? (
+              <Link to="/tasks/$taskId" params={{ taskId: recordId }}>
+                {title}
+              </Link>
+            ) : (
+              <Link to="/work/ideas" search={{ idea: recordId }}>
+                {title}
+              </Link>
+            )}
+          </bdi>
+        </dd>
+        {refusal !== null && (
+          <>
+            <dt>Why it was refused</dt>
+            <dd>{refusal}</dd>
+          </>
+        )}
+        <dt>When</dt>
+        <dd>
+          {momentWords(entry.at)}
+          {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{entry.version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{entry.openedBy ?? "Nobody: it ran in the background"}</dd>
+        {answer !== undefined && (
+          <>
+            <dt>Asked first</dt>
+            <dd>{answer}</dd>
+          </>
+        )}
+      </dl>
+    </section>
+  );
+}

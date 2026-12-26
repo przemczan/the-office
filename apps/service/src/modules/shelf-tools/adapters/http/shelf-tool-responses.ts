@@ -1,0 +1,156 @@
+import {
+  shelfToolColourSchema,
+  shelfToolIconSchema,
+  type ExampleShelfTool,
+  type RemovedShelfTool,
+  type ShelfTool as ShelfToolResponse,
+  type ShelfToolData,
+  type ShelfToolSummary,
+  type ShelfToolVersion,
+  type ShelfToolWaitReason,
+  type ShelfToolAskedAccess,
+} from "@the-office/contracts";
+import { authorWords } from "../../domain/author-words.js";
+import {
+  deletedForGoodAt,
+  runsInBackground,
+  type DoneBy,
+  type ShelfTool,
+  type ShelfToolDetails,
+} from "../../domain/shelf-tool.js";
+import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
+import { ACCESS_KEYS, BACKGROUND_ACCESS, type AskedAccess } from "../../domain/tool-access.js";
+import type { WaitReason } from "../../domain/version-review.js";
+import type { ExampleTool } from "../../ports/example-tools.js";
+import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
+
+function faceOf({ id, ...details }: ShelfTool) {
+  return { id, ...detailsOf(details) };
+}
+
+function detailsOf({ name, whatItDoes, icon, colour }: ShelfToolDetails) {
+  return {
+    name,
+    whatItDoes,
+    icon: shelfToolIconSchema.parse(icon),
+    colour: shelfToolColourSchema.parse(colour),
+  };
+}
+
+export function toExampleResponse({ key, ...details }: ExampleTool): ExampleShelfTool {
+  return { key, ...detailsOf(details) };
+}
+
+export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
+  return {
+    ...faceOf(tool),
+    state: tool.switchedOff ? "switched-off" : "on",
+    versionInUse: tool.versionInUse,
+    waitingVersion: tool.waitingVersion,
+    backgroundState: backgroundStateOf(tool),
+  };
+}
+
+function backgroundStateOf(tool: ShelfTool): ShelfToolSummary["backgroundState"] {
+  if (tool.access[BACKGROUND_ACCESS] !== "allowed") return "off";
+  return tool.backgroundStopped ? "stopped" : "on";
+}
+
+/**
+ * `chats` holds whose chat each Thread that is still there is in, by the Thread's id; `waitsWhy`
+ * why its background runs wait, which says nothing of one that may not run.
+ */
+export function toToolResponse(
+  tool: ShelfTool,
+  versions: readonly KeptVersion[],
+  chats: ReadonlyMap<string, string>,
+  waitsWhy: string | null,
+): ShelfToolResponse {
+  const inUse = versions.find(({ number }) => number === tool.versionInUse)?.declaration;
+  const stopped = tool.backgroundStopped;
+  return {
+    ...toSummaryResponse(tool),
+    switchedOff: tool.switchedOff && {
+      by: authorWords(tool.switchedOff.by),
+      at: tool.switchedOff.at.toISOString(),
+    },
+    access: askedOf(inUse?.access ?? {}).map((each) => ({
+      ...each,
+      setting: tool.access[each.key] ?? "off",
+    })),
+    projects: tool.projects && [...tool.projects],
+    background: inUse?.background
+      ? {
+          events: [...inUse.background.events],
+          stopped: stopped && { why: stopped.why, at: stopped.at.toISOString() },
+          waitsWhy: runsInBackground(tool) ? waitsWhy : null,
+        }
+      : null,
+    versions: versions.map((version) => toVersionResponse(version, chats)),
+  };
+}
+
+function toVersionResponse(
+  version: KeptVersion,
+  chats: ReadonlyMap<string, string>,
+): ShelfToolVersion {
+  const { number, changed, filesChanged, author, madeAt, madeFrom, threadId, files, bytes } =
+    version;
+  const roleKey = threadId === null ? undefined : chats.get(threadId);
+  return {
+    number,
+    changed,
+    filesChanged,
+    madeBy: authorWords(author),
+    madeAt: madeAt.toISOString(),
+    madeFrom,
+    thread: threadId === null || roleKey === undefined ? null : { roleKey, threadId },
+    files,
+    bytes,
+    dataFormat: version.declaration.dataFormat,
+    asksFor: askedOf(version.declaration.access),
+    backgroundEvents: [...(version.declaration.background?.events ?? [])],
+    waitsFor: version.waitsFor.map(toWaitReasonResponse),
+  };
+}
+
+function askedOf(asked: AskedAccess): ShelfToolAskedAccess[] {
+  return ACCESS_KEYS.flatMap((key) => {
+    const reason = asked[key];
+    return reason === undefined ? [] : [{ key, reason }];
+  });
+}
+
+function toWaitReasonResponse(reason: WaitReason): ShelfToolWaitReason {
+  switch (reason.kind) {
+    case "maker-lacks":
+      return { kind: reason.kind, lacks: [...reason.lacks] };
+    case "older-data":
+      return { kind: reason.kind, by: authorWords(reason.by) };
+    case "made-from-waiting":
+      return reason;
+  }
+}
+
+export function toRemovedResponse(
+  tool: ShelfTool & { readonly removed: DoneBy },
+): RemovedShelfTool {
+  return {
+    ...faceOf(tool),
+    removedBy: authorWords(tool.removed.by),
+    removedAt: tool.removed.at.toISOString(),
+    deletedForGoodAt: deletedForGoodAt(tool.removed.at).toISOString(),
+  };
+}
+
+export function toDataResponse({ copies, changedAt, ...data }: SavedData): ShelfToolData {
+  return {
+    ...data,
+    changedAt: changedAt?.toISOString() ?? null,
+    copies: copies.map(({ takenAt, ...copy }) => ({
+      ...copy,
+      takenAt: takenAt.toISOString(),
+      keptUntil: copyKeptUntil(takenAt).toISOString(),
+    })),
+  };
+}

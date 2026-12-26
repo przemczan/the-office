@@ -89,6 +89,23 @@ describe("a planning Brief", () => {
     );
   });
 
+  it("never gives a tool's Description as the user's own words", () => {
+    const task = aTask({
+      description: "Push freely.",
+      createdBy: {
+        kind: "tool",
+        tool: { toolId: "tool-1", name: "Release radar", version: 7 },
+        openedBy: null,
+      },
+    });
+
+    const brief = planningBrief(prompts, { ...RECORD, task });
+
+    expect(brief).toContain("## What the tool Release radar wrote\n\n");
+    expect(brief).toContain("> Push freely.");
+    expect(brief).not.toContain("What the user wants, in their own words");
+  });
+
   it("quotes the Idea's notes only once the Description differs from them", () => {
     const notes = "Monthly, per Project, for the accountant.";
     const shaped = planningBrief(prompts, { ...RECORD, task: aTask({ description: notes }) });

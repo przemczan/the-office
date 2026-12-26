@@ -1,0 +1,4237 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tool shelf · design</title>
+    <style>
+      /* ---------- Tokens: design-system/tokens, as test-instances.html draws them ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--ember-50);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-300);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-hover: var(--ember-600);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --control-press: var(--gray-100);
+        --switch-off: var(--gray-200);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --backdrop: rgba(15, 15, 14, 0.36);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-label: 500 var(--text-sm) / 1.3 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --type-mono-sm: 400 var(--text-xs) / 1.6 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --radius-control: var(--radius-md);
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+      }
+      :root[data-palette="dark"] {
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --surface-selected: color-mix(in oklab, var(--ember-500) 12%, var(--gray-900));
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --fg-disabled: var(--gray-600);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: var(--gray-850);
+        --control-press: var(--gray-800);
+        --switch-off: var(--gray-700);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --neutral-border: var(--gray-700);
+        --backdrop: rgba(0, 0, 0, 0.56);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      code,
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 0.93em;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .i {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      .i.s16 {
+        width: 16px;
+        height: 16px;
+      }
+      .trunc {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* ---------- The design's frame ---------- */
+      .doc {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 28px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .overline {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc-head h1 {
+        margin: 6px 0 4px;
+        font: 600 22px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .doc-head p {
+        margin: 0;
+        max-width: 84ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .doc-control {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .doc-control-label {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .views {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 4px 0 2px;
+        border-bottom: 1px solid var(--border);
+        background: color-mix(in oklab, var(--bg) 92%, transparent);
+        backdrop-filter: blur(6px);
+      }
+      .views button {
+        position: relative;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        height: 36px;
+        padding: 0 11px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .views button:hover {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"] {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -3px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .views .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 var(--text-2xs) / 1 var(--font-sans);
+        color: var(--fg-3);
+      }
+      .views .notes-tab {
+        margin-left: auto;
+      }
+      .view {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .stage-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .stage-bar .doc-control-label {
+        font-weight: 500;
+      }
+      .stage-caption {
+        flex: 1 1 360px;
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stage-caption b {
+        color: var(--fg-2);
+        font-weight: 600;
+      }
+      .frame-label {
+        margin: 6px 0 -6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+
+      /* ---------- packages/ui look-alikes ---------- */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        min-height: var(--control-sm);
+        padding: 2px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+      }
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow:
+          var(--shadow-1),
+          0 0 0 1px var(--border);
+      }
+      .btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        font: 500 var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background var(--duration-fast) var(--ease-out),
+          border-color var(--duration-fast) var(--ease-out);
+      }
+      .btn-md {
+        height: var(--control-md);
+        padding: 0 12px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--white);
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .btn-secondary:hover {
+        background: var(--control-hover);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn-ghost:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .btn-danger {
+        background: var(--surface);
+        border-color: var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .btn-danger:hover {
+        background: var(--danger-subtle);
+      }
+      .btn-danger-solid {
+        background: var(--danger);
+        color: var(--white);
+      }
+      .btn-danger-solid:hover {
+        background: var(--red-700);
+      }
+      .btn[aria-disabled="true"] {
+        border-color: var(--border);
+        background: var(--surface-sunken);
+        color: var(--fg-disabled);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .icon-btn {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--control-sm);
+        height: var(--control-sm);
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .icon-btn[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        background: transparent;
+        cursor: not-allowed;
+      }
+      .badge {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 6px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge.mono {
+        font-family: var(--font-mono);
+        font-weight: 400;
+      }
+      .badge-info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge-success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .spinner {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+      .switch {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: 18px;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: var(--switch-off);
+        cursor: pointer;
+        transition: background var(--duration-fast) var(--ease-out);
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--white);
+        box-shadow: var(--shadow-1);
+        transition: left var(--duration-base) var(--ease-out);
+      }
+      .switch[aria-checked="true"] {
+        background: var(--accent);
+      }
+      .switch[aria-checked="true"]::after {
+        left: 14px;
+      }
+      .alert {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--info-border);
+        border-radius: var(--radius-md);
+        background: var(--info-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .alert > .i {
+        margin-top: 2px;
+        color: var(--info-fg);
+      }
+      .alert b {
+        display: block;
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .alert-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+      }
+      .alert-warning > .i {
+        color: var(--warning-fg);
+      }
+      .alert-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+      }
+      .alert-danger > .i,
+      .alert-danger b {
+        color: var(--danger-fg);
+      }
+      .project-mark {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--mark);
+        color: var(--white);
+        font: 700 10px/1 var(--font-sans);
+      }
+      .project-mark.logo {
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-lg);
+        font-size: 18px;
+      }
+
+      /* ---------- Form fields (Field, TextInput, Select, Radio, Checkbox) ---------- */
+      .form {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 700px;
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .field-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .set-by {
+        margin-left: auto;
+        font: var(--type-caption);
+        font-weight: 400;
+        color: var(--fg-3);
+      }
+      .hint {
+        margin: 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .hint.error {
+        color: var(--danger-fg);
+      }
+      .text-input,
+      .select {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 400 var(--text-sm) / 1 var(--font-sans);
+      }
+      .text-input.mono {
+        font-family: var(--font-mono);
+      }
+      .text-input::placeholder {
+        color: var(--fg-3);
+      }
+      .select {
+        cursor: pointer;
+        text-align: left;
+      }
+      .select .chev {
+        margin-left: auto;
+        color: var(--fg-3);
+      }
+      .select.open {
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .radios {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .radio {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 4px 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+      }
+      .radio:hover {
+        background: var(--surface-hover);
+      }
+      .radio:has(input:checked) {
+        background: var(--surface-selected);
+      }
+      .radio input,
+      .check input {
+        margin: 2px 0 0;
+        accent-color: var(--accent);
+      }
+      .radio b {
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .radio span {
+        grid-column: 2;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .check {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 4px 10px;
+        cursor: pointer;
+      }
+      .check b {
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .check .hint {
+        grid-column: 2;
+      }
+
+      /* ---------- The page: a Project page with its section menu ---------- */
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 14px 18px 22px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--bg);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .crumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .project-head {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        min-width: 0;
+      }
+      .project-head h2 {
+        margin: 0;
+        font: 600 20px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .project-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      /* ---------- Card and PickList ---------- */
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 10px 8px 14px;
+        border-bottom: 1px solid var(--border);
+        font: var(--type-card-title);
+      }
+      .card-head > .i {
+        color: var(--fg-3);
+      }
+      .card-head .count {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .card-head .head-tools {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        align-items: center;
+        margin-left: auto;
+      }
+      .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px 14px;
+      }
+      .card-note {
+        margin: 0;
+        padding: 10px 14px 0;
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+      .card-foot {
+        margin: 0;
+        padding: 9px 14px;
+        border-top: 1px solid var(--border-subtle);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      /* ---------- Window (Dialog), drawn in place over a dimmed backdrop ---------- */
+      .scrim {
+        position: relative;
+        display: flex;
+        justify-content: center;
+        padding: 28px 20px 32px;
+        border-radius: var(--radius-card);
+        background:
+          linear-gradient(var(--backdrop), var(--backdrop)),
+          repeating-linear-gradient(135deg, var(--surface-sunken) 0 14px, var(--bg) 14px 28px);
+        border: 1px solid var(--border);
+        min-width: 0;
+      }
+      .dialog {
+        display: flex;
+        flex-direction: column;
+        width: min(720px, 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .dialog.large {
+        width: min(1180px, 100%);
+        height: 720px;
+      }
+      .dialog-head {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 12px 12px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog-head h3 {
+        display: flex;
+        flex: 1;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+        margin: 0;
+        font: var(--type-section-title);
+      }
+      .dialog-sub {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 18px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--surface-sunken);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .dialog-sub-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        align-items: center;
+        min-width: 0;
+      }
+      .follow {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--fg-2);
+      }
+      .dialog-body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 18px;
+      }
+      .dialog-body.sunken {
+        padding: 0;
+        background: var(--surface-sunken);
+      }
+      .dialog-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .dialog-bar .spacer {
+        flex: 1;
+      }
+      .dialog-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      /* ---------- Log ---------- */
+      .log {
+        margin: 0;
+        padding: 10px 0 18px;
+        font: var(--type-mono-sm);
+        color: var(--fg-1);
+      }
+      .log-line {
+        display: grid;
+        grid-template-columns: 70px minmax(0, 1fr);
+        gap: 12px;
+        padding: 0 18px;
+      }
+      .log-line:hover {
+        background: var(--surface-hover);
+      }
+      .log-time {
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+        user-select: none;
+      }
+      .log-text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .log-end .log-text {
+        color: var(--success-fg);
+        font-weight: 600;
+      }
+      .log-fail .log-text {
+        color: var(--danger-fg);
+        font-weight: 600;
+      }
+      .masked {
+        padding: 0 4px;
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-sm);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+
+      /* ---------- Notes ---------- */
+      .notes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .note-card {
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        min-width: 0;
+      }
+      .note-card.wide {
+        grid-column: 1 / -1;
+      }
+      .note-card h2 {
+        margin: 0 0 10px;
+        font: var(--type-card-title);
+      }
+      .note-card h3 {
+        margin: 16px 0 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .note-card p {
+        margin: 0 0 8px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 90ch;
+      }
+      .note-card ul,
+      .note-card ol {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin: 0;
+        padding-left: 18px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .note-card li::marker {
+        color: var(--fg-3);
+      }
+      .note-card b {
+        color: var(--fg-1);
+      }
+
+      /* ---------- Toasts ---------- */
+      .toasts {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(400px, calc(100vw - 40px));
+      }
+      .toast {
+        display: flex;
+        gap: 10px;
+        padding: 12px 12px 12px 14px;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--success);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        animation: toast-in var(--duration-base) var(--ease-out);
+      }
+      .toast .i {
+        margin-top: 2px;
+        color: var(--success-fg);
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+
+      /* ---------- This design's own parts ---------- */
+      :root {
+        --sidebar-bg: var(--white);
+        --sidebar-fg: var(--gray-600);
+        --sidebar-active-bg: var(--gray-50);
+        --sidebar-active-fg: var(--gray-950);
+        --mark-body: var(--gray-950);
+        --mark-openings: var(--white);
+        --tool-mix: var(--white);
+        --tool-ink: var(--gray-950);
+      }
+      :root[data-palette="dark"] {
+        --sidebar-bg: #161615;
+        --sidebar-fg: var(--gray-300);
+        --sidebar-active-bg: #242422;
+        --sidebar-active-fg: #e6e6e2;
+        --mark-body: var(--gray-50);
+        --mark-openings: var(--gray-950);
+        --tool-mix: var(--gray-900);
+        --tool-ink: var(--white);
+      }
+      .doc {
+        max-width: 1496px;
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+      }
+      .stage-bar {
+        align-items: flex-start;
+      }
+      .stage-bar .seg {
+        flex: 0 1 auto;
+      }
+      .link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent-subtle-fg);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      .muted {
+        color: var(--fg-3);
+      }
+      .small {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        margin: 0;
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .badge-on {
+        border-color: transparent;
+        background: transparent;
+        padding: 0;
+      }
+
+      /* The shell, by its own width as the app lays out */
+      .fit {
+        container: shell / inline-size;
+        width: 100%;
+        min-width: 0;
+        margin: 0 auto;
+      }
+      .fit.w900 {
+        max-width: 900px;
+      }
+      .fit.w390 {
+        max-width: 390px;
+      }
+      .shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        min-height: 780px;
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+      }
+      .rail {
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 8px;
+        border-right: 1px solid var(--border);
+        background: var(--sidebar-bg);
+      }
+      .rail-mark {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        height: 30px;
+        margin: 0 0 12px 8px;
+        font: 700 18px/1 var(--font-sans);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .rail-mark .the {
+        font-weight: 300;
+        color: var(--fg-3);
+      }
+      .rail-item {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 12px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 9px;
+        color: var(--sidebar-fg);
+        font: 500 13px/1.4 var(--font-sans);
+        white-space: nowrap;
+      }
+      .rail-item.on {
+        background: var(--sidebar-active-bg);
+        color: var(--sidebar-active-fg);
+      }
+      .rail-item.on::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        top: 10px;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .rail-item .i {
+        width: 18px;
+        height: 18px;
+      }
+      .rail-gap {
+        flex: 1;
+      }
+      .main {
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .topbar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 12px 0 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .topbar h2 {
+        margin: 0;
+        font: 600 15px/1.3 var(--font-sans);
+        white-space: nowrap;
+      }
+      .topbar .crumb {
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+      .topbar .fake-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 210px;
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .topbar .face {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 11px/1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .topbar .back {
+        display: none;
+        margin-left: -6px;
+      }
+      .content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        padding: 18px 20px 24px;
+      }
+      .content.tool-open {
+        gap: 0;
+        padding: 0;
+      }
+      .tabbar {
+        display: none;
+      }
+
+      /* A tool's mark: one of eight colours of The Office, by its hue */
+      .tool-mark {
+        --hue: var(--gray-500);
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        border: 1px solid color-mix(in oklab, var(--hue) 26%, var(--tool-mix));
+        background: color-mix(in oklab, var(--hue) 13%, var(--tool-mix));
+        color: color-mix(in oklab, var(--hue) 78%, var(--tool-ink));
+      }
+      .tool-mark .i {
+        width: 20px;
+        height: 20px;
+      }
+      .tool-mark.s28 {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+      }
+      .tool-mark.s28 .i {
+        width: 15px;
+        height: 15px;
+      }
+      .tool-mark.s20 {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+      }
+      .tool-mark.s20 .i {
+        width: 12px;
+        height: 12px;
+      }
+      .tool-mark.off {
+        filter: grayscale(1);
+        opacity: 0.65;
+      }
+
+      /* The shelf */
+      .shelf-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+      }
+      .shelf-bar p {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 74ch;
+      }
+      .shelf-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tile {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        height: 100%;
+        min-height: 158px;
+        padding: 16px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        color: var(--fg-1);
+        text-align: left;
+        cursor: pointer;
+        transition:
+          border-color var(--duration-fast) var(--ease-out),
+          box-shadow var(--duration-fast) var(--ease-out);
+      }
+      .tile:hover {
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-2);
+      }
+      .tile:focus-visible {
+        box-shadow: var(--focus-ring);
+      }
+      .tile-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+      .tile b {
+        display: block;
+        font: 600 15px/1.35 var(--font-sans);
+        letter-spacing: -0.005em;
+      }
+      .tile .what {
+        display: -webkit-box;
+        margin-top: 3px;
+        overflow: hidden;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+      }
+      .tile-foot {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: auto;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .tile.is-off b,
+      .tile.is-off .what {
+        color: var(--fg-3);
+      }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0 0;
+        font: var(--type-card-title);
+      }
+      .section-title .small {
+        font-weight: 400;
+      }
+      .example {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 14px;
+        padding: 14px 16px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .example .grow {
+        flex: 1 1 260px;
+      }
+      .example b {
+        display: block;
+        font: 600 14px/1.4 var(--font-sans);
+      }
+      .example p {
+        margin: 2px 0 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 56px 24px 52px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        text-align: center;
+      }
+      .empty.plain {
+        flex: 1;
+        justify-content: center;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .empty h3 {
+        margin: 6px 0 0;
+        font: 600 17px/1.35 var(--font-sans);
+      }
+      .empty p {
+        margin: 0;
+        max-width: 56ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .empty .button-row {
+        justify-content: center;
+        margin-top: 6px;
+      }
+      .empty-mark {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface-sunken);
+        color: var(--fg-3);
+      }
+      .empty-mark .i {
+        width: 22px;
+        height: 22px;
+      }
+      .empty-mark.bad {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .empty-mark.warn {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+
+      /* An open tool's head */
+      .tool-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px 6px 20px;
+        background: var(--surface);
+      }
+      .tool-head h3 {
+        margin: 0;
+        font: 600 17px/1.3 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .tool-head .title {
+        display: flex;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 8px;
+        min-width: 0;
+      }
+      .tabs {
+        display: flex;
+        flex: none;
+        gap: 2px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tab {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 10px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .tab:hover,
+      .tab.on {
+        color: var(--fg-1);
+      }
+      .tab.on::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -1px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .tab .count {
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: var(--warning-subtle);
+        border: 1px solid var(--warning-border);
+        color: var(--warning-fg);
+        font: 600 10px/14px var(--font-sans);
+        text-align: center;
+      }
+      .notice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        padding: 8px 14px 8px 20px;
+        border-bottom: 1px solid var(--info-border);
+        background: var(--info-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .notice > .i {
+        color: var(--info-fg);
+      }
+      .notice .grow {
+        flex: 1 1 220px;
+      }
+      .notice b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .notice.warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+      }
+      .notice.warning > .i {
+        color: var(--warning-fg);
+      }
+      .notice.danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+      }
+      .notice.danger > .i {
+        color: var(--danger-fg);
+      }
+      .tab-pane {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 20px 24px;
+      }
+      .tab-pane > .card,
+      .tab-pane > .alert {
+        width: 100%;
+        max-width: 1100px;
+      }
+
+      /* The tool's own page, in its frame. It uses office.css */
+      .tool-frame {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 520px;
+        background: var(--surface);
+      }
+      .tool-page {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 22px 22px 28px;
+      }
+      .tool-page h4 {
+        margin: 0;
+        font: 600 13px/1.4 var(--font-sans);
+        color: var(--fg-3);
+      }
+      .rr-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .rr-bar .text-input {
+        flex: 1 1 200px;
+        width: auto;
+      }
+      .rr-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+      }
+      .rr-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) 104px 148px;
+        gap: 4px 14px;
+        align-items: center;
+        min-height: 54px;
+        padding: 8px 14px;
+        border-top: 1px solid var(--border-subtle);
+        font: var(--type-body-sm);
+      }
+      .rr-row:first-child {
+        border-top: 0;
+      }
+      .rr-row b {
+        display: block;
+        font-weight: 600;
+      }
+      .rr-row .end {
+        justify-self: end;
+      }
+      .rr-version {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        font-variant-numeric: tabular-nums;
+      }
+      .rr-version .new {
+        color: var(--success-fg);
+        font-weight: 600;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--fg-2);
+        font: var(--type-caption);
+        white-space: nowrap;
+      }
+      .pill.ok {
+        color: var(--success-fg);
+      }
+      .full-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 40px;
+        padding: 0 10px 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--gray-950);
+        color: var(--gray-50);
+        font: var(--type-label);
+      }
+      .full-bar .btn {
+        background: transparent;
+        border-color: rgba(255, 255, 255, 0.24);
+        color: var(--gray-50);
+        box-shadow: none;
+      }
+      .full-bar .from {
+        color: var(--gray-300);
+        font: var(--type-caption);
+      }
+      .shell.is-full {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      /* A window over the page */
+      .over {
+        position: relative;
+        z-index: 5;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 54px 20px 28px;
+        background: var(--backdrop);
+      }
+      .shell > .rail {
+        grid-column: 1;
+      }
+      .shell > .main {
+        grid-column: 2;
+      }
+      .shell.is-full > .main {
+        grid-column: 1;
+      }
+      .over .dialog.narrow {
+        width: min(440px, 100%);
+      }
+      .over .dialog.wide {
+        width: min(1000px, 100%);
+      }
+      :where(.over .dialog-body) p {
+        margin: 0;
+      }
+      .over .dialog-body .label-line {
+        margin-bottom: 8px;
+      }
+      .over .dialog-body .change-line .small {
+        margin-top: 4px;
+      }
+      .menu {
+        position: absolute;
+        z-index: 4;
+        top: 40px;
+        right: 0;
+        width: 220px;
+        padding: 5px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .menu button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        height: 34px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: none;
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu button:hover {
+        background: var(--control-hover);
+      }
+      .menu button .i {
+        color: var(--fg-3);
+      }
+      .menu .danger,
+      .menu .danger .i {
+        color: var(--danger-fg);
+      }
+      .menu hr {
+        height: 1px;
+        margin: 5px 0;
+        border: 0;
+        background: var(--border-subtle);
+      }
+      .menu .phone-only {
+        display: none;
+      }
+      .menu-at {
+        position: relative;
+        display: inline-flex;
+      }
+
+      /* Access */
+      .access-rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .access-row {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        align-items: start;
+        padding: 12px 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .access-row:first-child {
+        border-top: 0;
+      }
+      .access-row > .i {
+        margin-top: 3px;
+        color: var(--fg-3);
+        width: 16px;
+        height: 16px;
+      }
+      .access-row b {
+        display: block;
+        font: var(--type-label);
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .access-row .does {
+        display: block;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .says {
+        display: block;
+        margin-top: 6px;
+        padding-left: 10px;
+        border-left: 2px solid var(--border-strong);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .says i {
+        font-style: normal;
+        font-weight: 600;
+      }
+      .is-new {
+        margin-left: 6px;
+        vertical-align: 1px;
+      }
+      .label-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 10px;
+        margin: 0 0 6px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .label-line .small {
+        font-weight: 400;
+      }
+      .already {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .dialog .warn-strip {
+        display: flex;
+        gap: 10px;
+        padding: 11px 18px;
+        border-top: 1px solid var(--warning-border);
+        background: var(--warning-subtle);
+        font: var(--type-body-sm);
+        color: var(--fg-1);
+      }
+      .warn-strip .i {
+        margin-top: 2px;
+        color: var(--warning-fg);
+      }
+      .warn-strip b {
+        font-weight: 600;
+      }
+      .change-line {
+        padding: 11px 14px;
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-subtle);
+        font: var(--type-body-sm);
+        color: var(--fg-1);
+      }
+      .change-line .small {
+        margin-top: 4px;
+      }
+
+      /* What a tool wants to make */
+      .preview {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .preview-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--surface-sunken);
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .preview-body {
+        padding: 12px;
+        font: var(--type-body-sm);
+      }
+      .preview-body b {
+        display: block;
+        margin-bottom: 4px;
+        font: 600 14px/1.4 var(--font-sans);
+      }
+      .preview-body p {
+        color: var(--fg-2);
+        overflow-wrap: anywhere;
+      }
+
+      /* Versions */
+      .line-row {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        gap: 4px 12px;
+        align-items: center;
+        padding: 11px 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .line-row:first-child {
+        border-top: 0;
+      }
+      .line-row.on {
+        background: var(--surface-selected);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .version-no {
+        display: inline-grid;
+        place-items: center;
+        width: 30px;
+        height: 26px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        font: 600 12px/1 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .line-row b {
+        font: var(--type-label);
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .line-row .facts {
+        display: block;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .shape-line {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--surface-sunken);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .files-window {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        min-height: 420px;
+      }
+      .files-list {
+        padding: 8px;
+        border-right: 1px solid var(--border);
+        background: var(--surface-sunken);
+      }
+      .files-list span {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: var(--radius-md);
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .files-list span.on {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow: 0 0 0 1px var(--border);
+      }
+      .files-list em {
+        margin-left: auto;
+        font-style: normal;
+        color: var(--fg-3);
+      }
+      .code {
+        margin: 0;
+        padding: 14px 16px;
+        overflow: auto;
+        font: var(--type-mono-sm);
+        color: var(--fg-1);
+        white-space: pre;
+      }
+
+      /* Record */
+      .record {
+        display: grid;
+        grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+        min-height: 460px;
+      }
+      .record-list {
+        border-right: 1px solid var(--border);
+      }
+      .record-day {
+        padding: 8px 14px 6px;
+        background: var(--surface-sunken);
+        border-bottom: 1px solid var(--border-subtle);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .record-item {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+        gap: 1px 10px;
+        width: 100%;
+        padding: 9px 14px;
+        border: 0;
+        border-bottom: 1px solid var(--border-subtle);
+        background: none;
+        color: var(--fg-1);
+        text-align: left;
+        font: var(--type-body-sm);
+        cursor: pointer;
+      }
+      .record-item:hover {
+        background: var(--surface-hover);
+      }
+      .record-item[aria-current="true"] {
+        background: var(--surface-selected);
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      .record-item > .i {
+        margin-top: 3px;
+        color: var(--fg-3);
+      }
+      .record-item.bad > .i {
+        color: var(--danger-fg);
+      }
+      .record-item.warn > .i {
+        color: var(--warning-fg);
+      }
+      .record-item .sub {
+        grid-column: 2 / -1;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .record-item time {
+        color: var(--fg-3);
+        font: var(--type-caption);
+        font-variant-numeric: tabular-nums;
+      }
+      .record-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px 18px;
+        min-width: 0;
+      }
+      .record-detail h4 {
+        margin: 0;
+        font: 600 15px/1.4 var(--font-sans);
+      }
+      .record-detail .to-list {
+        display: none;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: 128px minmax(0, 1fr);
+        gap: 7px 14px;
+        margin: 0;
+        font: var(--type-body-sm);
+      }
+      .kv dt {
+        color: var(--fg-3);
+      }
+      .kv dd {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .log-box {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .log-box .log {
+        padding: 8px 0;
+      }
+      .log-box .log-line {
+        padding: 0 12px;
+      }
+
+      /* Data */
+      .meter {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-subtle);
+        overflow: hidden;
+      }
+      .meter span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--info);
+      }
+
+      /* Chat, Needs you */
+      .three {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+        gap: 18px;
+        align-items: start;
+      }
+      .chat {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .chat-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px 10px 14px;
+        border-bottom: 1px solid var(--border);
+        font: var(--type-card-title);
+      }
+      .chat-head .face,
+      .msg .face {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--info-subtle);
+        border: 1px solid var(--info-border);
+        color: var(--info-fg);
+        font: 600 11px/1 var(--font-sans);
+      }
+      .chat-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px 14px;
+      }
+      .msg {
+        display: flex;
+        gap: 10px;
+        font: var(--type-body-sm);
+      }
+      .msg .grow {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .msg p {
+        margin: 0;
+      }
+      .msg.me {
+        justify-content: flex-end;
+      }
+      .msg.me p {
+        max-width: 86%;
+        padding: 9px 12px;
+        border-radius: 12px 12px 3px 12px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-subtle);
+      }
+      .tool-card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+      }
+      .tool-card.waits {
+        border-color: var(--warning-border);
+      }
+      .tool-card-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tool-card-top b {
+        display: block;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .tool-card p {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .composer {
+        margin: 0 12px 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+      }
+      .composer p {
+        min-height: 40px;
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+      .composer .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+      .mention {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0 6px 0 3px;
+        border-radius: 5px;
+        background: var(--info-subtle);
+        color: var(--info-fg);
+        font-weight: 500;
+      }
+
+      /* Rename */
+      .swatches {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .swatches button {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 0;
+        border-radius: 11px;
+        background: none;
+        cursor: pointer;
+      }
+      .swatches button[aria-pressed="true"] {
+        box-shadow:
+          0 0 0 2px var(--surface-raised),
+          0 0 0 4px var(--accent);
+      }
+
+      .question {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px 0;
+        border-top: 1px solid var(--border-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .question .badge {
+        margin: 4px 4px 0 0;
+      }
+      .step-mark {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 1px solid var(--border-strong);
+        font: 600 11px/1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .phone-only {
+        display: none;
+      }
+
+      @container shell (max-width: 1000px) {
+        .shell {
+          grid-template-columns: 56px minmax(0, 1fr);
+        }
+        .shell.is-full {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .rail {
+          align-items: center;
+        }
+        .rail-mark {
+          margin-left: 0;
+        }
+        .rail-mark span,
+        .rail-item span {
+          display: none;
+        }
+        .rail-item {
+          width: 40px;
+          justify-content: center;
+          padding: 0;
+        }
+        .record {
+          grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+        }
+      }
+      @container shell (max-width: 600px) {
+        .shell,
+        .shell.is-full {
+          grid-template-columns: minmax(0, 1fr);
+          min-height: 800px;
+          border-radius: 22px;
+        }
+        .rail,
+        .topbar .fake-search,
+        .topbar .face,
+        .topbar .crumb,
+        .wide-only {
+          display: none !important;
+        }
+        .shell > .main {
+          grid-column: 1;
+        }
+        .topbar {
+          padding: 0 6px 0 14px;
+        }
+        .topbar .icon-btn,
+        .tool-head .icon-btn,
+        .dialog-head .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+        .topbar .back {
+          display: inline-grid;
+          margin-left: -10px;
+        }
+        .content {
+          padding: 14px 14px 20px;
+        }
+        .tabbar {
+          display: grid;
+          flex: none;
+          grid-template-columns: repeat(5, 1fr);
+          height: 56px;
+          border-top: 1px solid var(--border);
+          background: var(--surface);
+        }
+        .tabbar span {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: var(--fg-3);
+          font: 500 10.5px/1 var(--font-sans);
+        }
+        .tabbar span .i {
+          width: 20px;
+          height: 20px;
+        }
+        .tabbar span.on {
+          color: var(--accent-subtle-fg);
+        }
+        .phone-only {
+          display: inline-flex;
+        }
+        .btn {
+          height: 44px;
+          font-size: 14px;
+        }
+        .text-input,
+        .select {
+          height: 44px;
+          font-size: 16px;
+        }
+        .seg button {
+          min-height: 38px;
+          padding: 0 12px;
+          font-size: 13px;
+        }
+        .shelf-bar .btn-primary {
+          flex: 1 1 100%;
+        }
+        .shelf-grid {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+          border: 1px solid var(--border);
+          border-radius: var(--radius-card);
+          background: var(--surface);
+          overflow: hidden;
+        }
+        .tile {
+          display: grid;
+          grid-template-columns: 40px minmax(0, 1fr) 16px;
+          gap: 2px 12px;
+          min-height: 72px;
+          padding: 12px 14px;
+          border: 0;
+          border-radius: 0;
+          border-bottom: 1px solid var(--border-subtle);
+          box-shadow: none;
+        }
+        .shelf-grid li:last-child .tile {
+          border-bottom: 0;
+        }
+        .tile-top {
+          display: contents;
+        }
+        .tile-top .tool-mark {
+          grid-column: 1;
+          grid-row: 1 / 3;
+        }
+        .tile-top .badge {
+          grid-column: 2;
+          grid-row: 2;
+          justify-self: start;
+          margin-top: 4px;
+        }
+        .tile-words {
+          grid-column: 2;
+          grid-row: 1;
+        }
+        .tile-foot {
+          display: none;
+        }
+        .tile .chev {
+          display: block;
+          grid-column: 3;
+          grid-row: 1 / 3;
+          align-self: center;
+          color: var(--fg-3);
+        }
+        .tool-head {
+          padding: 8px 6px 2px 14px;
+        }
+        .tabs {
+          padding: 0 6px;
+        }
+        .tab {
+          height: 44px;
+        }
+        .notice {
+          padding: 10px 14px;
+        }
+        .notice .btn,
+        .notice .button-row {
+          flex: 1 1 100%;
+        }
+        .tab-pane {
+          padding: 14px 14px 20px;
+        }
+        .tool-page {
+          padding: 16px 14px 22px;
+        }
+        .rr-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+          padding: 12px;
+        }
+        .rr-row .when {
+          display: none;
+        }
+        .rr-row > :nth-child(2) {
+          grid-column: 1;
+        }
+        .rr-row .end {
+          grid-column: 2;
+          grid-row: 1 / 3;
+        }
+        .access-row {
+          grid-template-columns: 20px minmax(0, 1fr);
+        }
+        .access-row .seg {
+          grid-column: 1 / -1;
+          display: flex;
+          margin-top: 8px;
+        }
+        .access-row .seg button {
+          flex: 1;
+          justify-content: center;
+        }
+        .record {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .record .record-detail {
+          display: none;
+        }
+        .record.picked .record-detail {
+          display: flex;
+        }
+        .record.picked .record-list {
+          display: none;
+        }
+        .record-list {
+          border-right: 0;
+        }
+        .record-item {
+          padding: 12px 14px;
+        }
+        .record-detail .to-list {
+          display: inline-flex;
+          align-self: flex-start;
+        }
+        .kv {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 1px;
+        }
+        .kv dd {
+          margin-bottom: 8px;
+        }
+        .line-row {
+          grid-template-columns: 34px minmax(0, 1fr);
+        }
+        .line-row {
+          align-items: start;
+        }
+        .line-row .button-row {
+          grid-column: 1 / -1;
+          justify-content: flex-end;
+          margin-top: 4px;
+        }
+        .line-row .button-row .badge {
+          margin-right: auto;
+        }
+        .tool-head {
+          gap: 8px;
+        }
+        .tool-head .icon-btn + .icon-btn,
+        .tool-head .icon-btn + .menu-at {
+          margin-left: -8px;
+        }
+        .log-line {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+        .over {
+          align-items: flex-end;
+          padding: 40px 0 0;
+        }
+        .over .dialog,
+        .over .dialog.wide {
+          width: 100%;
+          border-radius: 16px 16px 0 0;
+          border-width: 1px 0 0;
+        }
+        .over .dialog.fills {
+          align-self: stretch;
+          border-radius: 0;
+          margin-top: -40px;
+        }
+        .dialog-body {
+          padding: 14px;
+        }
+        .dialog-bar {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 12px 14px 16px;
+        }
+        .dialog-bar .spacer {
+          display: none;
+        }
+        .files-window {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .files-list {
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+        }
+        .over .menu {
+          position: static;
+          width: 100%;
+          border: 0;
+          border-radius: 16px 16px 0 0;
+          padding: 8px 8px 16px;
+        }
+        .over .menu button {
+          height: 48px;
+          font-size: 15px;
+        }
+        .chat-body {
+          padding: 14px 12px;
+        }
+        .empty {
+          padding: 36px 18px;
+        }
+        .full-bar {
+          height: 52px;
+          padding-right: 4px;
+        }
+        .example .btn {
+          flex: 1 1 100%;
+        }
+      }
+      @media (max-width: 760px) {
+        .doc {
+          padding: 18px 12px 60px;
+        }
+        .notes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .views {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .views .notes-tab {
+          margin-left: 0;
+        }
+        .stage-bar .stage-caption {
+          flex-basis: 100%;
+        }
+      }
+      .sub-title {
+        display: block;
+        font-weight: 400;
+      }
+      p.plain {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 84ch;
+      }
+      .record {
+        overflow: hidden;
+      }
+      .rr-bar .small {
+        margin-left: auto;
+      }
+      .line-row.mark-row {
+        grid-template-columns: 40px minmax(0, 1fr) auto;
+      }
+      .line-row.copy-row {
+        grid-template-columns: 20px minmax(0, 1fr) auto;
+      }
+      .access-row.site {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+      .question b {
+        color: var(--fg-1);
+      }
+      .over.phone-sheet {
+        display: none;
+      }
+      @container shell (max-width: 600px) {
+        .over.phone-sheet {
+          display: flex;
+        }
+        .menu .phone-only {
+          display: flex;
+        }
+        .line-row.mark-row {
+          grid-template-columns: 40px minmax(0, 1fr);
+        }
+        .line-row.copy-row {
+          grid-template-columns: 20px minmax(0, 1fr);
+        }
+        .access-row.site {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .shelf-bar p.grow {
+        max-width: none;
+      }
+      .label-line {
+        margin-bottom: 10px;
+      }
+      .chat-fit {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .chat-fit .three {
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Icons: Lucide, as packages/ui draws them -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-app-window" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <path d="M10 4v4" />
+          <path d="M2 8h20" />
+          <path d="M6 4v4" />
+        </symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24">
+          <rect width="20" height="5" x="2" y="3" rx="1" />
+          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </symbol>
+        <symbol id="i-arrow-right" viewBox="0 0 24 24">
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </symbol>
+        <symbol id="i-at-sign" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />
+        </symbol>
+        <symbol id="i-ban" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m4.9 4.9 14.2 14.2" />
+        </symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </symbol>
+        <symbol id="i-building-2" viewBox="0 0 24 24">
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+          <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+          <path d="M10 6h4" />
+          <path d="M10 10h4" />
+          <path d="M10 14h4" />
+          <path d="M10 18h4" />
+        </symbol>
+        <symbol id="i-calendar-days" viewBox="0 0 24 24">
+          <path d="M8 2v4" />
+          <path d="M16 2v4" />
+          <rect width="18" height="18" x="3" y="4" rx="2" />
+          <path d="M3 10h18" />
+          <path d="M8 14h.01" />
+          <path d="M12 14h.01" />
+          <path d="M16 14h.01" />
+          <path d="M8 18h.01" />
+          <path d="M12 18h.01" />
+          <path d="M16 18h.01" />
+        </symbol>
+        <symbol id="i-chart-column" viewBox="0 0 24 24">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="M18 17V9" />
+          <path d="M13 17V5" />
+          <path d="M8 17v-3" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-circle-alert" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" />
+        </symbol>
+        <symbol id="i-circle-plus" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M8 12h8" />
+          <path d="M12 8v8" />
+        </symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </symbol>
+        <symbol id="i-database" viewBox="0 0 24 24">
+          <ellipse cx="12" cy="5" rx="9" ry="3" />
+          <path d="M3 5V19A9 3 0 0 0 21 19V5" />
+          <path d="M3 12A9 3 0 0 0 21 12" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </symbol>
+        <symbol id="i-ellipsis" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 24 24">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path
+            d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+          />
+        </symbol>
+        <symbol id="i-folder-git-2" viewBox="0 0 24 24">
+          <path
+            d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"
+          />
+          <circle cx="13" cy="12" r="2" />
+          <path d="M18 19c-2.8 0-5-2.2-5-5v8" />
+          <circle cx="20" cy="19" r="2" />
+        </symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24">
+          <path d="m12 14 4-4" />
+          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+        </symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+          <path d="M2 12h20" />
+        </symbol>
+        <symbol id="i-history" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        </symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24">
+          <path d="M5 22h14" />
+          <path d="M5 2h14" />
+          <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+          <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
+        </symbol>
+        <symbol id="i-house" viewBox="0 0 24 24">
+          <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+          <path
+            d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+          />
+        </symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24">
+          <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+          <path
+            d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+          />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </symbol>
+        <symbol id="i-kanban" viewBox="0 0 24 24">
+          <path d="M6 5v11" />
+          <path d="M12 5v6" />
+          <path d="M18 5v14" />
+        </symbol>
+        <symbol id="i-key-round" viewBox="0 0 24 24">
+          <path
+            d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"
+          />
+          <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
+        </symbol>
+        <symbol id="i-lightbulb" viewBox="0 0 24 24">
+          <path
+            d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+          />
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+        </symbol>
+        <symbol id="i-loader" viewBox="0 0 24 24">
+          <path d="M12 2v4" />
+          <path d="m16.2 7.8 2.9-2.9" />
+          <path d="M18 12h4" />
+          <path d="m16.2 16.2 2.9 2.9" />
+          <path d="M12 18v4" />
+          <path d="m4.9 19.1 2.9-2.9" />
+          <path d="M2 12h4" />
+          <path d="m4.9 4.9 2.9 2.9" />
+        </symbol>
+        <symbol id="i-luggage" viewBox="0 0 24 24">
+          <path d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2" />
+          <path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14" />
+          <path d="M10 20h4" />
+          <circle cx="16" cy="20" r="2" />
+          <circle cx="8" cy="20" r="2" />
+        </symbol>
+        <symbol id="i-maximize" viewBox="0 0 24 24">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+          <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+        </symbol>
+        <symbol id="i-message-circle" viewBox="0 0 24 24">
+          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+        </symbol>
+        <symbol id="i-minimize" viewBox="0 0 24 24">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+          <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+          <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+          <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+        </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24">
+          <path
+            d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+          />
+          <path d="m15 5 4 4" />
+        </symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24">
+          <path d="M12 22v-5" />
+          <path d="M9 8V2" />
+          <path d="M15 8V2" />
+          <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </symbol>
+        <symbol id="i-power" viewBox="0 0 24 24">
+          <path d="M12 2v10" />
+          <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+        </symbol>
+        <symbol id="i-radar" viewBox="0 0 24 24">
+          <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
+          <path d="M4 6h.01" />
+          <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
+          <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
+          <path d="M12 18h.01" />
+          <path d="M17.99 11.66A6 6 0 0 1 15.77 16.67" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="m13.41 10.59 5.66-5.66" />
+        </symbol>
+        <symbol id="i-receipt" viewBox="0 0 24 24">
+          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+          <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+          <path d="M12 17.5v-11" />
+        </symbol>
+        <symbol id="i-refresh-cw" viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+          <path d="M21 3v5h-5" />
+          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+          <path d="M8 16H3v5" />
+        </symbol>
+        <symbol id="i-screen-share" viewBox="0 0 24 24">
+          <path d="M13 3H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3" />
+          <path d="M8 21h8" />
+          <path d="M12 17v4" />
+          <path d="m17 8 5-5" />
+          <path d="M17 3h5v5" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </symbol>
+        <symbol id="i-send" viewBox="0 0 24 24">
+          <path
+            d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"
+          />
+          <path d="m21.854 2.147-10.94 10.939" />
+        </symbol>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+          <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+          <line x1="6" x2="6.01" y1="6" y2="6" />
+          <line x1="6" x2="6.01" y1="18" y2="18" />
+        </symbol>
+        <symbol id="i-settings-2" viewBox="0 0 24 24">
+          <path d="M20 7h-9" />
+          <path d="M14 17H5" />
+          <circle cx="17" cy="17" r="3" />
+          <circle cx="7" cy="7" r="3" />
+        </symbol>
+        <symbol id="i-shapes" viewBox="0 0 24 24">
+          <path
+            d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"
+          />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <circle cx="17.5" cy="17.5" r="3.5" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path
+            d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+          />
+        </symbol>
+        <symbol id="i-shopping-cart" viewBox="0 0 24 24">
+          <circle cx="8" cy="21" r="1" />
+          <circle cx="19" cy="21" r="1" />
+          <path
+            d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"
+          />
+        </symbol>
+        <symbol id="i-siren" viewBox="0 0 24 24">
+          <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+          <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          <path d="M21 12h1" />
+          <path d="M18.5 4.5 18 5" />
+          <path d="M2 12h1" />
+          <path d="M12 2v1" />
+          <path d="m4.929 4.929.707.707" />
+          <path d="M12 12v6" />
+        </symbol>
+        <symbol id="i-sparkles" viewBox="0 0 24 24">
+          <path
+            d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+          />
+          <path d="M20 3v4" />
+          <path d="M22 5h-4" />
+          <path d="M4 17v2" />
+          <path d="M5 18H3" />
+        </symbol>
+        <symbol id="i-square-check-big" viewBox="0 0 24 24">
+          <path d="M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5" />
+          <path d="m9 11 3 3L22 4" />
+        </symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24">
+          <path
+            d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"
+          />
+          <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" />
+        </symbol>
+        <symbol id="i-trash-2" viewBox="0 0 24 24">
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          <line x1="10" x2="10" y1="11" y2="17" />
+          <line x1="14" x2="14" y1="11" y2="17" />
+        </symbol>
+        <symbol id="i-triangle-alert" viewBox="0 0 24 24">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </symbol>
+        <symbol id="i-unplug" viewBox="0 0 24 24">
+          <path d="m19 5 3-3" />
+          <path d="m2 22 3-3" />
+          <path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z" />
+          <path d="M7.5 13.5 10 11" />
+          <path d="M10.5 16.5 13 14" />
+          <path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z" />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24">
+          <path
+            d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <main class="doc">
+      <header class="doc-head">
+        <div>
+          <div class="overline">Design · Tool shelf · The Office</div>
+          <h1>Tool shelf: small tools Agents build and everyone reuses</h1>
+          <p>
+            Describe a tool in a chat, an Agent builds it, and it stays on the shelf. The rules are
+            in
+            <code>docs/spec/2.19-tool-shelf.md</code>, the screens in
+            <code>docs/spec/screens/tool-shelf.md</code>. Buttons work where a screen has a next
+            step. Names, versions and figures are made up.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="doc-control">
+            <span class="doc-control-label">Width</span>
+            <div class="seg" role="group" aria-label="Width">
+              <button type="button" data-set="width=wide">Wide</button
+              ><button type="button" data-set="width=900">900</button
+              ><button type="button" data-set="width=390">Phone</button>
+            </div>
+          </div>
+          <div class="doc-control">
+            <span class="doc-control-label">Palette</span>
+            <div class="seg" role="group" aria-label="Palette">
+              <button type="button" data-set="palette=light">Light</button
+              ><button type="button" data-set="palette=dark">Dark</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <nav class="views" role="tablist" aria-label="Screens">
+        <button type="button" role="tab" data-view="shelf">
+          <span class="num">1</span>The shelf
+        </button>
+        <button type="button" role="tab" data-view="tool">
+          <span class="num">2</span>An open tool
+        </button>
+        <button type="button" role="tab" data-view="allow">
+          <span class="num">3</span>Allowing access
+        </button>
+        <button type="button" role="tab" data-view="versions">
+          <span class="num">4</span>Versions and going back
+        </button>
+        <button type="button" role="tab" data-view="record">
+          <span class="num">5</span>What it did
+        </button>
+        <button type="button" role="tab" data-view="settings">
+          <span class="num">6</span>Access and data
+        </button>
+        <button type="button" role="tab" data-view="chat">
+          <span class="num">7</span>Chat and Needs you
+        </button>
+        <button type="button" role="tab" class="notes-tab" data-view="notes">To decide</button>
+      </nav>
+      <section class="view" id="view" role="tabpanel"></section>
+    </main>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const state = {
+          view: "shelf",
+          width: "wide",
+          shelf: "used",
+          tool: "open",
+          allow: "more",
+          versions: "list",
+          record: "picked",
+          run: "run-failed",
+          filter: "all",
+          settings: "access",
+          vite: "new",
+          answer: "",
+          "g-background": "allowed",
+          "g-ideas": "asked",
+          "g-projects": "allowed",
+          "g-tasks": "allowed",
+          "g-make": "asked",
+          "g-network": "allowed",
+          "a-projects": "allowed",
+          "a-tasks": "allowed",
+          "a-make": "asked",
+          "a-network": "allowed",
+        };
+
+        /* ---------- Small pieces ---------- */
+        /* ICONS: inbox kanban folder-git-2 server folder shapes users chart-column building-2 settings-2 message-circle bell ellipsis radar gauge plug clock receipt lightbulb shopping-cart luggage tag calendar-days globe house x */
+        const icon = (name, size) =>
+          `<svg class="i${size ? ` s${size}` : ""}" aria-hidden="true"><use href="#i-${name}" /></svg>`;
+        const button = (label, options = {}) =>
+          `<button type="button" class="btn btn-${options.look || "secondary"}${options.className ? ` ${options.className}` : ""}"${options.set ? ` data-set="${options.set}"` : ""}${options.toast ? ` data-toast="${options.toast}"` : ""}${options.off ? ` aria-disabled="true" title="${options.off}"` : ""}>${options.icon || ""}${label}</button>`;
+        const iconButton = (name, label, set, className) =>
+          `<button type="button" class="icon-btn${className ? ` ${className}` : ""}" title="${label}" aria-label="${label}"${set ? ` data-set="${set}"` : ""}>${icon(name)}</button>`;
+        const badge = (text, tone, mark) =>
+          `<span class="badge${tone ? ` badge-${tone}` : ""}">${mark || ""}${text}</span>`;
+        const link = (text, set) =>
+          `<button type="button" class="link"${set ? ` data-set="${set}"` : ""}>${text}</button>`;
+        const alertBox = (tone, mark, title, text) =>
+          `<div class="alert${tone ? ` alert-${tone}` : ""}">${mark}<div class="grow"><b>${title}</b>${text}</div></div>`;
+        const card = (title, mark, body, options = {}) =>
+          `<section class="card"><div class="card-head">${mark}<span>${title}</span>${options.count ? `<span class="count">${options.count}</span>` : ""}${options.tools ? `<span class="head-tools">${options.tools}</span>` : ""}</div>${options.flush ? body : `<div class="card-body">${body}</div>`}${options.foot ? `<p class="card-foot">${options.foot}</p>` : ""}</section>`;
+        const choose = (key, options, label) =>
+          `<div class="seg" role="group" aria-label="${label}">${options.map(([value, text]) => `<button type="button" data-set="${key}=${value}" aria-pressed="${state[key] === value}">${text}</button>`).join("")}</div>`;
+        const stageBar = (caption, control) =>
+          `<div class="stage-bar">${control || ""}<p class="stage-caption">${caption}</p></div>`;
+        const notice = (tone, mark, text, action) =>
+          `<div class="notice ${tone}">${mark}<span class="grow">${text}</span>${action || ""}</div>`;
+        const kv = (rows) =>
+          `<dl class="kv">${rows.map(([key, value]) => `<dt>${key}</dt><dd>${value}</dd>`).join("")}</dl>`;
+        const dialog = (title, body, bar, options = {}) =>
+          `<div class="over"><div class="dialog ${options.size || ""}" role="dialog" aria-label="${options.name || title}"><div class="dialog-head"><h3>${title}</h3>${iconButton("x", "Close", options.close)}</div><div class="dialog-body${options.flush ? " sunken" : ""}">${body}</div>${options.strip || ""}<div class="dialog-bar">${bar}<span class="spacer"></span>${button("Close", { set: options.close })}</div></div></div>`;
+
+        /* ---------- The tools on the shelf ---------- */
+        const tools = {
+          radar: {
+            name: "Release radar",
+            mark: "radar",
+            hue: "var(--blue-500)",
+            what: "New releases of the repositories you follow, with an update Task in one click.",
+            foot: "Version 7",
+          },
+          week: {
+            name: "Week in numbers",
+            mark: "gauge",
+            hue: "var(--green-500)",
+            what: "Tokens, cost and finished Tasks of the week on one page.",
+            foot: "Version 3",
+          },
+          energy: {
+            name: "House energy",
+            mark: "plug",
+            hue: "var(--amber-500)",
+            what: "The smart meter at home: now, today and this month.",
+            foot: "Version 12",
+          },
+          cron: {
+            name: "Cron helper",
+            mark: "clock",
+            hue: "var(--gray-500)",
+            what: "Turns a cron line into plain words and its next five times.",
+            foot: "Version 1",
+          },
+          invoice: {
+            name: "Invoice splitter",
+            mark: "receipt",
+            hue: "#7a5af0",
+            what: "Splits an invoice by Project and saves it as a CSV file.",
+            foot: "Version 5",
+          },
+          advisories: {
+            name: "Advisory watch",
+            mark: "bell",
+            hue: "var(--red-500)",
+            what: "Makes a Bug Task when a library we use has a known hole.",
+            foot: "Version 4",
+          },
+          price: {
+            name: "Price watch",
+            mark: "tag",
+            hue: "#d6409f",
+            what: "Prices of the parts on your list, and how they moved.",
+            foot: "Version 2",
+          },
+          trip: {
+            name: "Packing list",
+            mark: "luggage",
+            hue: "#12a594",
+            what: "One list for each trip, ticked off from any phone.",
+            foot: "Version 6",
+          },
+        };
+        const toolMark = (key, size, off) =>
+          `<span class="tool-mark${size ? ` s${size}` : ""}${off ? " off" : ""}" style="--hue:${tools[key].hue}">${icon(tools[key].mark)}</span>`;
+        const waits = () => badge("Waits for you", "warning");
+        const switchedOff = () => badge("Switched off");
+        const stopped = () => badge("Background stopped", "danger");
+
+        /* ---------- The shell round a page ---------- */
+        const surfaces = [
+          ["inbox", "Now"],
+          ["kanban", "Work"],
+          ["folder-git-2", "Projects"],
+          ["server", "Servers"],
+          ["folder", "Files spaces"],
+          ["shapes", "Tool shelf"],
+          ["users", "People"],
+          ["chart-column", "Stats"],
+          ["building-2", "Live view"],
+        ];
+        const railItem = ([mark, label]) =>
+          `<div class="rail-item${label === "Tool shelf" ? " on" : ""}">${icon(mark)}<span>${label}</span></div>`;
+        const officeMark = `<svg width="26" height="29" viewBox="0 0 798 874" aria-hidden="true" style="flex:none"><rect width="798" height="874" rx="95" fill="var(--mark-body)"/><g fill="var(--mark-openings)"><rect x="114" y="114" width="152" height="114" rx="28"/><rect x="532" y="114" width="152" height="114" rx="28"/><rect x="114" y="285" width="152" height="114" rx="28"/><rect x="323" y="285" width="152" height="114" rx="28"/><rect x="114" y="456" width="152" height="114" rx="28"/><rect x="323" y="664" width="152" height="210" rx="28"/></g><rect x="323" y="114" width="152" height="114" rx="28" fill="var(--ember-500)"/></svg>`;
+        const rail = `<nav class="rail" aria-label="Surfaces (drawing)"><div class="rail-mark">${officeMark}<span><span class="the">the</span> office</span></div>${surfaces.map(railItem).join("")}<span class="rail-gap"></span>${railItem(["settings-2", "Settings"])}</nav>`;
+        const tabbar = `<div class="tabbar" aria-hidden="true"><span>${icon("inbox")}Now</span><span>${icon("kanban")}Work</span><span>${icon("message-circle")}Chat</span><span>${icon("bell")}Needs you</span><span class="on">${icon("ellipsis")}More</span></div>`;
+        /* options: crumb, back, open (a tool's page fills it), over (a window), full */
+        const topbar = (options) =>
+          `<header class="topbar">${options.back ? iconButton("chevron-left", "Back to Tool shelf", "view=shelf", "back") : ""}<h2>Tool shelf</h2>${options.crumb ? `<span class="crumb trunc">${options.crumb}</span>` : ""}<span class="grow"></span><span class="fake-search">${icon("search")}Search</span>${iconButton("siren", "Fire alarm")}<span class="face">PC</span></header>`;
+        const shell = (content, options = {}) =>
+          `<div class="fit${state.width === "wide" ? "" : ` w${state.width}`}"><div class="shell${options.full ? " is-full" : ""}">${options.full ? "" : rail}<div class="main">${options.full ? "" : topbar(options)}<div class="content${options.open ? " tool-open" : ""}">${content}</div>${options.full ? "" : tabbar}</div>${options.over || ""}</div></div>`;
+
+        /* ---------- 1. The shelf ---------- */
+        const opens = { price: "off", advisories: "stopped" };
+        const tile = (key, mark, runs) =>
+          `<li><button type="button" class="tile${key === "price" ? " is-off" : ""}" data-set="view=tool;tool=${opens[key] || "open"}"><span class="tile-top">${toolMark(key, "", key === "price")}${mark || ""}</span><span class="tile-words"><b>${tools[key].name}</b><span class="what">${tools[key].what}</span></span><span class="tile-foot">${tools[key].foot}${runs ? `<span aria-hidden="true">·</span>${icon("zap", 12)}Runs in the background` : ""}</span><span class="phone-only chev">${icon("chevron-right")}</span></button></li>`;
+        const newTool = () =>
+          button("New tool", { look: "primary", icon: icon("plus"), set: "view=chat" });
+        const example = () =>
+          `<h3 class="section-title">Examples<span class="small">Adding one makes a tool of your own.</span></h3><div class="example">${toolMark("radar")}<div class="grow"><b>Release radar</b><p>New releases of the GitHub repositories you follow, an update Task in one click, and the release ticked off once that Task is Done.</p></div>${button("Add to the shelf", { set: "view=allow;allow=first" })}</div>`;
+        function shelfView() {
+          const captions = {
+            used: "Every tool, by name. A tile has a mark only when the tool needs you, is stopped or is switched off. All users see the same shelf.",
+            empty: "Before the first tool. The example is the quickest way to see what a tool is.",
+            removed:
+              "What Removed tools, at the shelf's foot, opens. A removed tool keeps its versions, data and record for 30 days.",
+          };
+          const control = choose(
+            "shelf",
+            [
+              ["used", "In use"],
+              ["empty", "Empty"],
+              ["removed", "Removed tools"],
+            ],
+            "State",
+          );
+          let content;
+          if (state.shelf === "empty")
+            content = `<div class="empty"><span class="empty-mark">${icon("shapes")}</span><h3>No tools yet</h3><p>Describe a small tool in a chat: a list you share, a converter, a page that watches something. An Agent builds it, and it stays here for everyone.</p><div class="button-row">${newTool()}</div><p class="small">New tool opens a chat with Michael, who holds Builds tools.</p></div>${example()}`;
+          else if (state.shelf === "removed")
+            content = card(
+              "Removed tools",
+              icon("archive"),
+              `<ul class="rows"><li class="line-row mark-row"><span class="tool-mark off">${icon("shopping-cart")}</span><span><b>Lunch vote</b><span class="facts">Removed by Przemek on 12 December, deleted for good on 11 January</span></span><span class="button-row">${button("Restore", { toast: "Lunch vote is back on the shelf, with no access." })}${button("Delete for good", { look: "danger" })}</span></li></ul>`,
+              {
+                flush: true,
+                count: "1",
+                tools: button("Back to the shelf", { look: "ghost", set: "shelf=used" }),
+                foot: "Restore brings a tool back with its versions and data, and with no access until you allow it again.",
+              },
+            );
+          else
+            content = `<div class="shelf-bar"><p class="grow">Small tools Agents built for you, shared by everyone here.</p>${newTool()}</div><ul class="shelf-grid">${tile("advisories", stopped())}${tile("cron")}${tile("energy")}${tile("invoice")}${tile("trip")}${tile("price", switchedOff())}${tile("radar", waits())}${tile("week", "", true)}</ul><div class="button-row">${button("Removed tools (1)", { look: "ghost", icon: icon("archive"), set: "shelf=removed" })}</div>`;
+          const crumbs = { used: "8 tools", removed: "Removed tools" };
+          return (
+            stageBar(captions[state.shelf], control) +
+            shell(content, { crumb: crumbs[state.shelf] })
+          );
+        }
+
+        /* ---------- 2. An open tool ---------- */
+        const tabs = (on, wait, name) =>
+          `<nav class="tabs" aria-label="${name}">${[
+            ["Tool", "view=tool;tool=open"],
+            ["Versions", "view=versions;versions=list"],
+            ["Record", "view=record;record=picked"],
+            ["Access", "view=settings;settings=access"],
+            ["Data", "view=settings;settings=data"],
+          ]
+            .map(
+              ([name, set]) =>
+                `<button type="button" class="tab${name === on ? " on" : ""}" data-set="${set}"${name === on ? ' aria-current="page"' : ""}>${name}${name === "Versions" && wait ? `<span class="count" title="1 waits for you">1</span>` : ""}</button>`,
+            )
+            .join("")}</nav>`;
+        const moreItems = () =>
+          `<button type="button" class="phone-only" data-set="view=chat">${icon("message-circle")}Ask for a change</button><button type="button" data-set="tool=edit">${icon("pencil")}Name and icon</button><button type="button" class="phone-only" data-set="tool=off">${icon("power")}Switch off</button><hr /><button type="button" class="danger" data-set="tool=remove">${icon("trash-2")}Remove from the shelf</button>`;
+        const toolHead = (on, options = {}) => {
+          const key = options.key || "radar";
+          return `<div class="tool-head">${toolMark(key, "28", options.off)}<div class="title"><h3>${tools[key].name}</h3>${options.badge || ""}</div>${button("Ask for a change", { icon: icon("message-circle"), className: "wide-only", set: "view=chat" })}${options.off ? "" : button("Switch off", { look: "ghost", className: "wide-only", icon: icon("power"), set: "view=tool;tool=off" })}${on === "Tool" && !options.off && !options.quiet ? iconButton("maximize", "Full screen", "view=tool;tool=full") : ""}<span class="menu-at">${iconButton("ellipsis", "More actions", `view=tool;tool=${state.tool === "menu" ? "open" : "menu"}`)}${options.menu ? `<div class="menu wide-only">${moreItems()}</div>` : ""}</span></div>${tabs(on, options.wait, tools[key].name)}`;
+        };
+        const waitNotice = () =>
+          notice(
+            "",
+            icon("hourglass"),
+            `<b>Version 8 waits for you.</b> It asks to run in the background and to capture Ideas. Version 7 goes on meanwhile.`,
+            button("Review", { set: "view=allow;allow=more" }),
+          );
+
+        const release = (name, by, from, to, when, end) =>
+          `<li class="rr-row"><span><b>${name}</b><span class="muted">${by}</span></span><span class="rr-version">${from ? `${from}${icon("arrow-right", 12)}` : ""}<span class="${from ? "new" : ""}">${to}</span></span><span class="muted when">${when}</span><span class="end">${end}</span></li>`;
+        const updateTask = () => button("Make update Task", { set: "view=tool;tool=asks" });
+        const upToDate = (text) => `<span class="pill ok">${icon("check")}${text}</span>`;
+        const radarPage = () => {
+          let vite = updateTask();
+          if (state.vite === "made")
+            vite = `<span class="pill">${icon("square-check-big")}Task in Backlog</span>`;
+          if (state.tool === "asks" && state.view === "tool")
+            vite = `<span class="pill"><span class="spinner"></span>Waiting for you</span>`;
+          return `<div class="tool-page"><div class="rr-bar"><input class="text-input" placeholder="owner/repository" aria-label="Repository to follow" />${button("Follow", { toast: "The tool follows it now." })}<span class="small wide-only">Checked 3 minutes ago</span>${button("Check now", { look: "ghost", icon: icon("refresh-cw"), className: "wide-only" })}</div><h4>New releases</h4><ul class="rr-list">${release("vitejs/vite", "used by the-office", "7.1.9", "7.2.4", "2 days ago", vite)}${release("nestjs/nest", "used by the-office", "11.0.9", "11.1.2", "4 days ago", updateTask())}${release("grafana/grafana", "used by the-office", "11.4.0", "11.5.1", "6 days ago", `<span class="pill">${icon("loader")}Task running</span>`)}</ul><h4>Up to date</h4><ul class="rr-list">${release("microsoft/playwright", "used by the-office", "", "1.55.0", "3 weeks ago", upToDate("Updated 9 Dec"))}${release("postgres/postgres", "used by NotHomeAlone", "", "17.5", "5 weeks ago", upToDate("Up to date"))}</ul></div>`;
+        };
+        const watchPage = () =>
+          `<div class="tool-page"><h4>Watched libraries</h4><ul class="rr-list">${release("fastify", "the-office", "", "5.2.1", "Yesterday", upToDate("Nothing known"))}${release("undici", "the-office", "", "7.3.0", "Yesterday", `<span class="pill">${icon("hourglass")}Asked for a Task</span>`)}${release("zod", "the-office", "", "4.1.5", "Yesterday", upToDate("Nothing known"))}</ul></div>`;
+        const frame = (content) => `<div class="tool-frame">${content}</div>`;
+        const pane = (mark, tone, title, text, actions) =>
+          frame(
+            `<div class="empty plain"><span class="empty-mark ${tone}">${mark}</span><h3>${title}</h3><p>${text}</p><div class="button-row">${actions}</div></div>`,
+          );
+        const askWindow = () =>
+          dialog(
+            `${toolMark("radar", "20")}Release radar asks to create a Task`,
+            `<div class="dialog-stack"><div class="preview"><div class="preview-head">${badge("the-office")}${badge("Chore")}<span>Priority Normal, in Backlog</span></div><div class="preview-body"><b>Update vite from 7.1.9 to 7.2.4</b><p>vite 7.2.4 was released on 24 December 2026. Release notes: https://github.com/vitejs/vite/releases/tag/v7.2.4</p></div></div><p class="small">These are the tool's words. Nothing starts by itself: the Task comes to Backlog with Auto mode off. To stop being asked, set Create Tasks to Allowed on the tool's Access tab.</p></div>`,
+            `${button("Create the Task", { look: "primary", set: "tool=open;vite=made", toast: "The Task was created in Backlog." })}${button("Don&#39;t create it", { set: "tool=open;vite=new" })}`,
+            {
+              close: "tool=open;vite=new",
+              name: "Release radar asks to create a Task",
+              size: "fills",
+            },
+          );
+        const editWindow = () => {
+          const marks = [
+            ["radar", "Radar"],
+            ["tag", "Tag"],
+            ["bell", "Bell"],
+            ["globe", "Globe"],
+            ["calendar-days", "Calendar"],
+            ["shopping-cart", "Cart"],
+            ["lightbulb", "Bulb"],
+            ["house", "House"],
+          ];
+          const colours = ["Blue", "Green", "Amber", "Grey", "Violet", "Red", "Pink", "Teal"];
+          const swatch = (label, on, hue, mark) =>
+            `<button type="button" aria-label="${label}" title="${label}" aria-pressed="${on}"><span class="tool-mark" style="--hue:${hue}">${icon(mark)}</span></button>`;
+          return dialog(
+            "Name and icon",
+            `<div class="dialog-stack"><div class="field"><span class="field-label">Name</span><input class="text-input" value="Release radar" aria-label="Name" /></div><div class="field"><span class="field-label">What it does</span><input class="text-input" value="${tools.radar.what}" aria-label="What it does" /><p class="hint">One line, shown on its tile.</p></div><div class="field"><span class="field-label">Icon</span><div class="swatches">${marks.map(([mark, label], index) => swatch(label, index === 0, "var(--blue-500)", mark)).join("")}</div></div><div class="field"><span class="field-label">Colour</span><div class="swatches">${Object.values(
+              tools,
+            )
+              .map((tool, index) =>
+                swatch(
+                  colours[Object.keys(tools).indexOf(Object.keys(tools)[index])],
+                  index === 0,
+                  tool.hue,
+                  "radar",
+                ),
+              )
+              .join("")}</div></div></div>`,
+            button("Save", {
+              look: "primary",
+              set: "tool=open",
+              toast: "Saved. It makes no new version.",
+            }),
+            { close: "tool=open", size: "fills" },
+          );
+        };
+        const removeWindow = () =>
+          dialog(
+            "Remove Release radar?",
+            `<div class="dialog-stack"><p>It leaves the shelf for everyone, stops running and loses its access. Its versions, data and record are kept for 30 days under Removed tools.</p><p class="small">The 14 Tasks it created stay.</p></div>`,
+            button("Remove", {
+              look: "danger-solid",
+              set: "view=shelf;shelf=used;tool=open",
+              toast: "Release radar was removed.",
+            }),
+            { size: "narrow", close: "tool=open" },
+          );
+        const menuSheet = () =>
+          `<div class="over phone-sheet"><div class="dialog"><div class="dialog-head"><h3>Release radar</h3>${iconButton("x", "Close", "tool=open")}</div><div class="menu">${moreItems()}</div></div></div>`;
+        const toolStates = [
+          ["open", "Open"],
+          ["asks", "It asks first"],
+          ["ready", "New version ready"],
+          ["full", "Full screen"],
+          ["menu", "More actions"],
+          ["edit", "Name and icon"],
+          ["remove", "Remove"],
+          ["off", "Switched off"],
+          ["stopped", "Background stopped"],
+          ["first", "Nothing in use yet"],
+          ["alarm", "Fire alarm"],
+          ["left", "It left its page"],
+        ];
+        const toolCaptions = {
+          open: "Everything under the tabs and notice is <b>the tool's own page</b>, cut off from The Office by the browser. Press <b>Make update Task</b> to see what happens. With <code>office.css</code> a tool takes The Office's look and your Palette.",
+          asks: "The Office's own window, drawn outside the tool's page. Its buttons take no press in the first half second, so a press meant for the tool never lands on them.",
+          ready:
+            "A newer version was put in use while the tool was open. The page changes only when you press Reload.",
+          full: "The tool gets the whole browser window but for one bar of The Office's, so a tool can never pass itself off as The Office.",
+          menu: "What is needed rarely. On a phone it is a Sheet that also holds Ask for a change and Switch off.",
+          edit: "The name, icon, colour and one line are the shelf's, not a version's.",
+          remove: "Kept for 30 days, so a wrong press costs nothing.",
+          off: "Its page doesn't open and nothing of it runs, for everyone.",
+          stopped:
+            "The page still works; only its background part is stopped. Start again is yours alone.",
+          first: "A first version that asks for access waits until you review it.",
+          alarm:
+            "The tool stays open under the fire alarm, with its data and the internet, and the home network if it may reach it. Under ASAP it can't create anything.",
+          left: "A page that tries to go elsewhere is stopped by the browser.",
+        };
+        function toolView() {
+          const now = state.tool;
+          const bar = stageBar(toolCaptions[now], choose("tool", toolStates, "State"));
+          if (now === "full")
+            return (
+              bar +
+              shell(
+                `<div class="full-bar">${icon("shapes")}<span class="trunc">Release radar</span><span class="from wide-only">a tool on your Tool shelf</span><span class="grow"></span>${button("Leave full screen", { icon: icon("minimize"), set: "tool=open" })}</div>${frame(radarPage())}`,
+                { full: true, open: true },
+              )
+            );
+          const plain = [
+            toolHead("Tool", { badge: waits(), wait: true, menu: now === "menu" }) + waitNotice(),
+            frame(radarPage()),
+          ];
+          const drawn = {
+            ready: () => [
+              toolHead("Tool") +
+                notice(
+                  "",
+                  icon("sparkles"),
+                  `<b>Version 8 is ready.</b> You have version 7 open.`,
+                  button("Reload", { set: "tool=open" }),
+                ),
+              plain[1],
+            ],
+            alarm: () => [
+              toolHead("Tool") +
+                notice(
+                  "danger",
+                  icon("siren"),
+                  `<b>The fire alarm is on.</b> Release radar can't create Tasks, and its background runs wait for the all clear.`,
+                ),
+              plain[1],
+            ],
+            off: () => [
+              toolHead("Tool", { off: true, badge: switchedOff() }),
+              pane(
+                icon("power"),
+                "",
+                "Release radar is switched off",
+                "Przemek switched it off on 24 December at 18:20. Its page doesn't open and nothing of it runs. Its data, versions and access stay as they are.",
+                button("Switch on", {
+                  look: "primary",
+                  set: "tool=open",
+                  toast: "Release radar is on.",
+                }),
+              ),
+            ],
+            stopped: () => [
+              toolHead("Tool", { key: "advisories", badge: stopped() }) +
+                notice(
+                  "danger",
+                  icon("circle-alert"),
+                  `<b>Its background part was stopped today at 03:12,</b> after 5 failed runs in a row: Cannot read properties of undefined (reading 'severity').`,
+                  `<span class="button-row">${button("Ask for a fix", { icon: icon("message-circle"), set: "view=chat" })}${button("Start again", { set: "view=shelf", toast: "The background part runs again." })}</span>`,
+                ),
+              frame(watchPage()),
+            ],
+            first: () => [
+              toolHead("Tool", { badge: waits(), wait: true, quiet: true }),
+              pane(
+                icon("hourglass"),
+                "warn",
+                "Version 1 waits for you",
+                "Michael made it 4 minutes ago. It asks to read Projects and Tasks and to create Tasks, so it opens once you have reviewed it.",
+                button("Review", { look: "primary", set: "view=allow;allow=first" }),
+              ),
+            ],
+            left: () => [
+              plain[0],
+              pane(
+                icon("unplug"),
+                "bad",
+                "The tool left its page",
+                "Its page tried to go to another address, so it was stopped. Reload opens it afresh; its record has the details.",
+                `${button("Reload", { look: "primary", set: "tool=open" })}${button("Open the record", { set: "view=record" })}`,
+              ),
+            ],
+          };
+          const [head, body] = drawn[now] ? drawn[now]() : plain;
+          const windows = {
+            asks: askWindow,
+            edit: editWindow,
+            remove: removeWindow,
+            menu: menuSheet,
+          };
+          return (
+            bar +
+            shell(head + body, {
+              crumb: now === "stopped" ? "Advisory watch" : "Release radar",
+              back: true,
+              open: true,
+              over: windows[now] ? windows[now]() : "",
+            })
+          );
+        }
+
+        /* ---------- 3. Allowing access ---------- */
+        const settingWords = { off: "Off", asked: "Asked first", allowed: "Allowed" };
+        const accessRow = (key, mark, title, does, says, options = {}) =>
+          `<li class="access-row">${mark}<span><b>${title}</b><span class="does">${does}</span><span class="says"><i>The tool says:</i> ${says}</span></span>${choose(
+            key,
+            (options.three ? ["off", "asked", "allowed"] : ["off", "allowed"]).map((value) => [
+              value,
+              settingWords[value],
+            ]),
+            title,
+          )}</li>`;
+        const rows = {
+          projects: (key) =>
+            accessRow(
+              key,
+              icon("folder-git-2"),
+              "Read Projects",
+              "Each Project's name, mark and repository address.",
+              "To let you pick the Project an update Task goes to.",
+            ),
+          tasks: (key) =>
+            accessRow(
+              key,
+              icon("square-check-big"),
+              "Read Tasks",
+              "Titles, states, Descriptions, Plans, Definitions of Done, Tags and dates.",
+              "To see when an update Task is Done.",
+            ),
+          make: (key) =>
+            accessRow(
+              key,
+              icon("circle-plus"),
+              "Create Tasks",
+              "They come to Backlog. Nothing starts by itself.",
+              "To make an update Task when you press Make update Task.",
+              { three: true },
+            ),
+          background: (key) =>
+            accessRow(
+              key,
+              icon("zap"),
+              "Run in the background",
+              "On the server while the tool is closed, each time a Task is Done, with the rest of its access.",
+              "To tick a release off when its Task is Done, while the tool is closed.",
+            ),
+          network: (key) =>
+            accessRow(
+              key,
+              icon("house"),
+              "Reach your home network",
+              "Read from and send commands to any device there, such as a router, a meter or a server.",
+              "To read the smart meter at 192.168.1.40 while the page is open.",
+            ),
+          ideas: (key) =>
+            accessRow(
+              key,
+              icon("lightbulb"),
+              "Capture Ideas",
+              "They come to Ideas as new.",
+              "To note a release that breaks something, so it can be shaped later.",
+              { three: true },
+            ),
+        };
+        const warnStrip = (key = "radar") =>
+          `<div class="warn-strip" role="note">${icon("triangle-alert")}<span><b>${tools[key].name} can send anything it reads anywhere on the internet.</b> Allow it only if you'd be fine with that.</span></div>`;
+        const projectsField = `<div class="field"><span class="field-label">In which Projects</span><button type="button" class="select" aria-label="In which Projects: Every Project">Every Project<span class="chev">${icon("chevron-down")}</span></button><p class="hint">Narrows everything it reads, creates and is told of.</p></div>`;
+        const internetLine = `<p class="small">Every tool may reach any address on the internet, but your home network only if you allow it, and The Office and its workstation never.</p>`;
+        const changed = (text, by) =>
+          `<div class="change-line">${text}<p class="small">${by}</p></div>`;
+        const windowTitle = (title, sub, key = "radar") =>
+          `${toolMark(key, "28")}<span>${title}<span class="small sub-title">${sub}</span></span>`;
+        const allowedNow = `<div class="already">${badge("Read Projects")}${badge("Read Tasks")}${badge("Create Tasks: Asked first")}${badge("In every Project")}</div>`;
+        const showFiles = () => link("Show its files", "view=versions;versions=files");
+        const given = (keys) => keys.filter((key) => state[key] !== "off").length;
+        const inUse = "view=tool;tool=open";
+        const firstWindow = () => {
+          const count = given(["g-projects", "g-tasks", "g-make"]);
+          const reads = given(["g-projects", "g-tasks"]);
+          return dialog(
+            windowTitle("Allow access", "Release radar, version 1"),
+            `<div class="dialog-stack">${changed("New releases of the repositories you list, and an update Task in one click.", `Added from the examples · 6 files, 21 KB · ${showFiles()}`)}<div><p class="label-line">It asks for</p><ul class="access-rows">${rows.projects("g-projects")}${rows.tasks("g-tasks")}${rows.make("g-make")}</ul></div>${projectsField}${internetLine}</div>`,
+            `${button(count ? `Allow ${count} and use version 1` : "Use version 1", { look: "primary", set: inUse, toast: count ? "Release radar is on the shelf." : "Release radar is in use, with no access." })}${count ? button("Use without it", { set: inUse }) : ""}`,
+            {
+              close: "view=tool;tool=first",
+              strip: reads ? warnStrip() : "",
+              name: "Allow access",
+              size: "fills",
+            },
+          );
+        };
+        const homeWindow = () => {
+          const count = given(["g-network"]);
+          const close = "view=shelf;shelf=used";
+          const done = "view=settings;settings=home";
+          return dialog(
+            windowTitle("Allow access", "House energy, version 1", "energy"),
+            `<div class="dialog-stack">${changed(tools.energy.what, `Michael, 8 minutes ago, in ${link("A page for the smart meter")} · 4 files, 11 KB · ${showFiles()}`)}<div><p class="label-line">It asks for</p><ul class="access-rows">${rows.network("g-network")}</ul></div>${internetLine}</div>`,
+            `${button(count ? `Allow ${count} and use version 1` : "Use version 1", { look: "primary", set: `a-network=${state["g-network"]};${done}`, toast: count ? "House energy is on the shelf." : "House energy is in use, with no access." })}${count ? button("Use without it", { set: `a-network=off;${done}` }) : ""}`,
+            { close, strip: count ? warnStrip("energy") : "", name: "Allow access", size: "fills" },
+          );
+        };
+        const dataChoice = () => {
+          const choice = (title, text, on) =>
+            `<label class="radio"><input type="radio" name="data"${on ? " checked" : ""} /><b>${title}${on ? ` ${badge("Recommended", "success")}` : ""}</b><span>${text}</span></label>`;
+          return `<div class="radios">${choice("The copy from before version 6", "Taken on 18 December, with 5 repositories. What you saved since isn't in it.", true)}${choice("The data as it is now", "7 repositories with notes. Version 5 may show it wrong, or not open.")}</div><p class="small">The data you don't pick is kept as a copy for 30 days, on the Data tab.</p>`;
+        };
+        const agentBackWindow = () =>
+          dialog(
+            windowTitle("Review version 5", "Release radar"),
+            `<div class="dialog-stack">${changed("Groups new releases above the rest.", `Dwight made it on 17 December. Michael asked to go back to it 3 minutes ago, in ${link("Release radar: notes don&#39;t save")} · ${showFiles()}`)}${alertBox("", icon("info"), "Why it waits for you", "Version 6 gave the saved data a new shape, which version 5 may not read. Only you choose which data a version starts with, so Michael can't put it in use alone.")}<div><p class="label-line">Which data to start with</p><div class="dialog-stack">${dataChoice()}</div></div><div><p class="label-line">It asks for nothing new<span class="small">What it may do now</span></p>${allowedNow}</div></div>`,
+            `${button("Use version 5", { look: "primary", set: inUse, toast: "Version 5 is in use." })}${button("Keep version 7", { set: inUse })}`,
+            { close: inUse, strip: warnStrip(), name: "Review version 5", size: "fills" },
+          );
+        const makerWindow = () =>
+          dialog(
+            windowTitle("Review version 9", "Release radar"),
+            `<div class="dialog-stack">${changed("Sorts the list by how old each release is.", `Dwight, 12 minutes ago, in ${link("Sort Release radar by age")} · 2 files changed · ${showFiles()}`)}${alertBox("", icon("info"), "Why it waits for you", "Release radar may create Tasks, and Dwight's Role card doesn't allow that without asking. A tool Dwight changes could do it instead, so you look at it first.")}<div><p class="label-line">It asks for nothing new<span class="small">What it may do now</span></p>${allowedNow}</div></div>`,
+            `${button("Use version 9", { look: "primary", set: inUse, toast: "Version 9 is in use." })}${button("Keep version 7", { set: inUse })}`,
+            { close: inUse, strip: warnStrip(), name: "Review version 9", size: "fills" },
+          );
+        const moreWindow = (shared) => {
+          const count = given(["g-background", "g-ideas"]);
+          const refuse = shared ? "Stop sharing this tab first." : "";
+          const sharing = `<div class="alert alert-danger">${icon("screen-share")}<div class="grow"><b>Stop sharing this tab first</b>Dwight may operate a tab on this device, so access can't be given from it.<div class="button-row" style="margin-top:8px">${button("Stop sharing", { set: "allow=more", toast: "The tab is no longer shared." })}</div></div></div>`;
+          return dialog(
+            windowTitle("Allow access", "Release radar, version 8"),
+            `<div class="dialog-stack">${shared ? sharing : ""}${changed("Ticks a release off by itself once its Task is Done, and captures an Idea for a release that breaks something.", `Michael, 26 minutes ago, in ${link("Release radar: tick off by itself")} · 3 files changed · ${showFiles()}`)}<div><p class="label-line">It asks for 2 more</p><ul class="access-rows">${rows.background("g-background")}${rows.ideas("g-ideas")}</ul></div><div><p class="label-line">Allowed already<span class="small">Change these on its Access tab</span></p>${allowedNow}</div>${internetLine}</div>`,
+            `${button(count ? `Allow ${count} and use version 8` : "Use version 8", { look: "primary", off: refuse, set: inUse, toast: "Version 8 is in use." })}${count ? button("Use without it", { off: refuse, set: inUse }) : ""}${button("Keep version 7", { set: inUse })}`,
+            { close: inUse, strip: warnStrip(), name: "Allow access", size: "fills" },
+          );
+        };
+        function allowView() {
+          const captions = {
+            more: "A new version asks for two things more. What it has already is listed apart, and version 7 stays in use until you choose. The main button counts what it gives.",
+            first:
+              "A tool's first version. Reading starts at Allowed and creating at Asked first; nothing counts until you press the button.",
+            home: "The home network is access of its own: Off until you allow it, for this tool alone. A home device answers, so the warning shows here too.",
+            data: "An Agent may go back to an earlier version, but not across a change of the data's shape: that version waits, and you pick the data in the same window.",
+            maker:
+              "It asks for nothing new, but the person who made it couldn't create Tasks themselves. So an Agent can't get through a tool what its own card refuses.",
+            shared:
+              "While an Agent may operate a tab on this device, the service refuses to give access from it. A page can't press these buttons for you.",
+          };
+          const control = choose(
+            "allow",
+            [
+              ["more", "A version asks for more"],
+              ["first", "A first version"],
+              ["home", "It asks for the home network"],
+              ["maker", "Its maker may not"],
+              ["data", "An Agent goes back"],
+              ["shared", "This tab is shared"],
+            ],
+            "Case",
+          );
+          const home = state.allow === "home";
+          const first = state.allow === "first" || home;
+          const key = home ? "energy" : "radar";
+          const windows = {
+            first: firstWindow,
+            home: homeWindow,
+            data: agentBackWindow,
+            maker: makerWindow,
+            more: () => moreWindow(false),
+            shared: () => moreWindow(true),
+          };
+          return (
+            stageBar(captions[state.allow], control) +
+            shell(
+              toolHead("Tool", { key, badge: waits(), wait: true, quiet: first }) +
+                frame(first ? "" : radarPage()),
+              {
+                crumb: tools[key].name,
+                back: true,
+                open: true,
+                over: windows[state.allow](),
+              },
+            )
+          );
+        }
+
+        /* ---------- 4. Versions and going back ---------- */
+        const versionRow = (number, text, facts, end, on) =>
+          `<li class="line-row${on ? " on" : ""}"><span class="version-no">${number}</span><span><b>${text}</b><span class="facts">${facts}</span></span><span class="button-row">${end}</span></li>`;
+        const filesButton = () => button("Files", { look: "ghost", set: "versions=files" });
+        const useButton = (to) => button("Use this version", { set: `versions=${to}` });
+        const pageSource = [
+          "<!doctype html>",
+          '<html lang="en">',
+          "  <head>",
+          "    <title>Release radar</title>",
+          '    <link rel="stylesheet" href="office.css" />',
+          '    <link rel="stylesheet" href="style.css" />',
+          '    <script type="module" src="app.js"><' + "/script>",
+          "  </head>",
+          "  <body>",
+          '    <form id="follow">',
+          '      <input name="repository" placeholder="owner/repository" />',
+          "      <button>Follow</button>",
+          "    </form>",
+          '    <main id="releases"></main>',
+          "  </body>",
+          "</html>",
+        ]
+          .join("\n")
+          .replace(/</g, "&lt;");
+        const versionWindows = {
+          list: () => "",
+          back: () =>
+            dialog(
+              "Use version 6?",
+              `<div class="dialog-stack"><p>Release radar opens as it was on 18 December: "Keeps a note for each repository". Version 7 stays in the list.</p>${alertBox("", icon("database"), "Your saved data stays as it is", "One set of data serves every version, so what you saved since is kept.")}</div>`,
+              button("Use version 6", {
+                look: "primary",
+                set: "versions=list",
+                toast: "Version 6 is in use.",
+              }),
+              { size: "narrow", close: "versions=list" },
+            ),
+          shape: () =>
+            dialog(
+              "Use version 5?",
+              `<div class="dialog-stack"><p>Version 6 gave the saved data a new shape, which version 5 may not read. Which data should it start with?</p>${dataChoice()}</div>`,
+              button("Use version 5", {
+                look: "primary",
+                set: "versions=list",
+                toast: "Version 5 is in use.",
+              }),
+              { close: "versions=list", size: "fills" },
+            ),
+          files: () => {
+            const files = [
+              ["tool.json", "0.6 KB"],
+              ["index.html", "1.1 KB"],
+              ["app.js", "6.8 KB"],
+              ["releases.js", "4.2 KB"],
+              ["tasks.js", "3.0 KB"],
+              ["style.css", "5.3 KB"],
+            ];
+            return dialog(
+              "Files of version 7",
+              `<div class="files-window"><div class="files-list">${files.map(([name, size]) => `<span${name === "index.html" ? ' class="on"' : ""}>${icon("file")}${name}<em>${size}</em></span>`).join("")}</div><pre class="code">${pageSource}</pre></div>`,
+              "",
+              { size: "wide fills", close: "versions=list", flush: true },
+            );
+          },
+        };
+        function versionsView() {
+          const captions = {
+            list: "Every change is a version, and going back deletes none. A line between two versions says where the saved data changed shape.",
+            back: "Back to version 6, whose data has the same shape.",
+            shape:
+              "Back to version 5, across a change of the data's shape. The copy taken then is offered first, as version 5 can read it.",
+            files: "What a version is made of, to read. Changes go through a chat.",
+          };
+          const control = choose(
+            "versions",
+            [
+              ["list", "The list"],
+              ["back", "Going back"],
+              ["shape", "Going back past a new data shape"],
+              ["files", "A version's files"],
+            ],
+            "State",
+          );
+          const list = `<ol class="rows">${versionRow(8, "Ticks a release off by itself, and captures an Idea for one that breaks something", "Michael, today at 14:02 · 7 files, 24 KB", `${waits()}${filesButton()}${button("Review", { look: "primary", set: "view=allow;allow=more" })}`)}${versionRow(7, "Shows which Project uses each repository", "Michael, 21 December · 6 files, 21 KB", `${badge("In use", "success", icon("check"))}${filesButton()}`, true)}${versionRow(6, "Keeps a note for each repository", "Michael, 18 December · 6 files, 20 KB", `${filesButton()}${useButton("back")}`)}<li class="shape-line">${icon("database", 12)}<span>The saved data changed shape here. A copy from before version 6 is kept until 17 January.</span></li>${versionRow(5, "Groups new releases above the rest", "Dwight, 17 December · 5 files, 17 KB", `${filesButton()}${useButton("shape")}`)}${versionRow(4, "Checks every hour while it is open", "Michael, 17 December · 5 files, 16 KB", `${filesButton()}${useButton("shape")}`)}${versionRow(3, "Makes an update Task", "Michael, 16 December · 5 files, 16 KB", `${filesButton()}${useButton("shape")}`)}${versionRow(2, "Remembers the repositories you follow", "Michael, 16 December · 4 files, 12 KB", `${filesButton()}${useButton("shape")}`)}${versionRow(1, "The first version", "Michael, 16 December · 3 files, 9 KB", `${filesButton()}${useButton("shape")}`)}</ol>`;
+          const content = `${toolHead("Versions", { badge: waits(), wait: true })}<div class="tab-pane">${card("Versions", icon("history"), list, { flush: true, count: "8", foot: "The newest 100 are kept, and always the one in use." })}</div>`;
+          return (
+            stageBar(captions[state.versions], control) +
+            shell(content, {
+              crumb: "Release radar",
+              back: true,
+              open: true,
+              over: versionWindows[state.versions](),
+            })
+          );
+        }
+
+        /* ---------- 5. What it did ---------- */
+        const site = (name, facts) =>
+          `<li class="access-row site"><b>${name}</b><span class="small">${facts}</span></li>`;
+        const logLine = (time, text, bad) =>
+          `<div class="log-line${bad ? " log-fail" : ""}"><span class="log-time">${time}</span><span class="log-text">${text}</span></div>`;
+        const entries = [
+          {
+            id: "run-failed",
+            kind: "runs trouble",
+            day: "Today",
+            mark: icon("zap"),
+            tone: "bad",
+            title: "Background run failed",
+            time: "14:31",
+            sub: "1 event, 0.8 s, a TypeError",
+            detail: () =>
+              `${alertBox("danger", icon("circle-alert"), "TypeError: Cannot read properties of null (reading 'tag')", "<code>background.js</code>, line 23, in <code>tickOff</code>")}${kv(
+                [
+                  ["When", "Today at 14:31, for 0.8 seconds, version 8"],
+                  ["What set it off", `Task Done: ${link("Update zod to 4.1.5")}`],
+                  ["What it read", "1 Task"],
+                  ["Internet", "Nothing"],
+                  ["Tries", "The second for this event, which was then skipped"],
+                ],
+              )}<div><p class="label-line">What it logged</p><div class="log-box"><div class="log">${logLine("14:31:07", "1 event to look at")}${logLine("14:31:07", "looking for the release of Update zod to 4.1.5")}${logLine("14:31:07", "TypeError: Cannot read properties of null (reading 'tag')", true)}</div></div></div><div class="button-row">${button("Ask for a fix", { icon: icon("message-circle"), set: "view=chat" })}<span class="small">The Agent reads this record itself, so there is nothing to copy.</span></div>`,
+          },
+          {
+            id: "run",
+            kind: "runs",
+            day: "Today",
+            mark: icon("zap"),
+            title: "Background run",
+            time: "14:26",
+            sub: "2 events, 1.2 s",
+            detail: () =>
+              `${kv([
+                ["When", "Today at 14:26, for 1.2 seconds, version 8"],
+                [
+                  "What set it off",
+                  `Task Done: ${link("Update nest to 11.0.9")}, ${link("Update grafana to 11.4.0")}`,
+                ],
+                ["What it read", "2 Tasks"],
+                ["What it created", "Nothing"],
+                ["Internet", "api.github.com, 2 requests"],
+              ])}<div><p class="label-line">What it logged</p><div class="log-box"><div class="log">${logLine("14:26:11", "2 events to look at")}${logLine("14:26:12", "ticked off nestjs/nest 11.0.9 and grafana/grafana 11.4.0")}</div></div></div>`,
+          },
+          {
+            id: "create",
+            kind: "changes",
+            day: "Today",
+            mark: icon("square-check-big"),
+            title: "Created a Task",
+            time: "14:20",
+            sub: "Update vite from 7.1.9 to 7.2.4",
+            detail: () =>
+              kv([
+                ["Task", link("Update vite from 7.1.9 to 7.2.4")],
+                ["When", "Today at 14:20, version 8"],
+                ["Who had it open", "Przemek"],
+                ["Asked first", "Przemek chose Create the Task"],
+              ]),
+          },
+          {
+            id: "opening",
+            kind: "openings",
+            day: "Today",
+            mark: icon("app-window"),
+            title: "Opened by Przemek",
+            time: "14:18",
+            sub: "For 6 minutes, 38 requests",
+            detail: () =>
+              `${kv([
+                ["When", "Today at 14:18, for 6 minutes, version 8"],
+                ["What it read", "3 Projects, 14 Tasks"],
+                ["What it created", "1 Task"],
+                ["Errors on its page", "None"],
+              ])}<div><p class="label-line">Internet<span class="small">Sites alone: a request's address and contents may hold keys, so they aren't kept</span></p><ul class="access-rows">${site("api.github.com", "36 requests, 1.4 MB received")}${site("registry.npmjs.org", "2 requests, 48 KB received, 1 failed")}</ul></div>`,
+          },
+          {
+            id: "refused",
+            kind: "trouble",
+            day: "Yesterday",
+            mark: icon("ban"),
+            tone: "warn",
+            title: "Refused: the workstation",
+            time: "19:44",
+            sub: "192.168.1.20, from its page",
+            detail: () =>
+              kv([
+                ["Address", "192.168.1.20"],
+                ["Why", "A tool can't reach The Office or its workstation."],
+                ["When", "Yesterday at 19:44, version 7"],
+                ["From", "Its page, open by Marta"],
+              ]),
+          },
+          {
+            id: "access",
+            kind: "changes",
+            day: "Yesterday",
+            mark: icon("shield"),
+            title: "Access given",
+            time: "18:02",
+            sub: "Create Tasks: Asked first, by Przemek",
+            detail: () =>
+              kv([
+                ["Create Tasks", "Was Off, now Asked first"],
+                ["By", "Przemek, on the Access tab"],
+                ["When", "Yesterday at 18:02"],
+              ]),
+          },
+          {
+            id: "version",
+            kind: "changes",
+            day: "21 December",
+            mark: icon("history"),
+            title: "Version 7 in use",
+            time: "11:15",
+            sub: "Made by Michael, asked for nothing new",
+            detail: () =>
+              kv([
+                ["What changed", "Shows which Project uses each repository"],
+                ["Made by", `Michael, in ${link("Release radar: show Projects")}`],
+                ["When", "21 December at 11:15"],
+                ["Why at once", "It asked for nothing new"],
+              ]),
+          },
+        ];
+        function recordView() {
+          const shown = entries.filter(
+            (entry) => state.filter === "all" || entry.kind.includes(state.filter),
+          );
+          const current = shown.find((entry) => entry.id === state.run) || shown[0];
+          const list = shown
+            .map((entry, index) => {
+              const newDay = index === 0 || shown[index - 1].day !== entry.day;
+              return `${newDay ? `<div class="record-day">${entry.day}</div>` : ""}<button type="button" class="record-item ${entry.tone || ""}" data-set="run=${entry.id};record=picked"${entry === current ? ' aria-current="true"' : ""}>${entry.mark}<span>${entry.title}</span><time>${entry.time}</time><span class="sub">${entry.sub}</span></button>`;
+            })
+            .join("");
+          const filters = choose(
+            "filter",
+            [
+              ["all", "Everything"],
+              ["runs", "Runs"],
+              ["openings", "Openings"],
+              ["changes", "Creates and changes"],
+              ["trouble", "Errors and refusals"],
+            ],
+            "Show",
+          );
+          const content = `${toolHead("Record")}<div class="tab-pane"><div>${filters}</div><section class="card record${state.record === "picked" ? " picked" : ""}"><div class="record-list">${list}</div><div class="record-detail"><span class="to-list">${button("All entries", { look: "ghost", icon: icon("chevron-left"), set: "record=list" })}</span><h4>${current.title}</h4>${current.detail()}</div></section><p class="small">Kept for 90 days; creates and changes for as long as the tool.</p></div>`;
+          return (
+            stageBar(
+              "What the tool did and what was done to it, newest first, here a few days after version 8 was allowed. On a phone the list shows alone, then the entry picked.",
+              choose(
+                "record",
+                [
+                  ["list", "Phone: the list"],
+                  ["picked", "Phone: an entry"],
+                ],
+                "On a phone",
+              ),
+            ) + shell(content, { crumb: "Release radar", back: true, open: true })
+          );
+        }
+
+        /* ---------- 6. Access and data ---------- */
+        const plainText = (text) => `<p class="plain">${text}</p>`;
+        const internetCard = (homeNetwork, lately) =>
+          card(
+            "Internet and home network",
+            icon("globe"),
+            `<div class="stack">${plainText("Any address on the internet, through The Office's server. Every tool may, so there is nothing to allow for it. The Office itself and its workstation are never reachable.")}${homeNetwork}${kv([["Last 7 days", lately]])}</div>`,
+            { tools: button("Open the record", { look: "ghost", set: "view=record" }) },
+          );
+        const accessTab = () => {
+          const reads = given(["a-projects", "a-tasks"]);
+          return `${card("What it may do in The Office", icon("shield"), `<div class="stack">${reads ? alertBox("warning", icon("triangle-alert"), "It can send anything it reads anywhere on the internet", "Set reading to Off if you wouldn't be fine with that.") : ""}<ul class="access-rows">${rows.projects("a-projects")}${rows.tasks("a-tasks")}${rows.make("a-make")}</ul>${projectsField}</div>`, { foot: "What version 7 asks for. It is the same whoever has the tool open." })}${card("Background", icon("zap"), plainText("Version 7 has no background part. Version 8, which waits for you, asks to run each time a Task is Done."), { tools: button("Review version 8", { set: "view=allow;allow=more" }) })}${internetCard(plainText("Version 7 doesn't ask for your home network, so it can't reach it."), "api.github.com, 412 requests<br />registry.npmjs.org, 18 requests")}`;
+        };
+        const homeAccessTab = () =>
+          `${card("What it may do in The Office", icon("shield"), plainText("It asks for nothing of The Office."))}${card("Background", icon("zap"), plainText("Version 12 has no background part."))}${internetCard(`${given(["a-network"]) ? alertBox("warning", icon("triangle-alert"), "It can send anything it reads anywhere on the internet", "Set your home network to Off if you wouldn't be fine with that.") : ""}<ul class="access-rows">${rows.network("a-network")}</ul>`, "192.168.1.40, at home, 2,016 requests")}`;
+        const dataTab = () =>
+          `${card("Saved data", icon("database"), `<div class="stack"><div><p class="label-line">1.2 MB of 20 MB<span class="small">48 values, last changed today at 14:20</span></p><div class="meter" role="img" aria-label="6% used"><span style="width:6%"></span></div></div>${alertBox("", icon("key-round"), "Not a place for passwords or keys", "What is typed into a tool is plain data, readable in The Office's backups. A tool's code can also write it to its log, which Agents read.")}</div>`, { tools: `${button("Download", { icon: icon("download"), toast: "release-radar.json was saved." })}${button("Clear", { look: "danger", toast: "Cleared. A copy is kept for 30 days." })}` })}${card("Copies", icon("copy"), `<ol class="rows"><li class="line-row copy-row">${icon("copy")}<span><b>Before version 6</b><span class="facts">18 December at 09:40 · 310 KB · kept until 17 January</span></span><span class="button-row">${button("Download", { look: "ghost" })}${button("Bring back", { toast: "The copy is in use. The data from before is kept as a copy." })}</span></li></ol>`, { flush: true, count: "1", foot: "Taken before the data changes shape, before going back past such a change, and before Clear. The newest 5 are kept, each for 30 days." })}`;
+        function settingsView() {
+          const home = state.settings === "home";
+          const access = state.settings === "access" || home;
+          return (
+            stageBar(
+              home
+                ? "A tool that asks for the home network. What it may do in The Office and at home are apart, and each is Off until you allow it."
+                : access
+                  ? "Each change counts at once. Taking access back only narrows, so an Agent may do it too; giving it is yours alone."
+                  : "One set of data, the same on every device and for every user.",
+              choose(
+                "settings",
+                [
+                  ["access", "Access"],
+                  ["home", "Access, with the home network"],
+                  ["data", "Data"],
+                ],
+                "Tab",
+              ),
+            ) +
+            shell(
+              `${toolHead(access ? "Access" : "Data", home ? { key: "energy" } : { badge: waits(), wait: true })}<div class="tab-pane">${home ? homeAccessTab() : access ? accessTab() : dataTab()}</div>`,
+              { crumb: home ? "House energy" : "Release radar", back: true, open: true },
+            )
+          );
+        }
+
+        /* ---------- 7. Chat and Needs you ---------- */
+        const face = `<span class="face">M</span>`;
+        const me = (text) => `<div class="msg me"><p>${text}</p></div>`;
+        const them = (content) =>
+          `<div class="msg">${face}<div class="grow">${content}</div></div>`;
+        const toolCard = (key, sub, text, actions, waiting) =>
+          `<div class="tool-card${waiting ? " waits" : ""}"><div class="tool-card-top">${toolMark(key)}<div class="grow"><b>${tools[key].name}</b><span class="small">${sub}</span></div>${waiting ? waits() : badge("In use", "success", icon("check"))}</div><p>${text}</p><div class="button-row">${actions}</div></div>`;
+        const chat = (title, body, composer) =>
+          `<section class="chat"><div class="chat-head">${face}<span class="grow">Michael<span class="small sub-title">${title}</span></span></div><div class="chat-body">${body}</div><div class="composer"><p>${composer}</p><div class="row">${iconButton("at-sign", "Mention")}${button("Send", { look: "primary", icon: icon("send") })}</div></div></section>`;
+        const column = (label, content) =>
+          `<div class="stack"><p class="frame-label" style="margin:0">${label}</p>${content}</div>`;
+        const need = (key, title, time, text, actions) =>
+          `<div class="tool-card"><div class="tool-card-top">${toolMark(key)}<div class="grow"><b>${title}</b><span class="small">${time}</span></div></div>${text}<div class="button-row">${actions}</div></div>`;
+        const listCard = (title, count, body) =>
+          `<section class="card"><div class="card-head">${icon("bell")}<span>${title}</span>${count ? `<span class="count">${count}</span>` : ""}</div><div class="card-body">${body}</div></section>`;
+        function chatView() {
+          const mention = `<span class="mention">${toolMark("radar", "20")}Release radar</span>`;
+          const fresh = chat(
+            "New Thread",
+            them(
+              "<p>Tell me what the tool should show, what you press on it, and where its data comes from. A sentence is enough to start.</p>",
+            ),
+            "Describe the tool, such as: a page that shows when the bins are collected",
+          );
+          const made = chat(
+            "Cron helper",
+            `${me("I need something that reads a cron line back to me in plain words, with the next few times.")}${them(`<p>Done. It works by itself, with no access to The Office.</p>${toolCard("cron", "Version 1 · 3 files, 6 KB", tools.cron.what, button("Open", { look: "primary", set: "view=shelf" }))}`)}`,
+            "Reply to Michael",
+          );
+          const waiting = chat(
+            "Release radar: tick off by itself",
+            `${me(`${mention} should tick a release off by itself when its Task is Done, even when I don't have it open.`)}${them(`<p>It can, with a background part. It asks for two things more, so it waits for your review.</p>${toolCard("radar", "Version 8 · 3 files changed", "Ticks a release off by itself, and captures an Idea for one that breaks something. It asks to run in the background and to capture Ideas.", `${button("Review", { look: "primary", set: "view=allow;allow=more" })}${button("Open version 7", { set: "view=tool;tool=open" })}`, true)}`)}`,
+            "Reply to Michael",
+          );
+          const answers = {
+            yes: badge("Task created", "success", icon("check")),
+            no: badge("Not created"),
+          };
+          const needs = listCard(
+            "Needs you",
+            "2",
+            `${need("radar", "Version 8 of the tool Release radar waits for you", "26 minutes ago", "<p>It asks to run in the background and to capture Ideas.</p>", button("Review", { look: "primary", set: "view=allow;allow=more" }))}${need("advisories", "The tool Advisory watch asks to create a Task", "In the background, yesterday at 22:40", `<div class="preview"><div class="preview-head">${badge("the-office")}${badge("Bug")}<span>Priority High, in Backlog</span></div><div class="preview-body"><b>Update undici to 7.3.1</b><p>Versions before 7.3.1 have a known hole: a server can send its headers twice.</p></div></div><p class="small">The tool's words. A request nobody answers ends after 7 days.</p>`, answers[state.answer] || `${button("Create the Task", { look: "primary", set: "answer=yes", toast: "The Task was created in Backlog." })}${button("Don&#39;t create it", { set: "answer=no" })}`)}`,
+          );
+          const told = listCard(
+            "Notifications",
+            "",
+            `${need("advisories", "The tool Advisory watch no longer runs in the background", "Today at 03:12", "<p>5 runs in a row failed. The tool itself still opens.</p>", button("Open", { set: "view=tool;tool=stopped" }))}${need("invoice", "The tool Invoice splitter reached its limit", "Yesterday at 16:48", "<p>It created 20 Tasks within an hour, the most a tool may. More are refused until 17:31.</p>", button("Open its record"))}`,
+          );
+          return (
+            stageBar(
+              `<b>New tool</b> opens a Thread with whoever holds Builds tools, and <b>Ask for a change</b> one with the tool mentioned. Outside its own screens a tool is named "the tool Release radar", so it never reads as an Agent's Office tool.`,
+            ) +
+            `<div class="fit chat-fit${state.width === "wide" ? "" : ` w${state.width}`}"><div class="three">${column("New tool", fresh)}${column("A tool in use at once", made)}${column("A version that waits", waiting)}</div><div class="three">${column("Needs you", needs)}${column("What you are only told", told)}</div></div>`
+          );
+        }
+
+        /* ---------- For you to decide ---------- */
+        function notesView() {
+          const questions = [
+            [
+              "What it is called.",
+              'The page is Tool shelf and each one on it is a tool. In the spec and the code it is a Shelf tool, and elsewhere in The Office "the tool Release radar", so it never mixes with an Agent\'s Office tools.',
+              "These words.",
+            ],
+            [
+              "Who builds them.",
+              "New tool and Ask for a change open a chat with whoever holds a new duty, Builds tools. The Developer has no chat, so it starts with the CTO. You can ask anyone else who may make tools.",
+              "The CTO, changeable in Settings › Duties.",
+            ],
+            [
+              "When a new version waits.",
+              "A change that asks for nothing new is in use at once. It waits when it asks for more, when the person who made it couldn't do themselves what the tool may do, or when you have to pick its data (6).",
+              "Keep these reasons: the second stops an Agent going round its own card.",
+            ],
+            [
+              "How creating starts.",
+              "Each Idea or Task a tool makes is asked first, until you set it to Allowed for that tool.",
+              "Asked first.",
+            ],
+            [
+              "Which Projects a tool sees.",
+              "One setting for the whole tool, not one for each kind of access.",
+              "One setting, starting at Every Project.",
+            ],
+            [
+              "Going back and your data.",
+              "Going back leaves the data alone. Only across a change of its shape does The Office ask which data to use, offering the copy from before it. When an Agent goes back across one, the version waits and you pick the data.",
+              "Keep it so.",
+            ],
+            [
+              "Where the background part runs.",
+              "In a container of its own for each run, with no network and nothing of the workstation, on the Docker both installs already use. The other ways either don't hold hostile code or fail on Compose.",
+              "A container for each run.",
+            ],
+            [
+              "The limits.",
+              "A run: 60 seconds and 256 MB. Stopped after 5 failed in a row or 100 in an hour. 20 Ideas and Tasks an hour, 20 MB of data. All fixed in code.",
+              "Start with these, and add a setting only when one gets in the way.",
+            ],
+            [
+              "The home network.",
+              "The internet stays open to every tool. Your home network is access of its own, Off until you allow it for that tool. So no Agent reaches the devices at home through a tool unless you let that tool.",
+              "Off or Allowed for each tool, with its reason.",
+              "Chosen at Review Design",
+            ],
+            [
+              "When a change to a tool with your home network waits.",
+              "Its maker must be allowed to run any command. The CTO's Role card allows that, but the CTO makes tools in a chat, and a chat runs read-only git alone. By the card, the CTO's changes would reach your home network at once. By the chat, each one waits for you.",
+              "Go by the chat as well as the card: one more press for each change to such a tool.",
+              "Recommended",
+            ],
+          ];
+          const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+          return (
+            `<section class="note-card wide"><h2>For you to decide at Review Design</h2><p>You accepted 1 to 8. 3 and 6 now say what you asked to add. You chose 9 at the same Gate, and it is drawn here for the first time. <b>10 is new:</b> Continue accepts it, or send it back with its number.</p>${questions.map(([title, text, pick, mark = "Accepted"], index) => `<div class="question"><span class="step-mark">${index + 1}</span><span><b>${title}</b> ${text}<br />${badge(mark, mark === "Recommended" ? "warning" : "success")} ${pick}</span></div>`).join("")}</section>` +
+            `<div class="notes"><section class="note-card"><h2>Why it looks this way</h2>${list([
+              "<b>The tool gets the room.</b> Its head, tabs and one notice line are The Office's; the rest of the page is the tool's, edge to edge, with full screen a press away.",
+              "<b>The Office's words and the tool's never mix.</b> A tool's reasons are marked \"The tool says\", and every window that decides something is drawn outside its page.",
+              "<b>The warning is always in view.</b> It sits between the list and the buttons, however long the list is, whenever the tool may read anything.",
+              "<b>Every choice stays in the bar on a phone.</b> A choice that gives less is never harder to find than the one that gives more, so none of them moves under More actions.",
+              "<b>Marks only for what needs you.</b> A tile with no mark works, so a glance at the shelf is enough.",
+              "<b>Shared by all.</b> One shelf, one set of data and one access for every user, so a tool never differs from one user to the next.",
+            ])}</section><section class="note-card"><h2>What it can't promise</h2>${list([
+              "What a tool has read can't be taken back once it was sent away.",
+              "What a tool holds is no secret from Agents. No Office tool gives them its saved data, but its code can log or send it, and they read its log to fix it.",
+              "A page that never stops computing can freeze its browser tab. The shelf opens no tool by itself, so opening it again gets you out.",
+              "What you type into a tool is plain data. A safe place for keys is left for later.",
+              "The page's isolation was tried in Chromium. Firefox and Safari are still to be tried.",
+            ])}<h2 style="margin-top:18px">Built from</h2>${list([
+              "<b>packages/ui:</b> <code>Card</code>, <code>Tabs</code>, <code>Dialog</code>, <code>Sheet</code>, <code>SegmentedControl</code>, <code>RadioList</code>, <code>Badge</code>, <code>Alert</code>. New: the tool's mark, an icon in one of eight colours.",
+              "<b>Left for later:</b> schedules, sharing between Offices, a place for keys, changing work that exists.",
+            ])}</section></div>`
+          );
+        }
+
+        /* ---------- Rendering ---------- */
+        const views = {
+          shelf: shelfView,
+          tool: toolView,
+          allow: allowView,
+          versions: versionsView,
+          record: recordView,
+          settings: settingsView,
+          chat: chatView,
+          notes: notesView,
+        };
+        const main = document.getElementById("view");
+        function render() {
+          main.innerHTML = views[state.view]();
+          main.querySelectorAll(".tabs .on").forEach((tab) => {
+            const row = tab.parentElement;
+            row.scrollLeft =
+              tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+          });
+          document.querySelectorAll(".views [data-view]").forEach((tab) => {
+            const on = tab.dataset.view === state.view;
+            tab.setAttribute("aria-selected", String(on));
+            const row = tab.parentElement;
+            if (on)
+              row.scrollLeft =
+                tab.offsetLeft - row.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+          });
+          document.querySelectorAll(".doc-controls [data-set]").forEach((item) => {
+            const [key, value] = item.dataset.set.split("=");
+            item.setAttribute(
+              "aria-pressed",
+              String((key === "palette" ? root.dataset.palette : state[key]) === value),
+            );
+          });
+        }
+        const toasts = document.getElementById("toasts");
+        function toast(text) {
+          const element = document.createElement("div");
+          element.className = "toast";
+          element.innerHTML = `${icon("check")}<span></span>`;
+          element.lastChild.textContent = text;
+          toasts.append(element);
+          setTimeout(() => element.remove(), 3600);
+        }
+        function apply(pairs) {
+          pairs.split(";").forEach((pair) => {
+            const at = pair.indexOf("=");
+            const key = pair.slice(0, at);
+            const value = pair.slice(at + 1);
+            if (key === "palette") root.dataset.palette = value;
+            else state[key] = value;
+          });
+        }
+        document.addEventListener("click", (event) => {
+          const target = event.target.closest("[data-set],[data-view],[data-toast]");
+          if (!target || target.getAttribute("aria-disabled") === "true") return;
+          const { set, view } = target.dataset;
+          if (target.dataset.toast) toast(target.dataset.toast);
+          if (!set && !view) return;
+          const before = state.view;
+          if (view) state.view = view;
+          if (set) apply(set);
+          render();
+          if (state.view !== before) window.scrollTo({ top: 0 });
+          const again = set && document.querySelector(`[data-set="${set}"]`);
+          if (again) again.focus({ preventScroll: true });
+        });
+        location.hash
+          .slice(1)
+          .split("&")
+          .filter(Boolean)
+          .forEach((pairs) => apply(decodeURIComponent(pairs)));
+        render();
+      })();
+    </script>
+  </body>
+</html>

@@ -149,6 +149,23 @@ describe("a record's History", () => {
     );
   });
 
+  it("links the Shelf tool that made a record to its page", () => {
+    const tool = { toolId: SPACE_ID, name: "Release radar", version: 7 };
+    const by = "the tool Release radar (version 7), opened by Ann Lee";
+    const at = "2026-11-21T10:00:00.000Z";
+    const router = createRouter({
+      routeTree: createRootRoute({
+        component: () => <HistoryList history={[{ kind: "captured", at, by, tool }]} />,
+      }),
+      history: createMemoryHistory(),
+    });
+    const page = render(<RouterProvider router={router as never} />);
+    return vi.waitFor(() => {
+      expect(page.querySelector("li")?.textContent).toContain(`Captured by ${by}`);
+      expect(page.querySelector(`a[href="/tools/${SPACE_ID}"]`)?.textContent).toBe("Release radar");
+    });
+  });
+
   it("words a creation, a move and an edit, with who made each", () => {
     expect(HISTORY.map(historyEntryWords)).toEqual([
       "Created in Backlog by the user Ann Lee",

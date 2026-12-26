@@ -284,6 +284,7 @@ export interface CostliestInitiative extends Spend {
 export interface CostliestInitiativeTask extends Spend {
   readonly taskId: string;
   readonly title: string;
+  readonly projectId: string;
   /** Most estimated cost first. */
   readonly ranOn: readonly RanOn[];
 }
@@ -457,7 +458,17 @@ function costliestInitiativeOf(
     tasks: [...byTask]
       .flatMap(([taskId, parts]) => {
         const task = taskId === "" ? undefined : knownTasks.get(taskId);
-        return task ? [{ taskId, title: task.title, ...sum(parts), ranOn: ranOn(parts) }] : [];
+        return task
+          ? [
+              {
+                taskId,
+                title: task.title,
+                projectId: task.projectId,
+                ...sum(parts),
+                ranOn: ranOn(parts),
+              },
+            ]
+          : [];
       })
       .toSorted(byCost(({ taskId }) => taskId)),
     ownThreads: sum(byTask.get("") ?? []),

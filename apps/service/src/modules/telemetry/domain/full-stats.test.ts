@@ -392,10 +392,18 @@ describe("costliestOf", () => {
         tokens: 900,
         estimatedCostUsd: 9,
         tasks: [
-          { taskId: "t2", title: "Task t2", tokens: 400, estimatedCostUsd: 4, ranOn: [onWork(4)] },
+          {
+            taskId: "t2",
+            title: "Task t2",
+            projectId: "office",
+            tokens: 400,
+            estimatedCostUsd: 4,
+            ranOn: [onWork(4)],
+          },
           {
             taskId: "t1",
             title: "Task t1",
+            projectId: "office",
             tokens: 100,
             estimatedCostUsd: 1,
             ranOn: [

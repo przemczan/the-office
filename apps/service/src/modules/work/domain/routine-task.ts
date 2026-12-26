@@ -4,14 +4,15 @@ import type { RoutineStarter, StateChange } from "./state-change.js";
 import type { NewTask } from "./task.js";
 import type { RoutineRunOfTask, Task } from "./task.js";
 import { archiveTask } from "./task-archive.js";
-import { createTask, dropTask, withStateChange, type TaskChange } from "./task-changes.js";
-import type { WrittenPlanAndDefinitionOfDone } from "./written-parts.js";
 import {
-  TaskCreated,
-  TaskParked,
-  type TaskArchived,
-  type TaskStateChanged,
-} from "./task-events.js";
+  completeTask,
+  createTask,
+  dropTask,
+  withStateChange,
+  type TaskChange,
+} from "./task-changes.js";
+import type { WrittenPlanAndDefinitionOfDone } from "./written-parts.js";
+import { TaskCreated, TaskParked, TaskStateChanged, type TaskArchived } from "./task-events.js";
 
 /** A Routine's run's Task to make: what the Routine holds as the run came due (spec 2.20). */
 export interface RoutineTaskOpening {
@@ -112,6 +113,23 @@ export function resumeJoinedQueue(task: Task): Task | undefined {
   return hasResumeToQueue(task) && task.routineRun
     ? { ...task, routineRun: { ...task.routineRun, parkedByCap: "resume-queued" } }
     : undefined;
+}
+
+/**
+ * The quiet end of a Routine's Task (spec 2.20): Done and archived in one change, with no Check
+ * yourself list. Undefined, as `completeTask`, while the user holds it.
+ */
+export function endQuietly(task: Task, at: Date): TaskChange<TaskStateChanged> | undefined {
+  const { routineRun } = task;
+  if (!routineRun) throw new Error(`Task ${task.id} is no Routine's, so it can't end quietly.`);
+  const done = completeTask(task, []);
+  const archived = done && archiveTask(done.task, at, { kind: "office" });
+  if (!archived) return undefined;
+  return {
+    ...done,
+    task: { ...archived.task, routineRun: { ...routineRun, endedQuietly: true } },
+    event: new TaskStateChanged(task.id, task.state, "done", true),
+  };
 }
 
 /** Whether the Task is where it was made: never started, nor Dropped and brought back. */

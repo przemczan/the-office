@@ -5,6 +5,7 @@ import type {
   AttachmentOwner as AttachmentOwnerResponse,
   CheckYourselfList as CheckYourselfListResponse,
   Author as AuthorResponse,
+  Creator as CreatorResponse,
   EngineUsageEstimate as EngineUsageEstimateResponse,
   FireAlarm as FireAlarmResponse,
   History as HistoryResponse,
@@ -19,6 +20,7 @@ import type {
   SearchResults as SearchResultsResponse,
   Task as TaskResponse,
   TaskSummary as TaskSummaryResponse,
+  ToolRef as ToolRefResponse,
   UsageEstimate as UsageEstimateResponse,
   UsageSettings as UsageSettingsResponse,
   UsageToday as UsageTodayResponse,
@@ -29,7 +31,7 @@ import type { SearchResults } from "../../application/search-service.js";
 import { toFilesSpaceLinkStateResponse } from "./files-space-link-responses.js";
 import type { AttachmentOwner } from "../../domain/attachment.js";
 import type { ListedAttachment } from "../../domain/listed-attachments.js";
-import type { Author } from "../../domain/author.js";
+import type { Author, Creator, ToolRef } from "../../domain/author.js";
 import type { CheckYourselfStatement } from "../../domain/check-yourself.js";
 import type { FireAlarm } from "../../domain/fire-alarm.js";
 import type { Idea } from "../../domain/idea.js";
@@ -47,7 +49,7 @@ import {
 import type { MovedInQueue } from "../../application/queue-service.js";
 import type { QueuedTask } from "../../domain/queue.js";
 import type { HistoryEntry } from "../../domain/record-edits.js";
-import { stateChangeCauseWords } from "../../domain/state-change.js";
+import { stateChangeCauseWords, type StateChangeCause } from "../../domain/state-change.js";
 import type { SavedDropReason } from "../../domain/saved-drop-reason.js";
 import type { SavedView } from "../../domain/saved-view.js";
 import { initiativeBranchOf } from "../../domain/short-name.js";
@@ -68,7 +70,7 @@ export function toIdeaResponse(idea: Idea): IdeaResponse {
     taskId: idea.taskId ?? null,
     initiativeId: idea.initiativeId ?? null,
     foundWhileWorkingOn: idea.foundWhileWorkingOn ?? null,
-    capturedBy: toAuthorResponse(idea.capturedBy),
+    capturedBy: toCreatorResponse(idea.capturedBy),
     capturedAt: idea.capturedAt.toISOString(),
     droppedAt: idea.droppedAt?.toISOString() ?? null,
   };
@@ -217,7 +219,7 @@ export function toTaskSummaryResponse(
       at: move.at.toISOString(),
       by: toAuthorResponse(move.by),
     })),
-    createdBy: task.createdByTheOffice ? { kind: "office" } : toAuthorResponse(task.createdBy),
+    createdBy: task.createdByTheOffice ? { kind: "office" } : toCreatorResponse(task.createdBy),
     createdAt: task.createdAt.toISOString(),
     archivedAt: task.archivedAt?.toISOString() ?? null,
     endedAt: task.endedAt?.toISOString() ?? null,
@@ -318,6 +320,25 @@ export function toSearchResultsResponse(results: SearchResults): SearchResultsRe
 
 export function toOwnerResponse(owner: AttachmentOwner): AttachmentOwnerResponse {
   return { ...owner };
+}
+
+function toCreatorResponse(creator: Creator): CreatorResponse {
+  if (creator.kind !== "tool") return toAuthorResponse(creator);
+  const { tool, openedBy } = creator;
+  return {
+    kind: "tool",
+    tool: toToolResponse(tool),
+    openedBy: openedBy && { userId: openedBy.userId, name: openedBy.name },
+  };
+}
+
+function toToolResponse({ toolId, name, version }: ToolRef): ToolRefResponse {
+  return { toolId, name, version };
+}
+
+/** The tool that made a History entry, for its link; nothing for any other. */
+function toolOf(by: StateChangeCause): { tool?: ToolRefResponse } {
+  return by.kind === "tool" ? { tool: toToolResponse(by.tool) } : {};
 }
 
 function toAuthorResponse(author: Author): AuthorResponse {
@@ -520,6 +541,8 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
   }
   const by = stateChangeCauseWords(entry.by);
   switch (entry.kind) {
+    case "captured":
+      return { kind: "captured", at, by, ...toolOf(entry.by) };
     case "edit":
       return { kind: "edit", at, field: entry.field, by };
     case "attachment-removal":
@@ -527,7 +550,14 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
     case "auto-mode":
       return { kind: "auto-mode", at, autoMode: entry.autoMode, by };
     case "state-change":
-      return { kind: "state-change", at, from: entry.from ?? null, to: entry.to, by };
+      return {
+        kind: "state-change",
+        at,
+        from: entry.from ?? null,
+        to: entry.to,
+        by,
+        ...toolOf(entry.by),
+      };
     case "wait":
       return {
         kind: "wait",

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Release radar</title>
+    <link rel="stylesheet" href="office.css" />
+    <link rel="stylesheet" href="radar.css" />
+    <script src="office.js"></script>
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <form id="follow">
+      <label for="repository">GitHub repository</label>
+      <div class="row">
+        <input
+          id="repository"
+          name="repository"
+          placeholder="nestjs/nest"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+        />
+        <button type="submit">Follow</button>
+        <button id="check" type="button">Check now</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <p id="empty" hidden>You follow no repository yet. Add one, such as nestjs/nest.</p>
+    <div id="repositories"></div>
+  </body>
+</html>

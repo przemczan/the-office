@@ -3,6 +3,12 @@ import { tokenTotalsSchema } from "./conversations.js";
 import { engineIdSchema } from "./engines.js";
 import { officeUpdateTargetSchema } from "./office-updates.js";
 import { webEventSchema } from "./events.js";
+import { shelfToolCreateContentSchema } from "./shelf-tool-creates.js";
+import {
+  shelfToolAccessKeySchema,
+  shelfToolSummarySchema,
+  shelfToolWaitReasonSchema,
+} from "./shelf-tools.js";
 import {
   TASK_MADE_FOR,
   fireAlarmWaySchema,
@@ -63,6 +69,37 @@ export const needsYouItemSchema = z.discriminatedUnion("kind", [
     waitingSince: z.iso.datetime(),
     /** How many Stages wait. */
     count: z.int().positive(),
+  }),
+  /** A Tool version that waits for the user's review (spec 2.19), in no Project as its tool is. */
+  z.object({
+    kind: z.literal("tool-version"),
+    tool: shelfToolSummarySchema.pick({
+      id: true,
+      name: true,
+      icon: true,
+      colour: true,
+      state: true,
+    }),
+    version: z.int().positive(),
+    /** What it asks for beyond what the tool is allowed now, in the access list's order. */
+    asksFor: z.array(shelfToolAccessKeySchema),
+    /** Why else it waits. */
+    waitsFor: z.array(shelfToolWaitReasonSchema),
+    /** When the version was made. */
+    waitingSince: z.iso.datetime(),
+  }),
+  /**
+   * An Idea or a Task a tool asked first to create, from the background (spec 2.19), answered by
+   * POST /shelf-tools/:id/creates/:createId/answer. In no Project, as its tool is.
+   */
+  z.object({
+    kind: z.literal("tool-request"),
+    /** The create's. */
+    requestId: z.uuid(),
+    tool: shelfToolSummarySchema.pick({ id: true, name: true, icon: true, colour: true }),
+    content: shelfToolCreateContentSchema,
+    /** When the tool asked. */
+    waitingSince: z.iso.datetime(),
   }),
 ]);
 export type NeedsYouItem = z.infer<typeof needsYouItemSchema>;
@@ -360,6 +397,7 @@ export const notificationKindSchema = z.enum([
   "needs-you.decision",
   "needs-you.gate",
   "needs-you.message",
+  "needs-you.tool-request",
   "outcomes.task-done",
   "outcomes.task-failed",
   "outcomes.task-paused",
@@ -386,6 +424,8 @@ export const notificationKindSchema = z.enum([
   // whose Notifications leave out kinds they don't know, so a rollback reads past them (spec §5.3).
   "office.files-space.unreachable",
   "office.files-space.full",
+  "office.shelf-tool.create-limit",
+  "office.shelf-tool.background-stopped",
 ]);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
 
@@ -471,6 +511,12 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     kind: z.literal("routine"),
     projectId: z.string().min(1),
     routineId: z.uuid(),
+  }),
+  /** A Shelf tool, opened at its record, where what it asks to create, named by its request, waits too. */
+  z.object({
+    kind: z.literal("shelf-tool"),
+    toolId: z.uuid(),
+    requestId: z.uuid().optional(),
   }),
 ]);
 export type Pointer = z.infer<typeof pointerSchema>;
@@ -593,6 +639,8 @@ export const userActivityReportSchema = z.object({
       projectId: z.string().min(1),
       routineId: z.uuid(),
     }),
+    /** An open Shelf tool, on any of its tabs. */
+    z.object({ kind: z.literal("shelf-tool"), toolId: z.uuid() }),
     z.object({ kind: z.literal("elsewhere") }),
   ]),
   /** The browser's IANA time zone, in which the phone words the times a Notification names. */

@@ -124,6 +124,11 @@ export const routineRunResultSchema = z.discriminatedUnion("kind", [
     kind: z.literal("published"),
     published: publishedWorkSchema.omit({ branch: true }),
   }),
+  /** It ended quietly, having found nothing. */
+  z.object({ kind: z.literal("nothing-found") }),
+  /** It ended quietly with the run's `findings`. */
+  z.object({ kind: z.literal("findings") }),
+  /** It ended Done with changes its Pipeline doesn't publish. */
   z.object({ kind: z.literal("done") }),
   z.object({ kind: z.literal("dropped") }),
   /** The Routine's last Task was still open; null once that Task is gone. */
@@ -131,6 +136,24 @@ export const routineRunResultSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("could-not-start"), reasons: z.array(z.string()) }),
 ]);
 export type RoutineRunResult = z.infer<typeof routineRunResultSchema>;
+
+/** How a run came by a finding's Task (spec §2.20, "Findings"). */
+export const routineFindingHowSchema = z.enum([
+  "new",
+  /** Its Task from an earlier run was still open. */
+  "found-again",
+  /** Its Task from an earlier run was Done, so a new one was opened. */
+  "came-back",
+  /** Its Task from an earlier run was Dropped, so none was opened. */
+  "dropped-before",
+]);
+export type RoutineFindingHow = z.infer<typeof routineFindingHowSchema>;
+
+export const routineRunFindingSchema = z.object({
+  how: routineFindingHowSchema,
+  task: runTaskSchema,
+});
+export type RoutineRunFinding = z.infer<typeof routineRunFindingSchema>;
 
 /** One time a Routine was due, or was run by hand. */
 export const routineRunSchema = z.object({
@@ -146,6 +169,8 @@ export const routineRunSchema = z.object({
   /** Null when it made none, or its Task is gone. */
   task: runTaskSchema.nullable(),
   result: routineRunResultSchema,
+  /** What it found that isn't a change to publish, whatever its result, in the order found. */
+  findings: z.array(routineRunFindingSchema),
   /** When its Task first started, and when it was Done or Dropped. */
   startedAt: z.iso.datetime().nullable(),
   endedAt: z.iso.datetime().nullable(),
@@ -155,8 +180,28 @@ export const routineRunSchema = z.object({
 export type RoutineRun = z.infer<typeof routineRunSchema>;
 
 /** GET /routines/:id/runs: the runs kept, newest first. */
-export const routineRunsSchema = z.object({ runs: z.array(routineRunSchema) });
+export const routineRunsSchema = z.object({
+  runs: z.array(routineRunSchema),
+  /** The commit the last run that ended Done looked at; null while none did, or it isn't known. */
+  nextLooksFrom: z.string().nullable(),
+});
 export type RoutineRuns = z.infer<typeof routineRunsSchema>;
+
+/** GET /tasks/:id/routine-finding: where a finding's Task comes from; null for any other Task. */
+export const taskRoutineFindingSchema = z.object({
+  finding: z
+    .object({
+      routine: z.object({ id: z.uuid(), title: z.string(), projectId: z.string() }),
+      /** The run that opened the Task. */
+      runNumber: z.int().positive(),
+      /** The later runs that found it again, in order. */
+      foundAgainBy: z.array(z.int().positive()),
+      /** The Done Task the same finding had before; null when it had none. */
+      cameBackFrom: runTaskSchema.nullable(),
+    })
+    .nullable(),
+});
+export type TaskRoutineFinding = z.infer<typeof taskRoutineFindingSchema>;
 
 export const routineSchema = routineFieldsSchema.extend({
   id: z.uuid(),

@@ -16,6 +16,7 @@ import { RoutineProjects } from "../ports/routine-projects.js";
 import { RoutineRepository } from "../ports/routine-repository.js";
 import {
   RoutinePipelinesStandIn,
+  RoutineFindingTasksStandIn,
   RoutineRunTasksStandIn,
   RoutineProjectsStandIn,
   UNCAPPED_ENGINE,
@@ -23,6 +24,9 @@ import {
 import { RoutineLocks } from "./routine-locks.js";
 import { RoutineRunReader } from "./routine-run-reader.js";
 import { RoutineRunRepository } from "../ports/routine-run-repository.js";
+import { RoutineFindingRepository } from "../ports/routine-finding-repository.js";
+import { RoutineFindingTasks } from "../ports/routine-finding-tasks.js";
+import { PostgresRoutineFindingRepository } from "../adapters/postgres/postgres-routine-finding-repository.js";
 import { RoutineRunTasks } from "../ports/routine-run-tasks.js";
 import { PostgresRoutineRunRepository } from "../adapters/postgres/postgres-routine-run-repository.js";
 import { Routines, type RoutineChangeAsker } from "./routines.js";
@@ -51,6 +55,8 @@ beforeAll(async () => {
       EventBus,
       { provide: RoutineRunRepository, useClass: PostgresRoutineRunRepository },
       { provide: RoutineRunTasks, useValue: new RoutineRunTasksStandIn() },
+      { provide: RoutineFindingRepository, useClass: PostgresRoutineFindingRepository },
+      { provide: RoutineFindingTasks, useValue: new RoutineFindingTasksStandIn() },
       RoutineLocks,
       RoutineRunReader,
       Routines,

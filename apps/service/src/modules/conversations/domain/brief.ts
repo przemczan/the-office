@@ -3,6 +3,7 @@ import {
   BRIEF_ANSWERED_DECISIONS,
   BRIEF_FILES_SPACES,
   BRIEF_INSTALLED_APPS,
+  BRIEF_ROUTINE,
   BRIEF_LATEST_EXCHANGES,
   BRIEF_MEMORY,
   BRIEF_OFFICE_TOOLS,
@@ -473,6 +474,71 @@ export function withInstalledApps(
       mark,
       mayDo,
     })),
+  });
+  return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
+}
+
+/** A Routine's run as its Task's Stages are briefed on it (spec 2.20, "What a run knows of the last one"). */
+export interface BriefRoutine {
+  readonly title: string;
+  readonly runNumber: number;
+  readonly dueAt: Date;
+  readonly dueTimes: number;
+  readonly byHand: boolean;
+  /** Undefined while no earlier run ended Done. */
+  readonly lastFinished: BriefRoutineLastRun | undefined;
+  /** Each finding once, by its key. */
+  readonly findings: readonly BriefRoutineFinding[];
+}
+
+export interface BriefRoutineLastRun {
+  readonly number: number;
+  readonly endedAt: Date;
+  /** The date to look from without the commit: when it was made to start. */
+  readonly lookFrom: Date;
+  /** In words. */
+  readonly result: string;
+  /** What it looked at, and whether this run's branch still has it; undefined when not known. */
+  readonly commit: { readonly id: string; readonly inHistory: boolean } | undefined;
+  readonly handoverNote: string | undefined;
+}
+
+export interface BriefRoutineFinding {
+  readonly key: string;
+  readonly title: string;
+  readonly taskId: string;
+  /** Its Task's state, in words. */
+  readonly state: string;
+}
+
+/** `brief` followed by the Routine section; left as it is for a Task of no Routine. */
+export function withRoutine(
+  prompts: PromptTexts,
+  brief: Brief,
+  routine: BriefRoutine | undefined,
+): Brief {
+  if (!routine) return brief;
+  const { lastFinished: last, findings } = routine;
+  const text = renderedPart(prompts, BRIEF_ROUTINE, {
+    title: routine.title,
+    runNumber: String(routine.runNumber),
+    dueAt: routine.dueAt.toISOString(),
+    byHand: routine.byHand,
+    catchUp: routine.dueTimes > 1,
+    dueTimes: String(routine.dueTimes),
+    hasLastRun: last !== undefined,
+    lastRunNumber: String(last?.number ?? ""),
+    lastRunAt: last?.endedAt.toISOString() ?? "",
+    lastRunResult: last?.result ?? "",
+    commit: last?.commit?.id ?? "",
+    hasCommit: last?.commit?.inHistory === true,
+    commitGone: last?.commit?.inHistory === false,
+    commitUnknown: last !== undefined && last.commit === undefined,
+    lookFrom: last?.lookFrom.toISOString() ?? "",
+    hasHandoverNote: last?.handoverNote !== undefined,
+    handoverNote: last?.handoverNote ?? "",
+    hasFindings: findings.length > 0,
+    findings: findings.map(({ key, title, taskId, state }) => ({ key, title, taskId, state })),
   });
   return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }

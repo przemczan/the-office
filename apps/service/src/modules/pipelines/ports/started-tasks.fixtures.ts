@@ -76,6 +76,10 @@ export class OwnProjectsStartedTasks extends StartedTasks {
     return this.tasks.complete(taskId, leftToCheck);
   }
 
+  completeQuietly(taskId: string): Promise<StartedTask> {
+    return this.tasks.completeQuietly(taskId);
+  }
+
   hold(taskId: string, reason: string): Promise<StartedTask> {
     return this.tasks.hold(taskId, reason);
   }

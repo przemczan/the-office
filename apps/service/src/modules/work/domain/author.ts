@@ -27,6 +27,26 @@ export type Author =
       readonly allowedBy?: UserRef;
     };
 
+/** A Shelf tool as a record keeps it: its id, with its name and version as they were then. */
+export interface ToolRef {
+  readonly toolId: string;
+  readonly name: string;
+  readonly version: number;
+}
+
+/**
+ * A Shelf tool that created a record (spec 2.19, "Creating Ideas and Tasks"), and who had it open:
+ * null for one that ran in the background.
+ */
+export interface ToolCreator {
+  readonly kind: "tool";
+  readonly tool: ToolRef;
+  readonly openedBy: UserRef | null;
+}
+
+/** Who or what created a record: an Author, or a tool, which creates and changes nothing after. */
+export type Creator = Author | ToolCreator;
+
 /** The user behind an Author: the user themselves, or the one who asked the person; undefined if none. */
 export function userBehind(author: Author): UserRef | undefined {
   if (author.kind === "user") return author.user ?? undefined;
@@ -64,6 +84,17 @@ export function authorWords(author: Author): string {
   }
   const user = author.user ? `the user ${author.user.name}` : "the user";
   return author.proposedBy ? `${user}, proposed by ${personWords(author.proposedBy)}` : user;
+}
+
+/**
+ * Who or what created a record, as the record names them: an Author's words, or "the tool Release
+ * radar (version 7), opened by Ann Lee".
+ */
+export function creatorWords(creator: Creator): string {
+  if (creator.kind !== "tool") return authorWords(creator);
+  const { tool, openedBy } = creator;
+  const openedWords = openedBy ? `opened by ${openedBy.name}` : "in the background";
+  return `the tool ${tool.name} (version ${tool.version}), ${openedWords}`;
 }
 
 function personWords(roleKey: string): string {

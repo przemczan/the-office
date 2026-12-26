@@ -211,7 +211,8 @@ interface RouterLayer {
 function routesOf(served: INestApplication): { method: string; path: string }[] {
   const express = served.getHttpAdapter().getInstance() as { router: { stack: RouterLayer[] } };
   return express.router.stack.flatMap(({ route }) =>
-    route === undefined
+    // One on every method is Nest's own 404 for a path outside the API's prefix, no route of ours.
+    route === undefined || route.methods["connect"]
       ? []
       : Object.keys(route.methods).map((method) => ({
           method: method.toUpperCase(),
@@ -227,7 +228,9 @@ function isOpen(path: string): boolean {
     path === "/api/sign-in" ||
     path.startsWith("/api/sign-in/") ||
     path === "/api/health" ||
-    path === "/api/engine/claude-code-p/hook"
+    path === "/api/engine/claude-code-p/hook" ||
+    // A page pass in the address stands in for the sign-in there (spec §2.19).
+    path.startsWith("/tool-pages/")
   );
 }
 
@@ -283,7 +286,7 @@ describe("the whole app, signed out", () => {
           });
         },
       );
-      outgoing.on("error", reject);
+      outgoing.on("error", (error) => reject(new Error(`${method} ${path}`, { cause: error })));
       outgoing.end();
     });
   }
@@ -405,6 +408,7 @@ describe("the whole app, signed out", () => {
         "list_tasks",
         "mark_planned",
         "open_decision",
+        "open_finding",
         "propose_bug_task",
         "propose_pipeline",
         "query_database",
@@ -472,6 +476,16 @@ describe("the whole app, signed out", () => {
         "type_text",
       ],
       projectsAndSettings: ["change_project_settings", "propose_project"],
+      toolShelf: [
+        "add_shelf_tool_file_from_address",
+        "change_shelf_tool",
+        "create_shelf_tool",
+        "list_shelf_tools",
+        "read_shelf_tool",
+        "read_shelf_tool_file",
+        "read_shelf_tool_guide",
+        "read_shelf_tool_record",
+      ],
       work: ["create_task"],
     });
   });

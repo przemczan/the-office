@@ -94,6 +94,7 @@ export {
   authorityWithHardSwitches,
   hardSwitchesOf,
   heldToCap,
+  sidesOf,
   type Authority,
   isAuthorityGroup,
   type AuthorityGroup,

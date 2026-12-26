@@ -14,11 +14,12 @@ import { ActivityStages } from "./ports/activity-stages.js";
 import { ActivityTasks } from "./ports/activity-tasks.js";
 import { ActivityTestInstances } from "./ports/activity-test-instances.js";
 import { ActivityActionRuns } from "./ports/activity-action-runs.js";
+import { ActivityBackgroundRuns } from "./ports/activity-background-runs.js";
 
 export interface ActivityModuleOptions {
   /**
    * The modules that provide the ports below: Work, Pipelines, Conversations, Test instances,
-   * Actions, Projects and Devices.
+   * Actions, Projects, Devices and the Tool shelf.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   readonly tasks: Type<ActivityTasks>;
@@ -29,6 +30,7 @@ export interface ActivityModuleOptions {
   readonly offBoardTasks: Type<ActivityOffBoardTasks>;
   readonly testInstances: Type<ActivityTestInstances>;
   readonly actionRuns: Type<ActivityActionRuns>;
+  readonly backgroundRuns: Type<ActivityBackgroundRuns>;
   readonly ciRuns: Type<ActivityCiRuns>;
   readonly environmentChecks: Type<ActivityEnvironmentChecks>;
   readonly devices: Type<ActivityDevices>;
@@ -51,6 +53,7 @@ export class ActivityModule {
     offBoardTasks,
     testInstances,
     actionRuns,
+    backgroundRuns,
     ciRuns,
     environmentChecks,
     devices,
@@ -68,6 +71,7 @@ export class ActivityModule {
         { provide: ActivityOffBoardTasks, useExisting: offBoardTasks },
         { provide: ActivityTestInstances, useExisting: testInstances },
         { provide: ActivityActionRuns, useExisting: actionRuns },
+        { provide: ActivityBackgroundRuns, useExisting: backgroundRuns },
         { provide: ActivityCiRuns, useExisting: ciRuns },
         { provide: ActivityEnvironmentChecks, useExisting: environmentChecks },
         { provide: ActivityDevices, useExisting: devices },

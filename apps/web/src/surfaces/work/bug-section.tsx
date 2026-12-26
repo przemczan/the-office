@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { ciRunQueries } from "../../api/ci-runs.ts";
 import { roleQueries } from "../../api/people.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { routineQueries } from "../../api/routines.ts";
 import { changeCausedBy, changeFoundInVersion, useEveryTask } from "../../api/work.ts";
 import { ProjectMark } from "../../shell/project-mark.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
@@ -160,7 +161,7 @@ export function BugSection({ task }: { readonly task: TaskSummary }): ReactNode 
 /**
  * The Task this one was found while working on, of any Kind, linked with its Project, Kind and
  * state: set as the Task is created, by a Bug Task Decision or in a person's Thread on that Task,
- * and never changed, so shown only while it has one.
+ * and never changed, so shown only while it has one. A finding's Task has where it was found too.
  */
 export function FoundWhileWorkingOnSection({ task }: { readonly task: TaskSummary }): ReactNode {
   const tasks = useEveryTask().data;
@@ -173,7 +174,40 @@ export function FoundWhileWorkingOnSection({ task }: { readonly task: TaskSummar
         <h3 className="task-record-section-title">Found while working on</h3>
       </div>
       {tasks && <TaskChip task={foundWhile} projects={projects} />}
+      <RoutineFinding taskId={task.id} />
     </section>
+  );
+}
+
+/** Which Routine found it (spec §2.20, "Findings"), and the runs that found it again. */
+function RoutineFinding({ taskId }: { readonly taskId: string }): ReactNode {
+  const finding = useQuery(routineQueries.taskFinding(taskId)).data?.finding;
+  if (!finding) return null;
+  const { routine, runNumber, foundAgainBy, cameBackFrom } = finding;
+  return (
+    <div className="routine-finding">
+      <p>
+        Found by Routine{" "}
+        <Link
+          to="/projects/$projectId/routines/$routineId"
+          params={{ projectId: routine.projectId, routineId: routine.id }}
+        >
+          {routine.title}
+        </Link>
+        , run {runNumber}
+      </p>
+      {foundAgainBy.map((number) => (
+        <p key={number}>Found again by run {number}</p>
+      ))}
+      {cameBackFrom && (
+        <p>
+          <strong>Came back</strong>:{" "}
+          <Link to="/tasks/$taskId" params={{ taskId: cameBackFrom.id }}>
+            {cameBackFrom.title}
+          </Link>
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -25,6 +25,8 @@ export abstract class RoutineRunTasks {
   ): Promise<{ readonly id: string; readonly title: string } | undefined>;
   /** Where each of the Tasks stands; none for a Task that is gone. */
   abstract standingsOf(taskIds: readonly string[]): Promise<readonly RunTaskStanding[]>;
+  /** The last Handover note the Task's Stages left; undefined when none did. */
+  abstract lastHandoverNoteOf(taskId: string): Promise<string | undefined>;
   /** Tells of a Task that moved, or is held in the queue by something else, a run's or not. */
   abstract onMoved(tell: (taskId: string) => Promise<void>): void;
   /** Tells of a Task that started for the first time or anew. */

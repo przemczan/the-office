@@ -60,6 +60,39 @@ describe("waitingWords", () => {
     );
   });
 
+  it("counts the Stand-in choice, the Tool versions and the Tool requests that wait", () => {
+    const standInChoice: NeedsYouItem = {
+      kind: "stand-in-choice",
+      projectIds: ["p1"],
+      waitingSince: SINCE,
+      count: 2,
+    };
+    const toolVersion: NeedsYouItem = {
+      kind: "tool-version",
+      tool: {
+        id: crypto.randomUUID(),
+        name: "Release radar",
+        icon: "wrench",
+        colour: "blue",
+        state: "on",
+      },
+      version: 8,
+      asksFor: ["read-tasks"],
+      waitsFor: [],
+      waitingSince: SINCE,
+    };
+    const toolRequest: NeedsYouItem = {
+      kind: "tool-request",
+      tool: toolVersion.tool,
+      requestId: crypto.randomUUID(),
+      content: { record: "idea", title: "Try it", notes: "", projectId: null },
+      waitingSince: SINCE,
+    };
+    expect(waitingWords([standInChoice, toolVersion, toolRequest])).toBe(
+      "Waiting on you: 1 Stand-in choice, 1 Tool version, 1 Tool request",
+    );
+  });
+
   it("says when nothing waits", () => {
     expect(waitingWords([])).toBe("Nothing waits on you.");
   });

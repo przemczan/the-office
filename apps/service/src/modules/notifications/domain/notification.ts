@@ -1,5 +1,5 @@
 import { withTimeMarksWorded } from "../../engine/index.domain.js";
-import type { StandInChoiceWaiting } from "./now.js";
+import type { StandInChoiceWaiting, ToolRequestWaiting } from "./now.js";
 import {
   levelsOf,
   NOTIFICATION_KINDS,
@@ -67,7 +67,12 @@ export type Pointer =
    */
   | { readonly kind: "files-space"; readonly filesSpaceId: string }
   /** A Routine, open in its Project's Routines section. */
-  | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string };
+  | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string }
+  /**
+   * A Shelf tool, opened at its record (spec §2.7, "Tool shelf Notifications"), where what it asks
+   * to create from the background, named by its request, waits too.
+   */
+  | { readonly kind: "shelf-tool"; readonly toolId: string; readonly requestId?: string };
 
 /**
  * A Notification that stands for others rather than for a kind (spec §2.7 Defaults): Outcomes
@@ -102,6 +107,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   "ci-run": true,
   "files-space": true,
   routine: true,
+  "shelf-tool": true,
 };
 
 /**
@@ -261,6 +267,25 @@ export function standInChoiceWaiting(
     shortLine: undefined,
     at: new Date(first.resetsAt),
     pointsTo: { kind: "stand-in-choice" },
+  };
+}
+
+/**
+ * A Shelf tool asks from the background whether it may create an Idea or a Task (spec §2.7, "Tool
+ * shelf Notifications"), from `defaultPerson` as the Office kinds are. Its title is left out, as it
+ * is the tool's words, not theirs.
+ */
+export function toolRequestWaiting(
+  request: Pick<ToolRequestWaiting, "id" | "toolId" | "toolName" | "content">,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  const asks = request.content.record === "task" ? "create a Task" : "capture an Idea";
+  return {
+    kind: "needs-you.tool-request",
+    roleKey: defaultPerson,
+    line: `The tool ${request.toolName} asks to ${asks}, and waits for your answer.`,
+    shortLine: undefined,
+    pointsTo: { kind: "shelf-tool", toolId: request.toolId, requestId: request.id },
   };
 }
 
@@ -803,6 +828,54 @@ export function filesSpaceFull(
   );
 }
 
+/**
+ * A Shelf tool reached its limit of Ideas and Tasks an hour (spec §2.7, "Tool shelf
+ * Notifications").
+ */
+export function shelfToolCreateLimit(
+  tool: { readonly id: string; readonly name: string },
+  createsAnHour: number,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  const reached = `reached its limit of ${createsAnHour} Ideas and Tasks an hour`;
+  return {
+    ...officeKind(
+      "office.shelf-tool.create-limit",
+      defaultPerson,
+      `I'm refusing more from the tool ${tool.name}: it ${reached}.`,
+      `The tool ${tool.name} ${reached}. More are refused for now.`,
+      `${tool.name} reached its limit`,
+    ),
+    pointsTo: { kind: "shelf-tool", toolId: tool.id },
+  };
+}
+
+/** Why a tool's background part was stopped: so many runs failed in a row, or ran within an hour. */
+export interface BackgroundStopped {
+  readonly why: "failing" | "too-often";
+  readonly runs: number;
+}
+
+/** The Office stopped a Shelf tool's background part (spec §2.19, "When it is stopped"). */
+export function shelfToolBackgroundStopped(
+  tool: { readonly id: string; readonly name: string },
+  { why, runs }: BackgroundStopped,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  const because =
+    why === "failing" ? `${runs} runs failed in a row` : `it ran ${runs} times within an hour`;
+  return {
+    ...officeKind(
+      "office.shelf-tool.background-stopped",
+      defaultPerson,
+      `I stopped the background part of the tool ${tool.name}: ${because}.`,
+      `The background part of the tool ${tool.name} was stopped: ${because}.`,
+      `${tool.name}'s background part stopped`,
+    ),
+    pointsTo: { kind: "shelf-tool", toolId: tool.id },
+  };
+}
+
 /** An Office kind about one Files space, kept and handled apart from every other one's. */
 function filesSpaceKind(
   filesSpace: NamedFilesSpace,
@@ -958,7 +1031,11 @@ export type Handling =
   /** A write to the Files space succeeded, so its storage has room again. */
   | { readonly kind: "files-space-written"; readonly filesSpaceId: string }
   /** The Files space was removed, so nothing about it is left to act on. */
-  | { readonly kind: "files-space-removed"; readonly filesSpaceId: string };
+  | { readonly kind: "files-space-removed"; readonly filesSpaceId: string }
+  /** The user opened the Shelf tool, where its record says what happened. */
+  | { readonly kind: "shelf-tool-opened"; readonly toolId: string }
+  /** What a Shelf tool asked to create was answered, or can't be answered any more. */
+  | { readonly kind: "tool-request-ended"; readonly requestId: string };
 
 export function handles(handling: Handling, { kind, pointsTo }: Notification): boolean {
   switch (handling.kind) {
@@ -1029,6 +1106,15 @@ export function handles(handling: Handling, { kind, pointsTo }: Notification): b
       return kind === "office.files-space.full" && isFilesSpace(pointsTo, handling);
     case "files-space-removed":
       return isFilesSpace(pointsTo, handling);
+    case "shelf-tool-opened":
+      // What it asks to create is handled only by the answer, never by a look.
+      return (
+        pointsTo.kind === "shelf-tool" &&
+        pointsTo.toolId === handling.toolId &&
+        pointsTo.requestId === undefined
+      );
+    case "tool-request-ended":
+      return pointsTo.kind === "shelf-tool" && pointsTo.requestId === handling.requestId;
   }
 }
 

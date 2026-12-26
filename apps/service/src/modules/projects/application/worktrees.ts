@@ -38,6 +38,7 @@ const PUBLISHED_PREFIX = "refs/office/published/";
 const MOVED_TO_PREFIX = "refs/office/moved-to/";
 const LANDED_PREFIX = "refs/office/landed/";
 const BRANCH_TIP_PREFIX = "refs/office/branch-tip/";
+const STARTED_FROM_PREFIX = "refs/office/started-from/";
 /** A throwaway worktree's folder starts with it, which no Task id does. */
 const THROWAWAY_PREFIX = "_";
 const INSTALL_RECORD = "office-install";
@@ -240,6 +241,33 @@ export class Worktrees {
    */
   branchTipRefOf(taskId: string): string {
     return `${BRANCH_TIP_PREFIX}${taskId}`;
+  }
+
+  /**
+   * The base's tip the Task's new branch was made at, which the next run of its Routine counts what
+   * changed from (spec §2.20, "What a run knows of the last one"). A base taken in later, a Start
+   * over's too, doesn't move it.
+   */
+  startedFromRefOf(taskId: string): string {
+    return `${STARTED_FROM_PREFIX}${taskId}`;
+  }
+
+  /** Where the Task's branch started; undefined before it did, or for one made before it was kept. */
+  startedFromOf(project: Project, taskId: string): Promise<string | undefined> {
+    return this.git.findCommit(project.path, this.startedFromRefOf(taskId));
+  }
+
+  /** Whether `commit` is in the history the Task's branch started from. */
+  async startedAfter(project: Project, taskId: string, commit: string): Promise<boolean> {
+    const [from, known] = await Promise.all([
+      this.startedFromOf(project, taskId),
+      this.git.findCommit(project.path, commit),
+    ]);
+    return (
+      from !== undefined &&
+      known !== undefined &&
+      (await this.git.contains(project.path, from, known))
+    );
   }
 
   /** The commit a Publish by merge landed the Task as; undefined when none did. */
@@ -460,12 +488,18 @@ export class Worktrees {
 
   /**
    * A few lines of what the Task's commits changed since its branch left the base branch, for a
-   * Brief; undefined while they change nothing.
+   * Brief; undefined while they change nothing. Once its worktree is gone, as after a Publish, they
+   * are read from its branch.
    */
   async changesSoFar(project: Project, taskId: string): Promise<string | undefined> {
+    const path = this.pathOf(project, taskId);
+    const worktreeExists = await exists(path);
+    const revision = worktreeExists ? "HEAD" : await this.changedRevisionOf(project, taskId);
+    if (revision === undefined) return undefined;
     const summary = await this.git.diffSummary(
-      this.pathOf(project, taskId),
+      worktreeExists ? path : project.path,
       await this.changeBases(project, taskId),
+      revision,
       await this.publishedFrom(project, taskId),
     );
     return summary === "" ? undefined : summary;
@@ -819,6 +853,9 @@ export class Worktrees {
           branch: worktree.branch,
           startPoint: await this.startPointOf(project, taskId, variables),
         };
+    if (checkout.kind === "new-branch") {
+      await this.git.setRef(project.path, this.startedFromRefOf(taskId), checkout.startPoint);
+    }
     await mkdir(dirname(worktree.path), { recursive: true });
     await this.git.addWorktree(project.path, { path: worktree.path, checkout }, variables);
   }

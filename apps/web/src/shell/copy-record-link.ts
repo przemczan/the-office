@@ -8,6 +8,7 @@ const RECORD_WORDS: Readonly<Record<RecordLink["kind"], string>> = {
   idea: "the Idea",
   server: "the Server",
   "installed-app": "the Installed app",
+  "shelf-tool": "the tool",
 };
 
 /**

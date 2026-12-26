@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { Routine, RoutineRun } from "@the-office/contracts";
-import { Button, Card, FoldButton, Icon } from "@the-office/ui";
+import { Badge, Button, Card, FoldButton, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { routineQueries, runRoutineNow, useRoutineChange } from "../../../api/routines.ts";
 import { CardTitle } from "../../../shell/card-parts.tsx";
@@ -9,7 +9,10 @@ import { RefusalAlert, refusalReasons } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { RunResultBadge } from "./routine-parts.tsx";
 import {
+  FINDING_HOW_WORDS,
+  findingCountsWords,
   NEWEST_RUNS_KEPT,
+  nextLooksFromWords,
   publishedAs,
   ranNowToast,
   runCostWords,
@@ -60,6 +63,8 @@ export function OpenTaskLine({ run }: { readonly run: RoutineRun }): ReactNode {
 /** The card Runs (spec: project-page.md, "An open Routine"): the runs kept, newest first. */
 export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNode {
   const read = useQuery(routineQueries.runs(routine.id));
+  const since = read.data?.nextLooksFrom;
+  const nextLooks = since ? <p className="routine-note">{nextLooksFromWords(since)}</p> : null;
   return (
     <Card title={<CardTitle icon="history">Runs</CardTitle>}>
       {read.error && <RefusalAlert title="Its runs can't be read" error={read.error} />}
@@ -72,14 +77,15 @@ export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNo
       {read.data && read.data.runs.length > 0 && (
         <>
           <ul className="routine-runs" aria-label={`Runs of ${routine.title}`}>
-            {runsRowsOf(read.data.runs).map((row) =>
-              row.kind === "run" ? (
-                <RunRow key={row.run.id} run={row.run} />
+            {runsRowsOf(read.data.runs).map((row, index) => {
+              const under = index === 0 ? nextLooks : null;
+              return row.kind === "run" ? (
+                <RunRow key={row.run.id} run={row.run} under={under} />
               ) : (
                 // By its oldest run, so it stays open as the next one is Skipped too.
-                <SkippedRuns key={row.runs.at(-1)?.id} runs={row.runs} />
-              ),
-            )}
+                <SkippedRuns key={row.runs.at(-1)?.id} runs={row.runs} under={under} />
+              );
+            })}
           </ul>
           <p className="routine-note">{NEWEST_RUNS_KEPT}</p>
         </>
@@ -88,7 +94,13 @@ export function RoutineRuns({ routine }: { readonly routine: Routine }): ReactNo
   );
 }
 
-function SkippedRuns({ runs }: { readonly runs: readonly RoutineRun[] }): ReactNode {
+function SkippedRuns({
+  runs,
+  under,
+}: {
+  readonly runs: readonly RoutineRun[];
+  readonly under: ReactNode;
+}): ReactNode {
   const [unfolded, setUnfolded] = useState(false);
   return (
     <>
@@ -96,13 +108,20 @@ function SkippedRuns({ runs }: { readonly runs: readonly RoutineRun[] }): ReactN
         <FoldButton unfolded={unfolded} onClick={() => setUnfolded(!unfolded)}>
           {runs.length} runs skipped
         </FoldButton>
+        {under}
       </li>
       {unfolded && runs.map((run) => <RunRow key={run.id} run={run} />)}
     </>
   );
 }
 
-function RunRow({ run }: { readonly run: RoutineRun }): ReactNode {
+function RunRow({
+  run,
+  under,
+}: {
+  readonly run: RoutineRun;
+  readonly under?: ReactNode;
+}): ReactNode {
   return (
     <li className="routine-run">
       <span className="routine-run-head">
@@ -114,6 +133,8 @@ function RunRow({ run }: { readonly run: RoutineRun }): ReactNode {
       <span className="routine-run-outcome">
         <WhatCameOfIt run={run} />
       </span>
+      {run.findings.length > 0 && <RunFindings run={run} />}
+      {under}
     </li>
   );
 }
@@ -155,6 +176,24 @@ function WhatCameOfIt({ run }: { readonly run: RoutineRun }): ReactNode {
         </>
       );
   }
+}
+
+function RunFindings({ run }: { readonly run: RoutineRun }): ReactNode {
+  return (
+    <div className="routine-run-findings">
+      <span className="routine-note">{findingCountsWords(run.findings)}</span>
+      <ul aria-label={`Findings of run ${run.number}`}>
+        {run.findings.map(({ how, task }) => (
+          <li key={task.id}>
+            <Badge size="sm" tone={FINDING_HOW_WORDS[how].tone}>
+              {FINDING_HOW_WORDS[how].label}
+            </Badge>
+            <TaskLink task={task} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /** The Task a run made; it can be gone, such as with a Project removed. */

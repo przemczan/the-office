@@ -6,7 +6,8 @@ import type { RoadmapChanged } from "../../domain/roadmap-events.js";
 import type { WaitRecordRef } from "../../domain/waits-for.js";
 import { roadmapItemChanges, roadmapItems, roadmaps } from "./roadmaps.schema.js";
 import type { WaitReader } from "./wait-rows.js";
-import { authorOf, canBeRowId, type Transaction } from "./work-rows.js";
+import { authorOf } from "./author-rows.js";
+import { canBeRowId, type Transaction } from "./work-rows.js";
 
 type RoadmapRow = typeof roadmaps.$inferSelect;
 type RoadmapItemRow = typeof roadmapItems.$inferSelect;

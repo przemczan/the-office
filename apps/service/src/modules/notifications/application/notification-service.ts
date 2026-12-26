@@ -39,6 +39,13 @@ import {
   CiFailureNotTheCodes,
 } from "../../projects/index.js";
 import { RoutineCouldNotStart } from "../../routines/index.js";
+import {
+  CREATES_AN_HOUR,
+  FAILED_RUNS_IN_A_ROW,
+  RUNS_AN_HOUR,
+  ShelfToolBackgroundStopped,
+  ShelfToolCreateLimitReached,
+} from "../../shelf-tools/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   DefinitionOfDoneNotMet,
@@ -74,6 +81,8 @@ import {
   officeUpdateFailed,
   routineCouldNotStart,
   samePointer,
+  shelfToolBackgroundStopped,
+  shelfToolCreateLimit,
   standInChoiceWaiting,
   taskDone,
   taskFailed,
@@ -96,6 +105,7 @@ import {
   type NotificationDraft,
   type ReceivedNotification,
   type TestInstanceWords,
+  toolRequestWaiting,
   type WindowReading,
 } from "../domain/notification.js";
 import {
@@ -111,6 +121,7 @@ import {
 } from "../domain/delivery.js";
 import { NotificationsCleared } from "../domain/notification-events.js";
 import { channelsOf, type Channel } from "../domain/notification-kinds.js";
+import { ToolRequestsChanged } from "../domain/now-events.js";
 import { KnownPeople } from "../ports/known-people.js";
 import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import { NotificationRepository } from "../ports/notification-repository.js";
@@ -138,6 +149,7 @@ export type Page =
   /** Work › CI runs. */
   | { readonly kind: "ci-runs" }
   | { readonly kind: "routine"; readonly projectId: string; readonly routineId: string }
+  | { readonly kind: "shelf-tool"; readonly toolId: string }
   | { readonly kind: "elsewhere" };
 
 /**
@@ -181,6 +193,7 @@ export class NotificationService implements OnModuleInit {
     this.subscribeToRoutines();
     this.subscribeToOffice();
     this.subscribeToFilesSpaces();
+    this.subscribeToShelfTools();
   }
 
   /**
@@ -200,6 +213,9 @@ export class NotificationService implements OnModuleInit {
     }
     if (page.kind === "office-update") await this.handle({ kind: "office-update-opened" });
     if (page.kind === "ci-runs") await this.handle({ kind: "ci-runs-opened" });
+    if (page.kind === "shelf-tool") {
+      await this.handle({ kind: "shelf-tool-opened", toolId: page.toolId });
+    }
     if (page.kind === "test-instances") {
       await this.handle({ kind: "test-instances-opened", projectId: page.projectId });
     }
@@ -263,6 +279,13 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(SentBackFromGate, gateActed);
     this.events.subscribe(GateDropped, gateActed);
     this.events.subscribe(StandInChoicesChanged, () => this.standInChoicesChanged());
+    this.events.subscribe(ToolRequestsChanged, async ({ waiting, ended }) => {
+      for (const requestId of ended) await this.handle({ kind: "tool-request-ended", requestId });
+      // One still open for the same request keeps another away.
+      for (const request of waiting) {
+        await this.raise(toolRequestWaiting(request, await this.defaultPerson()));
+      }
+    });
   }
 
   /**
@@ -285,9 +308,9 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(TaskNotStartedInAutoMode, ({ taskId, reasons }) =>
       this.raise(taskNotStarted(taskId, reasons)),
     );
-    this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
+    this.events.subscribe(TaskStateChanged, async ({ taskId, from, to, quiet }) => {
       if (from === "ready") await this.handle({ kind: "task-left-ready", taskId });
-      if (to !== "done") return;
+      if (to !== "done" || quiet) return;
       await this.raise(taskDone(taskId, (await this.tasks.read(taskId)).personRole));
     });
     this.events.subscribe(TaskPaused, async ({ taskId, by, from, usageWindow }) => {
@@ -519,6 +542,20 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(FilesSpaceRemoved, ({ filesSpaceId }) =>
       this.handle({ kind: "files-space-removed", filesSpaceId }),
     );
+  }
+
+  private subscribeToShelfTools(): void {
+    this.events.subscribe(ShelfToolCreateLimitReached, async ({ toolId, name }) =>
+      this.raise(
+        shelfToolCreateLimit({ id: toolId, name }, CREATES_AN_HOUR, await this.defaultPerson()),
+      ),
+    );
+    this.events.subscribe(ShelfToolBackgroundStopped, async ({ toolId, name, why }) => {
+      const runs = why === "failing" ? FAILED_RUNS_IN_A_ROW : RUNS_AN_HOUR;
+      await this.raise(
+        shelfToolBackgroundStopped({ id: toolId, name }, { why, runs }, await this.defaultPerson()),
+      );
+    });
   }
 
   /**

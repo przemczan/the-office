@@ -99,6 +99,17 @@ export const DUTIES = [
     },
   },
   {
+    key: "builds-tools",
+    label: "Builds tools",
+    defaultRoleKey: CTO,
+    fallback: "user",
+    jobSettings: {
+      lookAtTools: ALLOWED,
+      makeAndChangeTools: ALLOWED,
+      switchOffAndRemoveTools: ASK_ME,
+    },
+  },
+  {
     key: "mcp-tool-consultant",
     label: "Default Consultant for MCP tool hard switches",
     defaultRoleKey: DEVOPS,

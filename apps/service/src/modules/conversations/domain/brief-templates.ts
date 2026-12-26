@@ -552,6 +552,88 @@ No Notes, version or health are loaded here: read them with the Installed apps' 
 `,
 });
 
+/** The part of an Agent Stage's Brief on a Routine's Task (spec 2.20, "What a run knows of the last one"). */
+export const BRIEF_ROUTINE = promptTemplate({
+  key: "conversations.brief-routine",
+  domain: "conversations",
+  name: "Brief: Routine",
+  description:
+    "The part of an Agent Stage's Brief on a Routine's Task: the run, the last finished run with the commit it looked at, the earlier findings, and how to keep something found.",
+  variables: {
+    title: { kind: "text", description: "The Routine's title." },
+    runNumber: { kind: "text", description: "The run's number." },
+    dueAt: { kind: "text", description: "When the run was due, or was started by hand." },
+    byHand: { kind: "flag", description: "The run was started with Run now." },
+    catchUp: { kind: "flag", description: "The run stands for more than one due time." },
+    dueTimes: { kind: "text", description: "How many due times the run stands for." },
+    hasLastRun: { kind: "flag", description: "An earlier run ended Done." },
+    lastRunNumber: { kind: "text", description: "The last finished run's number." },
+    lastRunAt: { kind: "text", description: "When the last finished run ended." },
+    lastRunResult: { kind: "text", description: "The last finished run's result." },
+    commit: { kind: "text", description: "The commit the last finished run looked at." },
+    hasCommit: { kind: "flag", description: "That commit is in this branch's history." },
+    commitGone: { kind: "flag", description: "That commit is no longer in the base's history." },
+    commitUnknown: { kind: "flag", description: "The commit it looked at isn't known." },
+    lookFrom: { kind: "text", description: "The date to look from without the commit." },
+    hasHandoverNote: { kind: "flag", description: "The last finished run left a Handover note." },
+    handoverNote: { kind: "text", description: "Its last Handover note." },
+    hasFindings: { kind: "flag", description: "The Routine has findings." },
+    findings: {
+      kind: "list",
+      description: "The Routine's findings, each once.",
+      fields: {
+        key: "The finding key.",
+        title: "Its Task's title.",
+        taskId: "Its Task's id.",
+        state: "Its Task's state: open, Done or Dropped.",
+      },
+    },
+  },
+  text: `## The Routine
+
+This Task is run {{runNumber}} of the Routine "{{title}}", {{#byHand}}started by hand{{/byHand}}{{^byHand}}due{{/byHand}} {{dueAt}}.
+{{#catchUp}}
+It catches up on {{dueTimes}} due times that passed while The Office was off.
+{{/catchUp}}
+
+{{^hasLastRun}}
+No earlier run has finished: look at everything.
+{{/hasLastRun}}
+{{#hasLastRun}}
+### The last finished run
+
+Run {{lastRunNumber}}, ended {{lastRunAt}}: {{lastRunResult}}.
+{{#hasCommit}}
+It looked at the base branch up to the commit {{commit}}: what changed since is {{commit}}..HEAD.
+{{/hasCommit}}
+{{#commitGone}}
+It looked at the commit {{commit}}, which is no longer in the base branch's history: look at what changed since {{lookFrom}} instead.
+{{/commitGone}}
+{{#commitUnknown}}
+The commit it looked at isn't known: look at what changed since {{lookFrom}}.
+{{/commitUnknown}}
+{{#hasHandoverNote}}
+
+Its last Handover note:
+
+{{handoverNote}}
+{{/hasHandoverNote}}
+{{/hasLastRun}}
+
+### Findings
+
+Keep something you find that isn't a change to publish here with open_finding: it opens a Backlog Task at once, and you go on with the Stage. It takes the place of propose_bug_task, which this Task's Stages don't have. A run with nothing to do ends done, having changed nothing.
+{{#hasFindings}}
+
+The Routine's earlier findings, by key. Use the same key for the same thing:
+
+{{#findings}}
+- {{key}}: "{{title}}" (Task {{taskId}}), {{state}}
+{{/findings}}
+{{/hasFindings}}
+`,
+});
+
 /** Every Brief template, which `Briefs` loads together. */
 export const BRIEF_TEMPLATES = [
   NEW_CHAT_THREAD_BRIEF,
@@ -568,4 +650,5 @@ export const BRIEF_TEMPLATES = [
   BRIEF_OFFICE_TOOLS,
   BRIEF_FILES_SPACES,
   BRIEF_INSTALLED_APPS,
+  BRIEF_ROUTINE,
 ] as const;

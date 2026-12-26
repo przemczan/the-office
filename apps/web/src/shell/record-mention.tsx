@@ -8,6 +8,8 @@ import { installedAppQueries } from "../api/installed-apps.ts";
 import { serverQueries } from "../api/servers.ts";
 import { ideaQueries, initiativeQueries, taskQueries } from "../api/work.ts";
 import { MENTION_KINDS } from "./mentions/mention-words.ts";
+import { ToolMark } from "./tool-mark.tsx";
+import { useToolOnShelf } from "./use-tool-on-shelf.ts";
 import "./record-mention.css";
 
 /**
@@ -19,9 +21,9 @@ export const OpenMentionedDecisionContext = createContext<
 >(undefined);
 
 /**
- * A Task, Initiative, Decision, Idea, Server or Installed app mentioned in a message (spec §2.4),
- * shown as a chip linking to it in the app, named as the record is now. Until it is read, or once it
- * is gone, the words written stand. Its `data-markdown-href` is the link it was written as, which
+ * A Task, Initiative, Decision, Idea, Server, Installed app or Shelf tool mentioned in a message
+ * (spec §2.4), shown as a chip linking to it in the app, named as the record is now. Until it is
+ * read, or once it is gone, the words written stand. Its `data-markdown-href` is the link it was written as, which
  * copying it from the message writes back.
  */
 export function RecordMention({
@@ -63,6 +65,8 @@ export function RecordMention({
           source={source}
         />
       );
+    case "shelf-tool":
+      return <ShelfToolMention toolId={link.toolId} written={written} source={source} />;
   }
 }
 
@@ -225,6 +229,34 @@ function InstalledAppMention({
     >
       <Icon name={MENTION_KINDS["installed-app"].icon} size={12} />
       {name ?? shownWords(written, "installed-app")}
+    </Link>
+  );
+}
+
+function ShelfToolMention({
+  toolId,
+  written,
+  source,
+}: {
+  readonly toolId: string;
+  readonly written: ReactNode;
+  readonly source: string;
+}): ReactNode {
+  const tool = useToolOnShelf(toolId);
+  return (
+    <Link
+      data-markdown-href={source}
+      className="record-mention"
+      to="/tools/$toolId"
+      params={{ toolId }}
+      title="Tool"
+    >
+      {tool ? (
+        <ToolMark tool={tool} size="chip" />
+      ) : (
+        <Icon name={MENTION_KINDS["shelf-tool"].icon} size={12} />
+      )}
+      {tool?.name ?? shownWords(written, "shelf-tool")}
     </Link>
   );
 }

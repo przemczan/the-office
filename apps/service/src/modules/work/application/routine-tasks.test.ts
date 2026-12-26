@@ -11,8 +11,9 @@ import { TaskLeftQueue, TaskNotStartedInAutoMode } from "../domain/queue-events.
 import type { WindowReading } from "../domain/cap-waits.js";
 import type { RoutineTaskOpening } from "../domain/routine-task.js";
 import { stateChangeCauseWords } from "../domain/state-change.js";
-import { RoutineTaskNotStarted, TaskParked } from "../domain/task-events.js";
+import { RoutineTaskNotStarted, TaskParked, TaskStateChanged } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
+import { DayRecords } from "../ports/day-records.js";
 import { TaskRepository } from "../ports/task-repository.js";
 import { ANN_LEE } from "../domain/work.fixtures.js";
 import { startWorkApplication, type WorkApplication } from "../work-application.fixtures.js";
@@ -140,6 +141,45 @@ describe("a Routine's run's Task", () => {
 
     expect(standings).toMatchObject([{ taskId: opening.id, status: { state: "running" } }]);
     expect(standings[0]?.startedAt).toBeInstanceOf(Date);
+  });
+
+  it("is Done and archived at once by a quiet end, and not among the day's finished Tasks", async () => {
+    const [quiet, loud] = [anOpening(), anOpening()];
+    const moves: TaskStateChanged[] = [];
+    work.app.get(EventBus).subscribe(TaskStateChanged, (event) => void moves.push(event));
+    await routineTasks().open(quiet);
+    await tasks().completeQuietly(quiet.id);
+    await routineTasks().open(loud);
+    await tasks().complete(loud.id, []);
+
+    const ended = await tasks().read(quiet.id);
+    expect(ended).toMatchObject({
+      state: "done",
+      archivedBy: { kind: "office" },
+      routineRun: { endedQuietly: true },
+    });
+    expect(ended.archivedAt).toBeInstanceOf(Date);
+    expect(
+      moves.filter(({ to }) => to === "done").map((move) => [move.taskId, move.quiet]),
+    ).toEqual([
+      [quiet.id, true],
+      [loud.id, false],
+    ]);
+    const hour = 60 * 60 * 1000;
+    const done = await work.app.get(DayRecords).tasksDone({
+      start: new Date(Date.now() - hour),
+      end: new Date(Date.now() + hour),
+    });
+    const ids = done.map(({ id }) => id);
+    const standings = await work.app.get(RoutineTaskStandings).ofTasks([quiet.id, loud.id]);
+    expect(new Map(standings.map((each) => [each.taskId, each.endedQuietly]))).toEqual(
+      new Map([
+        [quiet.id, true],
+        [loud.id, false],
+      ]),
+    );
+    expect(ids).toContain(loud.id);
+    expect(ids).not.toContain(quiet.id);
   });
 
   it("names the user who pressed Run now as who started it", async () => {

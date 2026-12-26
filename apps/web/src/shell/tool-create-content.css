@@ -1,0 +1,51 @@
+/* What a tool asks to create, whole (tool-create-content.tsx). */
+.tool-create-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font: var(--type-body-sm);
+}
+
+.tool-create-facts dt {
+  color: var(--fg-3);
+}
+
+.tool-create-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-create-tag {
+  display: inline-block;
+  margin: 0 6px 2px 0;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.tool-create-words {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.tool-create-words > b {
+  display: block;
+  font: 600 15px/1.4 var(--font-sans);
+  white-space: pre-wrap;
+}
+
+.tool-create-words > p {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.tool-create-note {
+  margin: 0;
+  font: var(--type-caption);
+  color: var(--fg-3);
+}

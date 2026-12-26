@@ -35,6 +35,7 @@ import {
   SkillUpdateFound,
   SkillUpdateGone,
 } from "../../skills/index.js";
+import { ShelfToolChanged, ShelfToolRecordChanged } from "../../shelf-tools/index.js";
 import {
   IdeaCaptured,
   IdeaDropped,
@@ -60,6 +61,8 @@ import {
   OfficeStatusCardsForTests,
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
+  ToolRequestsWaitingForTests,
+  ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
   OfficeUpdateAvailableForTests,
@@ -98,6 +101,8 @@ describe("NowService", () => {
           officeFireAlarm: OfficeFireAlarmForTests,
           resumePlans: ResumePlansForTests,
           standInChoicesWaiting: StandInChoicesWaitingForTests,
+          toolVersionsWaiting: ToolVersionsWaitingForTests,
+          toolRequestsWaiting: ToolRequestsWaitingForTests,
           pullRequestsWaiting: PullRequestsWaitingForTests,
           skillUpdatesFound: SkillUpdatesFoundForTests,
           officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -476,6 +481,101 @@ describe("NowService", () => {
     await events.publish(new InitiativeStateChanged(initiativeId, "shaping", "active"));
 
     await vi.waitFor(() => expect(announced.at(-1)?.now.shaping).toEqual([]));
+  });
+
+  it("lists a Tool version that waits for the user, until the Tool shelf lists it no more", async () => {
+    const toolId = randomUUID();
+    const waiting = app.get(ToolVersionsWaitingForTests);
+    waiting.versions = [
+      {
+        tool: {
+          id: toolId,
+          name: "Release radar",
+          icon: "radar",
+          colour: "blue",
+          switchedOff: { at: new Date("2026-12-20T09:00:00Z") },
+        },
+        version: 8,
+        madeAt: new Date("2026-12-24T09:00:00Z"),
+        asksFor: ["read-ideas"],
+        waitsFor: [
+          { kind: "maker-lacks", lacks: ["web"] },
+          { kind: "older-data", by: "Ann Lee" },
+        ],
+      },
+    ];
+
+    expect((await readNow()).needsYou).toEqual([
+      {
+        kind: "tool-version",
+        tool: {
+          id: toolId,
+          name: "Release radar",
+          icon: "radar",
+          colour: "blue",
+          state: "switched-off",
+        },
+        version: 8,
+        asksFor: ["read-ideas"],
+        waitsFor: [
+          { kind: "maker-lacks", lacks: ["web"] },
+          { kind: "older-data", by: "Ann Lee" },
+        ],
+        waitingSince: "2026-12-24T09:00:00.000Z",
+      },
+    ]);
+
+    await events.publish(new ShelfToolChanged(toolId));
+    await vi.waitFor(() =>
+      expect(announced.at(-1)?.now.needsYou).toMatchObject([{ kind: "tool-version", version: 8 }]),
+    );
+    waiting.versions = [];
+    await events.publish(new ShelfToolChanged(toolId));
+    await vi.waitFor(() => expect(announced.at(-1)?.now.needsYou).toEqual([]));
+  });
+
+  it("lists what a tool asks to create, until it is answered", async () => {
+    const toolId = randomUUID();
+    const waiting = app.get(ToolRequestsWaitingForTests);
+    const content = {
+      record: "task",
+      title: "Update OpenSSL",
+      description: "",
+      projectId: "p1",
+      priority: "high",
+      kind: "chore",
+      tags: ["security"],
+    } as const;
+    const askedAt = new Date("2026-12-24T09:00:00Z");
+    const request = {
+      id: randomUUID(),
+      toolId,
+      toolName: "Advisory watch",
+      toolIcon: "radar",
+      toolColour: "blue",
+      content,
+      askedAt,
+      answerableUntil: new Date(Date.now() + 60_000),
+    };
+    waiting.requests = [request];
+
+    await events.publish(new ShelfToolRecordChanged(toolId));
+
+    await vi.waitFor(() =>
+      expect(announced.at(-1)?.now.needsYou).toMatchObject([{ kind: "tool-request" }]),
+    );
+    expect((await readNow()).needsYou).toEqual([
+      {
+        kind: "tool-request",
+        requestId: request.id,
+        tool: { id: toolId, name: "Advisory watch", icon: "radar", colour: "blue" },
+        content,
+        waitingSince: "2026-12-24T09:00:00.000Z",
+      },
+    ]);
+    waiting.requests = [];
+    await events.publish(new ShelfToolRecordChanged(toolId));
+    await vi.waitFor(() => expect(announced.at(-1)?.now.needsYou).toEqual([]));
   });
 
   describe("Waiting for you", () => {

@@ -19,6 +19,7 @@ export const MENTION_KINDS = {
   idea: { word: "Idea", icon: "lightbulb" },
   server: { word: "Server", icon: "server" },
   "installed-app": { word: "Installed app", icon: "layout-grid" },
+  "shelf-tool": { word: "tool", icon: "wrench" },
 } as const;
 
 export type MentionKind = keyof typeof MENTION_KINDS;

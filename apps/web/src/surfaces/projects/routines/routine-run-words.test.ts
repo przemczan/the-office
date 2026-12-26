@@ -1,6 +1,7 @@
 import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  findingCountsWords,
   publishedAs,
   ranNowToast,
   runCostWords,
@@ -40,6 +41,17 @@ describe("a Routine's run in words", () => {
     expect(publishedAs({ kind: "pull-request-opened", commit, pullRequestUrl })).toBe(
       "Pull request #42",
     );
+  });
+
+  it("counts a run's findings, one that came back as opened", () => {
+    const task = { id: "t", title: "T" };
+    expect(findingCountsWords([{ how: "came-back", task }])).toBe("1 opened");
+    expect(
+      findingCountsWords([
+        { how: "found-again", task },
+        { how: "found-again", task },
+      ]),
+    ).toBe("2 found again");
   });
 
   it("folds only Skipped runs that are next to each other", () => {
