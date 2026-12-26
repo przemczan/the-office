@@ -2,17 +2,23 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { timeMark } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { FIRST_CLAUDE_CODE_ENGINE, UsageWindowsRead } from "../../engine/index.js";
 import { TaskLeftQueue, TaskNotStartedInAutoMode } from "../domain/queue-events.js";
+import type { WindowReading } from "../domain/cap-waits.js";
 import type { RoutineTaskOpening } from "../domain/routine-task.js";
 import { stateChangeCauseWords } from "../domain/state-change.js";
-import { RoutineTaskNotStarted } from "../domain/task-events.js";
+import { RoutineTaskNotStarted, TaskParked } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
+import { TaskRepository } from "../ports/task-repository.js";
 import { ANN_LEE } from "../domain/work.fixtures.js";
 import { startWorkApplication, type WorkApplication } from "../work-application.fixtures.js";
 import { ownProjectsQueue } from "../adapters/postgres/postgres-queue-repository.fixtures.js";
+import { AccountWindowsForTests, TaskStageRunsNowForTests } from "../ports/work-ports.fixtures.js";
+import { RoutineCapParks } from "./routine-cap-parks.js";
 import { FireAlarmService } from "./fire-alarm-service.js";
 import { QueueService } from "./queue-service.js";
 import { RoutineTaskStandings } from "./routine-task-standings.js";
@@ -74,6 +80,41 @@ const startCauses = async (id: string) =>
     .filter(({ to }) => to === "in-progress")
     .map(({ by }) => stateChangeCauseWords(by));
 
+function readFiveHourWindow(fiveHour: WindowReading): void {
+  work.app.get(AccountWindowsForTests).reading = {
+    readAt: new Date(),
+    fiveHour,
+    sevenDay: { percentUsed: 0, resetsAt: undefined },
+  };
+}
+
+/** The window read at `percentUsed`, and the reading announced as Engine announces it. */
+async function newReading(percentUsed: number, resetsAt: Date): Promise<void> {
+  readFiveHourWindow({ percentUsed, resetsAt });
+  const windows = {
+    fiveHour: { percentUsed, resetsAt },
+    sevenDay: { percentUsed: 0, resetsAt: undefined },
+    source: "rate-limit-headers",
+  } as const;
+  await work.app
+    .get(EventBus)
+    .publish(new UsageWindowsRead(FIRST_CLAUDE_CODE_ENGINE.id, windows, new Date(), true));
+}
+
+/** An Agent Stage of the Task runs on the engine, or a Stage with no session when undefined. */
+function runStage(taskId: string, engineId: string | undefined): void {
+  work.app.get(TaskStageRunsNowForTests).unfinished.set(taskId, {
+    id: randomUUID(),
+    number: 1,
+    stageName: "Implement",
+    threadId: undefined,
+    engineId,
+  });
+}
+
+const queuedOf = async (id: string) =>
+  (await work.app.get(QueueService).list()).find(({ taskId }) => taskId === id);
+
 /** Refuses the next Start, as a vacant Role does. */
 function refuseStart(reason: string): void {
   work.app.get(StartService).start = () => Promise.reject(new TaskRefused([reason]));
@@ -123,6 +164,42 @@ describe("a Routine's run's Task", () => {
     }
   });
 
+  it("waits in the queue at its Routine's cap, though no cap of the engine is set, until the user starts it past it", async () => {
+    const opening = anOpening();
+    const resetsAt = new Date(Date.now() + 30 * 60 * 1000);
+    readFiveHourWindow({ percentUsed: 50, resetsAt });
+
+    await routineTasks().open(opening);
+
+    const queued = (await work.app.get(QueueService).list()).find(
+      ({ taskId }) => taskId === opening.id,
+    );
+    expect(queued?.shortReasons).toEqual([
+      `Routine's cap (50% of the 5-hour window) · resets ${timeMark(resetsAt, "short")}`,
+    ]);
+
+    await work.app
+      .get(StartService)
+      .start(opening.id, { onOverlap: undefined, usageCaps: "start-anyway" }, ANN_LEE);
+
+    const started = await tasks().read(opening.id);
+    expect(started.state).toBe("in-progress");
+    expect(started.routineRun?.usageCapLifted).toBe(true);
+  });
+
+  it("starts from the queue once a reading shows its engine under the Routine's cap", async () => {
+    const opening = anOpening();
+    const resetsAt = new Date(Date.now() + 3 * 60 * 60 * 1000);
+    readFiveHourWindow({ percentUsed: 80, resetsAt });
+    await routineTasks().open(opening);
+    expect((await tasks().read(opening.id)).state).toBe("ready");
+
+    readFiveHourWindow({ percentUsed: 10, resetsAt });
+    await work.app.get(QueueService).release();
+
+    expect((await tasks().read(opening.id)).state).toBe("in-progress");
+  });
+
   it("is Dropped and archived when its Start is refused, and stays so when opened again", async () => {
     const opening = anOpening();
     refuseStart("Nobody fills the Role Developer.");
@@ -160,5 +237,84 @@ describe("a Routine's run's Task", () => {
       .publish(new TaskLeftQueue(opening.id, "refused", ["Its Pipeline is Broken."]));
 
     expect((await tasks().read(opening.id)).state).toBe("in-progress");
+  });
+});
+
+/** A started run's Task, its Stage as `runStage` runs it. */
+async function runningTask(engineId: string | undefined): Promise<string> {
+  const opening = anOpening();
+  await routineTasks().open(opening);
+  runStage(opening.id, engineId);
+  return opening.id;
+}
+
+describe("a Routine's running Task whose cap is passed", () => {
+  const resetsAt = new Date(Date.now() + 3 * 60 * 60 * 1000);
+
+  it("is Parked with its resume queued, and goes on once a reading shows the use under the cap", async () => {
+    const id = await runningTask(FIRST_CLAUDE_CODE_ENGINE.id);
+    const parks: TaskParked[] = [];
+    work.app.get(EventBus).subscribe(TaskParked, (event) => void parks.push(event));
+
+    await newReading(50, resetsAt);
+    expect((await tasks().read(id)).state).toBe("in-progress");
+
+    await newReading(51, resetsAt);
+
+    const parked = await tasks().read(id);
+    expect(parked.state).toBe("parked");
+    expect(parked.routineRun?.parkedByCap).toBe("resume-queued");
+    expect(parks).toMatchObject([{ taskId: id, byRoutineCap: true }]);
+    expect((await queuedOf(id))?.shortReasons).toEqual([
+      `Routine's cap (50% of the 5-hour window) · resumes ${timeMark(resetsAt, "short")}`,
+    ]);
+
+    await newReading(10, resetsAt);
+
+    const resumed = await tasks().read(id);
+    expect(resumed.state).toBe("in-progress");
+    expect(resumed.routineRun?.parkedByCap).toBeUndefined();
+  });
+
+  it("goes on past the cap for the rest of its run once the user resumes it past it", async () => {
+    const id = await runningTask(FIRST_CLAUDE_CODE_ENGINE.id);
+    await newReading(60, resetsAt);
+
+    await work.app
+      .get(StartService)
+      .unpark(id, { onOverlap: undefined, usageCaps: "start-anyway" }, ANN_LEE);
+    await newReading(70, resetsAt);
+
+    expect((await tasks().read(id)).state).toBe("in-progress");
+  });
+
+  it("isn't parked while no Agent Stage runs on the engine, but before the next one starts", async () => {
+    const id = await runningTask(undefined);
+    await newReading(60, resetsAt);
+    expect((await tasks().read(id)).state).toBe("in-progress");
+
+    const parks = work.app.get(RoutineCapParks);
+    expect(await parks.holdForRoutineCap(id, FIRST_CLAUDE_CODE_ENGINE.id)).toBe(true);
+    expect((await tasks().read(id)).state).toBe("parked");
+  });
+
+  it("queues the resume a stop of The Office came before, and never one the user took out", async () => {
+    const id = await runningTask(FIRST_CLAUDE_CODE_ENGINE.id);
+    await newReading(60, resetsAt);
+    await work.app.get(QueueService).takeOut(id);
+    const parks = work.app.get(RoutineCapParks);
+
+    await parks.start();
+    expect(await queuedOf(id)).toBeUndefined();
+
+    await work.app.get(TaskRepository).update(id, (task) => ({
+      task: {
+        ...task,
+        routineRun: task.routineRun && { ...task.routineRun, parkedByCap: "resume-to-queue" },
+      },
+      event: new TaskParked(id, "in-progress", [], undefined, true),
+    }));
+    await parks.start();
+    expect(await queuedOf(id)).toBeDefined();
   });
 });

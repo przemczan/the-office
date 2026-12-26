@@ -62,6 +62,13 @@ export class UsageWindowsRead extends DomainEvent {
   }
 }
 
+/** A turn's or a Window start's tokens were added to the engine's use today, which its Daily caps count. */
+export class DayUsageCounted extends DomainEvent {
+  constructor(readonly engineId: EngineId) {
+    super();
+  }
+}
+
 /**
  * Settings › Engines added an engine, so a Claude Code engine's config folder is made. It carries
  * no more than the id and kind: an API engine's key never travels in an event.

@@ -149,7 +149,7 @@ export class ScriptStageRunner implements StageRunner<"script">, OnModuleInit {
     const discarded = await this.stageGit.settleInterrupted(run, task, expected, stoppedBy);
     return interruptedOutcome(stoppedBy, discarded, {
       cutShortBy: interruption.cutShortBy,
-      heldByUser: interruption.heldByUser,
+      ...interruption.asker,
     });
   }
 }

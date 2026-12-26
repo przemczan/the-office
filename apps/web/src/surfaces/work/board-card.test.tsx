@@ -234,4 +234,14 @@ describe("a queued card in the Queued column", () => {
     expect(page.querySelector('[aria-label="Place 3"]')).toBeNull();
     expect(page.querySelector(".held-by-other-work")).toBeNull();
   });
+
+  it("says on a Parked card's mark which usage cap holds its resume", async () => {
+    const reason = "Routine's cap (50% of the 5-hour window) · resumes 14:30";
+    const page = await card(
+      { ...TASK, state: "parked" },
+      { queued: { ...queued(false), shortReasons: [reason], usageShortReasons: [reason] } },
+    );
+
+    expect(page.querySelector(`[aria-label="Parked · ${reason}"]`)).not.toBeNull();
+  });
 });

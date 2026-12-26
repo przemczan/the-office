@@ -21,6 +21,7 @@ import {
 } from "./stage-words.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
 import { ProjectChip } from "../../shell/project-chip.tsx";
+import { usageReasonsOf } from "../../shell/work/queue-reasons.ts";
 import { KindGlyph, PriorityGlyph, TaskStateBadge } from "../../shell/work/task-state-badge.tsx";
 import { DropNote } from "./drop-note.tsx";
 import { OffBoardTaskBadge } from "../../shell/work/off-board-task-badge.tsx";
@@ -300,7 +301,10 @@ function TaskHead({
         words={taskBarWords(task, {
           ...(planner && { planner }),
           ...(plannersThreadOpen && { plannersThreadOpen }),
-          ...(queued && { queuedPlace: queued.place }),
+          ...(queued && {
+            queuedPlace: queued.place,
+            usageReasons: usageReasonsOf(queued),
+          }),
           ...(task.state === "parked" && { waits: parkedWaits(task, everyTask ?? []) }),
         })}
         actions={actions}

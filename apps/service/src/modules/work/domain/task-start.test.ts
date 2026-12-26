@@ -191,6 +191,26 @@ describe("startTask", () => {
     );
   });
 
+  it("lifts the Routine's cap for the rest of the run once started past the usage caps", () => {
+    const routineRun = {
+      routineId: "nightly",
+      title: "Nightly",
+      number: 3,
+      publishing: "waits-for-you",
+      usageCap: { fiveHour: 50, sevenDay: 80, dailyCap: 50 },
+    } as const;
+    const ofRoutine = {
+      ...ready,
+      routineRun: { ...routineRun, parkedByCap: "resume-queued" as const },
+    };
+
+    const waited = startTask(ofRoutine, conditions, held([]), ANN_LEE);
+    const past = startTask(ofRoutine, conditions, held([]), ANN_LEE, "start-anyway");
+
+    expect(waited.task.routineRun).toEqual(routineRun);
+    expect(past.task.routineRun).toEqual({ ...routineRun, usageCapLifted: true });
+  });
+
   it("waits naming the Initiative when its engine override gives the engine", () => {
     const forced = onWorkWithStandIns(60, [], { forcedBy: "initiative" });
 

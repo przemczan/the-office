@@ -289,6 +289,8 @@ export interface HeldRun {
   readonly by: StageInterruption;
   /** The user whose Pause or Stop held it, when known. */
   readonly byUser?: HoldingUser;
+  /** Set when the Task's Routine's cap parked it, rather than a user's Pause. */
+  readonly byRoutineCap?: true;
   /** Set when The Office recorded it without starting it, having restarted between Stages. */
   readonly notStarted?: true;
   /**
@@ -524,7 +526,17 @@ function laterStages(
 /** The section for a run held before, or undefined when it has nothing to say. */
 function heldSection(
   prompts: PromptTexts,
-  { by, byUser, notStarted, cutShort, guidance, refused, standInChosen, choice }: HeldRun,
+  {
+    by,
+    byUser,
+    byRoutineCap,
+    notStarted,
+    cutShort,
+    guidance,
+    refused,
+    standInChosen,
+    choice,
+  }: HeldRun,
 ): string | undefined {
   const who = holdingUserWords(byUser);
   const byTheUser = by === "stop" || by === "pause";
@@ -533,7 +545,8 @@ function heldSection(
   const text = renderedPart(prompts, STAGE_HELD, {
     notStarted: notStarted === true,
     stop: by === "stop",
-    pause: by === "pause",
+    pause: by === "pause" && !byRoutineCap,
+    routineCap: by === "pause" && byRoutineCap === true,
     alarm: by === "alarm" && !standIn,
     usageWindow: by === "usage-window" && !standIn,
     standIn,

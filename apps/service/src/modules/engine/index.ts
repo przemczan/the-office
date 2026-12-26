@@ -55,6 +55,7 @@ export {
 } from "./application/usage-windows-now.js";
 export type { UsageWindowRatios } from "./domain/usage-window-samples.js";
 export {
+  DayUsageCounted,
   EngineAdded,
   EngineDown,
   EngineRemoved,

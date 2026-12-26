@@ -430,8 +430,8 @@ export class TaskPaused extends DomainEvent {
 }
 
 /**
- * The user Parked the Task (spec §2.4.5): held as a Pause holds it, its running Stage once the
- * Agent's current turn ends, but counting against no limit. `from` is the state it was in;
+ * The user, or its Routine's cap, Parked the Task (spec §2.4.5, §2.20): held as a Pause holds it, its
+ * running Stage once the Agent's current turn ends, but counting against no limit. `from` is the state it was in;
  * `waitingFor` the Tasks it waits for, whose Done queues its resume; `user` is who parked it.
  */
 export class TaskParked extends DomainEvent {
@@ -440,6 +440,8 @@ export class TaskParked extends DomainEvent {
     readonly from: TaskState,
     readonly waitingFor: readonly string[] = [],
     readonly user?: UserRef,
+    /** Whether its Routine's cap parked it, rather than a user. */
+    readonly byRoutineCap: boolean = false,
   ) {
     super();
   }

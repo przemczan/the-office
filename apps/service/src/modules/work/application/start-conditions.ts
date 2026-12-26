@@ -4,6 +4,7 @@ import { ScheduledExitHold } from "../../busy-work/index.js";
 import {
   EngineModels,
   EngineSessions,
+  hasUsageWindows,
   usageWindowWords,
   type EngineCapability,
   type EngineId,
@@ -12,6 +13,7 @@ import {
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import type {
   DailyCapsAtStart,
+  RoutineCapAtStart,
   UsageAtStart,
   UsedUpAtStart,
   WindowsAtStart,
@@ -30,7 +32,7 @@ import {
   type StartConditions,
 } from "../domain/task-start.js";
 import type { PipelineStage } from "../domain/usage-estimate.js";
-import type { EngineCaps, UsageSettings } from "../domain/usage-settings.js";
+import type { EngineCaps, UsageSettings, WindowCaps } from "../domain/usage-settings.js";
 import { AccountWindows } from "../ports/account-windows.js";
 import { KnownPeople, type KnownPerson } from "../ports/known-people.js";
 import { KnownProjects, type KnownProject } from "../ports/known-projects.js";
@@ -129,7 +131,7 @@ export class StartConditionsReader {
       this.engineModels.standIns(),
     ]);
     const now = this.schedule.now();
-    const estimateOf = await this.estimates.estimator(weighed);
+    const estimateOf = await this.estimates.estimatorAtStart(weighed);
     const daily = await this.dailyCaps.of(usageSettings.caps, weighed, estimateOf);
     const engineNames = new Map(standIns.engines.map(({ id, name }) => [id, name] as const));
     const scheduledExitWait = this.exitHold.waitWords();
@@ -249,8 +251,10 @@ export class StartConditionsReader {
     const [estimate, cascade] = await Promise.all([estimateOf(task), reads.cascadeOf(task)]);
     const engineIds = cascade.cascadeEngines;
     // With no Agent Stage on an engine nothing is handed on, so the Office's list stands in; an
-    // engine override gives an empty list, so none stands in for a forced engine.
-    const order = cascade.forcedBy ? [] : (cascade.standIns ?? standIns.standInEngines);
+    // engine override gives an empty list, so none stands in for a forced engine, nor for a
+    // Routine's Task's.
+    const forcedBy = cascade.forcedBy ?? (task.routineRun && "routine");
+    const order = forcedBy ? [] : (cascade.standIns ?? standIns.standInEngines);
     const listed = order.filter((engineId) => standIns.engines.some(({ id }) => id === engineId));
     const usage = {
       now,
@@ -260,6 +264,7 @@ export class StartConditionsReader {
       daily: daily.filter(({ engineId }) => engineIds.includes(engineId)),
       engineNames,
       usedUp: engineIds.flatMap((engineId) => this.usedUpOf(engineId) ?? []),
+      routineCap: this.routineCapOf(task, engineIds, { daily, standIns }),
     };
     return {
       usage,
@@ -269,8 +274,43 @@ export class StartConditionsReader {
         cascadeEngines: engineIds,
         ...(engineIds.length > 0 && { capable }),
         standIns: engineIds.length === 0 ? [] : await readEach(listed, standInEngineOf),
-        ...(cascade.forcedBy && { forcedBy: cascade.forcedBy }),
+        ...(forcedBy && { forcedBy }),
       },
+    };
+  }
+
+  /**
+   * The cap of the Task's Routine on each of its engines: of the engine's windows, or of its Daily
+   * caps on one with none. At 100% only the engine's own caps hold it (spec §2.20 Defaults).
+   */
+  private routineCapOf(
+    { routineRun, state }: Task,
+    engineIds: readonly EngineId[],
+    { daily, standIns }: Pick<OfficeUsageAtStart, "daily" | "standIns">,
+  ): RoutineCapAtStart | undefined {
+    if (!routineRun || routineRun.usageCapLifted) return undefined;
+    const { fiveHour, sevenDay, dailyCap } = routineRun.usageCap;
+    const engines = standIns.engines.filter(({ id }) => engineIds.includes(id));
+    const windowless = engines.filter((engine) => !hasUsageWindows(engine)).map(({ id }) => id);
+    const shareOf = (cap: number | undefined): number | undefined =>
+      cap === undefined || dailyCap >= 100 ? undefined : (cap * dailyCap) / 100;
+    return {
+      windows: engines
+        .filter(hasUsageWindows)
+        .map(({ id }) =>
+          this.windowsUnder(id, { fiveHour: windowCap(fiveHour), sevenDay: windowCap(sevenDay) }),
+        ),
+      daily: daily
+        .filter(({ engineId }) => windowless.includes(engineId))
+        .map((engineDaily) => ({
+          ...engineDaily,
+          caps: {
+            tokens: shareOf(engineDaily.caps.tokens),
+            dollars: shareOf(engineDaily.caps.dollars),
+          },
+        })),
+      dailyPercent: dailyCap,
+      resuming: state === "parked",
     };
   }
 
@@ -292,12 +332,15 @@ export class StartConditionsReader {
   /** The engine id's windows as a Start weighs them; undefined while no Window cap is set for it. */
   private windowsOf(engineId: EngineId, caps: readonly EngineCaps[]): WindowsAtStart | undefined {
     const windowCaps = caps.find((engineCaps) => engineCaps.engineId === engineId)?.windows;
-    if (!windowCaps) return undefined;
+    return windowCaps && this.windowsUnder(engineId, windowCaps);
+  }
+
+  private windowsUnder(engineId: EngineId, caps: WindowCaps): WindowsAtStart {
     const reading = this.windows.of(engineId);
     const startedSinceReading = reading
       ? this.startsSinceReading.expectedOf(engineId, reading.readAt)
       : NOTHING_SINCE_READING;
-    return { engineId, caps: windowCaps, reading, startedSinceReading };
+    return { engineId, caps, reading, startedSinceReading };
   }
 
   private usedUpOf(engineId: EngineId): UsedUpAtStart | undefined {
@@ -306,4 +349,9 @@ export class StartConditionsReader {
       ? undefined
       : { engineId, windowWords: usageWindowWords(window.window), until: window.until };
   }
+}
+
+/** A Routine's cap of a window; none at 100%. */
+function windowCap(cap: number): number | undefined {
+  return cap >= 100 ? undefined : cap;
 }

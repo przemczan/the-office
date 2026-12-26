@@ -162,6 +162,7 @@ describe("TaskGitState: the Task's rules", () => {
       number: 3,
       stageName: "Review",
       threadId: undefined,
+      engineId: undefined,
     });
 
     const [reason] = await refusalOf(gitState.discard("task-1", DISCARD, AUTHOR));

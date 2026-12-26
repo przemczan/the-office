@@ -89,6 +89,14 @@ export class UsageEstimates {
   }
 
   /**
+   * As `estimator`, for what a Start weighs: made even with no measure ticked, as a Routine's cap
+   * holds then too (spec §2.20, "Usage cap").
+   */
+  async estimatorAtStart(weighed: readonly TaskSummary[]): Promise<TaskEstimator> {
+    return this.estimating(weighed, await this.tickedMeasures());
+  }
+
+  /**
    * The Usage estimate each of `starting` has as it starts, by Task id, read before Start's hold:
    * made even with no measure ticked, its `measures` empty then, as Start saves it to measure the
    * estimates' precision.

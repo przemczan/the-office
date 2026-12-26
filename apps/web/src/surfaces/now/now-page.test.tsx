@@ -503,6 +503,36 @@ describe("Now's Queue", () => {
     expect(row?.textContent).not.toContain("Off-board Task");
   });
 
+  it("says a queued resume's Task is Parked, before what holds it", async () => {
+    const reason = "Routine's cap (50% of the 5-hour window) · resumes 14:30";
+    const task = {
+      taskId: QUEUED_TASK_ID,
+      title: "Update the dependencies",
+      projectId: "p1",
+      madeFor: null,
+    };
+    const { page } = await openNowWith({
+      ...NOW,
+      running: [{ ...task, state: "parked", pausedBy: null, resumesAt: null, stage: null }],
+      queue: [
+        {
+          ...task,
+          place: 1,
+          reasons: ["The Routine's cap would be passed."],
+          shortReasons: [reason],
+          usageShortReasons: [reason],
+        },
+      ],
+    });
+
+    await until(() =>
+      expect(
+        queuedRow(page, "Update the dependencies")?.querySelector(".now-queued-reasons")
+          ?.textContent,
+      ).toBe(`Parked · ${reason}`),
+    );
+  });
+
   it("shows no reasons nor separator for a queued Task with no reasons and no estimate", async () => {
     const { page } = await openNowWith({
       ...NOW,

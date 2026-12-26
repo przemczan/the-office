@@ -54,6 +54,7 @@ import {
   type NewlyNamedStageRoles,
   type TaskEnginesChange,
 } from "./stage-role-engines.js";
+import { RoutineCaps } from "./routine-caps.js";
 import { RoleEngineCascade, type TaskSessionPlace } from "./role-engine-cascade.js";
 import { StageThreadMessages, type StageRunThreadWindow } from "./stage-thread-messages.js";
 import {
@@ -205,6 +206,24 @@ export class StageRoleEnginesForTests extends StageRoleEngines {
     return [...roleKeys]
       .filter((roleKey) => this.incapableRoles.has(roleKey))
       .map((roleKey) => `${change.place}, the ${roleKey}'s engine can't work an Agent Stage.`);
+  }
+}
+
+/**
+ * Work's caps of Routines: each engine is under every cap until a test adds it to `passed`; `hold`
+ * parks the Task as Work does. Every question asked is kept.
+ */
+@Injectable()
+export class RoutineCapsForTests extends RoutineCaps {
+  readonly passed = new Set<string>();
+  readonly asked: { readonly taskId: string; readonly engineId: string }[] = [];
+  hold: (taskId: string) => Promise<void> = () => Promise.resolve();
+
+  async holdForRoutineCap(taskId: string, engineId: string): Promise<boolean> {
+    this.asked.push({ taskId, engineId });
+    if (!this.passed.has(engineId)) return false;
+    await this.hold(taskId);
+    return true;
   }
 }
 
@@ -1636,6 +1655,7 @@ export class PipelinesPortsForTestsModule {
       SessionPeopleForTests,
       StageRoleEnginesForTests,
       RoleEngineCascadeForTests,
+      RoutineCapsForTests,
       RunEnvironmentDefinitionsForTests,
       TaskConsultationsForTests,
       ProposalAppliers,

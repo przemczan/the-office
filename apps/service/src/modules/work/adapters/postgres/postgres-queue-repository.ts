@@ -5,6 +5,7 @@ import { forgettingReads } from "../../../../platform/database/read-scope.js";
 import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
 import type { QueuedTask, QueueReordering, Release, Starting } from "../../domain/queue.js";
 import type { QueuedBlockers } from "../../domain/queue-order.js";
+import { resumeJoinedQueue } from "../../domain/routine-task.js";
 import type { Task } from "../../domain/task.js";
 import type { TaskChange } from "../../domain/task-changes.js";
 import { TaskStarted, type TaskResumed } from "../../domain/task-events.js";
@@ -81,6 +82,7 @@ export class PostgresQueueRepository extends QueueRepository {
         } else {
           await saveQueued(transaction, starting.queued);
           await savePlaces(transaction, starting.replaced);
+          await saveResumeJoined(transaction, task);
         }
         return starting;
       }),
@@ -254,6 +256,16 @@ async function savePlaces(
   for (const { taskId, place } of replaced) {
     await transaction.update(queue).set({ place }).where(eq(queue.taskId, taskId));
   }
+}
+
+/** Keeps that the resume of a Task its Routine's cap parked joined the queue, as it joins it. */
+async function saveResumeJoined(transaction: Transaction, task: Task): Promise<void> {
+  const joined = resumeJoinedQueue(task);
+  if (!joined) return;
+  await transaction
+    .update(tasks)
+    .set({ routineRun: joined.routineRun })
+    .where(eq(tasks.id, task.id));
 }
 
 /**

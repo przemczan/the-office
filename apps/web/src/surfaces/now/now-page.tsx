@@ -40,7 +40,11 @@ import { narrowed, type Narrowed } from "../../shell/project-filter/project-filt
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { durationWords, momentWords } from "../../shell/time.ts";
 import { useClock } from "../../shell/use-clock.ts";
-import { distinctShortReasons, queueReasonsOf } from "../../shell/work/queue-reasons.ts";
+import {
+  distinctShortReasons,
+  parkedWords,
+  queueReasonsOf,
+} from "../../shell/work/queue-reasons.ts";
 import { UsageEstimateLine, useUsageEstimate } from "../../shell/work/usage-estimate-line.tsx";
 import { TASK_STATE_TONES, taskStateWords } from "../../shell/work/work-words.ts";
 import { AgentsSection } from "./agents-section.tsx";
@@ -89,7 +93,7 @@ export function NowPage(): ReactNode {
             <>
               <PanelHeading icon="list-ordered" title="Queue" count={String(now.queue.length)} />
               <Feed>
-                <QueueFeed queue={now.queue} projects={projects} />
+                <QueueFeed queue={now.queue} running={now.running} projects={projects} />
               </Feed>
             </>
           )}
@@ -219,12 +223,17 @@ function RunningCard({
  */
 function QueueFeed({
   queue,
+  running,
   projects,
 }: {
   readonly queue: readonly QueuedOnNow[];
+  readonly running: readonly RunningTask[];
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const { shown, elsewhere } = useNarrowedByProject(queue);
+  const parked = new Set(
+    running.filter(({ state }) => state === "parked").map(({ taskId }) => taskId),
+  );
   return (
     <>
       {shown.length === 0 && <EmptyCard>Nothing is queued in these Projects.</EmptyCard>}
@@ -232,7 +241,7 @@ function QueueFeed({
         <ol className="now-queue">
           {shown.map((task) => (
             <li key={task.taskId}>
-              <QueuedRow task={task} projects={projects} />
+              <QueuedRow task={task} parked={parked.has(task.taskId)} projects={projects} />
             </li>
           ))}
         </ol>
@@ -248,9 +257,12 @@ function QueueFeed({
  */
 function QueuedRow({
   task,
+  parked,
   projects,
 }: {
   readonly task: QueuedOnNow;
+  /** It waits for its resume, not its Start. */
+  readonly parked: boolean;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
   const estimate = useUsageEstimate(task.taskId);
@@ -274,7 +286,9 @@ function QueuedRow({
       <ProjectChip projectId={task.projectId} projects={projects} />
       {shortReasons.length > 0 && (
         <Tooltip content={reasons.map(({ reason }) => reason).join(" ")} focusable>
-          <span className="now-queued-reasons">{shortReasons.join(" · ")}</span>
+          <span className="now-queued-reasons">
+            {parked ? parkedWords(shortReasons) : shortReasons.join(" · ")}
+          </span>
         </Tooltip>
       )}
       <UsageEstimateLine estimate={estimate} compact />

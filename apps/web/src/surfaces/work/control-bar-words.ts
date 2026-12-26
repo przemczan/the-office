@@ -1,4 +1,5 @@
 import type { Initiative, Task, TaskSummary } from "@the-office/contracts";
+import { parkedWords } from "../../shell/work/queue-reasons.ts";
 import { parkedUntilWords } from "./park-words.ts";
 import type { ControlBarWords } from "./record-actions.tsx";
 
@@ -17,12 +18,15 @@ export function taskBarWords(
     planner,
     plannersThreadOpen = false,
     queuedPlace,
+    usageReasons = [],
     waits = [],
   }: {
     readonly planner?: string;
     /** Whether the Planner's planning Thread is open on it, as Plan with… opens it in Backlog. */
     readonly plannersThreadOpen?: boolean;
     readonly queuedPlace?: number;
+    /** What of its usage holds it in the queue, such as its Routine's cap. */
+    readonly usageReasons?: readonly string[];
     /** The Tasks a Parked Task still waits for. */
     readonly waits?: readonly Pick<TaskSummary, "title">[];
   },
@@ -86,6 +90,14 @@ export function taskBarWords(
           lead: `Parked until ${parkedUntilWords(waits)}.`,
           words:
             "It counts against no limit meanwhile, then resumes by itself when its turn comes.",
+          icon: "square-parking",
+          tone: "hold",
+        };
+      }
+      if (queuedPlace !== undefined && usageReasons.length > 0) {
+        return {
+          lead: `${parkedWords(usageReasons)}.`,
+          words: `Its resume is queued, place ${queuedPlace}, and goes on by itself.`,
           icon: "square-parking",
           tone: "hold",
         };

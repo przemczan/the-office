@@ -315,6 +315,20 @@ describe("AgentStageRunner, a turn refused for a used-up usage window with a Sta
     expect(pipelines.tasks.usageWindowPauses).toHaveLength(1);
   });
 
+  it("pauses a Routine's Task until the reset, though a Stand-in Engine has room (spec §2.20)", async () => {
+    const standInFor = await start([A_REFUSED_SESSION], [HOME.id]);
+
+    const taskId = await walkStages(pipelines, [implement], undefined, {
+      routineRun: { publishing: "on-its-own" },
+    });
+
+    const [held] = await runsOf(pipelines, taskId);
+    expect(held).toMatchObject({ heldBy: "usage-window", engineSwitches: [] });
+    expect(held?.outcome).not.toHaveProperty("refused.standInChoice");
+    expect(standInFor).not.toHaveBeenCalled();
+    expect(pipelines.tasks.usageWindowPauses).toHaveLength(1);
+  });
+
   it("pauses, not fails, when the session can't be moved to the Stand-in Engine", async () => {
     await start([A_REFUSED_SESSION], [HOME.id]);
     pipelines.stageThreads.switchFails = new Error("The session couldn't be carried over.");

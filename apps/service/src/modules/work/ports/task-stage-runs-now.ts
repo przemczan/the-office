@@ -5,6 +5,8 @@ export interface UnfinishedStageRun {
   readonly stageName: string;
   /** Its Agent Stage's Thread; undefined for a Script Stage's run and before it opens one. */
   readonly threadId: string | undefined;
+  /** The engine its Agent Stage's session runs on; undefined as `threadId` is. */
+  readonly engineId: string | undefined;
 }
 
 /**

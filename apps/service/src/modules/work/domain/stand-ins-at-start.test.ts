@@ -366,7 +366,7 @@ describe("standInsWithStarted", () => {
 });
 
 /** The Task's engine forced by an override, with no list, as the cascade gives it then. */
-function forced(forcedBy: "task" | "initiative"): StandInsAtStart {
+function forced(forcedBy: "task" | "initiative" | "routine"): StandInsAtStart {
   return { ...standIns([]), forcedBy };
 }
 
@@ -404,6 +404,32 @@ describe("onStandIns under an engine override", () => {
       short: `Work is set for its Initiative · resets ${timeMark(IN_THREE_HOURS, "short")}`,
       usage: true,
     });
+  });
+
+  it("waits for the reset of a Routine's Task's engine, as it takes no Stand-in Engine", () => {
+    const weighed = onStandIns(usage(), forced("routine"));
+
+    expect(weighed.standIns).toEqual([]);
+    expect(weighed.waits.at(-1)).toEqual({
+      reason: `A Routine takes no Stand-in Engine, so its Task waits for Work's reset ${timeMark(IN_THREE_HOURS, "sentence")}.`,
+      short: `A Routine takes no Stand-in Engine · resets ${timeMark(IN_THREE_HOURS, "short")}`,
+      usage: true,
+    });
+  });
+
+  it("holds a Routine's Task at its Routine's cap, but not past the usage caps", () => {
+    const room = usage({ windows: [] });
+    const atItsCap = {
+      ...room,
+      routineCap: { windows: [windows("work", 90)], daily: [], dailyPercent: 50, resuming: false },
+    };
+
+    const held = onStandIns(atItsCap, forced("routine"));
+
+    expect(held.waits).toHaveLength(1);
+    expect(held.waits[0]?.short).toContain("Routine's cap (80% of the 5-hour window)");
+    expect(held.resets).toEqual([IN_THREE_HOURS]);
+    expect(onStandIns(atItsCap, forced("routine"), "start-anyway").waits).toEqual([]);
   });
 
   it("hands nothing on even to a listed Stand-in Engine with room, as the override forces it", () => {

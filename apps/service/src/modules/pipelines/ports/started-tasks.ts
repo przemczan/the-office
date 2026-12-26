@@ -38,8 +38,16 @@ export interface StartedTask {
    * which end Skipped as it starts (spec 2.3.1); undefined for any other Task.
    */
   readonly publishBranch?: { readonly skippedStageKeys: readonly string[] } | undefined;
-  /** A Routine's Task's own copy of the publishing choice (spec 2.20); undefined for any other. */
-  readonly routineRun?: { readonly publishing: "waits-for-you" | "on-its-own" } | undefined;
+  /**
+   * What a Routine's Task keeps of its run (spec 2.20): its own copy of the publishing choice, and
+   * `parkedByCap` while its Routine's cap holds it Parked; undefined for any other.
+   */
+  readonly routineRun?:
+    | {
+        readonly publishing: "waits-for-you" | "on-its-own";
+        readonly parkedByCap?: string;
+      }
+    | undefined;
 }
 
 /**

@@ -71,6 +71,8 @@ export type StageOutcome = (
       readonly interrupted?: StageInterruption;
       /** The user whose Pause or Stop interrupted it, when one did since users exist. */
       readonly heldByUser?: HoldingUser;
+      /** Set when the Task's Routine's cap parked it (spec §2.20), rather than a user's Pause. */
+      readonly heldByRoutineCap?: true;
       /**
        * Set on a run The Office recorded without starting it, as it found it had restarted
        * between Stages: the Stage starts only once the user says so.

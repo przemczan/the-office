@@ -210,10 +210,17 @@ export function isStartable({ state }: Pick<Task, "state">): boolean {
   return state === "ready" || state === "parked";
 }
 
+function routineRunStarted({ routineRun }: Task, usageCaps: UsageCapsChoice): Task["routineRun"] {
+  if (!routineRun) return undefined;
+  const { parkedByCap: _over, ...run } = routineRun;
+  return usageCaps === "start-anyway" ? { ...run, usageCapLifted: true } : run;
+}
+
 /**
  * Ready → In progress, counted against the first Agent Stage's person: by the user's Start, or by
  * the queue as the Task's turn comes. Refuses with every reason. Past the usage caps, it runs on
- * the engines `usageOnStandIns` chooses past them.
+ * the engines `usageOnStandIns` chooses past them, and a Routine's Task has its Routine's cap lifted
+ * for the rest of the run (spec §2.20, "Parked by the cap").
  */
 export function startTask(
   task: Task,
@@ -230,9 +237,10 @@ export function startTask(
   if (!hasPipeline(task)) throw new TaskRefused([NO_PIPELINE_YET]);
   const personRole = conditions.stages && firstAgentStage(conditions.stages)?.role;
   const { standIns: engineStandIns } = usageOnStandIns(conditions, usageCaps);
+  const routineRun = routineRunStarted(task, usageCaps);
   return withStateChange(
     {
-      task: { ...task, state: "in-progress", personRole, engineStandIns },
+      task: { ...task, state: "in-progress", personRole, engineStandIns, routineRun },
       // A Parked Task's held Stage goes on where it was; a Ready Task's Stages start.
       event:
         task.state === "parked"

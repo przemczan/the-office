@@ -17,6 +17,7 @@ import {
 } from "react";
 import { counted } from "../../shell/pipelines/pipeline-words.ts";
 import { ProjectMark } from "../../shell/project-mark.tsx";
+import { parkedWords, usageReasonsOf } from "../../shell/work/queue-reasons.ts";
 import { KindMark, PriorityIcon } from "../../shell/work/task-state-badge.tsx";
 import { useUsageEstimate } from "../../shell/work/usage-estimate-line.tsx";
 import { usageEstimateWords } from "../../shell/work/usage-estimate-words.ts";
@@ -153,7 +154,13 @@ export function BoardCard({
           />
         );
       case "parked":
-        return <StateMark key={mark.kind} words={taskStateWords("parked")} icon="square-parking" />;
+        return (
+          <StateMark
+            key={mark.kind}
+            words={parkedWords(queued ? usageReasonsOf(queued) : [])}
+            icon="square-parking"
+          />
+        );
       case "dropped":
         return <StateMark key={mark.kind} words={taskStateWords("dropped")} icon="circle-x" />;
       case "blocked":

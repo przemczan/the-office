@@ -84,4 +84,12 @@ describe("taskBarWords for a Parked Task", () => {
       "Parked, its resume queued, place 1.",
     );
   });
+
+  it("names the usage cap that holds its queued resume, and until when", () => {
+    const usageReasons = ["Routine's cap (50% of the 5-hour window) · resumes 14:30"];
+    expect(taskBarWords(parked, { queuedPlace: 2, usageReasons })).toMatchObject({
+      lead: "Parked · Routine's cap (50% of the 5-hour window) · resumes 14:30.",
+      words: "Its resume is queued, place 2, and goes on by itself.",
+    });
+  });
 });

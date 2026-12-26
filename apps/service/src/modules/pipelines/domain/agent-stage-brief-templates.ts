@@ -364,7 +364,7 @@ export const STAGE_HELD = promptTemplate({
   domain: "pipelines",
   name: "Stage held before",
   description:
-    "The part of a Stage's message that says how its last run was held (Stop, Pause, the fire alarm, the usage window or a restart), where its edits stand, and the route its Agent already chose.",
+    "The part of a Stage's message that says how its last run was held (Stop, Pause, its Routine's cap, the fire alarm, the usage window or a restart), where its edits stand, and the route its Agent already chose.",
   variables: {
     notStarted: {
       kind: "flag",
@@ -373,6 +373,11 @@ export const STAGE_HELD = promptTemplate({
     },
     stop: { kind: "flag", description: "A user stopped the run." },
     pause: { kind: "flag", description: "A user paused the run." },
+    routineCap: {
+      kind: "flag",
+      description:
+        "The cap of the Task's Routine parked the run, until the engine's use allowed it.",
+    },
     alarm: { kind: "flag", description: "The fire alarm held the run." },
     usageWindow: {
       kind: "flag",
@@ -432,6 +437,11 @@ export const STAGE_HELD = promptTemplate({
 
 {{whoCapitalized}} paused this Stage after your last turn, and has resumed it. Your edits are in the worktree as you left them: go on with the Stage's work from there, and end with its result.
 {{/pause}}
+{{#routineCap}}
+## Parked by the Routine's cap
+
+The engine's use passed the cap of this Task's Routine, so The Office parked the Task after your last turn, and has resumed it. Your edits are in the worktree as you left them: go on with the Stage's work from there, and end with its result.
+{{/routineCap}}
 {{#alarm}}
 ## Held by the fire alarm
 

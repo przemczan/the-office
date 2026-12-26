@@ -91,6 +91,13 @@ export interface RoutineRunOfTask {
     readonly sevenDay: number;
     readonly dailyCap: number;
   };
+  /** Set once the user started or resumed it past the usage caps: the cap holds it no more. */
+  readonly usageCapLifted?: true;
+  /**
+   * Set while its cap holds it Parked: whether its resume is still to join the queue, or joined it,
+   * from when on taking it out is the user's.
+   */
+  readonly parkedByCap?: "resume-to-queue" | "resume-queued";
 }
 
 /** One unit of work in one Project, done when its Definition of Done is met. */

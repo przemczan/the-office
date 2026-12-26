@@ -1,9 +1,11 @@
+import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
   publishedAs,
   ranNowToast,
   runCostWords,
   runDueWords,
+  runReasons,
   runsRowsOf,
   whyNotRunNow,
 } from "./routine-run-words.ts";
@@ -54,6 +56,15 @@ describe("a Routine's run in words", () => {
     expect(whyNotRunNow(aRoutine({ openRun: aRoutineRun() }))).toBe(
       'Its last Task, "Update the dependencies", is still open.',
     );
+  });
+
+  it("words what holds its Task in the reader's time, each reason once", () => {
+    const reset = new Date();
+    reset.setHours(14, 30, 0, 0);
+    const reason = `Routine's cap (50% of the 5-hour window) · resumes ${timeMark(reset.toISOString(), "short")}`;
+    expect(runReasons({ kind: "parked", reasons: [reason, reason] })).toEqual([
+      "Routine's cap (50% of the 5-hour window) · resumes 14:30",
+    ]);
   });
 
   it("tells a queued run from a started one", () => {

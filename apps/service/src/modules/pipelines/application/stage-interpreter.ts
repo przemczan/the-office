@@ -34,7 +34,7 @@ import { asFlow } from "../domain/flow.js";
 import { gateActionOfAnswer, gateActionProblems, gateEvent } from "../domain/gate.js";
 import { nextMove, passingUnasked, type NextMove } from "../domain/pipeline-walk.js";
 import { STAGE_KIND_NAMES, type Stage } from "../domain/stage.js";
-import { closingOf, interruptedOutcome } from "../domain/stage-interruption.js";
+import { closingOf, interruptedOutcome, type PauseAsker } from "../domain/stage-interruption.js";
 import type {
   StageInterruption,
   StageOutcome,
@@ -78,6 +78,8 @@ import {
 import { KnownPeople } from "../ports/known-people.js";
 import { StageDecisions } from "../ports/stage-decisions.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
+import { RoleEngineCascade } from "../ports/role-engine-cascade.js";
+import { RoutineCaps } from "../ports/routine-caps.js";
 import { StageThreads } from "../ports/stage-threads.js";
 import { StartedTasks, type StartedTask } from "../ports/started-tasks.js";
 import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
@@ -118,6 +120,8 @@ type WalkStep =
   | { readonly step: "passed-unasked" }
   /** A Stage left unticked ended Skipped at once: its start and end, to be told. */
   | { readonly step: "skipped"; readonly events: readonly DomainEvent[] }
+  /** A Routine's Task comes to an Agent Stage of `roleKey`, once its Routine's cap lets it. */
+  | { readonly step: "weigh-routine-cap"; readonly roleKey: string }
   | StartedStep
   | {
       readonly step: "halt";
@@ -190,6 +194,8 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     private readonly conditionCommands: ConditionCommands,
     private readonly runningNow: StageRunsRunningNow,
     private readonly openGateDecisions: OpenGateDecisions,
+    private readonly cascade: RoleEngineCascade,
+    private readonly routineCaps: RoutineCaps,
   ) {}
 
   onModuleInit(): void {
@@ -200,12 +206,16 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       // The Stage runner pauses a Task for a used-up usage window once it held the run itself.
       if (by === "usage-window") return;
       if (by === "alarm") await this.interrupt(taskId, "alarm");
-      else await this.interrupt(taskId, "pause", user && holdingUserOf(user));
+      else await this.interrupt(taskId, "pause", askedBy(user));
     });
     // Park holds the run as Pause does, once the Agent's current turn ends.
-    this.events.subscribe(TaskParked, ({ taskId, user }) => {
+    this.events.subscribe(TaskParked, ({ taskId, user, byRoutineCap }) => {
       this.endFailingWalk(taskId);
-      return this.interrupt(taskId, "pause", user && holdingUserOf(user));
+      return this.interrupt(
+        taskId,
+        "pause",
+        byRoutineCap ? { heldByRoutineCap: true } : askedBy(user),
+      );
     });
     // Only ASAP sets a hard stop; the softer ways let each running Stage end by itself.
     this.events.subscribe(AlarmSounded, ({ hardStopAt }) => {
@@ -213,7 +223,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     });
     this.events.subscribe(TaskStopped, ({ taskId, user }) => {
       this.endFailingWalk(taskId);
-      return this.interrupt(taskId, "stop", user && holdingUserOf(user));
+      return this.interrupt(taskId, "stop", askedBy(user));
     });
     this.events.subscribe(ScheduledExitCancelled, () => this.walkHeldForExit());
     this.events.subscribe(TaskStateChanged, async ({ taskId, from, to }) => {
@@ -385,19 +395,21 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   /**
    * Holds the Stage run of the Task's walk, if one goes on: its runner stops the Agent's turn now
    * (Stop) or once it ends (Pause, the fire alarm), and ends the run as interrupted. A walk about to start one
-   * records it held without running it. The run records what the user asked, and `heldByUser`, who
-   * asked, so a start after a crash honours it.
+   * records it held without running it. The run records what was asked, and the user who asked, so
+   * a start after a crash honours it; that its Routine's cap asked is on the Task.
    */
   async interrupt(
     taskId: string,
     interruption: AskedInterruption,
-    heldByUser?: HoldingUser,
+    asker: PauseAsker = {},
   ): Promise<void> {
-    this.interruptions.get(taskId)?.request(interruption, heldByUser);
+    this.interruptions.get(taskId)?.request(interruption, asker);
     const running = (await this.runs.list(taskId)).at(-1);
     if (!running || running.outcome) return;
     // Weighed against what the run records as it is held, so a Pause and a Stop at once keep the Stop.
-    await this.runs.update(running.id, (held) => holdStageRun(held, interruption, heldByUser));
+    await this.runs.update(running.id, (held) =>
+      holdStageRun(held, interruption, asker.heldByUser),
+    );
   }
 
   /**
@@ -537,11 +549,11 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     const own = await this.taskStages.find(id);
     if (!own) return;
     const held = task.state === "in-progress" && (await this.tasks.holdForFireAlarm(id));
-    const { state, pausedBy } = held ? await this.tasks.read(id) : task;
+    const { state, pausedBy, routineRun } = held ? await this.tasks.read(id) : task;
     const runs = await this.runs.list(id);
     const last = runs.at(-1);
     if (last && !last.outcome) {
-      await this.endLeftRunning(last, runs.slice(0, -1), { state, pausedBy });
+      await this.endLeftRunning(last, runs.slice(0, -1), { state, pausedBy, routineRun });
     }
     if (state === "in-progress") this.walkInBackground(id);
   }
@@ -556,7 +568,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   private async endLeftRunning(
     run: StageRun,
     earlierRuns: readonly StageRun[],
-    held: Pick<StartedTask, "state" | "pausedBy">,
+    held: Pick<StartedTask, "state" | "pausedBy" | "routineRun">,
   ): Promise<void> {
     const interruption: StageInterruption = run.heldBy ?? heldByAfterRestart(held);
     const { heldByUser } = run;
@@ -569,6 +581,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     const outcome = interruptedOutcome(interruption, discarded, {
       cutShortBy: "restart",
       heldByUser,
+      ...(held.routineRun?.parkedByCap && { heldByRoutineCap: true }),
     });
     const endedAt = new Date();
     const ended = await this.runs.update(run.id, (stored) => endStageRun(stored, outcome, endedAt));
@@ -638,6 +651,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     // Locked once the Task is Ready, so one read serves the whole walk.
     const record = await this.records.read(taskId);
     const definitionOfDone = await this.checkedDefinitionOfDone(taskId, record);
+    let roleUnderCap: string | undefined;
     while (!this.stopping) {
       // Before the state is read, so a Stop after the read interrupts the run it leads to.
       const interruption = new StageRunInterruption();
@@ -647,9 +661,17 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       if (task.state !== "in-progress") return;
       // Read afresh each move, so an edit of the Task's Stages for the Task applies to the next one.
       const step = await this.taskStages.holding(taskId, ({ stages }) =>
-        this.takeNextMove(taskId, stages, record, interruption, task),
+        this.takeNextMove(taskId, stages, record, interruption, task, roleUnderCap),
       );
+      roleUnderCap = undefined;
       if (step.step === "over") return;
+      if (step.step === "weigh-routine-cap") {
+        // Once the Task's Stages are free again: parking takes the Task's lock, which Restart from…
+        // holds as it takes the Stages'.
+        if (await this.heldForRoutineCap(task, step.roleKey)) return;
+        roleUnderCap = step.roleKey;
+        continue;
+      }
       if (step.step === "weighed" || step.step === "passed-unasked") continue;
       if (step.step === "skipped") {
         // Told once the Task's Stages are free again, as a run's start and end are.
@@ -673,7 +695,8 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   /**
    * The walk's next move, taken while no edit can change the Task's Stages: a run started and
    * saved, or a condition's command weighed, so the routes it decides between stay as they are.
-   * Over when another walk of the Task moved first, or The Office is stopping.
+   * Over when another walk of the Task moved first, or The Office is stopping. `roleUnderCap` is the
+   * Role whose engine was just found under the cap of the Task's Routine.
    */
   private async takeNextMove(
     taskId: string,
@@ -681,6 +704,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     record: TaskRecord,
     interruption: StageRunInterruption,
     task: StartedTask,
+    roleUnderCap: string | undefined,
   ): Promise<WalkStep> {
     const allRuns = await this.runs.list(taskId);
     // Runs before the latest Start over are history only (spec §2.4.5).
@@ -731,6 +755,9 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     }
     const { stage, carriedFailure, sentBack, restarted } = move;
     const roleKey = stage.kind === "agent" ? staffedRole(stage) : undefined;
+    if (task.routineRun && roleKey !== undefined && roleKey !== roleUnderCap) {
+      return { step: "weigh-routine-cap", roleKey };
+    }
     const choice = heldRunChoice(stage.key, runs);
     const started = startStageRun(
       {
@@ -754,6 +781,19 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       stages: asFlow(staffed),
       earlierRuns: runs,
     };
+  }
+
+  /**
+   * Whether a Routine's Task was parked before its next Agent Stage, as the engine `roleKey` works
+   * it on is past the Routine's cap (spec §2.20, "Parked by the cap"): the Stages before it, such as
+   * a Script Stage, went on, as they spend nothing there.
+   */
+  private async heldForRoutineCap(
+    { id, projectId }: StartedTask,
+    roleKey: string,
+  ): Promise<boolean> {
+    const engine = await this.cascade.engineFor(roleKey, { projectId, taskId: id });
+    return engine !== null && this.routineCaps.holdForRoutineCap(id, engine.engineId);
   }
 
   /**
@@ -868,9 +908,7 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
     const { stage, run, interruption } = work;
     // Held before it began, so it did nothing to discard.
     if (interruption.requested) {
-      return interruptedOutcome(interruption.requested, [], {
-        heldByUser: interruption.heldByUser,
-      });
+      return interruptedOutcome(interruption.requested, [], interruption.asker);
     }
     const ended = this.runningNow.began(stage.kind);
     try {
@@ -992,9 +1030,9 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
   }
 }
 
-/** The user Work's event names, as the run keeps them. */
-function holdingUserOf({ userId, name }: HoldingUser): HoldingUser {
-  return { userId, name };
+/** The user Work's event names, if it names one, as the run keeps them. */
+function askedBy(user: HoldingUser | undefined): PauseAsker {
+  return user ? { heldByUser: { userId: user.userId, name: user.name } } : {};
 }
 
 /** What holds a run left running with nothing recorded on it, by the state of its Task. */

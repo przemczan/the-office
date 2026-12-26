@@ -70,6 +70,20 @@ export interface DailyCapsAtStart {
   readonly inProgress: DayUse;
 }
 
+/**
+ * A Routine's own cap, on the engines its Task runs on (spec §2.20, "Usage cap"): each engine's
+ * windows, or its Daily caps on one with none, with the Routine's caps in place of the engine's own.
+ */
+export interface RoutineCapAtStart {
+  readonly windows: readonly WindowsAtStart[];
+  /** Each cap is the Routine's share of the engine's Daily cap. */
+  readonly daily: readonly DailyCapsAtStart[];
+  /** That share, in %. */
+  readonly dailyPercent: number;
+  /** Whether it holds a Parked Task's resume, whose short reason says when it resumes. */
+  readonly resuming: boolean;
+}
+
 /** The usage a Start weighs: the ticked measures, the Task's estimate and the caps it spends under. */
 export interface UsageAtStart {
   readonly now: Date;
@@ -84,6 +98,8 @@ export interface UsageAtStart {
   readonly engineNames: ReadonlyMap<EngineId, string>;
   /** Each engine id the Task's engines fall under whose usage window is used up now. */
   readonly usedUp: readonly UsedUpAtStart[];
+  /** Undefined for a Task no Routine made, and once the user started its run past the usage caps. */
+  readonly routineCap?: RoutineCapAtStart | undefined;
 }
 
 /** A cap the Start would pass, worded in full and short, with when it resets. */
@@ -115,8 +131,12 @@ const WINDOW_WORDS: Readonly<Record<UsageWindowName, string>> = {
 };
 
 /** "The Work account engine's", by the engine's name, or its id when no name is given. */
-function engineWords({ engineNames }: UsageAtStart, engineId: EngineId): string {
-  return `The ${engineNames.get(engineId) ?? engineId} engine's`;
+function engineWords(
+  { engineNames }: UsageAtStart,
+  engineId: EngineId,
+  article: "The" | "the" = "The",
+): string {
+  return `${article} ${engineNames.get(engineId) ?? engineId} engine's`;
 }
 
 /** Each Daily cap: the measure that ticks it, what it counts, and how its amounts are worded. */
@@ -155,20 +175,20 @@ export function capWaits(exceeded: readonly ExceededCap[], now: Date): CapWaits 
 }
 
 /**
- * What holds the Start for the caps it would pass, and for each engine it spends on whose usage
- * window is used up, whatever its caps say (spec §2.1, "A queue for Start"): until the last of
- * them resets.
+ * What holds the Start for the caps it would pass, for each engine it spends on whose usage window
+ * is used up, whatever its caps say (spec §2.1, "A queue for Start"), and for its Routine's own cap,
+ * which has no hour's exception: until the last of them resets.
  */
 export function startWaitsForUsage(usage: UsageAtStart): CapWaits {
   const caps = capWaits(exceededCaps(usage), usage.now);
-  const usedUp = usedUpWindows(usage);
-  if (usedUp.length === 0) return caps;
-  const resets = [caps.resetsAt, ...usedUp.map(({ resetsAt }) => resetsAt)].flatMap((reset) =>
+  const holding = [...usedUpWindows(usage), ...exceededRoutineCaps(usage)];
+  if (holding.length === 0) return caps;
+  const resets = [caps.resetsAt, ...holding.map(({ resetsAt }) => resetsAt)].flatMap((reset) =>
     reset === undefined ? [] : [reset.getTime()],
   );
   return {
     waits: [
-      ...usedUp.map(({ words, short }) => ({ reason: words, short, usage: true as const })),
+      ...holding.map(({ words, short }) => ({ reason: words, short, usage: true as const })),
       ...caps.waits,
     ],
     resetsAt: new Date(Math.max(...resets)),
@@ -260,19 +280,133 @@ export function exceededDailyCaps(usage: UsageAtStart): ExceededCap[] {
 }
 
 /**
+ * Each cap of the Task's Routine the Start would pass, whatever the ticked measures: counted as the
+ * engine's own caps are, but with no estimate of this Task a use at the cap holds it too.
+ */
+export function exceededRoutineCaps(usage: UsageAtStart): ExceededCap[] {
+  const { routineCap } = usage;
+  if (!routineCap) return [];
+  return [
+    ...exceededRoutineWindowCaps(usage, routineCap),
+    ...exceededRoutineDailyCaps(usage, routineCap),
+  ];
+}
+
+function exceededRoutineWindowCaps(
+  usage: UsageAtStart,
+  { windows, resuming }: RoutineCapAtStart,
+): ExceededCap[] {
+  return windows.flatMap(({ engineId, caps, reading, startedSinceReading }) =>
+    (["fiveHour", "sevenDay"] as const).flatMap((name) => {
+      const cap = caps[name];
+      const read = reading?.[name];
+      if (cap === undefined || !read?.resetsAt || read.resetsAt <= usage.now) return [];
+      const own = estimateOn(usage, engineId)?.windows?.[name];
+      const used = read.percentUsed + startedSinceReading[name];
+      if (!passesRoutineCap(used, own, cap)) return [];
+      const use = `${percent(read.percentUsed)} used, ${percent(startedSinceReading[name])} expected of the Tasks started since it was read`;
+      return [
+        {
+          engineId,
+          words: `The Routine's cap of ${percent(cap)} of ${engineWords(usage, engineId, "the")} ${WINDOW_WORDS[name]} would be passed: ${use}${ownWords(own, percent, "no estimate")}. It resets ${resetWords(read.resetsAt)}.`,
+          short: `Routine's cap (${percent(cap)} of the ${WINDOW_WORDS[name]}) · ${resetVerb(resuming)} ${shortResetWords(read.resetsAt)}`,
+          resetsAt: read.resetsAt,
+        },
+      ];
+    }),
+  );
+}
+
+function exceededRoutineDailyCaps(
+  usage: UsageAtStart,
+  { daily, dailyPercent, resuming }: RoutineCapAtStart,
+): ExceededCap[] {
+  const resetsAt = nextMidnight(usage.now);
+  return daily.flatMap(({ engineId, caps, today, inProgress }) => {
+    const estimate = estimateOn(usage, engineId);
+    return DAILY_MEASURES.flatMap(({ of, ownOf, amount, missing }) => {
+      const cap = caps[of];
+      const own = estimate && ownOf(estimate);
+      if (cap === undefined || !passesRoutineCap(today[of] + inProgress[of], own, cap)) return [];
+      const use = `${amount(today[of])} used today, ${amount(inProgress[of])} left of the estimates of the Tasks in progress`;
+      return [
+        {
+          engineId,
+          words: `The Routine's cap of ${amount(cap)}, ${percent(dailyPercent)} of ${engineWords(usage, engineId, "the")} Daily cap, would be passed: ${use}${ownWords(own, amount, missing)}. It resets ${resetWords(resetsAt)}.`,
+          short: `Routine's cap (${percent(dailyPercent)} of the Daily cap) · ${resetVerb(resuming)} ${shortResetWords(resetsAt)}`,
+          resetsAt,
+        },
+      ];
+    });
+  });
+}
+
+/**
+ * Whether the use of `engineId` alone is past the cap of the Task's Routine, which parks the Task
+ * while a Stage runs there (spec §2.20, "Parked by the cap"): no estimate counts, as it is running.
+ */
+export function pastRoutineCap(
+  { now, routineCap }: Pick<UsageAtStart, "now" | "routineCap">,
+  engineId: EngineId,
+): boolean {
+  if (!routineCap) return false;
+  const onWindows = routineCap.windows
+    .filter((windows) => windows.engineId === engineId)
+    .some(({ caps, reading }) =>
+      (["fiveHour", "sevenDay"] as const).some((name) => {
+        const cap = caps[name];
+        const read = reading?.[name];
+        if (cap === undefined || !read?.resetsAt || read.resetsAt <= now) return false;
+        return read.percentUsed > cap;
+      }),
+    );
+  return (
+    onWindows ||
+    routineCap.daily
+      .filter((daily) => daily.engineId === engineId)
+      .some(({ caps, today }) =>
+        DAILY_MEASURES.some(({ of }) => {
+          const cap = caps[of];
+          return cap !== undefined && today[of] > cap;
+        }),
+      )
+  );
+}
+
+function resetVerb(resuming: boolean): "resumes" | "resets" {
+  return resuming ? "resumes" : "resets";
+}
+
+function passesRoutineCap(used: number, own: number | undefined, cap: number): boolean {
+  return own === undefined ? used >= cap : used + own > cap;
+}
+
+/** " and 5% of this Task", or ", and this Task has no estimate". */
+function ownWords(
+  own: number | undefined,
+  amount: (value: number) => string,
+  missing: string,
+): string {
+  return own === undefined ? `, and this Task has ${missing}` : ` and ${amount(own)} of this Task`;
+}
+
+/**
  * The usage with `started`, a Task started in the same release, counted in: in each window as
  * started since the reading, and whole as left of a Task in progress, having used nothing yet.
  */
 export function withStarted(usage: UsageAtStart, started: readonly EngineUsage[]): UsageAtStart {
   const startedOn = (engineId: EngineId): EngineUsage | undefined =>
     started.find((estimate) => estimate.engineId === engineId);
-  return {
-    ...usage,
-    windows: usage.windows.map((windows) =>
+  const counted = <Weighed extends Pick<UsageAtStart, "windows" | "daily">>(
+    weighed: Weighed,
+  ): Weighed => ({
+    ...weighed,
+    windows: weighed.windows.map((windows) =>
       windowsWithStarted(windows, startedOn(windows.engineId)),
     ),
-    daily: usage.daily.map((daily) => dailyWithStarted(daily, startedOn(daily.engineId))),
-  };
+    daily: weighed.daily.map((daily) => dailyWithStarted(daily, startedOn(daily.engineId))),
+  });
+  return { ...counted(usage), routineCap: usage.routineCap && counted(usage.routineCap) };
 }
 
 /** One engine id's windows with `started`, its estimate there, counted as started since reading. */

@@ -1,7 +1,7 @@
 import type { Routine, RoutineRun, RoutineRunResult } from "@the-office/contracts";
 import { shortCommit } from "../../../shell/code-host-words.ts";
 import { tokensShort } from "../../../shell/conversation/context-words.ts";
-import { durationWords } from "../../../shell/time.ts";
+import { durationWords, timeMarkWords } from "../../../shell/time.ts";
 import type { ToneWords } from "../../../shell/tone-words.ts";
 import { weekdayMomentWords } from "./routine-words.ts";
 
@@ -54,9 +54,10 @@ export function runCostWords(
   return `${endedAt === null ? `for ${lasted}` : lasted} · ${tokensShort(tokens)} tokens`;
 }
 
-/** What holds a run's Task, or why it couldn't start; none for any other result. */
+/** What holds a run's Task, or why it couldn't start, each once; none for any other result. */
 export function runReasons(result: RoutineRunResult): readonly string[] {
-  return "reasons" in result ? result.reasons : [];
+  if (!("reasons" in result)) return [];
+  return [...new Set(result.reasons.map((reason) => timeMarkWords(reason)))];
 }
 
 type Published = Extract<RoutineRunResult, { kind: "published" }>["published"];
@@ -115,6 +116,6 @@ export function ranNowToast(title: string, run: RoutineRun): string {
   const { result } = run;
   const name = `${title}, run ${run.number}`;
   if (result.kind === "could-not-start")
-    return `${name}, couldn't start: ${result.reasons.join(" ")}`;
+    return `${name}, couldn't start: ${runReasons(result).join(" ")}`;
   return result.kind === "queued" ? `${name}, is queued.` : `${name}, started.`;
 }

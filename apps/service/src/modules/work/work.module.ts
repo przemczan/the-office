@@ -138,6 +138,7 @@ import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
 import { AttachmentContentsOfWork } from "./application/attachment-contents.js";
+import { RoutineCapParks } from "./application/routine-cap-parks.js";
 import { UsageWindowResumes } from "./application/usage-window-resumes.js";
 import { QueueService } from "./application/queue-service.js";
 import { StartConditionsReader } from "./application/start-conditions.js";
@@ -471,6 +472,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         AutoAcceptance,
         FireAlarmService,
         UsageWindowResumes,
+        RoutineCapParks,
         TaskConnectedDevices,
         TaskRecords,
         TaskStageEdits,
@@ -544,6 +546,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         OnboardingService,
         QueueService,
         UsageWindowResumes,
+        RoutineCapParks,
         RunEnvironmentSetUps,
         TaskConnectedDevices,
         TaskRecords,

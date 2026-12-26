@@ -86,6 +86,7 @@ describe("GET /tasks/:id/git-state", () => {
       number: 2,
       stageName: "Implement",
       threadId: undefined,
+      engineId: undefined,
     });
     gitStates().tasks.set(`${task.projectId}/${task.id}`, {
       lockHeld: true,
@@ -175,6 +176,7 @@ describe("GET /initiatives/:id/git-state", () => {
       number: 1,
       stageName: "Plan",
       threadId: undefined,
+      engineId: undefined,
     });
 
     const state = initiativeGitStateSchema.parse(
@@ -235,6 +237,7 @@ describe("GET /projects/:id/git-state", () => {
       number: 5,
       stageName: "Review",
       threadId: undefined,
+      engineId: undefined,
     });
     const head = { commit: COMMIT, branch: null };
     gitStates().projects.set(projectId, {

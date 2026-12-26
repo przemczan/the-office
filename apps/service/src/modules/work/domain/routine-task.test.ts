@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { byItsRoutine, createRoutineTask, type RoutineTaskOpening } from "./routine-task.js";
+import {
+  byItsRoutine,
+  createRoutineTask,
+  hasResumeToQueue,
+  parkForRoutineCap,
+  resumeJoinedQueue,
+  type RoutineTaskOpening,
+} from "./routine-task.js";
 import { stateChangeCauseWords, starterWords } from "./state-change.js";
-import type { RoutineRunOfTask } from "./task.js";
+import type { RoutineRunOfTask, Task } from "./task.js";
 
 const RUN: RoutineRunOfTask = {
   routineId: "routine-1",
@@ -45,5 +52,31 @@ describe("a Routine's Task", () => {
 
   it("is started by its Routine's run", () => {
     expect(starterWords(byItsRoutine(RUN))).toBe("the Routine Updates, run 12");
+  });
+});
+
+describe("parkForRoutineCap", () => {
+  const { task } = createRoutineTask(OPENING, "a", AT);
+  const running: Task = { ...task, state: "in-progress" };
+
+  it("parks the running Task by The Office, its resume still to join the queue", () => {
+    const parked = parkForRoutineCap(running);
+
+    expect(parked?.task.state).toBe("parked");
+    expect(parked?.event).toMatchObject({ from: "in-progress", byRoutineCap: true });
+    expect(parked?.stateChange && stateChangeCauseWords(parked.stateChange.by)).toBe(
+      "The Office: the Routine's cap was passed",
+    );
+    expect(parked && hasResumeToQueue(parked.task)).toBe(true);
+    const joined = parked && resumeJoinedQueue(parked.task);
+    expect(joined && hasResumeToQueue(joined)).toBe(false);
+  });
+
+  it("leaves a Task that isn't running, no Routine made, or whose cap the user lifted", () => {
+    expect(parkForRoutineCap({ ...running, state: "paused" })).toBeUndefined();
+    expect(parkForRoutineCap({ ...running, routineRun: undefined })).toBeUndefined();
+    expect(
+      parkForRoutineCap({ ...running, routineRun: { ...RUN, usageCapLifted: true } }),
+    ).toBeUndefined();
   });
 });

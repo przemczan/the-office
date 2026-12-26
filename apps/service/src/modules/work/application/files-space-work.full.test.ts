@@ -341,6 +341,7 @@ describe("Agents' changes on the work's History", () => {
       number: 1,
       stageName: "Implement",
       threadId: stageThread,
+      engineId: undefined,
     });
     const changes = work.app.get(FilesSpaceWorkChanges);
     const notice = (path: string, minute: number) => ({

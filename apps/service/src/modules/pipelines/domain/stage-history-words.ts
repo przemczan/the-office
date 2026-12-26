@@ -2,14 +2,13 @@ import { utcWords, withTimeMarksWordedInUtc } from "../../engine/index.domain.js
 import { routesFollowed, type FollowedRoute } from "./pipeline-walk.js";
 import { PUBLISH_RESULT_NAMES, publishResultOf } from "./publish-result.js";
 import { isPublishStage, STAGE_KIND_NAMES, type Stage } from "./stage.js";
-import { holdingUserWords } from "./stage-interruption.js";
+import { holdingUserWords, type PauseAsker } from "./stage-interruption.js";
 import type { CommandOutcome, StageCommandPurpose, StageCommandRun } from "./stage-command-run.js";
 import type {
   EngineSwitch,
   GateAction,
   PublishedWork,
   RefusedTurn,
-  HoldingUser,
   StageDecision,
   StageInterruption,
   StageOutcome,
@@ -364,11 +363,12 @@ function pullRequestWords(url: string | undefined): string {
   return url === undefined ? "" : `\nPull request: ${url}`;
 }
 
-/** How the run was interrupted, naming the user who paused or stopped it. */
+/** How the run was interrupted, naming who paused or stopped it. */
 function interruptionWords(
   interrupted: StageInterruption,
-  heldByUser: HoldingUser | undefined,
+  { heldByUser, heldByRoutineCap }: PauseAsker,
 ): string {
+  if (interrupted === "pause" && heldByRoutineCap) return "parked by its Routine's cap";
   if (interrupted === "stop") return `stopped by ${holdingUserWords(heldByUser)}`;
   if (interrupted === "pause") return `paused by ${holdingUserWords(heldByUser)}`;
   return INTERRUPTION_WORDS[interrupted];
@@ -382,7 +382,7 @@ const INTERRUPTION_WORDS: Readonly<Record<Exclude<StageInterruption, "stop" | "p
 
 function failedWhy(outcome: Extract<StageOutcome, { status: "failed" }>): string {
   const reasons = [
-    outcome.interrupted && interruptionWords(outcome.interrupted, outcome.heldByUser),
+    outcome.interrupted && interruptionWords(outcome.interrupted, outcome),
     outcome.notStarted && "recorded without starting, as The Office had restarted",
     outcome.cutShort && "its Agent's turn cut short",
     outcome.refused && refusedWords(outcome.refused),

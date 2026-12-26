@@ -24,6 +24,7 @@ import type { Stage } from "./domain/stage.js";
 import type { StageRun } from "./domain/stage-run.js";
 import type { DecisionAnswer } from "./domain/walk-decisions.js";
 import type { AskedDecision } from "./ports/stage-threads.js";
+import type { StartedTask } from "./ports/started-tasks.js";
 import { PipelinesModule } from "./pipelines.module.js";
 import {
   KnownPeopleForTests,
@@ -31,6 +32,7 @@ import {
   ProjectDefaultsForTests,
   PipelinesPortsForTestsModule,
   RoleEngineCascadeForTests,
+  RoutineCapsForTests,
   RunEnvironmentDefinitionsForTests,
   StageRoleEnginesForTests,
   TaskConsultationsForTests,
@@ -72,6 +74,7 @@ export interface PipelinesApplication {
   readonly threadSessions: TaskThreadSessionsForTests;
   readonly roleEngines: StageRoleEnginesForTests;
   readonly cascade: RoleEngineCascadeForTests;
+  readonly routineCaps: RoutineCapsForTests;
   readonly definitions: RunEnvironmentDefinitionsForTests;
   readonly consultations: TaskConsultationsForTests;
   readonly initiatives: PipelineInitiativesForTests;
@@ -166,6 +169,7 @@ async function startOn(
         sessionPeople: SessionPeopleForTests,
         stageRoleEngines: StageRoleEnginesForTests,
         roleEngineCascade: RoleEngineCascadeForTests,
+        routineCaps: RoutineCapsForTests,
         runEnvironmentDefinitions: RunEnvironmentDefinitionsForTests,
         taskConsultations: TaskConsultationsForTests,
         pipelineInitiatives: PipelineInitiativesForTests,
@@ -196,6 +200,7 @@ async function startOn(
     threadSessions: app.get(TaskThreadSessionsForTests, { strict: false }),
     roleEngines: app.get(StageRoleEnginesForTests, { strict: false }),
     cascade: app.get(RoleEngineCascadeForTests, { strict: false }),
+    routineCaps: app.get(RoutineCapsForTests, { strict: false }),
     definitions: app.get(RunEnvironmentDefinitionsForTests, { strict: false }),
     consultations: app.get(TaskConsultationsForTests, { strict: false }),
     initiatives: app.get(PipelineInitiativesForTests, { strict: false }),
@@ -203,11 +208,12 @@ async function startOn(
   };
 }
 
-/** A started Task following `stages`, walked until its walk stops. */
+/** A started Task following `stages`, as `task` says otherwise, walked until its walk stops. */
 export async function walkStages(
   { app, tasks }: PipelinesApplication,
   stages: readonly Stage[],
   taskId: string = randomUUID(),
+  task: Partial<StartedTask> = {},
 ): Promise<string> {
   await app.get(TaskStagesRepository, { strict: false }).save({
     taskId,
@@ -217,7 +223,7 @@ export async function walkStages(
     editedForTask: false,
     trace: undefined,
   });
-  tasks.put(taskId, { state: "in-progress", pipelineId: "for-tests" });
+  tasks.put(taskId, { state: "in-progress", pipelineId: "for-tests", ...task });
   const interpreter = app.get(StageInterpreter, { strict: false });
   interpreter.walkInBackground(taskId);
   await interpreter.walked(taskId);

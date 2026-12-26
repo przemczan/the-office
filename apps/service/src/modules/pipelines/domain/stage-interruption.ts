@@ -60,6 +60,12 @@ export function waitsForTheTurn(interruption: StageInterruption | undefined): bo
   return interruption !== undefined && !actsNow(interruption);
 }
 
+/** Who asked for a Pause or a Stop, where it is known: a user, or the Task's Routine's cap. */
+export interface PauseAsker {
+  readonly heldByUser?: HoldingUser | undefined;
+  readonly heldByRoutineCap?: true | undefined;
+}
+
 /** Whether `interruption` asks more of a run than `asked` already did, so it replaces it. */
 export function outranks(
   interruption: StageInterruption,
@@ -71,8 +77,8 @@ export function outranks(
 /**
  * How an interrupted run ends: failed, marked so the walk doesn't count a failure (spec §2.4,
  * §5.5). A Stop names what The Office discarded; a Pause, the fire alarm or a restart keeps the
- * worktree as the Agent left it, even once its turn was cut short. A Pause or a Stop names the
- * user who asked for it, `heldByUser`, when known.
+ * worktree as the Agent left it, even once its turn was cut short. A Pause or a Stop names who
+ * asked for it, when known.
  */
 export function interruptedOutcome(
   interruption: StageInterruption,
@@ -80,26 +86,25 @@ export function interruptedOutcome(
   {
     cutShortBy,
     refused,
-    heldByUser,
-  }: {
-    readonly cutShortBy?: CutShortBy;
-    readonly refused?: RefusedTurn;
-    readonly heldByUser?: HoldingUser | undefined;
+    ...asker
+  }: PauseAsker & {
+    readonly cutShortBy?: CutShortBy | undefined;
+    readonly refused?: RefusedTurn | undefined;
   } = {},
 ): StageOutcome {
-  const byUser = heldByUser && byTheUser(interruption) ? { heldByUser } : {};
+  const askedBy = keptAsker(interruption, asker);
   if (cutShortBy && waitsForTheTurn(interruption)) {
-    return cutShortOutcome(interruption, cutShortBy, byUser);
+    return cutShortOutcome(interruption, cutShortBy, askedBy);
   }
   const error =
     interruption === "usage-window" && refused
       ? usedUpWords(refused)
-      : errorOf(interruption, discardedPaths, heldByUser);
+      : errorOf(interruption, discardedPaths, askedBy);
   return {
     status: "failed",
     error,
     interrupted: interruption,
-    ...byUser,
+    ...askedBy,
     // Kept beside a stronger hold too, so the Stage is sent the refused message as it resumes.
     ...(refused && waitsForTheTurn(interruption) && { refused }),
   };
@@ -118,7 +123,7 @@ function usedUpWords({ engineName, windowWords, resetsAt }: RefusedTurn): string
 function cutShortOutcome(
   interruption: StageInterruption,
   cutShortBy: CutShortBy,
-  byUser: { readonly heldByUser?: HoldingUser },
+  askedBy: KeptAsker,
 ): StageOutcome {
   const cut =
     cutShortBy === "restart"
@@ -126,23 +131,41 @@ function cutShortOutcome(
       : "Its hard stop cut the Agent's last turn short";
   return {
     status: "failed",
-    error: `${heldWords(interruption, byUser.heldByUser)} ${cut}: the Stage's uncommitted edits stay in the worktree, maybe half-done, for it to go on with.`,
+    error: `${heldWords(interruption, askedBy)} ${cut}: the Stage's uncommitted edits stay in the worktree, maybe half-done, for it to go on with.`,
     interrupted: interruption,
     cutShort: true,
-    ...byUser,
+    ...askedBy,
   };
 }
 
-function heldWords(interruption: StageInterruption, heldByUser: HoldingUser | undefined): string {
+function heldWords(interruption: StageInterruption, askedBy: KeptAsker): string {
   if (interruption === "alarm") return "Held by the fire alarm.";
   return interruption === "usage-window"
     ? "Paused as the engine's usage window was used up."
+    : pausedWords(askedBy);
+}
+
+/** "Paused by the user Ann Lee.", or that its Routine's cap parked the Task. */
+function pausedWords({ heldByUser, heldByRoutineCap }: KeptAsker): string {
+  return heldByRoutineCap
+    ? "Parked, as the engine's use passed the Routine's cap."
     : `Paused by ${holdingUserWords(heldByUser)}.`;
 }
 
-/** Whether the user holds a run held so: by their Pause or their Stop. */
-function byTheUser(interruption: StageInterruption): boolean {
-  return interruption === "pause" || interruption === "stop";
+/** Who asked, as a held run's outcome keeps it. */
+type KeptAsker = Pick<
+  Extract<StageOutcome, { readonly status: "failed" }>,
+  "heldByUser" | "heldByRoutineCap"
+>;
+
+/** Only a Pause or a Stop has an asker, and only a Pause can be the cap's. */
+function keptAsker(
+  interruption: StageInterruption,
+  { heldByUser, heldByRoutineCap }: PauseAsker,
+): KeptAsker {
+  if (interruption === "pause" && heldByRoutineCap) return { heldByRoutineCap };
+  const byTheUser = interruption === "pause" || interruption === "stop";
+  return byTheUser && heldByUser ? { heldByUser } : {};
 }
 
 /** "the user Ann Lee", or "the user" for a run held before users existed. */
@@ -153,14 +176,13 @@ export function holdingUserWords(heldByUser: HoldingUser | undefined): string {
 function errorOf(
   interruption: StageInterruption,
   discardedPaths: readonly string[],
-  heldByUser: HoldingUser | undefined,
+  askedBy: KeptAsker,
 ): string {
-  const user = holdingUserWords(heldByUser);
   switch (interruption) {
     case "stop":
-      return `Stopped by ${user}. ${discardedWords(discardedPaths.length)}`;
+      return `Stopped by ${holdingUserWords(askedBy.heldByUser)}. ${discardedWords(discardedPaths.length)}`;
     case "pause":
-      return `Paused by ${user}. The Stage's uncommitted edits stay in the worktree for it to go on with.`;
+      return `${pausedWords(askedBy)} The Stage's uncommitted edits stay in the worktree for it to go on with.`;
     case "alarm":
       return "Held by the fire alarm. The Stage's uncommitted edits stay in the worktree for it to go on with after the all clear.";
     case "restart":

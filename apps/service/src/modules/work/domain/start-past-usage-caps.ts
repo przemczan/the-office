@@ -1,5 +1,5 @@
 import type { EngineId } from "../../engine/index.js";
-import { exceededCaps } from "./cap-waits.js";
+import { exceededCaps, exceededRoutineCaps } from "./cap-waits.js";
 import type { Task } from "./task.js";
 import {
   reasonsBesideUsage,
@@ -45,7 +45,9 @@ export function startPastUsageCaps(
   const { engineNames } = past.usage;
   const nameOf = (engineId: EngineId): string => engineNames.get(engineId) ?? engineId;
   return {
-    passes: exceededCaps(past.usage).map(({ engineId, short }) => `${nameOf(engineId)}: ${short}`),
+    passes: [...exceededCaps(past.usage), ...exceededRoutineCaps(past.usage)].map(
+      ({ engineId, short }) => `${nameOf(engineId)}: ${short}`,
+    ),
     engines: conditions.standIns.cascadeEngines.map((engineId) => {
       const standIn = past.standIns.find((chosen) => chosen.engineId === engineId);
       return standIn

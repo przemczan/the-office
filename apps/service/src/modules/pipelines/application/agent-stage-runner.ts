@@ -422,7 +422,7 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
     return interruptedOutcome(held, discarded, {
       cutShortBy: interruption.cutShortBy,
       refused,
-      heldByUser: interruption.heldByUser,
+      ...interruption.asker,
     });
   }
 
@@ -890,8 +890,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
    * the reset), of the running engine's type so the session is carried with its model, unless
    * the user's Pause or Stop, or the fire alarm, asked to hold the run first, none has room, or the
    * session's context is over the size Settings › Engines asks first above, whose Stand-in Engine
-   * the hold names for the user's choice. A switch that fails holds the run too: it is never the
-   * Stage's failure.
+   * the hold names for the user's choice; a Routine's Task always holds. A switch that fails holds
+   * the run too: it is never the Stage's failure.
    */
   private async switchOrHold(
     on: OnStandIns,
@@ -899,6 +899,8 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
   ): Promise<AfterRefusal> {
     const { work, thread } = on;
     if (work.interruption.requested) return HOLD;
+    // Stand-in Engines are kept for the user's work (spec §2.20, "No Stand-in Engine").
+    if ((await this.startedTasks.read(work.run.taskId)).routineRun) return HOLD;
     // No engine listed any more, or an engine override (the cascade's `standIns` from "none"),
     // leaves no list to stand in from: the run holds until the reset, asking no choice.
     // A person's own engine gives way like a default, but a running Stage still switches only to the
@@ -1205,6 +1207,7 @@ function heldRunOf(
     }),
     by: outcome.interrupted,
     ...(outcome.heldByUser && { byUser: outcome.heldByUser }),
+    ...(outcome.heldByRoutineCap && { byRoutineCap: true }),
     ...(outcome.notStarted && { notStarted: true }),
     ...(outcome.cutShort && { cutShort: true }),
     ...(guidance !== undefined && { guidance }),

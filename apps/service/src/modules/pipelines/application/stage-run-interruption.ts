@@ -4,8 +4,9 @@ import {
   stopsCommands,
   waitsForTheTurn,
   type CutShortBy,
+  type PauseAsker,
 } from "../domain/stage-interruption.js";
-import type { HoldingUser, StageInterruption } from "../domain/stage-run.js";
+import type { StageInterruption } from "../domain/stage-run.js";
 
 /**
  * What was asked of a Stage run going on (spec §2.4, §2.8): Pause holds it once the Agent's current
@@ -16,7 +17,7 @@ import type { HoldingUser, StageInterruption } from "../domain/stage-run.js";
  */
 export class StageRunInterruption {
   private asked: StageInterruption | undefined;
-  private askedBy: HoldingUser | undefined;
+  private askedBy: PauseAsker = {};
   private cutBy: CutShortBy | undefined;
   private readonly nowListeners = new Set<() => void>();
   private readonly commandsStop = new AbortController();
@@ -26,8 +27,8 @@ export class StageRunInterruption {
     return this.asked;
   }
 
-  /** The user whose Pause or Stop is `requested`; undefined for any other, or none named. */
-  get heldByUser(): HoldingUser | undefined {
+  /** Whose Pause or Stop is `requested`; empty for any other, or none named. */
+  get asker(): PauseAsker {
     return this.askedBy;
   }
 
@@ -46,8 +47,8 @@ export class StageRunInterruption {
     return this.commandsStop.signal;
   }
 
-  /** `user` asked for it, for the user's Pause or Stop. */
-  request(interruption: StageInterruption, user?: HoldingUser): void {
+  /** `asker` asked for it, for a Pause or a Stop. */
+  request(interruption: StageInterruption, asker: PauseAsker = {}): void {
     // Even one that doesn't replace what was asked: a shutdown after the user's Stop can't wait.
     if (stopsCommands(interruption)) this.commandsStop.abort();
     if (!outranks(interruption, this.asked)) return;
@@ -55,7 +56,7 @@ export class StageRunInterruption {
     if (interruption === "restart" && waitsForTheTurn(this.asked)) this.cutBy = "restart";
     else {
       this.asked = interruption;
-      this.askedBy = user;
+      this.askedBy = asker;
     }
     if (!wasNow && this.now) this.tellNow();
   }

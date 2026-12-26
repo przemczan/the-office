@@ -10,6 +10,8 @@ export interface UnfinishedStageRun {
   readonly stageName: string;
   /** Its Agent Stage's Thread; undefined for a Script Stage's run and before it opens one. */
   readonly threadId: string | undefined;
+  /** The engine its Agent Stage's session runs on; undefined as `threadId` is. */
+  readonly engineId: string | undefined;
 }
 
 /** Which Tasks' Stage runs haven't ended, as Work's git state names them (spec §5.5). */
@@ -31,6 +33,7 @@ export class UnfinishedStageRuns {
         readonly number: number;
         readonly stageKey: string;
         readonly threadId: string | undefined;
+        readonly engineId: string | undefined;
       }
     >();
     for (const run of runs) {
@@ -40,10 +43,10 @@ export class UnfinishedStageRuns {
     }
     const unfinished = new Map<string, UnfinishedStageRun>();
     await Promise.all(
-      [...newest].map(async ([taskId, { id, number, stageKey, threadId }]) => {
+      [...newest].map(async ([taskId, { id, number, stageKey, threadId, engineId }]) => {
         const stages = (await this.taskStages.find(taskId))?.stages;
         const stageName = stages?.find(({ key }) => key === stageKey)?.name ?? stageKey;
-        unfinished.set(taskId, { id, number, stageName, threadId });
+        unfinished.set(taskId, { id, number, stageName, threadId, engineId });
       }),
     );
     return unfinished;

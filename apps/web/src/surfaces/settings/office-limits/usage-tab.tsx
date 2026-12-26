@@ -7,9 +7,9 @@ import { engineSettingsQuery } from "../../../api/engine.ts";
 import { nowQueries } from "../../../api/notifications.ts";
 import { changeUsageMeasure, usageSettingsQuery, usageTodayQuery } from "../../../api/work.ts";
 import { ENGINE_KIND_LABELS } from "../../../shell/engine-words.ts";
-import { timeMarkWords } from "../../../shell/time.ts";
 import { useToast } from "../../../shell/toasts.tsx";
 import { useEngineName } from "../../../shell/use-engine-name.ts";
+import { usageReasonsOf } from "../../../shell/work/queue-reasons.ts";
 import { MEASURE_LABELS, MEASURES } from "../../../shell/work/usage-estimate-words.ts";
 import { CardProblem } from "../../../shell/card-parts.tsx";
 import { EngineCapsCard } from "./engine-caps-card.tsx";
@@ -102,7 +102,7 @@ function WaitingForCaps(): ReactNode {
 }
 
 function WaitingTask({ task }: { readonly task: QueuedOnNow }): ReactNode {
-  const reasons = [...new Set(task.usageShortReasons.map((reason) => timeMarkWords(reason)))];
+  const reasons = usageReasonsOf(task);
   return (
     <li>
       <Link to="/tasks/$taskId" params={{ taskId: task.taskId }}>

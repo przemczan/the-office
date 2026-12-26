@@ -24,7 +24,7 @@ import type { Wait } from "./wait.js";
  * apply there. A Daily cap is a spending limit, not a used-up subscription, so it never hands a
  * Task on: it queues it. An engine override, the Task's or its Initiative's, forces its engine: no
  * list applies, so the Task waits for that engine's reset (spec §5.4.6, "A forced engine has no
- * stand-ins").
+ * stand-ins"). A Routine's Task takes no Stand-in Engine either (spec §2.20, "No Stand-in Engine").
  */
 
 /** A Stand-in Engine a Task's run works on in place of a cascade's engine, and why. */
@@ -68,14 +68,17 @@ export interface StandInsAtStart {
   /** Each listed Stand-in Engine of `order`, in no particular order. */
   readonly standIns: readonly StandInEngineAtStart[];
   /**
-   * Whose engine override forces the cascade's engine, the Task's own or its Initiative's, which
-   * leaves `order` and `standIns` empty; left out when none does.
+   * What keeps the Task on the cascade's engine, which leaves `order` and `standIns` empty; left
+   * out when nothing does.
    */
   readonly forcedBy?: EngineForcedBy;
 }
 
-/** Whose engine override forces a Task's engine: its own (`task`) or its Initiative's. */
-export type EngineForcedBy = "task" | "initiative";
+/**
+ * What keeps a Task on its engine: its own engine override (`task`), its Initiative's, or being a
+ * Routine's Task.
+ */
+export type EngineForcedBy = "task" | "initiative" | "routine";
 
 export const NO_STAND_INS: StandInsAtStart = {
   engines: [],
@@ -113,7 +116,7 @@ export function onStandIns(
   choice: UsageCapsChoice = "wait",
 ): UsageOnStandIns {
   const holding = (weighing: UsageAtStart): UsageAtStart =>
-    choice === "wait" ? weighing : { ...weighing, windows: [], daily: [] };
+    choice === "wait" ? weighing : pastCaps(weighing);
   let weighed = usage;
   const chosen: EngineStandIn[] = [];
   const full: { readonly standIn: EngineId; readonly caps: readonly ExceededCap[] }[] = [];
@@ -175,6 +178,11 @@ export function onStandIns(
   };
 }
 
+/** The usage with no cap left to pass, the engines' own nor the Routine's. */
+function pastCaps(usage: UsageAtStart): UsageAtStart {
+  return { ...usage, windows: [], daily: [], routineCap: undefined };
+}
+
 /**
  * The Stand-in Engines' windows and Daily caps with `started`, a Task started in the same release,
  * counted in, as `withStarted` counts it in the cascade's.
@@ -197,7 +205,7 @@ export function standInsWithStarted(
 
 /**
  * Why `engineId` has no room: a Window cap the Start would pass, unless it resets within the prompt
- * cache's hour, or its usage window used up. Its Daily caps never count.
+ * cache's hour, or its usage window used up. Its Daily caps and a Routine's cap never count.
  */
 function noRoomOn(usage: UsageAtStart, engineId: EngineId): ExceededCap[] {
   const alone: UsageAtStart = {
@@ -205,6 +213,7 @@ function noRoomOn(usage: UsageAtStart, engineId: EngineId): ExceededCap[] {
     windows: usage.windows.filter((windows) => windows.engineId === engineId),
     daily: [],
     usedUp: usage.usedUp.filter((usedUp) => usedUp.engineId === engineId),
+    routineCap: undefined,
   };
   if (startWaitsForUsage(alone).waits.length === 0) return [];
   return [...usedUpWindows(alone), ...exceededCaps(alone)];
@@ -321,7 +330,8 @@ function noStandInWait(
 /**
  * "<engine> is set for this Task (it uses no Stand-in Engine) and waits for the reset at 14:30 (a time mark).",
  * short "<engine> is set for this Task · resets 14:30" ("… for its Initiative …" when its
- * Initiative's override gives it), at the last reset of what holds the forced engine.
+ * Initiative's override gives it, "A Routine takes no Stand-in Engine · resets 14:30" for a
+ * Routine's Task), at the last reset of what holds the forced engine.
  */
 function forcedEngineWait(
   { engineNames, now }: UsageAtStart,
@@ -329,7 +339,15 @@ function forcedEngineWait(
   forcedBy: EngineForcedBy,
 ): Wait {
   const [resetsAt = now] = lastReset(caps);
-  const setFor = `${engineNames.get(engineId) ?? engineId} is set for ${forcedBy === "task" ? "this Task" : "its Initiative"}`;
+  const engineName = engineNames.get(engineId) ?? engineId;
+  if (forcedBy === "routine") {
+    return {
+      reason: `A Routine takes no Stand-in Engine, so its Task waits for ${engineName}'s reset ${resetWords(resetsAt)}.`,
+      short: `A Routine takes no Stand-in Engine · resets ${shortResetWords(resetsAt)}`,
+      usage: true,
+    };
+  }
+  const setFor = `${engineName} is set for ${forcedBy === "task" ? "this Task" : "its Initiative"}`;
   return {
     reason: `${setFor} (it uses no Stand-in Engine) and waits for the reset ${resetWords(resetsAt)}.`,
     short: `${setFor} · resets ${shortResetWords(resetsAt)}`,

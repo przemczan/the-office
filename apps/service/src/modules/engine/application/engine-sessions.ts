@@ -3,7 +3,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { AsyncChannel } from "../../../platform/streams/async-channel.js";
 import { Telemetry } from "../../../platform/telemetry/telemetry.js";
-import { EngineDown, SkillCalled } from "../domain/engine-events.js";
+import { DayUsageCounted, EngineDown, SkillCalled } from "../domain/engine-events.js";
 import { EngineRefused } from "../domain/engine-refused.js";
 import { calledSkill, skillNameOf } from "../domain/skill-calls.js";
 import { BusyWork } from "../../busy-work/index.js";
@@ -472,6 +472,7 @@ export class EngineSessions {
     this.readings.turnEnded(engineId, usage);
     try {
       await this.dayUsage.add({ engineId, model }, usage);
+      await this.events.publish(new DayUsageCounted(engineId));
     } catch (error) {
       this.logger.error(`Keeping the day's use failed: ${messageOf(error)}`);
     }

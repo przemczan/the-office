@@ -9,6 +9,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import {
+  DayUsageCounted,
   EngineAccountChanged,
   EngineAdded,
   EngineRemoved,
@@ -205,6 +206,7 @@ export class WindowStarts implements OnApplicationBootstrap, OnModuleDestroy {
   private async keepDayUsage(engineId: EngineId, model: string, tokens: TokenUsage): Promise<void> {
     try {
       await this.dayUsage.add({ engineId, model }, tokens);
+      await this.events.publish(new DayUsageCounted(engineId));
     } catch (error) {
       this.logger.error(`Keeping the day's use failed: ${messageOf(error)}`);
     }

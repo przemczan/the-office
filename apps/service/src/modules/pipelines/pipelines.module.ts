@@ -65,6 +65,7 @@ import { KnownPeople } from "./ports/known-people.js";
 import { PipelineInitiatives } from "./ports/pipeline-initiatives.js";
 import { ProjectDefaults } from "./ports/project-defaults.js";
 import { RoleEngineCascade } from "./ports/role-engine-cascade.js";
+import { RoutineCaps } from "./ports/routine-caps.js";
 import { StageDecisions } from "./ports/stage-decisions.js";
 import { StageRoleEngines } from "./ports/stage-role-engines.js";
 import { StageThreadMessages } from "./ports/stage-thread-messages.js";
@@ -110,6 +111,8 @@ export interface PipelinesModuleOptions {
   readonly stageRoleEngines: Type<StageRoleEngines>;
   /** People's engine cascade, for the engines a Task's Roles run on. */
   readonly roleEngineCascade: Type<RoleEngineCascade>;
+  /** Work's parking of a Routine's Task whose cap is passed. */
+  readonly routineCaps: Type<RoutineCaps>;
   readonly runEnvironmentDefinitions: Type<RunEnvironmentDefinitions>;
   /** Conversations' Consultations on Tasks, whose Consultants write the definition too. */
   readonly taskConsultations: Type<TaskConsultations>;
@@ -141,6 +144,7 @@ export class PipelinesModule {
     sessionPeople,
     stageRoleEngines,
     roleEngineCascade,
+    routineCaps,
     runEnvironmentDefinitions,
     taskConsultations,
     pipelineInitiatives,
@@ -185,6 +189,7 @@ export class PipelinesModule {
         { provide: SessionPeople, useExisting: sessionPeople },
         { provide: StageRoleEngines, useExisting: stageRoleEngines },
         { provide: RoleEngineCascade, useExisting: roleEngineCascade },
+        { provide: RoutineCaps, useExisting: routineCaps },
         { provide: RunEnvironmentDefinitions, useExisting: runEnvironmentDefinitions },
         { provide: TaskConsultations, useExisting: taskConsultations },
         { provide: PipelineInitiatives, useExisting: pipelineInitiatives },

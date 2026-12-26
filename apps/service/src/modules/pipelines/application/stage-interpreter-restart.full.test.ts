@@ -217,6 +217,31 @@ describe("Starting with a run left running", () => {
     expect((await pipelines.tasks.read(taskId)).state).toBe("done");
   });
 
+  it("says the Routine's cap parked the Task, not the user, on the run a crash left running", async () => {
+    const pipelines = await start();
+    const taskId = await aRunLeftRunning(pipelines, [implement], randomUUID());
+    pipelines.tasks.put(taskId, {
+      state: "parked",
+      pipelineId: "for-tests",
+      routineRun: { publishing: "on-its-own", parkedByCap: "resume-to-queue" },
+    });
+    const interpreter = pipelines.app.get(StageInterpreter, { strict: false });
+
+    await interpreter.onApplicationBootstrap();
+    await interpreter.walked(taskId);
+
+    expect(await outcomesOf(pipelines, taskId)).toEqual([
+      {
+        status: "failed",
+        error: expect.stringMatching(/^Parked, as the engine's use passed the Routine's cap\./),
+        interrupted: "pause",
+        cutShort: true,
+        heldByRoutineCap: true,
+      },
+    ]);
+    expect((await pipelines.tasks.read(taskId)).state).toBe("parked");
+  });
+
   it("honours the user's Stop recorded on a run a crash left running: its edits discarded, the Task Paused, nothing asked", async () => {
     const before = await start();
     const threadId = randomUUID();
