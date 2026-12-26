@@ -238,13 +238,40 @@ export interface WaitingToolVersion extends Omit<ToolVersionWaiting, "madeAt" | 
   readonly waitingSince: Date;
 }
 
+/**
+ * An Idea or a Task a Shelf tool asked first to create, from the background, which waits for the
+ * user's answer (spec §2.19), from the Tool shelf.
+ */
+export interface ToolRequestWaiting {
+  readonly id: string;
+  readonly toolId: string;
+  readonly toolName: string;
+  readonly toolIcon: string;
+  readonly toolColour: string;
+  /** The whole of it as it would be made, which the contracts' schema reads. */
+  readonly content: { readonly record: "idea" | "task" };
+  readonly askedAt: Date;
+  /** Past it, it can't be answered any more. */
+  readonly answerableUntil: Date;
+}
+
+export interface WaitingToolRequest {
+  readonly kind: "tool-request";
+  readonly requestId: string;
+  readonly tool: Omit<ToolVersionWaiting["tool"], "switchedOff">;
+  readonly content: ToolRequestWaiting["content"];
+  /** When the tool asked. */
+  readonly waitingSince: Date;
+}
+
 /** What waits on the user. A message from a person joins with tier 2 (the user's answer of 2026-10-27). */
 export type NeedsYouItem =
   | WaitingDecision
   | WaitingInitiativeDecision
   | WaitingGate
   | WaitingStandInChoices
-  | WaitingToolVersion;
+  | WaitingToolVersion
+  | WaitingToolRequest;
 
 /** Where a Proposal's Thread lives, from Conversations. */
 export type ProposalHome =
@@ -572,6 +599,7 @@ export interface NowParts {
   readonly resumes: ReadonlyMap<string, TaskResume | undefined>;
   readonly standInChoices: readonly StandInChoiceWaiting[];
   readonly toolVersions: readonly ToolVersionWaiting[];
+  readonly toolRequests: readonly ToolRequestWaiting[];
   readonly openProposals: readonly OpenProposal[];
   readonly pullRequests: readonly PullRequestNeedingAttention[];
   /** The installed Skills with an update available, by name. */
@@ -765,6 +793,7 @@ function needsYouOf(
     initiativeTasks,
     standInChoices,
     toolVersions,
+    toolRequests,
   }: NowParts,
   gates: readonly WaitingGate[],
 ): NeedsYouItem[] {
@@ -804,6 +833,7 @@ function needsYouOf(
     ...gates,
     ...waitingStandInChoicesOf(standInChoices),
     ...toolVersions.map(waitingToolVersionOf),
+    ...toolRequests.map(waitingToolRequestOf),
   ];
   return waiting.toSorted(
     (one, other) => one.waitingSince.getTime() - other.waitingSince.getTime(),
@@ -996,6 +1026,24 @@ function waitingToolVersionOf({
     asksFor,
     waitsFor,
     waitingSince: madeAt,
+  };
+}
+
+function waitingToolRequestOf({
+  id,
+  toolId,
+  toolName,
+  toolIcon,
+  toolColour,
+  content,
+  askedAt,
+}: ToolRequestWaiting): WaitingToolRequest {
+  return {
+    kind: "tool-request",
+    requestId: id,
+    tool: { id: toolId, name: toolName, icon: toolIcon, colour: toolColour },
+    content,
+    waitingSince: askedAt,
   };
 }
 

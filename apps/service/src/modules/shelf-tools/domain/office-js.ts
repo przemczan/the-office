@@ -1,10 +1,17 @@
-/**
- * `office.js`, the tool's way to The Office (spec §2.19, "The way in"), as a script or a module:
- * it sets `globalThis.office`. Its calls go over the channel The Office's page hands it, and speak
- * the contract's `shelf-tool-calls.ts`. The browser's clipboard is closed to a page of no origin, so
- * `copy` copies a field's selection, which works on a press alone.
- */
-export const OFFICE_JS = `(() => {
+import { TOOL_EVENT_KINDS } from "./tool-event.js";
+
+/** What one end of the channel has of its own, as the script's text. */
+interface ChannelEnd {
+  /** Sets `channel`, a promise of the port the calls go over. */
+  readonly channel: string;
+  /** What only this end's `office` has, and its `log`. */
+  readonly calls: string;
+  /** The names `calls` gives. */
+  readonly names: readonly string[];
+}
+
+/** Both ends' `office`: the calls speak the contract's `shelf-tool-calls.ts` over the end's channel. */
+const officeScript = ({ channel, calls, names }: ChannelEnd) => `(() => {
   if (globalThis.office) return;
 
   const refused = ({ code, message }) =>
@@ -14,7 +21,14 @@ export const OFFICE_JS = `(() => {
   const changeListeners = new Set();
   let lastId = 0;
 
+  const eventListeners = new Map(${JSON.stringify(TOOL_EVENT_KINDS)}.map((kind) => [kind, new Set()]));
+
+  // An event answers once every listener is done with it, which the background part's end waits for.
   const receive = ({ data }) => {
+    if ("event" in data) {
+      const { event } = data;
+      return Promise.all([...eventListeners.get(event.kind)].map(async (listener) => listener(event)));
+    }
     if ("changed" in data) {
       for (const listener of changeListeners) listener(data.changed);
       return;
@@ -25,16 +39,7 @@ export const OFFICE_JS = `(() => {
     else call?.resolve(data.answer);
   };
 
-  const channel = new Promise((resolve) => {
-    const take = ({ source, data, ports }) => {
-      if (source !== parent || data?.office !== "channel") return;
-      removeEventListener("message", take);
-      ports[0].onmessage = receive;
-      resolve(ports[0]);
-    };
-    addEventListener("message", take);
-    parent.postMessage({ office: "hello" }, "*");
-  });
+${channel}
 
   const send = async (call) => {
     const port = await channel;
@@ -149,12 +154,44 @@ export const OFFICE_JS = `(() => {
   // What isn't given is left to The Office; what it doesn't know, such as a state, it refuses.
   const create = async (record, given) => send({ ...asJson(given), call: "create." + record });
 
+  // From the background nobody is there to answer, so what the user is asked first is told as waiting.
+  const made = ({ id, waiting }) => (waiting === undefined ? id : { waiting });
+
   const createOffice = Object.freeze({
-    idea: async ({ project = null, ...idea }) => (await create("idea", { ...idea, project })).id,
-    task: async (task) => (await create("task", task)).id,
+    idea: async ({ project = null, ...idea }) => made(await create("idea", { ...idea, project })),
+    task: async (task) => made(await create("task", task)),
   });
 
-  const openLink = (address) => {
+  const on = (kind, listener) => {
+    const listeners = eventListeners.get(kind);
+    if (!listeners) throw new TypeError("The Office has no event " + JSON.stringify(kind) + ".");
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+
+${calls}
+
+  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, create: createOffice, on, ${names.join(", ")} });
+})();
+`;
+
+/**
+ * `office.js`, an open tool's way to The Office (spec §2.19, "The way in"), as a script or a module:
+ * it sets `globalThis.office`. The browser's clipboard is closed to a page of no origin, so `copy`
+ * copies a field's selection, which works on a press alone.
+ */
+export const OFFICE_JS = officeScript({
+  channel: `  const channel = new Promise((resolve) => {
+    const take = ({ source, data, ports }) => {
+      if (source !== parent || data?.office !== "channel") return;
+      removeEventListener("message", take);
+      ports[0].onmessage = receive;
+      resolve(ports[0]);
+    };
+    addEventListener("message", take);
+    parent.postMessage({ office: "hello" }, "*");
+  });`,
+  calls: `  const openLink = (address) => {
     void channel.then((port) => port.postMessage({ openLink: String(address) }));
   };
 
@@ -172,6 +209,14 @@ export const OFFICE_JS = `(() => {
     return copied;
   };
 
-  globalThis.office = Object.freeze({ data, fetch: fetchByOffice, read: readOffice, create: createOffice, openLink, copy });
-})();
-`;
+  const log = (...words) => console.log(...words);`,
+  names: ["log", "openLink", "copy"],
+});
+
+/** The background part's `office`, over `officePort`, which its runner gives the script. */
+export const BACKGROUND_OFFICE_JS = officeScript({
+  channel: `  officePort.onmessage = receive;
+  const channel = Promise.resolve(officePort);`,
+  calls: `  const log = (...words) => officePort.log(words);`,
+  names: ["log"],
+});

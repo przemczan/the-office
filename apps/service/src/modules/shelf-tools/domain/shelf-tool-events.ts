@@ -1,4 +1,6 @@
 import { DomainEvent } from "../../../platform/events/domain-event.js";
+import type { BackgroundStopReason } from "./shelf-tool.js";
+import type { ToolEvent } from "./tool-event.js";
 
 /** A tool was made, changed, switched on or off, removed, restored or deleted for good. */
 export class ShelfToolChanged extends DomainEvent {
@@ -33,6 +35,42 @@ export class ShelfToolCreateLimitReached extends DomainEvent {
     readonly toolId: string,
     /** Its name as it was then. */
     readonly name: string,
+  ) {
+    super();
+  }
+}
+
+/** Something the tool declared happened, for its open pages. */
+export class ShelfToolTold extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    readonly event: ToolEvent,
+  ) {
+    super();
+  }
+}
+
+/** The user answered a create the tool asked first in the background. */
+export class ShelfToolRequestAnswered extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    readonly requestId: string,
+    /** The Idea or Task it made; null for none. */
+    readonly created: string | null,
+    /** The tools behind the events of the run that asked. */
+    readonly causes: readonly string[],
+  ) {
+    super();
+  }
+}
+
+/** The Office stopped a tool's background part until a user starts it again. */
+export class ShelfToolBackgroundStopped extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    /** Its name as it was then. */
+    readonly name: string,
+    readonly why: BackgroundStopReason,
   ) {
     super();
   }

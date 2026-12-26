@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   customType,
   foreignKey,
   index,
@@ -13,10 +14,22 @@ import {
 } from "drizzle-orm/pg-core";
 import type { Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
-import type { ShelfToolAuthor, UserMention } from "../../domain/shelf-tool.js";
+import type {
+  BackgroundStopReason,
+  ShelfToolAuthor,
+  UserMention,
+} from "../../domain/shelf-tool.js";
+import type {
+  BackgroundError,
+  BackgroundRunState,
+  ReadCounts,
+  RequestCount,
+  RunEvent,
+} from "../../domain/background-run.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
 import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
 import type { CreateContent, CreatedRecord, CreateState } from "../../domain/tool-create.js";
+import type { ToolEventKind } from "../../domain/tool-event.js";
 import type { WaitReason } from "../../domain/version-review.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
@@ -51,6 +64,12 @@ export const shelfTools = pgTable(
     switchedOffAt: timestamp("switched_off_at", { withTimezone: true }),
     removedBy: jsonb("removed_by").$type<ShelfToolAuthor>(),
     removedAt: timestamp("removed_at", { withTimezone: true }),
+    backgroundStoppedWhy: text("background_stopped_why").$type<BackgroundStopReason>(),
+    backgroundStoppedAt: timestamp("background_stopped_at", { withTimezone: true }),
+    backgroundResumedAt: timestamp("background_resumed_at", { withTimezone: true }),
+    /** Counted since the last background run started, which takes them into its row. */
+    eventsDropped: integer("events_dropped").notNull().default(0),
+    eventsLeftOut: integer("events_left_out").notNull().default(0),
   },
   (table) => [
     index("shelf_tools_removed_at")
@@ -162,7 +181,9 @@ export const shelfToolCreates = pgTable(
       .notNull()
       .references(() => shelfTools.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
-    openedBy: jsonb("opened_by").$type<UserMention>().notNull(),
+    /** Null for one made in the background. */
+    openedBy: jsonb("opened_by").$type<UserMention>(),
+    causes: jsonb("causes").$type<readonly string[]>().notNull().default([]),
     record: text("record").$type<CreatedRecord>().notNull(),
     title: text("title").notNull(),
     /** What to make, while the user is asked; null once answered, and for one never asked. */
@@ -178,5 +199,72 @@ export const shelfToolCreates = pgTable(
     refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
     refusal: text("refusal"),
   },
-  (table) => [index("shelf_tool_creates_tool").on(table.toolId, table.at, table.id)],
+  (table) => [
+    index("shelf_tool_creates_tool").on(table.toolId, table.at, table.id),
+    index("shelf_tool_creates_record").on(table.recordId),
+  ],
+);
+
+/** The background runs in the tools' records (spec §2.19, "Runs"). */
+export const shelfToolRuns = pgTable(
+  "shelf_tool_runs",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    state: text("state").$type<BackgroundRunState>().notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** All it was given, in order, kept after the waiting ones are gone. */
+    events: jsonb("events").$type<readonly RunEvent[]>().notNull(),
+    error: jsonb("error").$type<BackgroundError>(),
+    log: jsonb("log").$type<readonly string[]>().notNull().default([]),
+    logLines: integer("log_lines").notNull().default(0),
+    logLinesLeftOut: integer("log_lines_left_out").notNull().default(0),
+    reads: jsonb("reads").$type<ReadCounts>().notNull().default({}),
+    requests: jsonb("requests").$type<readonly RequestCount[]>().notNull().default([]),
+    eventsSkipped: integer("events_skipped").notNull().default(0),
+    eventsDropped: integer("events_dropped").notNull().default(0),
+    eventsLeftOut: integer("events_left_out").notNull().default(0),
+  },
+  (table) => [
+    index("shelf_tool_runs_tool").on(table.toolId, table.startedAt, table.id),
+    index("shelf_tool_runs_running")
+      .on(table.startedAt)
+      .where(sql`${table.state} = 'running'`),
+  ],
+);
+
+/** The events that wait for a tool's next background run, or that its run now has. */
+export const shelfToolEvents = pgTable(
+  "shelf_tool_events",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    /** One happening has the same id for every tool told of it. */
+    id: uuid("id").notNull(),
+    /** The order they happened in. */
+    place: bigint("place", { mode: "number" }).notNull().generatedAlwaysAsIdentity(),
+    kind: text("kind").$type<ToolEventKind>().notNull(),
+    record: text("record").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    from: text("from"),
+    to: text("to"),
+    created: text("created"),
+    /** The Projects its record is in, checked again as a run starts. */
+    projectIds: jsonb("project_ids").$type<readonly string[]>().notNull(),
+    /** The tools it came from, which are never told of it. */
+    causes: jsonb("causes").$type<readonly string[]>().notNull().default([]),
+    /** How many runs were given it. */
+    tries: integer("tries").notNull().default(0),
+    /** The run that has it now; null while it waits. */
+    runId: uuid("run_id").references(() => shelfToolRuns.id, { onDelete: "set null" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.toolId, table.id] }),
+    index("shelf_tool_events_place").on(table.toolId, table.place),
+  ],
 );

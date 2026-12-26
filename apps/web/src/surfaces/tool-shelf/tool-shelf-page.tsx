@@ -8,6 +8,7 @@ import { usePageHeading } from "../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
 import { NEW_TOOL_DRAFT, useAskForATool } from "./ask-for-a-tool.ts";
+import { badgeOf } from "./badge-of-tool.ts";
 import { ToolBadge } from "./tool-badge.tsx";
 import "./tool-shelf.css";
 
@@ -64,12 +65,15 @@ function ToolTile({ tool }: { readonly tool: ShelfToolSummary }): ReactNode {
         <b>{tool.name}</b>
         <span>{tool.whatItDoes}</span>
       </span>
-      {(tool.waitingVersion !== null || tool.state === "switched-off") && (
+      {badgeOf(tool) && (
         <span className="tool-tile-badge">
           <ToolBadge tool={tool} />
         </span>
       )}
-      <span className="tool-tile-foot">Version {tool.versionInUse ?? tool.waitingVersion}</span>
+      <span className="tool-tile-foot">
+        Version {tool.versionInUse ?? tool.waitingVersion}
+        {tool.backgroundState === "on" && tool.state === "on" && " · Runs in the background"}
+      </span>
       <span className="tool-tile-chevron" aria-hidden="true">
         <Icon name="chevron-right" size={16} />
       </span>

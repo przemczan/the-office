@@ -10,11 +10,13 @@ import { EventStreamModule } from "../../../platform/websocket/event-stream.modu
 import { MessagesLogged } from "../../conversations/index.js";
 import { ConnectedDeviceChanged } from "../../devices/index.js";
 import { CiRunsChecked } from "../../projects/index.js";
+import { ShelfToolRecordChanged } from "../../shelf-tools/index.js";
 import { TaskStateChanged } from "../../work/index.js";
 import { ActivityModule } from "../activity.module.js";
 import { ActivityChanged } from "../domain/activity-events.js";
 import {
   ACTIVITY_PORTS_FOR_TESTS,
+  ActivityBackgroundRunsForTests,
   ActivityCiRunsForTests,
   ActivityInitiativesForTests,
   ActivitySessionsForTests,
@@ -148,6 +150,19 @@ describe("ActivityService", () => {
     await events.publish(new TaskStateChanged(randomUUID(), "ready", "in-progress"));
 
     await vi.waitFor(() => expect(announced).toHaveLength(2));
+  });
+
+  it("lists a tool's background run, announced as the tool's record changes", async () => {
+    const [runId, toolId] = [randomUUID(), randomUUID()];
+    app.get(ActivityBackgroundRunsForTests).runs = [
+      { runId, toolId, name: "Release radar", startedAt: NOW },
+    ];
+
+    await events.publish(new ShelfToolRecordChanged(toolId));
+
+    await vi.waitFor(() => expect(announced).toHaveLength(1));
+    const read = await activity.read(randomUUID());
+    expect(read.otherWork).toMatchObject([{ kind: "background-run", title: "Release radar" }]);
   });
 
   it("announces a burst of changes once, and once more for those that came meanwhile", async () => {

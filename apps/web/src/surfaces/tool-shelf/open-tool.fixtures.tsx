@@ -2,6 +2,7 @@ import type {
   ServerMessage,
   ShelfTool,
   ShelfToolDataWebEvent,
+  ShelfToolEventWebEvent,
   ShelfToolRecordWebEvent,
 } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
@@ -62,7 +63,9 @@ function Connected(): ReactNode {
   return null;
 }
 
-export function tell(event: ShelfToolDataWebEvent | ShelfToolRecordWebEvent): void {
+export function tell(
+  event: ShelfToolDataWebEvent | ShelfToolEventWebEvent | ShelfToolRecordWebEvent,
+): void {
   act(() => socket?.receive({ type: "event", event }));
 }
 

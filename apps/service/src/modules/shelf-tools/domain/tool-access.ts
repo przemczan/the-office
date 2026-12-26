@@ -10,8 +10,14 @@ export const ACCESS_KEYS = [
   "create-ideas",
   "create-tasks",
   "reach-home-network",
+  "run-in-background",
 ] as const;
 export type AccessKey = (typeof ACCESS_KEYS)[number];
+
+/** Running the background part, which the declaration asks for by its `background`. */
+export const BACKGROUND_ACCESS = "run-in-background" satisfies AccessKey;
+/** What the declaration asks for by its `access`. */
+export const DECLARED_ACCESS_KEYS = ACCESS_KEYS.filter((key) => key !== BACKGROUND_ACCESS);
 
 /** The access the users allowed a tool; what isn't there is Off. */
 export type ToolAccess = Readonly<Partial<Record<AccessKey, Exclude<AccessSetting, "off">>>>;

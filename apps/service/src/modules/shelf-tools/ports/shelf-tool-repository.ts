@@ -1,3 +1,4 @@
+import type { BackgroundPart } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
 import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
 import type { ToolFile } from "../domain/tool-files.js";
@@ -13,6 +14,12 @@ export interface KeptVersion extends ToolVersion {
 export interface ToolWithWaiting {
   readonly tool: ShelfTool;
   readonly version: Pick<ToolVersion, "number" | "madeAt" | "declaration" | "waitsFor">;
+}
+
+/** A tool that is on, with what its version in use runs in the background and is told of. */
+export interface ListeningTool {
+  readonly tool: ShelfTool;
+  readonly background: BackgroundPart;
 }
 
 /** What putting a version in use goes by. */
@@ -49,6 +56,9 @@ export abstract class ShelfToolRepository {
 
   /** The tools on the shelf one of whose versions waits for the user. */
   abstract waiting(): Promise<readonly ToolWithWaiting[]>;
+
+  /** The tools switched on whose version in use declares events. */
+  abstract listening(): Promise<readonly ListeningTool[]>;
 
   abstract find(toolId: string): Promise<ShelfTool | undefined>;
 

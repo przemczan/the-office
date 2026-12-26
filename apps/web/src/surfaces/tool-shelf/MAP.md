@@ -3,10 +3,12 @@
 ## Owns
 
 - The shelf (`tool-shelf-page.tsx`): the tiles, New tool, the empty shelf, the way to Removed tools (`removed-tools-page.tsx`).
-- An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`) and its saved data (`data-tab.tsx`).
+- An open tool (`open-tool-page.tsx`): its head, its tabs and Full screen; its page in its frame (`tool-tab.tsx`) and its versions (`versions-tab.tsx`, `files-dialog.tsx`), its access (`access-tab.tsx`, `background-access.tsx`) and its saved data (`data-tab.tsx`).
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - What an open tool asks first: the queue (`use-create-asks.ts`), its window (`ask-to-create-dialog.tsx`) and the half second it takes no press in (`use-hold-presses.ts`).
-- The Record tab (`record-tab.tsx`, `record-words.ts`).
+- The one notice over an open tool's page (`tool-notice.tsx`): the fire alarm, a stop, a version that waits or one that is ready.
+- The Record tab (`record-tab.tsx`, `record-words.ts`), a background run in it (`run-details.tsx`, `run-words.ts`), and over it what the tool asked first in the background (`waiting-requests.tsx`).
+- The tool's one badge (`badge-of-tool.ts` says which), Start again and Ask for a fix.
 - The review of a version (`review-dialog.tsx`), which `?review=<version>` opens over any tab; `version-review.ts` says which version needs one.
 - Its windows: Name and icon, Remove, Use version with its choice of saved data (`use-version-dialog.tsx`), Clear, Bring back, Delete for good.
 
@@ -15,7 +17,9 @@
 - The service through `src/api/shelf-tools.ts`, the five Office actions through `callOfficeAction`, and `/tool-pages/<pass>/…`, which only the frame opens.
 - The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`.
 - The event `shelf-tool.data-changed`: the saved data alone is read again, and an open tool is told, unless its own page changed it.
-- The event `shelf-tool.record-changed`: the record alone is read again.
+- The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole and the requests that wait, whose keys are under its own.
+- The event `shelf-tool.event`: handed to the open page of its tool. The stream passes on only the types `src/api/shelf-tools.ts` names.
+- The fire alarm's state, from the query of Now.
 - The shell's `ToolMark` (also on the chat card and the mention's chip) and `useAskInChat`, for the holder of Builds tools.
 - The routes in `router.tsx`: `/tools`, `/tools/removed`, `/tools/$toolId` with its Tool tab, `/versions`, `/record` (and `/record/$entryId`), `/access` and `/data`.
 
@@ -28,6 +32,7 @@
 - What a tool sends is untrusted: `tool-channel.ts` answers the window of its own frame alone, once, and forwards a call unread. The tool, the version and the page it names to the service are this page's words, never the tool's.
 - An answer `{asked}` never reaches the tool: `use-tool-channel.ts` holds its call until the user's answer gives an outcome.
 - Leaving or reloading the tool declines all that wait, but not one whose answer is on its way.
+- A create asked first in the background has no call waiting, so closing its window leaves it waiting; one asked from the page is declined.
 - Each ask is a window of its own, keyed by the create's id, so the half second starts afresh. It takes the focus from the frame, which would keep Esc, and never puts it on a button.
 - What the tool wrote shows as plain text, never as Markdown.
 - `/record/$entryId` has no component: the Record tab reads the id, and further pages until it finds the entry.
@@ -49,9 +54,14 @@
 ### ./
 
 - `access-row.tsx`: AccessRow
+- `access-rows.tsx`: AccessRows
 - `access-tab.tsx`: AccessTab
+- `ask-for-a-fix.tsx`: AskForAFix
 - `ask-for-a-tool.ts`: NEW_TOOL_DRAFT, AskForATool, useAskForATool, draftAbout
 - `ask-to-create-dialog.tsx`: AskToCreateDialog
+- `background-access.tsx`: BackgroundAccess
+- `background-words.ts`: setOffWords, stopWords
+- `badge-of-tool.ts`: BadgedTool, ToolBadgeWords, badgeOf
 - `data-tab.tsx`: DataTab
 - `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
 - `files-dialog.tsx`: FilesDialog
@@ -66,16 +76,22 @@
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
+- `run-details.tsx`: RunDetails
+- `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
+- `start-again.tsx`: StartAgain
 - `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
+- `tool-notice.tsx`: ToolNotice
 - `tool-shelf-page.tsx`: ToolShelfPage
 - `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion
 - `tool-tab.tsx`: ToolTab
 - `use-create-asks.ts`: CreateAsks, useCreateAsks
 - `use-hold-presses.ts`: useHoldPresses
+- `use-tool-change.ts`: useToolChange
 - `use-tool-channel.ts`: useToolChannel
 - `use-version-dialog.tsx`: UseVersionDialog
-- `version-review.ts`: isOfOffice, isReading, startingSetting, allowedAlready, askedBeyond, needsReview, waitingVersionOf, asksForWords, useOpenReview
+- `version-review.ts`: isOfOffice, isReading, startingSetting, allowedAlready, askedBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
 - `versions-tab.tsx`: VersionsTab
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, open-tool-page.test.tsx, record-tab.test.tsx, tool-channel.test.ts, version-review.test.tsx
+- `waiting-requests.tsx`: WaitingRequests
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, open-tool-page.test.tsx, record-tab.test.tsx, run-details.test.tsx, tool-channel.test.ts, version-review.test.tsx

@@ -36,10 +36,12 @@ export interface OpenedTool {
   readonly toolId: string;
   /** The version open. */
   readonly version: number;
-  /** This opening of it, which its own changes of the data aren't told back to. */
+  /** This opening of it, or this background run, which its own changes of the data aren't told back to. */
   readonly page: string;
-  /** The user who has it open. */
-  readonly openedBy: UserMention;
+  /** The user who has it open; null for a background run. */
+  readonly openedBy: UserMention | null;
+  /** The tools behind the events a background run has. */
+  readonly causes?: readonly string[];
 }
 
 type CallOf<Name extends ToolCall["call"]> = Extract<ToolCall, { readonly call: Name }>;
@@ -82,8 +84,8 @@ export class ToolCalls {
       case "fetch":
         return this.fetch(opened, call.request);
       case "create": {
-        const { toolId, version, openedBy } = opened;
-        return this.creates.create({ toolId, version, openedBy }, call.content);
+        const { toolId, version, openedBy, causes = [] } = opened;
+        return this.creates.create({ toolId, version, openedBy, causes }, call.content);
       }
       default:
         return this.readOffice(opened, call);

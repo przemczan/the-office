@@ -4,13 +4,15 @@
 
 - Activity (`ActivityModule`): what The Office is running now, read afresh per request (`ActivityService.read`) and merged by pure `domain/activity.ts` (`activityOf`).
   - Activities: active sessions grouped per Task, Initiative or chat, plus The Office's Gate and Script/Publish sessions derived from each Task's current Stage.
-  - Other running work: stalled and Off-board Tasks, test instances, Action runs, CI runs, environment checks, Connected devices.
+  - Other running work: stalled and Off-board Tasks, test instances, Action runs, background runs, CI runs, environment checks, Connected devices.
 - `GET /activity` and `activity.changed` (announced in the background). No state of its own: `activity_seen` is unused, kept in the schema until a later release drops it.
 
 ## Talks to
 
-- Nothing calls it. Ports bound in [app.module.ts](../../app.module.ts): `ActivityTasks`, `ActivityInitiatives`, `ActivityOffBoardTasks` (Work), `ActivityStages` (Pipelines), `ActivityDecisions`, `ActivitySessions` (Conversations), `ActivityTestInstances`, `ActivityActionRuns`, `ActivityCiRuns`, `ActivityEnvironmentChecks` (Projects), `ActivityDevices`; each answers the module's own small types.
-- Subscribes to Work's, Pipelines', Conversations', Decisions', Test instances', Actions', Projects' and Devices' events; Thread events announce only when a Thread's busy state changes.
+- Nothing calls it. Ports bound in [app.module.ts](../../app.module.ts), each answering the module's own small types:
+  - `ActivityTasks`, `ActivityInitiatives`, `ActivityOffBoardTasks` (Work), `ActivityStages` (Pipelines), `ActivityDecisions`, `ActivitySessions` (Conversations);
+  - `ActivityTestInstances`, `ActivityActionRuns`, `ActivityBackgroundRuns` (Shelf tools' `ToolRuns`), `ActivityCiRuns`, `ActivityEnvironmentChecks` (Projects), `ActivityDevices`.
+- Subscribes to Work's, Pipelines', Conversations', Decisions', Test instances', Actions', Projects', Devices' and Shelf tools' events; Thread events announce only when a Thread's busy state changes.
 
 ## Traps
 
@@ -68,19 +70,20 @@ ActivityModule, ActivityModuleOptions
 ### domain/
 
 - `activity-events.ts`: ActivityChanged
-- `activity.ts`: ActivityTask, StartedActivityTask, ActivityStage, isOffBoard, ActivityOffBoardTask, ActivityTestInstance, ActivityActionRun, ActivityCiRun, ActivityEnvironmentCheck, ActivityDevice, ActivitySessionSubject, ActivityThreadSession, ActivityParts, ActivityLink, ActivityItem, ActivitySession, ActivitySubject, SubjectActivity, Activity, activityOf
+- `activity.ts`: ActivityTask, StartedActivityTask, ActivityStage, isOffBoard, ActivityOffBoardTask, ActivityTestInstance, ActivityActionRun, ActivityBackgroundRun, ActivityCiRun, ActivityEnvironmentCheck, ActivityDevice, ActivitySessionSubject, ActivityThreadSession, ActivityParts, ActivityLink, ActivityItem, ActivitySession, ActivitySubject, SubjectActivity, Activity, activityOf
 - Tests: activity.test.ts
 
 ### ports/
 
 - `activity-action-runs.ts`: ActivityActionRuns
+- `activity-background-runs.ts`: ActivityBackgroundRuns
 - `activity-ci-runs.ts`: ActivityCiRuns
 - `activity-decisions.ts`: ActivityDecisions
 - `activity-devices.ts`: ActivityDevices
 - `activity-environment-checks.ts`: ActivityEnvironmentChecks
 - `activity-initiatives.ts`: ActivityInitiatives
 - `activity-off-board-tasks.ts`: ActivityOffBoardTasks
-- `activity-ports.fixtures.ts`: ActivityTasksForTests, ActivityInitiativesForTests, ActivitySessionsForTests, ActivityStagesForTests, ActivityDecisionsForTests, ActivityOffBoardTasksForTests, ActivityTestInstancesForTests, ActivityActionRunsForTests, ActivityCiRunsForTests, ActivityEnvironmentChecksForTests, ActivityDevicesForTests, ActivityPortsForTestsModule, ACTIVITY_PORTS_FOR_TESTS, activityTask
+- `activity-ports.fixtures.ts`: ActivityTasksForTests, ActivityInitiativesForTests, ActivitySessionsForTests, ActivityStagesForTests, ActivityDecisionsForTests, ActivityOffBoardTasksForTests, ActivityTestInstancesForTests, ActivityActionRunsForTests, ActivityBackgroundRunsForTests, ActivityCiRunsForTests, ActivityEnvironmentChecksForTests, ActivityDevicesForTests, ActivityPortsForTestsModule, ACTIVITY_PORTS_FOR_TESTS, activityTask
 - `activity-sessions.ts`: ActivitySessions
 - `activity-stages.ts`: ActivityStages
 - `activity-tasks.ts`: ActivityTasks

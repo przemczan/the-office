@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import type { ShelfToolRecordEntry } from "@the-office/contracts";
+import type { ShelfTool, ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
@@ -16,6 +16,8 @@ import {
   entryTitle,
   RECORD_NAMES,
 } from "./record-words.ts";
+import { RunDetails } from "./run-details.tsx";
+import { WaitingRequests } from "./waiting-requests.tsx";
 
 /**
  * The Record tab (spec screens/tool-shelf.md): what the tool did, newest first, beside the entry the
@@ -40,13 +42,14 @@ export function ToolRecordTab(): ReactNode {
   const showsEntry = !phone || entryId !== undefined;
   return (
     <div className="tool-tab-body">
+      <WaitingRequests tool={tool} />
       {error && <RefusalAlert title="The record can't be read" error={error} />}
       {record.data &&
         (entries.length === 0 ? (
           <EmptyState
             icon="history"
             title="Nothing here yet"
-            description="What the tool creates, and what it is refused, shows here."
+            description="What the tool creates, what it is refused and its background runs show here."
           />
         ) : (
           <div className="tool-record">
@@ -69,7 +72,7 @@ export function ToolRecordTab(): ReactNode {
                   </Link>
                 )}
                 {open ? (
-                  <EntryDetails entry={open} />
+                  <EntryDetails tool={tool} entry={open} />
                 ) : (
                   !reading && <p className="tool-hint">This entry isn't in the record.</p>
                 )}
@@ -104,6 +107,7 @@ function EntryList({
               <Link
                 className="tool-record-item"
                 data-refused={entry.state === "refused" || undefined}
+                data-failed={entry.state === "failed" || undefined}
                 to="/tools/$toolId/record/$entryId"
                 params={{ toolId, entryId: entry.id }}
                 resetScroll={false}
@@ -122,7 +126,21 @@ function EntryList({
   });
 }
 
-function EntryDetails({ entry }: { readonly entry: ShelfToolRecordEntry }): ReactNode {
+function EntryDetails({
+  tool,
+  entry,
+}: {
+  readonly tool: ShelfTool;
+  readonly entry: ShelfToolRecordEntry;
+}): ReactNode {
+  return entry.kind === "run" ? (
+    <RunDetails key={entry.id} tool={tool} run={entry} />
+  ) : (
+    <CreateDetails entry={entry} />
+  );
+}
+
+function CreateDetails({ entry }: { readonly entry: ShelfToolRecordCreate }): ReactNode {
   const { record, title, recordId, refusal, times, firstAt } = entry;
   const answer = answerWords(entry);
   return (
@@ -161,7 +179,7 @@ function EntryDetails({ entry }: { readonly entry: ShelfToolRecordEntry }): Reac
         <dt>Version</dt>
         <dd>{entry.version}</dd>
         <dt>Who had it open</dt>
-        <dd>{entry.openedBy}</dd>
+        <dd>{entry.openedBy ?? "Nobody: it ran in the background"}</dd>
         {answer !== undefined && (
           <>
             <dt>Asked first</dt>

@@ -1,6 +1,7 @@
 import { Injectable, Module } from "@nestjs/common";
 import type {
   ActivityActionRun,
+  ActivityBackgroundRun,
   ActivityCiRun,
   ActivityDevice,
   ActivityEnvironmentCheck,
@@ -21,6 +22,7 @@ import { ActivityStages } from "./activity-stages.js";
 import { ActivityTasks } from "./activity-tasks.js";
 import { ActivityTestInstances } from "./activity-test-instances.js";
 import { ActivityActionRuns } from "./activity-action-runs.js";
+import { ActivityBackgroundRuns } from "./activity-background-runs.js";
 
 /** Work's Tasks as a test sets them: `tasks` holds every Task, open or Done. */
 @Injectable()
@@ -113,6 +115,15 @@ export class ActivityActionRunsForTests extends ActivityActionRuns {
 }
 
 @Injectable()
+export class ActivityBackgroundRunsForTests extends ActivityBackgroundRuns {
+  runs: ActivityBackgroundRun[] = [];
+
+  running(): Promise<readonly ActivityBackgroundRun[]> {
+    return Promise.resolve(this.runs);
+  }
+}
+
+@Injectable()
 export class ActivityCiRunsForTests extends ActivityCiRuns {
   runs: ActivityCiRun[] = [];
 
@@ -148,6 +159,7 @@ const PORTS = [
   ActivityOffBoardTasksForTests,
   ActivityTestInstancesForTests,
   ActivityActionRunsForTests,
+  ActivityBackgroundRunsForTests,
   ActivityCiRunsForTests,
   ActivityEnvironmentChecksForTests,
   ActivityDevicesForTests,
@@ -167,6 +179,7 @@ export const ACTIVITY_PORTS_FOR_TESTS = {
   offBoardTasks: ActivityOffBoardTasksForTests,
   testInstances: ActivityTestInstancesForTests,
   actionRuns: ActivityActionRunsForTests,
+  backgroundRuns: ActivityBackgroundRunsForTests,
   ciRuns: ActivityCiRunsForTests,
   environmentChecks: ActivityEnvironmentChecksForTests,
   devices: ActivityDevicesForTests,

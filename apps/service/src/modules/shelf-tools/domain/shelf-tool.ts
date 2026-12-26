@@ -1,6 +1,6 @@
 import type { Declaration } from "./declaration.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
-import type { ToolAccess } from "./tool-access.js";
+import { BACKGROUND_ACCESS, type ToolAccess } from "./tool-access.js";
 import type { WaitReason } from "./version-review.js";
 
 /** A user as a tool's records name them: their id, and their name as it was then. */
@@ -28,6 +28,14 @@ export interface ShelfToolDetails {
   readonly colour: string;
 }
 
+/** Why The Office stopped a background part: too many failed runs in a row, or runs within an hour. */
+export type BackgroundStopReason = "failing" | "too-often";
+
+export interface BackgroundStop {
+  readonly why: BackgroundStopReason;
+  readonly at: Date;
+}
+
 export interface DoneBy {
   readonly by: ShelfToolAuthor;
   readonly at: Date;
@@ -48,6 +56,10 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly projects: readonly string[] | null;
   readonly switchedOff: DoneBy | null;
   readonly removed: DoneBy | null;
+  /** Set until a user starts the background part again (spec §2.19, "When it is stopped"). */
+  readonly backgroundStopped: BackgroundStop | null;
+  /** When a user last did; the runs before it count toward no later stop. */
+  readonly backgroundResumedAt: Date | null;
 }
 
 /** One saved change of a tool, which never changes. Its files are kept apart. */
@@ -112,6 +124,17 @@ export function lineProblems(what: string, line: string, limit: number): string[
   if (line === "") return [`${what} is empty.`];
   if (/[\r\n]/.test(line)) return [`${what} must be one line.`];
   return line.length > limit ? [`${what} is over ${limit} characters.`] : [];
+}
+
+/** Whether its background part runs when an event it declared happens. */
+export function runsInBackground(tool: ShelfTool): boolean {
+  return (
+    !tool.removed &&
+    !tool.switchedOff &&
+    tool.versionInUse !== null &&
+    tool.access[BACKGROUND_ACCESS] === "allowed" &&
+    !tool.backgroundStopped
+  );
 }
 
 /** The version the next change is made from: the one that waits, else the one in use. */

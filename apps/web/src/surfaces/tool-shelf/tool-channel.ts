@@ -1,4 +1,8 @@
-import { TOOL_PAGES_PATH, type ShelfToolCallOutcome } from "@the-office/contracts";
+import {
+  TOOL_PAGES_PATH,
+  type ShelfToolCallOutcome,
+  type ShelfToolEvent,
+} from "@the-office/contracts";
 
 /** What a tool says once it is ready to be handed its end of the channel, and what goes with it. */
 const HELLO = "hello";
@@ -17,6 +21,8 @@ export interface ToolChannelOptions {
 export interface ToolChannel {
   /** Tells the tool its data changed elsewhere: the names of the values, null when any may have. */
   readonly tellChanged: (names: readonly string[] | null) => void;
+  /** Tells the tool of something it declared; one before it said hello isn't kept. */
+  readonly tellEvent: (event: ShelfToolEvent) => void;
   /** Nothing the tool sent is handled or answered from here on. */
   readonly close: () => void;
 }
@@ -66,6 +72,7 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
   window.addEventListener("message", answerHello);
   return {
     tellChanged: (changed) => port?.postMessage({ changed }),
+    tellEvent: (event) => port?.postMessage({ event }),
     close: () => {
       closed = true;
       window.removeEventListener("message", answerHello);

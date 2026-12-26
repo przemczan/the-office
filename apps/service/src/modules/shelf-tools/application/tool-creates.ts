@@ -5,12 +5,13 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import {
   ShelfToolCreateLimitReached,
   ShelfToolRecordChanged,
+  ShelfToolRequestAnswered,
 } from "../domain/shelf-tool-events.js";
-import { ShelfToolNotFound } from "../domain/shelf-tool-refused.js";
 import type { ShelfTool, UserMention } from "../domain/shelf-tool.js";
 import { ToolCallRefused } from "../domain/tool-call.js";
 import {
   anHourBefore,
+  answerableUntil,
   CREATE_ACCESS,
   CreateAskedFirst,
   CREATES_AN_HOUR,
@@ -20,20 +21,26 @@ import {
   type CreateContent,
   type CreateSource,
   type NewToolCreate,
-  type RecordPlace,
-  type ToolCreateEntry,
+  type WaitingCreate,
 } from "../domain/tool-create.js";
 import { OfficeCreates } from "../ports/office-creates.js";
 import { OfficeProjects } from "../ports/office-records.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
+import { ToolCreatesRepository, type AnsweredCreate } from "../ports/tool-creates-repository.js";
 import { runningTool } from "./running-tool.js";
 
 export const REFUSED_CREATES_SWEEP = "delete old refused creates from the tools' records";
-const ENTRIES_A_PAGE = 50;
 
 export interface CreatedByTool {
   readonly id: string;
+}
+
+export interface WaitingRequest extends WaitingCreate {
+  readonly toolName: string;
+  readonly toolIcon: string;
+  readonly toolColour: string;
+  /** Past it, it can't be answered any more. */
+  readonly answerableUntil: Date;
 }
 
 /**
@@ -100,26 +107,53 @@ export class ToolCreates implements OnModuleInit {
     if (!asked) {
       throw new ToolCallRefused("asked-and-declined", "This can't be answered any more.");
     }
-    if (recordId !== null) return this.createRecorded(createId, asked, asked.content, recordId);
-    await this.events.publish(new ShelfToolRecordChanged(toolId));
-    throw new ToolCallRefused("asked-and-declined", "The user chose not to create it.");
+    if (recordId === null) {
+      await this.events.publish(new ShelfToolRecordChanged(toolId));
+      await this.tellAnswered(asked, null);
+      throw new ToolCallRefused("asked-and-declined", "The user chose not to create it.");
+    }
+    let created: CreatedByTool | undefined;
+    try {
+      created = await this.createRecorded(createId, asked, asked.content, recordId);
+      return created;
+    } finally {
+      await this.tellAnswered(asked, created?.id ?? null);
+    }
   }
 
-  /** The tool's record, newest first, a page at a time. */
-  async record(
-    toolId: string,
-    after: RecordPlace | undefined,
-  ): Promise<{ readonly entries: readonly ToolCreateEntry[]; readonly next: RecordPlace | null }> {
-    const tool = await this.tools.find(toolId);
-    if (!tool || tool.removed) throw new ShelfToolNotFound(toolId);
-    // One past the page tells whether another follows.
-    const read = await this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1);
-    const entries = read.slice(0, ENTRIES_A_PAGE);
-    const last = entries.at(-1);
-    return {
-      entries,
-      next: read.length > ENTRIES_A_PAGE && last ? { at: last.at, id: last.id } : null,
-    };
+  /** A page's call is answered itself; what a background run asked is told by an event. */
+  private async tellAnswered(asked: AnsweredCreate, created: string | null): Promise<void> {
+    if (asked.openedBy !== null) return;
+    await this.events.publish(
+      new ShelfToolRequestAnswered(asked.toolId, asked.id, created, asked.causes),
+    );
+  }
+
+  /**
+   * The creates one tool, or any, asked first in the background, which wait for a user while the
+   * tool is on and may still create such a record.
+   */
+  async waitingRequests(toolId?: string): Promise<readonly WaitingRequest[]> {
+    const { inBackground } = oldestAnswerable(this.schedule.now());
+    const [waiting, onShelf] = await Promise.all([
+      this.creates.waitingInBackground(inBackground, toolId),
+      this.tools.onShelf(),
+    ]);
+    const tools = new Map(onShelf.map((tool) => [tool.id, tool]));
+    return waiting.flatMap((create) => {
+      const tool = tools.get(create.toolId);
+      const mayCreate = tool?.access[CREATE_ACCESS[create.content.record].key] !== undefined;
+      if (!tool || tool.switchedOff || !mayCreate) return [];
+      return [
+        {
+          ...create,
+          toolName: tool.name,
+          toolIcon: tool.icon,
+          toolColour: tool.colour,
+          answerableUntil: answerableUntil(create.askedAt),
+        },
+      ];
+    });
   }
 
   private async refuseUnlessAllowed(tool: ShelfTool, content: CreateContent): Promise<void> {

@@ -93,7 +93,7 @@ import {
   type StartedTask,
   type TaskResume,
 } from "../domain/now.js";
-import { NowChanged } from "../domain/now-events.js";
+import { NowChanged, ToolRequestsChanged } from "../domain/now-events.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { addTokenKinds } from "../domain/office-day.js";
 import type { TaskOutcomeKind } from "../domain/task-outcome.js";
@@ -115,6 +115,7 @@ import { StandInChoicesWaiting } from "../ports/stand-in-choices-waiting.js";
 import { StartQueue } from "../ports/start-queue.js";
 import { TaskOutcomeRepository } from "../ports/task-outcome-repository.js";
 import { TaskStageProgress } from "../ports/task-stage-progress.js";
+import { ToolRequestsWaiting } from "../ports/tool-requests-waiting.js";
 import { ToolVersionsWaiting } from "../ports/tool-versions-waiting.js";
 import { UserActivityRepository } from "../ports/user-activity-repository.js";
 import { WaitingInConversations } from "../ports/waiting-in-conversations.js";
@@ -135,6 +136,7 @@ const NOW_CHANGES: readonly DomainEventClass[] = [
   TaskStagesEdited,
   StandInChoicesChanged,
   ShelfToolChanged,
+  ToolRequestsChanged,
   DecisionOpened,
   DecisionAnswered,
   DecisionClosed,
@@ -226,6 +228,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
     private readonly resumePlans: ResumePlans,
     private readonly standInChoices: StandInChoicesWaiting,
     private readonly toolVersions: ToolVersionsWaiting,
+    private readonly toolRequests: ToolRequestsWaiting,
     private readonly pullRequests: PullRequestsWaiting,
     private readonly skillUpdates: SkillUpdatesFound,
     private readonly officeUpdate: OfficeUpdateAvailable,
@@ -280,6 +283,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       shaper,
       standInChoices,
       toolVersions,
+      toolRequests,
       pullRequests,
       skillUpdates,
       officeUpdate,
@@ -301,6 +305,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       this.people.holderOf(SHAPES_INITIATIVES),
       this.standInChoices.waiting(),
       this.toolVersions.waitingVersions(),
+      this.toolRequests.waitingRequests(),
       this.pullRequests.needingAttention(),
       this.skillUpdates.withUpdate(),
       this.officeUpdate.available(),
@@ -332,6 +337,7 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
       resumes: fireAlarm.on ? await this.resumesOf(started) : new Map(),
       standInChoices,
       toolVersions,
+      toolRequests,
       openProposals,
       pullRequests,
       skillUpdates,

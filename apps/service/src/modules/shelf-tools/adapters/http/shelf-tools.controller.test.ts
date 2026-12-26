@@ -34,6 +34,7 @@ import {
   type OfficeToolResult,
 } from "../../../engine/index.js";
 import { RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
+import { ShelfTools } from "../../application/shelf-tools.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
 import { ShelfToolsModule } from "../../shelf-tools.module.js";
 import {
@@ -184,6 +185,9 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     const guide = (await call("read_shelf_tool_guide", {})).text;
     expect(guide).toContain("--accent");
     expect(guide).toContain("{ id, name, mark, repositoryAddress }");
+    expect(guide).toContain('task.done ("read-tasks")');
+    expect(guide).toContain("request.answered (needs none)");
+    expect(guide).toContain("After 7 days without an answer");
   });
 
   it("goes back to an earlier version, renames, removes, restores and deletes for good", async () => {
@@ -247,6 +251,19 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     expect((await send("POST", `/shelf-tools/${toolId}/page-passes`, LOOK)).status).toBe(422);
     expect((await send("POST", `/shelf-tools/${toolId}/switch-on`)).status).toBe(200);
     expect(await read(toolId)).toMatchObject({ state: "on", switchedOff: null });
+  });
+
+  it("has its background part started again by the user alone, and not from a shared tab", async () => {
+    const toolId = await made("Stopped");
+    await app.get(ShelfTools).stopBackground(toolId, "failing");
+    const startAgain = `/shelf-tools/${toolId}/background/start-again`;
+    tabs.operated = true;
+    expect((await send("POST", startAgain)).status).toBe(422);
+    tabs.operated = false;
+    expect((await app.get(ShelfTools).get(toolId)).backgroundStopped).not.toBeNull();
+
+    expect((await send("POST", startAgain)).status).toBe(200);
+    expect((await app.get(ShelfTools).get(toolId)).backgroundStopped).toBeNull();
   });
 });
 

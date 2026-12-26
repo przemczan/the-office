@@ -10,9 +10,14 @@ import {
   type ShelfToolAskedAccess,
 } from "@the-office/contracts";
 import { authorWords } from "../../domain/author-words.js";
-import { deletedForGoodAt, type DoneBy, type ShelfTool } from "../../domain/shelf-tool.js";
+import {
+  deletedForGoodAt,
+  runsInBackground,
+  type DoneBy,
+  type ShelfTool,
+} from "../../domain/shelf-tool.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
-import { ACCESS_KEYS, type AskedAccess } from "../../domain/tool-access.js";
+import { ACCESS_KEYS, BACKGROUND_ACCESS, type AskedAccess } from "../../domain/tool-access.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
@@ -32,27 +37,45 @@ export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
     state: tool.switchedOff ? "switched-off" : "on",
     versionInUse: tool.versionInUse,
     waitingVersion: tool.waitingVersion,
+    backgroundState: backgroundStateOf(tool),
   };
 }
 
-/** `chats` holds whose chat each Thread that is still there is in, by the Thread's id. */
+function backgroundStateOf(tool: ShelfTool): ShelfToolSummary["backgroundState"] {
+  if (tool.access[BACKGROUND_ACCESS] !== "allowed") return "off";
+  return tool.backgroundStopped ? "stopped" : "on";
+}
+
+/**
+ * `chats` holds whose chat each Thread that is still there is in, by the Thread's id; `waitsWhy`
+ * why its background runs wait, which says nothing of one that may not run.
+ */
 export function toToolResponse(
   tool: ShelfTool,
   versions: readonly KeptVersion[],
   chats: ReadonlyMap<string, string>,
+  waitsWhy: string | null,
 ): ShelfToolResponse {
-  const asked = versions.find(({ number }) => number === tool.versionInUse)?.declaration.access;
+  const inUse = versions.find(({ number }) => number === tool.versionInUse)?.declaration;
+  const stopped = tool.backgroundStopped;
   return {
     ...toSummaryResponse(tool),
     switchedOff: tool.switchedOff && {
       by: authorWords(tool.switchedOff.by),
       at: tool.switchedOff.at.toISOString(),
     },
-    access: askedOf(asked ?? {}).map((each) => ({
+    access: askedOf(inUse?.access ?? {}).map((each) => ({
       ...each,
       setting: tool.access[each.key] ?? "off",
     })),
     projects: tool.projects && [...tool.projects],
+    background: inUse?.background
+      ? {
+          events: [...inUse.background.events],
+          stopped: stopped && { why: stopped.why, at: stopped.at.toISOString() },
+          waitsWhy: runsInBackground(tool) ? waitsWhy : null,
+        }
+      : null,
     versions: versions.map((version) => toVersionResponse(version, chats)),
   };
 }
@@ -76,6 +99,7 @@ function toVersionResponse(
     bytes,
     dataFormat: version.declaration.dataFormat,
     asksFor: askedOf(version.declaration.access),
+    backgroundEvents: [...(version.declaration.background?.events ?? [])],
     waitsFor: version.waitsFor.map(toWaitReasonResponse),
   };
 }

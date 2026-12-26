@@ -58,6 +58,12 @@ const ACCESS_WORDS: Readonly<Record<ShelfToolAccessKey, AccessWords>> = {
     letsTheTool:
       "Read from and send commands to any device there, such as a router, a meter or a server.",
   },
+  "run-in-background": {
+    label: "running in the background",
+    title: "Runs in the background",
+    letsTheTool:
+      "Run its background part on the server when an event it names happens, also while it is closed, with the rest of its access.",
+  },
 };
 
 /** One access as it fits after "It asks for": "your Tasks". */

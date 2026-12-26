@@ -1,5 +1,6 @@
 import {
   shelfToolDataWebEventSchema,
+  shelfToolEventWebEventSchema,
   type ShelfToolCallOutcome,
   type ShelfToolCreateRequest,
 } from "@the-office/contracts";
@@ -8,9 +9,12 @@ import { useEventStreamSubscriptions, useOfficeEvent } from "../../api/event-str
 import { callForShelfTool, SHELF_TOOL_DATA_CHANGED } from "../../api/shelf-tools.ts";
 import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
 
+const SHELF_TOOL_EVENT = "shelf-tool.event";
+
 /**
  * Speaks with the tool in `frame` while it is mounted: makes its calls as this tool and version,
- * those the user answers first through `askUser`, and tells it when its data changed elsewhere.
+ * those the user answers first through `askUser`, tells it when its data changed elsewhere, and hands it the events it
+ * declared.
  * Gives the way to end that sooner, as the tool leaves its page.
  */
 export function useToolChannel(
@@ -40,6 +44,11 @@ export function useToolChannel(
     const { data: changed } = shelfToolDataWebEventSchema.safeParse(event);
     if (changed === undefined || changed.toolId !== toolId || changed.page === page) return;
     channel.current?.tellChanged(changed.names);
+  });
+
+  useOfficeEvent(SHELF_TOOL_EVENT, (event) => {
+    const { data: told } = shelfToolEventWebEventSchema.safeParse(event);
+    if (told?.toolId === toolId) channel.current?.tellEvent(told.event);
   });
 
   // The events sent while the connection was down are lost, so anything may have changed.

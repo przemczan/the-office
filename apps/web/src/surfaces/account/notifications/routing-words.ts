@@ -29,6 +29,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
         label: "A message to you",
         hint: "including a mention in a consultation",
       },
+      { level: "needs-you.tool-request", label: "A tool asks to create an Idea or a Task" },
     ],
   },
   {
@@ -55,7 +56,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
       { level: "office.update.done", label: "The Office updated" },
       { level: "office.update.failed", label: "An Office update failed" },
       { level: "office.files-space", label: "A Files space unreachable or full" },
-      { level: "office.shelf-tool", label: "A tool at its limit" },
+      { level: "office.shelf-tool", label: "A tool at its limit, or its background part stopped" },
     ],
   },
 ];

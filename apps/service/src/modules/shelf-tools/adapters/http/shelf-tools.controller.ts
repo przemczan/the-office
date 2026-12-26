@@ -98,6 +98,18 @@ export class ShelfToolsController {
     return this.openTools.response(toolId);
   }
 
+  /** Only the user's own press starts it again (spec §2.19, "When it is stopped"). */
+  @Post("shelf-tools/:toolId/background/start-again")
+  @HttpCode(HttpStatus.OK)
+  async startBackgroundAgain(
+    @Param(new ContractPipe(toolParamsSchema)) { toolId }: ToolParams,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.startBackgroundAgain(toolId);
+    return this.openTools.response(toolId);
+  }
+
   @Post("shelf-tools/:toolId/page-passes")
   @HttpCode(HttpStatus.CREATED)
   async open(

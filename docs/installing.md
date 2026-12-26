@@ -32,6 +32,7 @@ Commands below use the defaults: port `4310`, the data folder `/var/lib/the-offi
 ### Both
 
 - **Docker access is root access.** The Office starts each Task's run environment through the Docker daemon, and whoever reaches Docker's socket can reach the whole machine as root. Install The Office on a machine you give it, and let in only people you trust.
+- **Tools' background parts use Docker too:** each background run of a tool on the Tool shelf is a container of its own, on either install, from the official Node image, pulled from Docker Hub when you first allow one ([spec 2.19](spec/2.19-tool-shelf.md#its-isolation)).
 - **A free port:** `4310` unless you choose another.
 - **Proxy ports for test instances:** `4400` to `4419` by default, free on this machine, set in Settings › Office limits. Each running test instance is opened at one of them on `OFFICE_HOST`, so they never go through `OFFICE_PORT`, nor through a reverse proxy.
 - **Disk:** room for each Task's worktree, each Project's clone, and the run environment images Docker builds, which take the most. A few GB to start, and tens of GB for busy Projects.

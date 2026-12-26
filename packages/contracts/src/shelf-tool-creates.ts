@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
+import { shelfToolRecordRunSchema } from "./shelf-tool-background.js";
 import { prioritySchema, taskKindSchema } from "./work.js";
 
 // The Ideas and Tasks a Shelf tool creates with `office.create`, as far as a user allowed (spec
@@ -70,6 +71,18 @@ export type ShelfToolCreateRequest = z.infer<typeof shelfToolCreateRequestSchema
 export const answerShelfToolCreateSchema = z.object({ create: z.boolean() });
 export type AnswerShelfToolCreate = z.infer<typeof answerShelfToolCreateSchema>;
 
+/** GET /shelf-tools/:id/requests: the creates asked first in the background that still wait for a user. */
+export const shelfToolRequestListSchema = z.object({
+  requests: z.array(
+    shelfToolCreateRequestSchema.extend({
+      askedAt: z.iso.datetime(),
+      /** Past it, it can't be answered any more. */
+      answerableUntil: z.iso.datetime(),
+    }),
+  ),
+});
+export type ShelfToolRequestList = z.infer<typeof shelfToolRequestListSchema>;
+
 /**
  * One create in a tool's record. `asked` is one no user answered; `refused` one The Office refused,
  * with `times` how often it did so for the same reason since `firstAt`, and the title of the last.
@@ -83,8 +96,8 @@ export const shelfToolRecordCreateSchema = z.object({
   /** The Idea or Task it made; null for one that made none. */
   recordId: z.uuid().nullable(),
   version: z.int().positive(),
-  /** Who had the tool open. */
-  openedBy: z.string(),
+  /** Who had the tool open; null for one that ran in the background. */
+  openedBy: z.string().nullable(),
   /** When the tool asked for it, the last time for a refusal. */
   at: z.iso.datetime(),
   firstAt: z.iso.datetime(),
@@ -98,6 +111,7 @@ export type ShelfToolRecordCreate = z.infer<typeof shelfToolRecordCreateSchema>;
 
 export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordCreateSchema,
+  shelfToolRecordRunSchema,
 ]);
 export type ShelfToolRecordEntry = z.infer<typeof shelfToolRecordEntrySchema>;
 

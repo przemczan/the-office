@@ -66,6 +66,19 @@
   color: var(--fg-2);
 }
 
+/* ---- What a tool asks to create from the background */
+/* A text as long as a tool likes scrolls in its frame, so it never buries the cards after it. */
+.needs-you-item .tool-create-words {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.tool-request-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* ---- An Off-board Task's out-of-tries Decision, once it is the user's */
 .off-board-failed-line {
   font: var(--type-body-sm);

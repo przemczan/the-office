@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import {
   SHELF_TOOL_ACCESS,
+  SHELF_TOOL_EVENT_KINDS,
   SHELF_TOOL_DATA_MAX_BYTES,
   SHELF_TOOL_DATA_MAX_VALUES,
   SHELF_TOOL_VALUE_MAX_BYTES,
@@ -26,6 +27,7 @@ import {
 } from "../domain/saved-data.js";
 import { ACCESS_KEYS } from "../domain/tool-access.js";
 import type { ToolCall } from "../domain/tool-call.js";
+import { TOOL_EVENT_KINDS } from "../domain/tool-event.js";
 import { Internet } from "../ports/internet.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
@@ -145,6 +147,7 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
       SHELF_TOOL_DATA_MAX_VALUES,
     ]);
     expect(ACCESS_KEYS).toEqual(SHELF_TOOL_ACCESS);
+    expect(TOOL_EVENT_KINDS).toEqual(SHELF_TOOL_EVENT_KINDS);
   });
 
   it("save and read the tool's own data, and never another's", async () => {

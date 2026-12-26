@@ -41,6 +41,7 @@ export * from "./record-links.js";
 export * from "./roadmaps.js";
 export * from "./run-environments.js";
 export * from "./servers.js";
+export * from "./shelf-tool-background.js";
 export * from "./shelf-tool-calls.js";
 export * from "./shelf-tool-creates.js";
 export * from "./shelf-tool-reads.js";

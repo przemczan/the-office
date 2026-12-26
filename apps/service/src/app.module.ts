@@ -81,7 +81,12 @@ import {
   TaskWorktrees,
 } from "./modules/projects/index.js";
 import { InstalledAppsModule } from "./modules/installed-apps/index.js";
-import { ShelfTools, ShelfToolsModule } from "./modules/shelf-tools/index.js";
+import {
+  ShelfTools,
+  ShelfToolsModule,
+  ToolCreates,
+  ToolRuns,
+} from "./modules/shelf-tools/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
 import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
 import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
@@ -310,6 +315,7 @@ export class AppModule {
       resumePlans: AlarmResumes,
       standInChoicesWaiting: StandInChoices,
       toolVersionsWaiting: ShelfTools,
+      toolRequestsWaiting: ToolCreates,
       pullRequestsWaiting: PullRequestRecords,
       skillUpdatesFound: SkillLibrary,
       officeUpdateAvailable: OfficeUpdates,
@@ -362,7 +368,16 @@ export class AppModule {
       imports: [
         actions,
         ActivityModule.register({
-          imports: [work, pipelines, conversations, testInstances, actions, projects, devices],
+          imports: [
+            work,
+            pipelines,
+            conversations,
+            testInstances,
+            actions,
+            projects,
+            devices,
+            shelfTools,
+          ],
           tasks: TaskService,
           initiatives: InitiativeService,
           sessions: ActivitySessions,
@@ -371,6 +386,7 @@ export class AppModule {
           offBoardTasks: OffBoardTaskReader,
           testInstances: TestInstances,
           actionRuns: ActionRuns,
+          backgroundRuns: ToolRuns,
           ciRuns: CiRunWatch,
           environmentChecks: EnvironmentChecks,
           devices: ConnectedDevices,

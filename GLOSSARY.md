@@ -861,7 +861,7 @@ An Installed app's list of all that was done on it and changed about it, newest 
 _Avoid_: audit log, history, Logs (what the app itself prints)
 
 **Tool shelf**:
-The one Office-wide list of small tools that Agents built for the users, Tool shelf in the rail; every user sees and opens the same ones. Of the Shelf tool's terms below, some are designed and not built yet ([What is built](docs/spec/2.19-tool-shelf.md#what-is-built)). See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
+The one Office-wide list of small tools that Agents built for the users, Tool shelf in the rail; every user sees and opens the same ones. See [2.19](docs/spec/2.19-tool-shelf.md#tool-shelf).
 _Avoid_: toolbox, app store, plugins, Library
 
 **Shelf tool**:
@@ -889,12 +889,16 @@ The devices and services on the private networks round the workstation, which a 
 _Avoid_: LAN, local network, intranet
 
 **Background part**:
-The one file of a Shelf tool that runs on the server while its page is closed, on the events it declared, once the user allows it. See [2.19](docs/spec/2.19-tool-shelf.md#background-running).
+The one file of a Shelf tool that runs on the server, whether its page is open or closed, on the events it declared, once the user allows it. See [2.19](docs/spec/2.19-tool-shelf.md#background-running).
 _Avoid_: worker, service, Process (a session's background command)
 
 **Background run**:
 One start of a Shelf tool's background part, in a container of its own, with the events that wait for it. See [2.19](docs/spec/2.19-tool-shelf.md#runs).
 _Avoid_: job, Action run, Stage run, execution
+
+**Event** (of a Shelf tool):
+Something that happened in The Office which a Shelf tool declared, such as a Task Done or the user's answer to what it asked first: it names the record and never what it holds. The tool's open page and its background part are told of it. See [2.19](docs/spec/2.19-tool-shelf.md#events).
+_Avoid_: trigger, hook, webhook, Notification
 
 **Page pass**:
 The random part of an open Shelf tool's page address: it reads that one version's files while the tool is open, and does nothing else. See [2.19](docs/spec/2.19-tool-shelf.md#how-it-is-served).

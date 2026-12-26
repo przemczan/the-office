@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { ShelfTool as ShelfToolResponse } from "@the-office/contracts";
 import { ShelfTools } from "../../application/shelf-tools.js";
+import { ToolRuns } from "../../application/tool-runs.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
 import { toToolResponse } from "./shelf-tool-responses.js";
 
@@ -10,6 +11,7 @@ export class OpenTools {
   constructor(
     private readonly tools: ShelfTools,
     private readonly threads: ToolThreads,
+    private readonly runs: ToolRuns,
   ) {}
 
   async response(toolId: string): Promise<ShelfToolResponse> {
@@ -17,7 +19,7 @@ export class OpenTools {
       this.tools.get(toolId),
       this.tools.versions(toolId),
     ]);
-    return toToolResponse(tool, versions, await this.chatsOf(versions));
+    return toToolResponse(tool, versions, await this.chatsOf(versions), this.runs.waitsWhy(toolId));
   }
 
   private async chatsOf(

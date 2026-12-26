@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type {
   NewToolCreate,
+  OldestAnswerable,
   RecordPlace,
   RefusedCreate,
   ToolCreateEntry,
+  WaitingCreate,
 } from "../../domain/tool-create.js";
 import {
   ToolCreatesRepository,
@@ -26,7 +28,7 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
   }
 
   addWithin({ creates, since }: CreateLimit, create: NewToolCreate): Promise<boolean> {
-    const { id, toolId, version, openedBy, content, state, recordId, at } = create;
+    const { id, toolId, version, openedBy, causes, content, state, recordId, at } = create;
     return this.oneAtATime(toolId, async (transaction) => {
       const [counted] = await transaction
         .select({ creates: count() })
@@ -44,6 +46,7 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
         toolId,
         version,
         openedBy,
+        causes,
         record: content.record,
         title: content.title,
         content: state === "asked" ? content : null,
@@ -99,7 +102,7 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
   answer(
     toolId: string,
     createId: string,
-    askedSince: Date,
+    { ofPage, inBackground }: OldestAnswerable,
     { recordId, by, at }: CreateAnswer,
   ): Promise<AnsweredCreate | undefined> {
     return this.database.transaction(async (transaction) => {
@@ -111,7 +114,10 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
             eq(shelfToolCreates.id, createId),
             eq(shelfToolCreates.toolId, toolId),
             eq(shelfToolCreates.state, "asked"),
-            gt(shelfToolCreates.at, askedSince),
+            or(
+              gt(shelfToolCreates.at, ofPage),
+              and(isNull(shelfToolCreates.openedBy), gt(shelfToolCreates.at, inBackground)),
+            ),
           ),
         )
         .for("update");
@@ -126,8 +132,8 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
           content: null,
         })
         .where(eq(shelfToolCreates.id, createId));
-      const { id, version, openedBy, content } = asked;
-      return { id, toolId, version, openedBy, content };
+      const { id, version, openedBy, causes, content } = asked;
+      return { id, toolId, version, openedBy, causes, content };
     });
   }
 
@@ -162,6 +168,32 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
       .orderBy(desc(shelfToolCreates.at), desc(shelfToolCreates.id))
       .limit(limit);
     return rows.map(entryOf);
+  }
+
+  async waitingInBackground(since: Date, toolId?: string): Promise<readonly WaitingCreate[]> {
+    const rows = await this.database
+      .select()
+      .from(shelfToolCreates)
+      .where(
+        and(
+          eq(shelfToolCreates.state, "asked"),
+          isNull(shelfToolCreates.openedBy),
+          gt(shelfToolCreates.at, since),
+          toolId === undefined ? undefined : eq(shelfToolCreates.toolId, toolId),
+        ),
+      )
+      .orderBy(asc(shelfToolCreates.at), asc(shelfToolCreates.id));
+    return rows.flatMap(({ toolId: tool, id, content, at }) =>
+      content ? [{ toolId: tool, id, content, askedAt: at }] : [],
+    );
+  }
+
+  async causesOf(recordId: string): Promise<readonly string[]> {
+    const rows = await this.database
+      .select({ toolId: shelfToolCreates.toolId, causes: shelfToolCreates.causes })
+      .from(shelfToolCreates)
+      .where(eq(shelfToolCreates.recordId, recordId));
+    return rows.flatMap(({ toolId, causes }) => [toolId, ...causes]);
   }
 
   async deleteRefusalsBefore(time: Date): Promise<void> {

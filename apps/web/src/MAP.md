@@ -123,7 +123,7 @@
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
-- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, giveShelfToolAccess, setShelfToolProjects, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -237,6 +237,8 @@
 - `token-words.ts`: NO_TOKENS, sumTokens, tokenKindLines
 - `tone-badge.tsx`: ToneBadge
 - `tone-words.ts`: Tone, ToneWords
+- `tool-create-content.tsx`: ToolCreateContent
+- `tool-create-words.ts`: DONT_CREATE_IT, asksWords, createWords, noTextWords, createOutcomeWords
 - `tool-mark.tsx`: ToolMark
 - `top-bar.tsx`: TopBar
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
@@ -273,7 +275,7 @@
 - `activity-sessions-words.ts`: SessionStateWords, sessionStateWords, sessionKindWords, sessionTimeWords, sessionQuestionWords
 - `activity-sessions.ts`: PersonActivity, PersonSessions, THE_OFFICE_KEY, personKey, byPerson, bySubject
 - `activity-words.ts`: ActivityGroup, ACTIVITY_GROUPS, GroupedActivity, groupedActivity, StateWords, stateWords, kindWords, inStateWords, spanWords, detailWords, ActivityPlace, placeOfSubject, activityPlaceOf, activityCountWords, NOTHING_RUNNING, NOTHING_RUNNING_HERE, WHAT_SHOWS_HERE
-- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
+- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
 - `use-activity-panel.ts`: ActivityPanelControls, useActivityPanel
 - Tests: activity-feed.test.tsx, activity-figure.test.tsx, activity-grouping-store.test.ts, activity-sessions-words.test.ts, activity-sessions.test.ts, activity-words.full.test.ts
 
@@ -484,6 +486,7 @@
 - `office-messages.ts`: OfficeMessage, OfficeMessageSources, OfficeMessageList, officeMessages, OfficeMessageTone, OfficeMessageWords, officeMessageWords, officeMessageKey
 - `stand-in-choice-card.tsx`: StandInChoiceCard, StandInChoiceOnTask, useShownChoices
 - `stand-in-choice-words.ts`: STAND_IN_CHOICE_TITLE, SWITCH_NOW, SWITCH_ALL_NOW, standInContextLine, contextSizeWords, ranOutWords, NO_ROOM, standInWords, waitsForResetWords, leftWithoutGoingOn, choiceName, whySwitchDisabled, whySwitchAllDisabled, shownChoices, ChoiceNarrowing
+- `tool-request-card.tsx`: ToolRequestCard
 - `tool-version-card.tsx`: ToolVersionCard
 - `tool-version-words.ts`: toolVersionWaitsWords, whyToolVersionWaits
 - `use-needs-you-panel.ts`: NeedsYouPanelControls, useNeedsYouPanel

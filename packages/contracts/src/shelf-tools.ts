@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
+import { shelfToolBackgroundSchema, shelfToolEventKindSchema } from "./shelf-tool-background.js";
 
 /** How long a Shelf tool's name and its What it does may be. */
 export const SHELF_TOOL_NAME_MAX_LENGTH = 60;
@@ -102,6 +103,8 @@ export const shelfToolSummarySchema = shelfToolFaceSchema.extend({
   versionInUse: z.int().positive().nullable(),
   /** The version that waits for the user's review, one at most (spec 2.19, "A version that waits for you"). */
   waitingVersion: z.int().positive().nullable(),
+  /** Whether it runs in the background; `stopped` by The Office, until a user starts it again. */
+  backgroundState: z.enum(["off", "on", "stopped"]),
 });
 export type ShelfToolSummary = z.infer<typeof shelfToolSummarySchema>;
 
@@ -125,6 +128,8 @@ export const SHELF_TOOL_ACCESS = [
   "create-ideas",
   "create-tasks",
   "reach-home-network",
+  /** Asked for by the declaration's `background`, its reason the `why` there. */
+  "run-in-background",
 ] as const;
 export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS);
 export type ShelfToolAccessKey = z.infer<typeof shelfToolAccessKeySchema>;
@@ -190,6 +195,8 @@ export const shelfToolVersionSchema = z.object({
   dataFormat: z.int().positive(),
   /** What it asks for, in the access list's order. */
   asksFor: z.array(shelfToolAskedAccessSchema),
+  /** What sets its background part off; empty for one without. */
+  backgroundEvents: z.array(shelfToolEventKindSchema),
   /** Why a user reviews it before it is used; empty once one did, and for one that never waited. */
   waitsFor: z.array(shelfToolWaitReasonSchema),
 });
@@ -230,6 +237,8 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   /** What the version in use asks for, each with what the users set. */
   access: z.array(shelfToolAccessSchema),
   projects: shelfToolProjectsSchema,
+  /** The background part of the version in use; null for one without. */
+  background: shelfToolBackgroundSchema.nullable(),
   versions: z.array(shelfToolVersionSchema),
 });
 export type ShelfTool = z.infer<typeof shelfToolSchema>;

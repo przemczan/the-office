@@ -95,6 +95,15 @@ export interface ActivityActionRun {
   readonly startedAt: Date;
 }
 
+/** A Shelf tool's background run, running now. */
+export interface ActivityBackgroundRun {
+  readonly runId: string;
+  readonly toolId: string;
+  /** The tool's name. */
+  readonly name: string;
+  readonly startedAt: Date;
+}
+
 export interface ActivityCiRun {
   readonly id: number;
   readonly attempt: number;
@@ -169,6 +178,8 @@ export interface ActivityParts {
   readonly testInstances: readonly ActivityTestInstance[];
   /** The Project command runs running now. */
   readonly actionRuns: readonly ActivityActionRun[];
+  /** The Shelf tools' background runs running now. */
+  readonly backgroundRuns: readonly ActivityBackgroundRun[];
   readonly ciRuns: readonly ActivityCiRun[];
   readonly environmentChecks: readonly ActivityEnvironmentCheck[];
   readonly devices: readonly ActivityDevice[];
@@ -179,11 +190,13 @@ export type ActivityLink =
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | { readonly kind: "chat"; readonly roleKey: string; readonly threadId: string }
   | { readonly kind: "project"; readonly projectId: string }
+  | { readonly kind: "shelf-tool"; readonly toolId: string }
   | { readonly kind: "url"; readonly url: string };
 
 interface ItemFields {
   readonly id: string;
-  readonly projectId: string;
+  /** Null for a background run alone, as a Shelf tool is in no Project. */
+  readonly projectId: string | null;
   readonly title: string;
   readonly since: Date;
   readonly link: ActivityLink;
@@ -223,6 +236,7 @@ export type ActivityItem = ItemFields &
         readonly branch: string;
         readonly startedBy: string;
       }
+    | { readonly kind: "background-run"; readonly runId: string; readonly toolId: string }
     | {
         readonly kind: "ci-run";
         readonly runId: number;
@@ -322,6 +336,7 @@ function itemsOf(parts: ActivityParts): ActivityItem[] {
     ...parts.offBoardTasks.flatMap(offBoardTaskItem),
     ...parts.testInstances.flatMap(testInstanceItem),
     ...parts.actionRuns.map(actionRunItem),
+    ...parts.backgroundRuns.map(backgroundRunItem),
     ...parts.ciRuns.flatMap(ciRunItem),
     ...parts.environmentChecks.flatMap(environmentCheckItem),
     ...parts.devices.flatMap(deviceItem),
@@ -589,6 +604,24 @@ function actionRunItem(run: ActivityActionRun): ActivityItem {
     branch: run.branch,
     startedBy: run.startedBy,
     since: run.startedAt,
+  };
+}
+
+function backgroundRunItem({
+  runId,
+  toolId,
+  name,
+  startedAt,
+}: ActivityBackgroundRun): ActivityItem {
+  return {
+    kind: "background-run",
+    id: `background-run:${runId}`,
+    projectId: null,
+    title: name,
+    link: { kind: "shelf-tool", toolId },
+    runId,
+    toolId,
+    since: startedAt,
   };
 }
 

@@ -2,6 +2,7 @@ import type { ActivityItemKind } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import {
   actionRunItem,
+  backgroundRunItem,
   ciRunItem,
   environmentCheckItem,
   failedTaskItem,
@@ -31,6 +32,7 @@ const EVERY_KIND: readonly ActivityItemKind[] = [
   "failed-task",
   "test-instance",
   "action-run",
+  "background-run",
   "ci-run",
   "environment-check",
   "onboarding",
@@ -39,10 +41,11 @@ const EVERY_KIND: readonly ActivityItemKind[] = [
 ];
 
 describe("Activity's groups", () => {
-  it("are the six of the page, in its order, each kind in exactly one", () => {
+  it("are the seven of the page, in its order, each kind in exactly one", () => {
     expect(ACTIVITY_GROUPS.map(({ title }) => title)).toEqual([
       "Test instances",
       "Action runs",
+      "Background runs",
       "CI runs",
       "Off-board Tasks and environment checks",
       "Connected devices",
@@ -170,6 +173,12 @@ describe("where an Activity item leads", () => {
     });
     expect(stateWords(actionRunItem())).toEqual({ label: "Running", tone: "info" });
     expect(detailWords(actionRunItem())).toBe("main · started by Ann Lee");
+  });
+
+  it("is the tool of a background run, Running", () => {
+    const run = backgroundRunItem();
+    expect(activityPlaceOf(run)).toEqual({ kind: "shelf-tool", toolId: run.toolId });
+    expect(stateWords(run)).toEqual({ label: "Running", tone: "info" });
   });
 
   it("is Work › CI runs with the run's page, and the Project's environment for a check", () => {

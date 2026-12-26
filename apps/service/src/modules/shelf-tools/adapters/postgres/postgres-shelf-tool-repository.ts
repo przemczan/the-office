@@ -21,6 +21,7 @@ import type { ToolFile } from "../../domain/tool-files.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
+  type ListeningTool,
   type NewVersion,
   type ToolChange,
   type ToolToChange,
@@ -90,6 +91,30 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
       tool: toolOf(tool),
       version: { ...version, declaration: declarationOf(version.declaration) },
     }));
+  }
+
+  async listening(): Promise<readonly ListeningTool[]> {
+    const rows = await this.database
+      .select({ tool: shelfTools, declaration: shelfToolVersions.declaration })
+      .from(shelfTools)
+      .innerJoin(
+        shelfToolVersions,
+        and(
+          eq(shelfToolVersions.toolId, shelfTools.id),
+          eq(shelfToolVersions.number, shelfTools.versionInUse),
+        ),
+      )
+      .where(
+        and(
+          isNull(shelfTools.removedAt),
+          isNull(shelfTools.switchedOffAt),
+          sql`jsonb_typeof(${shelfToolVersions.declaration} -> 'background') = 'object'`,
+        ),
+      );
+    return rows.flatMap(({ tool, declaration }) => {
+      const { background } = declarationOf(declaration);
+      return background ? [{ tool: toolOf(tool), background }] : [];
+    });
   }
 
   async find(toolId: string): Promise<ShelfTool | undefined> {

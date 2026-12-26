@@ -1,24 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  TAKE_BACK_SHELF_TOOL_ACCESS_ACTION,
-  type ShelfTool,
-  type ShelfToolAccess,
-  type ShelfToolAccessSetting,
-  type ShelfToolProjects,
-} from "@the-office/contracts";
+import type { ShelfTool, ShelfToolProjects } from "@the-office/contracts";
 import { Alert, Button, Card } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { callOfficeAction } from "../../api/api-client.ts";
-import {
-  giveShelfToolAccess,
-  setShelfToolProjects,
-  SHELF_TOOLS,
-  shelfToolQueries,
-} from "../../api/shelf-tools.ts";
+import { setShelfToolProjects } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
-import { AccessRow } from "./access-row.tsx";
+import { AccessRows } from "./access-rows.tsx";
+import { BackgroundAccess } from "./background-access.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { ProjectsField } from "./projects-field.tsx";
+import { useToolChange } from "./use-tool-change.ts";
 import { isOfOffice, isReading, useOpenReview } from "./version-review.ts";
 
 const SENDS_ANYWHERE = "It can send anything it reads anywhere on the internet";
@@ -27,7 +16,7 @@ const SENDS_ANYWHERE = "It can send anything it reads anywhere on the internet";
 export function AccessTab(): ReactNode {
   const tool = useOpenTool();
   const ofOffice = tool.access.filter(isOfOffice);
-  const homeNetwork = tool.access.find((access) => !isOfOffice(access));
+  const homeNetwork = tool.access.find(({ key }) => key === "reach-home-network");
   const readsOffice = ofOffice.some((access) => isReading(access) && access.setting === "allowed");
   return (
     <div className="tool-tab-body">
@@ -50,6 +39,7 @@ export function AccessTab(): ReactNode {
           )}
         </div>
       </Card>
+      <BackgroundAccess tool={tool} />
       <Card title="Internet and home network">
         <div className="tool-card-parts">
           <p>
@@ -96,53 +86,10 @@ function NoVersionInUse({ waiting }: { readonly waiting: number | null }): React
   );
 }
 
-function AccessRows({
-  tool,
-  version,
-  rows,
-}: {
-  readonly tool: ShelfTool;
-  /** The version in use, whose reasons show. */
-  readonly version: number;
-  readonly rows: readonly ShelfToolAccess[];
-}): ReactNode {
-  const setting = useChange(tool.id, ({ key, to }: AccessChange) =>
-    to === "off"
-      ? callOfficeAction(TAKE_BACK_SHELF_TOOL_ACCESS_ACTION, { toolId: tool.id, key })
-      : giveShelfToolAccess(tool.id, { version, key, setting: to }),
-  );
-  return (
-    <>
-      {setting.error && <RefusalAlert title="Its access wasn't changed" error={setting.error} />}
-      <ul className="tool-access-rows">
-        {rows.map((access) => (
-          <AccessRow
-            key={access.key}
-            asked={access}
-            setting={
-              setting.isPending && setting.variables.key === access.key
-                ? setting.variables.to
-                : access.setting
-            }
-            onChange={(to) => {
-              if (!setting.isPending) setting.mutate({ key: access.key, to });
-            }}
-          />
-        ))}
-      </ul>
-    </>
-  );
-}
-
-interface AccessChange {
-  readonly key: ShelfToolAccess["key"];
-  readonly to: ShelfToolAccessSetting;
-}
-
 /** In which Projects it reads: a change counts at once, but for none picked, which can't be. */
 function ToolProjects({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const [nonePicked, setNonePicked] = useState(false);
-  const setting = useChange(tool.id, (projects: ShelfToolProjects) =>
+  const setting = useToolChange(tool.id, (projects: ShelfToolProjects) =>
     setShelfToolProjects(tool.id, projects),
   );
   const saved = setting.isPending ? setting.variables : tool.projects;
@@ -164,18 +111,4 @@ function ToolProjects({ tool }: { readonly tool: ShelfTool }): ReactNode {
       />
     </>
   );
-}
-
-/** A change of the tool's access, answered with the tool as it then is. */
-function useChange<Change>(toolId: string, change: (to: Change) => Promise<ShelfTool>) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: change,
-    onSuccess: async (answered) => {
-      queryClient.setQueryData(shelfToolQueries.one(toolId).queryKey, answered);
-      await queryClient.invalidateQueries({ queryKey: SHELF_TOOLS });
-    },
-    // Another version may be in use since, which asks for something else.
-    onError: () => queryClient.invalidateQueries({ queryKey: SHELF_TOOLS }),
-  });
 }

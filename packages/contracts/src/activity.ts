@@ -12,6 +12,8 @@ export const activityLinkSchema = z.discriminatedUnion("kind", [
   /** A person's chat Thread, which opens the chat drawer. */
   z.object({ kind: z.literal("chat"), roleKey: z.string().min(1), threadId: z.uuid() }),
   z.object({ kind: z.literal("project"), projectId: z.string().min(1) }),
+  /** A Shelf tool, on the Tool shelf. */
+  z.object({ kind: z.literal("shelf-tool"), toolId: z.uuid() }),
   /** A page on the Project's code host, such as a CI run's. */
   z.object({ kind: z.literal("url"), url: z.url() }),
 ]);
@@ -89,6 +91,14 @@ export const activityItemSchema = z.discriminatedUnion("kind", [
     actionKey: z.string(),
     branch: z.string(),
     startedBy: z.string(),
+  }),
+  /** A Shelf tool's background run, titled with the tool, which is in no Project. */
+  z.object({
+    ...activityItemFields,
+    kind: z.literal("background-run"),
+    projectId: z.null(),
+    runId: z.uuid(),
+    toolId: z.uuid(),
   }),
   z.object({
     ...activityItemFields,

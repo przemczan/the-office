@@ -164,6 +164,10 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     specHeading: "2.19-tool-shelf.md#who-gives-access",
   },
   {
+    route: "POST /shelf-tools/:toolId/background/start-again",
+    specHeading: "2.19-tool-shelf.md#when-it-is-stopped",
+  },
+  {
     route: "DELETE /shelf-tools/:toolId/data",
     specHeading: "2.19-tool-shelf.md#who-gives-access",
   },

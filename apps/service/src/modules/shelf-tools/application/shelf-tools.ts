@@ -19,6 +19,7 @@ import {
   LINE_LIMITS,
   lineProblems,
   refuseUnlessNewest,
+  type BackgroundStopReason,
   type ShelfTool,
   type ShelfToolAuthor,
   type ShelfToolDetails,
@@ -169,6 +170,8 @@ export class ShelfTools implements OnModuleInit {
       projects: null,
       switchedOff: null,
       removed: null,
+      backgroundStopped: null,
+      backgroundResumedAt: null,
     };
     const madeAt = this.schedule.now();
     await this.repository.add({
@@ -408,6 +411,25 @@ export class ShelfTools implements OnModuleInit {
 
   switchOn(toolId: string): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool }) => ({ tool: { ...tool, switchedOff: null } }));
+  }
+
+  /** Stops the background part until a user starts it again; one stopped already keeps its reason. */
+  stopBackground(toolId: string, why: BackgroundStopReason): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({
+      tool: {
+        ...tool,
+        backgroundStopped: tool.backgroundStopped ?? { why, at: this.schedule.now() },
+      },
+    }));
+  }
+
+  /** Starts a stopped background part again, counting its runs afresh. */
+  startBackgroundAgain(toolId: string): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({
+      tool: tool.backgroundStopped
+        ? { ...tool, backgroundStopped: null, backgroundResumedAt: this.schedule.now() }
+        : tool,
+    }));
   }
 
   /** A removed tool loses its access, so one restored is allowed anew. */

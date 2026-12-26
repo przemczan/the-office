@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type {
   ShelfToolDataWebEvent,
+  ShelfToolEventWebEvent,
   ShelfToolRecordWebEvent,
   ShelfToolWebEvent,
 } from "@the-office/contracts";
@@ -9,9 +10,10 @@ import {
   ShelfToolChanged,
   ShelfToolDataChanged,
   ShelfToolRecordChanged,
+  ShelfToolTold,
 } from "../../domain/shelf-tool-events.js";
 
-/** Each change of a tool, its saved data or its record reaches the web by its id, never with what was saved. */
+/** Each change of a tool, its saved data or its record reaches the web by its id, never with what was saved; an event it is told of reaches it for the tool's open pages. */
 @Injectable()
 export class ShelfToolWebEvents implements OnModuleInit {
   constructor(private readonly forwarding: WebEventForwarding) {}
@@ -38,6 +40,14 @@ export class ShelfToolWebEvents implements OnModuleInit {
       ({ toolId }): Omit<ShelfToolRecordWebEvent, "occurredAt"> => ({
         type: "shelf-tool.record-changed",
         toolId,
+      }),
+    );
+    this.forwarding.forward(
+      ShelfToolTold,
+      ({ toolId, event }): Omit<ShelfToolEventWebEvent, "occurredAt"> => ({
+        type: "shelf-tool.event",
+        toolId,
+        event: { ...event, at: event.at.toISOString() },
       }),
     );
   }

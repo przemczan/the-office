@@ -3,9 +3,11 @@ import type {
   CreateContent,
   CreateSource,
   NewToolCreate,
+  OldestAnswerable,
   RecordPlace,
   RefusedCreate,
   ToolCreateEntry,
+  WaitingCreate,
 } from "../domain/tool-create.js";
 
 /** How many creates that aren't refused a tool may have after `since`. */
@@ -38,13 +40,13 @@ export abstract class ToolCreatesRepository {
    */
   abstract refuse(refused: RefusedCreate, joinedSince: Date): Promise<boolean>;
   /**
-   * Answers a create still asked, once: undefined for one answered before, asked before
-   * `askedSince`, or unknown.
+   * Answers a create still asked, once: undefined for one answered before, asked before the
+   * oldest answerable, or unknown.
    */
   abstract answer(
     toolId: string,
     createId: string,
-    askedSince: Date,
+    oldest: OldestAnswerable,
     answer: CreateAnswer,
   ): Promise<AnsweredCreate | undefined>;
   /** A create taken as made that The Office refused after all; it no longer counts toward the limit. */
@@ -58,5 +60,9 @@ export abstract class ToolCreatesRepository {
     after: RecordPlace | undefined,
     limit: number,
   ): Promise<readonly ToolCreateEntry[]>;
+  /** The creates asked first in the background after `since` that still wait, the oldest first; of one tool, or of all. */
+  abstract waitingInBackground(since: Date, toolId?: string): Promise<readonly WaitingCreate[]>;
+  /** The tools an Idea or a Task came from: the one that created it, and those behind that. */
+  abstract causesOf(recordId: string): Promise<readonly string[]>;
   abstract deleteRefusalsBefore(time: Date): Promise<void>;
 }

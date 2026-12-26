@@ -39,7 +39,11 @@ import {
 } from "../../files/index.js";
 import { OfficeUpdated, OfficeUpdateFailed } from "../../office-updates/index.js";
 import { CiFailureLimitReached, CiFailureNotTheCodes } from "../../projects/index.js";
-import { ShelfToolCreateLimitReached } from "../../shelf-tools/index.js";
+import {
+  ShelfToolBackgroundStopped,
+  ShelfToolCreateLimitReached,
+  ShelfToolRecordChanged,
+} from "../../shelf-tools/index.js";
 import { CARETAKER } from "../../people/index.js";
 import { ActionRunStateChanged } from "../../actions/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
@@ -63,6 +67,7 @@ import {
   RoutingChanged,
 } from "../domain/notification-events.js";
 import { DEFAULT_ROUTING } from "../domain/notification-kinds.js";
+import { ToolRequestsChanged } from "../domain/now-events.js";
 import { NotificationsModule } from "../notifications.module.js";
 import {
   AccountUsageForTests,
@@ -74,6 +79,7 @@ import {
   OfficeStatusCardsForTests,
   ResumePlansForTests,
   StandInChoicesWaitingForTests,
+  ToolRequestsWaitingForTests,
   ToolVersionsWaitingForTests,
   PullRequestsWaitingForTests,
   SkillUpdatesFoundForTests,
@@ -86,6 +92,7 @@ import {
   OfficeTasksForTests,
   TaskStageProgressForTests,
 } from "../ports/notifications-ports.fixtures.js";
+import { TOOL_REQUESTS_LOOK } from "./tool-requests-watch.js";
 
 type DecisionEventParameters = ConstructorParameters<typeof DecisionOpened>;
 
@@ -253,6 +260,20 @@ async function routingOf(response: Response): Promise<NotificationRouting> {
  */
 let testDay = 0;
 
+/** What a tool asks to create, answerable for a week. */
+function toolRequest(askedAt: Date): ToolRequestsWaitingForTests["requests"][number] {
+  return {
+    id: randomUUID(),
+    toolId: randomUUID(),
+    toolName: "Advisory watch",
+    toolIcon: "radar",
+    toolColour: "blue",
+    content: { record: "task" },
+    askedAt,
+    answerableUntil: new Date(askedAt.getTime() + 7 * 24 * 60 * 60 * 1000),
+  };
+}
+
 describe("NotificationService", () => {
   let app: INestApplication;
   let url: string;
@@ -284,6 +305,7 @@ describe("NotificationService", () => {
           resumePlans: ResumePlansForTests,
           standInChoicesWaiting: StandInChoicesWaitingForTests,
           toolVersionsWaiting: ToolVersionsWaitingForTests,
+          toolRequestsWaiting: ToolRequestsWaitingForTests,
           pullRequestsWaiting: PullRequestsWaitingForTests,
           skillUpdatesFound: SkillUpdatesFoundForTests,
           officeUpdateAvailable: OfficeUpdateAvailableForTests,
@@ -1017,6 +1039,82 @@ describe("NotificationService", () => {
       expect(await toolOpen()).toHaveLength(1);
       await reportActivity({ kind: "shelf-tool", toolId });
       expect(await toolOpen()).toEqual([]);
+    });
+  });
+
+  describe("a tool's background part stopped", () => {
+    it("tells why, until the user opens that tool", async () => {
+      const [failing, busy] = [randomUUID(), randomUUID()];
+
+      await events.publish(new ShelfToolBackgroundStopped(failing, "Release radar", "failing"));
+      await events.publish(new ShelfToolBackgroundStopped(busy, "Door log", "too-often"));
+
+      expect(raised.map(({ notification }) => [notification.kind, notification.line])).toEqual([
+        [
+          "office.shelf-tool.background-stopped",
+          "I stopped the background part of the tool Release radar: 5 runs failed in a row.",
+        ],
+        [
+          "office.shelf-tool.background-stopped",
+          "I stopped the background part of the tool Door log: it ran 100 times within an hour.",
+        ],
+      ]);
+      await reportActivity({ kind: "shelf-tool", toolId: failing });
+      expect(cleared).toEqual([raised[0]?.notification.id]);
+      await reportActivity({ kind: "shelf-tool", toolId: busy });
+    });
+  });
+
+  describe("what a tool asks to create from the background", () => {
+    let waiting: ToolRequestsWaitingForTests;
+
+    beforeEach(() => {
+      waiting = app.get(ToolRequestsWaitingForTests);
+    });
+
+    afterEach(async () => {
+      waiting.requests = [];
+      await events.publish(new ShelfToolRecordChanged(randomUUID()));
+    });
+
+    it("raises one each, which opening the tool leaves and its end handles", async () => {
+      const [first, second] = [toolRequest(schedule.now()), toolRequest(schedule.now())];
+      waiting.requests = [first];
+      await events.publish(new ShelfToolRecordChanged(first.toolId));
+      waiting.requests = [first, second];
+      await events.publish(new ShelfToolRecordChanged(second.toolId));
+      await events.publish(new ShelfToolRecordChanged(second.toolId));
+
+      expect(raised.map(({ notification }) => notification.pointsTo)).toEqual([
+        { kind: "shelf-tool", toolId: first.toolId, requestId: first.id },
+        { kind: "shelf-tool", toolId: second.toolId, requestId: second.id },
+      ]);
+      await reportActivity({ kind: "shelf-tool", toolId: first.toolId });
+      expect(cleared).toEqual([]);
+
+      waiting.requests = [second];
+      await events.publish(new ShelfToolRecordChanged(first.toolId));
+      expect(cleared).toEqual([raised[0]?.notification.id]);
+    });
+
+    it("is handled once nobody can answer it any more, though nothing else tells it", async () => {
+      const asked = toolRequest(schedule.now());
+      waiting.requests = [asked];
+      await events.publish(new ShelfToolRecordChanged(asked.toolId));
+      waiting.requests = [];
+
+      await schedule.advanceTo(asked.answerableUntil);
+
+      expect(cleared).toContain(raised[0]?.notification.id);
+    });
+
+    it("is handled as The Office starts, when it ended while The Office was stopped", async () => {
+      const asked = toolRequest(schedule.now());
+      await events.publish(new ToolRequestsChanged([asked], []));
+
+      await schedule.runDaily(TOOL_REQUESTS_LOOK);
+
+      expect(cleared).toContain(raised[0]?.notification.id);
     });
   });
 

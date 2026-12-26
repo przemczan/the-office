@@ -67,7 +67,9 @@ export function ActivityFeed(): ReactNode {
   const activities = activity.activities.filter(
     ({ subject }) => subject.kind !== "task" || shows([subject.projectId]),
   );
-  const otherWork = activity.otherWork.filter(({ projectId }) => shows([projectId]));
+  const otherWork = activity.otherWork.filter(({ projectId }) =>
+    shows(projectId === null ? [] : [projectId]),
+  );
   const elsewhere = activity.count - activities.length - otherWork.length;
   const groups = groupedActivity(otherWork);
   const context = { projects, roles, clock };
@@ -309,7 +311,9 @@ function ActivityCard({
       <div className="activity-item">
         <div className="activity-item-heading">
           <PlaceLink place={activityPlaceOf(item)}>{item.title}</PlaceLink>
-          <ProjectChip projectId={item.projectId} projects={projects} />
+          {item.projectId !== null && (
+            <ProjectChip projectId={item.projectId} projects={projects} />
+          )}
           <Badge size="sm" dot tone={state.tone}>
             {state.label}
           </Badge>
@@ -390,6 +394,12 @@ function PlaceLink({
           params={{ projectId: place.projectId, actionKey: place.actionKey }}
           className={className}
         >
+          {children}
+        </Link>
+      );
+    case "shelf-tool":
+      return (
+        <Link to="/tools/$toolId" params={{ toolId: place.toolId }} className={className}>
           {children}
         </Link>
       );

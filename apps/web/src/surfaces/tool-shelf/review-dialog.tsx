@@ -208,6 +208,7 @@ function ReviewDialog({
                 <AccessRow
                   key={access.key}
                   asked={access}
+                  backgroundEvents={version.backgroundEvents}
                   setting={access.setting}
                   onChange={(setting) => {
                     if (!choosing.isPending) {

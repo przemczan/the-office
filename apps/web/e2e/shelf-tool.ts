@@ -69,7 +69,7 @@ async function seedVersion(
       Object.keys(files).length,
       { kind: "person", roleKey: "cto" },
       number === 1 ? null : number - 1,
-      JSON.parse(declared),
+      storedDeclaration(declared),
     ],
   );
   for (const [path, text] of Object.entries(files)) {
@@ -86,6 +86,23 @@ async function seedVersion(
       [toolId, number, path, hash, content.byteLength, content],
     );
   }
+}
+
+interface DeclaredBackground {
+  readonly file: string;
+  readonly events: readonly string[];
+  readonly why: string;
+}
+
+/** `tool.json` as the service keeps it: the background part's reason stands with the access's. */
+function storedDeclaration(text: string): object {
+  const declared = JSON.parse(text) as {
+    readonly access?: Readonly<Record<string, string>>;
+    readonly background?: DeclaredBackground;
+  };
+  if (!declared.background) return declared;
+  const { why, ...background } = declared.background;
+  return { ...declared, access: { ...declared.access, "run-in-background": why }, background };
 }
 
 /**

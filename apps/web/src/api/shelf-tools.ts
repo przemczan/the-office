@@ -11,6 +11,8 @@ import {
   shelfToolPagePassSchema,
   shelfToolRecordSchema,
   shelfToolRecordWebEventSchema,
+  shelfToolRequestListSchema,
+  shelfToolRunSchema,
   shelfToolSchema,
   type AnswerShelfToolCreate,
   type GiveShelfToolAccess,
@@ -21,6 +23,7 @@ import {
   type ShelfToolCallRequest,
   type ShelfToolCallResponse,
   type ShelfToolDataWebEvent,
+  type ShelfToolEventWebEvent,
   type ShelfToolLook,
   type ShelfToolPagePass,
   type ShelfToolRecordWebEvent,
@@ -72,6 +75,24 @@ export const shelfToolQueries = {
       },
       getNextPageParam: ({ next }) => next ?? undefined,
     }),
+  /** One background run whole: all its events, and what it logged. */
+  run: (toolId: string, runId: string) =>
+    queryOptions({
+      queryKey: [...shelfToolRecordKey(toolId), "run", runId],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `${toolPath(toolId)}/runs/${encodeURIComponent(runId)}`,
+          shelfToolRunSchema,
+          signal,
+        ),
+    }),
+  /** The creates asked first in the background that still wait for a user. */
+  requests: (toolId: string) =>
+    queryOptions({
+      queryKey: [...shelfToolRecordKey(toolId), "requests"],
+      queryFn: ({ signal }) =>
+        getFromApi(`${toolPath(toolId)}/requests`, shelfToolRequestListSchema, signal),
+    }),
   removed: () =>
     queryOptions({
       queryKey: [...SHELF_TOOLS, "removed"],
@@ -105,6 +126,11 @@ export const shelfToolQueries = {
 /** Only a user switches a tool on, so it is no Office action (spec §2.19, "Who gives access"). */
 export function switchOnShelfTool(toolId: string): Promise<ShelfTool> {
   return sendToApi("POST", `${toolPath(toolId)}/switch-on`, {}, shelfToolSchema);
+}
+
+/** Only a user starts a stopped background part again (spec §2.19, "When it is stopped"). */
+export function startBackgroundAgain(toolId: string): Promise<ShelfTool> {
+  return sendToApi("POST", `${toolPath(toolId)}/background/start-again`, {}, shelfToolSchema);
 }
 
 /** Gives one access, a user's alone to give, counting from the tool's next call. */
@@ -211,7 +237,9 @@ export function closeShelfToolPage(toolId: string, pass: string): Promise<void> 
 
 export const shelfToolEventInvalidations: Readonly<
   Record<
-    (ShelfToolWebEvent | ShelfToolDataWebEvent | ShelfToolRecordWebEvent)["type"],
+    (
+      ShelfToolWebEvent | ShelfToolDataWebEvent | ShelfToolEventWebEvent | ShelfToolRecordWebEvent
+    )["type"],
     EventInvalidations[string]
   >
 > = {
@@ -221,6 +249,8 @@ export const shelfToolEventInvalidations: Readonly<
     const read = shelfToolDataWebEventSchema.safeParse(event);
     return [read.success ? shelfToolDataKey(read.data.toolId) : SHELF_TOOLS];
   },
+  // Handed to the open tool alone; what happened has the web's own events for the web's reads.
+  "shelf-tool.event": () => [],
   "shelf-tool.record-changed": (event) => {
     const read = shelfToolRecordWebEventSchema.safeParse(event);
     return [read.success ? shelfToolRecordKey(read.data.toolId) : SHELF_TOOLS];
@@ -231,6 +261,7 @@ function shelfToolDataKey(toolId: string) {
   return [...SHELF_TOOLS, "data", toolId] as const;
 }
 
+/** The runs' and the requests' too, so a change of the record has them read again. */
 function shelfToolRecordKey(toolId: string) {
   return [...SHELF_TOOLS, "record", toolId] as const;
 }

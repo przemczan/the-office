@@ -204,6 +204,96 @@ const accessOf = async (id: string): Promise<ToolAccess> => (await tools.get(id)
 const waitsForOf = async (id: string, version: number) =>
   (await tools.versions(id)).find(({ number }) => number === version)?.waitsFor;
 
+/** Makes a tool of this declaration, with a background.js in it. */
+function declaring(declared: object) {
+  return tools.create(
+    { name: "Radar", whatItDoes: "Watches.", icon: "radar", colour: "green" },
+    {
+      changed: "Made it.",
+      files: {
+        write: [
+          {
+            path: "tool.json",
+            text: JSON.stringify({ format: 1, page: "index.html", ...declared }),
+          },
+          { path: "index.html", text: "<p>Hi</p>" },
+          { path: "background.js", text: "" },
+        ],
+        edit: [],
+        remove: [],
+      },
+    },
+    BY_CTO,
+  );
+}
+
+async function reasonsAgainst(declared: object): Promise<readonly string[]> {
+  try {
+    await declaring(declared);
+    return [];
+  } catch (error) {
+    if (error instanceof ShelfToolRefused) return error.reasons;
+    throw error;
+  }
+}
+
+describe("a tool's background part", { timeout: 30_000 }, () => {
+  const background = {
+    file: "background.js",
+    events: ["request.answered"],
+    why: "To tick it off.",
+  };
+
+  it("is asked for as access, by its own reason", async () => {
+    const access = { "read-tasks": "To see it." };
+    const { id } = await declaring({
+      access,
+      background: { ...background, events: ["task.done"] },
+    });
+
+    const [version] = await tools.versions(id);
+    expect(version?.declaration).toMatchObject({
+      access: { ...access, "run-in-background": background.why },
+      background: { file: background.file, events: ["task.done"] },
+    });
+    const { access: given } = await tools.useReviewed(id, 1, {
+      access: { "run-in-background": "allowed" },
+    });
+    expect(given).toEqual({ "run-in-background": "allowed" });
+  });
+
+  it.each([
+    [{ background: { ...background, events: ["task.done"] } }, /task\.done needs "read-tasks"/],
+    [{ background: { ...background, events: ["clock"] } }, /"clock", which this Office doesn't/],
+    [{ background: { ...background, events: [] } }, /needs "events"/],
+    [
+      { background: { ...background, events: ["request.answered", "request.answered"] } },
+      /more than once/,
+    ],
+    [{ background: { ...background, file: "gone.js" } }, /gone\.js, which isn't in the tool/],
+    [{ background: { ...background, why: "" } }, /needs "why"/],
+    [{ background: { ...background, every: "hour" } }, /has "every"/],
+    [{ access: { "run-in-background": "Why." } }, /by its "background", not in "access"/],
+  ])("is refused when declared as %j", async (declared, reason) => {
+    expect(await reasonsAgainst(declared)).toEqual([expect.stringMatching(reason)]);
+  });
+
+  it("stays stopped, for its first reason, until it is started again", async () => {
+    const { id } = await declaring({});
+    await tools.stopBackground(id, "failing");
+
+    const { backgroundStopped } = await tools.stopBackground(id, "too-often");
+    expect(backgroundStopped).toMatchObject({ why: "failing" });
+
+    const again = await tools.startBackgroundAgain(id);
+    expect(again).toMatchObject({
+      backgroundStopped: null,
+      backgroundResumedAt: expect.any(Date) as Date,
+    });
+    expect(await tools.get(id)).toEqual(again);
+  });
+});
+
 describe("a version that waits for the user", { timeout: 30_000 }, () => {
   it("asks for more, and leaves the one in use going on until the user reviewed it", async () => {
     const { id } = await aTool("<p>one</p>");

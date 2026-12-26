@@ -6,7 +6,8 @@ export interface CreatingTool {
   readonly toolId: string;
   readonly name: string;
   readonly version: number;
-  readonly openedBy: UserMention;
+  /** Null for one that ran in the background. */
+  readonly openedBy: UserMention | null;
 }
 
 /** Work, as a tool's creates reach it: the services and rules a user's own go through. */

@@ -2,6 +2,7 @@ import {
   offBoardTaskKindSchema,
   shelfToolAccessKeySchema,
   shelfToolColourSchema,
+  shelfToolCreateContentSchema,
   shelfToolIconSchema,
   shelfToolWaitReasonSchema,
   TASK_MADE_FOR,
@@ -107,6 +108,17 @@ function toNeedsYouResponse(item: NeedsYouItem): NowResponse["needsYou"][number]
         waitingSince,
       };
     }
+    case "tool-request":
+      return {
+        ...item,
+        tool: {
+          ...item.tool,
+          icon: shelfToolIconSchema.parse(item.tool.icon),
+          colour: shelfToolColourSchema.parse(item.tool.colour),
+        },
+        content: shelfToolCreateContentSchema.parse(item.content),
+        waitingSince,
+      };
   }
 }
 

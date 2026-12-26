@@ -3,57 +3,48 @@ import type { ShelfToolCallOutcome, ShelfToolCreateContent } from "@the-office/c
 import { Button, Dialog } from "@the-office/ui";
 import { useEffect, useRef, type ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
-import { ProjectChip } from "../../shell/project-chip.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
-import { KIND_NAMES, PRIORITY_NAMES } from "../../shell/work/work-words.ts";
+import { ToolCreateContent } from "../../shell/tool-create-content.tsx";
+import {
+  asksWords,
+  createOutcomeWords,
+  createWords,
+  DONT_CREATE_IT,
+} from "../../shell/tool-create-words.ts";
 import { useHoldPresses } from "./use-hold-presses.ts";
 
-const WORDS = {
-  task: {
-    asks: "asks to create a Task",
-    create: "Create the Task",
-    comesTo: "the Task comes to Backlog with Auto mode off",
-    access: "Create Tasks",
-    created: "The Task was created in Backlog.",
-    notCreated: "The Task wasn't created.",
-    noText: "It has no Description.",
-  },
-  idea: {
-    asks: "asks to capture an Idea",
-    create: "Create the Idea",
-    comesTo: "the Idea waits in Ideas",
-    access: "Capture Ideas",
-    created: "The Idea was created.",
-    notCreated: "The Idea wasn't created.",
-    noText: "It has no notes.",
-  },
+/** What allowing it does, and the access that has the tool ask no more. */
+const AFTER = {
+  task: { comesTo: "the Task comes to Backlog with Auto mode off", access: "Create Tasks" },
+  idea: { comesTo: "the Idea waits in Ideas", access: "Capture Ideas" },
 } as const;
 
 /**
  * A tool asks to create an Idea or a Task (spec screens/tool-shelf.md, "Asked first"): the whole of
- * it, and the user's answer. Closing it is "Don't create it".
+ * it, and the user's answer. Closing it is "Don't create it", but where `onLeave` leaves it waiting.
  */
 export function AskToCreateDialog({
   toolName,
   content,
   answer,
+  onLeave,
 }: {
   readonly toolName: string;
   readonly content: ShelfToolCreateContent;
   readonly answer: (create: boolean) => Promise<ShelfToolCallOutcome>;
+  /** Closes it with no answer, for one that can wait: no call of the tool's does. */
+  readonly onLeave?: () => void;
 }): ReactNode {
-  const words = WORDS[content.record];
+  const { comesTo, access } = AFTER[content.record];
+  const { data: projects } = useQuery(projectQueries.list());
   const showToast = useToast();
   const takesPresses = useHoldPresses();
   const body = useFocusFromTheTool();
   const answering = useMutation({
     mutationFn: answer,
     onSuccess: (outcome, create) => {
-      if (!create) return;
-      showToast(
-        "refusal" in outcome ? `${words.notCreated} ${outcome.refusal.message}` : words.created,
-      );
+      if (create) showToast(createOutcomeWords(content, outcome));
     },
   });
   const choose = (create: boolean): void => {
@@ -63,18 +54,18 @@ export function AskToCreateDialog({
   return (
     <Dialog
       size="medium"
-      title={`${toolName} ${words.asks}`}
+      title={`${toolName} ${asksWords(content)}`}
       unsavedChanges={false}
       stacksBarOnPhone
-      onClose={() => choose(false)}
+      onClose={onLeave ?? (() => choose(false))}
       aboveBar={
         <div className="tool-ask-foot">
           {answering.error && (
             <RefusalAlert title="Your answer wasn't taken" error={answering.error} />
           )}
           <p className="tool-hint">
-            These are the tool's words. Nothing starts by itself: {words.comesTo}. To stop being
-            asked, set {words.access} to Allowed on the tool's Access tab.
+            These are the tool's words. Nothing starts by itself: {comesTo}. To stop being asked,
+            set {access} to Allowed on the tool's Access tab.
           </p>
         </div>
       }
@@ -86,7 +77,7 @@ export function AskToCreateDialog({
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(true)}
           >
-            {words.create}
+            {createWords(content)}
           </Button>
           <Button
             variant="secondary"
@@ -94,71 +85,15 @@ export function AskToCreateDialog({
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(false)}
           >
-            Don't create it
+            {DONT_CREATE_IT}
           </Button>
         </>
       }
     >
       <div ref={body} tabIndex={-1} className="dialog-stack tool-ask">
-        <WhereItGoes content={content} />
-        <ToolsWords content={content} noText={words.noText} />
+        <ToolCreateContent content={content} projects={projects} />
       </div>
     </Dialog>
-  );
-}
-
-function WhereItGoes({ content }: { readonly content: ShelfToolCreateContent }): ReactNode {
-  const { data: projects } = useQuery(projectQueries.list());
-  return (
-    <dl className="tool-facts">
-      <dt>Project</dt>
-      <dd>
-        <ProjectChip projectId={content.projectId} projects={projects} />
-      </dd>
-      {content.record === "task" && (
-        <>
-          <dt>Kind</dt>
-          <dd>{KIND_NAMES[content.kind]}</dd>
-          <dt>Priority</dt>
-          <dd>{PRIORITY_NAMES[content.priority]}</dd>
-          <dt>Tags</dt>
-          <dd>
-            {content.tags.length === 0
-              ? "None"
-              : content.tags.map((tag, index) => (
-                  <bdi key={`${index}-${tag}`} className="tool-ask-tag">
-                    {tag}
-                  </bdi>
-                ))}
-          </dd>
-          <dt>Comes to</dt>
-          <dd>Backlog</dd>
-        </>
-      )}
-    </dl>
-  );
-}
-
-/**
- * The title and text as plain text in a frame of their own: they may come from the internet, so
- * nothing in them is drawn as a link, a picture or The Office's own words.
- */
-function ToolsWords({
-  content,
-  noText,
-}: {
-  readonly content: ShelfToolCreateContent;
-  readonly noText: string;
-}): ReactNode {
-  const text = content.record === "task" ? content.description : content.notes;
-  return (
-    <>
-      <div className="tool-ask-words" role="group" aria-label="The tool's words">
-        <b dir="auto">{content.title}</b>
-        {text !== "" && <p dir="auto">{text}</p>}
-      </div>
-      {text === "" && <p className="tool-hint">{noText}</p>}
-    </>
   );
 }
 

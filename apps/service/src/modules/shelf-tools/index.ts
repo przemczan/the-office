@@ -1,6 +1,17 @@
+export { UnisolatedBackgroundContainers } from "./adapters/containers/unisolated-background-containers.js";
 export { TelemetryOfficeStats } from "./adapters/telemetry/telemetry-office-stats.js";
 export { OfficeStatsRegistry } from "./application/office-stats-registry.js";
+export { ToolCreates, type WaitingRequest } from "./application/tool-creates.js";
+export { ToolRuns } from "./application/tool-runs.js";
 export { ShelfTools } from "./application/shelf-tools.js";
-export { ShelfToolChanged, ShelfToolCreateLimitReached } from "./domain/shelf-tool-events.js";
+export {
+  ShelfToolBackgroundStopped,
+  ShelfToolChanged,
+  ShelfToolCreateLimitReached,
+  ShelfToolRecordChanged,
+} from "./domain/shelf-tool-events.js";
+export { FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR } from "./domain/background-limits.js";
 export { CREATES_AN_HOUR } from "./domain/tool-create.js";
+export { BackgroundContainers } from "./ports/background-containers.js";
+export type { RunningTool } from "./ports/background-repository.js";
 export { ShelfToolsModule } from "./shelf-tools.module.js";

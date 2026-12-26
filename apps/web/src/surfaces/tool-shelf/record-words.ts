@@ -1,11 +1,14 @@
 import type { ShelfToolRecordCreate, ShelfToolRecordEntry } from "@the-office/contracts";
 import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
 import { momentWords, sameDay } from "../../shell/time.ts";
+import { runLine, runTitle } from "./run-words.ts";
 
 export const RECORD_NAMES = { idea: "Idea", task: "Task" } as const;
 
 /** What happened, as "Created the Task “Update vite”". */
-export function entryTitle({ record, title, state }: ShelfToolRecordEntry): string {
+export function entryTitle(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return runTitle(entry);
+  const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
   const named = title.trim() === "" ? `${name} with no title` : `${name} “${title}”`;
@@ -22,6 +25,7 @@ export function entryTitle({ record, title, state }: ShelfToolRecordEntry): stri
 
 /** The line under it: who answered, or why it was refused. */
 export function entryLine(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return runLine(entry);
   const { state, answered, openedBy, version, refusal } = entry;
   if (state === "asked") return NOT_ANSWERED;
   if (state === "refused") {
@@ -29,7 +33,7 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
   }
   if (answered)
     return state === "declined" ? `Declined by ${answered.by}` : `Allowed by ${answered.by}`;
-  return `Version ${version}, open by ${openedBy}`;
+  return `Version ${version}, ${openedBy === null ? "in the background" : `open by ${openedBy}`}`;
 }
 
 export const NOT_ANSWERED = "Not answered";
@@ -47,10 +51,11 @@ export function timesWords({ times }: ShelfToolRecordCreate): string | undefined
   return times > 1 ? `${times} times.` : undefined;
 }
 
-export function entryIcon({ record, state }: ShelfToolRecordEntry): string {
-  switch (state) {
+export function entryIcon(entry: ShelfToolRecordEntry): string {
+  if (entry.kind === "run") return "zap";
+  switch (entry.state) {
     case "created":
-      return MENTION_KINDS[record].icon;
+      return MENTION_KINDS[entry.record].icon;
     case "asked":
       return "hourglass";
     case "declined":

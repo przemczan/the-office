@@ -3,11 +3,18 @@ import { z } from "zod";
 import { OfficeToolRegistry } from "../../../engine/index.js";
 import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
-import { ToolCreates } from "../../application/tool-creates.js";
 import { ToolData } from "../../application/tool-data.js";
+import { ToolRecord } from "../../application/tool-record.js";
 import { versionToChange } from "../../domain/shelf-tool.js";
 import { answered } from "./tool-answers.js";
-import { fileWords, guideWords, recordWords, toolLine, toolWords } from "./words-for-agents.js";
+import {
+  fileWords,
+  guideWords,
+  recordWords,
+  runWords,
+  toolLine,
+  toolWords,
+} from "./words-for-agents.js";
 
 const toolId = z.uuid().describe("The tool's id, as list_shelf_tools gives it.");
 const readInput = z.object({ toolId });
@@ -24,6 +31,12 @@ const readFileInput = z.object({
 });
 const readRecordInput = z.object({
   toolId,
+  run: z
+    .uuid()
+    .optional()
+    .describe(
+      "One background run's id, as the record gives it, to read it whole with its events and what it logged.",
+    ),
   after: z
     .string()
     .min(1)
@@ -42,7 +55,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
     private readonly registry: OfficeToolRegistry,
     private readonly tools: ShelfTools,
     private readonly data: ToolData,
-    private readonly creates: ToolCreates,
+    private readonly toolRecord: ToolRecord,
   ) {}
 
   onModuleInit(): void {
@@ -96,13 +109,14 @@ export class ShelfToolReadingTools implements OnModuleInit {
       name: "read_shelf_tool_record",
       area: "toolShelf",
       description:
-        "Reads the record of a tool on the Tool shelf, newest first, a page at a time: each Idea and Task it created, asked the user for or was refused, with when, in which version, who had it open, and why it was refused. Read it when a tool doesn't create what it should.",
+        "Reads the record of a tool on the Tool shelf, newest first, a page at a time: each background run, with how it ended and its error's file and line, and each Idea and Task it created, asked the user for or was refused, with when, in which version, who had it open, and why it was refused. Give run to read one run whole, with what it logged. Read it when a tool fails or doesn't do what it should.",
       input: readRecordInput,
       authority: { group: "lookAtTools", title: "Read a tool's record", subject },
-      run: ({ toolId: id, after }) =>
+      run: ({ toolId: id, run, after }) =>
         answered(async () => {
+          if (run !== undefined) return runWords(await this.toolRecord.run(id, run));
           const place = after === undefined ? undefined : cursorFrom(after);
-          const { entries, next } = await this.creates.record(id, place);
+          const { entries, next } = await this.toolRecord.page(id, place);
           return recordWords(entries, cursorText(next ?? undefined));
         }),
     });
@@ -110,7 +124,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
       name: "read_shelf_tool_guide",
       area: "toolShelf",
       description:
-        "Reads the guide to building a tool for the Tool shelf: its files, what its page can and can't do, how it saves data and reaches the internet, The Office's look for it, the limits and a small example. Read it before you make your first tool.",
+        "Reads the guide to building a tool for the Tool shelf: its files, what its page can and can't do, how it saves data and reaches the internet, how it reacts to events, also in the background, The Office's look for it, the limits and a small example. Read it before you make your first tool.",
       input: z.object({}),
       authority: {
         group: "lookAtTools",

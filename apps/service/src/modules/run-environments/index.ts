@@ -56,7 +56,12 @@ export {
   RunEnvironmentStopped,
 } from "./domain/run-environment-events.js";
 export { RunEnvironmentRefused } from "./domain/run-environment-refused.js";
-export { DEVICE_HELPER_MOUNT, TEST_BUILD_FILES_MOUNT } from "./domain/run-environment.js";
+export {
+  DEVICE_HELPER_MOUNT,
+  instanceIdOf,
+  officeLabels,
+  TEST_BUILD_FILES_MOUNT,
+} from "./domain/run-environment.js";
 export type {
   CommandEntryPoint,
   CommandEnvironment,

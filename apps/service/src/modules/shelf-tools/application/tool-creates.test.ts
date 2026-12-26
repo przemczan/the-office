@@ -8,16 +8,19 @@ import { EventsModule } from "../../../platform/events/events.module.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
+import { PostgresBackgroundRepository } from "../adapters/postgres/postgres-background-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
 import { ShelfToolCreateLimitReached } from "../domain/shelf-tool-events.js";
 import { ToolCallRefused, type ToolCallRefusalCode } from "../domain/tool-call.js";
 import { CreateAskedFirst, CREATES_AN_HOUR, type CreateContent } from "../domain/tool-create.js";
+import { BackgroundRepository } from "../ports/background-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { officeRecordStandIns, RecordedCreates } from "../shelf-tools.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { REFUSED_CREATES_SWEEP, ToolCreates } from "./tool-creates.js";
+import { ToolRecord } from "./tool-record.js";
 
 const ANN = { userId: "user-ann", name: "Ann Lee" };
 const BEN = { userId: "user-ben", name: "Ben Oak" };
@@ -55,9 +58,11 @@ beforeAll(async () => {
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
+      { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       ...officeRecordStandIns(undefined, office),
       ShelfTools,
       ToolCreates,
+      ToolRecord,
     ],
   }));
   tools = app.get(ShelfTools);
@@ -103,7 +108,7 @@ async function aTool(setting?: "asked" | "allowed"): Promise<string> {
 }
 
 function create(toolId: string, content: CreateContent = TASK) {
-  return creates.create({ toolId, version: 1, openedBy: ANN }, content);
+  return creates.create({ toolId, version: 1, openedBy: ANN, causes: [] }, content);
 }
 
 async function ask(toolId: string, content?: CreateContent): Promise<string> {
@@ -123,7 +128,8 @@ async function codeOf(work: Promise<unknown>): Promise<ToolCallRefusalCode | und
 }
 
 async function recordOf(toolId: string) {
-  return (await creates.record(toolId, undefined)).entries;
+  const { entries } = await app.get(ToolRecord).page(toolId, undefined);
+  return entries.map((entry) => (entry.kind === "create" ? entry.create : entry.run));
 }
 
 describe("what a tool creates", { timeout: 30_000 }, () => {

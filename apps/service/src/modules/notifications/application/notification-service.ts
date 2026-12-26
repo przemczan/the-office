@@ -38,7 +38,13 @@ import {
   CiFailureLimitReached,
   CiFailureNotTheCodes,
 } from "../../projects/index.js";
-import { CREATES_AN_HOUR, ShelfToolCreateLimitReached } from "../../shelf-tools/index.js";
+import {
+  CREATES_AN_HOUR,
+  FAILED_RUNS_IN_A_ROW,
+  RUNS_AN_HOUR,
+  ShelfToolBackgroundStopped,
+  ShelfToolCreateLimitReached,
+} from "../../shelf-tools/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
   DefinitionOfDoneNotMet,
@@ -73,6 +79,7 @@ import {
   officeUpdated,
   officeUpdateFailed,
   samePointer,
+  shelfToolBackgroundStopped,
   shelfToolCreateLimit,
   standInChoiceWaiting,
   taskDone,
@@ -96,6 +103,7 @@ import {
   type NotificationDraft,
   type ReceivedNotification,
   type TestInstanceWords,
+  toolRequestWaiting,
   type WindowReading,
 } from "../domain/notification.js";
 import {
@@ -111,6 +119,7 @@ import {
 } from "../domain/delivery.js";
 import { NotificationsCleared } from "../domain/notification-events.js";
 import { channelsOf, type Channel } from "../domain/notification-kinds.js";
+import { ToolRequestsChanged } from "../domain/now-events.js";
 import { KnownPeople } from "../ports/known-people.js";
 import { NotificationRoutingRepository } from "../ports/notification-routing-repository.js";
 import { NotificationRepository } from "../ports/notification-repository.js";
@@ -263,6 +272,13 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(SentBackFromGate, gateActed);
     this.events.subscribe(GateDropped, gateActed);
     this.events.subscribe(StandInChoicesChanged, () => this.standInChoicesChanged());
+    this.events.subscribe(ToolRequestsChanged, async ({ waiting, ended }) => {
+      for (const requestId of ended) await this.handle({ kind: "tool-request-ended", requestId });
+      // One still open for the same request keeps another away.
+      for (const request of waiting) {
+        await this.raise(toolRequestWaiting(request, await this.defaultPerson()));
+      }
+    });
   }
 
   /**
@@ -519,6 +535,12 @@ export class NotificationService implements OnModuleInit {
         shelfToolCreateLimit({ id: toolId, name }, CREATES_AN_HOUR, await this.defaultPerson()),
       ),
     );
+    this.events.subscribe(ShelfToolBackgroundStopped, async ({ toolId, name, why }) => {
+      const runs = why === "failing" ? FAILED_RUNS_IN_A_ROW : RUNS_AN_HOUR;
+      await this.raise(
+        shelfToolBackgroundStopped({ id: toolId, name }, { why, runs }, await this.defaultPerson()),
+      );
+    });
   }
 
   /**

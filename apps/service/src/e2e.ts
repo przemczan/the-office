@@ -217,6 +217,8 @@ await launch(
       await import("./platform/telemetry/bundled-grafana/scripted-bundled-grafana.js");
     const { ContainerRuntime, ScriptedContainerRuntime } =
       await import("./modules/run-environments/index.js");
+    const { BackgroundContainers, UnisolatedBackgroundContainers } =
+      await import("./modules/shelf-tools/index.js");
     const scannedKey = hostKeyOf(hostKey);
     if (!scannedKey) throw new Error(`OFFICE_E2E_HOST_KEY is no ssh public key: ${hostKey}`);
     const scanner: InstanceType<typeof HostKeyScanner> = {
@@ -305,6 +307,9 @@ await launch(
       .useValue(statsSource)
       .overrideProvider(ContainerRuntime)
       .useValue(containerRuntime)
+      // A Shelf tool's background part is the tests' own code here, so it needs no container.
+      .overrideProvider(BackgroundContainers)
+      .useValue(new UnisolatedBackgroundContainers())
       // The testing module's own logger shows errors alone; the service logs as main.ts's does.
       .setLogger(new OfficeLogger())
       .compile();

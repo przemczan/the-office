@@ -31,7 +31,6 @@ Covers: subscription terms, undocumented internals, unseen refusals, no sandbox,
 
 ## Tools on the Tool shelf
 
-- The background part, with the risk below that comes with it, is designed, not built yet ([2.19 What is built](2.19-tool-shelf.md#what-is-built)).
 - **A tool that may read The Office can send what it reads anywhere on the internet.** It starts with no access, only the user gives it, the window that asks says so, secrets are never on the list, and the record shows which sites it reached ([2.19 Access](2.19-tool-shelf.md#access)).
 - **A tool allowed the home network can send any request to any device there,** and read and pass on what it answers; many devices at home ask for no sign-in. Only the user allows it, for one tool at a time, a version whose maker couldn't reach it themselves waits for the user, and The Office and its workstation stay refused ([2.19 The home network](2.19-tool-shelf.md#the-home-network)).
 - **What a tool holds is no secret from Agents.** No Office tool gives an Agent its saved data, but its code can log or send that data and whatever else the tool may read, and Agents read its log ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).

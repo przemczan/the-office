@@ -230,8 +230,25 @@
   font: var(--type-body-sm);
 }
 
+.tool-notice[data-tone="danger"] {
+  background: var(--danger-subtle);
+  color: var(--danger-fg);
+}
+
 .tool-notice > span {
   flex: 1 1 220px;
+}
+
+/* A refusal of one of its buttons takes a line of its own. */
+.tool-notice > div {
+  flex-basis: 100%;
+}
+
+.tool-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
 }
 
 .tool-frame {
@@ -344,7 +361,7 @@ p.tool-hint {
   font: var(--type-caption);
 }
 
-/* ---- names and values: a record's entry, and what a tool asks to create */
+/* ---- names and values of a record's entry */
 .tool-facts {
   display: grid;
   grid-template-columns: 128px minmax(0, 1fr);
@@ -427,6 +444,10 @@ p.tool-hint {
   color: var(--warning-fg);
 }
 
+.tool-record-item[data-failed] > svg {
+  color: var(--danger-fg);
+}
+
 .tool-record-item > bdi {
   display: -webkit-box;
   overflow: hidden;
@@ -460,6 +481,52 @@ p.tool-hint {
   margin: 0 0 14px;
   font: 600 15px/1.4 var(--font-sans);
   overflow-wrap: anywhere;
+}
+
+.tool-run {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.tool-record-entry .tool-run > h3 {
+  margin: 0;
+}
+
+.tool-run > :not(button) {
+  width: 100%;
+}
+
+.tool-run-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A run may have a thousand events. */
+.tool-run-events {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.tool-run-log > h4 {
+  margin: 0 0 6px;
+  font: var(--type-label);
+  font-weight: 600;
+}
+
+.tool-run-log > pre {
+  max-height: 320px;
+  margin: 0 0 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  font: var(--type-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .tool-record-back {
@@ -615,34 +682,6 @@ p.tool-hint {
 
 .tool-ask:focus {
   outline: none;
-}
-
-.tool-ask-words {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-sunken);
-  font: var(--type-body-sm);
-  overflow-wrap: anywhere;
-}
-
-.tool-ask-words > b {
-  display: block;
-  font: 600 15px/1.4 var(--font-sans);
-  white-space: pre-wrap;
-}
-
-.tool-ask-words > p {
-  margin: 6px 0 0;
-  white-space: pre-wrap;
-}
-
-.tool-ask-tag {
-  display: inline-block;
-  margin: 0 6px 2px 0;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
 }
 
 .tool-ask-foot {

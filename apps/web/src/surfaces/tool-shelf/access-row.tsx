@@ -3,10 +3,12 @@ import {
   shelfToolAccessSettingSchema,
   type ShelfToolAccessSetting,
   type ShelfToolAskedAccess,
+  type ShelfToolEventKind,
 } from "@the-office/contracts";
 import { SegmentedControl } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { shelfToolAccessWords } from "../../shell/shelf-tool-words.ts";
+import { setOffWords } from "./background-words.ts";
 
 const OFF = { value: "off", label: "Off" };
 const ASKED_FIRST = { value: "asked", label: "Asked first" };
@@ -17,10 +19,13 @@ const CREATE_SETTINGS = [OFF, ASKED_FIRST, ALLOWED];
 /** One access a version asks for: The Office's words, then the tool's own reason, then its setting. */
 export function AccessRow({
   asked,
+  backgroundEvents = [],
   setting,
   onChange,
 }: {
   readonly asked: ShelfToolAskedAccess;
+  /** What sets its background part off, for Runs in the background to say. */
+  readonly backgroundEvents?: readonly ShelfToolEventKind[] | undefined;
   readonly setting: ShelfToolAccessSetting;
   readonly onChange: (setting: ShelfToolAccessSetting) => void;
 }): ReactNode {
@@ -30,6 +35,11 @@ export function AccessRow({
       <div className="tool-access-words">
         <b>{title}</b>
         <p>{letsTheTool}</p>
+        {asked.key === "run-in-background" && backgroundEvents.length > 0 && (
+          <p>
+            <i>What sets it off:</i> {setOffWords(backgroundEvents)}.
+          </p>
+        )}
         <p>
           <i>The tool says:</i> {asked.reason}
         </p>

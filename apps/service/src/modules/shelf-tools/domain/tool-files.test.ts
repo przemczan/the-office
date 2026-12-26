@@ -82,20 +82,20 @@ function declared(value: unknown) {
 describe("readDeclaration", () => {
   it("reads what is declared, and what a field left out means", () => {
     expect(declared({ format: 1, page: "index.html" })).toEqual({
-      declaration: { format: 1, page: "index.html", dataFormat: 1, access: {} },
+      declaration: { format: 1, page: "index.html", dataFormat: 1, access: {}, background: null },
     });
     const access = { "reach-home-network": "To read the meter." };
     expect(declared({ format: 1, page: "index.html", dataFormat: 2, access })).toEqual({
-      declaration: { format: 1, page: "index.html", dataFormat: 2, access },
+      declaration: { format: 1, page: "index.html", dataFormat: 2, access, background: null },
     });
   });
 
   it("refuses what this release can't give a tool, naming it", () => {
     expect(
-      declared({ format: 1, page: "index.html", access: { "read-secrets": "x" }, background: {} }),
+      declared({ format: 1, page: "index.html", access: { "read-secrets": "x" }, schedule: {} }),
     ).toEqual({
       problems: [
-        'tool.json has "background", which this Office doesn\'t know.',
+        'tool.json has "schedule", which this Office doesn\'t know.',
         'tool.json asks for "read-secrets", which this Office doesn\'t know. A tool may ask for: read-projects, read-tasks, read-initiatives, read-ideas, read-stats, create-ideas, create-tasks, reach-home-network.',
       ],
     });

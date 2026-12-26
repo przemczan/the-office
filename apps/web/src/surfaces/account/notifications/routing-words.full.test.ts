@@ -30,7 +30,7 @@ describe("ROUTING_GROUPS, the Office group", () => {
     const office = ROUTING_GROUPS.find(({ level }) => level === "office");
     expect(office?.kinds.slice(-2)).toEqual([
       { level: "office.files-space", label: "A Files space unreachable or full" },
-      { level: "office.shelf-tool", label: "A tool at its limit" },
+      { level: "office.shelf-tool", label: "A tool at its limit, or its background part stopped" },
     ]);
   });
 });

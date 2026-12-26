@@ -13,6 +13,7 @@ import { momentWords } from "../../shell/time.ts";
 import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
 import { lookNow } from "./look-now.ts";
 import { useOpenTool } from "./open-tool-context.ts";
+import { ToolNotice } from "./tool-notice.tsx";
 import { useCreateAsks } from "./use-create-asks.ts";
 import { useToolChannel } from "./use-tool-channel.ts";
 import { asksForWords, useOpenReview, waitingVersionOf } from "./version-review.ts";
@@ -50,7 +51,6 @@ function ToolPage({
 }): ReactNode {
   const { pass, error } = usePagePass(tool.id);
   const [left, setLeft] = useState(false);
-  const waiting = waitingVersionOf(tool);
   if (error) {
     return (
       <div className="tool-place">
@@ -80,44 +80,9 @@ function ToolPage({
   if (!pass) return <div className="tool-place" />;
   return (
     <>
-      {waiting ? (
-        <VersionWaits tool={tool} version={waiting} />
-      ) : (
-        tool.versionInUse !== pass.version && (
-          <div className="tool-notice" role="status">
-            <span>
-              <b>Version {tool.versionInUse} is ready.</b> You have version {pass.version} open.
-            </span>
-            <Button size="sm" variant="secondary" onClick={onReload}>
-              Reload
-            </Button>
-          </div>
-        )
-      )}
+      <ToolNotice tool={tool} openVersion={pass.version} onReload={onReload} />
       <ToolFrame key={pass.pass} tool={tool} pass={pass} onLeft={() => setLeft(true)} />
     </>
-  );
-}
-
-/** The notice that a version waits, while the one in use goes on. */
-function VersionWaits({
-  tool,
-  version,
-}: {
-  readonly tool: ShelfTool;
-  readonly version: ShelfToolVersion;
-}): ReactNode {
-  const openReview = useOpenReview();
-  return (
-    <div className="tool-notice" role="status">
-      <span>
-        <b>Version {version.number} waits for you.</b> {asksForWords(tool, version)} Version{" "}
-        {tool.versionInUse} goes on meanwhile.
-      </span>
-      <Button size="sm" variant="secondary" onClick={() => openReview(version.number)}>
-        Review
-      </Button>
-    </div>
   );
 }
 
@@ -252,7 +217,7 @@ function SwitchedOff({
       <EmptyState
         icon="power-off"
         title={`${tool.name} is switched off`}
-        description={`Switched off by ${switchedOff.by}, ${momentWords(switchedOff.at)}. Its page doesn't open. Its data, versions and access stay as they are.`}
+        description={`Switched off by ${switchedOff.by}, ${momentWords(switchedOff.at)}. Its page doesn't open and nothing of it runs. Its data, versions and access stay as they are.`}
         action={
           <Button
             variant="primary"

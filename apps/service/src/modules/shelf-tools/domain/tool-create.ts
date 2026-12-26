@@ -51,11 +51,13 @@ export class CreateAskedFirst {
  */
 export type CreateState = "asked" | "created" | "declined" | "refused";
 
-/** Who had which version of the tool open as it asked. */
+/** Which version of the tool asked, and who had it open; null when it ran in the background. */
 export interface CreateSource {
   readonly toolId: string;
   readonly version: number;
-  readonly openedBy: UserMention;
+  readonly openedBy: UserMention | null;
+  /** The tools behind the events the background run had: none is told of what it makes. */
+  readonly causes: readonly string[];
 }
 
 /** A create that counts toward the limit: made at once, or asked first. */
@@ -85,7 +87,7 @@ export interface ToolCreateEntry {
   readonly state: CreateState;
   readonly recordId: string | null;
   readonly version: number;
-  readonly openedBy: UserMention;
+  readonly openedBy: UserMention | null;
   /** The last time, for one refused more than once. */
   readonly at: Date;
   readonly firstAt: Date;
@@ -115,9 +117,34 @@ export function anHourBefore(now: Date): Date {
   return new Date(now.getTime() - HOUR_MS);
 }
 
-/** The oldest ask a user may still answer: a page is open for a day at most. */
-export function oldestAnswerable(now: Date): Date {
-  return new Date(now.getTime() - DAY_MS);
+/** How long a user may answer what a page asked: it is open for a day at most. */
+const PAGE_ASK_MS = DAY_MS;
+/** Spec §2.19, "Limits": how long they may answer what a background run asked. */
+const BACKGROUND_ASK_MS = 7 * DAY_MS;
+
+/** The oldest asks a user may still answer. */
+export interface OldestAnswerable {
+  readonly ofPage: Date;
+  readonly inBackground: Date;
+}
+
+export function oldestAnswerable(now: Date): OldestAnswerable {
+  return {
+    ofPage: new Date(now.getTime() - PAGE_ASK_MS),
+    inBackground: new Date(now.getTime() - BACKGROUND_ASK_MS),
+  };
+}
+
+export function answerableUntil(askedInBackgroundAt: Date): Date {
+  return new Date(askedInBackgroundAt.getTime() + BACKGROUND_ASK_MS);
+}
+
+/** A create asked first in the background, which waits for a user. */
+export interface WaitingCreate {
+  readonly toolId: string;
+  readonly id: string;
+  readonly content: CreateContent;
+  readonly askedAt: Date;
 }
 
 export function oldestRefusalKept(now: Date): Date {

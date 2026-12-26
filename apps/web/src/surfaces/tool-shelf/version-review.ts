@@ -5,20 +5,21 @@ import {
   type ShelfToolAccessKey,
   type ShelfToolAccessSetting,
   type ShelfToolAskedAccess,
+  type ShelfToolBackground,
   type ShelfToolVersion,
 } from "@the-office/contracts";
 import { shelfToolAccessLabel } from "../../shell/shelf-tool-words.ts";
 
 const LIST_WORDS = new Intl.ListFormat("en", { type: "conjunction" });
 
-/** Whether an access is one of The Office, which In which Projects narrows; the home network isn't. */
+/** Whether an access is one of The Office, which In which Projects narrows. */
 export function isOfOffice({ key }: { readonly key: ShelfToolAccessKey }): boolean {
-  return key !== "reach-home-network";
+  return key !== "reach-home-network" && key !== "run-in-background";
 }
 
-/** Whether an access lets the tool read something, which it could send on: a create alone doesn't. */
+/** Whether an access lets the tool read something, which it could send on. */
 export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
-  return !isShelfToolCreateAccess(key);
+  return !isShelfToolCreateAccess(key) && key !== "run-in-background";
 }
 
 /** The setting an access starts at on a review: a create at Asked first. */
@@ -59,6 +60,15 @@ export function needsReview(tool: ShelfTool, version: ShelfToolVersion): boolean
 /** The version that waits for the user, while there is one. */
 export function waitingVersionOf(tool: ShelfTool): ShelfToolVersion | undefined {
   return tool.versions.find(({ number }) => number === tool.waitingVersion);
+}
+
+/** When and why The Office stopped its background part, while it is stopped. */
+export function stopOf({
+  backgroundState,
+  background,
+}: ShelfTool): NonNullable<ShelfToolBackground["stopped"]> | undefined {
+  // One turned off since isn't stopped any more, whatever stopped it before.
+  return backgroundState === "stopped" ? (background?.stopped ?? undefined) : undefined;
 }
 
 /** "It asks for your Ideas and the Stats figures.", or nothing when it asks for no more. */

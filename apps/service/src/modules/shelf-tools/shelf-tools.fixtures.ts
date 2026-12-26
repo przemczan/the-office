@@ -1,3 +1,11 @@
+import {
+  BackgroundContainers,
+  ContainersUnavailable,
+  type BackgroundEnd,
+  type BackgroundOffice,
+  type BackgroundProgram,
+} from "./ports/background-containers.js";
+import { OfficeAlarm } from "./ports/office-alarm.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import type { ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
@@ -313,6 +321,64 @@ export class RecordedCreates extends OfficeCreates {
   }
 }
 
+/** How a scripted run goes: what the tool's code does with The Office, until its end or the signal's. */
+export type ScriptedRun = (
+  program: BackgroundProgram,
+  office: BackgroundOffice,
+  signal: AbortSignal,
+) => Promise<BackgroundEnd>;
+
+/** Containers that hold no code: each run goes by the test's script, and is kept with what it was given. */
+export class ScriptedContainers extends BackgroundContainers {
+  readonly programs: BackgroundProgram[] = [];
+  script: ScriptedRun = () => Promise.resolve({ kind: "done" });
+  /** Docker's words while it doesn't answer. */
+  unavailable: string | undefined;
+  /** How often what an earlier start left was removed. */
+  removals = 0;
+
+  prepare(): Promise<void> {
+    return this.answering();
+  }
+
+  async run(
+    program: BackgroundProgram,
+    office: BackgroundOffice,
+    signal: AbortSignal,
+  ): Promise<BackgroundEnd> {
+    await this.answering();
+    this.programs.push(program);
+    return this.script(program, office, signal);
+  }
+
+  async removeLeftovers(): Promise<void> {
+    await this.answering();
+    this.removals += 1;
+  }
+
+  private answering(): Promise<void> {
+    return this.unavailable === undefined
+      ? Promise.resolve()
+      : Promise.reject(new ContainersUnavailable(this.unavailable));
+  }
+}
+
+/** A script that goes on until it is stopped. */
+export const untilStopped: ScriptedRun = (_program, _office, signal) =>
+  new Promise((resolve) => {
+    const stop = (): void => resolve({ kind: "stopped" });
+    if (signal.aborted) stop();
+    else signal.addEventListener("abort", stop, { once: true });
+  });
+
+export class SwitchedAlarm extends OfficeAlarm {
+  on = false;
+
+  isOn(): Promise<boolean> {
+    return Promise.resolve(this.on);
+  }
+}
+
 /** What stands in for Conversations, Page bridge, The Office's records, the internet and the fonts in a test of this module alone. */
 export function shelfToolStandIns(
   chat = new CtosChat(),
@@ -329,5 +395,7 @@ export function shelfToolStandIns(
     ...officeRecordStandIns(undefined, creates),
     { provide: OfficeFonts, useValue: new NamedFonts() },
     { provide: ShelfToolMentions, useValue: {} },
+    { provide: BackgroundContainers, useValue: new ScriptedContainers() },
+    { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
   ];
 }

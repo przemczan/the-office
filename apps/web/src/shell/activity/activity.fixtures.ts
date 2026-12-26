@@ -101,6 +101,23 @@ export function actionRunItem(overrides: Partial<ItemOf<"action-run">> = {}): It
   };
 }
 
+export function backgroundRunItem(
+  overrides: Partial<ItemOf<"background-run">> = {},
+): ItemOf<"background-run"> {
+  const toolId = "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
+  return {
+    kind: "background-run",
+    id: "background-run:1",
+    projectId: null,
+    title: "Release radar",
+    since: minutesAgo(1),
+    link: { kind: "shelf-tool", toolId },
+    runId: "8f2e0c4a-5b8d-4c9e-8f1a-9d3e6a8c0e32",
+    toolId,
+    ...overrides,
+  };
+}
+
 export function failedTaskItem(
   overrides: Partial<ItemOf<"failed-task">> = {},
 ): ItemOf<"failed-task"> {

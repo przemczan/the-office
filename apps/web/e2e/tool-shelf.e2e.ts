@@ -7,8 +7,9 @@ import {
   type Page,
   type Request,
 } from "@playwright/test";
-import { projectSchema } from "@the-office/contracts";
+import { ideaSchema, projectSchema } from "@the-office/contracts";
 import { createTemporaryRepository } from "./temporary-repository.ts";
+import { queryOfficeDatabase } from "./office-database.ts";
 import { seedShelfTool, TIP_SPLITTER_FILES, type ToolFiles } from "./shelf-tool.ts";
 
 // The Tool shelf (docs/spec/screens/tool-shelf.md) and the isolation of a tool's page
@@ -619,5 +620,91 @@ test(
     } finally {
       await repository.remove();
     }
+  },
+);
+
+const IDEA_WATCH_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-ideas": "To see each new Idea.",
+      "create-ideas": "To note what goes with one.",
+    },
+    background: {
+      file: "background.js",
+      events: ["idea.captured"],
+      why: "To look at each new Idea while it is closed.",
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Idea watch</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<ul id="heard"></ul>
+<script type="module" src="watch.js"></script>`,
+  "idea-of.js": `export const ideaOf = async ({ record }) =>
+  (await office.read.ideas()).find(({ id }) => id === record);`,
+  "watch.js": `import { ideaOf } from "./idea-of.js";
+office.on("idea.captured", async (event) => {
+  const line = document.createElement("li");
+  line.textContent = "Heard of " + (await ideaOf(event)).title;
+  document.querySelector("#heard").append(line);
+});`,
+  "background.js": `import { ideaOf } from "./idea-of.js";
+office.on("idea.captured", async (event) => {
+  const idea = await ideaOf(event);
+  if (!idea?.title.startsWith("Watched")) return;
+  office.log("Looked at", idea.title);
+  await office.create.idea({ title: "Goes with " + idea.title, notes: "Noted while closed." });
+});`,
+};
+
+test(
+  "a tool hears of a new Idea, open and in the background, where what it asks waits in Needs you",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const name = uniqueName("Idea watch");
+    const title = uniqueName("Watched idea");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Notes what goes with each new Idea.",
+      icon: "radar",
+      versions: [{ changed: "Watches Ideas.", files: IDEA_WATCH_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}?review=1`);
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByText("To look at each new Idea while it is closed.")).toBeVisible();
+    await button(review, "Allow 3 and use version 1").click();
+    await expect(review).toBeHidden();
+    await expect(toolPage(page, name).locator("#heard")).toBeAttached();
+
+    const captured = await page.request.post("/api/ideas", {
+      data: { title, notes: "", projectId: null },
+    });
+    expect(captured.status(), await captured.text()).toBe(201);
+    const idea = ideaSchema.parse(await captured.json());
+    await expect(toolPage(page, name).getByText(`Heard of ${title}`)).toBeVisible();
+
+    await page.goto("/now");
+    const asks = page.getByRole("article", { name: `The tool ${name} asks to capture an Idea` });
+    await expect(asks).toContainText(`Goes with ${title}`);
+    await button(asks, "Create the Idea").click();
+    await expect(asks).toBeHidden();
+    const made = await page.request.get("/api/ideas");
+    expect(await made.text()).toContain(`Goes with ${title}`);
+
+    const runs = await queryOfficeDatabase(
+      "select state, events->0->>'record' as record from shelf_tool_runs where tool_id = $1",
+      [toolId],
+    );
+    expect(runs).toEqual([{ state: "done", record: idea.id }]);
+    await page.goto(`/tools/${toolId}/record`);
+    await page
+      .getByRole("link", { name: /background/i })
+      .first()
+      .click();
+    await expect(page.getByText(`Looked at ${title}`)).toBeVisible();
   },
 );

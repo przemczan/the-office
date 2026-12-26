@@ -7,6 +7,7 @@ import { FilesSpaceBin, FilesSpaceCopies } from "./modules/files/index.js";
 import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversations/index.js";
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
+import { ToolRuns } from "./modules/shelf-tools/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -155,7 +156,7 @@ function logUnhandledRejections(): void {
  * resuming one whose reset passed meanwhile (spec §2.1), then puts the kept queue's blockers first and releases it (spec §2.1),
  * since a desk may have been freed while the service was down; the release holds while the alarm is on. Last, it starts the
  * daily archiving of finished Tasks and ended Initiatives and the test-instance proxy's listeners, here only so a test app never runs them, sweeps the Connected devices and the pairings of Project devices (spec §2.13), the run
- * environments and the test instances the last run left (spec §5.5, §2.12), copies the Office device helper into the Office data directory (spec §5.5) and starts or stops the bundled Grafana as the
+ * environments and the test instances the last run left (spec §5.5, §2.12), begins the Shelf tools' background runs (spec §2.19), copies the Office device helper into the Office data directory (spec §5.5) and starts or stops the bundled Grafana as the
  * telemetry setting wants it, both in the background, as the container runtime may be slow or not
  * there. After every module's start, so the walks the release starts aren't taken for
  * ones the last run left.
@@ -241,6 +242,13 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .sweep()
     .catch((error: unknown) => {
       logger.warn(`The Action runs the last run left were not swept: ${String(error)}`);
+    });
+  // A restart cut every background run of a Shelf tool; what they had, and all that waited, is given now.
+  void app
+    .get(ToolRuns)
+    .begin()
+    .catch((error: unknown) => {
+      logger.error(`The Shelf tools' background runs didn't begin: ${String(error)}`);
     });
   void app
     .get(BundledGrafanaKeeper)

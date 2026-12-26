@@ -56,6 +56,7 @@ const PARTS: NowParts = {
   resumes: new Map(),
   standInChoices: [],
   toolVersions: [],
+  toolRequests: [],
   openProposals: [],
   pullRequests: [],
   skillUpdates: [],

@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
-import type { ShelfToolCallOutcome } from "@the-office/contracts";
+import type { ShelfToolCallOutcome, ShelfToolEvent } from "@the-office/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { heldAnswer } from "../../shell/page.fixtures.tsx";
 import { openToolChannel, type ToolChannel } from "./tool-channel.ts";
 
 type MakeCall = (call: unknown) => Promise<ShelfToolCallOutcome>;
+
+const EVENT: ShelfToolEvent = {
+  id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c01",
+  kind: "task.done",
+  record: "a-task",
+  at: "2026-12-26T10:00:00.000Z",
+};
 
 let channel: ToolChannel | undefined;
 const ports: MessagePort[] = [];
@@ -70,6 +77,15 @@ describe("a tool's channel", () => {
     expect(makeCall.mock.calls).toEqual([[{ call: "data.list", more: true }]]);
   });
 
+  it("tells the tool an event once it said hello, and keeps none from before", async () => {
+    open();
+    channel?.tellEvent({ ...EVENT, record: "too early" });
+    const { heard } = toolsEnd();
+    channel?.tellEvent(EVENT);
+
+    await vi.waitFor(() => expect(heard).toEqual([{ event: EVENT }]));
+  });
+
   it("says The Office didn't answer when the request fails, and nothing of why", async () => {
     open(async () => {
       throw new Error("Sign in to The Office first.");
@@ -97,6 +113,7 @@ describe("a tool's channel", () => {
     held.resolve({ answer: "late" });
     port.postMessage({ id: 2, call: {} });
     channel?.tellChanged(null);
+    channel?.tellEvent(EVENT);
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(heard).toEqual([]);

@@ -19,10 +19,11 @@ import "./tool-shelf.css";
 
 const TOOL_TAB = "/tools/$toolId";
 const VERSIONS_TAB = "/tools/$toolId/versions";
+const RECORD_TAB = "/tools/$toolId/record";
 const TABS = [
   { value: TOOL_TAB, label: "Tool" },
   { value: VERSIONS_TAB, label: "Versions" },
-  { value: "/tools/$toolId/record", label: "Record" },
+  { value: RECORD_TAB, label: "Record" },
   { value: "/tools/$toolId/access", label: "Access" },
   { value: "/tools/$toolId/data", label: "Data" },
 ] as const;
@@ -159,12 +160,18 @@ function ToolTabs({
   readonly open: TabAddress;
 }): ReactNode {
   const navigate = useNavigate();
+  const requests = useQuery(shelfToolQueries.requests(tool.id)).data?.requests.length ?? 0;
+  const counts: Partial<Record<TabAddress, number>> = {
+    [VERSIONS_TAB]: tool.waitingVersion === null ? 0 : 1,
+    [RECORD_TAB]: requests,
+  };
   return (
     <div className="tool-tabs" role="group" aria-label={tool.name}>
       <Tabs
-        tabs={TABS.map((tab) =>
-          tab.value === VERSIONS_TAB && tool.waitingVersion !== null ? { ...tab, count: 1 } : tab,
-        )}
+        tabs={TABS.map((tab) => {
+          const count = counts[tab.value] ?? 0;
+          return count > 0 ? { ...tab, count } : tab;
+        })}
         value={open}
         onChange={(value) => {
           const chosen = TABS.find((tab) => tab.value === value);
