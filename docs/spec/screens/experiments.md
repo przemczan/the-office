@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Designed, not built yet.** The Tasks of the Initiative "Experiments" build from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its Drafts group, New Experiment and Change the set-up, a Draft's page with its head, control bar and Set-up tab, Copy the set-up, and Remove. Not built yet: **Start** and **Save and start**, a try's page, the Going on and Ended groups, the Tries and Thread tabs, the Score and Budget cards, and the windows Make a Task, Stop and Raise the budget. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -48,6 +48,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 | Ended | why it ended: "Ended after 16 tries: the Agent had no idea left", with the Agent's words | **Copy the set-up**, then **Make a Task from try <n>** (primary) once a try was kept; **Run the final check** first, when a try was kept and its final check wasn't run or failed |
 
 - Which try the next step names is [2.21's](../2.21-experiments.md#a-task-from-a-try).
+- A Draft whose set-up [can't start yet](../2.21-experiments.md#the-start) lists every reason under the bar's words, after "Before it can start:"; the final check's own are in its card alone.
 - A Draft whose start failed shows the alert "Couldn't start: <reason>" under the bar, with the command, how it exited, the end of its output and **Change the set-up**, or **Change the label** when no line had it.
 - When it was the final check that failed, the alert says only "Couldn't start: its final check didn't run through.", and the Final check card under it has the command, why and the output, to users alone.
 - While the start is scored, a card "The start" lists each run and check with its score, the one running now, and the ones to come; the final check's row is marked private.
@@ -126,13 +127,15 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
   - **What to improve**: Project, Title, Goal;
   - **The score**: Score command (the Project's commands, the command line shown under it), Runs before it, Score's label, Better is **Lower** or **Higher**, how many times it runs per try and for how many minutes at most, and the smallest improvement;
   - **Checks**: a row per check, **Must pass** with a command, or **Must not get worse** with where it is read from, its label, which way is better and how much worse it may get; **Add a check**;
-  - **What may change**: Files that may change, with how many files they match now, and Never these; the note "What The Office can't tell";
-  - **Budget**: Tries, Tokens, and the switch "Also end after 10 tries in a row with nothing better";
+  - **What may change**: Files that may change, with how many files each matches now under them, and Never these; the note "What The Office can't tell";
+  - **Budget**: Tries, Tokens, and the switch "Also end when nothing is better" with, while on, **Tries in a row**;
   - **Final check**: the switch "Check the best tries at the end"; on, the note "Only users see this part" ([2.21](../2.21-experiments.md#how-it-stays-hidden)) over Command line, Data folder (with the warning of a Project whose Run environment is Off), Score's label, Better is and its minutes at most;
   - **Who runs the tries**: Person, Engine, and a slider for each window of the engine, or one for its Daily cap, with the use now marked under it.
 - **Save and start** (primary) and **Save as Draft**; closing with something entered asks first.
-- Save as Draft needs a Project and a title alone. Save and start refuses what [can't work](../2.21-experiments.md#the-start): the alert "The Experiment wasn't started" names every reason, and each field its own.
-- Toasts: "Started. The start is scored first." and "Saved as a Draft."; its page opens.
+- Save as Draft needs a Project and a title alone, and refuses what is given and can't work: the alert "The Experiment wasn't saved" names every reason, and each field its own.
+- The final check is saved after the rest. When it alone is refused, the set-up stays saved, the alert "The set-up is saved, but its final check wasn't" says why, and the window stays open on the Draft.
+- Save and start refuses what [can't work](../2.21-experiments.md#the-start): the alert "The Experiment wasn't started" names every reason, and each field its own.
+- Toasts: "Started. The start is scored first." and "Saved as a Draft."; its page opens. **Copy the set-up** says "Copied as a Draft." and opens the copy.
 
 ### Make a Task
 

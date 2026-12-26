@@ -321,7 +321,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `threads-at-work.ts`: ThreadsAtWork
 - `waiting-on-the-user.ts`: InitiativeReply, WaitingOnTheUser
 - `work-records.fixtures.ts`: NO_WORK_RECORDS, taskSubjectsAs
-- `work-records.ts`: WorkRecordSource, TaskSubject, ProjectWork, WorkRecords
+- `work-records.ts`: WorkRecordSource, TaskSubject, ProjectWork, OwnWorkCheck, WorkRecords
 - `work-threads.ts`: InitiativeThreadWaiting, InitiativeThreadOpening, TaskThreadStarting, WorkThreads
 - Tests: briefs.full.test.ts, consultations.full.test.ts, consultations.test.ts, copilot-cli-test-project-check.test.ts, decision-service.test.ts, devops-proposals.full.test.ts, devops-skill-sources.full.test.ts, files-space-mention-registry.test.ts, files-space-output-mask-registry.test.ts, files-spaces-brief.test.ts, held-calls.full.test.ts, held-calls.test.ts, installed-apps-brief.test.ts, link-cards.full.test.ts, live-sessions.test.ts, live-view.full.test.ts, message-images-test-project-check.test.ts, missing-command-set-up-by-devops.full.test.ts, office-instructions.full.test.ts, office-instructions.test.ts, office-tool-rulings.full.test.ts, openai-compatible-api-test-project-check.test.ts, proposal-appliers.test.ts, proposal-service.full.test.ts, proposal-service.test.ts, server-mention-registry.test.ts, session-log.test.ts, session-memory.full.test.ts, session-start-watch.test.ts, session-telemetry.full.test.ts, shelf-tool-mention-registry.test.ts, stage-threads.full.test.ts, stage-threads.test.ts, sub-agents-and-processes.test.ts, task-tokens.test.ts, thread-history.test.ts, thread-runner.test.ts, threads-at-work.test.ts, waiting-on-the-user.full.test.ts
 

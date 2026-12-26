@@ -8,12 +8,12 @@ import { MarkdownText } from "../../../shell/markdown-text.tsx";
 import { useProjectPipelineChoices } from "../../../shell/pipelines/use-pipelines.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
+import { capReadingsOf, type CapReading } from "../../../shell/usage-cap/cap-readings.ts";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { RoutineProblems, RoutineSwitch } from "./routine-parts.tsx";
 import { OpenTaskLine, RoutineRuns, RunNow } from "./routine-runs.tsx";
 import {
   AUTO_MODE_ON_NOTE,
-  capReadingsOf,
   capStandingWords,
   dueWords,
   lacksWhatConfirmCovers,
@@ -21,7 +21,6 @@ import {
   PUBLISHING_WORDS,
   READ_THEN_CONFIRM,
   weekdayMomentWords,
-  type CapReading,
 } from "./routine-words.ts";
 
 /** An open Routine (spec: project-page.md, "An open Routine"): what holds it, its facts, its runs and what its Tasks are made from. */

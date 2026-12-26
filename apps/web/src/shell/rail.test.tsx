@@ -23,6 +23,7 @@ const ROUTES = {
   work: Rail,
   "work/ideas": Rail,
   "work/initiatives/$id": Rail,
+  "work/experiments/$id": Rail,
   "work/roadmaps/$id": Rail,
   "tasks/$id": Rail,
   people: Rail,
@@ -38,6 +39,7 @@ const SECTION_NAMES = [
   "Tasks, 24 open",
   "Ideas, 3 new",
   "Initiatives, 5 in Shaping or Active",
+  "Experiments",
   "Roadmaps",
   "Pull requests",
   "CI runs",
@@ -103,6 +105,7 @@ describe("the expanded rail's Work sections", () => {
     ["/work/ideas", "Ideas, 3 new"],
     ["/tasks/abc", "Tasks, 24 open"],
     ["/work/initiatives/abc", "Initiatives, 5 in Shaping or Active"],
+    ["/work/experiments/abc", "Experiments"],
     ["/work/roadmaps/abc", "Roadmaps"],
   ])("lights only the section shown on %s", async (path, shown) => {
     const page = await openRail(path);

@@ -54,6 +54,13 @@ export const WORK_SECTIONS = [
     countWords: "in Shaping or Active",
   },
   {
+    key: "experiments",
+    to: "/work/experiments",
+    label: "Experiments",
+    icon: "flask-conical",
+    crumb: "Experiments",
+  },
+  {
     key: "roadmaps",
     to: "/work/roadmaps",
     label: "Roadmaps",

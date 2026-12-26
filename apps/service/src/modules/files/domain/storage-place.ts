@@ -81,6 +81,8 @@ export interface PlaceSurroundings {
   readonly officeDataDirectory: string;
   /** Each Project's folder, resolved through its symbolic links. */
   readonly projectFolders: readonly { readonly name: string; readonly folder: string }[];
+  /** The folders kept from every Agent, a final check's data folder, resolved as well. */
+  readonly secretFolders: readonly string[];
   /** Whether this service is a test instance of The Office (`OFFICE_TEST_INSTANCE`). */
   readonly inTestInstance: boolean;
 }
@@ -120,8 +122,9 @@ export function overlaps(one: StorageIdentity, other: StorageIdentity): boolean 
 
 /**
  * The local disk's rules: an absolute folder, not inside the Office data directory other than
- * under its `files/`, not inside a Project's folder, and holding neither; in a test instance of
- * The Office, inside its own data directory too (spec §2.17, "Test instances").
+ * under its `files/`, not inside a Project's folder or a final check's data folder, and holding none
+ * of them; in a test instance of The Office, inside its own data directory too (spec §2.17, "Test
+ * instances").
  */
 function localFolderProblems(place: PlaceToJudge, around: PlaceSurroundings): string[] {
   if (place.namedFolder === null) return [];
@@ -151,6 +154,11 @@ function localFolderProblems(place: PlaceToJudge, around: PlaceSurroundings): st
     } else if (isWithin(projectFolder, folder)) {
       problems.push(`The folder holds ${name}'s folder.`);
     }
+  }
+  if (around.secretFolders.some((secret) => isWithin(folder, secret) || isWithin(secret, folder))) {
+    problems.push(
+      "The folder is inside or holds the data folder of an Experiment's final check, which no Agent may read.",
+    );
   }
   return problems;
 }

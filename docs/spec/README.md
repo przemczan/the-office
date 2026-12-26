@@ -482,7 +482,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.18 Servers and Installed apps](2.18-installed-apps.md): Server and its host key, Installed app, operations and their commands, version and health, logs and masking, Notes, updating with a backup first, permissions and levels, the setup on the Server, keys, Full access, the record, example commands for three apps.
 - [2.19 Tool shelf](2.19-tool-shelf.md): Shelf tools and their states, making and changing one in a chat, versions, the declaration, access, creating Ideas and Tasks, the isolated page, the way in, events, saved data, the internet, the home network, the background part, the record, removing one, examples.
 - [2.20 Routines](2.20-routines.md): Routine, confirming it, schedule, due, skipped and catch-up runs, usage cap, the wait before publishing, quiet ends, findings, what a run knows of the last one, when it can't run, its runs, its Office tools.
-- [2.21 Experiments](2.21-experiments.md): Experiment, the score command and how a score is read, checks, a try and how it is compared, what may change, the hidden final check, the budget, giving way, the usage cap, what ends one, the ranking, a Task from a try, its Office tools (designed, not built yet).
+- [2.21 Experiments](2.21-experiments.md): Experiment, the score command and how a score is read, checks, a try and how it is compared, what may change, the hidden final check, the budget, giving way, the usage cap, what ends one, the ranking, a Task from a try, its Office tools (built in part).
 
 ### 4. UX
 
@@ -497,7 +497,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Now](screens/now.md)
 - [Work board](screens/work-board.md): the Work page and its Tasks section.
 - [Ideas](screens/ideas.md), [Initiatives section](screens/initiatives-tab.md), [Roadmaps section](screens/roadmaps.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): Work's other sections.
-- [Experiments section](screens/experiments.md): Work's Experiments, an Experiment's page and its windows (designed, not built yet).
+- [Experiments section](screens/experiments.md): Work's Experiments, an Experiment's page and its windows (built in part).
 - [Publish a branch window](screens/publish-a-branch.md): opened from Work › Pull requests and the Project page.
 - [Task page](screens/task-page.md)
 - [Initiative page](screens/initiative-page.md)

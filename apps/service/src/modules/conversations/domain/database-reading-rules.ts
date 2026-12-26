@@ -11,7 +11,8 @@
  * the Projects' and their checks' records whose environment keeps Secret variables' values, and the
  * Servers and their Installed apps, whose address, account, host key, Texts to hide and outputs
  * no Agent sees but through their own Office tools (spec §2.18, "Office tools"), and what the Shelf
- * tools saved, with its copies, which no Agent sees (spec §2.19, "Authority and tools").
+ * tools saved, with its copies, which no Agent sees (spec §2.19, "Authority and tools"), and the
+ * Experiments' final checks (spec §2.21, "How it stays hidden").
  * `postgres-database-reading.test.ts` fails on a new column that looks like one of these outside them.
  */
 export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
@@ -39,6 +40,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "installed_apps",
   "installed_app_record_entries",
   "installed_app_command_chats",
+  "experiment_final_checks",
   "shelf_tool_values",
   "shelf_tool_data_copies",
   "shelf_tool_copy_values",

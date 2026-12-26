@@ -30,6 +30,7 @@ import {
   UsageWindowsNow,
   UsageWindowState,
 } from "./modules/engine/index.js";
+import { ExperimentsModule } from "./modules/experiments/index.js";
 import { FilesModule, FilesSpacesHealthReadings } from "./modules/files/index.js";
 import { GitHubAccess, GitHubModule } from "./modules/github/index.js";
 import {
@@ -362,6 +363,11 @@ export class AppModule {
         EngineModule,
       ],
     });
+    // Experiments: Projects' commands and committed files, who makes the tries and on which engine,
+    // its use from Work, Conversations' own-work check, and Engine's refusal of the final checks' data.
+    const experiments = ExperimentsModule.register({
+      imports: [projects, work, conversations, engineCascade, PeopleModule, EngineModule],
+    });
     // The Files spaces: Projects' folders, which no local-disk Files space may touch, Work's
     // judgement of a file's kind, as an Attachment's, and Conversations' sessions, whose person and
     // work an Agent's change records.
@@ -417,6 +423,7 @@ export class AppModule {
         engineCascade,
         EngineModule,
         EventsModule,
+        experiments,
         EventStreamModule,
         files,
         github,

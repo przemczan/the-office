@@ -23,6 +23,7 @@ import {
 export const AUTHORITY_GROUPS = [
   "taskRecords",
   "movingWork",
+  "experiments",
   "publishBranch",
   "gatesAndRuns",
   "continueAtGateOnOwnWork",
@@ -219,7 +220,7 @@ const PROPOSAL_OR_NEVER: readonly AuthorityValueKind[] = ["proposal", "never"];
 export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   {
     label: "Work",
-    description: "Tasks: their records, moving them along and Gates.",
+    description: "Tasks: their records, moving them along and Gates, and Experiments.",
     rows: [
       row("taskRecords", "Task records", {
         description:
@@ -229,6 +230,11 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       row("movingWork", "Moving work", {
         description:
           "Starting, pausing, stopping, parking and queueing Tasks, placing them on the board, confirming their Plan and Definition of Done, choosing their Pipeline and engine, and saved views.",
+      }),
+      row("experiments", "Experiments", {
+        description:
+          "Setting up, changing, copying and removing Experiments. A Draft runs nothing and spends nothing; the final check is the user's.",
+        ownAndOthers: true,
       }),
       row("publishBranch", "Publish a branch", {
         description:
@@ -631,6 +637,7 @@ function neverBut(set: Authority): AuthorityInEffect {
 const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   [PLANNER]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    experiments: own(ALLOWED, ASK_ME),
     movingWork: ASK_ME,
     publishBranch: ASK_ME,
     routines: PROPOSAL,
@@ -642,6 +649,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [DEVELOPER]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    experiments: own(ALLOWED, ASK_ME),
     publishBranch: ASK_ME,
     changeProjectSettings: consult(DEVOPS),
     testInstances: ALLOWED,
@@ -660,6 +668,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [REVIEWER]: neverBut({
     taskRecords: own(ALLOWED, NEVER),
+    experiments: own(ALLOWED, NEVER),
     ideas: own(ALLOWED, NEVER),
     testInstances: ALLOWED,
     readFiles: ALLOWED,
@@ -669,6 +678,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [CTO]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    experiments: own(ALLOWED, ASK_ME),
     movingWork: ASK_ME,
     publishBranch: ASK_ME,
     gatesAndRuns: ASK_ME,
@@ -695,6 +705,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
   }),
   [DEVOPS]: neverBut({
     taskRecords: own(ALLOWED, ASK_ME),
+    experiments: own(ALLOWED, ASK_ME),
     publishBranch: ASK_ME,
     changeProjectSettings: ALLOWED,
     publishingSettings: PROPOSAL,

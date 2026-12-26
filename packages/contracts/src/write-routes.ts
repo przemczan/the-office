@@ -33,6 +33,7 @@ export interface WriteRouteRegister {
 }
 
 const THE_USERS_ALONE = "6-permissions-and-safety.md#the-users-alone";
+const FINAL_CHECK = "2.21-experiments.md#how-it-stays-hidden";
 const SERVERS = "2.18-installed-apps.md#who-may-do-what";
 
 const USERS_ALONE: readonly UsersAloneRoute[] = [
@@ -75,6 +76,10 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
 
   // Routines: one Confirm stands for every Task a Routine makes.
   { route: "POST /routines/:id/confirmation", specHeading: "2.20-routines.md#confirming" },
+
+  // Experiments: the final check, which no Agent sees.
+  { route: "PUT /experiments/:id/final-check", specHeading: FINAL_CHECK },
+  { route: "DELETE /experiments/:id/final-check", specHeading: FINAL_CHECK },
 
   // Connected devices: the browser's device picker, or a pairing code typed from the phone.
   { route: "POST /tasks/:taskId/devices", specHeading: THE_USERS_ALONE },

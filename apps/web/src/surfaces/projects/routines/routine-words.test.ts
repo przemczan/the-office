@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { capReadingsOf, capStandingWords, dueWords, nextDueLine } from "./routine-words.ts";
+import { capReadingsOf } from "../../../shell/usage-cap/cap-readings.ts";
+import { capStandingWords, dueWords, nextDueLine } from "./routine-words.ts";
 
 const NOW = new Date(2026, 11, 9, 10, 0);
 const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();

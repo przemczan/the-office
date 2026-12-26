@@ -1,4 +1,4 @@
-import { mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
@@ -18,7 +18,7 @@ import { MANIFEST_CHARACTERS } from "./repository-folder.js";
 import { ProjectChecks } from "./project-checks.js";
 import { officeIdentityForTests } from "../../office-identity/index.fixtures.js";
 import type { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
-import type { EngineModels } from "../../engine/index.js";
+import { RefusedFolders, type EngineModels } from "../../engine/index.js";
 
 let repository: TemporaryRepository;
 const git = new CommandLineGit(
@@ -26,6 +26,7 @@ const git = new CommandLineGit(
   officeIdentityForTests(),
   externalCallsForTests(),
 );
+const refusedFolders = new RefusedFolders();
 const localRepositories = new LocalRepositories(
   new ProjectChecks(
     git,
@@ -35,6 +36,7 @@ const localRepositories = new LocalRepositories(
     {} as ProjectRepository,
   ),
   git,
+  refusedFolders,
 );
 
 beforeAll(async () => {
@@ -59,6 +61,19 @@ afterAll(async () => {
 });
 
 describe("LocalRepositories", REAL_GIT_TEST, () => {
+  it("refuses a folder kept from every Agent, and reads the rest", async () => {
+    const kept = await realpath(join(repository.path, "docs"));
+    refusedFolders.registerSecretFolders({ folders: () => [kept] });
+    try {
+      await expect(localRepositories.read(repository.path, "docs")).rejects.toThrow(
+        "holds secrets",
+      );
+      expect((await localRepositories.read(repository.path)).folder).toBe("");
+    } finally {
+      refusedFolders.registerSecretFolders({ folders: () => [] });
+    }
+  });
+
   it("lists the local branches, the checked-out one marked", async () => {
     const { branches } = await localRepositories.read(repository.path);
 

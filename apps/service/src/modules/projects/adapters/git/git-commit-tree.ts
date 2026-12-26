@@ -20,6 +20,17 @@ export function commitTreeOf(git: GitProcess, repository: string, commit: string
       const entry = output.split("\0").find((line) => line !== "");
       return entry === undefined ? "missing" : pathKindOf(treeEntryOf(entry).kind);
     },
+    filePaths: async () => {
+      const output = await git.output({
+        folder: repository,
+        gitArguments: ["ls-tree", "-r", "-z", commit],
+      });
+      return output
+        .split("\0")
+        .filter((line) => line !== "")
+        .map(treeEntryOf)
+        .flatMap(({ name, kind }) => (kind === "submodule" ? [] : [name]));
+    },
     entriesOf: async (folder) => {
       const output = await git.output({
         folder: repository,

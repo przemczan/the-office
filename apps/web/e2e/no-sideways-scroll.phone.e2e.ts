@@ -3,6 +3,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import {
+  experimentSchema,
   installedAppSchema,
   pipelineSchema,
   projectSchema,
@@ -42,6 +43,7 @@ interface Seeded {
   readonly taskId: string;
   readonly initiativeId: string;
   readonly roadmapId: string;
+  readonly experimentId: string;
   readonly projectPipelineId: string;
   readonly installedAppId: string;
   readonly serverId: string;
@@ -71,6 +73,7 @@ interface PhoneRoute {
 const ARCHIVED_TASK_TITLE = "A Task dropped, then archived";
 const ARCHIVED_INITIATIVE_NAME = "Phone sweep done";
 const ROADMAP_NAME = "A Roadmap whose name is long enough to wrap on a phone";
+const EXPERIMENT_TITLE = "An Experiment whose title is long enough to wrap on a phone";
 const PULL_REQUEST_TITLE =
   "A pull request whose title is long enough to need its own box on a phone";
 const CI_RUN_TITLE = "A run whose title is long enough to need its own box on a phone";
@@ -108,6 +111,11 @@ const PHONE_ROUTES: readonly PhoneRoute[] = [
   {
     path: ({ roadmapId }) => `/work/roadmaps/${roadmapId}`,
     ready: (page) => page.getByRole("list", { name: "Items in the order they can be done" }),
+  },
+  { path: () => "/work/experiments", ready: (page) => page.getByText(EXPERIMENT_TITLE) },
+  {
+    path: ({ experimentId }) => `/work/experiments/${experimentId}`,
+    ready: (page) => page.getByText("Before it can start:"),
   },
   { path: ({ initiativeId }) => `/work/initiatives/${initiativeId}` },
   { path: ({ taskId }) => `/tasks/${taskId}` },
@@ -314,6 +322,15 @@ test.beforeAll(async ({ request }) => {
       })
     ).status(),
   ).toBe(201);
+  const experimentAdded = await request.post(`/api/projects/${project.id}/experiments`, {
+    data: {
+      title: `${EXPERIMENT_TITLE} ${suffix}`,
+      filesThatMayChange: [
+        "a/folder/whose/path/is/long/enough/to/need/its/own/lines/on/a/phone/**",
+      ],
+    },
+  });
+  expect(experimentAdded.status(), await experimentAdded.text()).toBe(201);
 
   const pipelines = z
     .array(pipelineSchema)
@@ -368,6 +385,7 @@ test.beforeAll(async ({ request }) => {
     taskId: task.id,
     initiativeId,
     roadmapId: roadmap.id,
+    experimentId: experimentSchema.parse(await experimentAdded.json()).id,
     projectPipelineId: projectPipeline.id,
     installedAppId,
     serverId: installedApp.server.id,
@@ -515,6 +533,7 @@ for (const size of SIZES) {
         taskId: ":task",
         initiativeId: ":initiative",
         roadmapId: ":roadmap",
+        experimentId: ":experiment",
         projectPipelineId: ":project-pipeline",
         installedAppId: ":installed-app",
         serverId: ":server",

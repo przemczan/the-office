@@ -5,6 +5,7 @@ import { OfficeDataDirectory } from "../../../platform/office-data/office-data-d
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { CredentialMask } from "../domain/credential-mask.js";
+import { RefusedFolders } from "../../engine/index.js";
 import type { FilesSpaceCopyRecord } from "../domain/files-space-copy.js";
 import {
   addFilesSpace,
@@ -90,6 +91,8 @@ export class FilesSpaces {
     private readonly copyGate: FilesSpaceCopyGate,
     private readonly copies: FilesSpaceCopies,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
+    // Engine's, which a test app's stand-in Engine may leave out.
+    @Optional() private readonly refusedFolders?: RefusedFolders,
   ) {}
 
   /** Every Files space, by name. */
@@ -405,8 +408,8 @@ export class FilesSpaces {
   /**
    * What a place is judged against: the other Files spaces' places (one whose place can't be
    * found any more takes none; the one whose place changes isn't among them), the Office data
-   * directory and the Projects' folders, each resolved through its symbolic links, and whether this
-   * is a test instance of The Office.
+   * directory, the Projects' folders and the final checks' data folders, each resolved through its
+   * symbolic links, and whether this is a test instance of The Office.
    */
   private async surroundings(changing?: string): Promise<PlaceSurroundings> {
     const others: PlaceTaken[] = [];
@@ -431,6 +434,8 @@ export class FilesSpaces {
       others,
       officeDataDirectory: await this.adapters.resolveLocalFolder(this.officeData.path),
       projectFolders,
+      // Each is given as named and as resolved.
+      secretFolders: this.refusedFolders?.secretFolders() ?? [],
       inTestInstance: this.testInstance.on,
     };
   }

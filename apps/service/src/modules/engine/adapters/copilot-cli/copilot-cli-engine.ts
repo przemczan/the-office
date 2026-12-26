@@ -4,7 +4,7 @@ import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import { COPILOT_CLI_AUTO_MODEL, offeredModels, type Engine } from "../../domain/engines.js";
@@ -121,7 +121,7 @@ export class CopilotSdkEngine extends AgentEngine {
 
   constructor(
     private readonly officeData: OfficeDataDirectory,
-    private readonly filesSpaceRoots: FilesSpaceRoots,
+    private readonly refusedFolders: RefusedFolders,
     @Optional() @Inject(OPEN_COPILOT_SESSION) openSession?: OpenCopilotSession,
     @Optional()
     @Inject(OPEN_COPILOT_MODEL_RUNTIME)
@@ -191,7 +191,7 @@ export class CopilotSdkEngine extends AgentEngine {
       id,
       options,
       { readableFolders: [], environment },
-      this.filesSpaceRoots,
+      this.refusedFolders,
     );
     // The hook asks the hold itself, first; an Office tool's run is judged with it again.
     const decide: ToolDecider = (tool, input) =>

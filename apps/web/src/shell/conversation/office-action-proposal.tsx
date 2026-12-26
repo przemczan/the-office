@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { OfficeActionProposalSubject, Proposal } from "@the-office/contracts";
+import {
+  NEW_EXPERIMENT_SUBJECT_ID,
+  type OfficeActionProposalSubject,
+  type Proposal,
+} from "@the-office/contracts";
 import type { ReactNode } from "react";
 import { routineQueries } from "../../api/routines.ts";
 import { ChangedFields } from "./changed-fields.tsx";
@@ -45,6 +49,18 @@ export function SubjectLink({
       );
     case "routine":
       return <RoutineLink routineId={id} title={title} />;
+    case "experiment":
+      // A new one has no page until the Proposal is applied.
+      if (id === NEW_EXPERIMENT_SUBJECT_ID) return <span>{title}</span>;
+      return (
+        <Link
+          className="proposal-link"
+          to="/work/experiments/$experimentId"
+          params={{ experimentId: id }}
+        >
+          {title}
+        </Link>
+      );
     default:
       return <span>{title}</span>;
   }

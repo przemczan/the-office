@@ -262,6 +262,8 @@ describe("the Caretaker's tools", () => {
       "read_roadmap",
       "list_routines",
       "read_routine",
+      "list_experiments",
+      "read_experiment",
       "read_git_state",
       // The Files spaces, offered while Read files isn't Never.
       "list_files_spaces",

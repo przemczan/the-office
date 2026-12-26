@@ -66,6 +66,12 @@ export interface SessionRules {
    */
   readonly filesSpaceRoots?: () => readonly string[];
   /**
+   * The folders a user keeps from every Agent, absolute: a final check's data folder (spec §2.21,
+   * "How it stays hidden"). Refused as `secrets` are, to a session reaching the workstation too, and
+   * read at each check, never kept; none when left out.
+   */
+  readonly secretFolders?: () => readonly string[];
+  /**
    * The folders inside The Office's files that hold Projects' clones (spec §5.5 Defaults): not The
    * Office's own, so a session reads them as it reads a path-added Project's folder.
    */

@@ -52,6 +52,12 @@ export class CommittedFiles {
     return (await this.git.commitTree(project.path, commit).kindOf(path)) === "file";
   }
 
+  /** The path of every file at `commit`. */
+  async filePathsAt(projectId: string, commit: string): Promise<readonly string[]> {
+    const project = await this.projects.read(projectId);
+    return this.git.commitTree(project.path, commit).filePaths();
+  }
+
   /**
    * The uncommitted paths under `folder` (relative to the worktree) of the Task's worktree at
    * `worktree`: staged, unstaged and untracked ones. Refused for a folder that is no Task's worktree.

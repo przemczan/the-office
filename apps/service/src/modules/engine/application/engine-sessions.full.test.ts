@@ -11,6 +11,7 @@ import { defaultEnginePromptTemplates } from "../adapters/prompt-templates/engin
 import { ScriptedEngine } from "../adapters/scripted/scripted-engine.js";
 import type { SessionScript } from "../adapters/scripted/session-script.js";
 import {
+  DayUsageCounted,
   EngineDown,
   SkillCalled,
   UsageWindowsChanged,
@@ -65,7 +66,7 @@ import { UsageWindowSamples } from "./usage-window-samples.js";
 import { UsageWindowReadings } from "./usage-window-readings.js";
 import { UsageWindowState } from "./usage-window-state.js";
 import { RUN_EVERY_CALL } from "../ports/office-tool-ruling.fixtures.js";
-import { FilesSpaceRoots } from "./files-space-roots.js";
+import { RefusedFolders } from "./refused-folders.js";
 
 // What engine-sessions.test.ts and engine-sessions.full.test.ts share.
 
@@ -922,7 +923,7 @@ describe("EngineSessions on each engine's adapter", () => {
           "openai-compatible-api": new ScriptedEngine([]),
           codex: new CodexAppServerEngine(
             new OfficeDataDirectory(officeData),
-            new FilesSpaceRoots(),
+            new RefusedFolders(),
             new SdkMcpClient(),
             defaultEnginePromptTemplates(),
           ),
@@ -952,7 +953,7 @@ describe("EngineSessions on each engine's adapter", () => {
     });
     await turns(session, 1);
     await session.end();
-    expect(published).toEqual([]);
+    expect(published).toEqual([expect.any(DayUsageCounted)]);
   });
 
   it("reads the usage windows on a rate limit by the session's engine's capabilities", async () => {

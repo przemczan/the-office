@@ -87,6 +87,7 @@ import {
 } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { ENGINE_CASCADE } from "./people.ts";
+import { EXPERIMENTS } from "./experiment-keys.ts";
 import { ROUTINES } from "./routine-keys.ts";
 
 const PROJECTS = ["projects"] as const;
@@ -634,9 +635,9 @@ export const projectEventInvalidations: Readonly<
   "project.install-command-changed": () => [PROJECTS],
   "project.before-publishing-command-changed": () => [PROJECTS],
   "project.after-publishing-command-changed": () => [PROJECTS],
-  "project.command-added": () => [PROJECTS, ROUTINES],
-  "project.command-changed": () => [PROJECTS, ROUTINES],
-  "project.command-removed": () => [PROJECTS, ROUTINES],
+  "project.command-added": () => [PROJECTS, ROUTINES, EXPERIMENTS],
+  "project.command-changed": () => [PROJECTS, ROUTINES, EXPERIMENTS],
+  "project.command-removed": () => [PROJECTS, ROUTINES, EXPERIMENTS],
   "project.environment-changed": () => [PROJECTS],
   "project.environment-check-changed": () => [PROJECTS],
   "project.workstation-command-finished": () => [PROJECTS],
@@ -661,7 +662,7 @@ export const projectEventInvalidations: Readonly<
   "project.default-pipeline-changed": () => [PROJECTS],
   "project.use-project-skills-changed": () => [PROJECTS],
   "project.skill-use-changed": () => [PROJECTS],
-  "project.engine-changed": () => [PROJECTS, ENGINE_CASCADE, ROUTINES],
+  "project.engine-changed": () => [PROJECTS, ENGINE_CASCADE, ROUTINES, EXPERIMENTS],
   "project.issue-settings-changed": () => [PROJECTS],
   "project.ci-failure-settings-changed": () => [PROJECTS],
   "project.features-changed": () => [PROJECTS],

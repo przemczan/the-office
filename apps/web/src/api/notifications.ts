@@ -22,6 +22,7 @@ import {
   sendToApiWithNoAnswer,
 } from "./api-client.ts";
 import { readEvent, type EventCacheUpdates } from "./event-stream-provider.tsx";
+import { EXPERIMENTS } from "./experiment-keys.ts";
 import { ROUTINES } from "./routine-keys.ts";
 import { usageTodayQuery } from "./work.ts";
 
@@ -125,6 +126,7 @@ export const notificationEventCacheUpdates: EventCacheUpdates = {
       before?.tokensToday !== after?.tokensToday
     ) {
       void queryClient.invalidateQueries({ queryKey: ROUTINES });
+      void queryClient.invalidateQueries({ queryKey: EXPERIMENTS });
     }
     void queryClient.invalidateQueries({ queryKey: sinceYouLeft });
   },

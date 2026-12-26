@@ -13,12 +13,10 @@ import {
   Button,
   CheckboxList,
   Dialog,
-  Field,
   Input,
   RadioList,
   SegmentedControl,
   Select,
-  Switch,
   Textarea,
 } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
@@ -33,8 +31,10 @@ import { PipelinePicker } from "../../../shell/pipelines/pipeline-picker.tsx";
 import { useProjectPipelineChoices } from "../../../shell/pipelines/use-pipelines.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
+import { uncappedEngines } from "../../../shell/usage-cap/cap-readings.ts";
+import { UsageCapSliders } from "../../../shell/usage-cap/usage-cap-sliders.tsx";
+import { ChoiceWords, PathsField, SwitchChoice, WindowPart } from "../../../shell/window-part.tsx";
 import { KindField } from "../../../shell/work/kind-field.tsx";
-import { TagsInput } from "../../../shell/work/tags-input.tsx";
 import { PRIORITY_NAMES } from "../../../shell/work/work-words.ts";
 import {
   changedFieldsOf,
@@ -48,8 +48,7 @@ import {
   scheduleOf,
   type RoutineDraft,
 } from "./routine-draft.ts";
-import { CapSlider } from "./cap-slider.tsx";
-import { capReadingsOf, dueWords, NO_ENGINE, uncappedEngines } from "./routine-words.ts";
+import { dueWords, NO_ENGINE } from "./routine-words.ts";
 import "./routine-editor.css";
 
 const WEEKDAYS = ([1, 2, 3, 4, 5, 6, 7] as const).map((day) => ({
@@ -62,12 +61,6 @@ const SCHEDULE_KINDS: readonly { value: RoutineSchedule["kind"]; label: string }
   { value: "days-of-the-week", label: "Days of the week" },
   { value: "day-of-the-month", label: "Day of the month" },
 ];
-
-const CAP_PARTS = [
-  { part: "fiveHour", label: "5-hour window" },
-  { part: "sevenDay", label: "7-day window" },
-  { part: "dailyCap", label: "Daily cap" },
-] as const;
 
 interface PartProps {
   readonly draft: RoutineDraft;
@@ -130,7 +123,7 @@ export function RoutineEditorDialog({
       onClose={onClose}
       aboveBar={
         (problems.length > 0 || saving.error) && (
-          <div className="routine-editor-refusal">
+          <div className="window-refusal">
             {problems.length > 0 && (
               <ul className="environment-reasons" role="alert">
                 {problems.map((problem) => (
@@ -163,7 +156,7 @@ export function RoutineEditorDialog({
           save();
         }}
       >
-        <Part
+        <WindowPart
           name="What to do"
           note="Each run is a Task made from this. You confirm it once, and nobody plans its Tasks."
         >
@@ -174,18 +167,18 @@ export function RoutineEditorDialog({
             groups={pipelineGroups}
             onChange={(chosen) => change({ pipelineId: chosen })}
           />
-        </Part>
-        <Part name="When" note="Once a day at most. It keeps its hour, whoever looks.">
+        </WindowPart>
+        <WindowPart name="When" note="Once a day at most. It keeps its hour, whoever looks.">
           <ScheduleFields draft={draft} change={change} timeZone={timeZone} />
           <NextDueTimes project={project} routine={routine} schedule={scheduleOf(draft)} />
-        </Part>
-        <Part
+        </WindowPart>
+        <WindowPart
           name="Usage cap"
           note="Counts everyone's use of the engine. Past it, the Task is parked and goes on after the reset."
         >
           <UsageCapFields project={project} pipelineId={pipelineId} draft={draft} change={change} />
-        </Part>
-        <Part name="Before publishing" note="What happens when a run has changes to publish.">
+        </WindowPart>
+        <WindowPart name="Before publishing" note="What happens when a run has changes to publish.">
           <RadioList
             label="Before publishing"
             name="routine-publishing"
@@ -194,7 +187,7 @@ export function RoutineEditorDialog({
               {
                 value: "waits-for-you",
                 label: (
-                  <Choice
+                  <ChoiceWords
                     name="Wait for you"
                     line="You see the changes first. A run with nothing to publish doesn't ask."
                   />
@@ -203,7 +196,7 @@ export function RoutineEditorDialog({
               {
                 value: "on-its-own",
                 label: (
-                  <Choice
+                  <ChoiceWords
                     name="Publish on its own"
                     line="The Pipeline publishes them, with no wait of the Routine's."
                   />
@@ -212,48 +205,17 @@ export function RoutineEditorDialog({
             ]}
             onChange={(chosen) => change({ publishing: routinePublishingSchema.parse(chosen) })}
           />
-        </Part>
-        <Part name="Questions during a run" note="Nobody watches a run as it goes.">
-          <div className="routine-editor-switch" role="group" aria-label="Auto mode">
-            <Switch checked={draft.autoMode} onChange={(on) => change({ autoMode: on })} />
-            <Choice
-              name="Auto mode"
-              line="A person answers in your place; critical ones still reach you. Its work lands by merge."
-            />
-          </div>
-        </Part>
+        </WindowPart>
+        <WindowPart name="Questions during a run" note="Nobody watches a run as it goes.">
+          <SwitchChoice
+            name="Auto mode"
+            line="A person answers in your place; critical ones still reach you. Its work lands by merge."
+            on={draft.autoMode}
+            onChange={(autoMode) => change({ autoMode })}
+          />
+        </WindowPart>
       </form>
     </Dialog>
-  );
-}
-
-/** One of the editor's parts: its heading on the left, its fields on the right. */
-function Part({
-  name,
-  note,
-  children,
-}: {
-  readonly name: string;
-  readonly note: string;
-  readonly children: ReactNode;
-}): ReactNode {
-  return (
-    <section className="routine-editor-part" aria-label={name}>
-      <div className="routine-editor-heading">
-        <h3>{name}</h3>
-        <p className="routine-note">{note}</p>
-      </div>
-      <div className="routine-editor-fields">{children}</div>
-    </section>
-  );
-}
-
-function Choice({ name, line }: { readonly name: string; readonly line: string }): ReactNode {
-  return (
-    <span className="routine-editor-choice">
-      <strong>{name}</strong>
-      <span className="routine-note">{line}</span>
-    </span>
   );
 }
 
@@ -273,7 +235,7 @@ function WhatToDoFields({ draft, change }: PartProps): ReactNode {
         value={draft.description}
         onChange={(event) => change({ description: event.target.value })}
       />
-      <div className="routine-editor-row">
+      <div className="window-part-row">
         <KindField value={draft.kind} onChange={(kind) => change({ kind })} />
         <Select
           label="Priority"
@@ -292,21 +254,13 @@ function WhatToDoFields({ draft, change }: PartProps): ReactNode {
         value={draft.plan}
         onChange={(event) => change({ plan: event.target.value })}
       />
-      <Field
+      <PathsField
         label="Files to change"
         hint="Paths from the repository's root; a folder covers the files under it."
-      >
-        <div className="routine-editor-files">
-          <TagsInput
-            label="Files to change"
-            addLabel="Add a path"
-            tags={draft.filesToChange}
-            suggestions={[]}
-            kept={(path) => path.trim()}
-            onChange={(filesToChange) => change({ filesToChange: [...filesToChange] })}
-          />
-        </div>
-      </Field>
+        addLabel="Add a path"
+        paths={draft.filesToChange}
+        onChange={(filesToChange) => change({ filesToChange })}
+      />
       <Textarea
         label="Definition of Done"
         hint="One statement per line. Write it so that a run that finds nothing meets it too."
@@ -355,7 +309,7 @@ function ScheduleFields({
           />
         </div>
       )}
-      <div className="routine-editor-row">
+      <div className="window-part-row">
         {scheduleKind === "day-of-the-month" && (
           <ChoiceSelect
             label="Day"
@@ -477,23 +431,13 @@ function UsageCapFields({
   if (data.engines.length === 0) {
     return <p className="routine-text">{NO_ENGINE}</p>;
   }
-  const readings = capReadingsOf(data.engines, usageCap);
   return (
     <>
-      {CAP_PARTS.map(({ part, label }) => {
-        const measured = readings.filter((reading) => reading.part === part);
-        return (
-          measured.length > 0 && (
-            <CapSlider
-              key={part}
-              label={label}
-              cap={usageCap[part]}
-              readings={measured}
-              onChange={(cap) => change({ usageCap: { ...usageCap, [part]: cap } })}
-            />
-          )
-        );
-      })}
+      <UsageCapSliders
+        engines={data.engines}
+        usageCap={usageCap}
+        onChange={(changed) => change({ usageCap: changed })}
+      />
       {uncappedEngines(data.engines).map((name) => (
         <p key={name} className="routine-text">
           {name} has no usage windows and no Daily cap, so nothing would cap this Routine.{" "}

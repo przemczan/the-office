@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { WORKSTATION_COMMAND_RUNS_LISTED } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
+import { RefusedFolders } from "../../engine/index.js";
 import { OFFICE_ENV_FILE } from "../../../platform/config/office-env-file.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
@@ -57,6 +58,7 @@ function commandsOver(
   runner: FakeRunner,
   projects: Project[],
   runs = new KeptRuns(),
+  refusedFolders = new RefusedFolders(),
 ): { commands: WorkstationCommands; runs: KeptRuns; published: DomainEvent[] } {
   const service = {
     read: (id: string) => {
@@ -74,6 +76,7 @@ function commandsOver(
     runs,
     events,
     new OfficeDataDirectory(OFFICE_DATA),
+    refusedFolders,
   );
   return { commands, runs, published };
 }
@@ -87,6 +90,17 @@ const request = {
 };
 
 describe("WorkstationCommands", () => {
+  it("refuses a command that names a folder kept from every Agent", async () => {
+    const refusedFolders = new RefusedFolders();
+    refusedFolders.registerSecretFolders({ folders: () => ["/srv/kept-back"] });
+    const runner = new FakeRunner({ output: "" });
+    const { commands } = commandsOver(runner, [aProject()], new KeptRuns(), refusedFolders);
+
+    const problems = await commands.problemsOf("admin-panel", "cp -r /srv/kept-back /srv/open");
+
+    expect(problems).toEqual([expect.stringContaining("/srv/kept-back, which holds secrets")]);
+  });
+
   it("lists as many runs as the contract says", () => {
     expect(RUNS_LISTED).toBe(WORKSTATION_COMMAND_RUNS_LISTED);
   });

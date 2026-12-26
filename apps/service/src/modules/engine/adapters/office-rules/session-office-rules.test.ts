@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 import { FIRST_CLAUDE_CODE_ENGINE } from "../../domain/engines.js";
 import type { PermissionProfile } from "../../domain/permission-profile.js";
 import type { SessionOptions } from "../../ports/session-options.js";
@@ -31,9 +31,9 @@ function decide(
   tool: string,
   input: unknown,
   {
-    filesSpaceRoots,
+    refusedFolders,
     workstation,
-  }: { readonly filesSpaceRoots?: FilesSpaceRoots; readonly workstation?: boolean } = {},
+  }: { readonly refusedFolders?: RefusedFolders; readonly workstation?: boolean } = {},
 ) {
   const options: SessionOptions = {
     deferredOfficeTools: [],
@@ -58,7 +58,7 @@ function decide(
     SESSION_ID,
     options,
     { readableFolders: [], environment: {} },
-    filesSpaceRoots,
+    refusedFolders,
   );
   return toolDecision(rules, {}, tool, input);
 }
@@ -118,11 +118,34 @@ const ANYTHING: PermissionProfile = {
 };
 
 /** The local-disk Files spaces' roots, as Files gives them. */
-function filesSpaceRootsOf(...roots: string[]): FilesSpaceRoots {
-  const filesSpaceRoots = new FilesSpaceRoots();
-  filesSpaceRoots.register({ roots: () => roots });
-  return filesSpaceRoots;
+function filesSpaceRootsOf(...roots: string[]): RefusedFolders {
+  const refusedFolders = new RefusedFolders();
+  refusedFolders.registerFilesSpaceRoots({ folders: () => roots });
+  return refusedFolders;
 }
+
+describe("a folder kept from every Agent", () => {
+  const KEPT = "/srv/kept-back";
+  const calls: readonly (readonly [string, unknown])[] = [
+    ["Read", { file_path: `${KEPT}/cases.json` }],
+    ["Grep", { pattern: "total", path: KEPT }],
+    ["Bash", { command: `cat ${KEPT}/cases.json` }],
+    ["Bash", { command: "cd /srv && cat kept-back/cases.json" }],
+  ];
+
+  it.each([false, true])(
+    "is refused to the file tools and the shell, reaching the workstation: %s",
+    async (workstation) => {
+      const refusedFolders = new RefusedFolders();
+      refusedFolders.registerSecretFolders({ folders: () => [KEPT] });
+      for (const [tool, input] of calls) {
+        expect(
+          await decide(ANYTHING, undefined, tool, input, { refusedFolders, workstation }),
+        ).toMatchObject({ allowed: false, reason: expect.stringContaining(`${KEPT} holds`) });
+      }
+    },
+  );
+});
 
 describe("a local-disk Files space's root folder", () => {
   const ROOT = "/srv/files";
@@ -138,10 +161,10 @@ describe("a local-disk Files space's root folder", () => {
   ];
 
   it("is refused, and all below it, to the file tools and the shell, naming the Files space", async () => {
-    const filesSpaceRoots = filesSpaceRootsOf(ROOT);
+    const refusedFolders = filesSpaceRootsOf(ROOT);
     const refusals = await Promise.all(
       calls.map(async ([tool, input]) => {
-        const decision = await decide(ANYTHING, undefined, tool, input, { filesSpaceRoots });
+        const decision = await decide(ANYTHING, undefined, tool, input, { refusedFolders });
         return decision.allowed ? `${tool}: allowed` : `${tool}: ${decision.reason}`;
       }),
     );
@@ -156,9 +179,9 @@ describe("a local-disk Files space's root folder", () => {
   });
 
   it("is refused once saved, after the session's rules were made", async () => {
-    const filesSpaceRoots = new FilesSpaceRoots();
+    const refusedFolders = new RefusedFolders();
     const roots: string[] = [];
-    filesSpaceRoots.register({ roots: () => roots });
+    refusedFolders.registerFilesSpaceRoots({ folders: () => roots });
     const options: SessionOptions = {
       deferredOfficeTools: [],
       folder: BASES,
@@ -180,7 +203,7 @@ describe("a local-disk Files space's root folder", () => {
       SESSION_ID,
       options,
       { readableFolders: [], environment: {} },
-      filesSpaceRoots,
+      refusedFolders,
     );
     const command = { command: `cat ${BELOW}` };
 
@@ -192,10 +215,10 @@ describe("a local-disk Files space's root folder", () => {
   });
 
   it("is not refused to a session reaching the workstation", async () => {
-    const filesSpaceRoots = filesSpaceRootsOf(ROOT);
+    const refusedFolders = filesSpaceRootsOf(ROOT);
     const decisions = await Promise.all(
       calls.map(([tool, input]) =>
-        decide(ANYTHING, undefined, tool, input, { filesSpaceRoots, workstation: true }),
+        decide(ANYTHING, undefined, tool, input, { refusedFolders, workstation: true }),
       ),
     );
 
@@ -203,7 +226,7 @@ describe("a local-disk Files space's root folder", () => {
   });
 
   it("leaves the session's own folders open, inside a root too", async () => {
-    const filesSpaceRoots = filesSpaceRootsOf(BASES);
+    const refusedFolders = filesSpaceRootsOf(BASES);
 
     await expect(
       decide(
@@ -211,7 +234,7 @@ describe("a local-disk Files space's root folder", () => {
         undefined,
         "Read",
         { file_path: join(BASES, "README.md") },
-        { filesSpaceRoots },
+        { refusedFolders },
       ),
     ).resolves.toEqual({ allowed: true });
   });
@@ -224,7 +247,7 @@ describe("a local-disk Files space's root folder", () => {
         "Bash",
         { command: `cat ${BELOW}` },
         {
-          filesSpaceRoots: new FilesSpaceRoots(),
+          refusedFolders: new RefusedFolders(),
         },
       ),
     ).resolves.toEqual({ allowed: true });

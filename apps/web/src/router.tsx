@@ -133,6 +133,8 @@ import {
   type InitiativesFilters,
 } from "./surfaces/work/initiative-columns.ts";
 import { InitiativesBoard } from "./surfaces/work/initiatives-board.tsx";
+import { ExperimentPage } from "./surfaces/work/experiment-page.tsx";
+import { ExperimentsPage } from "./surfaces/work/experiments-page.tsx";
 import { RoadmapPage } from "./surfaces/work/roadmap-page.tsx";
 import { RoadmapsPage } from "./surfaces/work/roadmaps-page.tsx";
 import { CiRunsPage } from "./surfaces/work/ci-runs-page.tsx";
@@ -349,6 +351,22 @@ const initiativesRoute = createRoute({
   component: InitiativesBoard,
   validateSearch: (search: Record<string, unknown>): InitiativesFilters =>
     initiativesFiltersOf(search),
+  staticData: { title: "Work" },
+});
+
+const experimentsRoute = createRoute({
+  getParentRoute: () => workRoute,
+  path: "experiments",
+  component: ExperimentsPage,
+  staticData: { title: "Work" },
+});
+
+// An Experiment's page, outside Work's section pages as a Roadmap's is, so it names itself.
+const experimentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "work/experiments/$experimentId",
+  component: ExperimentPage,
+  // Until the Experiment is read; the page then names it.
   staticData: { title: "Work" },
 });
 
@@ -1325,6 +1343,7 @@ export const router = createRouter({
       boardRoute,
       ideasRoute,
       initiativesRoute,
+      experimentsRoute,
       roadmapsRoute,
       pullRequestsRoute,
       ciRunsRoute,
@@ -1332,6 +1351,7 @@ export const router = createRouter({
       archivedRoute,
     ]),
     initiativeRoute,
+    experimentRoute,
     roadmapRoute,
     taskRoute,
     peopleRoute,

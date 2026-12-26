@@ -185,6 +185,8 @@ describe("chatOfficeTools", () => {
       "read_roadmap",
       "list_routines",
       "read_routine",
+      "list_experiments",
+      "read_experiment",
       "read_attachment",
       "read_git_state",
       LIST_PIPELINES_TOOL,

@@ -13,10 +13,11 @@ const HOME_VARIABLE = "HOME";
 
 /**
  * Finds the secrets of spec §6 in what a tool call names: the user's and The Office's (SSH keys,
- * credentials, browser profiles), and The Office's own files, the local-disk Files spaces' folders
- * among them. The session's own folders are never secret, so its worktree inside the Office data
- * directory stays its own; a session reaching the workstation is refused the secrets alone,
- * wherever it works, and one reading the engines' transcripts reads them from anywhere.
+ * credentials, browser profiles, a final check's data folder), and The Office's own files, the
+ * local-disk Files spaces' folders among them. The session's own folders are never secret, so its
+ * worktree inside the Office data directory stays its own; a session reaching the workstation is
+ * refused the secrets alone, wherever it works, and one reading the engines' transcripts reads them
+ * from anywhere.
  */
 export class SecretPaths {
   /** Each secret inside the home folder by its names from there, as `cd ~ && cat .ssh/id` names it. */
@@ -69,6 +70,8 @@ export class SecretPaths {
     const { paths, workingFolder, readableFolders, officeFiles, cloneFolders } = this.rules;
     const path = paths.resolve(directory, candidate);
     const within = (folder: string) => paths.isWithin(path, folder);
+    const secretFolder = this.rules.secretFolders?.().find(within);
+    if (secretFolder !== undefined) return secretFolder;
     const secret = this.rules.secrets.find(
       (folder) => within(folder) && !this.isOpenInSecret(path, folder),
     );

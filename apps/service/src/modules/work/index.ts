@@ -11,6 +11,7 @@ export { DroppedInitiativeTasks } from "./application/dropped-initiative-tasks.j
 export { DroppedTaskDecisions } from "./application/dropped-task-decisions.js";
 export { PlanningAfterRestart } from "./application/planning-after-restart.js";
 export { DailyCaps } from "./application/daily-caps.js";
+export { EngineUses, type EngineUse } from "./application/engine-uses.js";
 export { OfficeLimits } from "./application/office-limits.js";
 export { OffBoardTaskReader } from "./application/off-board-task-reader.js";
 export { OffBoardTasks } from "./application/off-board-tasks.js";

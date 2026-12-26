@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { McpClient } from "../../../../platform/mcp/mcp-client.js";
 import { flagField, PromptTemplates, type PromptTexts } from "../../../prompt-templates/index.js";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import {
@@ -125,7 +125,7 @@ export class CodexAppServerEngine extends AgentEngine {
 
   constructor(
     private readonly officeData: OfficeDataDirectory,
-    private readonly filesSpaceRoots: FilesSpaceRoots,
+    private readonly refusedFolders: RefusedFolders,
     private readonly mcpClient: McpClient,
     private readonly promptTemplates: PromptTemplates,
     @Optional() @Inject(CODEX_ENGINE_SETUP) private readonly setup: CodexEngineSetup = {},
@@ -336,7 +336,7 @@ export class CodexAppServerEngine extends AgentEngine {
       id,
       options,
       { readableFolders: [], environment },
-      this.filesSpaceRoots,
+      this.refusedFolders,
     );
     const holds = { toolHold: options.toolHold, approvalHold: options.approvalHold };
     const decide: ToolDecider = (tool, input) => toolDecision(rules, holds, tool, input);

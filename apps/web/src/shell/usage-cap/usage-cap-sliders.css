@@ -1,0 +1,46 @@
+/* A usage cap's sliders, each with the engine's use now marked on its track. */
+.cap-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cap-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font: var(--type-label);
+}
+
+.cap-slider-track {
+  position: relative;
+}
+
+.cap-slider-track input {
+  display: block;
+  width: 100%;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* An engine's use now, over the slider's track; the thumb goes under it to be dragged past it. */
+.cap-slider-use {
+  position: absolute;
+  top: calc(50% - 8px);
+  width: 2px;
+  height: 16px;
+  background: var(--fg-1);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.cap-slider-note {
+  font: var(--type-caption);
+  color: var(--fg-3);
+}
+
+@media (max-width: 600px) {
+  .cap-slider-track input {
+    height: 44px;
+  }
+}

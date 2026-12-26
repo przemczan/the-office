@@ -12,8 +12,21 @@ const around: PlaceSurroundings = {
   others: [],
   officeDataDirectory: "/var/lib/the-office",
   projectFolders: [{ name: "Site", folder: "/srv/projects/site" }],
+  secretFolders: [],
   inTestInstance: false,
 };
+
+describe("a final check's data folder", () => {
+  it("can't be a Files space's, nor inside or above one", () => {
+    const kept = { ...around, secretFolders: ["/srv/kept-back"] };
+    const problems = (folder: string) => storagePlaceProblems(namedFolder(folder), kept);
+
+    for (const folder of ["/srv/kept-back", "/srv/kept-back/cases", "/srv"]) {
+      expect(problems(folder)).toContainEqual(expect.stringContaining("final check"));
+    }
+    expect(problems("/srv/kept-back-not")).toEqual([]);
+  });
+});
 
 function namedFolder(folder: string, resolved = folder): PlaceToJudge {
   return {

@@ -143,6 +143,7 @@ import { UsageWindowResumes } from "./application/usage-window-resumes.js";
 import { QueueService } from "./application/queue-service.js";
 import { StartConditionsReader } from "./application/start-conditions.js";
 import { DailyCaps } from "./application/daily-caps.js";
+import { EngineUses } from "./application/engine-uses.js";
 import { StartsSinceReading } from "./application/starts-since-reading.js";
 import { StartService } from "./application/start-service.js";
 import { UsageEstimates } from "./application/usage-estimates.js";
@@ -463,6 +464,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TargetBranches,
         StartConditionsReader,
         DailyCaps,
+        EngineUses,
         StartsSinceReading,
         StartService,
         ParkService,
@@ -540,6 +542,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         PlanningAfterRestart,
         OfficeLimits,
         DailyCaps,
+        EngineUses,
         AutoModes,
         OffBoardTaskReader,
         OffBoardTasks,

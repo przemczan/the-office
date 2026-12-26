@@ -1,0 +1,254 @@
+import { Injectable, type OnModuleInit } from "@nestjs/common";
+import {
+  CHANGE_EXPERIMENT_ACTION,
+  COPY_EXPERIMENT_ACTION,
+  CREATE_EXPERIMENT_ACTION,
+  EXPERIMENTS_OFFICE_ACTIONS,
+  NEW_EXPERIMENT_SETUP,
+  REMOVE_EXPERIMENT_ACTION,
+  type OfficeAction,
+} from "@the-office/contracts";
+import type { z } from "zod";
+import {
+  officeActionDraft,
+  officeActionTool,
+  OfficeToolRegistry,
+  type OfficeTool,
+  type OfficeToolDraft,
+  type OfficeToolUser,
+} from "../../../engine/index.js";
+import { ProjectNotFound, SessionPeople } from "../../../projects/index.js";
+import { Experiments, type ExperimentRead } from "../../application/experiments.js";
+import { ExperimentRefused } from "../../domain/experiment-refused.js";
+import { setupOf, type ExperimentSetup, type SetUpBy } from "../../domain/experiment.js";
+import { ExperimentProjects } from "../../ports/experiment-projects.js";
+import { cannotStartWords, checksWords, usageCapWords } from "../experiment-words.js";
+import { experimentResponse } from "../http/experiment-responses.js";
+import { answered, isExperimentsRefusal } from "./experiment-tool-answers.js";
+
+/** Who asks: a user's own request, or an Agent's call, a Proposal of it included. */
+interface ExperimentAsker {
+  readonly by: SetUpBy;
+  readonly byAgent: boolean;
+}
+
+/**
+ * One of Experiments' Office actions as Experiments carries it out: `handle` for the user's request,
+ * an Agent's call and an applied Proposal alike; `draft` says what a call changes now, and `check`
+ * throws what it would be refused for, saving nothing.
+ */
+interface ExperimentActionHandler<Action extends OfficeAction, Result> {
+  readonly action: Action;
+  handle(input: z.output<Action["input"]>, asker: ExperimentAsker): Promise<Result>;
+  response(result: Result): z.input<Action["answer"]>;
+  words(result: Result): string;
+  draft(input: z.output<Action["input"]>): Promise<OfficeToolDraft>;
+  check(input: z.output<Action["input"]>): Promise<unknown>;
+}
+
+/** A handler with its action's types left behind, as the routes and tools look it up by name. */
+type AnyHandler = ExperimentActionHandler<OfficeAction, unknown>;
+
+function handler<Action extends OfficeAction, Result>(
+  each: ExperimentActionHandler<Action, Result>,
+): AnyHandler {
+  return each as unknown as AnyHandler;
+}
+
+/**
+ * Experiments' Office actions (the Office action convention): the one handler of each action
+ * declared in EXPERIMENTS_OFFICE_ACTIONS, which its route and its Office tool both call. Throws at
+ * start for a declared action with no handler.
+ */
+@Injectable()
+export class ExperimentOfficeActions implements OnModuleInit {
+  private readonly handlers: ReadonlyMap<string, AnyHandler>;
+
+  constructor(
+    private readonly registry: OfficeToolRegistry,
+    private readonly experiments: Experiments,
+    private readonly projects: ExperimentProjects,
+    private readonly sessionPeople: SessionPeople,
+  ) {
+    this.handlers = new Map(
+      [this.create(), this.change(), this.copy(), this.remove()].map((each) => [
+        each.action.name,
+        each,
+      ]),
+    );
+    const unhandled = EXPERIMENTS_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
+    if (unhandled.length > 0) {
+      throw new Error(`No handler carries out ${unhandled.map(({ name }) => name).join(", ")}.`);
+    }
+  }
+
+  onModuleInit(): void {
+    for (const each of this.handlers.values()) this.registry.register(this.toolOf(each));
+  }
+
+  /** The route's answer to the action, carried out for the signed-in user. */
+  async answer(action: OfficeAction, input: unknown, user: OfficeToolUser): Promise<unknown> {
+    const each = this.handlers.get(action.name);
+    if (!each) throw new Error(`Experiments carries out no Office action ${action.name}.`);
+    return each.response(await each.handle(input as never, { by: byUser(user), byAgent: false }));
+  }
+
+  private toolOf(each: AnyHandler): OfficeTool {
+    const tool = officeActionTool(
+      each.action,
+      (input, { sessionId }) =>
+        answered(async () => {
+          const by = await this.personInSession(sessionId);
+          return each.words(await each.handle(input, { by, byAgent: true }));
+        }),
+      {
+        draft: (input) => each.draft(input),
+        applyFor: (input, { user }) =>
+          answered(async () =>
+            each.words(await each.handle(input, { by: byUser(user), byAgent: true })),
+          ),
+      },
+    );
+    if (!tool.authority) return tool;
+    return {
+      ...tool,
+      authority: {
+        ...tool.authority,
+        check: async (input) => {
+          try {
+            await each.check(each.action.input.parse(input));
+            return undefined;
+          } catch (error) {
+            if (isExperimentsRefusal(error)) return error.message;
+            throw error;
+          }
+        },
+      },
+    };
+  }
+
+  private async personInSession(sessionId: string): Promise<SetUpBy> {
+    const roleKey = await this.sessionPeople.personInSession(sessionId);
+    if (roleKey === undefined) {
+      throw new ExperimentRefused(["The Office doesn't know whose session this is."]);
+    }
+    const card = await this.sessionPeople.cardInSession(sessionId);
+    return { kind: "person", roleKey, name: card?.name ?? roleKey };
+  }
+
+  private create(): AnyHandler {
+    return handler({
+      action: CREATE_EXPERIMENT_ACTION,
+      handle: async ({ projectId, title, ...given }, { by }) =>
+        this.experiments.add(projectId, await this.newSetup(title, given), by),
+      response: experimentResponse,
+      words: (read: ExperimentRead) =>
+        `Set up the Experiment ${read.experiment.title} (id ${read.experiment.id}), a Draft. ${cannotStartWords(read)}`,
+      draft: async (input) => {
+        const project = await this.projects.find(input.projectId);
+        if (!project) throw new ProjectNotFound(input.projectId);
+        return officeActionDraft(CREATE_EXPERIMENT_ACTION, worded(input), {
+          title: project.name,
+          decidedBy: {},
+          values: {},
+        });
+      },
+      check: async ({ projectId, title, ...given }) =>
+        this.experiments.checkAdd(projectId, await this.newSetup(title, given)),
+    });
+  }
+
+  private change(): AnyHandler {
+    return handler({
+      action: CHANGE_EXPERIMENT_ACTION,
+      handle: ({ experimentId, ...given }) =>
+        this.experiments.change(experimentId, givenFields(given)),
+      response: experimentResponse,
+      words: (read: ExperimentRead) =>
+        `The Experiment ${read.experiment.title} is set up as asked. ${cannotStartWords(read)}`,
+      draft: async (input) => {
+        const experiment = await this.experiments.find(input.experimentId);
+        return officeActionDraft(CHANGE_EXPERIMENT_ACTION, worded(input), {
+          title: experiment.title,
+          decidedBy: { state: experiment.state },
+          values: { ...worded(setupOf(experiment)) },
+        });
+      },
+      check: ({ experimentId, ...given }) =>
+        this.experiments.checkChange(experimentId, givenFields(given)),
+    });
+  }
+
+  /** An Agent's copy leaves the final check out, and a Proposal's too, as an Agent asked for it. */
+  private copy(): AnyHandler {
+    return handler({
+      action: COPY_EXPERIMENT_ACTION,
+      handle: ({ experimentId }, { by, byAgent }) =>
+        this.experiments.copy(experimentId, by, { withFinalCheck: !byAgent }),
+      response: experimentResponse,
+      words: ({ experiment }: ExperimentRead) =>
+        `Copied the set-up to a new Draft, ${experiment.title} (id ${experiment.id}). A final check doesn't come with it: only a user's copy takes one.`,
+      draft: async (input) => {
+        const experiment = await this.experiments.find(input.experimentId);
+        return officeActionDraft(COPY_EXPERIMENT_ACTION, input, {
+          title: experiment.title,
+          decidedBy: {},
+          values: { experimentId: experiment.title },
+        });
+      },
+      check: ({ experimentId }) => this.experiments.find(experimentId),
+    });
+  }
+
+  private remove(): AnyHandler {
+    return handler({
+      action: REMOVE_EXPERIMENT_ACTION,
+      handle: ({ experimentId }) => this.experiments.remove(experimentId),
+      response: () => undefined,
+      words: () => "Removed the Experiment.",
+      draft: async (input) => {
+        const experiment = await this.experiments.find(input.experimentId);
+        return officeActionDraft(REMOVE_EXPERIMENT_ACTION, input, {
+          title: experiment.title,
+          decidedBy: { state: experiment.state },
+          values: {},
+        });
+      },
+      check: ({ experimentId }) => this.experiments.find(experimentId),
+    });
+  }
+
+  private async newSetup(title: string, given: GivenFields): Promise<ExperimentSetup> {
+    return {
+      ...NEW_EXPERIMENT_SETUP,
+      roleKey: given.roleKey === undefined ? await this.experiments.defaultRoleKey() : null,
+      ...givenFields(given),
+      title,
+    };
+  }
+}
+
+type GivenFields = {
+  readonly [Field in keyof ExperimentSetup]?: ExperimentSetup[Field] | undefined;
+};
+
+function byUser({ userId, name }: OfficeToolUser): SetUpBy {
+  return { kind: "user", userId, name };
+}
+
+/** The fields the call gives, those left out left out. */
+function givenFields(given: GivenFields): Partial<ExperimentSetup> {
+  return Object.fromEntries(
+    Object.entries(given).filter(([, value]) => value !== undefined),
+  ) as Partial<ExperimentSetup>;
+}
+
+/** The fields given as a card reads them: the checks and the usage cap in words. */
+function worded<Fields extends object>(fields: Fields): Fields {
+  const { checks, usageCap } = fields as Partial<ExperimentSetup>;
+  return {
+    ...fields,
+    ...(checks && { checks: checksWords(checks) }),
+    ...(usageCap && { usageCap: usageCapWords(usageCap) }),
+  };
+}

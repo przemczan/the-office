@@ -54,7 +54,7 @@ import {
   fakeAppServerRuns,
 } from "./fake-app-server.fixtures.js";
 import { replayingAppServer, unreplayedAppServers } from "./fake-codex-app-server.fixtures.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 
 const ENGINE: CodexEngine = {
   id: "codex-tests",
@@ -137,7 +137,7 @@ describe("CodexAppServerEngine on a stand-in app-server", () => {
   ): CodexAppServerEngine {
     return new CodexAppServerEngine(
       new OfficeDataDirectory(officeData),
-      new FilesSpaceRoots(),
+      new RefusedFolders(),
       new SdkMcpClient(),
       promptTemplates,
       {
@@ -784,7 +784,7 @@ describe.runIf((MODE === "live" || MODE === "record") && CODEX_FOLDER !== undefi
         recorders.push(recorder);
         const engine = new CodexAppServerEngine(
           officeData,
-          new FilesSpaceRoots(),
+          new RefusedFolders(),
           new SdkMcpClient(),
           defaultEnginePromptTemplates(),
           { codexHome, wire: recorder.tap },
@@ -838,7 +838,7 @@ describe("CodexAppServerEngine on a stand-in replaying the recordings", () => {
       const stateFolder = await mkdtemp(join(tmpdir(), "office-codex-replay-state-"));
       const engine = new CodexAppServerEngine(
         officeData,
-        new FilesSpaceRoots(),
+        new RefusedFolders(),
         new SdkMcpClient(),
         defaultEnginePromptTemplates(),
         replayingAppServer(recording(scenario), stateFolder),
@@ -864,7 +864,7 @@ describe("CodexAppServerEngine on a stand-in replaying the recordings", () => {
     const folder = await mkdtemp(join(tmpdir(), "office-codex-replay-folder-"));
     const engine = new CodexAppServerEngine(
       officeData,
-      new FilesSpaceRoots(),
+      new RefusedFolders(),
       new SdkMcpClient(),
       defaultEnginePromptTemplates(),
       replayingAppServer(recording("reply"), stateFolder),

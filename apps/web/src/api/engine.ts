@@ -33,6 +33,7 @@ import {
 } from "./event-stream-provider.tsx";
 import { nowQueries } from "./notifications.ts";
 import { roleCardQueries } from "./people.ts";
+import { EXPERIMENTS } from "./experiment-keys.ts";
 import { ROUTINES } from "./routine-keys.ts";
 import { usageSettingsQuery } from "./work.ts";
 
@@ -197,6 +198,7 @@ export const engineEventInvalidations: Readonly<
       nowQueries.now().queryKey,
       usageSettingsQuery().queryKey,
       ROUTINES,
+      EXPERIMENTS,
     ];
   },
   "engine.models-listed": () => [roleCardQueries.options().queryKey],

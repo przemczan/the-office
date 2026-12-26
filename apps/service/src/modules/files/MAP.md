@@ -18,7 +18,7 @@
 
 - Platform `external-calls` records S3 requests and SMB operations.
 - Ports bound in `app.module.ts`, never an import: `ProjectFolders` and `ProjectNames` to Projects' `ProjectService`, `FileKinds` to Work's `FileJudgements`, `SessionPeople` to `SessionThreads`, `AttachmentContents` to `AttachmentContentsOfWork`, `RoleAuthorities` to `RoleCards`; Telemetry's `FilesSpacesHealth` to `FilesSpacesHealthReadings`.
-- `WorkPlaces` and `WorkWorktrees` to Work's `ThreadWorkPlaces` and `ThreadWorktrees`; fills Engine's `FilesSpaceRoots` and, through `src/brief-files-spaces-registration.ts`, Conversations' `BriefFilesSpaceRegistry`; reads files as `read_attachment` does through `platform/file-reading/`.
+- `WorkPlaces` and `WorkWorktrees` to Work's `ThreadWorkPlaces` and `ThreadWorktrees`; fills Engine's `RefusedFolders` and, through `src/brief-files-spaces-registration.ts`, Conversations' `BriefFilesSpaceRegistry`; reads files as `read_attachment` does through `platform/file-reading/`.
 - `src/files-space-work-registration.ts` gives Work `FilesSpaceSearch` (its `FilesSpaceEntriesFound`), gives Work and Conversations `FilesSpaceLinkSource`, adds their Linked-from fillers, and adds Work to `FilesSpaceChangeNotices`, called from `FilesSpaceWrites`.
 - Fills Projects' `ProjectSpaceSource` through `src/project-spaces-registration.ts` (`ProjectSpaces` to Projects' `ProjectSpaceRegistry`).
 - Fills Conversations' `FilesSpaceOutputMasks` with `FilesSpaceCredentialMasks` (`src/files-space-output-masks-registration.ts`).

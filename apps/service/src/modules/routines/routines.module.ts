@@ -35,10 +35,10 @@ export interface RoutinesModuleOptions {
   /**
    * Projects, Work, Conversations, People with the engine cascade, the Pipeline library and the
    * Engine: Conversations' `SessionThreads` and `BriefRoutineRegistry`; Projects'
-   * `ProjectService`, `TaskWorktrees`, `ProjectRoutineLines` and `SessionPeople`; Work's `OfficeLimits`,
-   * `DailyCaps`, `RoutineTasks`, `RoutineTaskStandings` and `TaskService`; People's `Duties`,
+   * `ProjectService`, `TaskWorktrees`, `ProjectRoutineLines` and `SessionPeople`; Work's
+   * `EngineUses`, `RoutineTasks`, `RoutineTaskStandings` and `TaskService`; People's `Duties`,
    * `RoleCards` and `EngineCascade`; the library's `PipelineLibrary` and `PipelineRoutines`; the
-   * Engine's `OfficeToolRegistry` and `UsageWindowsNow`.
+   * Engine's `OfficeToolRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
 }

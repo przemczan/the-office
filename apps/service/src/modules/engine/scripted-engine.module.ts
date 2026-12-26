@@ -14,6 +14,7 @@ import { PostgresModelLists } from "./adapters/postgres/postgres-model-lists.js"
 import { ModelListRepository } from "./ports/model-list-repository.js";
 import { EngineSessions } from "./application/engine-sessions.js";
 import { OfficeToolRegistry } from "./application/office-tool-registry.js";
+import { RefusedFolders } from "./application/refused-folders.js";
 import { ChangedAccountUsage } from "./application/changed-account-usage.js";
 import { RemovedEngineUsage } from "./application/removed-engine-usage.js";
 import { UsageWindowSamples } from "./application/usage-window-samples.js";
@@ -49,6 +50,7 @@ export class ScriptedEngineModule {
       providers: [
         { provide: AgentEngines, useValue: new AgentEngines(perEngine(engines)) },
         OfficeToolRegistry,
+        RefusedFolders,
         UsageWindowState,
         { provide: DayUsageRepository, useClass: PostgresDayUsage },
         DayUsage,
@@ -70,6 +72,7 @@ export class ScriptedEngineModule {
       exports: [
         EngineSessions,
         OfficeToolRegistry,
+        RefusedFolders,
         UsageWindowState,
         UsageWindowSamples,
         UsageWindowsNow,

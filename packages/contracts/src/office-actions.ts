@@ -18,6 +18,7 @@ export type OfficeActionSubjectKind =
   | "roadmap-item"
   | "project"
   | "routine"
+  | "experiment"
   | "pull-request"
   | "role"
   | "skill"

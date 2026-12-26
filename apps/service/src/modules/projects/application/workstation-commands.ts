@@ -5,6 +5,7 @@ import { OFFICE_ENV_FILE } from "../../../platform/config/office-env-file.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { OfficeDataDirectory } from "../../../platform/office-data/office-data-directory.js";
 import { currentOperatingSystem } from "../../../platform/os/current-operating-system.js";
+import { RefusedFolders } from "../../engine/index.js";
 import { OutputMask } from "../domain/output-mask.js";
 import { UNCHANGED_ENVIRONMENT } from "../domain/project-environment.js";
 import { ProjectRefused } from "../domain/project-refused.js";
@@ -55,6 +56,7 @@ export class WorkstationCommands {
     private readonly runs: WorkstationCommandRunRepository,
     private readonly events: EventBus,
     private readonly officeData: OfficeDataDirectory,
+    private readonly refusedFolders: RefusedFolders,
   ) {}
 
   /**
@@ -118,10 +120,11 @@ export class WorkstationCommands {
   private contextOf(projectFolders: readonly string[]): WorkstationCommandContext {
     return {
       homeFolder: homedir(),
-      // The user's secrets, and The Office's: the engines' account folders, the identity's ssh key,
-      // the keys that sign in to Servers.
+      // The user's secrets, a final check's data folder among them, and The Office's: the engines'
+      // account folders, the identity's ssh key, the keys that sign in to Servers.
       secretPaths: [
         ...this.operatingSystem.secretPaths,
+        ...this.refusedFolders.secretFolders(),
         this.officeData.folder("engines"),
         this.officeData.folder("identity"),
         this.officeData.folder("server-keys"),

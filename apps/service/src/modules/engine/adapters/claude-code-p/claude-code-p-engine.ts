@@ -9,7 +9,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { FilesSpaceRoots } from "../../application/files-space-roots.js";
+import { RefusedFolders } from "../../application/refused-folders.js";
 import { currentOperatingSystem } from "../../../../platform/os/current-operating-system.js";
 import type { OperatingSystem } from "../../../../platform/os/operating-system.js";
 import { AsyncChannel } from "../../../../platform/streams/async-channel.js";
@@ -123,7 +123,7 @@ export class ClaudeCodePEngine extends AgentEngine {
 
   constructor(
     private readonly officeData: OfficeDataDirectory,
-    private readonly filesSpaceRoots: FilesSpaceRoots,
+    private readonly refusedFolders: RefusedFolders,
     private readonly endpoints: SessionEndpoints,
   ) {
     super();
@@ -217,7 +217,7 @@ export class ClaudeCodePEngine extends AgentEngine {
       this.officeData,
       { sessionId: id, configFolder },
       options,
-      this.filesSpaceRoots,
+      this.refusedFolders,
     );
     const streamEvents = new StreamEvents(
       options.mcpServers.map(({ name }) => name),

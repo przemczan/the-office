@@ -170,6 +170,8 @@ export interface CommitTree {
   readonly commit: string;
   /** `path` is relative to the top level, with `/` between names; "" for the top level. */
   kindOf(path: string): Promise<TreePathKind>;
+  /** Every file's path, those of a submodule left out, each relative to the top level. */
+  filePaths(): Promise<readonly string[]>;
   /** The names in the folder `folder` names, which must be one. */
   entriesOf(folder: string): Promise<readonly TreeEntry[]>;
   /** The text of the file `path` names, which must be one. */
