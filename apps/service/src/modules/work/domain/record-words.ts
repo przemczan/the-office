@@ -49,7 +49,13 @@ import {
   type WaitChange,
   type WaitRecord,
 } from "./waits-for.js";
-import { toolBehindTask, toolThatWrote, toolWrittenWords } from "./tool-written.js";
+import {
+  toolBehindTask,
+  toolThatWrote,
+  toolWrittenNote,
+  toolWrittenWords,
+  type TextEdits,
+} from "./tool-written.js";
 import { initiativeEngineLines, taskEngineLines, type EngineNames } from "./work-engine.js";
 
 /** A Handover note with the Stage and the Role whose person wrote it. */
@@ -95,6 +101,8 @@ export interface TaskRecordParts {
   readonly stateChanges: readonly StateChange[];
   /** The edits of its fields, oldest first; none when left out. */
   readonly edits?: readonly RecordEdit[];
+  /** Who changed what a tool wrote in it and its Idea; none when left out. */
+  readonly textEdits?: TextEdits;
   /** The changes of its Auto mode switch, oldest first; none when left out. */
   readonly autoModeChanges?: readonly AutoModeChange[];
   /** The Decisions routed in Auto mode, the first asked first; none when left out. */
@@ -140,6 +148,7 @@ export function taskRecordText(
     stageResults,
     stateChanges,
     edits = [],
+    textEdits,
     autoModeChanges = [],
     autoModeDecisions = [],
     autoModeActions = [],
@@ -177,7 +186,7 @@ export function taskRecordText(
       : []),
     "",
     "Description:",
-    descriptionWords(task.description, toolBehindTask(task, links.idea)),
+    descriptionWords(task.description, toolBehindTask(task, links.idea), textEdits),
     "",
     task.plan === "" ? "Plan:" : `Plan, ${confirmationWords(task.planConfirmed)}:`,
     task.plan === "" ? "No Plan yet." : task.plan,
@@ -390,7 +399,7 @@ export function initiativeRecordText({
   return [
     `${initiative.name} (Initiative ${initiative.id})`,
     `- ${initiative.state}; spans ${projectsWords(initiativeProjectIds(tasks))}`,
-    ...(idea ? [`- Shaped from: ${linkedIdeaWords(idea)}`] : []),
+    ...(idea ? shapedFromLines(idea) : []),
     ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
     `- Created by ${authorWords(initiative.createdBy)} on ${initiative.createdAt.toISOString()}`,
@@ -531,7 +540,7 @@ export function ideaRecordText(
     `- Captured by ${creatorWords(idea.capturedBy)} on ${idea.capturedAt.toISOString()}`,
     "",
     "Notes:",
-    ideaNotesWords(idea),
+    ideaNotesWords(idea, edits),
     "",
     "Attachments:",
     ...attachmentLines(attachments),
@@ -540,11 +549,20 @@ export function ideaRecordText(
   ].join("\n");
 }
 
+/** The Idea an Initiative was shaped from, by its title, a tool's marked as data. */
+function shapedFromLines(idea: Idea): string[] {
+  const tool = toolThatWrote(idea.capturedBy);
+  return [
+    `- Shaped from: ${linkedIdeaWords(idea)}`,
+    ...(tool ? [`  ${toolWrittenNote(tool, "Idea's title")}`] : []),
+  ];
+}
+
 /** Its notes, "None." for none, a tool's marked as data. */
-function ideaNotesWords({ notes, capturedBy }: Idea): string {
+function ideaNotesWords({ notes, capturedBy }: Idea, edits: readonly RecordEdit[]): string {
   const words = notes === "" ? "None." : notes;
   const tool = toolThatWrote(capturedBy);
-  return tool ? toolWrittenWords(tool, "Idea's title and notes", words) : words;
+  return tool ? toolWrittenWords(tool, "Idea's title and notes", words, edits) : words;
 }
 
 function shapedIntoWords(shapedInto: ShapedInto): string {

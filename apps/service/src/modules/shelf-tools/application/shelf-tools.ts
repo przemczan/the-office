@@ -24,7 +24,12 @@ import {
   type ShelfToolAuthor,
   type ShelfToolDetails,
 } from "../domain/shelf-tool.js";
-import { changeFiles, type FilesChange, type ToolFile } from "../domain/tool-files.js";
+import {
+  changeFiles,
+  type FilesChange,
+  type ListedFile,
+  type ToolFile,
+} from "../domain/tool-files.js";
 import {
   askedBeyond,
   narrowedTo,
@@ -35,6 +40,7 @@ import {
 import {
   makerLacks,
   withOlderData,
+  withoutOlderData,
   type MakerRights,
   type WaitReason,
 } from "../domain/version-review.js";
@@ -139,9 +145,13 @@ export class ShelfTools implements OnModuleInit {
 
   async files(toolId: string, version: number): Promise<readonly ToolFile[]> {
     await this.get(toolId);
-    const files = await this.repository.files(toolId, version);
-    if (files.length === 0) throw versionNotKept(version);
-    return files;
+    return keptFiles(await this.repository.files(toolId, version), version);
+  }
+
+  /** The version's files by path and size, without what is in them. */
+  async listedFiles(toolId: string, version: number): Promise<readonly ListedFile[]> {
+    await this.get(toolId);
+    return keptFiles(await this.repository.listedFiles(toolId, version), version);
   }
 
   async file(toolId: string, version: number, path: string): Promise<ToolFile> {
@@ -282,7 +292,7 @@ export class ShelfTools implements OnModuleInit {
       const kept = keptVersion(versions, version);
       if (version === tool.versionInUse) return { tool };
       const older = needsOlderData(data, kept.declaration.dataFormat);
-      const waitsFor = older ? withOlderData(kept.waitsFor, by) : kept.waitsFor;
+      const waitsFor = older ? withOlderData(kept.waitsFor, by) : withoutOlderData(kept.waitsFor);
       const change = putInUseOrWaiting(now, version, { ...kept, waitsFor }, this.schedule.now());
       if (change.tool.waitingVersion !== version) return change;
       if (by.kind === "user") {
@@ -290,7 +300,7 @@ export class ShelfTools implements OnModuleInit {
           `Version ${version} is used once you reviewed it, on the tool's page.`,
         ]);
       }
-      return older ? { ...change, waits: { version, for: waitsFor } } : change;
+      return { ...change, waits: { version, for: waitsFor } };
     });
   }
 
@@ -562,6 +572,12 @@ function inUse(
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),
   };
+}
+
+/** A kept version always has files, so none means it isn't kept. */
+function keptFiles<File>(files: readonly File[], version: number): readonly File[] {
+  if (files.length === 0) throw versionNotKept(version);
+  return files;
 }
 
 function notAskedFor(version: number): ShelfToolRefused {

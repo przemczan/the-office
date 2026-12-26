@@ -42,6 +42,7 @@ import {
 } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
+import { TOLD_CAUSES_MS, ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolEvents } from "./tool-events.js";
@@ -109,6 +110,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       ...officeRecordStandIns(undefined, creates),
       OfficeReads,
       ShelfTools,
+      ToldCauses,
       ToolCalls,
       ToolCreates,
       ToolEvents,
@@ -417,6 +419,38 @@ describe("the background runs", { timeout: 60_000 }, () => {
     expect(newest?.eventsLeftOut).toBeGreaterThan(0);
   });
 
+  it("counts what an open page was told of lately as behind what it creates", async () => {
+    vi.spyOn(office.app.get(OfficeWork), "task").mockImplementation((id) =>
+      Promise.resolve(aTaskRecord(id, "shown")),
+    );
+    const content = {
+      record: "task",
+      title: "Another",
+      description: "",
+      projectId: "shown",
+      priority: "normal",
+      kind: "chore",
+      tags: [],
+    } as const;
+    const [one, other] = [await aTool(), await aTool()];
+    const toldTo = (toolId: string) => office.told.filter((event) => event.toolId === toolId);
+    /** The tool's open page makes a Task, and Work tells of it. */
+    const creates = async (toolId: string) => {
+      const opened = { toolId, version: 1, page: "page", openedBy: ANN };
+      await office.app.get(ToolCalls).answer(opened, { call: "create", content });
+      await taskCreated(office.creates.made.at(-1)?.recordId);
+    };
+
+    await creates(one);
+    expect([toldTo(one).length, toldTo(other).length]).toEqual([0, 1]);
+    await creates(other);
+    expect([toldTo(one).length, toldTo(other).length]).toEqual([0, 1]);
+
+    await office.schedule.advanceBy(TOLD_CAUSES_MS);
+    await creates(other);
+    expect(toldTo(one).length).toBe(1);
+  });
+
   it("tells the tool of the user's answer to what it asked first", async () => {
     office.containers.script = async ({ events }, reached) => {
       if (events[0]?.kind === "request.answered") return { kind: "done" };
@@ -539,6 +573,26 @@ describe("the background runs", { timeout: 60_000 }, () => {
     await office.schedule.advanceBy(TRIED_AGAIN_MS);
     expect(await ended(id, 1)).toMatchObject([{ state: "done", events: [{ tries: 1 }] }]);
     await vi.waitFor(() => expect(office.app.get(ToolRuns).waitsWhy(id)).toBeNull());
+  });
+
+  it("ends a run whose end couldn't be written, and gives its events once more", async () => {
+    const id = await aTool();
+    const background = office.app.get(BackgroundRepository);
+    const gone = new Error("The database is gone.");
+    vi.spyOn(background, "end").mockRejectedValueOnce(gone);
+    const cut = vi.spyOn(background, "cut").mockRejectedValue(gone);
+    await taskCreated();
+    await vi.waitFor(() => expect(cut).toHaveBeenCalled());
+    expect(await runsOf(id)).toMatchObject([{ state: "running" }]);
+    await vi.waitFor(() => expect(office.app.get(ToolRuns).waitsWhy(id)).not.toBeNull());
+    await aMoment();
+
+    cut.mockRestore();
+    await office.schedule.advanceBy(TRIED_AGAIN_MS);
+    expect(await ended(id, 2)).toMatchObject([
+      { state: "done", events: [{ tries: 2 }] },
+      { state: "cut" },
+    ]);
   });
 
   it("says no more why it waits once nothing it may be told of waits", async () => {

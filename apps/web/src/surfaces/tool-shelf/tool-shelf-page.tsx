@@ -102,13 +102,16 @@ function NoToolsYet(): ReactNode {
   );
 }
 
-/** New tool, or while nobody holds Builds tools, whom to ask instead. */
+/** New tool, or while nobody with a chat holds Builds tools, whom to ask instead. */
 function NewTool(): ReactNode {
-  const { person, ask, asking, error, nobodyHoldsIt } = useAskForATool();
-  if (nobodyHoldsIt) {
+  const { person, ask, asking, error, holderWithoutChat, nobodyHoldsIt } = useAskForATool();
+  if (nobodyHoldsIt || holderWithoutChat) {
     return (
       <p className="tool-shelf-nobody">
-        Nobody holds Builds tools. Ask anyone who may make tools, or choose who in{" "}
+        {holderWithoutChat
+          ? `${holderWithoutChat.card.name} holds Builds tools, and has no chat.`
+          : "Nobody holds Builds tools."}{" "}
+        Ask anyone who may make tools, or choose who in{" "}
         <Link to="/settings/duties">Settings › Duties</Link>.
       </p>
     );

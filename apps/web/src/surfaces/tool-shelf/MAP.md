@@ -65,7 +65,7 @@
 - `data-tab.tsx`: DataTab
 - `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
 - `examples.tsx`: Examples
-- `files-dialog.tsx`: FilesDialog
+- `files-dialog.tsx`: filesTitle, FilesDialog, VersionFiles
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
 - `open-tool-context.ts`: OpenToolContext, useOpenTool

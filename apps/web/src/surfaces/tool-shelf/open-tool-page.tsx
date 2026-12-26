@@ -72,8 +72,9 @@ function OpenTool({ tool }: { readonly tool: ShelfTool }): ReactNode {
       ?.value ?? TOOL_TAB;
   const [askedFullScreen, setFullScreen] = useState(false);
   const [leftFullScreen, setLeftFullScreen] = useState(false);
-  // Going back to another tab leaves it, as only the tool's page has it.
   const fullScreen = askedFullScreen && tab === TOOL_TAB;
+  // Going back to another tab leaves it for good, as only the tool's page has it.
+  if (askedFullScreen && !fullScreen) setFullScreen(false);
   useWholeWindow(fullScreen);
   return (
     <OpenToolContext value={tool}>

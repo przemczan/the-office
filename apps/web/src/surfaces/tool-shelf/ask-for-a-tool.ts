@@ -1,4 +1,4 @@
-import type { ShelfTool } from "@the-office/contracts";
+import type { Role, ShelfTool } from "@the-office/contracts";
 import { recordPath } from "@the-office/contracts";
 import { useAskInChat, type AskInChat } from "../../shell/chat/ask-in-chat.tsx";
 import { draftMentioning, type MessageDraft } from "../../shell/conversation/thread-drafts.tsx";
@@ -12,6 +12,8 @@ export const NEW_TOOL_DRAFT: MessageDraft = {
 };
 
 export interface AskForATool extends AskInChat {
+  /** Whoever holds the duty, when they have no chat to be asked in. */
+  readonly holderWithoutChat: Role | undefined;
   /** Nobody holds the duty; false until the duties are read. */
   readonly nobodyHoldsIt: boolean;
 }
@@ -19,7 +21,11 @@ export interface AskForATool extends AskInChat {
 /** Asks whoever holds the duty Builds tools, in a new Thread of their chat (spec §2.19). */
 export function useAskForATool(): AskForATool {
   const { holder, fallback } = useDutyHolder("builds-tools");
-  return { ...useAskInChat(holder?.key), nobodyHoldsIt: fallback !== undefined };
+  return {
+    ...useAskInChat(holder?.key),
+    holderWithoutChat: holder?.card.capabilities.chat === false ? holder : undefined,
+    nobodyHoldsIt: fallback !== undefined,
+  };
 }
 
 /** Ask for a change's draft: the tool mentioned, for the user to say what after it. */

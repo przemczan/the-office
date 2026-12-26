@@ -5,7 +5,7 @@ import { attachmentValues, planValues, worktreeValues } from "./planning.js";
 import { renderedText } from "./rendered-text.js";
 import type { Task } from "./task.js";
 import { descriptionValues } from "./task-description.js";
-import { toolBehindTask } from "./tool-written.js";
+import { toolBehindTask, type TextEdits } from "./tool-written.js";
 import { ASKING_BRIEF, ASKING_INSTRUCTIONS } from "./work-prompt-templates.js";
 
 /**
@@ -21,6 +21,8 @@ export interface AskingRecord {
   readonly task: Task;
   /** The Idea it was shaped from; undefined for none. */
   readonly idea?: Idea | undefined;
+  /** Who changed what a tool wrote in it and its Idea; none when left out. */
+  readonly textEdits?: TextEdits;
   readonly projectName: string;
   /** Undefined while the Task has none yet. */
   readonly worktree: { readonly path: string; readonly branch: string } | undefined;
@@ -43,6 +45,7 @@ export function askingBrief(
   {
     task,
     idea,
+    textEdits,
     projectName,
     worktree,
     attachments,
@@ -55,7 +58,7 @@ export function askingBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName,
-    ...descriptionValues(task.description, toolBehindTask(task, idea)),
+    ...descriptionValues(task.description, toolBehindTask(task, idea), textEdits),
     ...worktreeValues(worktree),
     ...planValues(task),
     ...attachmentValues(attachments),

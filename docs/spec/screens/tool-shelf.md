@@ -31,7 +31,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - A tile: the tool's [mark](#a-tools-mark), its name, What it does in two lines at most, then "Version N", with "· Runs in the background" while it is allowed, not stopped, and the tool is on.
 - A badge at its corner only when there is something to know: **Waits for you**, **Background stopped** or **Switched off** (its mark and words muted too). Of several, the first of these shows.
 - **New tool** opens the chat drawer on a new Thread with the holder of the duty [Builds tools](../2.19-tool-shelf.md#builds-tools), its message box reading "Describe the tool, such as: a page that shows when the bins are collected".
-  - While nobody holds the duty, a note takes the button's place: "Nobody holds Builds tools. Ask anyone who may make tools, or choose who in Settings › Duties."
+  - While nobody holds the duty, a note takes the button's place: "Nobody holds Builds tools. Ask anyone who may make tools, or choose who in Settings › Duties." While its holder has no chat, the note starts "Marek holds Builds tools, and has no chat."
 - **Examples**, under the tiles, or under the empty shelf, while no tool on the shelf came from them: "Adding one makes a tool of your own.", then a dashed card per [example](../2.19-tool-shelf.md#examples) with its mark, its name, what it does and **Add to the shelf**, which opens the review of its version 1.
 - **Removed tools (N)** at the foot, while there is one.
 

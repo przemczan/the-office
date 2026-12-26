@@ -89,7 +89,7 @@ export class ShelfToolReadingTools implements OnModuleInit {
           return toolWords(
             tool,
             await this.tools.versions(id),
-            await this.tools.files(id, versionToChange(tool)),
+            await this.tools.listedFiles(id, versionToChange(tool)),
             await this.data.saved(id),
           );
         }),

@@ -133,6 +133,9 @@ describe("a tool's channel", () => {
       await vi.waitFor(() => expect(heard).toHaveLength(answers + 1));
     };
 
+    // The press that opened the tool, on The Office's own page, no longer counts.
+    const now = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 6_000);
+
     vi.stubGlobal("navigator", { userActivation: { isActive: false } });
     await follow("https://example.com/");
     expect(opened).not.toHaveBeenCalled();
@@ -151,5 +154,14 @@ describe("a tool's channel", () => {
       "https://example.com/a",
     );
     expect(opened.mock.calls).toEqual([["https://example.com/a", "_blank", "noopener,noreferrer"]]);
+
+    // A press on The Office's own page is none in the tool.
+    window.dispatchEvent(new Event("pointerdown"));
+    now.mockReturnValue(performance.now() + 4_900);
+    await follow("https://example.com/b");
+    expect(opened).toHaveBeenCalledOnce();
+    vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(opened).toHaveBeenCalledOnce();
   });
 });

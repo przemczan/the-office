@@ -174,6 +174,20 @@ describe("what a tool creates", { timeout: 30_000 }, () => {
     ]);
   });
 
+  it("keeps text cut in half a character, or with a NUL, asked first or refused", async () => {
+    const cut = { ...TASK, title: "Up\0date", description: "Out now \uD83D", tags: ["\uD83D"] };
+    const toolId = await aTool("asked");
+
+    const asked = await create(toolId, cut);
+    expect(asked instanceof CreateAskedFirst && asked.content).toMatchObject({
+      title: "Up\uFFFDdate",
+      description: "Out now \uFFFD",
+      tags: ["\uFFFD"],
+    });
+    expect(await codeOf(create(toolId, { ...cut, projectId: "\0" }))).toBe("wrong-call");
+    expect(await recordOf(toolId)).toHaveLength(2);
+  });
+
   it("isn't made when the user says no, or answers a day late", async () => {
     const id = await aTool("asked");
     const declined = await ask(id, IDEA);

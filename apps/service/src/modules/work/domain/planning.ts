@@ -13,7 +13,13 @@ import type { Task } from "./task.js";
 import { descriptionValues } from "./task-description.js";
 import { COMMIT_TYPES, TASK_KIND_NAMES, TASK_KIND_PLURALS } from "./task-kind-words.js";
 import { TASK_STATE_NAMES } from "./task-states.js";
-import { toolBehindTask, toolThatWrote, toolWrittenWords } from "./tool-written.js";
+import {
+  NO_TEXT_EDITS,
+  toolBehindTask,
+  toolThatWrote,
+  toolWrittenWords,
+  type TextEdits,
+} from "./tool-written.js";
 import { taskWhoAsked } from "./who-asked.js";
 import {
   MAKE_A_PLAN_OPENING,
@@ -138,6 +144,8 @@ export interface PlanningRecord {
   readonly worktree: { readonly path: string; readonly branch: string } | undefined;
   /** The records the Task is linked to: the Idea it was shaped from among them. */
   readonly links: TaskLinks;
+  /** Who changed what a tool wrote in it and its Idea; none when left out. */
+  readonly textEdits?: TextEdits;
   readonly attachments: readonly Attachment[];
   /** The library's Pipelines, which the Planner proposes one of. */
   readonly pipelines: readonly PlanningPipeline[];
@@ -173,6 +181,7 @@ export function planningBrief(
     project,
     worktree,
     links,
+    textEdits = NO_TEXT_EDITS,
     attachments,
     pipelines,
     initiative,
@@ -186,7 +195,7 @@ export function planningBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName: project.name,
-    ...descriptionValues(task.description, toolBehindTask(task, links.idea)),
+    ...descriptionValues(task.description, toolBehindTask(task, links.idea), textEdits),
     createdBy: whoAsked.createdBy,
     movedToPlanningBy: whoAsked.movedBy,
     backlog: task.state === "backlog",
@@ -197,7 +206,7 @@ export function planningBrief(
     ...worktreeValues(worktree),
     startsFrom: targetBranch,
     landing: landingWords(task, project, startsFrom, taskAutoMode(task, initiative?.initiative).on),
-    ...originValues(links.idea, task.description),
+    ...originValues(links.idea, task.description, textEdits),
     linkedRecords: linkedRecordsSection(links) ?? "",
     initiative: initiative ? initiativeSection(initiative, task.id) : "",
     initiativeBranch: startsFrom?.branch ?? "",
@@ -425,19 +434,22 @@ function stagesLine(stages: PlanningPipeline["stages"]): string {
 function originValues(
   idea: Idea | undefined,
   description: string,
+  edits: TextEdits,
 ): { fromIdea: boolean; ideaTitle: string; ideaNotesAreDescription: boolean; ideaNotes: string } {
   return {
     fromIdea: idea !== undefined,
     ideaTitle: idea?.title ?? "",
     ideaNotesAreDescription: idea !== undefined && idea.notes !== "" && idea.notes === description,
-    ideaNotes: idea ? ideaNotesWords(idea) : "",
+    ideaNotes: idea ? ideaNotesWords(idea, edits) : "",
   };
 }
 
 /** The Idea's notes as a Brief gives them, a tool's marked as data. */
-function ideaNotesWords({ notes, capturedBy }: Idea): string {
+function ideaNotesWords({ notes, capturedBy }: Idea, edits: TextEdits): string {
   const tool = toolThatWrote(capturedBy);
-  return tool && notes !== "" ? toolWrittenWords(tool, "Idea's title and notes", notes) : notes;
+  return tool && notes !== ""
+    ? toolWrittenWords(tool, "Idea's title and notes", notes, edits.idea)
+    : notes;
 }
 
 /** Install, then each command by its key and name, with its line or "none" while not set. */

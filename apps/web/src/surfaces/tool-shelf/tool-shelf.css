@@ -929,6 +929,20 @@ p.tool-hint {
     justify-content: center;
   }
 
+  /* The top bar and the tab bar, which keep these clear, are hidden in full screen. */
+  .tool-full-bar {
+    min-height: calc(48px + var(--shell-safe-top));
+    padding-top: var(--shell-safe-top);
+  }
+
+  .tool-full-bar > button {
+    height: 44px;
+  }
+
+  :root[data-page-fills-window] .shell-main {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   .tool-full-bar > span {
     flex: 1 1 0;
     overflow: hidden;

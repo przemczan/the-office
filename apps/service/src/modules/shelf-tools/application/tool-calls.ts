@@ -29,6 +29,7 @@ import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { OfficeReads } from "./office-reads.js";
 import { RequestLimits } from "./request-limits.js";
 import { refuseGone, runningTool } from "./running-tool.js";
+import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
@@ -40,7 +41,7 @@ export interface OpenedTool {
   readonly page: string;
   /** The user who has it open; null for a background run. */
   readonly openedBy: UserMention | null;
-  /** The tools behind the events a background run has. */
+  /** The tools behind the events a background run has; an open page's are what it was told of lately. */
   readonly causes?: readonly string[];
 }
 
@@ -60,6 +61,7 @@ export class ToolCalls {
     private readonly internet: Internet,
     private readonly office: OfficeReads,
     private readonly creates: ToolCreates,
+    private readonly toldCauses: ToldCauses,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {
@@ -84,7 +86,7 @@ export class ToolCalls {
       case "fetch":
         return this.fetch(opened, call.request);
       case "create": {
-        const { toolId, version, openedBy, causes = [] } = opened;
+        const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
         return this.creates.create({ toolId, version, openedBy, causes }, call.content);
       }
       default:

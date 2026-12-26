@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { oldestKeptVersion, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
-import type { ToolFile } from "../../domain/tool-files.js";
+import type { ListedFile, ToolFile } from "../../domain/tool-files.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
@@ -149,6 +149,15 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
 
   files(toolId: string, version: number): Promise<readonly ToolFile[]> {
     return filesOf(this.database, toolId, version);
+  }
+
+  listedFiles(toolId: string, version: number): Promise<readonly ListedFile[]> {
+    const { path, bytes, fetchedFrom } = shelfToolFiles;
+    return this.database
+      .select({ path, bytes, fetchedFrom })
+      .from(shelfToolFiles)
+      .where(and(eq(shelfToolFiles.toolId, toolId), eq(shelfToolFiles.version, version)))
+      .orderBy(asc(path));
   }
 
   async file(toolId: string, version: number, path: string): Promise<ToolFile | undefined> {

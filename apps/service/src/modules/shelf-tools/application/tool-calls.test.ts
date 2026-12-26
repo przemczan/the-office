@@ -35,6 +35,7 @@ import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
+import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
 import { DATA_COPIES_SWEEP, ToolData } from "./tool-data.js";
@@ -73,6 +74,7 @@ beforeAll(async () => {
       ...officeRecordStandIns(),
       OfficeReads,
       ShelfTools,
+      ToldCauses,
       ToolCalls,
       ToolCreates,
       ToolData,
@@ -288,6 +290,13 @@ describe("saved data in a new shape", { timeout: 30_000 }, () => {
       { before: { kind: "going-back", version: 1 }, dataFormat: 2 },
       { before: { kind: "version", version: 2 }, dataFormat: 1 },
     ]);
+  });
+
+  it("is no reason to wait any more once it was cleared", async () => {
+    const id = await converted();
+    await tools.useVersion(id, 1, BY_CTO.author);
+    await tools.clearData(id);
+    expect(await tools.useVersion(id, 1, BY_CTO.author)).toMatchObject({ versionInUse: 1 });
   });
 
   it("goes back with the data as it is now, when the user says so", async () => {

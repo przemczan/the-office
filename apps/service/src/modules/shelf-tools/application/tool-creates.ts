@@ -18,6 +18,7 @@ import {
   oldestAnswerable,
   oldestRefusalKept,
   refusedTitle,
+  storableContent,
   type CreateContent,
   type CreateSource,
   type NewToolCreate,
@@ -68,8 +69,9 @@ export class ToolCreates implements OnModuleInit {
   /** Makes it, or answers that the user is asked first. */
   async create(
     source: CreateSource,
-    content: CreateContent,
+    asked: CreateContent,
   ): Promise<CreatedByTool | CreateAskedFirst> {
+    const content = storableContent(asked);
     const tool = runningTool(await this.tools.find(source.toolId));
     const asksFirst = tool.access[CREATE_ACCESS[content.record].key] === "asked";
     const [id, recordId] = [randomUUID(), randomUUID()];

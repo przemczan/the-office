@@ -208,7 +208,7 @@ function confirmationWords(confirmation: AutoModeConfirmation): string {
   }
 }
 
-function listWords(words: readonly string[]): string {
+export function listWords(words: readonly string[]): string {
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
 }

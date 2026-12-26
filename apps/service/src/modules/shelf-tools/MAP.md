@@ -44,7 +44,8 @@
 - `officeScript` makes both ends' `office.js`: a change of one's calls is a change of the other's.
 - A run's tool code shares its process with the runner, so it may write any line of the conversation: check each as the tool's own, never trust one. Its length and number are the tool's too: nothing read from it may take more than linear time.
 - A tool's events and runs change under its row lock. `AFTERWARDS` says what becomes of a run's events as it ends; a new end state needs its line there and in `recent`, which counts the failures.
-- A run The Office's own stop ends stays `running` in the database: `cutRunning` ends it at the next start, before any new one.
+- A run The Office's own stop ends stays `running` in the database: `cutRunning` ends it at the next start, before any new one. One that broke off before its end was written is ended by `ToolRuns`' next look.
+- An open page's creates carry the causes `ToldCauses` remembers for a minute, in memory; a background run's carry its own events'.
 - Without Docker a run isn't recorded (`takeBack`): it is held back a minute, and `waitsWhy` says why.
 - Whether a version waits is decided in one place, `putInUseOrWaiting`; only `useReviewed`, behind a users-alone route, puts one that waits in use. `waits_for` keeps the reasons, but "asks for more" is worked out each time, as what is allowed changes.
 - `versionInUse` is null while a tool's first version waits: its page doesn't open and its calls are refused.
@@ -212,6 +213,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `running-tool.ts`: runningTool, refuseGone
 - `session-made-in.ts`: madeInSession, refuseWithoutWeb
 - `shelf-tools.ts`: FIRST_VERSION, REMOVED_TOOLS_SWEEP, MadeIn, VersionReview, VersionChange, WaitingToolVersion, ShelfTools
+- `told-causes.ts`: TOLD_CAUSES_MS, ToldCauses
 - `tool-calls.ts`: OpenedTool, ToolCalls
 - `tool-creates.ts`: REFUSED_CREATES_SWEEP, CreatedByTool, WaitingRequest, ToolCreates
 - `tool-data.ts`: DATA_COPIES_SWEEP, ToolData
@@ -243,11 +245,11 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `shelf-tool.ts`: UserMention, ShelfToolAuthor, ShelfToolDetails, BackgroundStopReason, BackgroundStop, DoneBy, ShelfTool, ToolVersion, KEPT_VERSIONS, REMOVED_KEPT_DAYS, deletedForGoodAt, oldestKeptVersion, LineLimits, LINE_LIMITS, checkedDetails, lineProblems, runsInBackground, versionToChange, refuseUnlessNewest
 - `tool-access.ts`: ACCESS_KEYS, AccessKey, BACKGROUND_ACCESS, DECLARED_ACCESS_KEYS, ToolAccess, AccessSetting, AskedAccess, isAccessKey, askedKeys, withAccess, narrowedTo, askedBeyond
 - `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, ToolRequest, ToolRequestAnswer, ToolCall
-- `tool-create.ts`: CreateContent, CreatedRecord, OfficeCreate, CREATE_ACCESS, CreateAskedFirst, CreateState, CreateSource, NewToolCreate, RefusedCreate, ToolCreateEntry, RecordPlace, CREATES_AN_HOUR, REFUSALS_KEPT_DAYS, anHourBefore, OldestAnswerable, oldestAnswerable, answerableUntil, WaitingCreate, oldestRefusalKept, refusedTitle
+- `tool-create.ts`: CreateContent, storableContent, CreatedRecord, OfficeCreate, CREATE_ACCESS, CreateAskedFirst, CreateState, CreateSource, NewToolCreate, RefusedCreate, ToolCreateEntry, RecordPlace, CREATES_AN_HOUR, REFUSALS_KEPT_DAYS, anHourBefore, OldestAnswerable, oldestAnswerable, answerableUntil, WaitingCreate, oldestRefusalKept, refusedTitle
 - `tool-event.ts`: TOOL_EVENT_KINDS, ToolEventKind, EVENT_ACCESS, ToolEvent, isToolEventKind, OfficeEvent, mayBeTold
-- `tool-files.ts`: ToolFile, TextEdit, WrittenFile, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
+- `tool-files.ts`: ToolFile, ListedFile, TextEdit, WrittenFile, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
 - `tool-page-policy.ts`: toolPageHeaders
-- `version-review.ts`: MakerRights, MakerLack, WaitReason, makerLacks, withOlderData
+- `version-review.ts`: MakerRights, MakerLack, WaitReason, makerLacks, withOlderData, withoutOlderData
 - Tests: address-rules.test.ts, file-references.test.ts, office-js.test.ts, repository-address.test.ts, shelf-tool-examples.test.ts, tool-files.test.ts
 
 ### ports/

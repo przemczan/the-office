@@ -517,7 +517,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `stand-ins-at-start.ts`: EngineStandIn, StandInEngineAtStart, StandInsAtStart, EngineForcedBy, NO_STAND_INS, UsageOnStandIns, UsageCapsChoice, onStandIns, standInsWithStarted
 - `start-past-limits.ts`: StartPastLimits, startPastLimits
 - `start-past-usage-caps.ts`: EngineToRunOn, StartPastUsageCaps, startPastUsageCaps
-- `state-change.ts`: AutoModeConfirmation, BranchReset, WayBackStep, UserWayBack, PersonAuthor, PersonWayBack, byWayBack, AutoModeStarter, BY_AUTO_MODE, Starter, StateChangeCause, BY_THE_PIPELINE, BY_THE_FIRE_ALARM, BY_THE_USAGE_WINDOW, userBehind, StateChange, stateChangeCauseWords, starterWords, wayBackWords
+- `state-change.ts`: AutoModeConfirmation, BranchReset, WayBackStep, UserWayBack, PersonAuthor, PersonWayBack, byWayBack, AutoModeStarter, BY_AUTO_MODE, Starter, StateChangeCause, BY_THE_PIPELINE, BY_THE_FIRE_ALARM, BY_THE_USAGE_WINDOW, userBehind, StateChange, stateChangeCauseWords, starterWords, wayBackWords, listWords
 - `task-archive.ts`: DEFAULT_ARCHIVE_PERIOD, ArchivedTasksSearch, ArchivedTasksPage, isArchived, archiveTask, restoreTask, archiveCutoff, archivePeriodStart, archiveIfDue, isFinishedOnTheBoard
 - `task-branch-base.ts`: TaskBranchBase, taskBranchBase, targetBranchGoneRefusal, initiativeBranchGoneRefusal, initiativeDecidesBranch
 - `task-changes.ts`: TaskChange, withStateChange, NewTaskOrigin, NewTaskSetting, createTask, changeTaskState, PlanningThread, startPlanningTask, undoPlanningMove, moveBackToBacklog, moveToBacklogOnConfirm, moveToShapingOnBackToShaping, MarkReadyChoice, markTaskReady, changeStartedTaskState, completeTask, pauseTask, ParkedWait, parkProblems, parkTask, pauseTaskForAlarm, pauseTaskForUsageWindow, taskWentOnOnStandIn, resumeTaskAtReset, resumeTaskFreedByUsageWindow, stopTask, pauseTaskForInitiative, resumeTaskForInitiative, resumeTask, restartTask, wayBackTakenBy, StartingOver, startTaskOver, Reopening, reopenTask, AllClearChoice, giveTaskAllClear, dropTask, DropAnswer, dropTaskAsAnswered, startedTaskDropWords, changeKind, changeCausedBy, MAX_FOUND_IN_VERSION, changeFoundInVersion, changePriority, reorderTask, INITIATIVE_PAUSED_RESUME
@@ -540,7 +540,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, PublishBranchChoices, Task, TaskTextField, TaskSummary, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems
 - `test-targets-set-up.ts`: isOpenTestTargetsSetUp
 - `title.ts`: TITLE_LENGTH, titleProblem
-- `tool-written.ts`: toolThatWrote, toolBehindTask, toolWrittenNote, toolWrittenWords
+- `tool-written.ts`: TextEdits, NO_TEXT_EDITS, toolThatWrote, toolBehindTask, toolWrittenNote, toolWrittenWords
 - `usage-estimate.ts`: HISTORY_WINS_AT, USAGE_MEASURES, UsageMeasure, DEFAULT_USAGE_MEASURES, StageTokens, UsageWindowName, StageUsage, StageUsages, WindowRatios, EngineWindowRatios, PipelineStage, EstimatedStage, EngineWindows, EngineUsage, UsageEstimateBasis, UsageEstimate, tasksInHistory, historyUsage, plannerUsage, movedTo, mergedUsage, countedTokens
 - `usage-settings.ts`: DEFAULT_WINDOW_CAP, WindowCaps, EngineCaps, UsageSettings, defaultEngineCaps, DEFAULT_USAGE_SETTINGS, measuresWith, EngineCapsChanges, engineCapsWithChanges, everyEngineCaps
 - `wait-events.ts`: WaitAdded, WaitRemoved, WaitsChangedOnShaping

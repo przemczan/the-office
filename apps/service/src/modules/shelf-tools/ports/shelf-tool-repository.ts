@@ -1,7 +1,7 @@
 import type { BackgroundPart } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
 import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
-import type { ToolFile } from "../domain/tool-files.js";
+import type { ListedFile, ToolFile } from "../domain/tool-files.js";
 import type { WaitReason } from "../domain/version-review.js";
 
 /** A version with how much it holds. */
@@ -67,6 +67,9 @@ export abstract class ShelfToolRepository {
 
   /** The files of a kept version by path; empty when the version isn't kept. */
   abstract files(toolId: string, version: number): Promise<readonly ToolFile[]>;
+
+  /** The same files, without reading what is in them. */
+  abstract listedFiles(toolId: string, version: number): Promise<readonly ListedFile[]>;
 
   abstract file(toolId: string, version: number, path: string): Promise<ToolFile | undefined>;
 

@@ -193,20 +193,22 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
     });
   }
 
+  async cut(runId: string, at: Date): Promise<void> {
+    await this.changeRun(runId, async (transaction, { toolId }) => {
+      const eventsSkipped = await settleEvents(transaction, toolId, runId, "given-once-more");
+      await transaction
+        .update(shelfToolRuns)
+        .set({ state: "cut", endedAt: at, eventsSkipped })
+        .where(eq(shelfToolRuns.id, runId));
+    });
+  }
+
   async cutRunning(at: Date): Promise<void> {
     const left = await this.database
       .select({ id: shelfToolRuns.id })
       .from(shelfToolRuns)
       .where(eq(shelfToolRuns.state, "running"));
-    for (const { id } of left) {
-      await this.changeRun(id, async (transaction, { toolId }) => {
-        const eventsSkipped = await settleEvents(transaction, toolId, id, "given-once-more");
-        await transaction
-          .update(shelfToolRuns)
-          .set({ state: "cut", endedAt: at, eventsSkipped })
-          .where(eq(shelfToolRuns.id, id));
-      });
-    }
+    for (const { id } of left) await this.cut(id, at);
   }
 
   async dropWaiting(toolId: string): Promise<void> {

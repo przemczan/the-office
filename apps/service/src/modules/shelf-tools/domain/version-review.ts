@@ -49,5 +49,10 @@ export function withOlderData(
   reasons: readonly WaitReason[],
   by: ShelfToolAuthor,
 ): readonly WaitReason[] {
-  return [...reasons.filter(({ kind }) => kind !== "older-data"), { kind: "older-data", by }];
+  return [...withoutOlderData(reasons), { kind: "older-data", by }];
+}
+
+/** The reasons once the version reads the data as it is, such as after a user cleared it. */
+export function withoutOlderData(reasons: readonly WaitReason[]): readonly WaitReason[] {
+  return reasons.filter(({ kind }) => kind !== "older-data");
 }

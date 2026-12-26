@@ -28,7 +28,7 @@ import { useToast } from "../../shell/toasts.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
 import { AccessRow } from "./access-row.tsx";
 import { DataToStartWith, useStartingData } from "./data-to-start-with.tsx";
-import { FilesDialog } from "./files-dialog.tsx";
+import { filesTitle, VersionFiles } from "./files-dialog.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { ProjectsField, type PickedProjects } from "./projects-field.tsx";
 import {
@@ -155,6 +155,16 @@ function ReviewDialog({
       }
       unsavedChanges={false}
       stacksBarOnPhone
+      step={
+        showsFiles
+          ? {
+              content: <VersionFiles toolId={tool.id} version={number} />,
+              actions: null,
+              onCancel: () => setShowsFiles(false),
+              takesWindow: { title: filesTitle(number), unsavedChanges: false },
+            }
+          : undefined
+      }
       onClose={onClose}
       aboveBar={
         <>
@@ -239,9 +249,6 @@ function ReviewDialog({
           it, and The Office and its workstation never.
         </p>
       </div>
-      {showsFiles && (
-        <FilesDialog toolId={tool.id} version={number} onClose={() => setShowsFiles(false)} />
-      )}
     </Dialog>
   );
 }

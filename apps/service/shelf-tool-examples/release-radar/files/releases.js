@@ -1,4 +1,6 @@
-const RELEASES_READ = 30;
+const PAGE_OF_RELEASES = 30;
+// How far back a release is looked for among pre-releases: GitHub answers 60 requests an hour.
+const PAGES_READ = 4;
 
 /** "owner/name" of what the user typed, an address on GitHub too; undefined when it names none. */
 export function repositoryNamed(text) {
@@ -11,15 +13,30 @@ export function repositoryNamed(text) {
   return isName && !/^\.+$/.test(repository) ? `${owner}/${repository}` : undefined;
 }
 
-/** The repository's newest releases, the newest first, without drafts and pre-releases. */
+/**
+ * The repository's newest releases, the newest first, without drafts and pre-releases. A page that
+ * holds nothing else has the next one read.
+ */
 export async function readReleases(repository) {
-  const response = await office.fetch(
-    `https://api.github.com/repos/${repository}/releases?per_page=${RELEASES_READ}`,
-    { headers: { accept: "application/vnd.github+json" } },
-  );
+  for (let page = 1; page <= PAGES_READ; page += 1) {
+    const listed = await readPage(repository, page);
+    const releases = releasesOf(listed);
+    if (releases.length > 0 || listed.length < PAGE_OF_RELEASES) return releases;
+  }
+  return [];
+}
+
+async function readPage(repository, page) {
+  const address = `https://api.github.com/repos/${repository}/releases?per_page=${PAGE_OF_RELEASES}`;
+  const response = await office.fetch(page === 1 ? address : `${address}&page=${page}`, {
+    headers: { accept: "application/vnd.github+json" },
+  });
   if (!response.ok) throw new Error(problemWith(repository, response));
-  const releases = await response.json();
-  return releases
+  return response.json();
+}
+
+function releasesOf(listed) {
+  return listed
     .filter(({ draft, prerelease }) => !draft && !prerelease)
     .map((release) => ({
       tag: release.tag_name,

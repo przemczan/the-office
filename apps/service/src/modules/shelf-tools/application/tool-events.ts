@@ -9,6 +9,7 @@ import { BackgroundRepository } from "../ports/background-repository.js";
 import { OfficeWork } from "../ports/office-records.js";
 import { ShelfToolRepository, type ListeningTool } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
+import { ToldCauses } from "./told-causes.js";
 import { ToolRuns } from "./tool-runs.js";
 
 /** What happened to a record of Work, which may be more than one event: a Task Done also changed its state. */
@@ -36,6 +37,7 @@ export class ToolEvents implements OnModuleInit {
     private readonly background: BackgroundRepository,
     private readonly work: OfficeWork,
     private readonly runs: ToolRuns,
+    private readonly toldCauses: ToldCauses,
     private readonly events: EventBus,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
   ) {}
@@ -97,7 +99,8 @@ export class ToolEvents implements OnModuleInit {
   }
 
   private async tell({ tool }: ListeningTool, event: OfficeEvent): Promise<void> {
-    const { projectIds: _projectIds, causes: _causes, ...told } = event;
+    const { projectIds: _projectIds, causes, ...told } = event;
+    this.toldCauses.told(tool.id, causes);
     await this.events.publish(new ShelfToolTold(tool.id, told));
     if (this.runsHere({ tool })) await this.background.keep(tool.id, event);
   }

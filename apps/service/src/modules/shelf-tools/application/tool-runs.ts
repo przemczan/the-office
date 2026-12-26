@@ -70,6 +70,8 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
   private readonly heldBack = new Map<string, HeldBack>();
   /** The tools whose image was seen to since they may run. */
   private readonly prepared = new Set<string>();
+  /** The runs that broke off, each with its tool, whose end may not be written yet. */
+  private readonly brokenOff = new Map<string, string>();
   /** Whether runs may start: once `begin` cleared up, until The Office stops. */
   private isOpen = false;
   private isStopping = false;
@@ -123,7 +125,10 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
   wake(): void {
     this.looking = this.looking
       .then(() => this.startDue())
-      .catch((error: unknown) => this.logger.error("Background runs weren't started", error));
+      .catch((error: unknown) => {
+        this.logger.error("Background runs weren't started", error);
+        this.lookAgainAt(this.schedule.now().getTime() + TRIED_AGAIN_MS);
+      });
   }
 
   /** The runs of now, for Activity. */
@@ -190,7 +195,9 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
   }
 
   private async startDue(): Promise<void> {
-    if (!this.isOpen || (await this.alarm.isOn())) return;
+    if (!this.isOpen) return;
+    await this.cutBrokenOff();
+    if (await this.alarm.isOn()) return;
     const waiting = await this.background.waiting();
     const now = this.schedule.now().getTime();
     const later: number[] = [];
@@ -205,15 +212,26 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
     }
     this.nextLook?.cancel();
     this.nextLook = undefined;
-    if (later.length === 0 || !this.isOpen) return;
-    this.nextLook = this.schedule.once(
-      "start background runs",
-      new Date(Math.min(...later)),
-      async () => {
-        this.wake();
-        await this.looking;
-      },
-    );
+    if (later.length > 0) this.lookAgainAt(Math.min(...later));
+  }
+
+  private lookAgainAt(time: number): void {
+    this.nextLook?.cancel();
+    this.nextLook = undefined;
+    if (!this.isOpen) return;
+    this.nextLook = this.schedule.once("start background runs", new Date(time), async () => {
+      this.wake();
+      await this.looking;
+    });
+  }
+
+  /** Ends the runs that broke off before their end was written, so none looks running for good. */
+  private async cutBrokenOff(): Promise<void> {
+    for (const [runId, toolId] of this.brokenOff) {
+      await this.background.cut(runId, this.schedule.now());
+      this.brokenOff.delete(runId);
+      await this.events.publish(new ShelfToolRecordChanged(toolId));
+    }
   }
 
   /** The run counts from here, so an alarm or a switch-off that comes as it starts finds it. */
@@ -229,6 +247,7 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
       .catch(async (error: unknown) => {
         if (!this.isOpen) return;
         this.logger.error("A background run broke off", error);
+        this.brokenOff.set(run.id, toolId);
         await this.holdBack(toolId, "The Office couldn't run it.");
       })
       .finally(() => {

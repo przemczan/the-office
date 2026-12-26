@@ -8,7 +8,7 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 /** The Projects picked, none while the user hasn't picked one yet, or every one with null. */
 export type PickedProjects = readonly string[] | null;
 
-/** In which Projects a tool reads (spec 2.19, "The access list"). */
+/** In which Projects a tool reads, creates and is told of what happens (spec 2.19, "The access list"). */
 export function ProjectsField({
   value,
   noneWords,
@@ -41,7 +41,7 @@ export function ProjectsField({
               <>
                 {error && <RefusalAlert title="The Projects can't be read" error={error} />}
                 <CheckboxList
-                  label="The Projects it reads"
+                  label="The Projects you pick"
                   options={offered.map((id) => ({
                     value: id,
                     label: <ProjectChip projectId={id} projects={projects} />,
@@ -59,7 +59,7 @@ export function ProjectsField({
           },
         ]}
       />
-      <p className="tool-hint">Narrows everything it reads of The Office.</p>
+      <p className="tool-hint">Narrows everything it reads, creates and is told of.</p>
     </div>
   );
 }

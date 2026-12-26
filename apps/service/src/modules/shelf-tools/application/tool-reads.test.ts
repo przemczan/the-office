@@ -25,6 +25,7 @@ import {
 } from "../shelf-tools.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { ShelfTools } from "./shelf-tools.js";
+import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
 
@@ -68,6 +69,7 @@ beforeAll(async () => {
       ...officeRecordStandIns(stats),
       OfficeReads,
       ShelfTools,
+      ToldCauses,
       ToolCalls,
       ToolCreates,
     ],

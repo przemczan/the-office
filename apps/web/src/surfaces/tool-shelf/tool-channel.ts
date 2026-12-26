@@ -8,6 +8,10 @@ import {
 const HELLO = "hello";
 const CHANNEL = "channel";
 
+/** How long browsers count a press as one, for what a page may do on a press alone. */
+const PRESS_COUNTS_MS = 5_000;
+const PRESSES = ["pointerdown", "pointerup", "keydown"] as const;
+
 export interface ToolChannelOptions {
   /** The window of the frame the tool was opened in, the one window ever answered. */
   readonly frame: Window;
@@ -34,6 +38,11 @@ export interface ToolChannel {
 export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolChannel {
   let port: MessagePort | undefined;
   let closed = false;
+  // A press on The Office's own page counts as one here too, such as the one that opened the tool.
+  let ownPressAt = performance.now();
+  const ownPress = (): void => {
+    ownPressAt = performance.now();
+  };
 
   const answerHello = (event: MessageEvent<unknown>): void => {
     // A sandboxed frame's origin is opaque. A second hello is another page in the tool's place.
@@ -52,7 +61,10 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
     if (!isRecord(message)) return;
     const { id, openLink } = message;
     if (typeof openLink === "string") {
-      openLinkOf(openLink);
+      // Past The Office's own press, only one in the tool can still count: such a link opens then.
+      const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      if (!closed) openLinkOf(openLink);
     } else if (typeof id === "number" && "call" in message) {
       const answer = await answerOf(message["call"]);
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- A port, not a window.
@@ -70,18 +82,20 @@ export function openToolChannel({ frame, makeCall }: ToolChannelOptions): ToolCh
   };
 
   window.addEventListener("message", answerHello);
+  for (const press of PRESSES) window.addEventListener(press, ownPress, { capture: true });
   return {
     tellChanged: (changed) => port?.postMessage({ changed }),
     tellEvent: (event) => port?.postMessage({ event }),
     close: () => {
       closed = true;
       window.removeEventListener("message", answerHello);
+      for (const press of PRESSES) window.removeEventListener(press, ownPress, { capture: true });
       port?.close();
     },
   };
 }
 
-/** Opens a tool's link in a new tab, on the user's press alone, and never The Office itself. */
+/** Opens a tool's link in a new tab, on the user's press in the tool alone, and never The Office itself. */
 function openLinkOf(address: string): void {
   if (!navigator.userActivation?.isActive || !URL.canParse(address)) return;
   const url = new URL(address);

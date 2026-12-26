@@ -198,6 +198,7 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
     return askingBrief(prompts, {
       task,
       idea,
+      textEdits: await this.taskRecords.textEditsOf(task, { idea }),
       projectName: project.name,
       worktree,
       attachments,
@@ -276,6 +277,7 @@ export class TaskThreadRecords implements TaskThreadSource, OnModuleInit {
         project: { ...project, defaultPipeline: kindPipeline ?? project.defaultPipeline },
         worktree: made ? worktree : undefined,
         links,
+        textEdits: await this.taskRecords.textEditsOf(task, links),
         attachments,
         pipelines,
         initiative,

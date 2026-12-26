@@ -58,6 +58,7 @@ import {
   VERSION_BYTES,
   VERSION_FILES,
   WRITTEN_FILE_BYTES,
+  type ListedFile,
   type ToolFile,
 } from "../../domain/tool-files.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
@@ -118,7 +119,7 @@ export function versionStateWords({ versionInUse, waitingVersion }: ShelfTool): 
 export function toolWords(
   tool: ShelfTool,
   versions: readonly KeptVersion[],
-  files: readonly ToolFile[],
+  files: readonly ListedFile[],
   data: SavedData,
 ): string {
   const version = versionToChange(tool);
@@ -128,8 +129,8 @@ export function toolWords(
     `Its mark: icon ${tool.icon}, colour ${tool.colour}.`,
     `## Files of version ${version}\n\n${files
       .map(
-        ({ path, content, fetchedFrom }) =>
-          `- ${path} (${content.byteLength} bytes${fetchedFrom === null ? "" : `, fetched from ${fetchedFrom}`})`,
+        ({ path, bytes, fetchedFrom }) =>
+          `- ${path} (${bytes} bytes${fetchedFrom === null ? "" : `, fetched from ${fetchedFrom}`})`,
       )
       .join("\n")}`,
     `Its saved data: ${data.values} values, ${data.bytes} bytes, in format ${data.dataFormat}. Only the tool and the users read them.`,

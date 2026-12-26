@@ -1,3 +1,4 @@
+import { storableText } from "./background-run.js";
 import type { UserMention } from "./shelf-tool.js";
 import type { AccessKey } from "./tool-access.js";
 import type { ToolCallRefusalCode } from "./tool-call.js";
@@ -20,6 +21,25 @@ export type CreateContent =
       readonly kind: "feature" | "bug" | "chore";
       readonly tags: readonly string[];
     };
+
+/** The content as it can be kept: a tool may cut its text anywhere, in half a character too. */
+export function storableContent(content: CreateContent): CreateContent {
+  const title = storableText(content.title);
+  return content.record === "idea"
+    ? {
+        ...content,
+        title,
+        notes: storableText(content.notes),
+        projectId: content.projectId && storableText(content.projectId),
+      }
+    : {
+        ...content,
+        title,
+        description: storableText(content.description),
+        projectId: storableText(content.projectId),
+        tags: content.tags.map(storableText),
+      };
+}
 
 export type CreatedRecord = CreateContent["record"];
 

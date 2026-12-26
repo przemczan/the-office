@@ -18,7 +18,8 @@ export function WaitingRequests({ tool }: { readonly tool: ShelfTool }): ReactNo
   const queryClient = useQueryClient();
   const { data, error } = useQuery(shelfToolQueries.requests(tool.id));
   const [openId, setOpenId] = useState<string>();
-  if (error) return <RefusalAlert title="What waits for you can't be read" error={error} />;
+  if (error && !data)
+    return <RefusalAlert title="What waits for you can't be read" error={error} />;
   const requests = data?.requests ?? [];
   // Gone once another user has answered it.
   const open = requests.find(({ id }) => id === openId);

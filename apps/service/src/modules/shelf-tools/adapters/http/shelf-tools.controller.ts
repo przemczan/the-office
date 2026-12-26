@@ -84,8 +84,8 @@ export class ShelfToolsController {
   async files(
     @Param(new ContractPipe(versionParamsSchema)) { toolId, version }: VersionParams,
   ): Promise<ShelfToolFileList> {
-    const files = await this.tools.files(toolId, version);
-    return { files: files.map(({ path, content }) => ({ path, bytes: content.byteLength })) };
+    const files = await this.tools.listedFiles(toolId, version);
+    return { files: files.map(({ path, bytes }) => ({ path, bytes })) };
   }
 
   @Get("shelf-tools/:toolId/versions/:version/file")

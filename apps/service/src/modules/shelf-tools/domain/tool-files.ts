@@ -8,6 +8,11 @@ export interface ToolFile {
   readonly fetchedFrom: string | null;
 }
 
+/** A file of a Tool version as a list names it, without what is in it. */
+export interface ListedFile extends Omit<ToolFile, "content"> {
+  readonly bytes: number;
+}
+
 /** One replacement in a file: `oldText`, which is there exactly once, by `newText`. */
 export interface TextEdit {
   readonly oldText: string;

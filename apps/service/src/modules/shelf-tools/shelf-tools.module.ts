@@ -36,6 +36,7 @@ import { FetchedFiles } from "./application/fetched-files.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { ShelfTools } from "./application/shelf-tools.js";
+import { ToldCauses } from "./application/told-causes.js";
 import { ToolCalls } from "./application/tool-calls.js";
 import { ToolCreates } from "./application/tool-creates.js";
 import { ToolData } from "./application/tool-data.js";
@@ -127,6 +128,7 @@ export class ShelfToolsModule {
         ShelfToolReadingTools,
         ShelfTools,
         ShelfToolWebEvents,
+        ToldCauses,
         ToolCalls,
         ToolCreates,
         ToolData,

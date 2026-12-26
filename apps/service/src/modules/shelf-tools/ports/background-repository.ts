@@ -71,7 +71,10 @@ export abstract class BackgroundRepository {
    */
   abstract end(runId: string, ended: EndedRun): Promise<void>;
 
-  /** Ends the runs an earlier start of The Office left as `cut`, their events given once more. */
+  /** Ends a run nobody carries out any more as `cut`, its events given once more, if it still runs. */
+  abstract cut(runId: string, at: Date): Promise<void>;
+
+  /** Cuts the runs an earlier start of The Office left. */
   abstract cutRunning(at: Date): Promise<void>;
 
   /** Drops the events that wait for the tool. */
