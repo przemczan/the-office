@@ -8,6 +8,7 @@
 - Full access: `FullAccessSwitch` turns it on, off and checks it (the user's alone); `AnyCommands` runs one command for `run_command_on_server`.
 - What goes on a Server: `domain/server-setup.ts` writes the setup and removal commands, `domain/setup-scripts/` the guard and what runs a command there.
 - The chats that propose an app's commands (`CommandChats` on `installed_app_command_chats`) and the Office tool `propose_installed_app_commands`.
+- What the Tool shelf reads (`InstalledAppsForTools`, exported): the apps and their Status and Logs with nothing of a Server. What a tool may read is Tool shelf's to check, never this module's.
 - What Agents may do: each app's settings (`domain/permissions.ts`), what a call is ruled on (`domain/agent-calls.ts`), and the Office tools in `adapters/office-tools/`. The levels are the contracts' (`installed-app-levels.ts`), never stored.
 
 ## Talks to
@@ -28,6 +29,8 @@
 - `CONNECTION_TEST_AGE_MS` is the 5 minutes of 2.18 › When status is read.
 - Of `propose_installed_app_commands` only `check` sees the session (`draft` and `applyFor` don't), so every Thread but the app's own chat is refused there. Its Authority row takes Proposal or Never alone, so the call never runs.
 - An Agent's call is ruled in Conversations' `OfficeToolRulings`: `check` refuses what is Off, `approvalOf` says when the app itself asks the user, and the run refuses a call whose `ruledOn` changed since (`refuseIfRuledOtherwise`).
+- A Shelf tool's entry is stored with `by` as The Office and the tool in the column `tool`, since the release before can't read another author. `readForTool` answers the tool's last entry for 5 minutes, so its output stays past other readers' runs (`forgetEarlierOutputs`).
+- Every text a tool reads goes through `textForTools` or `reasonForTools`, which hide the Server's address even where it is its name.
 - Every text an Agent reads goes through `textForAgents`, and every reason of a failure through `reasonForAgents`; approval cards and Proposals alone show a command as it is, to the user.
 - `NotesRead` and the waits of `runToItsEnd` are in memory: after a restart a session is shown the Notes again.
 - The fingerprint is worked out twice, by `fingerprintOf` and by the guard from its files: change one with the other, and raise `SETUP_VERSION` whenever a script on the Server changes.
@@ -45,7 +48,7 @@
 
 ## Public entry (`index.ts`)
 
-InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerConnections, AppsForAgents, AppForPerson
+InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerConnections, AppsForAgents, AppForPerson, AppNotReadable, InstalledAppsForTools, AppForTools, ReadingForTool, StatusForTool
 
 ## Domain events
 
@@ -164,6 +167,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `full-access-switch.ts`: FullAccessSwitch
 - `installed-app-changes.ts`: InstalledAppChanges
 - `installed-app-readings.ts`: InstalledAppReadings
+- `installed-apps-for-tools.ts`: AppForTools, ReadingForTool, StatusForTool, AppNotReadable, InstalledAppsForTools
 - `installed-apps.ts`: AppOnServer, FullAccessNeighbour, NotesHeld, InstalledApps
 - `latest-at-most.ts`: LatestAtMost
 - `notes-read.ts`: NotesRead
@@ -173,7 +177,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 ### domain/
 
 - `agent-calls.ts`: AgentCall, RunAsked, askedByUser, skipsProductionBackup, needsTheUser, ruledOn, backsUpFirstForAgents, refuseIfRuledOtherwise, RefusedCall, refusedCall
-- `agents-text.ts`: textForAgents, reasonForAgents
+- `agents-text.ts`: textForAgents, textForTools, reasonForAgents, reasonForTools
 - `any-command.ts`: CommandAsked, MAY_STILL_RUN, FULL_ACCESS_NOT_ON_SERVER, isOneVisibleLine, commandRuledOn, startCommand, commandCheckFailure, commandResultOf, endCommand
 - `commands-chat.ts`: PROPOSE_COMMANDS_TOOL, commandsChatTitle, commandsChatDraft
 - `full-access.ts`: FullAccess, FullAccessState, FULL_ACCESS_STATE_LABELS, fullAccessStateOf, allowsAnyCommand, FullAccessConfirmation, refuseUnconfirmed, withFullAccessCheck
@@ -186,7 +190,7 @@ InstalledAppsModule, ScriptedServerConnections, InstalledAppRepository, ServerCo
 - `output-masking.ts`: TextToHide, OUTPUT_KEPT_BYTES, printable, hideTexts, withoutStartOfText, hideSecretLookalikes, lineWithSecret, newestPart
 - `permissions.ts`: AgentPermission, AGENT_PERMISSION_LABELS, Permissions, permissionFor, isSeenByAgents
 - `proposed-commands.ts`: ProposedCommand, ProposedCommands, ProposedSetting, changesOf, proposedSettings, replacedBy
-- `record.ts`: RecordAuthor, Approver, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
+- `record.ts`: ReadingTool, RecordAuthor, authorName, Approver, RunEnding, OperationEntry, SettingEntry, RecordEntry, NewestReading, RecordShows, ListedEntry, LOOKS_KEPT_MS, OUTPUT_KEPT_MS, questionHintFor
 - `run-result.ts`: RunResult, KeptOutput, didNotStart, endedWith, keptOutput, keptOutputSoFar
 - `running-change.ts`: RunningChange, ConnectionLost, UpdateAfter, ChangeAsked, startChange, busyWords, followedUntil, askingServer, withOutputSoFar, withConnectionLost, ChangeOutcome, outcomeOfStart, outcomeOfFollowing, lostForGood, endChange, endOnRemoval
 - `server-events.ts`: ServerAdded, ServerChanged, ServerRemoved

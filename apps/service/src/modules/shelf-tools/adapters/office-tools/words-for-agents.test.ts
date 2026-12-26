@@ -34,6 +34,7 @@ const TOOL: ShelfTool = {
   lastVersion: 1,
   access: {},
   projects: {},
+  installedApps: {},
   sites: null,
   switchedOff: null,
   removed: null,
@@ -90,6 +91,7 @@ describe("the record as read_shelf_tool_record answers it", () => {
       at: AT,
       firstAt: new Date("2026-12-24T08:30:00Z"),
       repositories: [{ name: "acme/radar", reads: 3 }],
+      installedApps: [{ name: "Radar", reads: 2 }],
       files: { written: 3, moved: 0, deleted: 1 },
     };
     expect(recordWords([{ kind: "files", changes }], null)).toContain(

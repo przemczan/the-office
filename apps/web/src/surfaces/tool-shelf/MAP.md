@@ -7,6 +7,7 @@
 - The tool's own folder: on the Access tab `where-its-files-are.tsx`, on the Data tab `files-card.tsx`, worded by `own-folder-words.ts`; a file the tool opens for the user, `use-opened-file.ts` over the shell's `shelf-tools/`.
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
+- Picking a row's Installed apps (`installed-apps-picker.tsx`), a window (`pick-installed-apps-dialog.tsx`) or a step of the review, worded by `row-installed-apps.ts`; `own-choice.ts` says what either kind of row has picked.
 - A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
 - The question before a held tool opens a site it didn't name (`use-tool-links.ts`), over the shell's `shelf-tools/`.
 - The times it runs at (`tool-schedule.tsx`, `schedule-editor.tsx`, `schedule-words.ts`), on the Access tab and in the review.
@@ -27,6 +28,7 @@
 - The event `shelf-tool.event`: handed to the open page of its tool. The stream passes on only the types `src/api/shelf-tools.ts` names.
 - The event `shelf-tool.folders-changed`, from `src/api/shelf-tools-folder.ts`: everything of the tools is read again, the folders with it.
 - Files spaces: a tool's folder is a link into them, **Try again** is their connection check, and a file opens in the shell's `FilesSpaceLinkWindow`.
+- The Installed apps, from `src/api/installed-apps.ts`: an app removed since stays in a tool's picks, so rows count only those there.
 - The fire alarm's state, from the query of Now.
 - The shell's `shelf-tools/`: the question before a site, a file's window and what holds presses off, shared with a tool's Notification.
 - The shell's `ToolMark` (also on the chat card and the mention's chip) and `useAskInChat`, for the holder of Builds tools.
@@ -82,6 +84,7 @@
 - `examples.tsx`: Examples
 - `files-card.tsx`: FilesCard
 - `files-dialog.tsx`: filesTitle, FilesDialog, VersionFiles
+- `installed-apps-picker.tsx`: InstalledAppsPicker
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
 - `named-sites.ts`: allowedSites, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
@@ -90,7 +93,9 @@
 - `open-tool-page.tsx`: OpenToolPage
 - `open-tool.fixtures.tsx`: PASSES, opensVersionOne, tabOf, tell, frameOf, helloFrom
 - `opened-record.ts`: useOpenRecord
+- `own-choice.ts`: OwnChoice, ownChoiceOf, rowsWithNothingPicked
 - `own-folder-words.ts`: folderSizeWords, filesTroubleTitle
+- `pick-installed-apps-dialog.tsx`: PickInstalledAppsDialog
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
@@ -98,7 +103,8 @@
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
-- `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, rowsWithNothingPicked, pickedWords, pickingTitle, pickedNow
+- `row-installed-apps.ts`: takesInstalledApps, pickedAppsWords, pickingAppsTitle, withAppsThere, closedToAgentsWords
+- `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, isNothing, pickedWords, pickingTitle, pickedNow
 - `run-details.tsx`: RunDetails
 - `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
@@ -125,4 +131,4 @@
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend
 - `where-its-files-are.tsx`: WhereItsFilesAre
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx

@@ -23,11 +23,13 @@ import type {
   BackgroundError,
   BackgroundRunState,
   FileCounts,
+  InstalledAppCount,
   ReadCounts,
   RepositoryCount,
   RequestCount,
   RunEvent,
 } from "../../domain/background-run.js";
+import type { ToolInstalledApps } from "../../domain/row-installed-apps.js";
 import type { FolderLanding, FolderMoveState } from "../../domain/tool-folder.js";
 import type { AllowedSites } from "../../domain/named-sites.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
@@ -71,6 +73,8 @@ export const shelfTools = pgTable(
     projects: jsonb("projects").$type<NonNullable<OneChoice>>(),
     /** What is picked for each row; null for a tool the release before saved last. */
     rowProjects: jsonb("row_projects").$type<StoredRowProjects>(),
+    /** The Installed apps picked for each row that takes them. */
+    installedApps: jsonb("installed_apps").$type<ToolInstalledApps>().notNull().default({}),
     /** The sites it may reach; null for the whole internet. */
     sites: jsonb("sites").$type<NonNullable<AllowedSites>>(),
     dataFormat: integer("data_format").notNull().default(1),
@@ -268,6 +272,10 @@ export const shelfToolRuns = pgTable(
     logLinesLeftOut: integer("log_lines_left_out").notNull().default(0),
     reads: jsonb("reads").$type<ReadCounts>().notNull().default({}),
     repositories: jsonb("repositories").$type<readonly RepositoryCount[]>().notNull().default([]),
+    installedApps: jsonb("installed_apps")
+      .$type<readonly InstalledAppCount[]>()
+      .notNull()
+      .default([]),
     requests: jsonb("requests").$type<readonly RequestCount[]>().notNull().default([]),
     files: jsonb("files")
       .$type<FileCounts>()

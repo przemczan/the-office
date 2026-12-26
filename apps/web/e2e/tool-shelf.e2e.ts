@@ -14,6 +14,7 @@ import {
   shelfToolListSchema,
   taskSchema,
 } from "@the-office/contracts";
+import { addInstalledAppRead } from "./installed-apps.ts";
 import { createTemporaryRepository } from "./temporary-repository.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
@@ -606,6 +607,88 @@ test(
     await expect(tool.locator("#outcome")).toHaveText(
       "not-available: This Project's repository isn't on GitHub.",
     );
+    await repository.remove();
+  },
+);
+
+const APP_WATCH_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-installed-app-status": "To show whether your apps are well.",
+      "read-installed-app-logs": "To show the last errors.",
+    },
+    sites: {},
+  }),
+  "index.html": `<!doctype html>
+<title>App watch</title>
+<script src="office.js"></script>
+<label>App <input id="app" /></label>
+<button id="status">Read the status</button>
+<button id="logs">Read the logs</button>
+<pre id="outcome"></pre>
+<script type="module" src="watch.js"></script>`,
+  "watch.js": `const outcome = document.querySelector("#outcome");
+for (const reading of ["status", "logs"]) {
+  document.querySelector("#" + reading).addEventListener("click", async () => {
+    outcome.textContent = await office.installedApps[reading](document.querySelector("#app").value)
+      .then((answer) => JSON.stringify(answer), ({ code, message }) => code + ": " + message);
+  });
+}`,
+};
+
+test(
+  "a tool reads only the Installed apps picked, and the app's page names it",
+  { tag: "@full" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    const projectId = await addProject(page, repository.path);
+    const appName = uniqueName("Home");
+    const appId = await addInstalledAppRead(page.request, projectId, appName);
+    const name = uniqueName("App watch");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Shows whether your apps are well.",
+      versions: [{ changed: "Shows your apps.", files: APP_WATCH_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}`);
+    await button(page, "Review").click();
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await button(review, "Allow 2 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    const statusRow = "Read the status of Installed apps";
+    await button(page, `${statusRow}: No Installed app yet`).click();
+    const picking = page.getByRole("dialog", { name: "Installed apps whose status it may read" });
+    await expect(picking.getByText(appName).first()).toBeVisible();
+    await screenshotScenario(page, "access-pick-installed-apps");
+    await pickAndSave(page, appId);
+    await expect(button(page, `${statusRow}: 1 Installed app`)).toBeVisible();
+    await screenshotScenario(page, "access-installed-apps");
+
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    const tool = toolPage(page, name);
+    const outcome = tool.locator("#outcome");
+    await tool.getByLabel("App").fill(appId);
+    await tool.getByRole("button", { name: "Read the status" }).click();
+    await expect(outcome).toContainText('"health":"healthy"');
+    await expect(outcome).toContainText('"readAt"');
+    await expect(outcome).not.toContainText("set-up.lan");
+    const first = await outcome.textContent();
+    await tool.getByRole("button", { name: "Read the logs" }).click();
+    await expect(outcome).toContainText("no-installed-apps");
+    await tool.getByRole("button", { name: "Read the status" }).click();
+    await expect(outcome).toHaveText(first ?? "");
+
+    await page.goto(`/projects/${projectId}/installed-apps/${appId}`);
+    const reader = page.getByRole("listitem").filter({ hasText: name });
+    await expect(reader).toContainText("Status");
+    await screenshotScenario(page, "installed-app-tools-reading", { inView: reader });
+    await reader.getByRole("link", { name }).click();
+    await expect(button(page, `${statusRow}: 1 Installed app`)).toBeVisible();
     await repository.remove();
   },
 );

@@ -765,6 +765,7 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
   - **Status**: the version and the health, each with the line it was read from, over the masked output with those texts marked and the exit code; when it was read and **Read again**;
   - **Last runs**: the newest three changes, with **The whole record**;
   - **What Agents may do**: the level and what it comes to, with **Permissions**;
+  - **Tools that may read it**: each [Shelf tool](tool-shelf.md#access-tab) picked to read it, a link to its Access tab, with "Status and logs", "Status" or "Logs", and "· switched off" where so; else "None. You pick it for a tool on the tool's Access tab.";
   - **Notes**: their first lines, with **All Notes**.
 - **A new app** shows **Get it running** in its place: Set its commands, Run the setup on the Server, Choose what Agents may do, Write Notes for Agents (optional), each with its button and marked done once it is; Choose what Agents may do is done once a setting isn't Off; the list goes once the setup is checked and the first status is read.
 - **Logs**: the masked output, newest last, with when it was read, **Copy** and **Read again**; foot: "What the Logs command prints, newest last. Known secrets and what looks like one are hidden; Texts to hide adds more."

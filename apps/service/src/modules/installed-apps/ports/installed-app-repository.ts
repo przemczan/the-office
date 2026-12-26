@@ -71,6 +71,13 @@ export abstract class InstalledAppRepository {
   /** The newest run of the operation, however it ended. */
   abstract newestAsked(id: string, operation: Operation): Promise<OperationEntry | undefined>;
 
+  /** The newest run of the operation a Shelf tool asked for, however it ended. */
+  abstract newestOfTool(
+    id: string,
+    operation: LookOperation,
+    toolId: string,
+  ): Promise<OperationEntry | undefined>;
+
   /** Forgets the entries and the outputs kept long enough (spec §2.18, "How long the record is kept"). */
   abstract forgetOld(before: { readonly looks: Date; readonly outputs: Date }): Promise<void>;
 }

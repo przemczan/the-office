@@ -70,7 +70,16 @@ const withFiles = (
   asks: "read-only" | "read-and-write" = "read-and-write",
 ): ShelfTool => ({
   ...TOOL,
-  access: [{ key: "own-folder", reason: "To keep the reports.", asks, setting, projects: null }],
+  access: [
+    {
+      key: "own-folder",
+      reason: "To keep the reports.",
+      asks,
+      setting,
+      projects: null,
+      installedApps: null,
+    },
+  ],
 });
 
 async function openTab(tab: ReactNode, tool: ShelfTool = TOOL): Promise<HTMLElement> {

@@ -40,6 +40,11 @@ export function accessOfCall(call: ShelfToolAccessCall): {
   return { key, mayNot: shelfToolAccessEntry(key).mayNot };
 }
 
+/** What a refusal of the access says after "This tool may not". */
+export function mayNotOf(key: AccessKey): string {
+  return shelfToolAccessEntry(key).mayNot;
+}
+
 /** The access the users allowed a tool; what isn't there is Off. */
 export type ToolAccess = Readonly<Partial<Record<AccessKey, Exclude<AccessSetting, "off">>>>;
 

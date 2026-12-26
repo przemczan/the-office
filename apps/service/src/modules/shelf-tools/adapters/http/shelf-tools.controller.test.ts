@@ -18,6 +18,7 @@ import {
   shelfToolRefusedSitesSchema,
   shelfToolDataSchema,
   shelfToolSchema,
+  shelfToolsReadingAppSchema,
   type ShelfTool,
   type ShelfToolCallResponse,
   type ShelfToolPagePass,
@@ -51,6 +52,7 @@ import {
   CtosSession,
   EchoingInternet,
   EVERYWHERE,
+  INSTALLED_APPS,
   pickedForAll,
   RECORDS,
   shelfToolStandIns,
@@ -551,6 +553,57 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect((await call("read_shelf_tool", { toolId })).text).toContain(
       "reach-home-network is allowed",
     );
+  });
+});
+
+describe("a tool's Installed apps over HTTP", { timeout: 30_000 }, () => {
+  it("are picked by the user alone, never from a shared tab, and an app names its tools", async () => {
+    const toolId = await made("App watch");
+    const key = "read-installed-app-status";
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Reads the apps.",
+      write: [
+        {
+          path: "tool.json",
+          text: JSON.stringify({
+            format: 1,
+            page: "index.html",
+            access: { [key]: "To show the version." },
+            sites: {},
+          }),
+        },
+      ],
+    });
+    await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, {
+      access: { [key]: "allowed" },
+    });
+    const pick = (row: string) =>
+      send("PUT", `/shelf-tools/${toolId}/installed-apps`, {
+        key: row,
+        installedApps: [INSTALLED_APPS.open],
+      });
+    const toolsReading = async (appId: string) =>
+      shelfToolsReadingAppSchema.parse(
+        await (await send("GET", `/installed-apps/${appId}/shelf-tools`)).json(),
+      ).tools;
+    expect(await read(toolId)).toMatchObject({ access: [{ key, installedApps: [] }] });
+
+    tabs.operated = true;
+    const shared = await pick(key);
+    tabs.operated = false;
+    expect([shared.status, (await pick("read-installed-app-logs")).status]).toEqual([422, 422]);
+    expect(await toolsReading(INSTALLED_APPS.open)).toEqual([]);
+
+    expect((await pick(key)).status).toBe(200);
+    expect(await read(toolId)).toMatchObject({
+      access: [{ installedApps: [INSTALLED_APPS.open] }],
+    });
+    expect(await toolsReading(INSTALLED_APPS.open)).toMatchObject([
+      { id: toolId, name: "App watch", state: "on", status: true, logs: false },
+    ]);
+    expect(await toolsReading(INSTALLED_APPS.closed)).toEqual([]);
   });
 });
 

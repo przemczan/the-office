@@ -3,6 +3,8 @@ import {
   shelfToolAccessEntry,
   type ShelfToolMakerLackKey,
 } from "@the-office/contracts/shelf-tool-access-list";
+import type { AppReading } from "./installed-app-read.js";
+import { APP_READINGS, ROW_OF_READING, type ToolInstalledApps } from "./row-installed-apps.js";
 import type { ShelfToolAuthor } from "./shelf-tool.js";
 import { settingAsked, type AskedAccess } from "./tool-access.js";
 
@@ -13,6 +15,8 @@ export interface MakerRights extends Readonly<
   readonly web: boolean;
   /** Write files at Allowed, elsewhere than in the work's places too. */
   readonly writeFiles: boolean;
+  /** The Installed apps whose status, and whose logs, they may not read with nobody asked first. */
+  readonly closedApps: Readonly<Record<AppReading, readonly string[]>>;
 }
 
 /** What the access list asks of a maker: any command in that Thread too, the creates with nobody asked first. */
@@ -31,8 +35,15 @@ export type WaitReason =
   | { readonly kind: "older-data"; readonly by: ShelfToolAuthor }
   | { readonly kind: "made-from-waiting"; readonly version: number };
 
-/** Spec §2.19, "Authority and tools": what each access needs of the version's maker. */
-export function makerLacks(asked: AskedAccess, rights: MakerRights): WaitReason[] {
+/**
+ * Spec §2.19, "Authority and tools": what each access needs of the version's maker, for the
+ * Installed apps `picked` for the tool now.
+ */
+export function makerLacks(
+  asked: AskedAccess,
+  rights: MakerRights,
+  picked: ToolInstalledApps,
+): WaitReason[] {
   const lacks: MakerLack[] = [
     ...(rights.web ? [] : (["web"] as const)),
     ...SHELF_TOOL_MAKER_LACK_KEYS.filter((key) => {
@@ -40,6 +51,10 @@ export function makerLacks(asked: AskedAccess, rights: MakerRights): WaitReason[
       if (asked[key] === undefined || maker === null) return false;
       const { needs, needsToo } = maker;
       if (needs === "nothing-is-enough" || !rights[needs]) return true;
+      const reading = APP_READINGS.find((each) => ROW_OF_READING[each] === key);
+      if (reading && picked[key]?.some((id) => rights.closedApps[reading].includes(id))) {
+        return true;
+      }
       return (
         needsToo !== undefined &&
         needsToo.setting === settingAsked(asked, key) &&

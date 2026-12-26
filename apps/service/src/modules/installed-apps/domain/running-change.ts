@@ -11,7 +11,7 @@ import {
   type OperationCommand,
 } from "./operations.js";
 import { permissionFor, type AgentPermission } from "./permissions.js";
-import type { Approver, OperationEntry, RecordAuthor } from "./record.js";
+import { authorName, type Approver, type OperationEntry, type RecordAuthor } from "./record.js";
 import {
   didNotStart,
   endedWith,
@@ -115,8 +115,7 @@ function userWhoSkips({ by, approvedBy }: RunAsked): UserMention {
 
 /** Why a second change is refused: the one running, and who started it. */
 export function busyWords({ operation, by }: RunningChange): string {
-  const starter = by.kind === "office" ? "The Office" : by.name;
-  return `${OPERATION_LABELS[operation]} is running, started by ${starter}.`;
+  return `${OPERATION_LABELS[operation]} is running, started by ${authorName(by)}.`;
 }
 
 /** When The Office stops following it: its time limit, from the moment the Server was asked. */

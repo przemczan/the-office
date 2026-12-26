@@ -16,7 +16,7 @@ import type { InstalledAppMark, SetupCheck } from "../../domain/installed-app.js
 import type { Commands, RunAs, RunKind } from "../../domain/operations.js";
 import type { TextToHide } from "../../domain/output-masking.js";
 import type { Permissions } from "../../domain/permissions.js";
-import type { Approver, RecordAuthor, RunEnding } from "../../domain/record.js";
+import type { Approver, ReadingTool, RecordAuthor, RunEnding } from "../../domain/record.js";
 import type { RunningChange } from "../../domain/running-change.js";
 import type { ConfirmedHostKey, HostKey, UserMention } from "../../domain/server.js";
 import type { StatusFields, StatusReading } from "../../domain/status-reading.js";
@@ -127,7 +127,9 @@ export const installedAppRecordEntries = pgTable(
       .references(() => installedApps.id, { onDelete: "cascade" }),
     kind: text("kind").$type<"operation" | "setting">().notNull(),
     at: timestamp("at", { withTimezone: true }).notNull(),
-    by: jsonb("by").$type<RecordAuthor>().notNull(),
+    /** Of a Shelf tool's reading The Office, which the release before can read; `tool` says which. */
+    by: jsonb("by").$type<Exclude<RecordAuthor, { kind: "tool" }>>().notNull(),
+    tool: jsonb("tool").$type<ReadingTool>(),
     // A run's.
     operation: text("operation").$type<RunKind>(),
     why: text("why"),

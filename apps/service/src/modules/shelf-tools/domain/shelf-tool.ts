@@ -1,5 +1,6 @@
 import type { Declaration } from "./declaration.js";
 import type { AllowedSites } from "./named-sites.js";
+import type { ToolInstalledApps } from "./row-installed-apps.js";
 import type { ToolProjects } from "./row-projects.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
 import { BACKGROUND_ACCESS, SCHEDULE_ACCESS, type ToolAccess } from "./tool-access.js";
@@ -59,6 +60,7 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly access: ToolAccess;
   /** The Projects picked for each row allowed. */
   readonly projects: ToolProjects;
+  readonly installedApps: ToolInstalledApps;
   /** The internet sites it may reach. */
   readonly sites: AllowedSites;
   readonly switchedOff: DoneBy | null;

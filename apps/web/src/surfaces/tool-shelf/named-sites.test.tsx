@@ -34,7 +34,14 @@ const versionNaming = (number: number, sites: ShelfToolVersion["sites"]): ShelfT
 const heldWith = (sites: ShelfToolVersion["sites"]): ShelfTool => ({
   ...TOOL,
   waitingVersion: 2,
-  access: [{ ...STATS, setting: "allowed", projects: { projects: null, officeWide: true } }],
+  access: [
+    {
+      ...STATS,
+      setting: "allowed",
+      projects: { projects: null, officeWide: true },
+      installedApps: null,
+    },
+  ],
   sites: [{ ...NPM, allowed: true }],
   versions: [versionNaming(2, sites), versionNaming(1, [NPM])],
 });

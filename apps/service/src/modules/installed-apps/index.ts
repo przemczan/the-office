@@ -4,3 +4,10 @@ export { ScriptedServerConnections } from "./adapters/ssh/scripted-server-connec
 export { InstalledAppRepository } from "./ports/installed-app-repository.js";
 export { ServerConnections } from "./ports/server-connections.js";
 export { AppsForAgents, type AppForPerson } from "./adapters/office-tools/apps-for-agents.js";
+export {
+  AppNotReadable,
+  InstalledAppsForTools,
+  type AppForTools,
+  type ReadingForTool,
+  type StatusForTool,
+} from "./application/installed-apps-for-tools.js";

@@ -6,7 +6,7 @@ import { InstalledAppRefused } from "../domain/installed-app-refused.js";
 import { setupStateOf } from "../domain/installed-app.js";
 import { keepLook, lookResultOf, setupFailure } from "../domain/look.js";
 import { fingerprintOf, type LookOperation, type OperationCommand } from "../domain/operations.js";
-import type { NewestReading, OperationEntry } from "../domain/record.js";
+import type { NewestReading, OperationEntry, ReadingTool } from "../domain/record.js";
 import { didNotStart, type RunResult } from "../domain/run-result.js";
 import type { UserMention } from "../domain/server.js";
 import { InstalledAppProjects } from "../ports/installed-app-projects.js";
@@ -15,7 +15,7 @@ import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
 import { InstalledApps, type AppOnServer } from "./installed-apps.js";
 import { ServerQuestions, type TrustedApp } from "./server-questions.js";
 
-/** How old a reading may be before opening the app reads it again (spec §2.18, "When status is read"). */
+/** How old a reading may be before opening the app, or a Shelf tool, reads it again (spec §2.18, "When status is read"). */
 const READING_AGE_MS = 5 * 60_000;
 
 const THE_OFFICE: RunAsked = { by: { kind: "office" }, approvedBy: null };
@@ -25,6 +25,9 @@ const THE_OFFICE: RunAsked = { by: { kind: "office" }, approvedBy: null };
 export class InstalledAppReadings {
   /** The readings running now, by app, operation and command, so two readers share one. */
   private readonly running = new Map<string, Promise<OperationEntry>>();
+
+  /** The Shelf tools' readings running now, by tool, app and operation. */
+  private readonly runningForTools = new Map<string, Promise<OperationEntry>>();
 
   constructor(
     private readonly apps: InstalledApps,
@@ -59,6 +62,21 @@ export class InstalledAppReadings {
     const command = found.app.commands[operation];
     if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
     return this.look(await this.questions.trusted(found), operation, command, asked);
+  }
+
+  /**
+   * Runs Status or Logs for a Shelf tool, or answers its last run of it, however that ended, while
+   * it is too new to read again (spec §2.19.1, "Installed apps").
+   */
+  readForTool(id: string, operation: LookOperation, tool: ReadingTool): Promise<OperationEntry> {
+    const key = `${tool.id} ${id} ${operation}`;
+    const running = this.runningForTools.get(key);
+    if (running !== undefined) return running;
+    const reading = this.newestForTool(id, operation, tool).finally(() =>
+      this.runningForTools.delete(key),
+    );
+    this.runningForTools.set(key, reading);
+    return reading;
   }
 
   /**
@@ -98,13 +116,32 @@ export class InstalledAppReadings {
     return this.apps.get(id);
   }
 
+  private async newestForTool(
+    id: string,
+    operation: LookOperation,
+    tool: ReadingTool,
+  ): Promise<OperationEntry> {
+    const found = await this.apps.get(id);
+    const command = found.app.commands[operation];
+    if (command === undefined) throw new InstalledAppRefused(["No command yet."]);
+    const newest = await this.repository.newestOfTool(id, operation, tool.id);
+    if (newest !== undefined && !this.isOld(newest)) return newest;
+    return this.look(await this.questions.trusted(found), operation, command, {
+      by: { kind: "tool", toolId: tool.id, name: tool.name },
+      approvedBy: null,
+    });
+  }
+
+  private isOld({ at }: OperationEntry): boolean {
+    return at.getTime() < this.schedule.now().getTime() - READING_AGE_MS;
+  }
+
   private async isDue({ app, server }: AppOnServer, operation: LookOperation): Promise<boolean> {
     if (setupStateOf(app, server).state === "not-set-up") return false;
     if (server.confirmedHostKey === null || server.hostKeyToConfirm !== null) return false;
     if (await this.alarm.isOn()) return false;
     const asked = await this.repository.newestAsked(app.id, operation);
-    const oldest = this.schedule.now().getTime() - READING_AGE_MS;
-    return asked === undefined || asked.at.getTime() < oldest;
+    return asked === undefined || this.isOld(asked);
   }
 
   private shared(

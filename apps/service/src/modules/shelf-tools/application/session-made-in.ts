@@ -1,5 +1,7 @@
 import type { UserMention } from "../domain/shelf-tool.js";
 import { ShelfToolRefused } from "../domain/shelf-tool-refused.js";
+import type { AppReading } from "../domain/installed-app-read.js";
+import type { OfficeInstalledApps } from "../ports/office-installed-apps.js";
 import type { SessionMakers } from "../ports/session-makers.js";
 import type { MadeIn } from "./shelf-tools.js";
 
@@ -9,6 +11,7 @@ import type { MadeIn } from "./shelf-tools.js";
  */
 export async function madeInSession(
   makers: SessionMakers,
+  installedApps: OfficeInstalledApps,
   sessionId: string,
   allowedBy: UserMention | undefined,
 ): Promise<MadeIn> {
@@ -17,6 +20,9 @@ export async function madeInSession(
     throw new ShelfToolRefused(["The Office doesn't know whose session this is."]);
   }
   const { roleKey, askedBy, threadId } = maker;
+  const apps = await installedApps.list();
+  const closedTo = (reading: AppReading): string[] =>
+    apps.filter(({ openToAgents }) => !openToAgents[reading]).map(({ id }) => id);
   return {
     author: {
       kind: "person",
@@ -32,6 +38,8 @@ export async function madeInSession(
       createTasks: maker.mayCreateTasks,
       readFiles: maker.mayReadFiles,
       writeFiles: maker.mayWriteFiles,
+      lookAtApps: maker.mayLookAtApps,
+      closedApps: { status: closedTo("status"), logs: closedTo("logs") },
     },
   };
 }

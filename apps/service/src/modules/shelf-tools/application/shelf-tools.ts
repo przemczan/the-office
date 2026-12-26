@@ -22,6 +22,13 @@ import {
   type SitesBeyond,
 } from "../domain/named-sites.js";
 import {
+  installedAppsOfAllowed,
+  readingsOfApp,
+  withRowInstalledApps,
+  type ToolInstalledApps,
+} from "../domain/row-installed-apps.js";
+import type { AppReading } from "../domain/installed-app-read.js";
+import {
   projectsOfAllowed,
   withRowProjects,
   type RowProjects,
@@ -86,6 +93,8 @@ export interface VersionReview {
   readonly access: Readonly<Partial<Record<AccessKey, AccessSetting | undefined>>>;
   /** What they picked for each row not Off then; one left out stays as it is. */
   readonly projects?: Readonly<Partial<Record<AccessKey, RowProjects | undefined>>>;
+  /** The Installed apps they picked for each row that takes them; one left out stays as it is. */
+  readonly installedApps?: Readonly<Partial<Record<AccessKey, readonly string[] | undefined>>>;
   /** The sites they allow; left out, those `sitesInUse` gives. */
   readonly sites?: AllowedSites | undefined;
   /** The times it runs at; left out, the tool's own, else those the version suggests. */
@@ -116,6 +125,12 @@ export interface WaitingToolVersion {
   )[];
 }
 
+/** A tool that may read one Installed app, and what of it. */
+export interface ToolReadingApp {
+  readonly tool: ShelfTool;
+  readonly readings: Readonly<Record<AppReading, boolean>>;
+}
+
 /** The Tool shelf (spec §2.19): its tools, their versions and files, and the removed ones. */
 @Injectable()
 export class ShelfTools implements OnModuleInit {
@@ -132,6 +147,13 @@ export class ShelfTools implements OnModuleInit {
   /** The tools on the shelf, by name. */
   onShelf(): Promise<readonly ShelfTool[]> {
     return this.repository.onShelf();
+  }
+
+  /** The tools on the shelf that may read this Installed app, by name. */
+  async readingApp(appId: string): Promise<readonly ToolReadingApp[]> {
+    return (await this.onShelf())
+      .map((tool) => ({ tool, readings: readingsOfApp(tool, appId) }))
+      .filter(({ readings }) => readings.status || readings.logs);
   }
 
   /** The removed tools, the one removed last first. */
@@ -198,7 +220,7 @@ export class ShelfTools implements OnModuleInit {
     const { details, problems } = checkedDetails(given);
     const saved = checkedVersion([], { files: change, changed }, problems);
     const asked = saved.declaration.access;
-    const waitsFor = makerLacks(asked, rights);
+    const waitsFor = makerLacks(asked, rights, {});
     const waits = waitsFor.length > 0 || askedBeyond(asked, {}).length > 0;
     const tool: ShelfTool = {
       id: randomUUID(),
@@ -209,6 +231,7 @@ export class ShelfTools implements OnModuleInit {
       lastVersion: 1,
       access: {},
       projects: {},
+      installedApps: {},
       sites: waits ? null : sitesInUse(saved.declaration.sites, null),
       switchedOff: null,
       removed: null,
@@ -263,7 +286,7 @@ export class ShelfTools implements OnModuleInit {
         const number = tool.lastVersion + 1;
         const madeAt = this.schedule.now();
         const reasons: readonly WaitReason[] = [
-          ...makerLacks(declaration.access, rights),
+          ...makerLacks(declaration.access, rights, tool.installedApps),
           ...(madeFrom === tool.waitingVersion
             ? [{ kind: "made-from-waiting", version: madeFrom } as const]
             : []),
@@ -337,7 +360,14 @@ export class ShelfTools implements OnModuleInit {
   useReviewed(
     toolId: string,
     version: number,
-    { access: set, projects: picked = {}, sites, schedule, data: chosen }: VersionReview,
+    {
+      access: set,
+      projects: picked = {},
+      installedApps: apps = {},
+      sites,
+      schedule,
+      data: chosen,
+    }: VersionReview,
   ): Promise<ShelfTool> {
     return this.updated(toolId, (now) => {
       const { tool, versions, data } = now;
@@ -356,8 +386,12 @@ export class ShelfTools implements OnModuleInit {
       for (const [key, ofRow] of Object.entries(picked) as [AccessKey, RowProjects][]) {
         projects = withRowProjects(projects, access, key, ofRow);
       }
+      let installedApps: ToolInstalledApps = installedAppsOfAllowed(tool.installedApps, access);
+      for (const [key, ofRow] of Object.entries(apps) as [AccessKey, readonly string[]][]) {
+        installedApps = withRowInstalledApps(installedApps, access, key, ofRow);
+      }
       const change = inUse(
-        { ...now, tool: { ...tool, access, projects } },
+        { ...now, tool: { ...tool, access, projects, installedApps } },
         version,
         declaration,
         this.schedule.now(),
@@ -414,7 +448,14 @@ export class ShelfTools implements OnModuleInit {
   takeBackAccess(toolId: string, key: AccessKey): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool }) => {
       const { [key]: _takenBack, ...access } = tool.access;
-      return { tool: { ...tool, access, projects: projectsOfAllowed(tool.projects, access) } };
+      return {
+        tool: {
+          ...tool,
+          access,
+          projects: projectsOfAllowed(tool.projects, access),
+          installedApps: installedAppsOfAllowed(tool.installedApps, access),
+        },
+      };
     });
   }
 
@@ -427,6 +468,16 @@ export class ShelfTools implements OnModuleInit {
           (projects, key) => withRowProjects(projects, tool.access, key, picked),
           tool.projects,
         ),
+      },
+    }));
+  }
+
+  /** Picks the Installed apps of this row, counting from the tool's next call on. */
+  setInstalledApps(toolId: string, key: AccessKey, picked: readonly string[]): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({
+      tool: {
+        ...tool,
+        installedApps: withRowInstalledApps(tool.installedApps, tool.access, key, picked),
       },
     }));
   }
@@ -517,6 +568,7 @@ export class ShelfTools implements OnModuleInit {
         ...tool,
         access: {},
         projects: {},
+        installedApps: {},
         sites: tool.sites && [],
         removed: { by, at: this.schedule.now() },
       },
@@ -651,6 +703,7 @@ function inUse(
       waitingVersion: null,
       access: narrowed,
       projects: projectsOfAllowed(tool.projects, narrowed),
+      installedApps: installedAppsOfAllowed(tool.installedApps, narrowed),
       sites: sitesInUse(sites, tool.sites),
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),

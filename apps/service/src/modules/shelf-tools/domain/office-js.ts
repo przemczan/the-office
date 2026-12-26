@@ -202,6 +202,12 @@ ${channel}
     },
   });
 
+  const installedApps = Object.freeze({
+    list: async () => (await send({ call: "installed-apps.list" })).apps,
+    status: async (app) => send({ call: "installed-apps.status", app }),
+    logs: async (app) => send({ call: "installed-apps.logs", app }),
+  });
+
   // What isn't given is left to The Office; what it doesn't know, such as a state, it refuses.
   const create = async (record, given) => send({ ...asJson(given), call: "create." + record });
 
@@ -226,7 +232,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, create: createOffice, notify, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, installedApps, create: createOffice, notify, on, ${names.join(", ")} });
 })();
 `;
 

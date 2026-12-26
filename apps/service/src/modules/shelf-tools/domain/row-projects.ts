@@ -19,9 +19,10 @@ export type ToolProjects = Readonly<Partial<Record<AccessKey, RowProjects>>>;
 export const NOTHING_PICKED: RowProjects = { projects: [], officeWide: false };
 
 /** The rows a user picks Projects for. */
-export const ROWS_WITH_PROJECTS = SHELF_TOOL_ACCESS_KEYS.filter(
-  (key) => shelfToolAccessEntry(key).ownChoice !== null,
-);
+export const ROWS_WITH_PROJECTS = SHELF_TOOL_ACCESS_KEYS.filter((key) => {
+  const { ownChoice } = shelfToolAccessEntry(key);
+  return ownChoice === "projects" || ownChoice === "projects-and-office-wide";
+});
 
 export function takesOfficeWide(key: AccessKey): boolean {
   return shelfToolAccessEntry(key).ownChoice === "projects-and-office-wide";

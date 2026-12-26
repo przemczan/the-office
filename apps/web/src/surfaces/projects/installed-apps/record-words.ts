@@ -51,7 +51,7 @@ export type RecordLine =
   | { readonly kind: "entry"; readonly entry: RecordEntry }
   | { readonly kind: "readings"; readonly entries: readonly OperationEntry[] };
 
-/** Folds The Office's own Status readings that follow one another, two or more, into one line. */
+/** Folds The Office's own Status readings, and one Shelf tool's readings, that follow one another into one line. */
 export function recordLinesOf(entries: readonly RecordEntry[]): RecordLine[] {
   const lines: RecordLine[] = [];
   let readings: OperationEntry[] = [];
@@ -66,7 +66,8 @@ export function recordLinesOf(entries: readonly RecordEntry[]): RecordLine[] {
     readings = [];
   };
   for (const entry of entries) {
-    if (isOwnReading(entry)) {
+    if (isFoldedReading(entry)) {
+      if (readings[0] && !isSameReader(readings[0].by, entry.by)) settle();
       readings.push(entry);
       continue;
     }
@@ -77,8 +78,22 @@ export function recordLinesOf(entries: readonly RecordEntry[]): RecordLine[] {
   return lines;
 }
 
-function isOwnReading(entry: RecordEntry): entry is OperationEntry {
-  return entry.kind === "operation" && entry.operation === "status" && entry.by.kind === "office";
+function isFoldedReading(entry: RecordEntry): entry is OperationEntry {
+  if (entry.kind !== "operation") return false;
+  return entry.by.kind === "tool" || (entry.operation === "status" && entry.by.kind === "office");
+}
+
+function isSameReader(one: RecordAuthor, other: RecordAuthor): boolean {
+  if (one.kind === "tool" && other.kind === "tool") return one.toolId === other.toolId;
+  return one.kind === other.kind;
+}
+
+/** What folded readings read: "Status", "Logs" or "Status and Logs". */
+export function readingsLabel(entries: readonly OperationEntry[]): string {
+  const operations = (["status", "logs"] as const).filter((each) =>
+    entries.some(({ operation }) => operation === each),
+  );
+  return operations.map(operationLabel).join(" and ");
 }
 
 export function authorWords(by: RecordAuthor, userName: UserNamer): string {
@@ -87,6 +102,8 @@ export function authorWords(by: RecordAuthor, userName: UserNamer): string {
       return userName(by);
     case "office":
       return "The Office, as the page was open";
+    case "tool":
+      return `The tool ${by.name}`;
     case "person": {
       const where = by.taskId === null ? "in a chat" : "for a Task";
       const asked = by.askedBy ? `, asked by ${userName(by.askedBy, "you")}` : "";
@@ -95,9 +112,10 @@ export function authorWords(by: RecordAuthor, userName: UserNamer): string {
   }
 }
 
-/** Who started a run, within a sentence: "you", "Ann Lee", "Dwight". */
+/** Who started a run, within a sentence: "you", "Ann Lee", "Dwight", "the tool App watch". */
 export function starterWords(by: RecordAuthor, userName: UserNamer): string {
   if (by.kind === "user") return userName(by, "you");
+  if (by.kind === "tool") return `the tool ${by.name}`;
   return by.kind === "office" ? "The Office" : by.name;
 }
 

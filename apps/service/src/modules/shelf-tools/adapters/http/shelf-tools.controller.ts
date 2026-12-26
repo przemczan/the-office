@@ -23,6 +23,7 @@ import {
   type ShelfToolList,
   type ShelfToolLook,
   type ShelfToolPagePass,
+  type ShelfToolsReadingApp,
 } from "@the-office/contracts";
 import type { Request } from "express";
 import { z } from "zod";
@@ -35,11 +36,17 @@ import { ShelfToolRefused } from "../../domain/shelf-tool-refused.js";
 import { textOf } from "../../domain/tool-files.js";
 import { OpenTools } from "./open-tools.js";
 import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
-import { toExampleResponse, toRemovedResponse, toSummaryResponse } from "./shelf-tool-responses.js";
+import {
+  toExampleResponse,
+  toReadingAppResponse,
+  toRemovedResponse,
+  toSummaryResponse,
+} from "./shelf-tool-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const toolParamsSchema = z.object({ toolId: z.uuid() });
 type ToolParams = z.infer<typeof toolParamsSchema>;
+const appParamsSchema = z.object({ appId: z.uuid() });
 const versionParamsSchema = toolParamsSchema.extend({
   version: z.coerce.number().int().positive(),
 });
@@ -71,6 +78,14 @@ export class ShelfToolsController {
       examples: examples.map(toExampleResponse),
       removedCount: removed.length,
     };
+  }
+
+  /** Which tools may read an Installed app, for the app's own page. */
+  @Get("installed-apps/:appId/shelf-tools")
+  async readingApp(
+    @Param(new ContractPipe(appParamsSchema)) { appId }: z.infer<typeof appParamsSchema>,
+  ): Promise<ShelfToolsReadingApp> {
+    return toReadingAppResponse(await this.tools.readingApp(appId));
   }
 
   @Get("shelf-tools/:toolId")

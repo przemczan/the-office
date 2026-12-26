@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { RECEIVED_BYTES } from "../domain/internet-limits.js";
+import type { InstalledAppRead } from "../domain/installed-app-read.js";
 import type { OfficeRead } from "../domain/office-read.js";
 import type { RepositoryRead } from "../domain/repository-read.js";
 import {
@@ -31,6 +32,7 @@ import {
   type ValuesWriter,
 } from "../ports/saved-data-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
+import { InstalledAppReads } from "./installed-app-reads.js";
 import { OfficeReads } from "./office-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { RepositoryReads } from "./repository-reads.js";
@@ -70,6 +72,7 @@ export class ToolCalls {
     private readonly internet: Internet,
     private readonly office: OfficeReads,
     private readonly repositories: RepositoryReads,
+    private readonly installedApps: InstalledAppReads,
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
     private readonly files: ToolFileCalls,
@@ -123,6 +126,10 @@ export class ToolCalls {
       case "repository.files":
       case "repository.file":
         return this.readRepository(opened, call);
+      case "installed-apps.list":
+      case "installed-apps.status":
+      case "installed-apps.logs":
+        return this.readInstalledApps(opened, call);
       default:
         return this.readOffice(opened, call);
     }
@@ -243,6 +250,13 @@ export class ToolCalls {
     const tool = await this.allowed(opened, asked.call);
     const picked = pickedFor(tool, accessOfCall(asked.call).key);
     return this.repositories.answer(tool.id, asked, picked);
+  }
+
+  private async readInstalledApps(
+    { toolId }: OpenedTool,
+    asked: InstalledAppRead,
+  ): Promise<unknown> {
+    return this.installedApps.answer(runningTool(await this.tools.find(toolId)), asked);
   }
 
   /** Whether the user's page may open a record: the one it names isn't looked at, so nothing is said of it. */

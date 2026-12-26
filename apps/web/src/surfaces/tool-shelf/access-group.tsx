@@ -1,7 +1,7 @@
 import { Badge, Card, FoldButton, usePhone } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { settingCountWords, type AccessGroupRows } from "./access-groups.ts";
-import { rowsWithNothingPicked } from "./row-projects.ts";
+import { rowsWithNothingPicked } from "./own-choice.ts";
 
 /** One group of the Access tab, a card, which a phone folds under its head. */
 export function AccessGroup({

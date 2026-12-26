@@ -48,6 +48,8 @@ const BY_CTO = {
     createTasks: true,
     readFiles: true,
     writeFiles: true,
+    lookAtApps: true,
+    closedApps: { status: [], logs: [] },
   },
 } as const;
 

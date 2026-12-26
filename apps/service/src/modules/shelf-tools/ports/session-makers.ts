@@ -15,6 +15,8 @@ export interface SessionMaker {
   /** Whether their Authority has Read files at Allowed, and Write files wherever they write. */
   readonly mayReadFiles: boolean;
   readonly mayWriteFiles: boolean;
+  /** Whether their Authority has Look at apps at Allowed. */
+  readonly mayLookAtApps: boolean;
 }
 
 /** Who works in an engine session. */

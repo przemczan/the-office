@@ -34,6 +34,7 @@ import {
 import type {
   ListedEntry,
   OperationEntry,
+  RecordAuthor,
   RecordEntry,
   RecordShows,
   RunEnding,
@@ -236,6 +237,14 @@ export class PostgresInstalledAppRepository extends InstalledAppRepository {
     return this.newestRun(and(ofOperation(id, operation), ended));
   }
 
+  newestOfTool(
+    id: string,
+    operation: LookOperation,
+    toolId: string,
+  ): Promise<OperationEntry | undefined> {
+    return this.newestRun(and(ofOperation(id, operation), isOfTool(toolId)));
+  }
+
   newestAsked(id: string, operation: Operation): Promise<OperationEntry | undefined> {
     return this.newestRun(ofOperation(id, operation));
   }
@@ -315,8 +324,18 @@ async function addEntries(
 ): Promise<void> {
   for (const entry of entries) {
     if (entry.kind === "operation") await addRun(transaction, entry);
-    else await transaction.insert(installedAppRecordEntries).values(entry);
+    else
+      await transaction
+        .insert(installedAppRecordEntries)
+        .values({ ...entry, ...storedAuthor(entry.by) });
   }
+}
+
+/** The release before knows no tool as an author, so its own column says which one it was. */
+function storedAuthor(by: RecordAuthor): Pick<EntryRow, "by" | "tool"> {
+  return by.kind === "tool"
+    ? { by: { kind: "office" }, tool: { id: by.toolId, name: by.name } }
+    : { by, tool: null };
 }
 
 /** Adds a run, or goes on with its entry while it hasn't ended; an ended one never changes here. */
@@ -325,7 +344,7 @@ async function addRun(transaction: Transaction, run: OperationEntry): Promise<vo
   const { endedAt, ending, reason, exitCode, versionBefore, output, cutBytes } = run;
   await transaction
     .insert(installedAppRecordEntries)
-    .values(run)
+    .values({ ...run, ...storedAuthor(run.by) })
     .onConflictDoUpdate({
       target: installedAppRecordEntries.id,
       set: {
@@ -343,14 +362,15 @@ async function addRun(transaction: Transaction, run: OperationEntry): Promise<vo
 
 /**
  * Of Status and Logs only the newest output is kept (spec §2.18, "How long the record is kept").
- * One cut off replaces only one cut off before it, as the page still shows the last that ended.
+ * One cut off replaces only one cut off before it, as the page still shows the last that ended. A
+ * Shelf tool's stays until that tool reads again, as it is answered with it meanwhile.
  */
 async function forgetEarlierOutputs(
   transaction: Transaction,
-  { installedAppId, operation, ending, output }: OperationEntry,
+  { installedAppId, operation, by, ending, output }: OperationEntry,
 ): Promise<void> {
   if (!LOOKS.some((look) => look === operation) || output === null) return;
-  const { ending: earlierEnding } = installedAppRecordEntries;
+  const { ending: earlierEnding, tool: earlierTool } = installedAppRecordEntries;
   const replaced = ENDED.some((ended) => ended === ending)
     ? undefined
     : or(isNull(earlierEnding), notInArray(earlierEnding, [...ENDED]));
@@ -361,6 +381,7 @@ async function forgetEarlierOutputs(
       and(
         ofOperation(installedAppId, operation),
         isNotNull(installedAppRecordEntries.output),
+        by.kind === "tool" ? or(isNull(earlierTool), isOfTool(by.toolId)) : isNull(earlierTool),
         replaced,
       ),
     );
@@ -388,6 +409,10 @@ async function maskKeptOutputs(
 
 function stillThere(id: string): SQL | undefined {
   return and(eq(installedApps.id, id), isNull(installedApps.removedAt));
+}
+
+function isOfTool(toolId: string): SQL {
+  return sql`${installedAppRecordEntries.tool}->>'id' = ${toolId}`;
 }
 
 function ofOperation(installedAppId: string, operation: RunKind): SQL | undefined {
@@ -525,7 +550,8 @@ function removedAppOf(row: AppRow): RemovedInstalledApp {
 }
 
 function entryOf(row: EntryRow): RecordEntry {
-  const { id, installedAppId, at, by, kind } = row;
+  const { id, installedAppId, at, kind, tool } = row;
+  const by: RecordAuthor = tool ? { kind: "tool", toolId: tool.id, name: tool.name } : row.by;
   const base = { id, installedAppId, at, by };
   if (kind === "setting") {
     const { from, to, proposedBy } = row;

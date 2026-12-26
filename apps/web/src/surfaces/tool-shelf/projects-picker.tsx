@@ -78,7 +78,7 @@ export function ProjectsPicker({
         />
       )}
       {offered.length > 0 && (
-        <div className="tool-pick-projects">
+        <div className="tool-pick-list">
           <CheckboxList
             label="Projects"
             disabled={disabled || every}

@@ -8,6 +8,7 @@ import {
 import { OfficeAlarm } from "./ports/office-alarm.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
+import type { AppReading, OfficeInstalledApp } from "./domain/installed-app-read.js";
 import type { RepositoryRead } from "./domain/repository-read.js";
 import { ROWS_WITH_PROJECTS, type RowProjects, type ToolProjects } from "./domain/row-projects.js";
 import type { AccessKey, AccessSetting } from "./domain/tool-access.js";
@@ -25,6 +26,7 @@ import {
   type TasksQuery,
   type WholeTaskRecord,
 } from "./ports/office-records.js";
+import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SessionMakers, type SessionMaker } from "./ports/session-makers.js";
@@ -62,6 +64,7 @@ export class CtosSession extends SessionMakers {
   mayCreateTasks = true;
   mayReadFiles = true;
   mayWriteFiles = true;
+  mayLookAtApps = true;
 
   makerIn(sessionId: string): Promise<SessionMaker | undefined> {
     return Promise.resolve(
@@ -76,6 +79,7 @@ export class CtosSession extends SessionMakers {
             mayCreateTasks: this.mayCreateTasks,
             mayReadFiles: this.mayReadFiles,
             mayWriteFiles: this.mayWriteFiles,
+            mayLookAtApps: this.mayLookAtApps,
           }
         : undefined,
     );
@@ -344,10 +348,50 @@ export class RecordedRepositories extends OfficeRepositories {
   }
 }
 
+export const INSTALLED_APPS = {
+  open: "50000000-0000-4000-8000-000000000001",
+  closed: "50000000-0000-4000-8000-000000000002",
+} as const;
+
+/** Two Installed apps, the second one's logs closed to Agents. */
+export class RecordedInstalledApps extends OfficeInstalledApps {
+  readonly asked: { readonly appId: string; readonly reading: AppReading }[] = [];
+
+  list(): Promise<readonly OfficeInstalledApp[]> {
+    const app = { projectId: "shown", projectName: "Shown", mark: "production" as const };
+    return Promise.resolve([
+      {
+        ...app,
+        id: INSTALLED_APPS.open,
+        name: "Radar",
+        openToAgents: { status: true, logs: true },
+      },
+      {
+        ...app,
+        id: INSTALLED_APPS.closed,
+        name: "Ledger",
+        openToAgents: { status: true, logs: false },
+      },
+    ]);
+  }
+
+  read(appId: string, reading: AppReading): Promise<object> {
+    this.asked.push({ appId, reading });
+    return Promise.resolve({
+      readAt: AT,
+      ending: "succeeded",
+      reason: null,
+      output: `${reading} of it`,
+      ...(reading === "status" && { version: "1.2.0", health: "healthy" }),
+    });
+  }
+}
+
 export function officeRecordStandIns(
   given?: OfficeStats,
   creates: OfficeCreates = new RecordedCreates(),
   repositories: OfficeRepositories = new RecordedRepositories(),
+  installedApps: OfficeInstalledApps = new RecordedInstalledApps(),
 ) {
   const { projects, work, stats } = officeRecords(given);
   return [
@@ -356,6 +400,7 @@ export function officeRecordStandIns(
     { provide: OfficeStats, useValue: stats },
     { provide: OfficeCreates, useValue: creates },
     { provide: OfficeRepositories, useValue: repositories },
+    { provide: OfficeInstalledApps, useValue: installedApps },
   ];
 }
 

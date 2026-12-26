@@ -32,15 +32,17 @@ import { AccessRow } from "./access-row.tsx";
 import { DataToStartWith, useStartingData } from "./data-to-start-with.tsx";
 import { filesTitle, VersionFiles } from "./files-dialog.tsx";
 import { focusFirstNothingPicked, NothingPicked } from "./nothing-picked.tsx";
+import { InstalledAppsPicker } from "./installed-apps-picker.tsx";
 import { openLimits, sentToWords, sitesWithVersion, waysOpenWords } from "./named-sites.ts";
 import { useOpenTool } from "./open-tool-context.ts";
+import { rowsWithNothingPicked } from "./own-choice.ts";
 import { ProjectsPicker } from "./projects-picker.tsx";
+import { pickingAppsTitle, takesInstalledApps } from "./row-installed-apps.ts";
 import {
   NOTHING_PICKED,
   pickedNow,
   pickingTitle,
   rowsToPickFor,
-  rowsWithNothingPicked,
   takesOfficeWide,
   takesProjects,
   type PickTarget,
@@ -96,6 +98,13 @@ interface PickingStep {
   readonly picked: ShelfToolRowProjects;
 }
 
+/** The same for the Installed apps of one row. */
+interface PickingAppsStep {
+  readonly row: ShelfToolAccessKey;
+  readonly before: readonly string[];
+  readonly picked: readonly string[];
+}
+
 /** Reviewing a version (spec screens/tool-shelf.md): what it asks for, and the user's choice of it. */
 function ReviewDialog({
   tool,
@@ -114,9 +123,13 @@ function ReviewDialog({
   const [projects, setProjects] = useState<
     Partial<Record<ShelfToolAccessKey, ShelfToolRowProjects>>
   >({});
+  const [installedApps, setInstalledApps] = useState<
+    Partial<Record<ShelfToolAccessKey, readonly string[]>>
+  >({});
   const [refusedSites, setRefusedSites] = useState<readonly string[]>([]);
   const [times, setTimes] = useState<ShelfToolSchedule>();
   const [picking, setPicking] = useState<PickingStep>();
+  const [pickingApps, setPickingApps] = useState<PickingAppsStep>();
   const shown = useRef<HTMLDivElement>(null);
   const whereItSends = useRef<HTMLElement>(null);
   const [showsFiles, setShowsFiles] = useState(false);
@@ -129,10 +142,14 @@ function ReviewDialog({
     ...access,
     setting: settings[access.key] ?? startingSetting(access),
     projects: takesProjects(access.key) ? (projects[access.key] ?? NOTHING_PICKED) : null,
+    installedApps: takesInstalledApps(access.key) ? [...(installedApps[access.key] ?? [])] : null,
   }));
   const toPickFor = rowsToPickFor(asked);
   const already = allowedAlready(tool, version);
   const given = asked.filter(({ setting }) => setting !== "off");
+  const pickedApps = given.flatMap(({ key, installedApps: picked }) =>
+    picked === null ? [] : [[key, picked] as const],
+  );
   // Given as they show, so the tool runs at the times the user read.
   const schedule = given.some(({ key }) => key === "run-on-schedule")
     ? (times ?? startingTimes(tool, version))
@@ -152,6 +169,15 @@ function ReviewDialog({
     if (choosing.isPending) return;
     const before = pickedNow(target);
     setPicking({ target, before, picked: before });
+  };
+  const pickAppsFor = (row: ShelfToolAccess): void => {
+    if (choosing.isPending) return;
+    const before = row.installedApps ?? [];
+    setPickingApps({ row: row.key, before, picked: before });
+  };
+  const savePickedApps = ({ row, picked }: PickingAppsStep): void => {
+    setInstalledApps((now) => ({ ...now, [row]: picked }));
+    setPickingApps(undefined);
   };
   const savePicked = ({ target, picked }: PickingStep): void => {
     setProjects((now) => ({
@@ -173,6 +199,7 @@ function ReviewDialog({
         ...(choice === "as-set" && {
           access: Object.fromEntries(asked.map(({ key, setting }) => [key, setting])),
           projects: Object.fromEntries(toPickFor.map(({ key, projects: picked }) => [key, picked])),
+          ...(pickedApps.length > 0 && { installedApps: Object.fromEntries(pickedApps) }),
           ...(beyond.length > 0 && { sites: sites && namesOf(sites) }),
           ...(schedule && { schedule }),
         }),
@@ -232,25 +259,45 @@ function ReviewDialog({
               onCancel: () => setShowsFiles(false),
               takesWindow: { title: filesTitle(number), unsavedChanges: false },
             }
-          : picking && {
-              content: (
-                <ProjectsPicker
-                  target={picking.target}
-                  value={picking.picked}
-                  onChange={(picked) => setPicking({ ...picking, picked })}
-                />
-              ),
-              actions: (
-                <Button variant="primary" onClick={() => savePicked(picking)}>
-                  Save
-                </Button>
-              ),
-              onCancel: () => setPicking(undefined),
-              takesWindow: {
-                title: pickingTitle(picking.target),
-                unsavedChanges: picking.picked !== picking.before,
-              },
-            }
+          : pickingApps
+            ? {
+                content: (
+                  <InstalledAppsPicker
+                    row={pickingApps.row}
+                    value={pickingApps.picked}
+                    onChange={(picked) => setPickingApps({ ...pickingApps, picked })}
+                  />
+                ),
+                actions: (
+                  <Button variant="primary" onClick={() => savePickedApps(pickingApps)}>
+                    Save
+                  </Button>
+                ),
+                onCancel: () => setPickingApps(undefined),
+                takesWindow: {
+                  title: pickingAppsTitle(pickingApps.row),
+                  unsavedChanges: pickingApps.picked !== pickingApps.before,
+                },
+              }
+            : picking && {
+                content: (
+                  <ProjectsPicker
+                    target={picking.target}
+                    value={picking.picked}
+                    onChange={(picked) => setPicking({ ...picking, picked })}
+                  />
+                ),
+                actions: (
+                  <Button variant="primary" onClick={() => savePicked(picking)}>
+                    Save
+                  </Button>
+                ),
+                onCancel: () => setPicking(undefined),
+                takesWindow: {
+                  title: pickingTitle(picking.target),
+                  unsavedChanges: picking.picked !== picking.before,
+                },
+              }
       }
       onClose={onClose}
       aboveBar={
@@ -343,7 +390,11 @@ function ReviewDialog({
                           setSettings((now) => ({ ...now, [row.key]: setting }));
                         }
                       }}
-                      onPick={() => pickFor({ rows: [row], allRows: false })}
+                      onPick={() =>
+                        takesInstalledApps(row.key)
+                          ? pickAppsFor(row)
+                          : pickFor({ rows: [row], allRows: false })
+                      }
                     >
                       {row.key === "run-on-schedule" && schedule && (
                         <ReviewedSchedule

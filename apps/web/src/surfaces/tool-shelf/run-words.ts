@@ -79,12 +79,12 @@ const READ_NAMES: Readonly<Record<Exclude<ShelfToolReadKind, "stats">, string>> 
 };
 
 /** What it read, as "3 Projects, 14 Tasks". Of Stats the count is of answers, so it isn't told. */
-export function readWords({ read, repositories }: ShelfToolRecordRun): string {
+export function readWords({ read, repositories, installedApps }: ShelfToolRecordRun): string {
   const counts = Object.entries(READ_NAMES).flatMap(([kind, name]) => {
     const count = read[kind as keyof typeof READ_NAMES] ?? 0;
     return count === 0 ? [] : [countWords(count, name)];
   });
-  const names = repositories.map(({ name }) => name);
+  const names = [...repositories, ...installedApps].map(({ name }) => name);
   return [...counts, ...(read.stats ? ["Stats figures"] : []), ...names].join(", ") || "Nothing";
 }
 

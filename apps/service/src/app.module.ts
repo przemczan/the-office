@@ -301,9 +301,14 @@ export class AppModule {
       attachmentContents: AttachmentContentsOfWork,
       roleAuthorities: RoleCards,
     });
+    // The Installed apps: Projects' names and Secret variables' masks, Work's fire alarm, and the
+    // chats that propose their commands, with who onboards Projects.
+    const installedApps = InstalledAppsModule.register({
+      imports: [projects, work, conversations, PeopleModule, EngineModule],
+    });
     // The Tool shelf: Conversations' sessions, Threads and cards, the tabs an Agent operates, and the
-    // Role cards that give Web, for what tools read, Projects, Work and GitHub, and for the folders tools keep
-    // files in, the Files spaces.
+    // Role cards that give Web, for what tools read, Projects, Work, GitHub and the
+    // Installed apps, and for the folders tools keep files in, the Files spaces.
     const shelfTools = ShelfToolsModule.register({
       imports: [
         conversations,
@@ -314,6 +319,7 @@ export class AppModule {
         work,
         github,
         files,
+        installedApps,
       ],
       fontsFolder: join(officeCheckout, "design-system", "assets", "fonts"),
       examplesFolder: join(officeCheckout, "apps", "service", "shelf-tool-examples"),
@@ -403,11 +409,6 @@ export class AppModule {
         EngineModule,
         PromptTemplatesModule,
       ],
-    });
-    // The Installed apps: Projects' names and Secret variables' masks, Work's fire alarm, and the
-    // chats that propose their commands, with who onboards Projects.
-    const installedApps = InstalledAppsModule.register({
-      imports: [projects, work, conversations, PeopleModule, EngineModule],
     });
     return {
       module: AppModule,

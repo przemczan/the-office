@@ -82,6 +82,7 @@ function toRecordRun(run: ToolRun): ShelfToolRecordRun {
     error: run.error,
     read: run.reads,
     repositories: [...run.repositories],
+    installedApps: [...run.installedApps],
     requests: run.requests.map((request) => ({ ...request, refused: request.refused ?? 0 })),
     files: run.files,
     logLines: run.logLines,

@@ -98,7 +98,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
     - its error in a red block with the file and line;
     - When, with how long it took, and Version;
     - What set it off: each event, a link to its record (a request's to its entry here), with the states before and after and when;
-    - What it read, "3 Projects, 14 Tasks, acme/radar", each repository by its name, or "Nothing";
+    - What it read, "3 Projects, 14 Tasks, acme/radar", each repository and Installed app by its name, or "Nothing";
     - Its files, only when it changed any: "3 written, 1 deleted";
     - Internet: a line per site, "2 requests, 12 KB, 1 failed", with "1 refused, as it didn't name this site", or "Nothing";
     - Tries: whether its events were given the first time or the second;
@@ -111,7 +111,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 - What the version in use asks for, in **groups**, each a card, only those with a row but the last, which always shows:
   - **Reads:** Projects, Tasks, Initiatives and Roadmaps, Ideas, Stats;
-  - **Private things it reads:** repositories, with their Projects;
+  - **Private things it reads:** repositories, with their Projects; the status and the logs of Installed apps, each with its own apps;
   - **Creates, changes and starts:** Ideas, Tasks;
   - **Files:** its own folder, with Off, Read only and Read and write, none past what the version asks for; under it "Its folder: NAS › tools/Release radar", a link, and what keeps it from its files, with **Choose one in Settings** or **See its Data tab**;
   - **When it runs:** Runs in the background;
@@ -121,8 +121,13 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **While any reading is Allowed and the tool names no sites,** a warning over the groups: "It can send anything it reads anywhere on the internet", "Set reading to Off if you wouldn't be fine with that." It says "your home network" in place of "reading" when that is all the tool may read.
 - **A row:** what it is and what it lets the tool do, "The tool says:" with its reason, and its setting at the end, a segmented control of Off, Asked first and Allowed as the [access list](../2.19-tool-shelf.md#the-access-list) has them.
   - Under them, while it isn't Off, its Projects as a button: "In 3 Projects", "In every Project, later ones too", each with "and Office-wide" when ticked, "Office-wide alone", or "In no Project yet" (amber).
+  - On the rows of Installed apps the button says "2 Installed apps", or "No Installed app yet" (amber). They count among the rows with nothing picked; an app removed from The Office doesn't count.
 - **Picking:** the button opens a small window named after the row, **Where it may read Tasks**: **Every Project** ("and those added later"), or the Projects with their marks as checkboxes, with a search over 10; under a line of its own **Office-wide**, on the rows that have it; **Save**, once something is changed, and **Close**.
-- **Pick Projects for all rows** is the same window, **Projects for all rows**, "The same Projects on 5 rows. You can change each after." It counts the rows that aren't Off, and starts with what they have when they all have the same.
+- **Picking Installed apps:** the same small window, **Installed apps whose status it may read** or **Installed apps whose logs it may read**, with "An app you add later isn't picked by itself."
+  - Each app is a checkbox with its name, "NotHomeAlone · on Home server" and Production or Test, with a search over 10.
+  - Where Agents may not read it themselves, in amber: "Agents may not read these logs. What this tool reads, they can find in its log."; for the status, "this status".
+  - With none in The Office: "No Installed app yet. Add one on a Project's page, under Installed apps."
+- **Pick Projects for all rows** is the same window, **Projects for all rows**, "The same Projects on 5 rows. You can change each after." It counts the rows that aren't Off, and starts with what they have when they all have the same. The rows of Installed apps aren't in it.
 - Each change counts at once, one that widens too, as the user makes it.
 - **Runs in the background** also says "What sets it off: when a Task is Done."
   - While it is stopped, the red block of the [notice](#tool-tab), with **Start again**.
@@ -144,17 +149,15 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 > **Built in part** ([the design](../../design/tool-powers.html)): **Tells and opens**, the [schedule](#its-schedule) in **When it runs**, and nothing else here. It adds to the tab above.
 
 - **More groups,** in this order among the others:
-  - in **Private things it reads:** Threads, Attachments, the status and the logs of Installed apps;
+  - in **Private things it reads:** Threads, Attachments;
   - in **Creates, changes and starts:** changes and starts;
   - **People and tokens:** Ask people, then the [daily token limit](#daily-token-limit), which Starts shares;
   - **Tells and opens:** Notifications, opening records;
   - in **When it runs:** a [schedule](#its-schedule);
   - **[Secrets](#its-secrets)**, before Where it can send things.
-- **A row's own choice** may be apps or people: "2 Installed apps", "Andy", and in amber "No Installed app yet", "Nobody yet". The rows with nothing picked count these too.
+- **A row's own choice** may be people: "Andy", and in amber "Nobody yet". The rows with nothing picked count these too.
   - "Given by <name> on <date>" is on its info mark; a person's shows their name in the row too.
-- **Picking,** in the same window:
-  - for Installed apps: the apps, each with its Project, its Server and Production or Test, and "Agents may not read these logs. What this tool reads, they can find in its log." where so;
-  - for people: each with their Avatar and Role; the Caretaker isn't listed.
+- **Picking people,** in the same window: each with their Avatar and Role; the Caretaker isn't listed.
 - **Where it can send things** also shows the requests of the last 7 days, to each named site, or to each site and device of a tool that names none, a device marked "at home".
 
 #### Daily token limit

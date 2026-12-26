@@ -579,9 +579,9 @@
 }
 
 /* ---- picking the Projects of a row, or of all rows */
-.tool-pick-projects {
+.tool-pick-list {
   max-height: min(300px, 40vh);
-  /* Room for the outline of the Project in focus, which the scroll would cut. */
+  /* Room for the outline of the line in focus, which the scroll would cut. */
   padding: 3px;
   overflow-y: auto;
 }
@@ -589,6 +589,23 @@
 .tool-pick-office-wide {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
+}
+
+.tool-pick-app {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-pick-app > small {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.tool-pick-app > small.tool-pick-app-closed {
+  color: var(--warning-fg);
 }
 
 .tool-pick-hint {

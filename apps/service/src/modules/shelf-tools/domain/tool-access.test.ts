@@ -14,6 +14,8 @@ const EVERY_RIGHT: MakerRights = {
   createTasks: true,
   readFiles: true,
   writeFiles: true,
+  lookAtApps: true,
+  closedApps: { status: [], logs: [] },
 };
 
 function problemsWith(ownFolder: unknown): readonly string[] {
@@ -59,11 +61,11 @@ describe("the access to Files", () => {
 
   it("needs Write files of the maker only for Read and write", () => {
     const readsAlone = { ...EVERY_RIGHT, writeFiles: false };
-    expect(makerLacks(READS, readsAlone)).toEqual([]);
-    expect(makerLacks(WRITES, readsAlone)).toEqual([
+    expect(makerLacks(READS, readsAlone, {})).toEqual([]);
+    expect(makerLacks(WRITES, readsAlone, {})).toEqual([
       { kind: "maker-lacks", lacks: ["own-folder"] },
     ]);
-    expect(makerLacks(READS, { ...EVERY_RIGHT, readFiles: false })).toHaveLength(1);
+    expect(makerLacks(READS, { ...EVERY_RIGHT, readFiles: false }, {})).toHaveLength(1);
   });
 
   it("is declared with its setting and its reason, or refused with the right form", () => {
@@ -79,5 +81,22 @@ describe("the access to Files", () => {
         expect.stringContaining('{ "setting": "read-and-write", "why": "To keep the reports." }'),
       ]);
     }
+  });
+});
+
+describe("the access to Installed apps", () => {
+  const LOGS: AskedAccess = { "read-installed-app-logs": "To find errors." };
+  const picked = { "read-installed-app-logs": ["app-1"] };
+
+  it("needs Look at apps of the maker, and that Agents may read each app picked", () => {
+    expect(makerLacks(LOGS, EVERY_RIGHT, picked)).toEqual([]);
+    const lacks = [{ kind: "maker-lacks", lacks: ["read-installed-app-logs"] }];
+    expect(makerLacks(LOGS, { ...EVERY_RIGHT, lookAtApps: false }, {})).toEqual(lacks);
+
+    const closed = { ...EVERY_RIGHT, closedApps: { status: [], logs: ["app-1"] } };
+    expect(makerLacks(LOGS, closed, picked)).toEqual(lacks);
+    expect(makerLacks(LOGS, closed, {})).toEqual([]);
+    const statusClosed = { ...EVERY_RIGHT, closedApps: { status: ["app-1"], logs: [] } };
+    expect(makerLacks(LOGS, statusClosed, picked)).toEqual([]);
   });
 });

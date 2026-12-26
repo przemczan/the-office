@@ -37,6 +37,7 @@ export class ConversationsSessionMakers extends SessionMakers {
       mayWriteFiles:
         role !== undefined &&
         sidesOf(role.authority.writeFiles).every(({ kind }) => kind === "allowed"),
+      mayLookAtApps: role?.authority.lookAtApps.kind === "allowed",
     };
   }
 

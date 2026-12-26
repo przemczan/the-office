@@ -29,6 +29,7 @@ import { CommandChats } from "./application/command-chats.js";
 import { FullAccessSwitch } from "./application/full-access-switch.js";
 import { InstalledAppChanges } from "./application/installed-app-changes.js";
 import { InstalledAppReadings } from "./application/installed-app-readings.js";
+import { InstalledAppsForTools } from "./application/installed-apps-for-tools.js";
 import { InstalledApps } from "./application/installed-apps.js";
 import { NotesRead } from "./application/notes-read.js";
 import { ServerQuestions } from "./application/server-questions.js";
@@ -84,13 +85,14 @@ export class InstalledAppsModule {
         InstalledAppChanges,
         InstalledAppReadings,
         InstalledApps,
+        InstalledAppsForTools,
         InstalledAppWebEvents,
         ServerQuestions,
         Servers,
         ServerWebEvents,
       ],
-      // For the Brief, which the composition root gives its Installed apps part.
-      exports: [AppsForAgents],
+      // The first for the Brief, which the composition root gives its Installed apps part; the other for the Tool shelf.
+      exports: [AppsForAgents, InstalledAppsForTools],
     };
   }
 }

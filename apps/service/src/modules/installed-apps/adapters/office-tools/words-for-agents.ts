@@ -6,7 +6,12 @@ import { MARK_LABELS } from "../../domain/installed-app.js";
 import { commandWords, OPERATION_LABELS, OPERATIONS, RUN_LABELS } from "../../domain/operations.js";
 import { newestPart } from "../../domain/output-masking.js";
 import { permissionFor } from "../../domain/permissions.js";
-import type { ListedEntry, OperationEntry, RunEnding } from "../../domain/record.js";
+import {
+  authorName,
+  type ListedEntry,
+  type OperationEntry,
+  type RunEnding,
+} from "../../domain/record.js";
 import type { Health } from "../../domain/status-reading.js";
 
 const OUTPUT_SHOWN_BYTES = 40_000;
@@ -133,7 +138,7 @@ function endingWords(
 }
 
 function authorWords({ by, approvedBy }: Pick<OperationEntry, "by" | "approvedBy">): string {
-  const author = by.kind === "office" ? "The Office" : by.name;
+  const author = authorName(by);
   return approvedBy === null ? author : `${author}, approved by ${approvedBy.name}`;
 }
 

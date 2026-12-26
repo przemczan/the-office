@@ -37,10 +37,11 @@ import { FILE_CALL_BYTES } from "../domain/tool-file.js";
 import { Internet } from "../ports/internet.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { SavedDataRepository } from "../ports/saved-data-repository.js";
+import { OfficeAlarm } from "../ports/office-alarm.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
-import { EchoingInternet, officeRecordStandIns } from "../shelf-tools.fixtures.js";
+import { EchoingInternet, officeRecordStandIns, SwitchedAlarm } from "../shelf-tools.fixtures.js";
 import {
   ChosenToolsFolder,
   FilesInMemory,
@@ -49,6 +50,7 @@ import {
   toolFilesProviders,
 } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
+import { InstalledAppReads } from "./installed-app-reads.js";
 import { RepositoryReads } from "./repository-reads.js";
 import { REFUSED_SITES_SWEEP, RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
@@ -84,6 +86,8 @@ const BY_CTO = {
     createTasks: true,
     readFiles: true,
     writeFiles: true,
+    lookAtApps: true,
+    closedApps: { status: [], logs: [] },
   },
 } as const;
 const PAGE = "7a4c5a0e-1b0c-4a53-9d0f-0c7c3f1f2a11";
@@ -117,6 +121,8 @@ beforeAll(async () => {
       ...officeRecordStandIns(),
       ...toolFilesProviders(files, toolsFolder),
       OfficeReads,
+      { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
+      InstalledAppReads,
       RepositoryReads,
       ShelfTools,
       ToldCauses,

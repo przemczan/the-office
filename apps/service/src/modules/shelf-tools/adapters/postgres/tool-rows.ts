@@ -1,4 +1,5 @@
 import { DECLARATION_DEFAULTS, type Declaration } from "../../domain/declaration.js";
+import { installedAppsOfAllowed } from "../../domain/row-installed-apps.js";
 import type { DoneBy, ShelfTool } from "../../domain/shelf-tool.js";
 import { oneChoiceOf, rowProjectsOf } from "./previous-release-projects.js";
 import type { StoredDeclaration } from "./shelf-tools.schema.js";
@@ -42,12 +43,15 @@ export function toolOf({
   dataRevision: _dataRevision,
   dataChangedAt: _dataChangedAt,
   projects,
+  installedApps,
   rowProjects,
   ...columns
 }: ToolRow): ShelfTool {
   return {
     ...columns,
     projects: rowProjectsOf(rowProjects, projects, columns.access),
+    // The release before takes an access back without them.
+    installedApps: installedAppsOfAllowed(installedApps, columns.access),
     switchedOff: doneBy(switchedOffBy, switchedOffAt),
     removed: doneBy(removedBy, removedAt),
     backgroundStopped:

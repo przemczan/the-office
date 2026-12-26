@@ -1,6 +1,7 @@
 import { shelfToolCallSchema, type ShelfToolCall } from "@the-office/contracts";
 import { z } from "zod";
 import { cursorFrom, cursorText } from "../../../../platform/http/page-cursors.js";
+import { isInstalledAppRead, type InstalledAppAnswer } from "../../domain/installed-app-read.js";
 import type { TaskPlace } from "../../domain/office-read.js";
 import {
   isRepositoryRead,
@@ -82,6 +83,8 @@ function placeFrom(after: string): TaskPlace {
 /** The answer in the contract's shape; as JSON its dates are ISO text. */
 export function onTheWire(asked: ToolCall, answer: unknown): unknown {
   if (isRepositoryRead(asked)) return repositoryContent(answer as RepositoryAnswer);
+  // Without the app's name, which is for the record alone.
+  if (isInstalledAppRead(asked)) return (answer as InstalledAppAnswer).content;
   const { call } = asked;
   if (call === "fetch") return inBase64(answer as ToolRequestAnswer);
   if (call === "read.tasks") {

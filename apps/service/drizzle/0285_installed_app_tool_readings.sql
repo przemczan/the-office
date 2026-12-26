@@ -1,0 +1,1 @@
+ALTER TABLE "installed_app_record_entries" ADD COLUMN "tool" jsonb;

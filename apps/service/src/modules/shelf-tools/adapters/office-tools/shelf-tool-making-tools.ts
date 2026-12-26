@@ -5,6 +5,7 @@ import { OfficeToolRegistry } from "../../../engine/index.js";
 import { FetchedFiles } from "../../application/fetched-files.js";
 import { madeInSession, refuseWithoutWeb } from "../../application/session-made-in.js";
 import { FIRST_VERSION, ShelfTools } from "../../application/shelf-tools.js";
+import { OfficeInstalledApps } from "../../ports/office-installed-apps.js";
 import { SessionMakers } from "../../ports/session-makers.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
 import { answered, postVersion } from "./tool-answers.js";
@@ -73,6 +74,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
     private readonly tools: ShelfTools,
     private readonly fetchedFiles: FetchedFiles,
     private readonly makers: SessionMakers,
+    private readonly installedApps: OfficeInstalledApps,
     private readonly threads: ToolThreads,
   ) {}
 
@@ -93,7 +95,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
           const tool = await this.tools.create(
             details,
             { files: { write: files, edit: [], remove: [] }, changed: FIRST_VERSION },
-            await madeInSession(this.makers, call.sessionId, call.allowedBy),
+            await madeInSession(this.makers, this.installedApps, call.sessionId, call.allowedBy),
           );
           await postVersion(this.threads, call.sessionId, tool);
           return `${tool.name} is on the shelf, id ${tool.id}. ${versionStateWords(tool)}`;
@@ -119,7 +121,7 @@ export class ShelfToolMakingTools implements OnModuleInit {
             id,
             version,
             { files, changed: line },
-            await madeInSession(this.makers, call.sessionId, call.allowedBy),
+            await madeInSession(this.makers, this.installedApps, call.sessionId, call.allowedBy),
           );
           await postVersion(this.threads, call.sessionId, tool);
           return versionStateWords(tool);
@@ -141,7 +143,12 @@ export class ShelfToolMakingTools implements OnModuleInit {
       },
       run: ({ toolId: id, madeFrom: version, changed: line, path, address }, call) =>
         answered(async () => {
-          const madeIn = await madeInSession(this.makers, call.sessionId, call.allowedBy);
+          const madeIn = await madeInSession(
+            this.makers,
+            this.installedApps,
+            call.sessionId,
+            call.allowedBy,
+          );
           await refuseWithoutWeb(this.makers, call.sessionId);
           await this.tools.get(id);
           const file = await this.fetchedFiles.fetch(path, address);

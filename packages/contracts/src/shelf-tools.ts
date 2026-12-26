@@ -224,11 +224,16 @@ export const shelfToolRowProjectsSchema = z.object({
 });
 export type ShelfToolRowProjects = z.infer<typeof shelfToolRowProjectsSchema>;
 
+/** The Installed apps a user picked for one access row, by their ids: none at first, and never "every app". */
+export const shelfToolRowInstalledAppsSchema = z.array(z.uuid());
+
 /** One access the version in use asks for: the tool's own reason, and what the users set. */
 export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   setting: shelfToolAccessSettingSchema,
   /** Null for a row that is about no Project; nothing is picked while it is Off. */
   projects: shelfToolRowProjectsSchema.nullable(),
+  /** Null for a row that is about no Installed app; nothing is picked while it is Off. */
+  installedApps: shelfToolRowInstalledAppsSchema.nullable(),
 });
 export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
 
@@ -265,6 +270,28 @@ export const setShelfToolProjectsSchema = shelfToolRowProjectsSchema.extend({
   keys: z.array(shelfToolAccessKeySchema).min(1),
 });
 export type SetShelfToolProjects = z.infer<typeof setShelfToolProjectsSchema>;
+
+/** PUT /shelf-tools/:id/installed-apps, its body: the apps picked for this row, which isn't Off. */
+export const setShelfToolInstalledAppsSchema = z.object({
+  key: shelfToolAccessKeySchema,
+  installedApps: shelfToolRowInstalledAppsSchema,
+});
+export type SetShelfToolInstalledApps = z.infer<typeof setShelfToolInstalledAppsSchema>;
+
+/**
+ * GET /installed-apps/:id/shelf-tools: the tools on the shelf that may read this Installed app, by
+ * name, those switched off among them, as they may again once switched on.
+ */
+export const shelfToolsReadingAppSchema = z.object({
+  tools: z.array(
+    shelfToolFaceSchema.extend({
+      state: z.enum(["on", "switched-off"]),
+      status: z.boolean(),
+      logs: z.boolean(),
+    }),
+  ),
+});
+export type ShelfToolsReadingApp = z.infer<typeof shelfToolsReadingAppSchema>;
 
 /** PUT /shelf-tools/:id/sites, its body: the sites allowed from the tool's next request on. */
 export const setShelfToolSitesSchema = z.object({
@@ -353,6 +380,10 @@ export const useReviewedShelfToolVersionSchema = z.object({
     .default({}),
   /** What they picked for each row that isn't Off then; one left out stays as it is now. */
   projects: z.partialRecord(shelfToolAccessKeySchema, shelfToolRowProjectsSchema).default({}),
+  /** The Installed apps they picked for each row that takes them; one left out stays as it is now. */
+  installedApps: z
+    .partialRecord(shelfToolAccessKeySchema, shelfToolRowInstalledAppsSchema)
+    .default({}),
   /**
    * The sites they allow, each one the version names; left out, those of today it still names, or
    * every one it names when it is the first to name any.

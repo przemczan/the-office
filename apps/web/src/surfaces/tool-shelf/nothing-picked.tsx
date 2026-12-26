@@ -1,9 +1,9 @@
 import type { ShelfToolAccess } from "@the-office/contracts";
 import { TextButton } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { rowsWithNothingPicked } from "./row-projects.ts";
+import { rowsWithNothingPicked } from "./own-choice.ts";
 
-/** "2 rows have nothing picked yet", which leads to the first; nothing while each has its Projects. */
+/** "2 rows have nothing picked yet", which leads to the first; nothing while each has its own choice. */
 export function NothingPicked({
   rows,
   onLead,

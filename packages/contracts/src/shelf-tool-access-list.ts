@@ -25,8 +25,11 @@ interface AccessListEntry {
   readonly settings: readonly ShelfToolAccessSettingName[];
   /** The setting it starts at as a user reviews a version. */
   readonly startsAt: Exclude<ShelfToolAccessSettingName, "off">;
-  /** What a user picks beside the setting: its Projects, with or without a tick for Office-wide. */
-  readonly ownChoice: "projects" | "projects-and-office-wide" | null;
+  /**
+   * What a user picks beside the setting: its Projects, with or without a tick for Office-wide, or
+   * its Installed apps.
+   */
+  readonly ownChoice: "projects" | "projects-and-office-wide" | "installed-apps" | null;
   /** The calls of `office.js` that need it. */
   readonly calls: readonly string[];
   /** The events it lets the tool be told of. */
@@ -38,7 +41,12 @@ interface AccessListEntry {
   /** What a version's maker must be allowed themselves, and what they lack without it, after "may not". */
   readonly maker: {
     readonly needs:
-      "anyCommand" | "captureIdeas" | "createTasks" | "readFiles" | "nothing-is-enough";
+      | "anyCommand"
+      | "captureIdeas"
+      | "createTasks"
+      | "readFiles"
+      | "lookAtApps"
+      | "nothing-is-enough";
     /** What they need as well when the version asks for this setting. */
     readonly needsToo?: { readonly setting: ShelfToolFilesSetting; readonly right: "writeFiles" };
     readonly lacks: string;
@@ -155,6 +163,40 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isReading: true,
     isPrivate: true,
     maker: null,
+  },
+  "read-installed-app-status": {
+    group: "private-reads",
+    title: "Read the status of Installed apps",
+    label: "the status of your Installed apps",
+    letsTheTool:
+      "Read an Installed app's version, its health and what its Status command prints, masked, at most once every 5 minutes. It never gets the Server's address, account or key.",
+    mayNot: "read an Installed app's status",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "installed-apps",
+    calls: ["installed-apps.status"],
+    events: [],
+    isReading: true,
+    isPrivate: true,
+    maker: { needs: "lookAtApps", lacks: "read an Installed app's status" },
+  },
+  "read-installed-app-logs": {
+    group: "private-reads",
+    title: "Read the logs of Installed apps",
+    label: "the logs of your Installed apps",
+    letsTheTool:
+      "Read what an Installed app's Logs command prints, masked, at most once every 5 minutes. It never gets the Server's address, account or key.",
+    mayNot: "read an Installed app's logs",
+    askedBy: "access",
+    settings: ["off", "allowed"],
+    startsAt: "allowed",
+    ownChoice: "installed-apps",
+    calls: ["installed-apps.logs"],
+    events: [],
+    isReading: true,
+    isPrivate: true,
+    maker: { needs: "lookAtApps", lacks: "read an Installed app's logs" },
   },
   "create-ideas": {
     group: "creates",

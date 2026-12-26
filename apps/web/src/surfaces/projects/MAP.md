@@ -7,7 +7,7 @@
 - More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
 - Routines (`routines/`): the list, an open one and its editor (`routine-editor-dialog.tsx`, whose draft is `routine-draft.ts`), its runs and Run now (`routine-runs.tsx`); its Overview tile.
 - Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`).
-- Installed apps, what Agents may do: `permissions-tab.tsx`. Full access: its windows (`full-access-dialogs.tsx`) and its cards on Server setup (`full-access-cards.tsx`).
+- Installed apps, what Agents may do: `permissions-tab.tsx`; the Shelf tools that may read one: `tools-reading-card.tsx`. Full access: its windows (`full-access-dialogs.tsx`) and its cards on Server setup (`full-access-cards.tsx`).
 - CI: the two CI failure settings (`ci-failures-block.tsx`).
 - Run environment words (`run-environment-words.ts`).
 
@@ -156,15 +156,16 @@
 - `permissions-tab.tsx`: InstalledAppPermissionsTab
 - `record-list.tsx`: RecordNarrowing, RecordList
 - `record-tab.tsx`: RECORD_FOOT, InstalledAppRecordTab
-- `record-words.ts`: RECORD_SHOWS, resultBadge, RecordLine, recordLinesOf, authorWords, starterWords, byWords, neverRan, versionChangeWords, runTitle
+- `record-words.ts`: RECORD_SHOWS, resultBadge, RecordLine, recordLinesOf, readingsLabel, authorWords, starterWords, byWords, neverRan, versionChangeWords, runTitle
 - `removed-installed-apps.tsx`: RemovedInstalledApps
 - `run-window.tsx`: RunWindow, RunDetails
 - `saved-meanwhile-note.tsx`: SavedMeanwhileNote
 - `server-setup-tab.tsx`: InstalledAppServerSetupTab
 - `texts-to-hide-card.tsx`: TextsToHideCard
+- `tools-reading-card.tsx`: ToolsReadingCard
 - `use-changes.ts`: NO_COMMAND_YET, heldByItsCommand, useHeldChanges, ChangeToStart, useStartChange
 - `use-readings.ts`: useReadIfOld, useHeldByFireAlarm, useHeldConnection, NewestReadingShown, useNewestReading
-- Tests: installed-app-changes.test.tsx, installed-app-full-access.test.tsx, installed-app-overview.full.test.tsx, installed-app-page.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx
+- Tests: installed-app-changes.test.tsx, installed-app-full-access.test.tsx, installed-app-overview.full.test.tsx, installed-app-page.test.tsx, installed-app-permissions.test.tsx, installed-apps.test.tsx, tools-reading-card.test.tsx
 
 ### issues/
 

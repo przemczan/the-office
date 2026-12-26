@@ -17,8 +17,10 @@ import {
   shelfToolRequestListSchema,
   shelfToolRunSchema,
   shelfToolSchema,
+  shelfToolsReadingAppSchema,
   type AnswerShelfToolCreate,
   type GiveShelfToolAccess,
+  type SetShelfToolInstalledApps,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
   type SetShelfToolSites,
@@ -116,6 +118,17 @@ export const shelfToolQueries = {
       queryFn: ({ signal }) =>
         getFromApi(`${toolPath(toolId)}/refused-sites`, shelfToolRefusedSitesSchema, signal),
     }),
+  /** The tools that may read an Installed app, for the app's own page. */
+  readingInstalledApp: (appId: string) =>
+    queryOptions({
+      queryKey: [...SHELF_TOOLS, "reading-installed-app", appId],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/installed-apps/${encodeURIComponent(appId)}/shelf-tools`,
+          shelfToolsReadingAppSchema,
+          signal,
+        ),
+    }),
   removed: () =>
     queryOptions({
       queryKey: [...SHELF_TOOLS, "removed"],
@@ -170,6 +183,14 @@ export function setShelfToolProjects(
   projects: SetShelfToolProjects,
 ): Promise<ShelfTool> {
   return sendToApi("PUT", `${toolPath(toolId)}/projects`, projects, shelfToolSchema);
+}
+
+/** Picks the Installed apps of one access, which isn't Off. */
+export function setShelfToolInstalledApps(
+  toolId: string,
+  picked: SetShelfToolInstalledApps,
+): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/installed-apps`, picked, shelfToolSchema);
 }
 
 /** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */

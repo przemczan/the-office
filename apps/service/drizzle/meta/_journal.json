@@ -1996,6 +1996,20 @@
       "when": 1798322354234,
       "tag": "0284_shelf_tool_run_repositories",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1798324218984,
+      "tag": "0285_installed_app_tool_readings",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1798324494531,
+      "tag": "0286_shelf_tool_installed_apps",
+      "breakpoints": true
     }
   ]
 }

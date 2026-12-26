@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ShelfToolAccess } from "@the-office/contracts";
 import { Alert, Button, Card, Icon } from "@the-office/ui";
 import { useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { installedAppQueries } from "../../api/installed-apps.ts";
 import { AccessGroup } from "./access-group.tsx";
 import { accessGroupsOf, settingCountWords, type AccessGroupRows } from "./access-groups.ts";
 import { AccessRows } from "./access-rows.tsx";
@@ -9,8 +11,11 @@ import { WhyItDoesntRun } from "./background-access.tsx";
 import { siteCountWords } from "./named-sites.ts";
 import { focusFirstNothingPicked, NothingPicked } from "./nothing-picked.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
+import { rowsWithNothingPicked } from "./own-choice.ts";
+import { PickInstalledAppsDialog } from "./pick-installed-apps-dialog.tsx";
 import { PickProjectsDialog } from "./pick-projects-dialog.tsx";
-import { rowsToPickFor, rowsWithNothingPicked, type PickTarget } from "./row-projects.ts";
+import { takesInstalledApps, withAppsThere } from "./row-installed-apps.ts";
+import { rowsToPickFor, type PickTarget } from "./row-projects.ts";
 import { isReading, stopOf, useOpenReview } from "./version-review.ts";
 import { WhereItsFilesAre } from "./where-its-files-are.tsx";
 import { WhereItCanSend } from "./where-it-can-send.tsx";
@@ -20,7 +25,8 @@ type GroupKey = AccessGroupRows["key"];
 /** The Access tab: what the version in use asks for, in groups, each change counting at once. */
 export function AccessTab(): ReactNode {
   const tool = useOpenTool();
-  const { access, versionInUse } = tool;
+  const { versionInUse } = tool;
+  const access = useRowsWithAppsThere(tool.access);
   // Where it can send things always shows, as every tool may reach the internet.
   const groups = accessGroupsOf(access).filter(
     ({ key, rows }) => rows.length > 0 || key === "sends",
@@ -32,6 +38,7 @@ export function AccessTab(): ReactNode {
     return toFix ? [toFix.key] : [];
   });
   const [picking, setPicking] = useState<PickTarget>();
+  const [pickingApps, setPickingApps] = useState<ShelfToolAccess>();
   const shown = useRef<HTMLDivElement>(null);
 
   const leadToFirstNothingPicked = (): void => {
@@ -97,7 +104,11 @@ export function AccessTab(): ReactNode {
               tool={tool}
               version={versionInUse}
               rows={group.rows}
-              onPick={(row) => setPicking({ rows: [row], allRows: false })}
+              onPick={(row) =>
+                takesInstalledApps(row.key)
+                  ? setPickingApps(row)
+                  : setPicking({ rows: [row], allRows: false })
+              }
             />
           )}
           {group.key === "files" && <WhereItsFilesAre toolId={tool.id} />}
@@ -110,8 +121,24 @@ export function AccessTab(): ReactNode {
           onClose={() => setPicking(undefined)}
         />
       )}
+      {pickingApps && (
+        <PickInstalledAppsDialog
+          toolId={tool.id}
+          row={pickingApps}
+          onClose={() => setPickingApps(undefined)}
+        />
+      )}
     </div>
   );
+}
+
+/** The rows as they are once the Installed apps are read: before that, all that was picked counts. */
+function useRowsWithAppsThere(rows: readonly ShelfToolAccess[]): readonly ShelfToolAccess[] {
+  const { data: apps } = useQuery({
+    ...installedAppQueries.everywhere(),
+    enabled: rows.some(({ installedApps }) => (installedApps?.length ?? 0) > 0),
+  });
+  return apps ? withAppsThere(rows, apps) : rows;
 }
 
 function hasNothingPicked({ rows }: AccessGroupRows): boolean {

@@ -28,7 +28,7 @@ export function AccessRows({
   /** The version in use, whose reasons show. */
   readonly version: number;
   readonly rows: readonly ShelfToolAccess[];
-  /** Asks to pick the Projects of one of them. */
+  /** Asks to pick the Projects or Installed apps of one of them. */
   readonly onPick: (row: ShelfToolAccess) => void;
 }): ReactNode {
   const setting = useToolChange(tool.id, ({ key, to }: AccessChange) =>

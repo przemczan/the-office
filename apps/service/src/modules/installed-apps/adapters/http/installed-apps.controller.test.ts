@@ -24,6 +24,7 @@ import { Schedule } from "../../../../platform/schedule/schedule.js";
 import { TelemetryModule } from "../../../../platform/telemetry/telemetry.module.js";
 import { EventStreamModule } from "../../../../platform/websocket/event-stream.module.js";
 import { DatabaseAnswerMaskRegistry } from "../../../conversations/index.js";
+import { InstalledAppsForTools } from "../../application/installed-apps-for-tools.js";
 import { InstalledApps } from "../../application/installed-apps.js";
 import type { GuardExchange } from "../../domain/guard-answers.js";
 import { fingerprintOf } from "../../domain/operations.js";
@@ -356,6 +357,47 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
     const second = await readStatus(id, true);
     expect(second?.id).not.toBe(first?.id);
     expect(second?.by).toEqual({ kind: "office" });
+  });
+
+  it("reads for a Shelf tool at most once every 5 minutes, telling nothing of the Server", async () => {
+    const { id, account } = await add();
+    await setCommand(id, COMMAND.line);
+    await setCommand(id, "office logs", "logs");
+    server.setUp = { status: COMMAND.line, logs: "office logs" };
+    const address = "home-server.lan";
+    server.output = `Version: 1.4.2 on ${address} as ${account}`;
+    const forTools = app.get(InstalledAppsForTools);
+    const watch = { id: "7d1f0a52-6a3e-4f0c-9b1e-3f5a2f0c7d11", name: "App watch" };
+    const radar = { id: "8d1f0a52-6a3e-4f0c-9b1e-3f5a2f0c7d11", name: "Radar" };
+
+    const [first, atOnce] = await Promise.all([
+      forTools.status(id, watch),
+      forTools.status(id, watch),
+    ]);
+    expect(first).toEqual(atOnce);
+    expect(first).toMatchObject({ readAt: NOW, ending: "succeeded", version: "1.4.2" });
+    expect(first.output).toContain("Version: 1.4.2 on [hidden] as [hidden]");
+
+    // Neither the user's reading since nor another tool's replaces what this one is answered.
+    schedule.setTime(new Date(NOW.getTime() + 4 * MINUTE_MS));
+    server.output = "Version: 1.5.0";
+    await readStatus(id);
+    await forTools.status(id, radar);
+    expect(await forTools.status(id, watch)).toEqual(first);
+
+    schedule.setTime(new Date(NOW.getTime() + 6 * MINUTE_MS));
+    expect(await forTools.status(id, watch)).toMatchObject({ version: "1.5.0" });
+    server.failure = { kind: "unreachable", reason: `Nothing answers at ${address} on port 22.` };
+    expect(await forTools.logs(id, watch)).toMatchObject({
+      ending: "did-not-start",
+      reason: "Nothing answers at [hidden] on its port.",
+      output: null,
+    });
+
+    const entries = await record(id, "?show=status-and-logs");
+    expect(entries.filter(({ by }) => by.kind === "tool" && by.name === "App watch")).toHaveLength(
+      3,
+    );
   });
 
   it("says why the logs read as they are opened didn't come, until they do", async () => {

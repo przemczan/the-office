@@ -18,6 +18,7 @@ import { ShelfTools, type MadeIn } from "../../application/shelf-tools.js";
 import { ToolExamples } from "../../application/tool-examples.js";
 import type { ShelfTool } from "../../domain/shelf-tool.js";
 import type { MakerRights } from "../../domain/version-review.js";
+import { OfficeInstalledApps } from "../../ports/office-installed-apps.js";
 import { SessionMakers } from "../../ports/session-makers.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
 import { OpenTools } from "../http/open-tools.js";
@@ -32,6 +33,8 @@ const USERS_RIGHTS: MakerRights = {
   createTasks: true,
   readFiles: true,
   writeFiles: true,
+  lookAtApps: true,
+  closedApps: { status: [], logs: [] },
 };
 
 /**
@@ -70,6 +73,7 @@ export class ShelfToolOfficeActions implements OnModuleInit {
     private readonly registry: OfficeToolRegistry,
     private readonly tools: ShelfTools,
     private readonly makers: SessionMakers,
+    private readonly installedApps: OfficeInstalledApps,
     private readonly openTools: OpenTools,
     private readonly examples: ToolExamples,
     private readonly threads: ToolThreads,
@@ -87,7 +91,7 @@ export class ShelfToolOfficeActions implements OnModuleInit {
         officeActionTool(action, (input: never, { sessionId, allowedBy }) =>
           answered(async () => {
             const tool = await handle(input, () =>
-              madeInSession(this.makers, sessionId, allowedBy),
+              madeInSession(this.makers, this.installedApps, sessionId, allowedBy),
             );
             if (makesVersion && tool) await postVersion(this.threads, sessionId, tool);
             return words(tool);

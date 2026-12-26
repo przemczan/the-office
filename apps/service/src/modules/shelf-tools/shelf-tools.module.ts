@@ -23,6 +23,7 @@ import { ToolPagesController } from "./adapters/http/tool-pages.controller.js";
 import { UsersOwnTab } from "./adapters/http/users-own-tab.js";
 import { DockerBackgroundContainers } from "./adapters/containers/docker-background-containers.js";
 import { GitHubOfficeRepositories } from "./adapters/github/github-office-repositories.js";
+import { InstalledAppsOfficeInstalledApps } from "./adapters/installed-apps/installed-apps-office-installed-apps.js";
 import { NodeInternet } from "./adapters/internet/node-internet.js";
 import { ShelfToolOfficeActions } from "./adapters/office-actions/shelf-tool-office-actions.js";
 import { ShelfToolMakingTools } from "./adapters/office-tools/shelf-tool-making-tools.js";
@@ -45,6 +46,7 @@ import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
 import { FetchedFiles } from "./application/fetched-files.js";
 import { FileChanges } from "./application/file-changes.js";
 import { FolderWriteGate } from "./application/folder-write-gate.js";
+import { InstalledAppReads } from "./application/installed-app-reads.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { RefusedSites } from "./application/refused-sites.js";
@@ -72,6 +74,7 @@ import { Internet } from "./ports/internet.js";
 import { OfficeAlarm } from "./ports/office-alarm.js";
 import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
+import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
@@ -93,7 +96,7 @@ export interface ShelfToolsModuleOptions {
    * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
    * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs;
-   * for the repositories they read, GitHub's `GitHubRepositoryReads`; for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
+   * for the repositories they read, GitHub's `GitHubRepositoryReads`; for the apps they read, Installed apps' `InstalledAppsForTools`; for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** The folder of The Office's own fonts, which `office.css` gives every tool. */
@@ -136,6 +139,7 @@ export class ShelfToolsModule {
         { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
         { provide: OfficeWork, useClass: WorkOfficeWork },
         { provide: OfficeRepositories, useClass: GitHubOfficeRepositories },
+        { provide: OfficeInstalledApps, useClass: InstalledAppsOfficeInstalledApps },
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
@@ -159,6 +163,7 @@ export class ShelfToolsModule {
         FileChanges,
         FilesSpacesEvents,
         FolderWriteGate,
+        InstalledAppReads,
         OfficeReads,
         OfficeStatsRegistry,
         OpenTools,

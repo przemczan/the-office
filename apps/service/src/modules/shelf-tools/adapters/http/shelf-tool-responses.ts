@@ -13,6 +13,7 @@ import {
   type ShelfToolVersion,
   type ShelfToolWaitReason,
   type ShelfToolAskedAccess,
+  type ShelfToolsReadingApp,
 } from "@the-office/contracts";
 import { officeTimeZone } from "../../../routines/index.js";
 import { authorWords } from "../../domain/author-words.js";
@@ -24,6 +25,7 @@ import {
   type ShelfToolDetails,
 } from "../../domain/shelf-tool.js";
 import type { AllowedSites, NamedSites } from "../../domain/named-sites.js";
+import { ROWS_WITH_INSTALLED_APPS } from "../../domain/row-installed-apps.js";
 import { NOTHING_PICKED, ROWS_WITH_PROJECTS, type RowProjects } from "../../domain/row-projects.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
 import {
@@ -36,6 +38,7 @@ import {
 } from "../../domain/tool-access.js";
 import type { ToolSchedule } from "../../domain/tool-schedule.js";
 import type { WaitReason } from "../../domain/version-review.js";
+import type { ToolReadingApp } from "../../application/shelf-tools.js";
 import type { ExampleTool } from "../../ports/example-tools.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
@@ -63,6 +66,16 @@ export function toSummaryResponse(tool: ShelfTool): ShelfToolSummary {
     versionInUse: tool.versionInUse,
     waitingVersion: tool.waitingVersion,
     backgroundState: backgroundStateOf(tool),
+  };
+}
+
+export function toReadingAppResponse(tools: readonly ToolReadingApp[]): ShelfToolsReadingApp {
+  return {
+    tools: tools.map(({ tool, readings }) => ({
+      ...faceOf(tool),
+      state: tool.switchedOff ? "switched-off" : "on",
+      ...readings,
+    })),
   };
 }
 
@@ -95,6 +108,9 @@ export function toToolResponse(
       setting: tool.access[each.key] ?? "off",
       projects: ROWS_WITH_PROJECTS.includes(each.key)
         ? toRowProjects(tool.projects[each.key] ?? NOTHING_PICKED)
+        : null,
+      installedApps: ROWS_WITH_INSTALLED_APPS.includes(each.key)
+        ? [...(tool.installedApps[each.key] ?? [])]
         : null,
     })),
     sites: toSites(inUse?.sites ?? null, tool.sites),

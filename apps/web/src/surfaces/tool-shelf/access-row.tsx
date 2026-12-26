@@ -8,12 +8,12 @@ import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { setOffWords } from "./background-words.ts";
 import { settingsToGive } from "./access-groups.ts";
-import { pickedWords, rowsWithNothingPicked } from "./row-projects.ts";
+import { ownChoiceOf, type OwnChoice } from "./own-choice.ts";
 import { SettingRow, ToolSays } from "./setting-row.tsx";
 
 /**
  * One access a version asks for: The Office's words, the tool's own reason, its setting and, while
- * it isn't Off, the Projects picked for it.
+ * it isn't Off, the Projects or Installed apps picked for it.
  */
 export function AccessRow({
   row,
@@ -26,12 +26,13 @@ export function AccessRow({
   /** The events that set its background part off, for Runs in the background to say. */
   readonly backgroundEvents?: readonly ShelfToolEventKind[] | undefined;
   readonly onChange: (setting: ShelfToolAccessSetting) => void;
-  /** Asks to pick the row's Projects. */
+  /** Asks to pick the row's Projects or Installed apps. */
   readonly onPick: () => void;
   /** What else the user sets for it, shown while it isn't Off. */
   readonly children?: ReactNode;
 }): ReactNode {
   const { title, letsTheTool } = shelfToolAccessEntry(row.key);
+  const choice = ownChoiceOf(row);
   return (
     <SettingRow
       title={title}
@@ -50,28 +51,19 @@ export function AccessRow({
       value={row.setting}
       onChange={onChange}
     >
-      {row.projects !== null && row.setting !== "off" && (
-        <OwnChoice
-          title={title}
-          words={pickedWords(row.projects)}
-          nothingPicked={rowsWithNothingPicked([row]).length > 0}
-          onPick={onPick}
-        />
-      )}
+      {choice && <OwnChoiceButton title={title} choice={choice} onPick={onPick} />}
       {row.setting !== "off" && children}
     </SettingRow>
   );
 }
 
-function OwnChoice({
+function OwnChoiceButton({
   title,
-  words,
-  nothingPicked,
+  choice: { words, icon, nothingPicked },
   onPick,
 }: {
   readonly title: string;
-  readonly words: string;
-  readonly nothingPicked: boolean;
+  readonly choice: OwnChoice;
   readonly onPick: () => void;
 }): ReactNode {
   return (
@@ -83,7 +75,7 @@ function OwnChoice({
         aria-label={`${title}: ${words}`}
         onClick={onPick}
       >
-        <Icon name={nothingPicked ? "circle-alert" : "folder-git-2"} size={13} />
+        <Icon name={nothingPicked ? "circle-alert" : icon} size={13} />
         <span>{words}</span>
         <Icon name="chevron-down" size={13} />
       </button>

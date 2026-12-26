@@ -16,8 +16,10 @@ import { momentWords } from "../../../shell/time.ts";
 import { useUserName } from "../../../shell/use-user-name.ts";
 import { tookWords } from "./installed-app-words.ts";
 import {
+  authorWords,
   byWords,
   neverRan,
+  readingsLabel,
   RECORD_SHOWS,
   recordLinesOf,
   resultBadge,
@@ -158,7 +160,7 @@ function RunLine({
   );
 }
 
-/** The page's own readings of Status, folded: how many, then each once unfolded. */
+/** The page's own readings of Status, or a Shelf tool's, folded: how many, then each once unfolded. */
 function Readings({
   entries,
   onOpenRun,
@@ -166,6 +168,7 @@ function Readings({
   readonly entries: readonly OperationEntry[];
   readonly onOpenRun: (runId: string) => void;
 }): ReactNode {
+  const userName = useUserName();
   const [unfolded, setUnfolded] = useState(false);
   const newest = entries[0];
   if (newest === undefined) return null;
@@ -177,8 +180,10 @@ function Readings({
         onClick={() => setUnfolded(!unfolded)}
       >
         <span className="installed-app-record-words">
-          <b>Status, {entries.length} times</b>
-          <small>The Office, as the page was open</small>
+          <b>
+            {readingsLabel(entries)}, {entries.length} times
+          </b>
+          <small>{authorWords(newest.by, userName)}</small>
         </span>
         <span className="installed-app-record-when">{momentWords(newest.at)}</span>
       </FoldButton>

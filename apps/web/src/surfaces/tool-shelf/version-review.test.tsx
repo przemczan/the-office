@@ -59,7 +59,7 @@ const version = (number: number, more: Partial<ShelfToolVersion> = {}): ShelfToo
 const ASKS_MORE: ShelfTool = {
   ...TOOL,
   waitingVersion: 2,
-  access: [{ ...PROJECTS, setting: "allowed", projects: EVERY }],
+  access: [{ ...PROJECTS, setting: "allowed", projects: EVERY, installedApps: null }],
   versions: [
     version(2, { asksFor: [PROJECTS, TASKS, STATS] }),
     version(1, { asksFor: [PROJECTS] }),
@@ -527,9 +527,14 @@ describe("the Access tab's rows", () => {
   const READS: ShelfTool = {
     ...TOOL,
     access: [
-      { ...PROJECTS, setting: "off", projects: NOTHING },
-      { ...TASKS, setting: "allowed", projects: { projects: ["shop"], officeWide: false } },
-      { ...IDEAS, setting: "asked", projects: NOTHING },
+      { ...PROJECTS, setting: "off", projects: NOTHING, installedApps: null },
+      {
+        ...TASKS,
+        setting: "allowed",
+        projects: { projects: ["shop"], officeWide: false },
+        installedApps: null,
+      },
+      { ...IDEAS, setting: "asked", projects: NOTHING, installedApps: null },
     ],
   };
 

@@ -46,6 +46,7 @@ export * from "./shelf-tool-background.js";
 export * from "./shelf-tool-calls.js";
 export * from "./shelf-tool-creates.js";
 export * from "./shelf-tool-files.js";
+export * from "./shelf-tool-installed-apps.js";
 export * from "./shelf-tool-notifications.js";
 export * from "./shelf-tool-reads.js";
 export * from "./shelf-tool-repository.js";

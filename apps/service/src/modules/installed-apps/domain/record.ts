@@ -1,7 +1,13 @@
 import type { RunAs, RunKind } from "./operations.js";
 import type { UserMention } from "./server.js";
 
-/** Who did what an entry says: a user, a person (their Agent), or The Office's own reading. */
+/** A Shelf tool that read an app, by its name as it was then. */
+export interface ReadingTool {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Who did what an entry says: a user, a person (their Agent), a Shelf tool, or The Office's own reading. */
 export type RecordAuthor =
   | ({ readonly kind: "user" } & UserMention)
   | {
@@ -12,7 +18,20 @@ export type RecordAuthor =
       readonly taskId: string | null;
       readonly askedBy: UserMention | null;
     }
+  | { readonly kind: "tool"; readonly toolId: string; readonly name: string }
   | { readonly kind: "office" };
+
+/** The author as a sentence names them: "Ann Lee", "Dwight", "The tool App watch". */
+export function authorName(by: RecordAuthor): string {
+  switch (by.kind) {
+    case "office":
+      return "The Office";
+    case "tool":
+      return `The tool ${by.name}`;
+    default:
+      return by.name;
+  }
+}
 
 /** Who approved an Agent's call: a user, or a person their Role card says to consult. */
 export type Approver =

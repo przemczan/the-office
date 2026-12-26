@@ -7,6 +7,7 @@ import {
   type RequestCount,
   type RunWork,
 } from "../domain/background-run.js";
+import { isInstalledAppRead, type InstalledAppAnswer } from "../domain/installed-app-read.js";
 import type { OfficeRead } from "../domain/office-read.js";
 import { isRepositoryRead, type RepositoryAnswer } from "../domain/repository-read.js";
 import { siteOf } from "../domain/named-sites.js";
@@ -34,6 +35,7 @@ export class RunOffice implements BackgroundOffice {
   private linesLeftOut = 0;
   private readonly reads = new Map<ReadKind, number>();
   private readonly repositories = new Map<string, number>();
+  private readonly installedApps = new Map<string, number>();
   private readonly requests = new Map<string, RequestCount>();
   private files: FileCounts = NO_FILE_CHANGES;
 
@@ -48,6 +50,7 @@ export class RunOffice implements BackgroundOffice {
       logLinesLeftOut: this.linesLeftOut,
       reads: Object.fromEntries(this.reads),
       repositories: [...this.repositories].map(([name, reads]) => ({ name, reads })),
+      installedApps: [...this.installedApps].map(([name, reads]) => ({ name, reads })),
       requests: [...this.requests.values()],
       files: this.files,
     };
@@ -65,12 +68,18 @@ export class RunOffice implements BackgroundOffice {
     if (answer instanceof CreateAskedFirst) return { waiting: answer.id };
     if (isRead(call)) this.countRead(READ_KINDS[call.call], answer);
     if (isRepositoryRead(call)) this.countRepository(answer as RepositoryAnswer);
+    if (isInstalledAppRead(call)) this.countInstalledApp(answer as InstalledAppAnswer);
     if (isFilesCall(call)) this.countFile(changeMade(call, answer));
     return answer;
   }
 
   private countRepository({ repository }: RepositoryAnswer): void {
     this.repositories.set(repository, (this.repositories.get(repository) ?? 0) + 1);
+  }
+
+  private countInstalledApp({ appName }: InstalledAppAnswer): void {
+    if (appName === null) return;
+    this.installedApps.set(appName, (this.installedApps.get(appName) ?? 0) + 1);
   }
 
   private countFile(change: keyof FileCounts | undefined): void {

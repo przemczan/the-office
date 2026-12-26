@@ -1,0 +1,2 @@
+ALTER TABLE "shelf_tool_runs" ADD COLUMN "installed_apps" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "shelf_tools" ADD COLUMN "installed_apps" jsonb DEFAULT '{}'::jsonb NOT NULL;

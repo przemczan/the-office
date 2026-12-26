@@ -14,11 +14,13 @@ import {
 } from "@nestjs/common";
 import {
   giveShelfToolAccessSchema,
+  setShelfToolInstalledAppsSchema,
   setShelfToolProjectsSchema,
   setShelfToolScheduleSchema,
   setShelfToolSitesSchema,
   useReviewedShelfToolVersionSchema,
   type GiveShelfToolAccess,
+  type SetShelfToolInstalledApps,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
   type SetShelfToolSites,
@@ -71,6 +73,18 @@ export class ShelfToolDataController {
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.setProjects(toolId, keys, picked);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("installed-apps")
+  async setInstalledApps(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolInstalledAppsSchema))
+    { key, installedApps }: SetShelfToolInstalledApps,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setInstalledApps(toolId, key, installedApps);
     return this.openTools.response(toolId);
   }
 

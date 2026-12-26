@@ -52,6 +52,11 @@ interface Office {
       options?: object,
     ): Promise<{ readonly bytes: Uint8Array } | null>;
   };
+  readonly installedApps: {
+    list(): Promise<unknown>;
+    status(app: string): Promise<unknown>;
+    logs(app: string): Promise<unknown>;
+  };
   readonly create: {
     idea(idea: object): Promise<string>;
     task(task: object): Promise<string>;
@@ -345,6 +350,27 @@ describe("office.create", () => {
     expect(calls).toEqual([
       { call: "create.idea", title: "Export", project: null },
       { call: "create.task", title: "Fix", project: "p1" },
+    ]);
+  });
+});
+
+describe("office.installedApps", () => {
+  it("lists the apps, and reads one's status and logs by its id", async () => {
+    const reading = { readAt: "2026-12-26T10:00:00.000Z", output: "ok" };
+    const { office, calls } = opened(
+      { answer: { apps: [] } },
+      { answer: reading },
+      { answer: reading },
+    );
+
+    expect(await office.installedApps.list()).toEqual([]);
+    expect(await office.installedApps.status("app-1")).toEqual(reading);
+    expect(await office.installedApps.logs("app-1")).toEqual(reading);
+
+    expect(calls).toEqual([
+      { call: "installed-apps.list" },
+      { call: "installed-apps.status", app: "app-1" },
+      { call: "installed-apps.logs", app: "app-1" },
     ]);
   });
 });

@@ -1,3 +1,4 @@
+import type { InstalledAppRead } from "./installed-app-read.js";
 import type { OfficeRead } from "./office-read.js";
 import type { RepositoryRead } from "./repository-read.js";
 import { isNothingPicked, NOTHING_PICKED, type RowProjects } from "./row-projects.js";
@@ -11,6 +12,7 @@ import type { ToolTellingCall } from "./tool-notification.js";
 export type ToolCallRefusalCode =
   | "not-allowed"
   | "no-projects"
+  | "no-installed-apps"
   | "not-available"
   | "site-not-named"
   | "asked-and-declined"
@@ -18,6 +20,7 @@ export type ToolCallRefusalCode =
   | "limit"
   | "switched-off"
   | "alarm"
+  | "test-instance"
   | "reload-first"
   | "convert-first"
   | "no-answer"
@@ -99,6 +102,7 @@ export type ToolCall =
   | { readonly call: "fetch"; readonly request: ToolRequest }
   | OfficeRead
   | RepositoryRead
+  | InstalledAppRead
   | OfficeCreate
   | ToolFilesCall
   | ToolTellingCall;

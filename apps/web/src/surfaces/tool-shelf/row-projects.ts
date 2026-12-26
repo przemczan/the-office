@@ -15,7 +15,8 @@ export interface PickTarget {
 }
 
 export function takesProjects(key: ShelfToolAccessKey): boolean {
-  return shelfToolAccessEntry(key).ownChoice !== null;
+  const { ownChoice } = shelfToolAccessEntry(key);
+  return ownChoice === "projects" || ownChoice === "projects-and-office-wide";
 }
 
 export function takesOfficeWide({ key }: { readonly key: ShelfToolAccessKey }): boolean {
@@ -27,14 +28,7 @@ export function rowsToPickFor(rows: readonly ShelfToolAccess[]): readonly ShelfT
   return rows.filter(({ setting, projects }) => setting !== "off" && projects !== null);
 }
 
-/** The rows that are allowed but can't work yet, as nothing is picked for them. */
-export function rowsWithNothingPicked(
-  rows: readonly ShelfToolAccess[],
-): readonly ShelfToolAccess[] {
-  return rowsToPickFor(rows).filter(({ projects }) => projects !== null && isNothing(projects));
-}
-
-function isNothing({ projects, officeWide }: ShelfToolRowProjects): boolean {
+export function isNothing({ projects, officeWide }: ShelfToolRowProjects): boolean {
   return projects?.length === 0 && !officeWide;
 }
 

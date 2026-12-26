@@ -6,6 +6,10 @@ import {
 } from "./shelf-tool-creates.js";
 import { shelfToolFilesCallSchemas, type ShelfToolFilesAnswers } from "./shelf-tool-files.js";
 import {
+  shelfToolInstalledAppCallSchemas,
+  type ShelfToolInstalledAppAnswers,
+} from "./shelf-tool-installed-apps.js";
+import {
   shelfToolTellingCallSchemas,
   type ShelfToolTellingAnswers,
 } from "./shelf-tool-notifications.js";
@@ -66,6 +70,7 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
   }),
   ...shelfToolReadCallSchemas,
   ...shelfToolRepositoryCallSchemas,
+  ...shelfToolInstalledAppCallSchemas,
   ...shelfToolCreateCallSchemas,
   ...shelfToolFilesCallSchemas,
   ...shelfToolTellingCallSchemas,
@@ -77,6 +82,7 @@ export interface ShelfToolCallAnswers
   extends
     ShelfToolReadAnswers,
     ShelfToolRepositoryAnswers,
+    ShelfToolInstalledAppAnswers,
     ShelfToolCreateAnswers,
     ShelfToolFilesAnswers,
     ShelfToolTellingAnswers {
@@ -111,6 +117,8 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "not-allowed",
   /** The access is allowed, but no user picked a Project for it yet. */
   "no-projects",
+  /** The access is allowed, but no user picked an Installed app for it yet. */
+  "no-installed-apps",
   /** What it asked to read can't be read, such as a Project not on GitHub; the words say why. */
   "not-available",
   /** The tool names its sites, and this one isn't among those it may reach. */
@@ -122,8 +130,10 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   /** Past a limit of size, number or time. */
   "limit",
   "switched-off",
-  /** The fire alarm is on ASAP, and nothing is created. */
+  /** The fire alarm is on: ASAP nothing is created, and under any way no Installed app is read. */
   "alarm",
+  /** This is a test instance of The Office, which connects to no Server. */
+  "test-instance",
   /** The version open no longer goes with the data or the version in use: a reload opens one that does. */
   "reload-first",
   /** The data has an older shape than the version open reads: `office.data.convert` comes first. */

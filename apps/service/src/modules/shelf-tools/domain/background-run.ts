@@ -26,6 +26,12 @@ export interface RepositoryCount {
   readonly reads: number;
 }
 
+/** How often a run read one Installed app, its status and its logs together, by the app's name. */
+export interface InstalledAppCount {
+  readonly name: string;
+  readonly reads: number;
+}
+
 /** A run's requests to one site, or one device of the home network. */
 export interface RequestCount {
   readonly site: string;
@@ -53,6 +59,7 @@ export interface RunWork {
   readonly logLinesLeftOut: number;
   readonly reads: ReadCounts;
   readonly repositories: readonly RepositoryCount[];
+  readonly installedApps: readonly InstalledAppCount[];
   readonly requests: readonly RequestCount[];
   readonly files: FileCounts;
 }

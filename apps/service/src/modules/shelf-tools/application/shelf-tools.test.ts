@@ -21,7 +21,7 @@ import type { ToolAccess } from "../domain/tool-access.js";
 import { textOf, type FilesChange } from "../domain/tool-files.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { EVERYWHERE, inProjects, officeRecordStandIns } from "../shelf-tools.fixtures.js";
-import { REMOVED_TOOLS_SWEEP, ShelfTools } from "./shelf-tools.js";
+import { REMOVED_TOOLS_SWEEP, ShelfTools, type VersionChange } from "./shelf-tools.js";
 import { ToolPages } from "./tool-pages.js";
 
 const ANN = { kind: "user", user: { userId: "user-ann", name: "Ann Lee" } } as const;
@@ -35,6 +35,8 @@ const BY_CTO = {
     createTasks: true,
     readFiles: true,
     writeFiles: true,
+    lookAtApps: true,
+    closedApps: { status: [], logs: [] },
   },
 } as const;
 const DETAILS = {
@@ -502,6 +504,8 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
         createTasks: true,
         readFiles: true,
         writeFiles: true,
+        lookAtApps: true,
+        closedApps: { status: [], logs: [] },
       },
     };
     await tools.change(id, 1, asking({}), withoutWeb);
@@ -532,6 +536,8 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
         createTasks: true,
         readFiles: true,
         writeFiles: true,
+        lookAtApps: true,
+        closedApps: { status: [], logs: [] },
       },
     };
     const { id } = await tools.create(DETAILS, asking(access), inAChat);
@@ -709,5 +715,73 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
       "read-tasks": inProjects("outside"),
       "read-ideas": inProjects("outside"),
     });
+  });
+});
+
+describe("the Installed apps of an access", () => {
+  const LOGS = { "read-installed-app-logs": "To find errors." };
+  const [ONE, OTHER] = [
+    "50000000-0000-4000-8000-000000000001",
+    "50000000-0000-4000-8000-000000000002",
+  ];
+
+  function askingLogs(access: Record<string, string> = LOGS): VersionChange {
+    const declaration = { format: 1, page: "index.html", access, sites: {} };
+    const write = [
+      { path: "tool.json", text: JSON.stringify(declaration) },
+      { path: "index.html", text: "<p>Hi</p>" },
+    ];
+    return { changed: "Reads the logs.", files: { write, edit: [], remove: [] } };
+  }
+
+  it("start with none, tell which tools read an app, and go with the access", async () => {
+    const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
+    await expect(tools.setInstalledApps(id, "read-installed-app-logs", [ONE])).rejects.toThrow(
+      "is Off",
+    );
+    await tools.useReviewed(id, 1, { access: { "read-installed-app-logs": "allowed" } });
+    expect((await tools.get(id)).installedApps).toEqual({});
+    expect(await tools.readingApp(ONE)).toEqual([]);
+
+    await tools.setInstalledApps(id, "read-installed-app-logs", [ONE, ONE]);
+    expect((await tools.get(id)).installedApps).toEqual({ "read-installed-app-logs": [ONE] });
+    expect(await tools.readingApp(ONE)).toMatchObject([
+      { tool: { id }, readings: { status: false, logs: true } },
+    ]);
+    expect(await tools.readingApp(OTHER)).toEqual([]);
+
+    await tools.takeBackAccess(id, "read-installed-app-logs");
+    expect((await tools.get(id)).installedApps).toEqual({});
+    expect(await tools.readingApp(ONE)).toEqual([]);
+  });
+
+  it("are picked on the review, and never for a row about Projects", async () => {
+    const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
+    const access = { "read-installed-app-logs": "allowed" } as const;
+    await expect(
+      tools.useReviewed(id, 1, { access, projects: { "read-installed-app-logs": EVERYWHERE } }),
+    ).rejects.toThrow("Projects aren't picked");
+    await tools.useReviewed(id, 1, {
+      access,
+      installedApps: { "read-installed-app-logs": [ONE] },
+    });
+    expect((await tools.get(id)).installedApps).toEqual({ "read-installed-app-logs": [ONE] });
+    await expect(tools.setInstalledApps(id, "read-tasks", [ONE])).rejects.toThrow(
+      "Installed apps aren't picked",
+    );
+  });
+
+  it("leave a version waiting when its maker may not read one of them", async () => {
+    const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
+    await tools.useReviewed(id, 1, {
+      access: { "read-installed-app-logs": "allowed" },
+      installedApps: { "read-installed-app-logs": [ONE] },
+    });
+    const closedApps = { status: [], logs: [ONE] };
+    const changed = await tools.change(id, 1, askingLogs(), {
+      ...BY_CTO,
+      rights: { ...BY_CTO.rights, closedApps },
+    });
+    expect(changed).toMatchObject({ versionInUse: 1, waitingVersion: 2 });
   });
 });

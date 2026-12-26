@@ -343,6 +343,28 @@
   color: var(--fg-1);
 }
 
+.installed-app-tools {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.installed-app-tools > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.installed-app-tools small {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
 .installed-app-notes-start {
   position: relative;
   max-height: 160px;

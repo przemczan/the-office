@@ -124,7 +124,7 @@ const serverOfAppSchema = z.object({
   unreachableReason: z.string().min(1).nullable(),
 });
 
-/** Who did what an entry says: a user, a person (their Agent), or The Office's own reading. */
+/** Who did what an entry says: a user, a person (their Agent), a Shelf tool, or The Office's own reading. */
 export const recordAuthorSchema = z.discriminatedUnion("kind", [
   userMentionSchema.extend({ kind: z.literal("user") }),
   z.object({
@@ -135,6 +135,7 @@ export const recordAuthorSchema = z.discriminatedUnion("kind", [
     taskId: z.string().min(1).nullable(),
     askedBy: userMentionSchema.nullable(),
   }),
+  z.object({ kind: z.literal("tool"), toolId: z.uuid(), name: z.string().min(1) }),
   z.object({ kind: z.literal("office") }),
 ]);
 export type RecordAuthor = z.infer<typeof recordAuthorSchema>;

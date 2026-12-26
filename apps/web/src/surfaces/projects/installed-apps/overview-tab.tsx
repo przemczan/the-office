@@ -13,11 +13,12 @@ import { isNew, READ_AGAIN } from "./installed-app-words.ts";
 import { MaskedOutput, type OutputMark } from "./masked-output.tsx";
 import { comesToWords, levelName } from "./permission-words.ts";
 import { RecordList } from "./record-list.tsx";
+import { ToolsReadingCard } from "./tools-reading-card.tsx";
 import { useNewestReading } from "./use-readings.ts";
 
 const LAST_RUNS = 3;
 
-/** An open app's Overview: its status and last runs, what Agents may do and its Notes, or a new app's first steps. */
+/** An open app's Overview: its status and last runs, what Agents and tools may do and its Notes, or a new app's first steps. */
 export function InstalledAppOverviewTab(): ReactNode {
   const app = useOpenInstalledApp();
   if (isNew(app)) return <GetItRunning app={app} />;
@@ -29,6 +30,7 @@ export function InstalledAppOverviewTab(): ReactNode {
       </div>
       <div className="installed-app-column">
         <AgentsCard app={app} />
+        <ToolsReadingCard app={app} />
         <NotesCard app={app} />
       </div>
     </div>

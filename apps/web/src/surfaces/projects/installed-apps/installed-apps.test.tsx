@@ -329,4 +329,24 @@ describe("An Installed app's record", () => {
     press(page, "Settings");
     await bodySent(sent, `GET ${APP_PATH}/record?show=settings`);
   });
+
+  it("folds one tool's readings of Status and Logs apart from another's", async () => {
+    const watch = {
+      kind: "tool",
+      toolId: "7d1f0a52-6a3e-4f0c-9b1e-3f5a2f0c7d11",
+      name: "App watch",
+    } as const;
+    const radar = { ...watch, toolId: "8d1f0a52-6a3e-4f0c-9b1e-3f5a2f0c7d11", name: "Radar" };
+    const { page } = await openTab(InstalledAppRecordTab, APP, {
+      [`GET ${APP_PATH}/record?show=all`]: recordOf([
+        aStatusRun(31, { by: watch, operation: "logs" }),
+        aStatusRun(30, { by: watch }),
+        aStatusRun(20, { by: radar }),
+      ]),
+    });
+    await until(() => expect(page.querySelectorAll(".installed-app-record > li")).toHaveLength(2));
+    expect(page.textContent).toContain("Status and Logs, 2 times");
+    expect(page.textContent).toContain("The tool App watch");
+    expect(page.textContent).toContain("The tool Radar");
+  });
 });

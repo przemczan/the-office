@@ -16,9 +16,21 @@ const COLON_GROUPS = /[\da-f]*:[\da-f:.]*[\da-f:]/gi;
 export function textForAgents(text: string, app: InstalledApp, server: Server): string {
   // An address that is also the Server's name tells no more than the name does.
   const isItsName = server.address.toLowerCase() === server.name.toLowerCase();
-  const accounts = [fullAccessAccountFor(app.account), app.account];
-  const hidden = isItsName ? accounts : [server.address, ...accounts];
-  return hidden.reduce(
+  const accounts = accountsOf(app);
+  return withoutWords(text, app, isItsName ? accounts : [server.address, ...accounts]);
+}
+
+/** The same as a Shelf tool may read it, which learns no address, the Server's name included. */
+export function textForTools(text: string, app: InstalledApp, server: Server): string {
+  return withoutWords(text, app, [server.address, ...accountsOf(app)]);
+}
+
+function accountsOf({ account }: InstalledApp): readonly string[] {
+  return [fullAccessAccountFor(account), account];
+}
+
+function withoutWords(text: string, app: InstalledApp, words: readonly string[]): string {
+  return words.reduce(
     (shown, word) => shown.replaceAll(asWholeWord(word), HIDDEN),
     hideTexts(text, app.textsToHide),
   );
@@ -26,7 +38,15 @@ export function textForAgents(text: string, app: InstalledApp, server: Server): 
 
 /** Why a run or a connection failed, which The Office itself words with the port and addresses. */
 export function reasonForAgents(reason: string, app: InstalledApp, server: Server): string {
-  return textForAgents(reason, app, server)
+  return withoutPlaces(textForAgents(reason, app, server));
+}
+
+export function reasonForTools(reason: string, app: InstalledApp, server: Server): string {
+  return withoutPlaces(textForTools(reason, app, server));
+}
+
+function withoutPlaces(reason: string): string {
+  return reason
     .replaceAll(/\bport \d+/g, "its port")
     .replaceAll(COLON_GROUPS, (groups) => (isIPv6(groups) ? HIDDEN : groups))
     .replaceAll(IPV4_ADDRESS, HIDDEN);
