@@ -156,7 +156,7 @@ import {
 import { ENGINE_CASCADE, taskEngineCascadeKey } from "./people.ts";
 import { RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS } from "./projects.ts";
 import { ROADMAPS } from "./roadmaps.ts";
-import { EXPERIMENTS } from "./experiment-keys.ts";
+import { EXPERIMENT_TRIES, EXPERIMENT_TRY, EXPERIMENTS } from "./experiment-keys.ts";
 import { ROUTINES } from "./routine-keys.ts";
 
 const FETCHED_TARGET_BRANCHES = ["fetched-target-branches"] as const;
@@ -1244,6 +1244,9 @@ export const workEventInvalidations: Readonly<
     ROADMAPS,
     RUN_ENVIRONMENTS,
     TEST_TARGETS_SET_UPS,
+    // A try shows the Task made from it, by its title and state.
+    EXPERIMENT_TRIES,
+    EXPERIMENT_TRY,
     ...taskConversationKeys(event),
   ],
   "task.started": () => [TASKS],
@@ -1259,7 +1262,7 @@ export const workEventInvalidations: Readonly<
   "task.archived": () => [TASKS],
   "task.restored": () => [TASKS],
   "task.priority-changed": () => [TASKS],
-  "task.title-changed": () => [TASKS],
+  "task.title-changed": () => [TASKS, EXPERIMENT_TRIES, EXPERIMENT_TRY],
   "task.kind-changed": () => [TASKS],
   "task.target-branch-changed": () => [TASKS],
   "task.bug-details-changed": () => [TASKS],

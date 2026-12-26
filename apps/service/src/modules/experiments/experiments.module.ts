@@ -17,6 +17,7 @@ import { ExperimentsGoingOnRegistration } from "./adapters/run-environments/expe
 import { ExperimentWebEvents } from "./adapters/websocket/experiment-web-events.js";
 import { WorkExperimentFireAlarm } from "./adapters/work/work-experiment-fire-alarm.js";
 import { WorkExperimentRoom } from "./adapters/work/work-experiment-room.js";
+import { WorkExperimentTasks } from "./adapters/work/work-experiment-tasks.js";
 import { WorkExperimentUsageCaps } from "./adapters/work/work-experiment-usage-caps.js";
 import { NodeWorkstationFolders } from "./adapters/workstation/node-workstation-folders.js";
 import { StageThreadsExperimentAgents } from "./adapters/conversations/stage-threads-experiment-agents.js";
@@ -36,6 +37,7 @@ import { TryBriefs } from "./application/try-briefs.js";
 import { TryMaking } from "./application/try-making.js";
 import { TryReads } from "./application/try-reads.js";
 import { TryScoring } from "./application/try-scoring.js";
+import { TryTasks } from "./application/try-tasks.js";
 import { ExperimentMoves } from "./application/experiment-moves.js";
 import { ExperimentTurns } from "./application/experiment-turns.js";
 import { UsageHolds } from "./application/usage-holds.js";
@@ -45,6 +47,7 @@ import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
 import { ExperimentRoom } from "./ports/experiment-room.js";
+import { ExperimentTasks } from "./ports/experiment-tasks.js";
 import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
 import { FinalCheckCheckouts } from "./ports/final-check-checkouts.js";
@@ -86,6 +89,7 @@ export class ExperimentsModule {
         { provide: TryRepository, useClass: PostgresTryRepository },
         { provide: ExperimentAgents, useClass: StageThreadsExperimentAgents },
         { provide: ExperimentRoom, useClass: WorkExperimentRoom },
+        { provide: ExperimentTasks, useClass: WorkExperimentTasks },
         { provide: ExperimentUsageCaps, useClass: WorkExperimentUsageCaps },
         ChangeableFiles,
         ExperimentLocks,
@@ -111,6 +115,7 @@ export class ExperimentsModule {
         TryOfficeTools,
         TryReads,
         TryScoring,
+        TryTasks,
         UsageHolds,
       ],
     };

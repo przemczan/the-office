@@ -32,6 +32,7 @@ import { ArchivedBadge } from "./archive-parts.tsx";
 import { AttachmentsBlock } from "./attachments-block.tsx";
 import { ConversationDrawerProvider } from "./conversation-drawer.tsx";
 import { MissingRecord } from "./missing-record.tsx";
+import { ExperimentFact } from "./experiment-mark.tsx";
 import { PipelineDiagramWindow } from "./pipeline-diagram-window.tsx";
 import { OPEN_DIAGRAM_BUTTON_ID, PipelineRail, RailLoader } from "./pipeline-rail.tsx";
 import { NeedsYouCard } from "./needs-you-card.tsx";
@@ -268,6 +269,7 @@ function TaskHead({
             {PRIORITY_NAMES[task.priority]} priority
           </span>
           {task.routineRun && <RoutineFact projectId={task.projectId} run={task.routineRun} />}
+          {task.fromTry && <ExperimentFact fromTry={task.fromTry} />}
           <HeadPipeline task={task} pipeline={pipeline} editedForTask={editedForTask} />
           {task.estimatedTokens === null ? (
             <TokenCount tokens={tokens} label="tokens" />

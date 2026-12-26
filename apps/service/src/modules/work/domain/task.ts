@@ -231,6 +231,11 @@ export interface Task {
   /** The Routine's run it was made for; undefined for any other Task. */
   readonly routineRun: RoutineRunOfTask | undefined;
   /**
+   * The Experiment's try it was made from, whose change its branch starts with (spec §2.21, "A Task
+   * from a try"); undefined for any other Task.
+   */
+  readonly fromTry: TryOfTask | undefined;
+  /**
    * The Tasks that must be Done before it can start, in any Project, in the order they were added
    * (task-dependencies.ts); a Dropped one stays listed but no longer blocks.
    */
@@ -307,6 +312,14 @@ export type TaskTextField =
 
 /** A Task without its long texts, as a read of many Tasks gives it. */
 export type TaskSummary = Omit<Task, TaskTextField>;
+
+/** The Experiment's try a Task was made from. */
+export interface TryOfTask {
+  /** Undefined once the Experiment is removed. */
+  readonly experimentId: string | undefined;
+  readonly experimentTitle: string;
+  readonly number: number;
+}
 
 /** A Task's Move from one Project to another, kept for its record. */
 export interface ProjectMove {

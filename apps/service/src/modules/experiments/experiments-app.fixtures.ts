@@ -46,6 +46,7 @@ import { TryBriefs } from "./application/try-briefs.js";
 import { TryMaking } from "./application/try-making.js";
 import { TryReads } from "./application/try-reads.js";
 import { TryScoring } from "./application/try-scoring.js";
+import { TryTasks } from "./application/try-tasks.js";
 import { EXPERIMENT_PROMPT_TEMPLATES } from "./domain/experiment-prompt-templates.js";
 import {
   commandsOf,
@@ -55,6 +56,7 @@ import {
   ExperimentPeopleStandIn,
   ExperimentProjectsStandIn,
   ExperimentRoomStandIn,
+  ExperimentTasksStandIn,
   ExperimentUsageCapsStandIn,
   FinalCheckCheckoutsStandIn,
 } from "./experiments.fixtures.js";
@@ -64,6 +66,7 @@ import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
 import { ExperimentPeople } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
 import { ExperimentRoom } from "./ports/experiment-room.js";
+import { ExperimentTasks } from "./ports/experiment-tasks.js";
 import { ExperimentUsageCaps } from "./ports/experiment-usage-caps.js";
 import { ExperimentRepository } from "./ports/experiment-repository.js";
 import { FinalCheckCheckouts } from "./ports/final-check-checkouts.js";
@@ -86,6 +89,7 @@ export function experimentsApp() {
   const alarm = new ExperimentFireAlarmStandIn();
   const room = new ExperimentRoomStandIn();
   const usageCaps = new ExperimentUsageCapsStandIn();
+  const tasks = new ExperimentTasksStandIn();
   const refusedFolders = new RefusedFolders();
   let database: FreshTestDatabase;
   let app: INestApplication;
@@ -128,6 +132,7 @@ export function experimentsApp() {
         { provide: FinalCheckCheckouts, useValue: finalCheckouts },
         { provide: ExperimentFireAlarm, useValue: alarm },
         { provide: ExperimentRoom, useValue: room },
+        { provide: ExperimentTasks, useValue: tasks },
         { provide: ExperimentUsageCaps, useValue: usageCaps },
         ExperimentLocks,
         ExperimentTurns,
@@ -154,6 +159,7 @@ export function experimentsApp() {
         TryOfficeTools,
         TryReads,
         TryScoring,
+        TryTasks,
         RunningExperiments,
         RunningFinalChecks,
         RunOutputs,
@@ -180,6 +186,10 @@ export function experimentsApp() {
     checkouts.hangs = false;
     checkouts.unchanged = false;
     checkouts.changed.clear();
+    checkouts.fit = { baseBranch: "main", newCommits: 0, conflictedFiles: [] };
+    checkouts.startingChanges.clear();
+    tasks.made.length = 0;
+    tasks.forgotten.length = 0;
     finalCheckouts.opened.length = 0;
     finalCheckouts.removed.length = 0;
     agents.onTurn = undefined;
@@ -327,6 +337,7 @@ export function experimentsApp() {
     alarm,
     room,
     usageCaps,
+    tasks,
     refusedFolders,
     get app() {
       return app;

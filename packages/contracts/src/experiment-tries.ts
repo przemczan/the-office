@@ -3,6 +3,7 @@ import {
   experimentMeasuredSchema,
   experimentStartRunSchema,
   experimentTryResultSchema,
+  experimentTryTaskSchema,
 } from "./experiments.js";
 import { changedFileSchema } from "./projects.js";
 
@@ -33,6 +34,8 @@ export const experimentTrySchema = z.object({
       number: experimentMeasuredSchema.nullable(),
     }),
   ),
+  /** The Task made from it, the newest that isn't Dropped before a Dropped one; null for none. */
+  task: experimentTryTaskSchema.nullable(),
 });
 export type ExperimentTry = z.infer<typeof experimentTrySchema>;
 
@@ -69,3 +72,19 @@ export const experimentTryChangesSchema = z.object({
   diffCut: z.boolean(),
 });
 export type ExperimentTryChanges = z.infer<typeof experimentTryChangesSchema>;
+
+/** GET /experiments/:id/tries/:number/task-draft: what the window Make a Task fills in and warns of. */
+export const experimentTryTaskDraftSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  baseBranch: z.string(),
+  /** How many commits the base branch has that the Experiment didn't start from. */
+  newCommits: z.int().nonnegative(),
+  /** The files the change conflicts with the base branch on; empty while it still fits. */
+  conflictedFiles: z.array(z.string()),
+  /** Why the try was undone; null for one kept. */
+  whyUndone: z.string().nullable(),
+  /** How many tries kept before it its change holds too. */
+  keptBefore: z.int().nonnegative(),
+});
+export type ExperimentTryTaskDraft = z.infer<typeof experimentTryTaskDraftSchema>;

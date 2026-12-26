@@ -4,8 +4,12 @@ import type {
   ExperimentTryChanges,
   ExperimentTryDetail,
   ExperimentTryRun,
+  ExperimentTryTask,
+  ExperimentTryTaskDraft,
 } from "@the-office/contracts";
 import type { ExperimentRead } from "../../application/experiments.js";
+import type { TryRead } from "../../application/try-reads.js";
+import type { TryTaskDraft } from "../../application/try-tasks.js";
 import {
   bestAmong,
   finishedAmong,
@@ -16,6 +20,7 @@ import {
 } from "../../domain/experiment-try.js";
 import { nothingBetterInARow } from "../../domain/tries-end.js";
 import { improvementNeeded } from "../../domain/try-comparison.js";
+import type { TaskOfTry } from "../../domain/try-task.js";
 import type { VersionChanges } from "../../ports/experiment-checkouts.js";
 
 /** How far the tries are; null until the start is scored. */
@@ -44,7 +49,7 @@ export function experimentProgressResponse({
   };
 }
 
-export function experimentTryResponse(made: Try): ExperimentTry {
+export function experimentTryResponse({ made, task }: TryRead): ExperimentTry {
   const { number, state, result, change, reason, why, score, best, standing, checks } = made;
   return {
     number,
@@ -59,19 +64,25 @@ export function experimentTryResponse(made: Try): ExperimentTry {
     best,
     standing,
     checks: [...checks],
+    task: task ? experimentTryTaskResponse(task) : null,
   };
 }
 
+export function experimentTryTaskResponse({ id, title, state }: TaskOfTry): ExperimentTryTask {
+  return { id, title, state };
+}
+
+export function experimentTryTaskDraftResponse(draft: TryTaskDraft): ExperimentTryTaskDraft {
+  return { ...draft, conflictedFiles: [...draft.conflictedFiles] };
+}
+
 export function experimentTryDetailResponse({
-  made,
   runs,
-}: {
-  readonly made: Try;
-  readonly runs: readonly TryRun[];
-}): ExperimentTryDetail {
-  const isScored = made.state === "scoring";
+  ...read
+}: TryRead & { readonly runs: readonly TryRun[] }): ExperimentTryDetail {
+  const isScored = read.made.state === "scoring";
   return {
-    ...experimentTryResponse(made),
+    ...experimentTryResponse(read),
     runs: runs.map((run) => runResponse(run, isScored)),
   };
 }

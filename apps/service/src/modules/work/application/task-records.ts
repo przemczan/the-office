@@ -229,7 +229,7 @@ export class TaskRecords {
       task.originIdeaId === undefined ? undefined : this.ideas.read(task.originIdeaId),
       task.initiativeId === undefined ? undefined : this.initiatives.read(task.initiativeId),
     ]);
-    return { ...dependencies, idea, initiative };
+    return { ...dependencies, idea, initiative, fromTry: task.fromTry };
   }
 
   /** Who changed what a tool wrote in the Task and its Idea; nothing is read when no tool did. */

@@ -153,6 +153,7 @@ export function aTask(id: string, fields: Partial<TaskSummary> = {}): TaskSummar
     targetBranch: null,
     publishBranch: null,
     routineRun: null,
+    fromTry: null,
     projectMoves: [],
     createdBy: { kind: "user", user: null },
     createdAt: "2026-11-01T10:00:00.000Z",

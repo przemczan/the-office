@@ -153,6 +153,7 @@ export function aTry(n: number, fields: Partial<ExperimentTry> = {}): Experiment
     best: { value: 12, unit: "s", spread: 2, varying: true },
     standing: 8.8,
     checks: [{ state: "passed", number: null }],
+    task: null,
     ...fields,
   };
 }

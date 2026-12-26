@@ -15,6 +15,21 @@ export interface VersionChanges {
   readonly diffCut: boolean;
 }
 
+/** A version, with the one the Experiment started from. */
+export interface VersionSinceStart {
+  readonly startedFrom: string;
+  readonly commit: string;
+}
+
+/** How a version stands to the base branch as it is now. */
+export interface FitOnBase {
+  readonly baseBranch: string;
+  /** How many commits the base branch has that the Experiment didn't start from. */
+  readonly newCommits: number;
+  /** The files a merge of the two would conflict on; none while the change still fits. */
+  readonly conflictedFiles: readonly string[];
+}
+
 /** Each Experiment's own worktree, with its run environment, and its versions (spec 5.5). */
 export abstract class ExperimentCheckouts {
   /** Makes it anew at the freshly fetched base branch; answers the commit. */
@@ -43,6 +58,15 @@ export abstract class ExperimentCheckouts {
     from: string,
     to: string,
   ): Promise<VersionChanges>;
+  abstract fitOnBase(experiment: Experiment, version: VersionSinceStart): Promise<FitOnBase>;
+  /** Keeps all it changed since the start for the Task's branch to start with. */
+  abstract keepAsStartingChange(
+    experiment: Experiment,
+    version: VersionSinceStart,
+    task: { readonly taskId: string; readonly message: string },
+  ): Promise<void>;
+  /** Forgets it, as when the Task couldn't be made. */
+  abstract dropStartingChange(experiment: Experiment, taskId: string): Promise<void>;
   /** Where its commands run. */
   abstract placeOf(experiment: Experiment): ScoringPlace;
   /** Stops its run environment once no command runs in it, its worktree kept; nothing when none runs. */

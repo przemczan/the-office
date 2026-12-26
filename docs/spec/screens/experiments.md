@@ -2,7 +2,7 @@
 
 Covers: the Work page's Experiments section: the Experiments list (Going on, Drafts, Ended), New Experiment and Change the set-up, an Experiment's page (its head, control bar, Score card and chart, Budget card, Final check card, the Tries, Set-up and Thread tabs), the windows Make a Task, Stop, Raise the budget and Remove, and their states.
 
-> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Final check card with its lines on a try, the Tries tab with its ranking, the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Copy the set-up, and Remove. Not built yet: **Pause**, **Raise…** in the Budget card, and the window Make a Task. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
+> **Built in part.** Built: the list with its three groups, New Experiment and Change the set-up, an Experiment's page with its head, control bar, the cards The start, Score and Budget, the Final check card with its lines on a try, the Tries tab with its ranking, the open try and its page, the Set-up and Thread tabs, **Go on past the cap once**, "Gave way 3 times" in the Budget card, Stop with its two ways, Make a Task, Copy the set-up, and Remove. Not built yet: **Pause**, and **Raise…** in the Budget card. The Tasks of the Initiative "Experiments" build the rest from this page and [docs/design/experiments.html](../../design/experiments.html).
 
 ## Where it is
 
@@ -45,7 +45,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 | Running | what runs now, with how long: "Making try 17", "Scoring try 17: the best beside it, run 2 of 3", "Running the final check on try 9, the 2nd of 3" | **Pause**, **Stop…** |
 | Held | what holds it, and when it goes on: "Gave way to <Task>", "Usage cap (50% of the 5-hour window)", "Held by the fire alarm", "Waiting for <Experiment>, which started first" | **Pause**, **Stop…**; at the usage cap also **Go on past the cap once** |
 | Paused | "Paused by <name> at 10:41, while scoring try 17" | **Stop…**, then **Resume** (primary) |
-| Ended | why it ended: "Ended after 16 tries: the Agent had no idea left", with the Agent's words | **Copy the set-up**, then **Make a Task from try <n>** (primary) once a try was kept; **Run the final check** first, when a try was kept and its final check wasn't run or failed |
+| Ended | why it ended: "Ended after 16 tries: the Agent had no idea left", with the Agent's words | **Copy the set-up**, then **Make a Task from try <n>** (primary) once a try was kept, while that try has no Task but a Dropped one; **Run the final check** first, when a try was kept and its final check wasn't run or failed |
 
 - Which try the next step names is [2.21's](../2.21-experiments.md#a-task-from-a-try).
 - A Draft whose set-up [can't start yet](../2.21-experiments.md#the-start) lists every reason under the bar's words, after "Before it can start:", and **Start** is disabled meanwhile; the final check's own are in its card alone.
@@ -116,7 +116,7 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 
 ### An open try
 
-- Its result, "Try 14" and its place, **Make a Task** when it has a score and no Task, then its change as the title.
+- Its result, "Try 14" and its place, **Make a Task** when it has a score and no Task but a Dropped one, then its change as the title.
 - The Task made from it, with that Task's state, while it has one.
 - Undone: an alert with why, amber when it has no score.
 - Its reason, in the Agent's words.
@@ -158,11 +158,11 @@ Covers: the Work page's Experiments section: the Experiments list (Going on, Dra
 ### Make a Task
 
 - "Make a Task from try <n>", with an alert first:
-  - "main has 34 new commits since", when the change still fits; none when the base branch hasn't moved;
+  - "main has 34 new commits since", when the change still fits, its score measured without them; none when the base branch hasn't moved;
   - "The change no longer fits: 2 files conflict", naming them;
   - "This try was undone", with why.
 - **Title** and **Description**, filled in ([2.21](../2.21-experiments.md#a-task-from-a-try)); a line of where the Task goes and what its branch starts with; **Make the Task** (primary).
-- Toast "Task made in Backlog, with the change on its branch.", with a link to the Task.
+- Toast "Task made in Backlog, with the change on its branch.", with a link to the Task. A refusal keeps the window open under the alert "The Task wasn't made", with every reason.
 
 ### Stop…
 

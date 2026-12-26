@@ -423,6 +423,25 @@ a.experiment-try-row:focus-visible {
   color: var(--fg-3);
 }
 
+.experiment-try-make-task {
+  margin-inline-start: auto;
+}
+
+.experiment-try-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.experiment-conflicts {
+  margin: 0 0 4px;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+
 .experiment-try h3 {
   margin: 6px 0 0;
   font: var(--type-section-title);

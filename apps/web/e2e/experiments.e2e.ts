@@ -224,7 +224,7 @@ test.describe("a started Experiment", () => {
   test.describe.configure({ retries: 0 });
 
   test(
-    "scores the start, then keeps or undoes each try until its budget is spent",
+    "scores the start, keeps or undoes each try, ranks them, and its winner is made into a Task",
     { tag: "@smoke" },
     async ({ page }) => {
       test.slow();
@@ -341,6 +341,41 @@ test.describe("a started Experiment", () => {
         await expect(ranking.nth(0)).toContainText("Doesn't hold up");
         await expect(ranking.nth(2)).toContainText("The start");
         await screenshotScenario(page, "experiment-ranking", { fullPage: true });
+
+        // main moves on beside the change, which still fits.
+        await commitFiles(repository, { "docs/quotes.md": "# Quotes\n" });
+        const fromWinner = page.getByRole("button", {
+          name: "Make a Task from try 1",
+          exact: true,
+        });
+        await fromWinner.click();
+        const makeTask = page.getByRole("dialog", { name: "Make a Task from try 1" });
+        await expect(makeTask).toContainText("main has 1 new commit since");
+        const description = makeTask.getByLabel("Description", { exact: true });
+        await expect(description).toHaveValue(/Quote a basket faster\.[^]*10s, from 12\.5s/);
+        await expect(description).not.toHaveValue(/final check|unseen|23\.5/i);
+        await screenshotScenario(page, "experiment-make-task");
+        const taskTitle = `Quote faster ${crypto.randomUUID().slice(0, 8)}`;
+        await makeTask.getByRole("textbox", { name: /^Title/ }).fill(taskTitle);
+        await makeTask.getByRole("button", { name: "Make the Task", exact: true }).click();
+        await expect(page.getByText("Task made in Backlog, with the change")).toBeVisible();
+        await expect(makeTask).toBeHidden();
+        await expect(fromWinner).toHaveCount(0);
+        const winner = page.getByRole("article", { name: "Try 1", exact: true });
+        await expect(winner).toContainText("Backlog");
+        // A narrow page shows a try only once it is opened.
+        await ranking.nth(0).getByRole("link").click();
+        await expect(page).toHaveURL(/\/tries\/1$/);
+        await screenshotScenario(page, "experiment-try-task", { inView: winner });
+        await winner.getByRole("link", { name: taskTitle, exact: true }).click();
+        await expect(page.getByRole("heading", { name: taskTitle, level: 2 })).toBeVisible();
+        const fromExperiment = page.getByRole("link", {
+          name: `From the Experiment ${title}, try 1`,
+          exact: true,
+        });
+        await screenshotScenario(page, "task-from-try");
+        await fromExperiment.click();
+        await expect(page).toHaveURL(new RegExp(`/work/experiments/${id}/tries/1$`));
 
         await page.getByRole("tab", { name: "As they came", exact: true }).click();
         await tries.nth(2).getByRole("link").click();

@@ -8,6 +8,7 @@ import {
   type Try,
   type TryState,
 } from "../domain/experiment-try.js";
+import { scoreWords } from "../domain/score.js";
 import type { TryResult } from "../domain/tries-end.js";
 import type { ExperimentCheck, ExperimentSetup, ExperimentState } from "../domain/experiment.js";
 
@@ -126,10 +127,8 @@ function tryLine({ number, state, result, standing, change, why }: Try, unit: st
   return `- Try ${number}, ${came}${score}${change ? `: ${change}` : ""}${why ? ` (${why})` : ""}`;
 }
 
-/** Rounded, as a score that stands beside the start is worked out, though never its whole part. */
 function figure(value: number | null, unit: string): string {
-  if (value === null) return "no score";
-  return `${Math.abs(value) >= 1e5 ? Math.round(value) : Number(value.toPrecision(6))}${unit}`;
+  return value === null ? "no score" : scoreWords({ value, unit });
 }
 
 function measuredWords({ value, unit, spread, varying }: Measured): string {

@@ -23,6 +23,7 @@ import { useState, type ReactNode } from "react";
 import { ApiError } from "../../api/api-client.ts";
 import { experimentQueries, removeExperiment } from "../../api/experiments.ts";
 import { projectQueries } from "../../api/projects.ts";
+import { TASKS } from "../../api/work.ts";
 import { useCopyText } from "../../shell/copy-text.ts";
 import { usePageHeading } from "../../shell/page-heading.tsx";
 import { ProjectChip } from "../../shell/project-chip.tsx";
@@ -33,7 +34,7 @@ import { isGoingOn } from "../../shell/work/work-section-counts.ts";
 import { ExperimentBudgetCard } from "./experiment-budget-card.tsx";
 import { ExperimentControlBar } from "./experiment-control-bar.tsx";
 import { ExperimentFinalCheckCard } from "./experiment-final-check-card.tsx";
-import { firstOpenTry } from "./experiment-ranking.ts";
+import { firstOpenTry, winningTry } from "./experiment-ranking.ts";
 import { ExperimentScoreCard } from "./experiment-score-card.tsx";
 import { ExperimentSetupFacts } from "./experiment-setup-facts.tsx";
 import { ChangeSetupWindow } from "./experiment-setup-window.tsx";
@@ -126,7 +127,13 @@ function ExperimentShown({
   return (
     <div className="experiment-page">
       <ExperimentHead experiment={experiment} projects={projects} />
-      <ExperimentControlBar experiment={experiment} finalCheck={finalCheck} onChange={change} />
+      <ExperimentControlBar
+        experiment={experiment}
+        finalCheck={finalCheck}
+        winner={tried && winningTry(tried, tries, finalCheck)}
+        project={project}
+        onChange={change}
+      />
       {experiment.state === "draft" && (
         <CouldNotStartAlert experiment={experiment} onChange={change} />
       )}
@@ -294,7 +301,11 @@ function RemoveExperimentDialog({
     onSuccess: async () => {
       showToast(`${title} removed.`);
       await navigate({ to: "/work/experiments" });
-      await queryClient.invalidateQueries({ queryKey: experimentQueries.list().queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: experimentQueries.list().queryKey }),
+        // The Tasks made from its tries no longer link to it.
+        queryClient.invalidateQueries({ queryKey: TASKS }),
+      ]);
     },
   });
   return (
@@ -316,6 +327,7 @@ function RemoveExperimentDialog({
           {isGoingOn(experiment) && "It is stopped first. "}
           Its set-up{hasTries && ", its tries, its Thread"} and its final check go with it, and
           can&apos;t be brought back.
+          {hasTries && " A Task made from one of its tries stays, with its title and no link."}
         </p>
       </div>
     </Dialog>

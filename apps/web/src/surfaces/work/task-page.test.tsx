@@ -78,6 +78,7 @@ function aTask(fields: Partial<Task>): Task {
     targetBranch: null,
     publishBranch: null,
     routineRun: null,
+    fromTry: null,
     projectMoves: [],
     createdBy: { kind: "user", user: null },
     createdAt: "2026-11-11T10:00:00.000Z",
@@ -289,6 +290,29 @@ describe("the Task page of a Routine's Task", () => {
       ({ textContent }) => textContent === "Routine · run 12",
     );
     expect(link?.getAttribute("href")).toBe(`/projects/admin-panel/routines/${routineId}`);
+  });
+});
+
+describe("the Task page of a Task made from a try", () => {
+  const EXPERIMENT_ID = "00000000-0000-4000-8000-000000000002";
+
+  it.each([
+    [EXPERIMENT_ID, `/work/experiments/${EXPERIMENT_ID}/tries/9`],
+    [null, undefined],
+  ])("names the try, linking to it while its Experiment is there", async (experimentId, href) => {
+    stubService();
+    const fromTry = { experimentId, experimentTitle: "Faster unit tests", number: 9 };
+
+    const page = await openTaskPage((queryClient) => {
+      taskAndPipelinesArrived(queryClient);
+      queryClient.setQueryData(taskQueries.one(TASK.id).queryKey, aTask({ fromTry }));
+    });
+
+    const mark = [...page.querySelectorAll(".task-head-meta > *")].find(
+      ({ textContent }) => textContent === "From the Experiment Faster unit tests, try 9",
+    );
+    expect(mark).toBeDefined();
+    expect(mark?.querySelector("a")?.getAttribute("href")).toBe(href);
   });
 });
 

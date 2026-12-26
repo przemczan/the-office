@@ -25,6 +25,7 @@ import {
   type ExperimentTries,
   type ExperimentTryChanges,
   type ExperimentTryDetail,
+  type ExperimentTryTaskDraft,
   type Experiments as ExperimentsResponse,
 } from "@the-office/contracts";
 import { z } from "zod";
@@ -34,6 +35,7 @@ import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments } from "../../application/experiments.js";
 import { FinalChecks } from "../../application/final-checks.js";
 import { TryReads } from "../../application/try-reads.js";
+import { TryTasks } from "../../application/try-tasks.js";
 import { ExperimentRefusalsFilter } from "./experiment-refusals.filter.js";
 import {
   experimentEngineResponse,
@@ -44,6 +46,7 @@ import {
   experimentTryChangesResponse,
   experimentTryDetailResponse,
   experimentTryResponse,
+  experimentTryTaskDraftResponse,
 } from "./experiment-try-responses.js";
 
 const engineQuerySchema = z.object({
@@ -70,8 +73,8 @@ const matchingFilesQuerySchema = z.object({
 /**
  * The Experiments (spec §2.21) as their pages read them, and the users' alone: the final check
  * and going on past the usage cap.
- * Setting one up, changing, copying, starting, stopping and removing it are Office actions
- * (`ExperimentOfficeActionsController`).
+ * Setting one up, changing, copying, starting, stopping and removing it, and making a Task from a
+ * try, are Office actions (`ExperimentOfficeActionsController`).
  */
 @Controller()
 @UseFilters(ExperimentRefusalsFilter)
@@ -82,6 +85,7 @@ export class ExperimentsController {
     private readonly outputs: RunOutputs,
     private readonly finalChecks: FinalChecks,
     private readonly tryReads: TryReads,
+    private readonly tryTasks: TryTasks,
   ) {}
 
   @Get("experiments")
@@ -114,6 +118,14 @@ export class ExperimentsController {
     @Query(new ContractPipe(tryChangesQuerySchema)) { of }: z.output<typeof tryChangesQuerySchema>,
   ): Promise<ExperimentTryChanges> {
     return experimentTryChangesResponse(await this.tryReads.changes(id, number, of));
+  }
+
+  @Get("experiments/:id/tries/:number/task-draft")
+  async tryTaskDraft(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("number", ParseIntPipe) number: number,
+  ): Promise<ExperimentTryTaskDraft> {
+    return experimentTryTaskDraftResponse(await this.tryTasks.draft(id, number));
   }
 
   @Get("experiments/:id/runs/:runId/output")

@@ -657,6 +657,9 @@ export function toTaskRow(task: Task): WrittenTaskRow {
       ? { ...task.publishBranch, skippedStageKeys: [...task.publishBranch.skippedStageKeys] }
       : null,
     routineRun: task.routineRun ?? null,
+    fromExperimentId: task.fromTry?.experimentId ?? null,
+    fromExperimentTitle: task.fromTry?.experimentTitle ?? null,
+    fromTryNumber: task.fromTry?.number ?? null,
     blockedBy: [...task.blockedBy],
     originIdeaId: task.originIdeaId ?? null,
     initiativeId: task.initiativeId ?? null,
@@ -866,6 +869,7 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     sourceBranch: row.sourceBranch ?? undefined,
     publishBranch: row.publishBranch ?? undefined,
     routineRun: row.routineRun ?? undefined,
+    fromTry: tryOf(row),
     blockedBy: row.blockedBy,
     originIdeaId: row.originIdeaId ?? undefined,
     initiativeId: row.initiativeId ?? undefined,
@@ -891,6 +895,19 @@ export function toTaskSummary(row: TaskSummaryRow): TaskSummary {
     createdByTheOffice: row.createdByTheOffice,
     // The engine override alone: a row from the release before keeps its engine, its model unread.
     engineOverride: row.engineId,
+  };
+}
+
+function tryOf({
+  fromExperimentId,
+  fromExperimentTitle,
+  fromTryNumber,
+}: Pick<TaskRow, "fromExperimentId" | "fromExperimentTitle" | "fromTryNumber">): Task["fromTry"] {
+  if (fromExperimentTitle === null || fromTryNumber === null) return undefined;
+  return {
+    experimentId: fromExperimentId ?? undefined,
+    experimentTitle: fromExperimentTitle,
+    number: fromTryNumber,
   };
 }
 

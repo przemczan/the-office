@@ -278,6 +278,16 @@ export class TaskService {
     return this.repository.onPipelines(pipelineIds);
   }
 
+  /** The Tasks made from a try of the Experiment, archived ones too, in no particular order. */
+  fromExperiment(experimentId: string): Promise<readonly TaskSummary[]> {
+    return this.repository.fromExperiment(experimentId);
+  }
+
+  /** The Experiment was removed: the Tasks made from its tries keep its title, and no link. */
+  forgetExperiment(experimentId: string): Promise<void> {
+    return this.repository.forgetExperiment(experimentId);
+  }
+
   /** Every Tag on a Task, each once, in alphabetical order. */
   async tagsInUse(): Promise<string[]> {
     return [...(await this.repository.tagsInUse())].toSorted();

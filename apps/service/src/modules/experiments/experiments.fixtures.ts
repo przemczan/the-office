@@ -4,14 +4,22 @@ import type {
   ExperimentStaffing,
 } from "./domain/experiment-problems.js";
 import type { Experiment } from "./domain/experiment.js";
+import { ExperimentRefused } from "./domain/experiment-refused.js";
 import type { ScoringPlace } from "./domain/scoring.js";
+import type { TaskOfTry } from "./domain/try-task.js";
 import {
   ExperimentAgents,
   type AgentAtWork,
   type AgentRequest,
   type AgentTurn,
 } from "./ports/experiment-agents.js";
-import { ExperimentCheckouts, type VersionChanges } from "./ports/experiment-checkouts.js";
+import {
+  ExperimentCheckouts,
+  type FitOnBase,
+  type VersionChanges,
+  type VersionSinceStart,
+} from "./ports/experiment-checkouts.js";
+import { ExperimentTasks, type TaskToMake } from "./ports/experiment-tasks.js";
 import { ExperimentRoom } from "./ports/experiment-room.js";
 import {
   ExperimentUsageCaps,
@@ -71,6 +79,9 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
   readonly freed: string[] = [];
   /** What each version changed since the one it was recorded on; a version not named, `src/a.ts`. */
   readonly changed = new Map<string, readonly string[]>();
+  fit: FitOnBase = { baseBranch: "main", newCommits: 0, conflictedFiles: [] };
+  /** The version kept for each Task's branch to start with, by the Task's id. */
+  readonly startingChanges = new Map<string, VersionSinceStart>();
   /** While set, a version recorded has changed nothing. */
   unchanged = false;
   /** While set, a command runs until it is stopped. */
@@ -108,6 +119,24 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
     return Promise.resolve({ files: [], diff: `${from}..${to}`, diffCut: false });
   }
 
+  fitOnBase(): Promise<FitOnBase> {
+    return Promise.resolve(this.fit);
+  }
+
+  keepAsStartingChange(
+    _experiment: Experiment,
+    { startedFrom, commit }: VersionSinceStart,
+    { taskId }: { readonly taskId: string },
+  ): Promise<void> {
+    this.startingChanges.set(taskId, { startedFrom, commit });
+    return Promise.resolve();
+  }
+
+  dropStartingChange(_experiment: Experiment, taskId: string): Promise<void> {
+    this.startingChanges.delete(taskId);
+    return Promise.resolve();
+  }
+
   removeVersions(): Promise<void> {
     return Promise.resolve();
   }
@@ -138,6 +167,37 @@ export class ExperimentCheckoutsStandIn extends ExperimentCheckouts {
   remove({ id }: Experiment): Promise<void> {
     this.removed.push(id);
     return Promise.resolve();
+  }
+}
+
+/** Keeps the Tasks made; one with no title is refused, as Work refuses it. */
+export class ExperimentTasksStandIn extends ExperimentTasks {
+  readonly made: (TaskToMake & TaskOfTry)[] = [];
+  readonly forgotten: string[] = [];
+
+  make(task: TaskToMake): Promise<TaskOfTry> {
+    if (task.title === "") return Promise.reject(new ExperimentRefused(["Give the Task a title."]));
+    const made = { ...task, state: "backlog", createdAt: new Date() } as const;
+    this.made.push(made);
+    return Promise.resolve(made);
+  }
+
+  of(experimentId: string): Promise<readonly TaskOfTry[]> {
+    return Promise.resolve(this.made.filter(({ experiment }) => experiment.id === experimentId));
+  }
+
+  forget(experimentId: string): Promise<void> {
+    this.forgotten.push(experimentId);
+    return Promise.resolve();
+  }
+
+  /** Drops every Task made so far. */
+  drop(): void {
+    this.made.splice(
+      0,
+      this.made.length,
+      ...this.made.map((task) => ({ ...task, state: "dropped" as const })),
+    );
   }
 }
 

@@ -495,6 +495,15 @@ export const taskRoutineRunSchema = z.object({
 });
 export type TaskRoutineRun = z.infer<typeof taskRoutineRunSchema>;
 
+/** The Experiment's try a Task was made from, as its mark names it (spec §2.21, "A Task from a try"). */
+export const taskFromTrySchema = z.object({
+  /** Null once the Experiment is removed. */
+  experimentId: z.uuid().nullable(),
+  experimentTitle: z.string(),
+  number: z.int().positive(),
+});
+export type TaskFromTry = z.infer<typeof taskFromTrySchema>;
+
 /** What The Office makes a Task for (spec §2.1, "Tasks The Office makes"). */
 export const TASK_MADE_FOR = [
   "onboard",
@@ -622,6 +631,8 @@ export const taskSchema = newTaskSchema.extend({
   publishBranch: publishBranchTaskSchema.nullable(),
   /** The Routine's run it was made for; null for any other Task. */
   routineRun: taskRoutineRunSchema.nullable(),
+  /** The Experiment's try it was made from, whose change its branch starts with; null for none. */
+  fromTry: taskFromTrySchema.nullable(),
   /** Each Move to another Project, oldest first. */
   projectMoves: z.array(projectMoveSchema),
   /** Who created it: an Author, or The Office for a Task it made (or imported by itself). */

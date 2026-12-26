@@ -16,9 +16,11 @@ import { ShellCommandRunner } from "../adapters/shell/shell-command-runner.js";
 import type { Project } from "../domain/project.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { worktreesOnATemporaryRepository } from "../worktrees.fixtures.js";
+import { BranchUpdates } from "./branch-updates.js";
 import { ExperimentWorktrees, type ExperimentInProject } from "./experiment-worktrees.js";
 import { ProjectCommandRunner } from "./project-command-runner.js";
 import type { ScriptedTaskRunEnvironments } from "./task-run-environments.fixtures.js";
+import type { Worktrees } from "./worktrees.js";
 
 const SECRET = "s3cret-token";
 const PRINT = `node -e "console.log('score: 12.5', process.env.TOKEN); console.error(process.cwd())"`;
@@ -44,12 +46,14 @@ let project: Project;
 let repository: TemporaryRepository;
 let runEnvironments: ScriptedTaskRunEnvironments;
 let experiments: ExperimentWorktrees;
+let worktrees: Worktrees;
+let branchUpdates: BranchUpdates;
 let experiment: ExperimentInProject;
 let folder: string;
 
 beforeAll(async () => {
   const made = await worktreesOnATemporaryRepository();
-  ({ repository, runEnvironments } = made);
+  ({ repository, runEnvironments, worktrees } = made);
   project = {
     ...made.project,
     runEnvironment: "off",
@@ -66,11 +70,18 @@ beforeAll(async () => {
     title: "Faster unit tests",
   };
   folder = join(officeData.folder("worktrees"), "experiments", experiment.id);
+  const git = new CommandLineGit(
+    new RepositoryLocks(),
+    officeIdentityForTests(),
+    externalCallsForTests(),
+  );
+  const commands = new ProjectCommandRunner(new ShellCommandRunner());
+  branchUpdates = new BranchUpdates(git, commands, worktrees);
   experiments = new ExperimentWorktrees(
     projects,
     made.worktrees,
-    new CommandLineGit(new RepositoryLocks(), officeIdentityForTests(), externalCallsForTests()),
-    new ProjectCommandRunner(new ShellCommandRunner()),
+    git,
+    commands,
     runEnvironments.registry(),
     officeData,
   );
@@ -283,5 +294,87 @@ describe("An Experiment's versions (spec §5.5)", REAL_GIT_TEST, () => {
     expect(changes.diff).toContain("+tried");
     await experiments.removeVersions(experiment);
     expect(gitIn(repository.path, "for-each-ref", "refs/office/experiments")).toBe("");
+  });
+});
+
+/** Two tries kept on the base branch's tip, the second on the first. */
+async function twoTries(file: string): Promise<{ startedFrom: string; commit: string }> {
+  const startedFrom = await experiments.openAtBase(experiment);
+  await writeFile(join(folder, file), "first\n");
+  const first = await experiments.recordVersion(experiment, {
+    name: "1",
+    parent: startedFrom,
+    message: "Try 1",
+  });
+  await writeFile(join(folder, `second-${file}`), "second\n");
+  const commit = await experiments.recordVersion(experiment, {
+    name: "2",
+    parent: first,
+    message: "Try 2",
+  });
+  return { startedFrom, commit };
+}
+
+describe("A Task's branch that starts with a try's change (spec §2.21)", REAL_GIT_TEST, () => {
+  const message = "Skip the slow test";
+
+  it("holds everything up to the try as one commit, the moved base merged in, and again when reset", async () => {
+    const taskId = "try-fits";
+    const version = await twoTries("fits.txt");
+    await experiments.keepAsStartingChange(experiment, version, { taskId, message });
+    await experiments.removeVersions(experiment);
+    const tip = await commitOnOrigin(repository, "main", "moved-on.txt");
+
+    await expect(experiments.fitOnBase(experiment, version)).resolves.toEqual({
+      baseBranch: "main",
+      newCommits: 1,
+      conflictedFiles: [],
+    });
+    const { path } = await worktrees.open(project, taskId);
+
+    const change = gitIn(path, "rev-parse", "HEAD^1").trim();
+    expect(gitIn(path, "rev-parse", "HEAD^2").trim()).toBe(tip);
+    expect(gitIn(path, "rev-parse", `${change}^`).trim()).toBe(version.startedFrom);
+    expect(gitIn(path, "log", "-1", "--format=%s", change).trim()).toBe(message);
+    expect(await readFile(join(path, "fits.txt"), "utf8")).toBe("first\n");
+    expect(await readFile(join(path, "second-fits.txt"), "utf8")).toBe("second\n");
+    await expect(access(join(path, "moved-on.txt"))).resolves.toBeUndefined();
+
+    await writeFile(join(path, "fits.txt"), "worked on\n");
+    await worktrees.commit(project, taskId, "Work");
+    await branchUpdates.resetToBase(project, taskId, `refs/office/started-over/${taskId}/1`);
+
+    expect(gitIn(path, "rev-parse", "HEAD^1").trim()).toBe(change);
+    expect(await readFile(join(path, "fits.txt"), "utf8")).toBe("first\n");
+  });
+
+  it("starts at the change alone when it no longer fits, the conflict left to its first Stage", async () => {
+    const taskId = "try-conflicts";
+    const version = await twoTries("clash.txt");
+    await experiments.keepAsStartingChange(experiment, version, { taskId, message });
+    await commitOnOrigin(repository, "main", "clash.txt");
+
+    await expect(experiments.fitOnBase(experiment, version)).resolves.toMatchObject({
+      newCommits: 1,
+      conflictedFiles: ["clash.txt"],
+    });
+    const { path } = await worktrees.open(project, taskId);
+
+    expect(gitIn(path, "rev-parse", "HEAD^").trim()).toBe(version.startedFrom);
+    await expect(branchUpdates.update(project, taskId, "give-back")).resolves.toMatchObject({
+      kind: "conflicted",
+      conflictedFiles: ["clash.txt"],
+    });
+  });
+
+  it("starts at the base branch once the change was dropped", async () => {
+    const taskId = "try-dropped";
+    const version = await twoTries("dropped.txt");
+    await experiments.keepAsStartingChange(experiment, version, { taskId, message });
+    await experiments.dropStartingChange(experiment, taskId);
+
+    const { path } = await worktrees.open(project, taskId);
+
+    expect(gitIn(path, "rev-parse", "HEAD").trim()).toBe(version.startedFrom);
   });
 });

@@ -1,17 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import type {
   ExperimentFinalCheckAnswer,
   ExperimentTry,
   ExperimentTryDetail,
+  ExperimentTryTask,
   Project,
 } from "@the-office/contracts";
-import { Alert, Badge, type BadgeProps } from "@the-office/ui";
-import type { ReactNode } from "react";
+import { Alert, Badge, Button, Icon, type BadgeProps } from "@the-office/ui";
+import { useState, type ReactNode } from "react";
 import { experimentQueries } from "../../api/experiments.ts";
 import { BlockLoader } from "../../shell/block-loader.tsx";
+import { TaskStateBadge } from "../../shell/work/task-state-badge.tsx";
 import { finalRunOf, ONLY_USERS_SEE_THIS } from "./experiment-final-check-words.ts";
 import { FinalRunResult } from "./experiment-final-run-result.tsx";
 import { OnlyUsers } from "./experiment-only-users.tsx";
+import { canBecomeTask } from "./experiment-ranking.ts";
+import { MakeTaskWindow } from "./experiment-task-window.tsx";
 import { ExperimentTryChanges } from "./experiment-try-changes.tsx";
 import { ExperimentTryOutput } from "./experiment-try-output.tsx";
 import { ExperimentTryScore } from "./experiment-try-score.tsx";
@@ -45,6 +50,7 @@ export function ExperimentOpenTry({
   readonly project: Project | undefined;
 }): ReactNode {
   const { data: detail, error } = useQuery(experimentQueries.oneTry(tried.experiment.id, number));
+  const [makingTask, setMakingTask] = useState(false);
   const shown = detail ?? listed;
   if (!shown) {
     if (error) return <Alert tone="danger" title={error.message} />;
@@ -66,9 +72,20 @@ export function ExperimentOpenTry({
                 : `Place ${place} of ${ranked}`}
             </span>
           )}
+          {canBecomeTask(shown) && (
+            <Button
+              size="sm"
+              className="experiment-try-make-task"
+              iconLeft={<Icon name="plus" size={14} />}
+              onClick={() => setMakingTask(true)}
+            >
+              Make a Task
+            </Button>
+          )}
         </div>
         <h3>{tryChangeWords(shown)}</h3>
       </header>
+      {shown.task && <TaskOfTry task={shown.task} />}
       <WhyAlert shown={shown} />
       {shown.reason !== "" && <p className="experiment-try-reason">{shown.reason}</p>}
       <ExperimentTryScore tried={tried} shown={shown} runs={detail?.runs ?? []} />
@@ -81,7 +98,29 @@ export function ExperimentOpenTry({
       )}
       {detail && <Output tried={tried} detail={detail} />}
       {error && <Alert tone="danger" title={error.message} />}
+      {makingTask && (
+        <MakeTaskWindow
+          experiment={tried.experiment}
+          number={number}
+          project={project}
+          onClose={() => setMakingTask(false)}
+        />
+      )}
     </article>
+  );
+}
+
+/** The Task made from it, with that Task's state. */
+function TaskOfTry({ task }: { readonly task: ExperimentTryTask }): ReactNode {
+  return (
+    <p className="experiment-try-task">
+      <Icon name="list-checks" size={14} />
+      <span className="visually-hidden">Its Task: </span>
+      <Link to="/tasks/$taskId" params={{ taskId: task.id }}>
+        {task.title}
+      </Link>
+      <TaskStateBadge state={task.state} size="sm" />
+    </p>
   );
 }
 

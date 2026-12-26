@@ -6,7 +6,7 @@ import type { CommandOutcome } from "../domain/command-run.js";
 import { OutputMask } from "../domain/output-mask.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
 import type { Project } from "../domain/project.js";
-import { Git, type BranchChanges, type GitVariables } from "../ports/git.js";
+import { Git, GitCommandFailed, type BranchChanges, type GitVariables } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import {
   installedFiles,
@@ -48,6 +48,21 @@ export interface ExperimentCommandEnd {
   readonly exitCode: number | undefined;
   /** Standard output and error together, the Project's Secret variables masked; a long one's end. */
   readonly output: string;
+}
+
+/** One of an Experiment's versions, with the one it started from. */
+export interface ExperimentVersion {
+  readonly startedFrom: string;
+  readonly commit: string;
+}
+
+/** How a version stands to the base branch as it is now. */
+export interface FitOnBase {
+  readonly baseBranch: string;
+  /** How many commits the base branch has that the Experiment didn't start from. */
+  readonly newCommits: number;
+  /** The files a merge of the two would conflict on; none while the change still fits. */
+  readonly conflictedFiles: readonly string[];
 }
 
 /** An Experiment's id, which names its folder. */
@@ -182,6 +197,50 @@ export class ExperimentWorktrees {
     }
   }
 
+  /** How the version fits the base branch, freshly fetched, or as last known when it can't be. */
+  async fitOnBase(
+    experiment: ExperimentInProject,
+    { startedFrom, commit }: ExperimentVersion,
+  ): Promise<FitOnBase> {
+    const project = await this.projectOf(experiment);
+    const base = await this.baseTipOf(project);
+    const [{ count }, conflictedFiles] = await Promise.all([
+      this.git.commitsNotIn(project.path, base, [startedFrom], 1),
+      this.git.conflictsOf(project.path, base, commit),
+    ]);
+    return { baseBranch: project.baseBranch, newCommits: count, conflictedFiles };
+  }
+
+  /**
+   * Keeps everything the version changed since the Experiment started, as one commit on the version
+   * it started from, for the branch of the Task `taskId` to start with
+   * (`Worktrees.startingChangeRefOf`). It outlives the Experiment's own versions.
+   */
+  async keepAsStartingChange(
+    experiment: ExperimentInProject,
+    { startedFrom, commit }: ExperimentVersion,
+    { taskId, message }: { readonly taskId: string; readonly message: string },
+  ): Promise<void> {
+    const project = await this.projectOf(experiment);
+    const variables = this.commands.variablesFor(project.environment);
+    const change = await this.git.writeCommit(
+      project.path,
+      commit,
+      [startedFrom],
+      message,
+      variables,
+    );
+    await this.git.createRef(project.path, this.worktrees.startingChangeRefOf(taskId), change);
+  }
+
+  /** Forgets it, as when the Task couldn't be made. */
+  async dropStartingChange(experiment: ExperimentInProject, taskId: string): Promise<void> {
+    const { path } = await this.projectOf(experiment);
+    const ref = this.worktrees.startingChangeRefOf(taskId);
+    const change = await this.git.findCommit(path, ref);
+    if (change !== undefined) await this.git.removeRef(path, ref, change);
+  }
+
   /** Runs the command in it with the Project's environment. */
   async run(
     experiment: ExperimentInProject,
@@ -234,6 +293,18 @@ export class ExperimentWorktrees {
       path,
       this.commands.variablesFor(project.environment),
     );
+  }
+
+  private async baseTipOf(project: Project): Promise<string> {
+    try {
+      const variables = this.commands.variablesFor(project.environment);
+      return (await this.worktrees.freshBase(project, variables)).commit;
+    } catch (error) {
+      if (!(error instanceof GitCommandFailed)) throw error;
+      const upstream = await this.git.upstreamOf(project.path, project.baseBranch);
+      if (!upstream) throw error;
+      return this.git.commitOf(project.path, `refs/remotes/${upstream.remote}/${upstream.branch}`);
+    }
   }
 
   private async placeOf(

@@ -2,7 +2,12 @@ import { Injectable } from "@nestjs/common";
 import { ExperimentWorktrees } from "../../../projects/index.js";
 import type { Experiment } from "../../domain/experiment.js";
 import type { ScoringPlace } from "../../domain/scoring.js";
-import { ExperimentCheckouts, type VersionChanges } from "../../ports/experiment-checkouts.js";
+import {
+  ExperimentCheckouts,
+  type FitOnBase,
+  type VersionChanges,
+  type VersionSinceStart,
+} from "../../ports/experiment-checkouts.js";
 
 @Injectable()
 export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
@@ -39,6 +44,22 @@ export class ProjectsExperimentCheckouts extends ExperimentCheckouts {
 
   changesBetween(experiment: Experiment, from: string, to: string): Promise<VersionChanges> {
     return this.worktrees.changesBetween(experiment, from, to);
+  }
+
+  fitOnBase(experiment: Experiment, version: VersionSinceStart): Promise<FitOnBase> {
+    return this.worktrees.fitOnBase(experiment, version);
+  }
+
+  keepAsStartingChange(
+    experiment: Experiment,
+    version: VersionSinceStart,
+    task: { readonly taskId: string; readonly message: string },
+  ): Promise<void> {
+    return this.worktrees.keepAsStartingChange(experiment, version, task);
+  }
+
+  dropStartingChange(experiment: Experiment, taskId: string): Promise<void> {
+    return this.worktrees.dropStartingChange(experiment, taskId);
   }
 
   placeOf(experiment: Experiment): ScoringPlace {

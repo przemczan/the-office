@@ -351,6 +351,14 @@ export const tasks = pgTable(
     publishBranch: jsonb("publish_branch").$type<PublishBranchChoices>(),
     /** What a Routine's Task keeps of the run it was made for; null for any other Task. */
     routineRun: jsonb("routine_run").$type<RoutineRunOfTask>(),
+    /**
+     * The Experiment it was made from a try of, kept by Experiments, so no foreign key; null for
+     * any other Task, and once the Experiment is removed.
+     */
+    fromExperimentId: uuid("from_experiment_id"),
+    /** The Experiment's title and the try's number, kept for good; null for any other Task. */
+    fromExperimentTitle: text("from_experiment_title"),
+    fromTryNumber: integer("from_try_number"),
     /** The Tasks it waits for, in the order added; a Task is dropped, never deleted, so ids hold. */
     blockedBy: uuid("blocked_by")
       .array()
@@ -423,6 +431,9 @@ export const tasks = pgTable(
     index("tasks_caused_by_idx")
       .on(table.causedByTaskId)
       .where(sql`${table.causedByTaskId} IS NOT NULL`),
+    index("tasks_from_experiment_idx")
+      .on(table.fromExperimentId)
+      .where(sql`${table.fromExperimentId} IS NOT NULL`),
     // A Project has one open Onboard Task at most: Onboard again makes another once it ended.
     uniqueIndex("tasks_open_onboard_task_per_project")
       .on(table.projectId)

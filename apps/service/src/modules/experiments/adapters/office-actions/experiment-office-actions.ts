@@ -3,6 +3,7 @@ import {
   CHANGE_EXPERIMENT_ACTION,
   COPY_EXPERIMENT_ACTION,
   CREATE_EXPERIMENT_ACTION,
+  CREATE_TASK_FROM_TRY_ACTION,
   EXPERIMENTS_OFFICE_ACTIONS,
   NEW_EXPERIMENT_SETUP,
   REMOVE_EXPERIMENT_ACTION,
@@ -22,6 +23,7 @@ import {
 import { ProjectNotFound, SessionPeople } from "../../../projects/index.js";
 import { RunningExperiments } from "../../application/running-experiments.js";
 import { Experiments, type ExperimentRead } from "../../application/experiments.js";
+import { TryTasks } from "../../application/try-tasks.js";
 import { ExperimentRefused } from "../../domain/experiment-refused.js";
 import {
   setupOf,
@@ -29,6 +31,7 @@ import {
   type ExperimentState,
   type SetUpBy,
 } from "../../domain/experiment.js";
+import type { TaskOfTry } from "../../domain/try-task.js";
 import { ExperimentProjects } from "../../ports/experiment-projects.js";
 import {
   cannotStartWords,
@@ -37,6 +40,7 @@ import {
   usageCapWords,
 } from "../experiment-words.js";
 import { experimentResponse } from "../http/experiment-responses.js";
+import { experimentTryTaskResponse } from "../http/experiment-try-responses.js";
 import { answered, isExperimentsRefusal } from "./experiment-tool-answers.js";
 
 /** Who asks: a user's own request, or an Agent's call, a Proposal of it included. */
@@ -81,13 +85,20 @@ export class ExperimentOfficeActions implements OnModuleInit {
     private readonly registry: OfficeToolRegistry,
     private readonly experiments: Experiments,
     private readonly running: RunningExperiments,
+    private readonly tryTasks: TryTasks,
     private readonly projects: ExperimentProjects,
     private readonly sessionPeople: SessionPeople,
   ) {
     this.handlers = new Map(
-      [this.create(), this.change(), this.copy(), this.remove(), this.start(), this.stop()].map(
-        (each) => [each.action.name, each],
-      ),
+      [
+        this.create(),
+        this.change(),
+        this.copy(),
+        this.remove(),
+        this.start(),
+        this.stop(),
+        this.createTaskFromTry(),
+      ].map((each) => [each.action.name, each]),
     );
     const unhandled = EXPERIMENTS_OFFICE_ACTIONS.filter(({ name }) => !this.handlers.has(name));
     if (unhandled.length > 0) {
@@ -252,6 +263,26 @@ export class ExperimentOfficeActions implements OnModuleInit {
         `Stopped the Experiment ${experiment.title}. ${stoppedWords(experiment.state)}`,
       draft: (input) => this.moveDraft(STOP_EXPERIMENT_ACTION, input),
       check: ({ experimentId }) => this.running.checkStop(experimentId),
+    });
+  }
+
+  private createTaskFromTry(): AnyHandler {
+    return handler({
+      action: CREATE_TASK_FROM_TRY_ACTION,
+      handle: ({ experimentId, number, ...given }, { by }) =>
+        this.tryTasks.make(experimentId, number, given, by),
+      response: experimentTryTaskResponse,
+      words: ({ id, title, number }: TaskOfTry) =>
+        `Made the Task ${title} (id ${id}) from try ${number}, in Backlog. Its branch starts with the try's change.`,
+      draft: async (input) => {
+        const { title } = await this.experiments.find(input.experimentId);
+        return officeActionDraft(CREATE_TASK_FROM_TRY_ACTION, input, {
+          title,
+          decidedBy: {},
+          values: {},
+        });
+      },
+      check: ({ experimentId, number }) => this.tryTasks.check(experimentId, number),
     });
   }
 

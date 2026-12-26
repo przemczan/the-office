@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import type {
   Experiment,
   ExperimentFinalCheckAnswer,
+  ExperimentTry,
   ExperimentTryRun,
+  Project,
 } from "@the-office/contracts";
 import { useState, type ReactNode } from "react";
 import {
@@ -16,9 +18,11 @@ import { namedTimeWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { isGoingOn } from "../../shell/work/work-section-counts.ts";
 import { finalCheckNowWords, runningFinalRun } from "./experiment-final-check-words.ts";
+import { canBecomeTask } from "./experiment-ranking.ts";
 import { ExperimentReasons } from "./experiment-reasons.tsx";
 import { TimeSoFar } from "./experiment-start-card.tsx";
 import { StopExperimentWindow } from "./experiment-stop-window.tsx";
+import { MakeTaskWindow } from "./experiment-task-window.tsx";
 import { asSentence } from "./experiment-try-words.ts";
 import {
   COULD_NOT_START,
@@ -40,15 +44,22 @@ import { useCopySetup } from "./use-copy-setup.ts";
 export function ExperimentControlBar({
   experiment,
   finalCheck,
+  winner,
+  project,
   onChange,
 }: {
   readonly experiment: Experiment;
   /** Undefined with no final check, or when it can't be read. */
   readonly finalCheck: ExperimentFinalCheckAnswer | undefined;
+  /** The try the next step makes a Task from; undefined until it ended, or with none kept. */
+  readonly winner: ExperimentTry | undefined;
+  readonly project: Project | undefined;
   readonly onChange: () => void;
 }): ReactNode {
   const { id, state, cannotStart, heldFor } = experiment;
   const [stopping, setStopping] = useState(false);
+  /** The try its window makes a Task from, which stays while the ranking changes behind it. */
+  const [taskFromTry, setTaskFromTry] = useState<number>();
   const showToast = useToast();
   const starting = useExperimentChange(startExperiment);
   const goingOnPastCap = useExperimentChange(goOnPastUsageCap);
@@ -106,6 +117,17 @@ export function ExperimentControlBar({
       pending: isCopying,
       onSelect: copySetup,
     },
+    ...(winner && canBecomeTask(winner)
+      ? [
+          {
+            key: "make-task",
+            label: `Make a Task from try ${winner.number}`,
+            icon: "plus",
+            variant: "primary",
+            onSelect: () => setTaskFromTry(winner.number),
+          } as const,
+        ]
+      : []),
   ];
   const goingOn = isGoingOn(experiment);
   return (
@@ -149,6 +171,14 @@ export function ExperimentControlBar({
       {/* Its start may end while the window is open, which leaves nothing to stop. */}
       {stopping && goingOn && (
         <StopExperimentWindow experiment={experiment} onClose={() => setStopping(false)} />
+      )}
+      {taskFromTry !== undefined && (
+        <MakeTaskWindow
+          experiment={experiment}
+          number={taskFromTry}
+          project={project}
+          onClose={() => setTaskFromTry(undefined)}
+        />
       )}
     </div>
   );

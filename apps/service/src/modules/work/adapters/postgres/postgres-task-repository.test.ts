@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { inReadScope } from "../../../../platform/database/read-scope.js";
 import { TaskService } from "../../application/task-service.js";
+import { TaskTagsChanged } from "../../domain/task-events.js";
 import { boardOrder } from "../../domain/manual-order.js";
 import { taskMatchOf } from "../../domain/search.js";
 import type { Priority } from "../../domain/task.js";
@@ -105,6 +106,22 @@ describe("PostgresTaskRepository", () => {
     expect(description).toBe("A long story.");
     expect(summary).toEqual(rest);
     expect(summary).not.toHaveProperty("description");
+  });
+
+  it("reads an Experiment's Tasks, which keep its title and no link once it is removed", async () => {
+    const experimentId = randomUUID();
+    const { id } = await aTask(`project-${randomUUID()}`);
+    const fromTry = { experimentId, experimentTitle: "Faster exits", number: 9 };
+    await repository().update(id, (task) => ({
+      task: { ...task, fromTry },
+      event: new TaskTagsChanged(id, []),
+    }));
+    expect(await repository().fromExperiment(experimentId)).toMatchObject([{ id, fromTry }]);
+    expect(await repository().fromExperiment(randomUUID())).toEqual([]);
+
+    await repository().forgetExperiment(experimentId);
+    expect(await repository().fromExperiment(experimentId)).toEqual([]);
+    expect((await repository().find(id))?.fromTry).toEqual({ ...fromTry, experimentId: undefined });
   });
 
   it("reads the Tasks made for a purpose, of one Project or of all", async () => {

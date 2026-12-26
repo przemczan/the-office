@@ -132,6 +132,12 @@ export abstract class TaskRepository {
    */
   abstract linkedTo(taskId: string): Promise<readonly Task[]>;
 
+  /** The Tasks made from a try of the Experiment, archived ones too, in no particular order. */
+  abstract fromExperiment(experimentId: string): Promise<readonly TaskSummary[]>;
+
+  /** Clears the Experiment's id on the Tasks made from its tries, their title and number kept. */
+  abstract forgetExperiment(experimentId: string): Promise<void>;
+
   /** Every Tag on a Task, archived ones too, each once, in no particular order. */
   abstract tagsInUse(): Promise<readonly string[]>;
 

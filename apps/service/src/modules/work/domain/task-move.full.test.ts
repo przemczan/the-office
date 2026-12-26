@@ -37,6 +37,13 @@ describe("moveProblems", () => {
     ]);
   });
 
+  it("refuses a Task made from an Experiment's try, whose change only its Project has", () => {
+    const fromTry = { experimentId: undefined, experimentTitle: "Faster exits", number: 9 };
+    expect(moveProblems(aTask({ fromTry }), NEVER_PLANNED)).toEqual([
+      expect.stringContaining("the change of an Experiment's try"),
+    ]);
+  });
+
   it("refuses a set-up Task, which belongs to its Project", () => {
     expect(
       moveProblems(aReadyTask({ madeFor: "run-environment-setup" }), READY_FROM_BACKLOG),

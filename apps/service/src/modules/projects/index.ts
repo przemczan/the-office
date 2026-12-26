@@ -117,6 +117,8 @@ export {
   type ExperimentCommand,
   type ExperimentCommandEnd,
   type ExperimentInProject,
+  type ExperimentVersion,
+  type FitOnBase,
 } from "./application/experiment-worktrees.js";
 export {
   FinalCheckCheckouts,

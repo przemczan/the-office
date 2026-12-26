@@ -8,6 +8,7 @@ import {
   CHANGE_EXPERIMENT_ACTION,
   COPY_EXPERIMENT_ACTION,
   CREATE_EXPERIMENT_ACTION,
+  CREATE_TASK_FROM_TRY_ACTION,
   experimentEngineSchema,
   experimentFinalCheckAnswerSchema,
   experimentMatchingFilesSchema,
@@ -18,6 +19,7 @@ import {
   experimentTriesSchema,
   experimentTryChangesSchema,
   experimentTryDetailSchema,
+  experimentTryTaskDraftSchema,
   experimentWebEventSchema,
   REMOVE_EXPERIMENT_ACTION,
   START_EXPERIMENT_ACTION,
@@ -28,11 +30,12 @@ import {
   type ExperimentSetup,
   type ExperimentStopWay,
   type ExperimentTryChangesOf,
+  type ExperimentTryTask,
   type ExperimentWebEvent,
 } from "@the-office/contracts";
 import { callOfficeAction, deleteFromApi, getFromApi, sendToApiRefusedAs } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
-import { EXPERIMENTS } from "./experiment-keys.ts";
+import { EXPERIMENT_TRIES, EXPERIMENT_TRY, EXPERIMENTS } from "./experiment-keys.ts";
 
 function projectPath(projectId: string): `/${string}` {
   return `/projects/${encodeURIComponent(projectId)}/experiments`;
@@ -43,7 +46,7 @@ const EACH = [...EXPERIMENTS, "one"];
 
 /** Every open try of the Experiment, whichever its number. */
 function tryKey(experimentId: string): readonly unknown[] {
-  return [...EXPERIMENTS, "try", experimentId];
+  return [...EXPERIMENT_TRY, experimentId];
 }
 
 function outputQuery(path: `/${string}`) {
@@ -82,7 +85,7 @@ export const experimentQueries = {
   /** Its tries, as they came. */
   tries: (experimentId: string) =>
     queryOptions({
-      queryKey: [...EXPERIMENTS, "tries", experimentId],
+      queryKey: [...EXPERIMENT_TRIES, experimentId],
       queryFn: ({ signal }) =>
         getFromApi(`/experiments/${experimentId}/tries`, experimentTriesSchema, signal),
     }),
@@ -108,6 +111,22 @@ export const experimentQueries = {
           signal,
         ),
       staleTime: Infinity,
+    }),
+  /**
+   * What the window Make a Task fills in and warns of, read anew each time it opens. Its key is
+   * apart from the Experiments', as once the Task is made it is refused.
+   */
+  tryTaskDraft: (experimentId: string, number: number) =>
+    queryOptions({
+      queryKey: ["experiment-try-task-draft", experimentId, number],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          `/experiments/${experimentId}/tries/${number}/task-draft`,
+          experimentTryTaskDraftSchema,
+          signal,
+        ),
+      staleTime: Infinity,
+      gcTime: 0,
     }),
   /** The end of what an ended run printed, at the start or in a try; it never changes. */
   runOutput: (experimentId: string, runId: string) =>
@@ -189,6 +208,16 @@ export function stopExperiment({
   readonly way: ExperimentStopWay;
 }): Promise<Experiment> {
   return callOfficeAction(STOP_EXPERIMENT_ACTION, { experimentId, way }, experimentRefusalSchema);
+}
+
+/** A Task in Backlog whose branch starts with the try's change. */
+export function createTaskFromTry(input: {
+  readonly experimentId: string;
+  readonly number: number;
+  readonly title: string;
+  readonly description: string;
+}): Promise<ExperimentTryTask> {
+  return callOfficeAction(CREATE_TASK_FROM_TRY_ACTION, input, experimentRefusalSchema);
 }
 
 /** Lets one its usage cap holds go on past it, until the cap next resets; the user's alone. */

@@ -29,6 +29,11 @@ export function readScore(output: string, label: string): Score | undefined {
   return undefined;
 }
 
+/** Rounded, as a score that stands beside the start is worked out, though never its whole part. */
+export function scoreWords({ value, unit }: Score): string {
+  return `${Math.abs(value) >= 1e5 ? Math.round(value) : Number(value.toPrecision(6))}${unit}`;
+}
+
 /** The middle value, or the mean of the middle two of an even number; throws for none. */
 export function medianOf(values: readonly number[]): number {
   const sorted = values.toSorted((one, other) => one - other);

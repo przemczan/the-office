@@ -213,6 +213,9 @@ export function toTaskSummaryResponse(
           publishing: task.routineRun.publishing,
         }
       : null,
+    fromTry: task.fromTry
+      ? { ...task.fromTry, experimentId: task.fromTry.experimentId ?? null }
+      : null,
     projectMoves: task.projectMoves.map((move) => ({
       from: move.from,
       to: move.to,

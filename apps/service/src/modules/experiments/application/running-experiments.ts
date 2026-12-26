@@ -26,6 +26,7 @@ import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
 import { ExperimentRoom } from "../ports/experiment-room.js";
+import { ExperimentTasks } from "../ports/experiment-tasks.js";
 import { ExperimentUsageCaps } from "../ports/experiment-usage-caps.js";
 import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
 import { TryRepository } from "../ports/try-repository.js";
@@ -92,6 +93,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
     private readonly projects: ExperimentProjects,
     private readonly checkouts: ExperimentCheckouts,
     private readonly agents: ExperimentAgents,
+    private readonly tasks: ExperimentTasks,
     private readonly alarm: ExperimentFireAlarm,
     private readonly room: ExperimentRoom,
     private readonly usageCaps: ExperimentUsageCaps,
@@ -283,6 +285,7 @@ export class RunningExperiments implements OnModuleInit, OnModuleDestroy {
       await this.agents.removeThread(id).catch((error: unknown) => {
         this.logger.error(`The Thread of the Experiment ${id} wasn't removed.`, error);
       });
+      await this.tasks.forget(id);
       await this.repository.remove(id);
       await this.moves.changed(experiment);
     });

@@ -53,21 +53,38 @@ export function triesInOrder(
   ];
 }
 
+/** Whether a Task can be made from it: it has a score, and no Task but a Dropped one. */
+export function canBecomeTask({ result, task }: ExperimentTry): boolean {
+  const hasScore = result === "kept" || result === "undone";
+  return hasScore && (task === null || task.state === "dropped");
+}
+
 /**
- * The try that shows while none was opened: once ended, the kept one with the best score, or the
- * best that holds up when any does (spec §2.21, "A Task from a try"); else the one in the best
- * place, else the running one, else the one the Experiment ended during.
+ * The try the next step makes a Task from, once ended: the kept one with the best score, or the
+ * best that holds up when any does (spec §2.21, "A Task from a try").
+ */
+export function winningTry(
+  tried: TriedExperiment,
+  tries: readonly ExperimentTry[],
+  finalCheck: ExperimentFinalCheckAnswer | undefined,
+): ExperimentTry | undefined {
+  if (!tried.progress.end) return undefined;
+  const kept = rankedTries(tried, tries).filter(({ result }) => result === "kept");
+  const holdsUp = kept.find(({ number }) =>
+    finalCheck?.atEnd?.some((run) => run.tryNumber === number && run.holdsUp === true),
+  );
+  return holdsUp ?? kept[0];
+}
+
+/**
+ * The try that shows while none was opened: the winning one, else the one in the best place, else
+ * the running one, else the one the Experiment ended during.
  */
 export function firstOpenTry(
   tried: TriedExperiment,
   tries: readonly ExperimentTry[],
   finalCheck: ExperimentFinalCheckAnswer | undefined,
 ): number | undefined {
-  const { end, running } = tried.progress;
-  const ranked = rankedTries(tried, tries);
-  const kept = end ? ranked.filter(({ result }) => result === "kept") : [];
-  const holdsUp = kept.find(({ number }) =>
-    finalCheck?.atEnd?.some((run) => run.tryNumber === number && run.holdsUp === true),
-  );
-  return (holdsUp ?? kept[0] ?? ranked[0])?.number ?? running?.number ?? tries.at(-1)?.number;
+  const first = winningTry(tried, tries, finalCheck) ?? rankedTries(tried, tries)[0];
+  return first?.number ?? tried.progress.running?.number ?? tries.at(-1)?.number;
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
 import { routineEngineSchema, routineUsageCapSchema } from "./routines.js";
+import { taskStateSchema } from "./work-states.js";
 
 /** The set-up's bounds (spec §2.21, Defaults). */
 export const EXPERIMENT_BOUNDS = {
@@ -520,6 +521,43 @@ export const STOP_EXPERIMENT_ACTION = officeAction({
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
+/** The Task made from a try, as the try names it. */
+export const experimentTryTaskSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  state: taskStateSchema,
+});
+export type ExperimentTryTask = z.infer<typeof experimentTryTaskSchema>;
+
+/** Office action: a Task made from a try, its branch starting with the try's change. */
+export const CREATE_TASK_FROM_TRY_ACTION = officeAction({
+  name: "create_task_from_try",
+  title: "Make a Task from a try",
+  description:
+    "Makes a Task in Backlog of the Experiment's Project from a try with a score, kept or undone. Its branch starts with the try's change, everything kept before it included, and it is planned, reviewed and published as any Task. The Title and the Description are filled in unless you give them. Refused while the try has a Task that isn't Dropped.",
+  input: z.object({
+    experimentId: experimentIdInput,
+    number: z.coerce
+      .number()
+      .int()
+      .positive()
+      .describe("The try's number, as read_experiment gives it."),
+    title: z.string().optional().describe("The Task's title; left out, the try's change."),
+    description: z
+      .string()
+      .optional()
+      .describe(
+        "The Task's Description, in Markdown; left out, the goal, the scores, the change and its reason.",
+      ),
+  }),
+  answer: experimentTryTaskSchema,
+  route: { method: "POST", path: "/experiments/:experimentId/tries/:number/task" },
+  status: 201,
+  area: "work",
+  group: "taskRecords",
+  subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
+});
+
 /** Experiments' Office actions, each declared above. */
 export const EXPERIMENTS_OFFICE_ACTIONS = [
   CREATE_EXPERIMENT_ACTION,
@@ -528,4 +566,5 @@ export const EXPERIMENTS_OFFICE_ACTIONS = [
   REMOVE_EXPERIMENT_ACTION,
   START_EXPERIMENT_ACTION,
   STOP_EXPERIMENT_ACTION,
+  CREATE_TASK_FROM_TRY_ACTION,
 ] as const;

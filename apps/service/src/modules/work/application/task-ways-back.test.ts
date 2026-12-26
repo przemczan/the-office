@@ -199,6 +199,30 @@ describe("TaskWaysBack.startOver", () => {
 });
 
 describe("TaskWaysBack.reopen", () => {
+  it("refuses a Reopen while the Experiment's try it was made from has another Task", async () => {
+    const fromTry = { experimentId: randomUUID(), experimentTitle: "Faster exits", number: 9 };
+    const madeFromTry = (title: string, number = fromTry.number) =>
+      work.app
+        .get(TaskService)
+        .create(
+          { projectId, title, description: "", priority: "normal" },
+          { kind: "user", user: ANN },
+          undefined,
+          { fromTry: { ...fromTry, number } },
+        );
+    const first = await madeFromTry("Exit early");
+    await madeFromTry("Another try's", 10);
+    await sendJson(work, "POST", `/tasks/${first.id}/drop`);
+    const second = await madeFromTry("Exit early again");
+    const waysBack = work.app.get(TaskWaysBack);
+    const reopen = () => waysBack.reopen(first.id, "backlog", false, { kind: "user", user: ANN });
+
+    await expect(reopen()).rejects.toThrow('has another Task, "Exit early again"');
+    expect((await waysBack.waysBack(first.id)).reopen.offered).toBe(false);
+    await sendJson(work, "POST", `/tasks/${second.id}/drop`);
+    expect((await reopen()).state).toBe("backlog");
+  });
+
   it("asks Pipelines once of two Reopens at once of a Task that had started", async () => {
     const paused = await pausedTask();
     await sendJson(work, "POST", `/tasks/${paused}/drop`);
