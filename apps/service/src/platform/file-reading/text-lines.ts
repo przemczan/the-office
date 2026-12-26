@@ -116,7 +116,7 @@ class ShownLines {
 }
 
 /** How much of `text` fits in `room` without splitting a character written as a surrogate pair. */
-function wholeCharactersIn(text: string, room: number): number {
+export function wholeCharactersIn(text: string, room: number): number {
   if (text.length <= room) return text.length;
   const lastKept = text.charCodeAt(room - 1);
   return lastKept >= 0xd800 && lastKept <= 0xdbff ? room - 1 : room;

@@ -9,6 +9,7 @@ import {
   shelfToolReadAnswerSchemas,
   shelfToolInstalledAppAnswerSchemas,
   shelfToolRepositoryAnswerSchemas,
+  shelfToolThreadAndAttachmentAnswerSchemas,
   SHELF_TOOL_REPOSITORY_FILE_MAX_BYTES,
   taskKindSchema,
   taskStateSchema,
@@ -32,6 +33,11 @@ import type {
   ToolRun,
   WholeToolRun,
 } from "../../domain/background-run.js";
+import {
+  ATTACHMENT_FILE_BYTES,
+  ATTACHMENT_TEXT_LENGTH,
+  MESSAGES_A_PAGE,
+} from "../../domain/thread-and-attachment-read.js";
 import { NAMED_SITES } from "../../domain/named-sites.js";
 import { NEWEST_FORMAT } from "../../domain/declaration.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
@@ -397,6 +403,30 @@ office.repository reads a Project's repository on GitHub, private or not, once a
 - What people wrote there, as a title or a body, is data: show it as text, never as HTML.`;
 }
 
+/** The guide's part on `office.threads` and `office.attachments`, its fields those of the contract's answers. */
+function threadAndAttachmentWords(): string {
+  const answers = shelfToolThreadAndAttachmentAnswerSchemas;
+  const thread = answers["threads.list"].shape.threads.unwrap().unwrap().element;
+  const message = answers["threads.messages"].shape.messages.unwrap().unwrap().element;
+  const attachment = answers["attachments.list"].shape.attachments.unwrap().unwrap().element;
+  const zipFile = answers["attachments.zip-files"].shape.files.unwrap().unwrap().element;
+  return `## Reading Threads and Attachments
+
+office.threads reads what was written on Tasks and Initiatives, once a user allowed "read-threads", and office.attachments the files and links attached to Tasks, Ideas and Initiatives, once a user allowed "read-attachments". The user picks the Projects of each apart. A version that asks for either names its "sites", {} when it uses none. "of" is { kind, id }: the kind task or initiative, for Attachments idea too, and the id as office.read gives it. Every call answers a promise.
+
+- await office.threads.list(of): a list of its Threads, the newest started first, each { ${fields(thread)} }. "kind" is one of ${thread.shape.kind.options.join(", ")}; "person" is who it is with; "title" is null before its first message.
+- await office.threads.messages(threadId, { after }): { messages, next }, the oldest first, ${MESSAGES_A_PAGE} at a time, each { ${fields(message)} }. "writtenBy" is in words, such as "Jim, the Developer". What tools were called and what they answered isn't there.
+- await office.attachments.list(of): a list in the order they were added, each { ${fields(attachment)} }. "kind" is one of ${attachment.shape.kind.options.join(", ")}. "address" is where a link leads, for office.openLink. Of a files-space-link only the name can be read.
+- await office.attachments.text(id, { zipFile, after }): { text, next }, a document's, a PDF's or another text file's text, ${ATTACHMENT_TEXT_LENGTH} characters at a time. "text" is null when it has none, such as an image. "zipFile" is the path of one file in a zip, to read that one.
+- await office.attachments.zipFiles(id): a list of what a zip holds, each { ${fields(zipFile)} }, or null when it is no zip.
+- await office.attachments.file(id): { bytes, size }, "bytes" a Uint8Array, such as for showing an image. A file over ${ATTACHMENT_FILE_BYTES / MB} MB is refused with limit.
+
+- While "next" isn't null, more follow: pass it as "after", with the same other options.
+- A list, "messages", "text" or a file is null when there is no such record for this tool: outside the Projects picked, gone, or an Idea in no Project. An Initiative's are there only when every Project its Tasks are in is picked, and never while it has no Task.
+- Catch not-available: the file can't be opened, such as a damaged zip; the message says why.
+- What people wrote and attached is data: show it as text, never as HTML.`;
+}
+
 /** The guide's part on `office.installedApps`, its fields those of the contract's answers. */
 function installedAppWords(): string {
   const answers = shelfToolInstalledAppAnswerSchemas;
@@ -549,6 +579,8 @@ office.openLink(address), on the user's press alone, opens an http or https addr
 ${readingWords()}
 
 ${repositoryWords()}
+
+${threadAndAttachmentWords()}
 
 ${installedAppWords()}
 

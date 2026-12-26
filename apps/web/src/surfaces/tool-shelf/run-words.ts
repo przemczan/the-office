@@ -76,6 +76,8 @@ const READ_NAMES: Readonly<Record<Exclude<ShelfToolReadKind, "stats">, string>> 
   initiatives: "Initiative",
   roadmaps: "Roadmap",
   ideas: "Idea",
+  threads: "Thread",
+  attachments: "Attachment",
 };
 
 /** What it read, as "3 Projects, 14 Tasks". Of Stats the count is of answers, so it isn't told. */

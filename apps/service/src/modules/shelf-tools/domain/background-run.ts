@@ -17,7 +17,8 @@ export interface BackgroundError {
 export type RunEvent = Omit<ToolEvent, "at"> & { readonly at: string; readonly tries: number };
 
 /** What a tool may read of The Office, as a run counts the records. */
-export type ReadKind = "projects" | "tasks" | "initiatives" | "roadmaps" | "ideas" | "stats";
+export type ReadKind =
+  "projects" | "tasks" | "initiatives" | "roadmaps" | "ideas" | "threads" | "attachments" | "stats";
 export type ReadCounts = Readonly<Partial<Record<ReadKind, number>>>;
 
 /** How often a run read one repository on GitHub, by its `owner/name`. */

@@ -611,6 +611,69 @@ test(
   },
 );
 
+const THREAD_LIST_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-threads": "To sum up what was said.",
+      "read-attachments": "To list the reports.",
+    },
+    sites: {},
+  }),
+  "index.html": `<!doctype html>
+<title>Digest</title>
+<script src="office.js"></script>
+<label>Task <input id="task" /></label>
+<button id="read">Read</button>
+<pre id="outcome"></pre>
+<script type="module" src="digest.js"></script>`,
+  "digest.js": `const told = (answer) => answer.then(JSON.stringify, ({ code }) => code);
+document.querySelector("#read").addEventListener("click", async () => {
+  const of = { kind: "task", id: document.querySelector("#task").value };
+  document.querySelector("#outcome").textContent = [
+    await told(office.threads.list(of)),
+    await told(office.attachments.list(of).then((all) => all?.map(({ name }) => name) ?? null)),
+  ].join(" ");
+});`,
+};
+
+test(
+  "a tool reads the Threads and Attachments of the Projects picked for each",
+  { tag: "@full" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    const projectId = await addProject(page, repository.path);
+    const taskId = await addTaskWithLink(page, projectId, "Radar board");
+    const name = uniqueName("Digest");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Sums up what was said.",
+      versions: [{ changed: "Sums it up.", files: THREAD_LIST_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}`);
+    await button(page, "Review").click();
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await button(review, "Allow 2 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    await button(page, "Read Attachments: In no Project yet").click();
+    await pickAndSave(page, "every");
+    await expect(button(page, "Read Attachments: In every Project, later ones too")).toBeVisible();
+    await expect(button(page, "Read Threads: In no Project yet")).toBeVisible();
+    await screenshotScenario(page, "access-threads-and-attachments");
+
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    const tool = toolPage(page, name);
+    await tool.getByLabel("Task").fill(taskId);
+    await tool.getByRole("button", { name: "Read" }).click();
+    await expect(tool.locator("#outcome")).toHaveText('no-projects ["Radar board"]');
+    await repository.remove();
+  },
+);
+
 const APP_WATCH_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,
@@ -795,6 +858,20 @@ document.querySelector("#make").addEventListener("click", async () => {
     .then((id) => id, ({ code }) => code);
 });`,
 };
+
+/** A Task in Backlog with one link attached. */
+async function addTaskWithLink(page: Page, projectId: string, linkName: string): Promise<string> {
+  const created = await page.request.post("/api/tasks", {
+    data: { title: uniqueName("Radar"), projectId, priority: "normal" },
+  });
+  expect(created.status(), await created.text()).toBe(201);
+  const { id } = taskSchema.parse(await created.json());
+  const link = await page.request.post(`/api/tasks/${id}/attachments/links`, {
+    data: { name: linkName, url: "https://example.com/radar" },
+  });
+  expect(link.status()).toBe(201);
+  return id;
+}
 
 /** A Project whose test command needs nothing installed, so its Script Stage passes anywhere. */
 async function addProject(page: Page, path: string): Promise<string> {

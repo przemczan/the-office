@@ -12,6 +12,10 @@ import type { OfficeRead } from "../domain/office-read.js";
 import { isRepositoryRead, type RepositoryAnswer } from "../domain/repository-read.js";
 import { siteOf } from "../domain/named-sites.js";
 import { OTHER_SITES, recordedSite, SITES_A_RUN } from "../domain/refused-site.js";
+import {
+  isThreadOrAttachmentRead,
+  type ThreadOrAttachmentRead,
+} from "../domain/thread-and-attachment-read.js";
 import { SiteNotNamed, type ToolCall, type ToolRequestAnswer } from "../domain/tool-call.js";
 import { CreateAskedFirst } from "../domain/tool-create.js";
 import { changeMade, isFilesCall } from "../domain/tool-file.js";
@@ -27,6 +31,15 @@ const READ_KINDS: Readonly<Record<OfficeRead["call"], ReadKind>> = {
   "read.ideas": "ideas",
   "read.stats": "stats",
   "read.stats-over-time": "stats",
+};
+
+const THREAD_AND_ATTACHMENT_KINDS: Readonly<Record<ThreadOrAttachmentRead["call"], ReadKind>> = {
+  "threads.list": "threads",
+  "threads.messages": "threads",
+  "attachments.list": "attachments",
+  "attachments.zip-files": "attachments",
+  "attachments.text": "attachments",
+  "attachments.file": "attachments",
 };
 
 /** The Office as one background run reaches it, by `ToolCalls` as a page does, keeping what the record shows. */
@@ -66,7 +79,10 @@ export class RunOffice implements BackgroundOffice {
     const answer = await this.calls.answer(this.run, call);
     // Nobody is there to answer, so it isn't waited for: an event tells of the answer.
     if (answer instanceof CreateAskedFirst) return { waiting: answer.id };
-    if (isRead(call)) this.countRead(READ_KINDS[call.call], answer);
+    if (isRead(call)) this.countReads(READ_KINDS[call.call], recordsIn(answer));
+    if (isThreadOrAttachmentRead(call)) {
+      this.countReads(THREAD_AND_ATTACHMENT_KINDS[call.call], threadsOrAttachmentsIn(call, answer));
+    }
     if (isRepositoryRead(call)) this.countRepository(answer as RepositoryAnswer);
     if (isInstalledAppRead(call)) this.countInstalledApp(answer as InstalledAppAnswer);
     if (isFilesCall(call)) this.countFile(changeMade(call, answer));
@@ -122,8 +138,7 @@ export class RunOffice implements BackgroundOffice {
     });
   }
 
-  private countRead(kind: ReadKind, answer: unknown): void {
-    const read = recordsIn(answer as Readonly<Record<string, unknown>>);
+  private countReads(kind: ReadKind, read: number): void {
     this.reads.set(kind, (this.reads.get(kind) ?? 0) + read);
   }
 }
@@ -133,8 +148,18 @@ function isRead(call: ToolCall): call is OfficeRead {
 }
 
 /** Each read answers its records under one name, as a list or as the one asked for. */
-function recordsIn(answer: Readonly<Record<string, unknown>>): number {
-  const lists = Object.values(answer).filter((held) => Array.isArray(held));
-  if (lists[0]) return lists[0].length;
-  return Object.values(answer).some((held) => held !== null) ? 1 : 0;
+function recordsIn(answer: unknown): number {
+  const lists = Object.values(answer as object).filter((held) => Array.isArray(held));
+  return lists[0]?.length ?? oneIfFound(answer);
+}
+
+/** A call by a Thread's or an Attachment's id reads that one, however many messages or files it answers. */
+function threadsOrAttachmentsIn({ call }: ThreadOrAttachmentRead, answer: unknown): number {
+  return call === "threads.list" || call === "attachments.list"
+    ? recordsIn(answer)
+    : oneIfFound(answer);
+}
+
+function oneIfFound(answer: unknown): number {
+  return Object.values(answer as object).some((held) => held !== null) ? 1 : 0;
 }

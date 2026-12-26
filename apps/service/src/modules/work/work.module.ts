@@ -138,6 +138,7 @@ import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
 import { AttachmentContentsOfWork } from "./application/attachment-contents.js";
+import { AttachmentReadings } from "./application/attachment-readings.js";
 import { FreeDesks } from "./application/free-desks.js";
 import { OwnCapHolds } from "./application/own-cap-holds.js";
 import { RoutineCapParks } from "./application/routine-cap-parks.js";
@@ -492,6 +493,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         StageScreenshots,
         FileJudgements,
         AttachmentContentsOfWork,
+        AttachmentReadings,
         ThreadWorkPlaces,
         ThreadWorktrees,
         HandoverNoteMentions,
@@ -567,6 +569,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         StageScreenshots,
         FileJudgements,
         AttachmentContentsOfWork,
+        AttachmentReadings,
         ThreadWorkPlaces,
         ThreadWorktrees,
         HandoverNoteMentions,

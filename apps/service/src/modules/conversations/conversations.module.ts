@@ -120,6 +120,7 @@ import { ThreadCards } from "./application/thread-cards.js";
 import { ActivitySessions } from "./application/activity-sessions.js";
 import { ThreadsAtWork } from "./application/threads-at-work.js";
 import { WaitingOnTheUser } from "./application/waiting-on-the-user.js";
+import { WorkThreadReadings } from "./application/work-thread-readings.js";
 import { WorkThreads } from "./application/work-threads.js";
 import { WorkRecords } from "./application/work-records.js";
 import { MessageImages } from "./application/message-images.js";
@@ -292,6 +293,7 @@ export class ConversationsModule implements NestModule {
         OfficeToolRulings,
         MemoryOfficeTools,
         ThreadHistory,
+        WorkThreadReadings,
         ThreadHistoryOfficeTool,
         ConversationsPromptTemplates,
         ConversationsEarlierRecords,
@@ -325,6 +327,7 @@ export class ConversationsModule implements NestModule {
         ThreadsAtWork,
         WaitingOnTheUser,
         WorkThreads,
+        WorkThreadReadings,
         TaskThreadSetups,
         InitiativeThreadSetups,
         WorkRecords,

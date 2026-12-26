@@ -1,9 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { readEach } from "../../../platform/database/fan-out.js";
 import { RoleCards } from "../../people/index.js";
-import type { Decision } from "../domain/decision.js";
-import type { Message } from "../domain/message.js";
-import type { Proposal } from "../domain/proposal.js";
 import type { Home, Thread } from "../domain/thread.js";
 import {
   messageInHistory,
@@ -12,6 +9,7 @@ import {
 } from "../domain/thread-history-words.js";
 import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository, type LoggedMessage } from "../ports/thread-repository.js";
+import { historyRecordsOf, personWords } from "./history-records.js";
 import { WorkRecords } from "./work-records.js";
 
 /** What `read_threads` is asked: a range of dates or times, and the filters, each optional. */
@@ -83,7 +81,7 @@ export class ThreadHistory {
       roleKey: asked.roleKey,
       homes: asked.homes,
     });
-    const records = await this.recordsOf(logged);
+    const records = await historyRecordsOf(logged, this.threads, this.roleCards);
     const search = given(query.search)?.toLowerCase();
     const messages = logged
       .map(({ message }) => messageInHistory(message, records))
@@ -111,7 +109,7 @@ export class ThreadHistory {
   async ofStageRun(window: StageRunWindow, limit: number): Promise<string> {
     const { taskId, threadId, from, to } = window;
     const logged = await this.threads.loggedIn({ from, to, threadId });
-    const records = await this.recordsOf(logged);
+    const records = await historyRecordsOf(logged, this.threads, this.roleCards);
     return threadHistoryWords(
       {
         from,
@@ -136,7 +134,7 @@ export class ThreadHistory {
     const projectId = given(query.projectId);
     const filters: string[] = [];
     if (roleKey !== undefined) {
-      const person = await this.personOf(roleKey);
+      const person = await personWords(roleKey, this.roleCards);
       if (person === undefined) {
         return `Nobody fills or filled the Role ${roleKey}: list_people gives the Roles by their keys.`;
       }
@@ -180,33 +178,6 @@ export class ThreadHistory {
     return { roleKey, homes, filters };
   }
 
-  /** What the messages' words name: each person, Decision and Proposal, read once. */
-  private async recordsOf(logged: readonly LoggedMessage[]): Promise<HistoryRecords> {
-    const messages = logged.map(({ message }) => message);
-    const decisions = new Map(
-      (await this.threads.decisionsWithIds(idsOf(messages, "decision"))).map((decision) => [
-        decision.id,
-        decision,
-      ]),
-    );
-    const proposals = await recordsByKey(idsOf(messages, "proposal"), (id) =>
-      this.threads.proposal(id),
-    );
-    const roleKeys = new Set([
-      ...logged.map(({ thread }) => thread.roleKey),
-      ...messages.flatMap(roleKeysNamedBy),
-      ...[...decisions.values()].flatMap(({ answer }) =>
-        answer?.answeredBy === undefined ? [] : [answer.answeredBy],
-      ),
-    ]);
-    const people = await recordsByKey([...roleKeys], (roleKey) => this.personOf(roleKey));
-    return {
-      person: (roleKey) => people.get(roleKey) ?? roleKey,
-      decision: (id): Decision | undefined => decisions.get(id),
-      proposal: (id): Proposal | undefined => proposals.get(id),
-    };
-  }
-
   /** Each Thread's subject, by its id: whose Thread it is and on what. */
   private async subjectsOf(
     logged: readonly LoggedMessage[],
@@ -246,14 +217,6 @@ export class ThreadHistory {
         return `${person}'s Thread on an Experiment${titled} (Experiment ${thread.home.experimentId})`;
     }
   }
-
-  /** The person filling the Role, or who filled it, by name and Role; undefined for nobody ever. */
-  private async personOf(roleKey: string): Promise<string | undefined> {
-    const hired = await this.roleCards.find(roleKey);
-    if (hired) return `${hired.card.name}, the ${hired.card.title}`;
-    const letGo = await this.roleCards.findLetGo(roleKey);
-    return letGo && `${letGo.name}, once the ${this.roleCards.roleTitle(roleKey)}`;
-  }
 }
 
 /** The time a value names, a date alone reading as its day's start or end; undefined for none. */
@@ -274,36 +237,6 @@ function timeOf(value: string, end: "start" | "end"): Date | undefined {
 
 function notATime(field: "from" | "to", value: string): string {
   return `The ${field} "${value}" is no date or time: give one as 2026-11-12, or 2026-11-12T13:00:00Z.`;
-}
-
-/** The ids of the Decisions or Proposals the messages show, each once. */
-function idsOf(messages: readonly Message[], kind: "decision" | "proposal"): string[] {
-  const ids = messages.flatMap((message) => {
-    if (kind === "decision") {
-      return message.kind === "decision" || message.kind === "decision-answer"
-        ? [message.decisionId]
-        : [];
-    }
-    return message.kind === "proposal" ? [message.proposalId] : [];
-  });
-  return [...new Set(ids)];
-}
-
-/** The Roles a message names besides its Thread's person: who wrote it, and a Link card's person. */
-function roleKeysNamedBy(message: Message): string[] {
-  const writer = "roleKey" in message && message.roleKey !== undefined ? [message.roleKey] : [];
-  return message.kind === "link-card" ? [...writer, message.to] : writer;
-}
-
-/** Each key's record, leaving out the keys with none. */
-async function recordsByKey<Value>(
-  keys: readonly string[],
-  read: (key: string) => Promise<Value | undefined>,
-): Promise<Map<string, Value>> {
-  const entries = await readEach(keys, async (key) => [key, await read(key)] as const);
-  return new Map(
-    entries.flatMap(([key, value]) => (value === undefined ? [] : [[key, value] as const])),
-  );
 }
 
 /** The value trimmed, or undefined when left out or blank. */

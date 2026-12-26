@@ -52,6 +52,7 @@ import {
 import { OfficeReads } from "./office-reads.js";
 import { InstalledAppReads } from "./installed-app-reads.js";
 import { RepositoryReads } from "./repository-reads.js";
+import { ThreadAndAttachmentReads } from "./thread-and-attachment-reads.js";
 import { REFUSED_SITES_SWEEP, RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
@@ -124,6 +125,7 @@ beforeAll(async () => {
       { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
       InstalledAppReads,
       RepositoryReads,
+      ThreadAndAttachmentReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,

@@ -18,7 +18,9 @@ describe("the access list", () => {
   it("guards every call that reads, creates, keeps files, tells or opens a record, each by one entry", () => {
     const guarded = SHELF_TOOL_ACCESS_KEYS.flatMap((key) => shelfToolAccessEntry(key).calls);
     const ofTheOffice = callNames.filter((call) =>
-      /^(?:(?:read|repository|installed-apps|create|files)\.|notify$|open-record$)/.test(call),
+      /^(?:(?:read|repository|threads|attachments|installed-apps|create|files)\.|notify$|open-record$)/.test(
+        call,
+      ),
     );
     // It needs any one of two entries, so the service checks it by hand.
     guarded.push("installed-apps.list");

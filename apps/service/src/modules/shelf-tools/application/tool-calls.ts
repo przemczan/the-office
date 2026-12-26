@@ -5,6 +5,7 @@ import { RECEIVED_BYTES } from "../domain/internet-limits.js";
 import type { InstalledAppRead } from "../domain/installed-app-read.js";
 import type { OfficeRead } from "../domain/office-read.js";
 import type { RepositoryRead } from "../domain/repository-read.js";
+import type { ThreadOrAttachmentRead } from "../domain/thread-and-attachment-read.js";
 import {
   convertsDataTo,
   refuseBadName,
@@ -38,6 +39,7 @@ import { RefusedSites } from "./refused-sites.js";
 import { RepositoryReads } from "./repository-reads.js";
 import { RequestLimits } from "./request-limits.js";
 import { refuseGone, runningTool } from "./running-tool.js";
+import { ThreadAndAttachmentReads } from "./thread-and-attachment-reads.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolFileCalls } from "./tool-file-calls.js";
@@ -72,6 +74,7 @@ export class ToolCalls {
     private readonly internet: Internet,
     private readonly office: OfficeReads,
     private readonly repositories: RepositoryReads,
+    private readonly threadsAndAttachments: ThreadAndAttachmentReads,
     private readonly installedApps: InstalledAppReads,
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
@@ -126,6 +129,13 @@ export class ToolCalls {
       case "repository.files":
       case "repository.file":
         return this.readRepository(opened, call);
+      case "threads.list":
+      case "threads.messages":
+      case "attachments.list":
+      case "attachments.zip-files":
+      case "attachments.text":
+      case "attachments.file":
+        return this.readThreadsAndAttachments(opened, call);
       case "installed-apps.list":
       case "installed-apps.status":
       case "installed-apps.logs":
@@ -250,6 +260,14 @@ export class ToolCalls {
     const tool = await this.allowed(opened, asked.call);
     const picked = pickedFor(tool, accessOfCall(asked.call).key);
     return this.repositories.answer(tool.id, asked, picked);
+  }
+
+  private async readThreadsAndAttachments(
+    opened: OpenedTool,
+    asked: ThreadOrAttachmentRead,
+  ): Promise<unknown> {
+    const tool = await this.allowed(opened, asked.call);
+    return this.threadsAndAttachments.answer(asked, pickedFor(tool, accessOfCall(asked.call).key));
   }
 
   private async readInstalledApps(

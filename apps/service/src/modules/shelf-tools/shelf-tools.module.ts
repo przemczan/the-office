@@ -5,6 +5,7 @@ import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { instanceIdOf, officeLabels } from "../run-environments/index.js";
 import { ConversationsSessionMakers } from "./adapters/conversations/conversations-session-makers.js";
 import { ConversationsToolThreads } from "./adapters/conversations/conversations-tool-threads.js";
+import { ConversationsOfficeThreads } from "./adapters/conversations/conversations-office-threads.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import { FolderExampleTools } from "./adapters/files/folder-example-tools.js";
 import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
@@ -40,6 +41,7 @@ import { PostgresToolFolderRepository } from "./adapters/postgres/postgres-tool-
 import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
 import { WorkOfficeAlarm } from "./adapters/work/work-office-alarm.js";
+import { WorkOfficeAttachments } from "./adapters/work/work-office-attachments.js";
 import { WorkOfficeCreates } from "./adapters/work/work-office-creates.js";
 import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
 import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
@@ -52,6 +54,7 @@ import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { RefusedSites } from "./application/refused-sites.js";
 import { RepositoryReads } from "./application/repository-reads.js";
 import { ShelfTools } from "./application/shelf-tools.js";
+import { ThreadAndAttachmentReads } from "./application/thread-and-attachment-reads.js";
 import { ToldCauses } from "./application/told-causes.js";
 import { ToolCalls } from "./application/tool-calls.js";
 import { ToolCreates } from "./application/tool-creates.js";
@@ -72,11 +75,13 @@ import { BackgroundRepository } from "./ports/background-repository.js";
 import { ExampleTools } from "./ports/example-tools.js";
 import { Internet } from "./ports/internet.js";
 import { OfficeAlarm } from "./ports/office-alarm.js";
+import { OfficeAttachments } from "./ports/office-attachments.js";
 import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
+import { OfficeThreads } from "./ports/office-threads.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { RefusedSitesRepository } from "./ports/refused-sites-repository.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
@@ -96,6 +101,7 @@ export interface ShelfToolsModuleOptions {
    * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
    * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs;
+   * for the Threads and Attachments they read, Conversations' `WorkThreadReadings` and Work's `AttachmentReadings`;
    * for the repositories they read, GitHub's `GitHubRepositoryReads`; for the apps they read, Installed apps' `InstalledAppsForTools`; for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
@@ -139,6 +145,8 @@ export class ShelfToolsModule {
         { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
         { provide: OfficeWork, useClass: WorkOfficeWork },
         { provide: OfficeRepositories, useClass: GitHubOfficeRepositories },
+        { provide: OfficeThreads, useClass: ConversationsOfficeThreads },
+        { provide: OfficeAttachments, useClass: WorkOfficeAttachments },
         { provide: OfficeInstalledApps, useClass: InstalledAppsOfficeInstalledApps },
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
@@ -175,6 +183,7 @@ export class ShelfToolsModule {
         ShelfToolReadingTools,
         ShelfTools,
         ShelfToolWebEvents,
+        ThreadAndAttachmentReads,
         ToldCauses,
         ToolCalls,
         ToolCreates,

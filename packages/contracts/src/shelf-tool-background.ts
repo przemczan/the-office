@@ -66,6 +66,8 @@ export const shelfToolReadKindSchema = z.enum([
   "initiatives",
   "roadmaps",
   "ideas",
+  "threads",
+  "attachments",
   "stats",
 ]);
 export type ShelfToolReadKind = z.infer<typeof shelfToolReadKindSchema>;

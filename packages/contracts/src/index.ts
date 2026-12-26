@@ -51,6 +51,7 @@ export * from "./shelf-tool-notifications.js";
 export * from "./shelf-tool-reads.js";
 export * from "./shelf-tool-repository.js";
 export * from "./shelf-tool-schedule.js";
+export * from "./shelf-tool-threads-and-attachments.js";
 export * from "./shelf-tools.js";
 export * from "./skills.js";
 export * from "./stage-context-limits.js";

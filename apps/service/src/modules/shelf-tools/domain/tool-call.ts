@@ -4,6 +4,7 @@ import type { RepositoryRead } from "./repository-read.js";
 import { isNothingPicked, NOTHING_PICKED, type RowProjects } from "./row-projects.js";
 import type { ShelfTool } from "./shelf-tool.js";
 import type { AccessKey } from "./tool-access.js";
+import type { ThreadOrAttachmentRead } from "./thread-and-attachment-read.js";
 import type { OfficeCreate } from "./tool-create.js";
 import type { ToolFilesCall } from "./tool-file.js";
 import type { ToolTellingCall } from "./tool-notification.js";
@@ -102,6 +103,7 @@ export type ToolCall =
   | { readonly call: "fetch"; readonly request: ToolRequest }
   | OfficeRead
   | RepositoryRead
+  | ThreadOrAttachmentRead
   | InstalledAppRead
   | OfficeCreate
   | ToolFilesCall

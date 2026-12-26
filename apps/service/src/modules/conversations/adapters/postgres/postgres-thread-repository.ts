@@ -291,18 +291,46 @@ export class PostgresThreadRepository extends ThreadRepository {
     threadId: string,
     messageId: string,
   ): Promise<readonly Message[] | undefined> {
-    const inThread = eq(threadMessages.threadId, threadId);
-    const [from] = await this.database
-      .select({ position: threadMessages.position })
-      .from(threadMessages)
-      .where(and(inThread, eq(threadMessages.id, messageId)));
-    if (from === undefined) return undefined;
+    const position = await this.positionOf(threadId, messageId);
+    if (position === undefined) return undefined;
     const rows = await this.database
       .select()
       .from(threadMessages)
-      .where(and(inThread, gt(threadMessages.position, from.position)))
+      .where(and(eq(threadMessages.threadId, threadId), gt(threadMessages.position, position)))
       .orderBy(asc(threadMessages.position));
     return rows.map(toMessage);
+  }
+
+  async messagesOfKinds(
+    threadId: string,
+    kinds: readonly Message["kind"][],
+    after: string | undefined,
+    limit: number,
+  ): Promise<readonly Message[] | undefined> {
+    const position = after === undefined ? undefined : await this.positionOf(threadId, after);
+    if (after !== undefined && position === undefined) return undefined;
+    const rows = await this.database
+      .select()
+      .from(threadMessages)
+      .where(
+        and(
+          eq(threadMessages.threadId, threadId),
+          inArray(sql`${threadMessages.body} ->> 'kind'`, [...kinds]),
+          position === undefined ? undefined : gt(threadMessages.position, position),
+        ),
+      )
+      .orderBy(asc(threadMessages.position))
+      .limit(limit);
+    return rows.map(toMessage);
+  }
+
+  /** Where the message stands in the Thread's log; undefined when it isn't there. */
+  private async positionOf(threadId: string, messageId: string) {
+    const [row] = await this.database
+      .select({ position: threadMessages.position })
+      .from(threadMessages)
+      .where(and(eq(threadMessages.threadId, threadId), eq(threadMessages.id, messageId)));
+    return row?.position;
   }
 
   async loggedIn(range: LoggedMessagesRange): Promise<readonly LoggedMessage[]> {

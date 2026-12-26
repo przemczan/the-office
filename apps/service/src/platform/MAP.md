@@ -116,9 +116,10 @@
 - `lines-part.ts`: linesPartOf, wholeOf
 - `pdf-text.ts`: pdfTextOf, pdfPagesOf
 - `reading-answers.ts`: TOOL_ANSWER_BUDGET, LINES_HEADING_ROOM, ZIP_ENTRY_HEADING_ROOM, ReadingRefused, READING_INPUT_SHAPE, ReadingAsked, lineReading, linesBudget, zipEntryLinesBudget, linesWords, pdfTextWords, zipEntriesWords, zipEntryOpening, NO_PDF_TEXT, UNREADABLE_FILE, fileCountWords, baseNameOf, MODEL_PICTURE_MEDIA_TYPES
-- `text-lines.ts`: DEFAULT_LINE_COUNT, MAX_LINE_COUNT, DEFAULT_CONTEXT_LINES, MAX_CONTEXT_LINES, LineReading, LinesPart, LineReader, lineReader, lineCountWords
+- `text-lines.ts`: DEFAULT_LINE_COUNT, MAX_LINE_COUNT, DEFAULT_CONTEXT_LINES, MAX_CONTEXT_LINES, LineReading, LinesPart, LineReader, lineReader, lineCountWords, wholeCharactersIn
+- `text-part.ts`: TextPart, textPartOf
 - `zip-reading.ts`: ZipEntry, ZipUnreadable, zipEntryLine, zipEntriesOf, zipEntryOf
-- Tests: text-lines.full.test.ts
+- Tests: text-lines.full.test.ts, text-part.test.ts
 
 ### files/
 

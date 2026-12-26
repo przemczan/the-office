@@ -961,7 +961,7 @@ An internet site a Shelf tool's declaration says it uses, by its exact host name
 _Avoid_: allowlist, whitelisted domain, origin
 
 **Private reading**:
-An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. Only its folder, repositories and Installed apps are built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. A person's answers aren't built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
 _Avoid_: sensitive scope, secret (a value the user types)
 
 **Tools' folder**, **tool folder**:

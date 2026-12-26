@@ -145,6 +145,17 @@ export abstract class ThreadRepository {
     messageId: string,
   ): Promise<readonly Message[] | undefined>;
 
+  /**
+   * The Thread's messages of the kinds, in order, `limit` at most, those after `after` only when
+   * given; undefined when that message isn't in its log.
+   */
+  abstract messagesOfKinds(
+    threadId: string,
+    kinds: readonly Message["kind"][],
+    after: string | undefined,
+    limit: number,
+  ): Promise<readonly Message[] | undefined>;
+
   /** The messages logged in the range, in any Thread it takes, the first logged first. */
   abstract loggedIn(range: LoggedMessagesRange): Promise<readonly LoggedMessage[]>;
 

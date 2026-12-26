@@ -11,10 +11,12 @@ import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.
 import type { AppReading, OfficeInstalledApp } from "./domain/installed-app-read.js";
 import type { RepositoryRead } from "./domain/repository-read.js";
 import { ROWS_WITH_PROJECTS, type RowProjects, type ToolProjects } from "./domain/row-projects.js";
+import type { AttachmentHome, ThreadHome } from "./domain/thread-and-attachment-read.js";
 import type { AccessKey, AccessSetting } from "./domain/tool-access.js";
 import type { ToolCallRefused, ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
 import type { CreateContent } from "./domain/tool-create.js";
 import { Internet, type RequestRules } from "./ports/internet.js";
+import { OfficeAttachments, type OwnedAttachment } from "./ports/office-attachments.js";
 import { OfficeCreates, type CreatingTool } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import {
@@ -28,6 +30,7 @@ import {
 } from "./ports/office-records.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
+import { OfficeThreads } from "./ports/office-threads.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { SessionMakers, type SessionMaker } from "./ports/session-makers.js";
 import { ToolFileStore } from "./ports/tool-file-store.js";
@@ -348,6 +351,129 @@ export class RecordedRepositories extends OfficeRepositories {
   }
 }
 
+export const THREADS = {
+  shown: "60000000-0000-4000-8000-000000000001",
+  outside: "60000000-0000-4000-8000-000000000002",
+  onBoth: "60000000-0000-4000-8000-000000000003",
+} as const;
+
+/** One Thread on each of three records, with three messages, the first two on its first page. */
+export class RecordedThreads extends OfficeThreads {
+  private readonly homes = new Map<string, ThreadHome>([
+    [THREADS.shown, { kind: "task", id: RECORDS.shownTask }],
+    [THREADS.outside, { kind: "task", id: RECORDS.outsideTask }],
+    [THREADS.onBoth, { kind: "initiative", id: RECORDS.bothInitiative }],
+  ]);
+
+  on({ id }: ThreadHome) {
+    const threads = [...this.homes].filter(([, home]) => home.id === id);
+    const thread = { ...UNREAD, kind: "stage" as const, title: "Implement", person: "Jim" };
+    return Promise.resolve(threads.map(([each]) => ({ ...thread, id: each, startedAt: AT })));
+  }
+
+  homeOf(threadId: string) {
+    return Promise.resolve(this.homes.get(threadId));
+  }
+
+  messagesOf(threadId: string, after: string | undefined) {
+    if (!this.homes.has(threadId)) return Promise.resolve(undefined);
+    const message = { ...UNREAD, at: AT, writtenBy: "Jim, the Developer", text: "Done." };
+    const ids = after === undefined ? MESSAGES.slice(0, 2) : MESSAGES.slice(2);
+    return Promise.resolve({
+      messages: ids.map((id) => ({ ...message, id })),
+      more: after === undefined,
+    });
+  }
+}
+
+/** The messages of each Thread. */
+export const MESSAGES = [
+  "70000000-0000-4000-8000-000000000001",
+  "70000000-0000-4000-8000-000000000002",
+  "70000000-0000-4000-8000-000000000003",
+] as const;
+
+export const ATTACHMENTS = {
+  shown: "80000000-0000-4000-8000-000000000001",
+  shownIdeas: "80000000-0000-4000-8000-000000000002",
+  outside: "80000000-0000-4000-8000-000000000003",
+  officeWide: "80000000-0000-4000-8000-000000000004",
+  onBoth: "80000000-0000-4000-8000-000000000005",
+  link: "80000000-0000-4000-8000-000000000006",
+  filesSpaceLink: "80000000-0000-4000-8000-000000000007",
+  large: "80000000-0000-4000-8000-000000000008",
+} as const;
+
+/** Attachments of every kind of record; each file has 2 parts of text and is a zip of one file. */
+export class RecordedAttachments extends OfficeAttachments {
+  /** The ids of those opened, whose name and kind alone weren't enough. */
+  readonly opened: string[] = [];
+  private readonly records: readonly OwnedAttachment[] = [
+    anAttachment(ATTACHMENTS.shown, { kind: "task", id: RECORDS.shownTask }),
+    anAttachment(ATTACHMENTS.shownIdeas, { kind: "idea", id: RECORDS.shownIdea }),
+    anAttachment(ATTACHMENTS.outside, { kind: "task", id: RECORDS.outsideTask }),
+    anAttachment(ATTACHMENTS.officeWide, { kind: "idea", id: RECORDS.officeWideIdea }),
+    anAttachment(ATTACHMENTS.onBoth, { kind: "initiative", id: RECORDS.bothInitiative }),
+    {
+      ...anAttachment(ATTACHMENTS.link, { kind: "task", id: RECORDS.shownTask }),
+      ...A_LINK,
+      kind: "link",
+      address: "https://example.com/board",
+    },
+    {
+      ...anAttachment(ATTACHMENTS.filesSpaceLink, { kind: "task", id: RECORDS.shownTask }),
+      ...A_LINK,
+      kind: "files-space-link",
+    },
+    {
+      ...anAttachment(ATTACHMENTS.large, { kind: "task", id: RECORDS.shownTask }),
+      size: 10 * 1024 * 1024 + 1,
+    },
+  ];
+
+  of(owner: AttachmentHome) {
+    return Promise.resolve(this.records.filter((each) => each.owner.id === owner.id));
+  }
+
+  find(id: string) {
+    return Promise.resolve(this.records.find((each) => each.id === id));
+  }
+
+  text(id: string, zipFile: string | undefined, from: number) {
+    this.opened.push(id);
+    return Promise.resolve({
+      text: `${zipFile ?? "it"} from ${from}`,
+      next: from === 0 ? 9 : null,
+    });
+  }
+
+  zipFiles(id: string) {
+    this.opened.push(id);
+    return Promise.resolve([{ ...UNREAD, path: "a.txt", size: 3 }]);
+  }
+
+  bytes(id: string) {
+    this.opened.push(id);
+    return Promise.resolve(Buffer.from("# Radar"));
+  }
+}
+
+const A_LINK = { mediaType: null, size: null };
+
+function anAttachment(id: string, owner: AttachmentHome): OwnedAttachment {
+  return {
+    ...UNREAD,
+    id,
+    owner,
+    kind: "document",
+    name: "notes.md",
+    mediaType: "text/markdown",
+    size: 7,
+    address: null,
+    addedAt: AT,
+  };
+}
+
 export const INSTALLED_APPS = {
   open: "50000000-0000-4000-8000-000000000001",
   closed: "50000000-0000-4000-8000-000000000002",
@@ -401,6 +527,8 @@ export function officeRecordStandIns(
     { provide: OfficeCreates, useValue: creates },
     { provide: OfficeRepositories, useValue: repositories },
     { provide: OfficeInstalledApps, useValue: installedApps },
+    { provide: OfficeThreads, useValue: new RecordedThreads() },
+    { provide: OfficeAttachments, useValue: new RecordedAttachments() },
   ];
 }
 

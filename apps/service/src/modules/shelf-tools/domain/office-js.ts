@@ -202,6 +202,23 @@ ${channel}
     },
   });
 
+  const threads = Object.freeze({
+    list: async (of) => (await send({ call: "threads.list", of: asJson(of) })).threads,
+    messages: async (thread, { after } = {}) =>
+      send({ call: "threads.messages", thread, after: after ?? undefined }),
+  });
+
+  const attachments = Object.freeze({
+    list: async (of) => (await send({ call: "attachments.list", of: asJson(of) })).attachments,
+    zipFiles: async (id) => (await send({ call: "attachments.zip-files", id })).files,
+    text: async (id, { zipFile, after } = {}) =>
+      send({ call: "attachments.text", id, zipFile, after: after ?? undefined }),
+    file: async (id) => {
+      const { file } = await send({ call: "attachments.file", id });
+      return file && { ...file, bytes: fromBase64(file.bytes) };
+    },
+  });
+
   const installedApps = Object.freeze({
     list: async () => (await send({ call: "installed-apps.list" })).apps,
     status: async (app) => send({ call: "installed-apps.status", app }),
@@ -232,7 +249,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, installedApps, create: createOffice, notify, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, threads, attachments, installedApps, create: createOffice, notify, on, ${names.join(", ")} });
 })();
 `;
 

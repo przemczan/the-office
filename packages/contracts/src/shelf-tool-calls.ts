@@ -18,6 +18,10 @@ import {
   shelfToolRepositoryCallSchemas,
   type ShelfToolRepositoryAnswers,
 } from "./shelf-tool-repository.js";
+import {
+  shelfToolThreadAndAttachmentCallSchemas,
+  type ShelfToolThreadAndAttachmentAnswers,
+} from "./shelf-tool-threads-and-attachments.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
 // makes, what it answers, and why it may be refused. `office.js` speaks it, and the service checks it.
@@ -70,6 +74,7 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
   }),
   ...shelfToolReadCallSchemas,
   ...shelfToolRepositoryCallSchemas,
+  ...shelfToolThreadAndAttachmentCallSchemas,
   ...shelfToolInstalledAppCallSchemas,
   ...shelfToolCreateCallSchemas,
   ...shelfToolFilesCallSchemas,
@@ -82,6 +87,7 @@ export interface ShelfToolCallAnswers
   extends
     ShelfToolReadAnswers,
     ShelfToolRepositoryAnswers,
+    ShelfToolThreadAndAttachmentAnswers,
     ShelfToolInstalledAppAnswers,
     ShelfToolCreateAnswers,
     ShelfToolFilesAnswers,

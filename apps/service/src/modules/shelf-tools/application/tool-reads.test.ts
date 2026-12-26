@@ -34,6 +34,7 @@ import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { InstalledAppReads } from "./installed-app-reads.js";
 import { RepositoryReads } from "./repository-reads.js";
+import { ThreadAndAttachmentReads } from "./thread-and-attachment-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { ToldCauses } from "./told-causes.js";
@@ -96,6 +97,7 @@ beforeAll(async () => {
       { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
       InstalledAppReads,
       RepositoryReads,
+      ThreadAndAttachmentReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,

@@ -1,4 +1,8 @@
 import type { INestApplication } from "@nestjs/common";
+import {
+  SHELF_TOOL_ACCESS_KEYS,
+  shelfToolAccessEntry,
+} from "@the-office/contracts/shelf-tool-access-list";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
@@ -38,7 +42,9 @@ import {
   EchoingInternet,
   EVERYWHERE,
   inProjects,
+  ATTACHMENTS,
   INSTALLED_APPS,
+  THREADS,
   officeRecordStandIns,
   pickedForAll,
   RecordedCreates,
@@ -51,6 +57,7 @@ import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
 import { InstalledAppReads } from "./installed-app-reads.js";
 import { RepositoryReads } from "./repository-reads.js";
+import { ThreadAndAttachmentReads } from "./thread-and-attachment-reads.js";
 import { RefusedSites } from "./refused-sites.js";
 import { ShelfTools } from "./shelf-tools.js";
 import { TOLD_CAUSES_MS, ToldCauses } from "./told-causes.js";
@@ -137,6 +144,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       OfficeReads,
       InstalledAppReads,
       RepositoryReads,
+      ThreadAndAttachmentReads,
       ShelfTools,
       ToldCauses,
       RefusedSites,
@@ -167,6 +175,10 @@ async function restart(isTestInstance = false): Promise<void> {
   office = await startOffice(at, isTestInstance);
 }
 
+const PRIVATE_READINGS = new Set<string>(
+  SHELF_TOOL_ACCESS_KEYS.filter((key) => shelfToolAccessEntry(key).isPrivate),
+);
+
 async function aTool(
   events: readonly ToolEventKind[] = ["task.created"],
   access: ToolAccess = EVERYTHING,
@@ -179,11 +191,13 @@ async function aTool(
     "create-tasks": "To plan.",
     "create-ideas": "To note.",
     ...(access["read-repository"] && { "read-repository": "To see its tags." }),
+    ...(access["read-threads"] && { "read-threads": "To sum them up." }),
+    ...(access["read-attachments"] && { "read-attachments": "To sum them up." }),
     ...(access["read-installed-app-status"] && { "read-installed-app-status": "To see it runs." }),
     ...(access["read-installed-app-logs"] && { "read-installed-app-logs": "To find errors." }),
   };
-  // Reading a repository or an Installed app is private, so such a tool names its sites.
-  const sites = access["read-repository"] || access["read-installed-app-status"] ? {} : undefined;
+  // A tool that asks for a private reading names its sites.
+  const sites = Object.keys(asked).some((key) => PRIVATE_READINGS.has(key)) ? {} : undefined;
   const background = { file: "radar.js", events, why: "To react." };
   const { id } = await tools.create(
     { name: "Release radar", whatItDoes: "Watches.", icon: "radar", colour: "green" },
@@ -306,6 +320,23 @@ describe("the background runs", { timeout: 60_000 }, () => {
 
     const [run] = await ended(id, 1);
     expect(run).toMatchObject({ state: "done", repositories: [{ name: "a/b", reads: 1 }] });
+  });
+
+  it("counts the Threads and Attachments a run read, each read by its id as one", async () => {
+    office.containers.script = async (_program, reached) => {
+      const of = { kind: "task", id: RECORDS.shownTask } as const;
+      await reached.answer({ call: "threads.list", of });
+      await reached.answer({ call: "threads.messages", thread: THREADS.shown });
+      await reached.answer({ call: "attachments.text", id: ATTACHMENTS.shown, from: 0 });
+      await reached.answer({ call: "attachments.text", id: ATTACHMENTS.link, from: 0 });
+      return { kind: "done" };
+    };
+    const access = { "read-threads": "allowed", "read-attachments": "allowed" } as const;
+    const id = await aTool(["task.created"], { ...EVERYTHING, ...access });
+    await taskCreated();
+
+    const [run] = await ended(id, 1);
+    expect(run).toMatchObject({ state: "done", reads: { threads: 2, attachments: 1 } });
   });
 
   it("records the Installed apps a run read, by name", async () => {

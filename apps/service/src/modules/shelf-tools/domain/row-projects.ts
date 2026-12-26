@@ -41,6 +41,14 @@ export function isInRow(
   return projects === null || recordProjects.some((id) => projects.includes(id));
 }
 
+/** Whether every one of these Projects is in the row's, as a private text of them all needs. */
+export function areAllInRow(picked: RowProjects, recordProjects: readonly string[]): boolean {
+  return (
+    isInRow(picked, recordProjects) &&
+    recordProjects.every((projectId) => isInRow(picked, [projectId]))
+  );
+}
+
 /** The Projects with one row's picked; Office-wide counts only on a row that has it. */
 export function withRowProjects(
   projects: ToolProjects,

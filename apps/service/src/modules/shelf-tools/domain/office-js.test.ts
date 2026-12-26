@@ -52,6 +52,16 @@ interface Office {
       options?: object,
     ): Promise<{ readonly bytes: Uint8Array } | null>;
   };
+  readonly threads: {
+    list(of: object): Promise<unknown>;
+    messages(thread: string, options?: object): Promise<unknown>;
+  };
+  readonly attachments: {
+    list(of: object): Promise<unknown>;
+    zipFiles(id: string): Promise<unknown>;
+    text(id: string, options?: object): Promise<unknown>;
+    file(id: string): Promise<{ readonly bytes: Uint8Array } | null>;
+  };
   readonly installedApps: {
     list(): Promise<unknown>;
     status(app: string): Promise<unknown>;
@@ -350,6 +360,57 @@ describe("office.create", () => {
     expect(calls).toEqual([
       { call: "create.idea", title: "Export", project: null },
       { call: "create.task", title: "Fix", project: "p1" },
+    ]);
+  });
+});
+
+describe("office.threads and office.attachments", () => {
+  it("lists a record's Threads, and reads on where the page before ended", async () => {
+    const page = { messages: [], next: "m2" };
+    const { office, calls } = opened(
+      { answer: { threads: null } },
+      { answer: page },
+      { answer: page },
+    );
+    const of = { kind: "task", id: "t1" };
+
+    expect(await office.threads.list(of)).toBeNull();
+    expect(await office.threads.messages("th1", { after: null })).toEqual(page);
+    await office.threads.messages("th1", { after: "m2" });
+
+    expect(calls).toStrictEqual([
+      { call: "threads.list", of },
+      { call: "threads.messages", thread: "th1", after: undefined },
+      { call: "threads.messages", thread: "th1", after: "m2" },
+    ]);
+  });
+
+  it("reads an Attachment's text, its zip's files and its bytes", async () => {
+    const { office, calls } = opened(
+      { answer: { attachments: ["a file"] } },
+      { answer: { files: null } },
+      { answer: { text: "Hi", next: null } },
+      { answer: { file: { bytes: "SGk=", size: 2 } } },
+      { answer: { file: null } },
+    );
+    const of = { kind: "idea", id: "i1" };
+
+    expect(await office.attachments.list(of)).toEqual(["a file"]);
+    expect(await office.attachments.zipFiles("a1")).toBeNull();
+    expect(await office.attachments.text("a1", { zipFile: "b.md", after: null })).toEqual({
+      text: "Hi",
+      next: null,
+    });
+    const file = await office.attachments.file("a1");
+    expect(new TextDecoder().decode(file?.bytes)).toBe("Hi");
+    expect(await office.attachments.file("a2")).toBeNull();
+
+    expect(calls).toStrictEqual([
+      { call: "attachments.list", of },
+      { call: "attachments.zip-files", id: "a1" },
+      { call: "attachments.text", id: "a1", zipFile: "b.md", after: undefined },
+      { call: "attachments.file", id: "a1" },
+      { call: "attachments.file", id: "a2" },
     ]);
   });
 });

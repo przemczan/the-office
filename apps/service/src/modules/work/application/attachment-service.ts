@@ -5,6 +5,7 @@ import { EventBus } from "../../../platform/events/event-bus.js";
 import { linesPartOf, wholeOf } from "../../../platform/file-reading/lines-part.js";
 import { pdfTextOf } from "../../../platform/file-reading/pdf-text.js";
 import type { LineReading, LinesPart } from "../../../platform/file-reading/text-lines.js";
+import { textPartOf, type TextPart } from "../../../platform/file-reading/text-part.js";
 import { zipEntryLine } from "../../../platform/file-reading/zip-reading.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import {
@@ -255,6 +256,32 @@ export class AttachmentService {
     }
   }
 
+  /** The files a zip holds; undefined for any other file. */
+  async zipFilesOf(id: string): Promise<readonly ZipEntry[] | undefined> {
+    if (fileReadingOf(await this.readFile(id)) !== "zip") return undefined;
+    return this.zipFiles.entriesOf(await this.zipOf(id));
+  }
+
+  /**
+   * The text itself of a text file or a PDF, or of the one at `entry` in a zip, `count` characters
+   * at most from `from` on; undefined for a file with no text, and for an `entry` that isn't there.
+   */
+  async readText(
+    id: string,
+    entry: string | undefined,
+    from: number,
+    count: number,
+  ): Promise<TextPart | undefined> {
+    const file = await this.readFile(id);
+    const reading = fileReadingOf(file);
+    if (entry !== undefined) {
+      const content = reading === "zip" ? await this.textInZip(id, entry) : undefined;
+      return content === undefined ? undefined : textPartOf(Readable.from([content]), from, count);
+    }
+    if (reading !== "lines" && reading !== "pdf-text") return undefined;
+    return textPartOf(await this.linesOf(file), from, count);
+  }
+
   /** An image's picture, whole; any other Attachment is refused. */
   async readPicture(id: string): Promise<Picture> {
     const attachment = await this.readFile(id);
@@ -399,6 +426,20 @@ export class AttachmentService {
       throw new AttachmentRefused(["Only a zip is read by the files it holds."]);
     }
     return wholeOf(await this.files.open(id));
+  }
+
+  private async textInZip(id: string, path: string): Promise<string | undefined> {
+    const file = await this.zipFiles.contentOf(await this.zipOf(id), path, ATTACHMENT_SIZE_LIMIT);
+    if (!file) return undefined;
+    switch (zipEntryReadingOf(file.entry, file.content)) {
+      case "lines":
+        return new TextDecoder().decode(file.content);
+      case "pdf-text":
+        return this.pdfTextIn(file.content);
+      case "picture":
+      case "unreadable":
+        return undefined;
+    }
   }
 
   /** The text of a PDF in a zip, pulled out as it is read, as nothing keeps it. */

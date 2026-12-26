@@ -8,6 +8,11 @@ import {
   type RepositoryAnswer,
   type RepositoryRead,
 } from "../../domain/repository-read.js";
+import {
+  isThreadOrAttachmentRead,
+  type ThreadOrAttachmentAnswer,
+  type ThreadOrAttachmentRead,
+} from "../../domain/thread-and-attachment-read.js";
 import type { ToolFileRead } from "../../domain/tool-file.js";
 import { ToolCallRefused, type ToolCall, type ToolRequestAnswer } from "../../domain/tool-call.js";
 
@@ -40,6 +45,7 @@ function toToolCall(call: ShelfToolCall): ToolCall {
     return after === undefined ? asked : { ...asked, after: placeFrom(after) };
   }
   if (isRepositoryCall(call)) return toRepositoryRead(call);
+  if (isThreadOrAttachmentCall(call)) return toThreadOrAttachmentRead(call);
   if (call.call === "files.write") {
     return { ...call, content: Buffer.from(call.content, "base64") };
   }
@@ -69,6 +75,36 @@ function pageFrom(after: string): number {
   throw new ToolCallRefused("wrong-call", "The tool asked for a page of a list that isn't there.");
 }
 
+type ThreadOrAttachmentCall = Extract<
+  ShelfToolCall,
+  { readonly call: `threads.${string}` | `attachments.${string}` }
+>;
+
+function isThreadOrAttachmentCall(call: ShelfToolCall): call is ThreadOrAttachmentCall {
+  return isThreadOrAttachmentRead(call);
+}
+
+function toThreadOrAttachmentRead(call: ThreadOrAttachmentCall): ThreadOrAttachmentRead {
+  if (call.call === "threads.messages") return { ...call, after: messageFrom(call.after) };
+  if (call.call === "attachments.text") {
+    const { after, ...asked } = call;
+    return { ...asked, from: after === undefined ? 0 : characterFrom(after) };
+  }
+  return call;
+}
+
+/** A Thread's page is told by the last message of the one before. */
+function messageFrom(after: string | undefined): string | undefined {
+  if (after === undefined || z.uuid().safeParse(after).success) return after;
+  throw new ToolCallRefused("wrong-call", "The tool asked for messages that aren't there.");
+}
+
+/** A text's part is told by the character it starts at, counted from 0. */
+function characterFrom(after: string): number {
+  if (/^[1-9]\d{0,14}$/.test(after)) return Number(after);
+  throw new ToolCallRefused("wrong-call", "The tool asked for a part of a text that isn't there.");
+}
+
 /** Where the page before ended. A tool may send any text, so one the database can't read is refused too. */
 function placeFrom(after: string): TaskPlace {
   try {
@@ -83,6 +119,8 @@ function placeFrom(after: string): TaskPlace {
 /** The answer in the contract's shape; as JSON its dates are ISO text. */
 export function onTheWire(asked: ToolCall, answer: unknown): unknown {
   if (isRepositoryRead(asked)) return repositoryContent(answer as RepositoryAnswer);
+  if (isThreadOrAttachmentRead(asked))
+    return threadsOrAttachments(answer as ThreadOrAttachmentAnswer);
   // Without the app's name, which is for the record alone.
   if (isInstalledAppRead(asked)) return (answer as InstalledAppAnswer).content;
   const { call } = asked;
@@ -108,6 +146,17 @@ function repositoryContent({ content }: RepositoryAnswer): object {
     return { file: file && { ...file, bytes: Buffer.from(file.bytes).toString("base64") } };
   }
   return content;
+}
+
+function threadsOrAttachments(answer: ThreadOrAttachmentAnswer): object {
+  if ("text" in answer) {
+    return { ...answer, next: answer.next === null ? null : String(answer.next) };
+  }
+  if ("file" in answer) {
+    const { file } = answer;
+    return { file: file && { ...file, bytes: Buffer.from(file.bytes).toString("base64") } };
+  }
+  return answer;
 }
 
 function fileInBase64({ bytes, size, changeTag }: ToolFileRead) {
