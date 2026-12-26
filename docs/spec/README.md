@@ -294,6 +294,14 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Routine, its schedule, its runs (Skipped, catch-up, Run now), confirming one, Couldn't start, Can't run**: [2.20 Routine](2.20-routines.md#routine); [2.20 Schedule](2.20-routines.md#schedule); [2.20 A due run](2.20-routines.md#a-due-run); [2.20 When it can't run](2.20-routines.md#when-it-cant-run); [2.20 Runs](2.20-routines.md#runs); screen: [Project page › Routines](screens/project-page.md#routines)
 - **Routine's usage cap, Parked by the cap**: [2.20 Usage cap](2.20-routines.md#usage-cap)
 - **Routine's publishing, Ready to publish, a quiet end, findings, finding key, `open_finding`**: [2.20 Publishing](2.20-routines.md#publishing); [2.20 A quiet end](2.20-routines.md#a-quiet-end); [2.20 Findings](2.20-routines.md#findings)
+- **Experiment, its states (Draft, Running, Held, Paused, Ended), Better found, Nothing better, the budget**: [2.21 Experiment](2.21-experiments.md#experiment); [2.21 States](2.21-experiments.md#states); [2.21 The budget](2.21-experiments.md#the-budget); screen: [Experiments section](screens/experiments.md)
+- **What ends an Experiment, Pause and Stop**: [2.21 What ends it](2.21-experiments.md#what-ends-it); [2.21 Pause and Stop](2.21-experiments.md#pause-and-stop)
+- **Score, score command, score's label, runs per try, checks, the starting score, Couldn't start (an Experiment)**: [2.21 The score command](2.21-experiments.md#the-score-command); [2.21 Reading a score](2.21-experiments.md#reading-a-score); [2.21 Checks](2.21-experiments.md#checks); [2.21 The start](2.21-experiments.md#the-start)
+- **Try, Kept, Undone, No score, steady and varying scores, the smallest improvement, the ranking, `finish_try`, `end_tries`**: [2.21 A try](2.21-experiments.md#a-try); [2.21 Comparing a try](2.21-experiments.md#comparing-a-try); [2.21 The ranking](2.21-experiments.md#the-ranking); [2.21 Who runs the tries](2.21-experiments.md#who-runs-the-tries)
+- **Files that may change, Locked files, the final check, Holds up**: [2.21 What may change](2.21-experiments.md#what-may-change); [2.21 The final check](2.21-experiments.md#the-final-check); [2.21 How it stays hidden](2.21-experiments.md#how-it-stays-hidden)
+- **Giving way, an Experiment's usage cap, fire alarm and restarts**: [2.21 Giving way](2.21-experiments.md#giving-way); [2.21 The usage cap](2.21-experiments.md#the-usage-cap); [2.21 The fire alarm and restarts](2.21-experiments.md#the-fire-alarm-and-restarts)
+- **An Experiment's session and Brief**: [2.21 What the Agent is told](2.21-experiments.md#what-the-agent-is-told); [2.21 When its session starts fresh](2.21-experiments.md#when-its-session-starts-fresh)
+- **Make a Task from a try, what an Experiment keeps, removing one, who may use its Office tools**: [2.21 A Task from a try](2.21-experiments.md#a-task-from-a-try); [2.21 What is kept](2.21-experiments.md#what-is-kept); [2.21 Who may do what](2.21-experiments.md#who-may-do-what)
 - **Run environment (On or Off), Set up run environment, a Task's run environment from its own branch, run environments after a restart**: [2.3.1 Script Stages in the run environment](2.3.1-stages.md#script-stages-in-the-run-environment); [5.5 Run environments after a restart](5.5-git-and-isolation.md#run-environments-after-a-restart); [2.1.3 Setting up the run environment](2.1.3-tasks.md#setting-up-the-run-environment); [5.5 Writing the run environment definition](5.5-git-and-isolation.md#writing-the-run-environment-definition); screen: [Project page › Run environment](screens/project-page.md#run-environment)
 - **Run environment definition (what it may set), a run environment's image and its key, the compose CLI's environment**: [5.5 What a run environment definition may set](5.5-git-and-isolation.md#what-a-run-environment-definition-may-set); [5.5 A run environment's image](5.5-git-and-isolation.md#a-run-environments-image); [5.5 The compose CLI's environment](5.5-git-and-isolation.md#the-compose-clis-environment)
 - **Run environment mounts, container path, git data in a run environment**: [5.5 A host folder's path in a run environment](5.5-git-and-isolation.md#a-host-folders-path-in-a-run-environment); [5.5 The repository's git data in a run environment](5.5-git-and-isolation.md#the-repositorys-git-data-in-a-run-environment)
@@ -474,6 +482,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.18 Servers and Installed apps](2.18-installed-apps.md): Server and its host key, Installed app, operations and their commands, version and health, logs and masking, Notes, updating with a backup first, permissions and levels, the setup on the Server, keys, Full access, the record, example commands for three apps.
 - [2.19 Tool shelf](2.19-tool-shelf.md): Shelf tools and their states, making and changing one in a chat, versions, the declaration, access, creating Ideas and Tasks, the isolated page, the way in, events, saved data, the internet, the home network, the background part, the record, removing one, examples.
 - [2.20 Routines](2.20-routines.md): Routine, confirming it, schedule, due, skipped and catch-up runs, usage cap, the wait before publishing, quiet ends, findings, what a run knows of the last one, when it can't run, its runs, its Office tools.
+- [2.21 Experiments](2.21-experiments.md): Experiment, the score command and how a score is read, checks, a try and how it is compared, what may change, the hidden final check, the budget, giving way, the usage cap, what ends one, the ranking, a Task from a try, its Office tools (designed, not built yet).
 
 ### 4. UX
 
@@ -488,6 +497,7 @@ One page per screen, as built. Where a [design](../design/README.md) differs, th
 - [Now](screens/now.md)
 - [Work board](screens/work-board.md): the Work page and its Tasks section.
 - [Ideas](screens/ideas.md), [Initiatives section](screens/initiatives-tab.md), [Roadmaps section](screens/roadmaps.md), [Pull requests](screens/pull-requests.md), [CI runs](screens/ci-runs.md), [Days](screens/days.md), [Archived](screens/archived.md): Work's other sections.
+- [Experiments section](screens/experiments.md): Work's Experiments, an Experiment's page and its windows (designed, not built yet).
 - [Publish a branch window](screens/publish-a-branch.md): opened from Work › Pull requests and the Project page.
 - [Task page](screens/task-page.md)
 - [Initiative page](screens/initiative-page.md)
@@ -812,6 +822,11 @@ Where each default lives, by page:
   - [The Routine's usage cap](2.20-routines.md#the-routines-usage-cap)
   - [Looking for due runs](2.20-routines.md#looking-for-due-runs)
   - [Runs kept](2.20-routines.md#runs-kept)
+- 2.21 Experiments
+  - [A new Experiment](2.21-experiments.md#a-new-experiment)
+  - [Time limits](2.21-experiments.md#time-limits)
+  - [An Experiment's usage cap](2.21-experiments.md#an-experiments-usage-cap)
+  - [Output kept](2.21-experiments.md#output-kept)
 - 4 UX direction
   - [Palette](4-ux-direction.md#palette)
   - [Density](4-ux-direction.md#density)

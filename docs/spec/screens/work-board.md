@@ -6,8 +6,8 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 - Route: `/work` (the Tasks section, the board).
 - Open it from the Work item in the rail ([shell.md](shell.md)).
-- The page title is "Work"; its crumb is the open section's: "Tasks by state", "Ideas", "Initiatives", "Roadmaps", "Pull requests", "CI runs", "Days", "Archived".
-- Its sections are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/roadmaps`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
+- The page title is "Work"; its crumb is the open section's: "Tasks by state", "Ideas", "Initiatives", "Experiments", "Roadmaps", "Pull requests", "CI runs", "Days", "Archived".
+- Its sections are the routes `/work`, `/work/ideas`, `/work/initiatives`, `/work/experiments`, `/work/roadmaps`, `/work/pull-requests`, `/work/ci`, `/work/days` and `/work/archived`.
 - The Project filter in the top bar narrows every Work section ([shell.md](shell.md)).
 - Work has no "+ Task" button: a Task is made from the top bar's Create ([shell.md](shell.md)), or from GitHub issues with the filter bar's **Import issues…**.
 
@@ -20,11 +20,12 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 
 ## Sections
 
-- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Roadmaps**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
+- Work's sections are in the rail under Work, in order: **Tasks**, **Ideas**, **Initiatives**, **Experiments**, **Roadmaps**, **Pull requests**, **CI runs**, **Days**, **Archived** ([shell.md](shell.md#a-surfaces-sections)); on a phone they open from the section sheet ([shell.md](shell.md#section-sheet)).
 - A section shows a count while it is above 0; **Days** and **Archived** have none.
 - Tasks: the Tasks on the board that are neither Done nor Dropped, so never an Off-board Task ([Board columns](#board-columns)).
 - Ideas: the new Ideas ([ideas.md](ideas.md)).
 - Initiatives: the Initiatives in Shaping or Active that aren't archived ([initiatives-tab.md](initiatives-tab.md)).
+- Experiments: those Running, Held and Paused ([experiments.md](experiments.md#where-it-is)).
 - Roadmaps: the active Roadmaps, those neither archived nor All done; one with no item yet counts ([roadmaps.md](roadmaps.md), [2.1.7 Progress](../2.1.7-roadmaps.md#progress)).
 - Pull requests: the open pull requests ([pull-requests.md](pull-requests.md)).
 - CI runs: the CI runs Queued or Running; a Waiting one isn't counted ([ci-runs.md](ci-runs.md)).
@@ -241,5 +242,5 @@ Covers: the Work page and its sections, the Task board (filters, the Kind filter
 ## Related
 
 - [2.1 Work](../2.1-work.md): [Task states](../2.1.3-tasks.md#task-states), [Defaults](../2.1-work.md#defaults).
-- [Ideas](ideas.md), [Archived](archived.md), [Pull requests](pull-requests.md), [CI runs](ci-runs.md), [Days](days.md), [the Initiatives section](initiatives-tab.md), [the Initiative page](initiative-page.md), [the Task page](task-page.md).
+- [Ideas](ideas.md), [Experiments](experiments.md), [Archived](archived.md), [Pull requests](pull-requests.md), [CI runs](ci-runs.md), [Days](days.md), [the Initiatives section](initiatives-tab.md), [the Initiative page](initiative-page.md), [the Task page](task-page.md).
 - [Shell](shell.md): the Project filter and Create.

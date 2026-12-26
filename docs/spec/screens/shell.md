@@ -47,8 +47,8 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ### A surface's sections
 
-- A surface with sections lists them under its own item; **Work** (eight), **People** (two) and **Stats** (two) have them, in order:
-  - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Roadmaps** (`/work/roadmaps`), **Pull requests**, **CI runs**, **Days**, **Archived**;
+- A surface with sections lists them under its own item; **Work** (nine), **People** (two) and **Stats** (two) have them, in order:
+  - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Experiments** (`/work/experiments`, [experiments.md](experiments.md#where-it-is)), **Roadmaps** (`/work/roadmaps`), **Pull requests**, **CI runs**, **Days**, **Archived**;
   - People: **People** (`/people`; a person's page and `/hire` belong to it) and **Authority** (`/authority`);
   - Stats: **Tokens and cost** (`/stats`) and **System health** (`/stats/system-health`).
 - Each is a link to its route, in a list named "<Surface>'s sections" ("Work's sections", "Stats' sections") inside the nav "Surfaces".
@@ -56,12 +56,13 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
   - Tasks: those neither Done nor Dropped;
   - Ideas: the new ones;
   - Initiatives: those Shaping or Active, not archived;
+  - Experiments: those Running, Held and Paused;
   - Roadmaps: the active ones, neither archived nor All done;
   - Pull requests: the open ones;
   - CI runs: those Queued or Running;
   - Days and Archived have none.
 - A link's accessible name includes its count ("Ideas, 3 new").
-- Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, Roadmaps on a Roadmap's page, People on a person's page and on `/hire`.
+- Exactly one item of the list has `aria-current="page"`: the section shown; Tasks on a Task's page, Initiatives on an Initiative's page, Experiments on an Experiment's page, Roadmaps on a Roadmap's page, People on a person's page and on `/hire`.
 - The surface stays a link to its first section; it is lit (fill and ember bar) only while its sections are folded; on one of its pages the section shown is lit instead.
 - Expanded rail (208px):
   - the sections are listed under the surface on every page, indented on a guide line that starts under its icon;
@@ -70,7 +71,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
   - a chevron at the surface's end folds the list, named "Hide <Surface>'s sections" / "Show <Surface>'s sections" ("Hide Work's sections");
   - each surface's fold is kept on its own in this browser's local storage, never sent to the service; the sections are shown when none is kept or storage is blocked.
 - Icon rail (56px):
-  - while a page of the surface shows (a section, or a Task's or Initiative's page for Work) a tray of 32px icons, one per section, hangs under it, on the sunken surface with a fine border, in a group named "<Surface>'s sections"; elsewhere the tray is gone;
+  - while a page of the surface shows (a section, or a Task's, Initiative's or Experiment's page for Work) a tray of 32px icons, one per section, hangs under it, on the sunken surface with a fine border, in a group named "<Surface>'s sections"; elsewhere the tray is gone;
   - the section shown is raised (raised surface, a hairline, a shadow) with the ember bar at the rail's edge;
   - each icon's tooltip is its name and count ("Ideas · 3 new"); no number is drawn on the icon rail, and never a badge.
 - Every section is a link in Tab order; nothing opens on hover alone.
@@ -104,7 +105,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - In order: **Now**, **Work**, **Chat**, **Needs you**, **More**.
 - The tabs work like radio buttons: one view shows, and exactly one tab is lit (`aria-current="page"`): **Chat** while the chat drawer is open, **Needs you** while its panel is open, **More** while its sheet is open, else the page's tab.
 - **Now** and **Work** are links, lit on their pages; Work is lit on a Task's page too, and while the [section sheet](#section-sheet) is open on a Work section. Pressing one closes the chat drawer and the Needs you and Activity panels and shows the page; a panel's history entry is replaced, so Back returns to the page and never reopens what was left.
-- **Work** pressed while a Work section shows opens the section sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
+- **Work** pressed while a Work section shows opens the section sheet; pressed elsewhere (a Task's, an Initiative's and an Experiment's page included) it goes to `/work`.
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
 - **More** opens the [More sheet](#more-sheet); it is lit on Projects, Servers, Files spaces, Tool shelf, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
@@ -124,7 +125,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - Its body lists the surface's sections ([A surface's sections](#a-surfaces-sections)): one 48px row each, with its icon, name and count while above 0, and a check on the section shown.
 - A row goes to its section and closes the sheet; Back, × or a press outside closes it.
 - It adds one history entry, as every Sheet does ([Panels, windows and Back](#panels-windows-and-back)).
-- A Task's page, an Initiative's page, a person's page and `/hire` keep Back and have no switcher.
+- A Task's page, an Initiative's page, an Experiment's page, a person's page and `/hire` keep Back and have no switcher.
 
 ### Top bar on a phone
 

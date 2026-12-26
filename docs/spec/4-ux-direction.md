@@ -22,6 +22,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 - [work-board.md](screens/work-board.md): Work's Task board by state and its Task cards.
 - [ideas.md](screens/ideas.md): Work's Ideas.
 - [initiatives-tab.md](screens/initiatives-tab.md): Work's Initiatives with their graph.
+- [experiments.md](screens/experiments.md): Work's Experiments and an Experiment's page (designed, not built yet).
 - [pull-requests.md](screens/pull-requests.md): Work's Pull requests.
 - [ci-runs.md](screens/ci-runs.md): Work's CI runs.
 - [archived.md](screens/archived.md): Work's Archived.
@@ -41,7 +42,7 @@ Covers: the UI spec, shell, Project mark, progressive disclosure, palettes, dens
 ## Shell A3 · Desk
 
 - A 56px icon **rail** with the ten surfaces; a toggle at its foot expands it to show each one's name beside its icon, the choice kept in this browser.
-- The rail lists a surface's sections under it: Work's eight links with the counts the Work boards had, People's and Stats' two each, and a tray of icons on the icon rail while a page of that surface shows ([Shell › A surface's sections](screens/shell.md#a-surfaces-sections)).
+- The rail lists a surface's sections under it: Work's nine links with the counts the Work boards had, People's and Stats' two each, and a tray of icons on the icon rail while a page of that surface shows ([Shell › A surface's sections](screens/shell.md#a-surfaces-sections)).
 - On a phone (600px wide or less) a bottom **Tab bar** replaces the rail, and what it doesn't hold is in the More sheet; a surface's sections are in the section sheet ([Shell › Phone](screens/shell.md#phone)).
 - A top bar: the title, the Project filter, search, **Create**, the fire alarm, the user menu and the Chat button.
 - **Create** is one window, Task or Idea chosen at its top, each starting in the Project of the page or the one the filter shows; it is the one place to create either, as Work has no "+ Task".

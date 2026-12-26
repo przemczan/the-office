@@ -169,6 +169,8 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Ticking a statement on a Done Task's Check yourself list:** a tick is the user's word that they checked what no Agent could, so an Agent's would say nothing ([2.1.3](2.1.3-tasks.md#check-yourself)).
 - **Confirming a Routine:** nobody plans its Tasks after that, so the user's one Confirm stands for each of them ([2.20](2.20-routines.md#confirming)).
 - **Publish on a Routine's Ready to publish card:** it lets the work leave the workstation, so no Agent continues there, whatever its Authority ([2.20](2.20-routines.md#the-wait-before-publishing)).
+- **An Experiment's final check (setting, changing, reading and running it):** it shows whether the tries hold up on something no Agent saw, so no Agent reaches it, by Proposal either ([2.21](2.21-experiments.md#how-it-stays-hidden)).
+- **Letting an Experiment go on past its usage cap, and removing one that has made a try:** the first spends what the user held back, the second loses its tries for good ([2.21](2.21-experiments.md#who-may-do-what)).
 - **Not the user's alone:** these are in Authority, each with a preset default ([Authority by role](#authority-by-role)):
   - Reopen a Dropped Task, Restart from a Stage (Skip a Stage among it) and Start over: Work › Gates and runs;
   - a Gate's Continue on others' work, and Send back and Drop at a Gate: Work › Gates and runs;
@@ -192,7 +194,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
   | Area | Groups and single tools inside it |
   |---|---|
-  | Work | Task records; Moving work; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)); Branches and worktrees; Discard uncommitted changes ([the destructive cap](#the-destructive-cap)) ([Git state by Agents](#git-state-by-agents)) |
+  | Work | Task records; Moving work; Experiments; Gates and runs; Continue at a Gate on own work (a single tool, [trust anchor](#the-trust-anchor)); `publish_branch` (a single tool, [Publish a branch by Agents](#publish-a-branch-by-agents)); Branches and worktrees; Discard uncommitted changes ([the destructive cap](#the-destructive-cap)) ([Git state by Agents](#git-state-by-agents)) |
   | Initiatives | Initiative records; Running an Initiative; Roadmaps ([2.1.7](2.1.7-roadmaps.md#office-actions-on-a-roadmap)) |
   | Ideas | Ideas; `capture_idea` (a single row; the tool loads with Core) |
   | Projects and settings | Change Project settings (a Hard switch); Publishing settings (capped); Project settings; Project upkeep; Routines; Secret values (trust anchor) |
@@ -223,6 +225,11 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `create_routine`, `change_routine`, `switch_routine` and `remove_routine` are the group Projects and settings › Routines; a call that makes a Routine publish on its own is ruled by Publishing settings too;
   - `run_routine_now` is in Work › Moving work;
   - `list_routines` and `read_routine` are reading tools in Core.
+- **Experiments** ([2.21](2.21-experiments.md#who-may-do-what)):
+  - `create_experiment`, `change_experiment`, `copy_experiment` and `remove_experiment` are the group Work › Experiments;
+  - `start_experiment`, `pause_experiment`, `resume_experiment`, `stop_experiment` and `raise_experiment_budget` are in Work › Moving work;
+  - `create_task_from_try` is in Work › Task records;
+  - `list_experiments` and `read_experiment` are reading tools in Core.
 - **Core** is loaded in every session from the start; it isn't an area and isn't one settable group:
   - the reading tools (`read_*`, `list_*`, `read_attachment`, `read_stage_history`, `read_threads`), `read_git_state` ([5.5 Git state by Office tools](5.5-git-and-isolation.md#git-state-by-office-tools)), `read_office_instructions`, `list_prompt_templates`, `read_prompt_template`, `read_repository`, `list_source_skills` and `read_skill_update` among them, and `list_files_spaces`, while reading a Files space's folders and files is its Read files group ([The Files space by Agents](#the-files-space-by-agents));
   - `consult`, `answer_consultation` in a Consultation, and `open_decision` where the Thread opens Decisions;
@@ -230,7 +237,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - `remember`, offered while the card's Shared memory is on, which is its setting ([2.2](2.2-people.md#shared-memory));
   - `capture_idea`, whose setting is its single row in Ideas;
   - the Caretaker's `query_database`, which changes nothing, so no setting rules it ([Reading the database](#reading-the-database));
-  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` (in a Routine's Task `open_finding` instead, [2.20](2.20-routines.md#findings)) and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools, and `report_ci_failure_not_the_codes` before the start of a Task a failed CI run opened ([CI logs](#ci-logs)).
+  - the Thread's or the Stage's own job tools: for an Agent Stage `run_project_command`, `update_branch`, `choose_route`, `propose_bug_task` (in a Routine's Task `open_finding` instead, [2.20](2.20-routines.md#findings)) and the Stage's tools ([2.3.1](2.3.1-stages.md#an-agent-stages-office-tools)); for a planning Thread its planning tools, and `report_ci_failure_not_the_codes` before the start of a Task a failed CI run opened ([CI logs](#ci-logs)); for an Experiment's Thread `finish_try` and `end_tries` ([2.21](2.21-experiments.md#a-try)).
 - Reading and `consult` are always on; the rest of Core follows the settings above, or comes with its Thread or Stage.
 - **Loading:** a session loads Core and its home's areas from the start, and each other area its Authority allows when the Agent loads it, on each engine as [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area) says; a tool at Never is never offered.
 - The Brief names each loaded area, and lists each other area with its allowed tools' names ([2.5](2.5-context-policy.md#the-brief)).
@@ -475,6 +482,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - calls a function outside `pg_catalog`, one the database grants no one but its superusers (a Compose install's database user is one), or one whose effect outlives the read or reaches past it: advisory locks, settings, signals to other sessions, notifications, sleeping, files and large objects, and the functions that run SQL of their own (the `*_to_xml` family, `dblink`).
 - **The excluded tables are excluded whole:** those holding a secret or a credential (users and their sign-ins, authenticators, passkeys and recovery codes, the sign-in providers' and GitHub's secrets, the Files spaces' credentials and uploads, adb keys, engines, MCP servers and Server values); Projects, their environment checks and test targets, whose settings keep Secret variables' values; and Servers, Installed apps, their record and the chats that propose their commands, as no Agent sees a Server's address, port, account or host key, or a Text to hide ([2.18 Office tools](2.18-installed-apps.md#office-tools)).
 - The tables of a Shelf tool's saved data and its copies are excluded whole too, as no Office tool gives an Agent that data ([Tool shelf by Agents](#tool-shelf-by-agents)).
+- An Experiment's final checks have a table of their own, excluded whole too ([2.21](2.21-experiments.md#how-it-stays-hidden)).
 - A Decision or a Proposal on an Installed app keeps its commands as the user reads them, and its table stays readable, so the answer shows `[hidden]` for every Server's address and every Installed app's accounts and Texts to hide.
 - A test fails on a new column that looks like a secret's (`secret`, `client_secret`, or holding `token`, `private_key`, `api_key`, `credential`, `recovery` or `password`) in a readable table, but for a short list of token counts.
 - The answer gives the rows under their columns, each long value cut, and says when the query had more rows than it gives.
@@ -504,6 +512,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Only the storage adapter in the service reads it; no Office tool sets or returns it, and an Agent reads a Files space's record with each credential as set or not set ([2.17 Storage credentials](2.17-files-space.md#storage-credentials)).
   - Wherever it could show, in kept and shown output, Thread messages, logs, telemetry and a storage's error, it shows as `[secret <Files space name> <field>]`, as a Secret variable does ([Secret variables](#secret-variables)).
 - **Server keys:** the private keys that sign in to Servers are in `<office-data>/server-keys/`, refused to every session as the Office identity's folder is; no Office tool returns one ([2.18 Keys](2.18-installed-apps.md#keys)).
+- **An Experiment's final check:** its data folder and its kept output are refused to every session, the Caretaker's with Allow changes on included ([2.21](2.21-experiments.md#how-it-stays-hidden)).
 
 ## Owner-only files
 
@@ -532,6 +541,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - starting or resuming an engine session, and reading an engine's usage windows, in Engine, so no session runs, no model is called and no account is reached;
   - starting an Action, in Actions ([2.15](2.15-actions.md#in-a-test-instance-of-the-office));
   - making a Routine's run, in Routines ([2.20](2.20-routines.md#a-due-run));
+  - starting an Experiment, in Experiments ([2.21](2.21-experiments.md#the-start));
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
@@ -638,6 +648,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 |---|---|---|---|---|---|---|---|
 | **Work** › Task records | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Never | Ask me |
 | Work › Moving work | Ask me | Never | Never | Ask me | Never | Ask me | Ask me |
+| Work › Experiments | Allowed · Ask me | Allowed · Ask me | Allowed · Never | Allowed · Ask me | Allowed · Ask me | Never | Ask me |
 | Work › Gates and runs | Never | Never | Never | Ask me | Never | Ask me | Ask me |
 | Work › Continue at a Gate on own work (capped) | Never | Never | Never | Ask me | Never | Never | Never |
 | Work › `publish_branch` | Ask me | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
@@ -688,6 +699,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Duty tools** (a duty's direct tools, such as the planning tools for Plans) follow the job, not the table: they start at Allowed on the holder's card when the duty is assigned ([2.2](2.2-people.md#duty)); a preset hired for the duty it holds by default starts with its job's rows, so a hired Planner has Initiative records Allowed · Ask me for the planning tools.
 - **Initiatives › Roadmaps** has Initiative records' preset values, as a row of its own a card sets apart: the CTO and the Office Manager, who shape and route plans with the user, change their own Roadmaps and ask before changing others'; the other presets, who don't shape plans, have it Never.
 - **Projects and settings › Routines** is Proposal for the presets that have it, and a Routine an Agent made or changed still waits for the user's Confirm ([2.20](2.20-routines.md#who-may-do-what)).
+- **Work › Experiments** has Task records' preset values, as a row of its own: a Draft runs nothing and spends nothing, and starting one is Moving work's ([2.21](2.21-experiments.md#who-may-do-what)).
 - **Files space › Write files** gives its pair as "in the work's places · elsewhere", not "Own · Others'": the Developer, the CTO and Devops write their work's places alone and ask the user before writing anywhere else; the Office Manager asks before every write; the Planner and the Reviewer, who edit no files, never write ([The Files space by Agents](#the-files-space-by-agents)).
 - **Installed apps** start wide for whoever looks after apps, as each app starts at Nothing and its own permissions hold them ([Installed apps by Agents](#installed-apps-by-agents)).
 - **The Tool shelf's rows** are those of [2.19 Authority on the Tool shelf](2.19-tool-shelf.md#authority-on-the-tool-shelf).
@@ -728,3 +740,4 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Caretaker (fixed; with Allow changes on, else as a chat) | Anything but secrets                    | Anything but secrets                        | Anything, every git command included                                                     | Search and fetch |
 
 - Every profile working in a Task's worktree also reads the other Projects' base branches, read-only, with Read, Grep, Glob and LSP ([2.4.1](2.4.1-threads.md#what-a-thread-reads)).
+- **An Experiment's tries** have a profile of their own, whoever runs them: they read the Experiment's worktree, edit only the files that may change, run read-only git alone, and search the web ([2.21](2.21-experiments.md#who-runs-the-tries)).
