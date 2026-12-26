@@ -1,6 +1,6 @@
 # 8 Risks
 
-Covers: subscription terms, undocumented internals, unseen refusals, no sandbox, language servers, quota, carrying a session to a Stand-in Engine, cache.
+Covers: subscription terms, undocumented internals, unseen refusals, no sandbox, language servers, tools on the Tool shelf, quota, carrying a session to a Stand-in Engine, cache.
 
 ## Subscription terms
 
@@ -28,6 +28,15 @@ Covers: subscription terms, undocumented internals, unseen refusals, no sandbox,
 ## Language servers
 
 - They run Project code outside the hook, in read-only sessions too ([6](6-permissions-and-safety.md#language-servers-run-project-code)).
+
+## Tools on the Tool shelf
+
+- Designed, not built yet ([2.19](2.19-tool-shelf.md)).
+- **A tool that may read The Office can send what it reads anywhere on the internet.** It starts with no access, only the user gives it, the window that asks says so, secrets are never on the list, and the record shows which sites it reached ([2.19 Access](2.19-tool-shelf.md#access)).
+- **A tool allowed the home network can send any request to any device there,** and read and pass on what it answers; many devices at home ask for no sign-in. Only the user allows it, for one tool at a time, a version whose maker couldn't reach it themselves waits for the user, and The Office and its workstation stay refused ([2.19 The home network](2.19-tool-shelf.md#the-home-network)).
+- **What a tool holds is no secret from Agents.** No Office tool gives an Agent its saved data, but its code can log or send that data and whatever else the tool may read, and Agents read its log ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
+- **Code written by an Agent runs on the server,** as a tool's background part. Each run is a container of its own with no network, nothing of the workstation mounted, none of The Office's secrets and hard limits, and runs only once the user allows it ([2.19 Its isolation](2.19-tool-shelf.md#its-isolation)).
+- What stays open is in 2.19's accepted limits, of [Agents and tools](2.19-tool-shelf.md#authority-and-tools), of [the page](2.19-tool-shelf.md#what-it-can-and-cant-do), of [the home network](2.19-tool-shelf.md#the-home-network) and of [the internet](2.19-tool-shelf.md#the-addresses-it-refuses).
 
 ## Quota
 

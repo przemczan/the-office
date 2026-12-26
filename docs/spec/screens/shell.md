@@ -1,6 +1,6 @@
 # The shell
 
-Covers: the rail and its two states, a surface's sections in the rail, the Files spaces item and its progress panel, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
+Covers: the rail and its two states, a surface's sections in the rail, the Files spaces item and its progress panel, the Tool shelf item, the phone's Tab bar, More sheet, section sheet, top bar and Home Screen, the top bar (title and crumb, Project filter, search, Create, fire alarm control, user menu, Chat button), the Theme menu, the status strip and its figures (the Activity figure among them) and the Figures sheet, the Needs you panel, the chat drawer and its Share this tab button, toasts, the Office messages slot, the Workstation figure, the Test instance banner.
 
 ## Where it is
 
@@ -33,8 +33,8 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 ## Rail
 
 - A nav named "Surfaces", shown above 600px; on a phone the [Tab bar](#phone) replaces it. At its head The Office's logo, a link to `/now` named "The Office".
-- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Servers** (`/servers`, server icon; [servers.md](servers.md)), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
-- Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go. So are Servers' Servers.
+- Items in order: **Now** (`/now`), **Work** (`/work`, also active on `/tasks/…`), **Projects** (`/projects`), **Servers** (`/servers`, server icon; [servers.md](servers.md)), **Files spaces** (`/files-spaces`, folder icon; [files-spaces.md](files-spaces.md)), **Tool shelf** (`/tools`; [tool-shelf.md](tool-shelf.md); designed, not built yet), **People** (`/people`), **Stats** (`/stats`; also matches `/stats/system-health`), **Live view** (`/live-view`).
+- Files spaces has no sections in the rail: its Files spaces and Project spaces are listed on its page, as they are the user's own and come and go. So are Servers' Servers and the Tool shelf's tools.
 - Then a spacer, then **Settings** (`/settings`), **Theme**, and the toggle.
 - The active item is marked `aria-current="page"`.
 - Two states: icon-only, with each label as a tooltip beside the icon; or expanded, with each label beside its icon, and no tooltips.
@@ -107,13 +107,13 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - **Work** pressed while a Work section shows opens the section sheet; pressed elsewhere (a Task's page and an Initiative's page included) it goes to `/work`.
 - **Chat** has the [Chat button](#chat-button)'s name, face and dot, and opens the chat drawer; pressed while lit it leaves the drawer open, and the drawer closes by its ×, Back or another tab.
 - **Needs you** shows a badge with the Needs you count, none at 0, and opens the [Needs you panel](#needs-you-panel), closing the chat drawer; pressed while lit it leaves the panel open.
-- **More** opens the [More sheet](#more-sheet); it is lit on Projects, Servers, Files spaces, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
+- **More** opens the [More sheet](#more-sheet); it is lit on Projects, Servers, Files spaces, Tool shelf, People, Stats, Live view, Settings and Account while no drawer, panel or sheet but the section sheet covers the page. People and Stats have no tab: their section sheet opens from the top bar.
 - The Tab bar is hidden while the on-screen keyboard is open ([On-screen keyboard](#on-screen-keyboard)).
 
 ### More sheet
 
 - A [Sheet](../4.1-ui-rules.md#sheets) whose head shows the user's name and email.
-- Its body lists, in order: Projects, Servers, Files spaces, People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
+- Its body lists, in order: Projects, Servers, Files spaces, Tool shelf (designed, not built yet), People, Stats, Live view and Settings (the rail's own list, rows 48px high); then **Theme**, with the Palette swatches and Density as a segmented control; then **Account** and **Sign out**.
 - Each item does what its rail or menu item does ([Theme menu](#theme-menu), [User menu](#user-menu)).
 - A surface or Account closes the chat drawer and the panels as it shows its page.
 - A surface, Account or Sign out closes the sheet; a Palette or Density choice applies at once and leaves it open, the choice marked.
