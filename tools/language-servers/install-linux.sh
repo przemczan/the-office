@@ -6,6 +6,8 @@ set -euo pipefail
 
 readonly INSTALL_FOLDER=/opt/language-servers
 readonly COMMANDS_FOLDER=/usr/local/bin
+SCRIPT_FOLDER=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+readonly SCRIPT_FOLDER
 
 readonly TYPESCRIPT_LANGUAGE_SERVER_VERSION=6.0.3
 # typescript-language-server drives tsserver, which TypeScript 7 no longer has.
@@ -14,8 +16,8 @@ readonly TYPESCRIPT_VERSION=6.0.3
 readonly CLANGD_VERSION=23.1.0
 readonly CLANGD_SHA256=e53b1a96196095faedb7642cf64964f7fb9ad4a0c1f00dd2c172a3d9dcbafdfd
 
-readonly KOTLIN_SERVER_VERSION=263.7084.0
-readonly KOTLIN_SERVER_SHA256=ae0c4b01e17ab73a4a5227a78ea99e6dcbe3e499600315b22759a4e4cddd11df
+readonly KOTLIN_SERVER_VERSION=271.6135.0
+readonly KOTLIN_SERVER_SHA256=e0407b58bd94622dad6ceb8752cb146b970fdaa12ee6ea8d34d36a1b1f9fd08d
 
 download() {
   local url=$1 sha256=$2 file=$3
@@ -51,7 +53,8 @@ install_clangd() {
 
 install_kotlin() {
   local folder=$INSTALL_FOLDER/kotlin-server-$KOTLIN_SERVER_VERSION
-  if [[ ! -x $folder/kotlin-lsp.sh ]]; then
+  local launcher=$folder/bin/intellij-server
+  if [[ ! -x $launcher ]]; then
     local archive
     archive=$(mktemp)
     download \
@@ -59,9 +62,11 @@ install_kotlin() {
       "$KOTLIN_SERVER_SHA256" "$archive"
     tar --extract --gzip --file "$archive" --directory "$INSTALL_FOLDER"
     rm "$archive"
-    chmod +x "$folder/kotlin-lsp.sh"
+    chmod +x "$launcher"
   fi
-  ln -sfn "$folder/kotlin-lsp.sh" "$COMMANDS_FOLDER/kotlin-lsp"
+  # Before the link moves, so an expired build never replaces one that works.
+  node "$SCRIPT_FOLDER/src/main.ts" "$launcher" --stdio
+  ln -sfn "$launcher" "$COMMANDS_FOLDER/kotlin-lsp"
 }
 
 mkdir -p "$INSTALL_FOLDER"
