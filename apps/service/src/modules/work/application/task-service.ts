@@ -83,7 +83,11 @@ import {
 import { isInitiativePaused } from "../domain/initiative-pause.js";
 import { moveProblems, moveTask, type MoveGrounds } from "../domain/task-move.js";
 import { changeCommitMessage, publishCommitMessage } from "../domain/task-commit-message.js";
-import { changeDescription, changeTitle } from "../domain/task-description.js";
+import {
+  changeDescription,
+  changeTitle,
+  refuseRewriteAfterTool,
+} from "../domain/task-description.js";
 import { changeTags } from "../domain/task-tags.js";
 import {
   changeTaskEngine,
@@ -375,7 +379,10 @@ export class TaskService {
 
   /** The title, in any state but Done and Dropped, by `by`, kept in the Task's History. */
   async changeTitle(id: string, title: string, by: Author): Promise<Task> {
-    return this.update(id, (task) => withTaskEdits(changeTitle(task, title), task, by));
+    return this.update(id, (task) => {
+      refuseRewriteAfterTool(task, by);
+      return withTaskEdits(changeTitle(task, title), task, by);
+    });
   }
 
   /**
@@ -452,7 +459,10 @@ export class TaskService {
 
   /** The Description, until the Task starts, by `by`, kept in the Task's History. */
   async changeDescription(id: string, description: string, by: Author): Promise<Task> {
-    return this.update(id, (task) => withTaskEdits(changeDescription(task, description), task, by));
+    return this.update(id, (task) => {
+      refuseRewriteAfterTool(task, by);
+      return withTaskEdits(changeDescription(task, description), task, by);
+    });
   }
 
   /**

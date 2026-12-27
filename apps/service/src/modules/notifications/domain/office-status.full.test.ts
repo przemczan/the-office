@@ -157,6 +157,26 @@ describe("officeStatusText", () => {
     expect(text.split("\n")[0]).toBe("Waiting on the user: 1 Tool version.");
   });
 
+  it("counts what waits in a Thread a tool started as a Decision", () => {
+    const text = officeStatusText(
+      nowWith({
+        needsYou: [
+          {
+            kind: "tool-thread-decision",
+            decisionId: "decision1",
+            threadId: "thread1",
+            roleKey: "cto",
+            tool: { id: "tool1", name: "Morning report" },
+            waitingSince: AN_HOUR_AGO,
+          },
+        ],
+        running: [],
+      }),
+    );
+
+    expect(text.split("\n")[0]).toBe("Waiting on the user: 1 Decision.");
+  });
+
   it("counts what tools ask to create", () => {
     const request = {
       kind: "tool-request",

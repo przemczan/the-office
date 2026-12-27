@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { Experiment, ExperimentRefusal } from "@the-office/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
+import { OfficeToolRegistry } from "../../../engine/index.js";
 import { RunningExperiments } from "../../application/running-experiments.js";
 import { experimentsApp, SECRET_COMMAND } from "../../experiments-app.fixtures.js";
 import { ExperimentRepository } from "../../ports/experiment-repository.js";
@@ -179,6 +181,27 @@ describe("the start", () => {
     expect(start?.failure).toMatchObject({ reason, runId: start?.runs[1]?.id });
     expect(checkouts.ran).toEqual(["npm ci", "run test"]);
     expect(checkouts.removed).toContain(id);
+  });
+
+  it("is approved for the set-up as it is, its card showing the score command and the budget", async () => {
+    const { id, title, scoreCommand } = await ready({ tries: 12, tokens: 300_000 });
+    const [tool] = office.app.get(OfficeToolRegistry).named(["start_experiment"], RUN_EVERY_CALL);
+    const approval = () =>
+      tool!.authority!.approvalOf!({ experimentId: id }, anOfficeToolCall("session-1"));
+
+    const before = await approval();
+    expect(before.subject).toEqual({ kind: "experiment", id, title });
+    expect(before.facts).toEqual([
+      { label: "Score command", value: scoreCommand },
+      { label: "Budget", value: "12 tries, 300000 tokens" },
+    ]);
+    expect((await approval()).boundTo).toBe(before.boundTo);
+
+    await send("PUT", `/experiments/${id}`, { tries: 500 });
+    const after = await approval();
+    expect(after.facts[1]!.value).toBe("500 tries, 300000 tokens");
+    expect(after.boundTo).not.toBe(before.boundTo);
+    await send("DELETE", `/experiments/${id}`);
   });
 
   it("goes back to Draft when a check already fails, and is started again", async () => {

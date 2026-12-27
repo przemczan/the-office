@@ -60,6 +60,7 @@ export const SET_UP_RUN_ENVIRONMENT_ACTION = officeAction({
   status: 201,
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -172,6 +173,7 @@ export const SET_RUN_ENVIRONMENT_LIMITS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/run-environments" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "run-environments" }),
 });
 

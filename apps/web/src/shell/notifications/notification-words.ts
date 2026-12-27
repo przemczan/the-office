@@ -21,7 +21,7 @@ export const OFFICE_TITLE = "The Office";
  * Task, the Initiative's Thread it waits in, at its card), a test instance's row in the Test
  * instances fold of its Initiative or, linked to none, its Project's Test targets, an Action run's
  * log in its Action's History, Work › CI runs for a failed CI run about no Task, an Experiment's page, Settings › Updates for an Office update, a Files space at its root
- * for one Unreachable or full, a Shelf tool's record, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
+ * for one Unreachable or full, a Shelf tool's record, a person's Thread a tool started over Now, or Now for the Office's own state, with the chat of the person who speaks over it, and for the
  * Stages waiting for a Stand-in Engine, whose card is in Now's Needs you.
  */
 export type NotificationTarget =
@@ -52,7 +52,7 @@ export type NotificationTarget =
       readonly to: "/work/experiments/$experimentId";
       readonly params: { readonly experimentId: string };
     }
-  | { readonly to: "/now"; readonly search?: { readonly chat: string } }
+  | { readonly to: "/now"; readonly search?: { readonly chat: string; readonly thread?: string } }
   | { readonly to: "/settings/updates" }
   | {
       readonly to: "/files-spaces/$filesSpaceId";
@@ -85,6 +85,9 @@ export function targetOf({
   }
   if (pointsTo.kind === "shelf-tool") {
     return { to: "/tools/$toolId/record", params: { toolId: pointsTo.toolId } };
+  }
+  if (pointsTo.kind === "tool-thread") {
+    return { to: "/now", search: { chat: pointsTo.roleKey, thread: pointsTo.threadId } };
   }
   if (pointsTo.kind === "tool-message") return toolMessageTarget(pointsTo);
   if (pointsTo.kind === "initiative") {

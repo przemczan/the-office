@@ -39,7 +39,7 @@ const SCHEDULED: ShelfTool = {
     nextDueAt: new Date(new Date().setHours(23, 59, 0, 0)).toISOString(),
     timeZone: "Europe/Warsaw",
   },
-  access: [{ ...ACCESS, setting: "allowed", projects: null, installedApps: null }],
+  access: [{ ...ACCESS, setting: "allowed", projects: null, installedApps: null, people: null }],
 };
 /** Version 2 waits and suggests other times. */
 const suggesting = (tool: ShelfTool, times: ShelfToolSchedule): ShelfTool => ({
@@ -118,7 +118,7 @@ describe("the schedule on the Access tab", () => {
   it("shows no times while it is Off", async () => {
     const { page } = await opened({
       ...SCHEDULED,
-      access: [{ ...ACCESS, setting: "off", projects: null, installedApps: null }],
+      access: [{ ...ACCESS, setting: "off", projects: null, installedApps: null, people: null }],
     });
     expect(shownText(page)).toContain("Runs on a schedule");
     expect(page.querySelector(".tool-schedule")).toBeNull();
@@ -130,7 +130,7 @@ describe("the schedule on the Access tab", () => {
       background: { events: ["task.done"], stopped: null, waitsWhy: null },
       access: [
         ...SCHEDULED.access,
-        { ...EVENTS, setting: "allowed", projects: null, installedApps: null },
+        { ...EVENTS, setting: "allowed", projects: null, installedApps: null, people: null },
       ],
     });
     const rows = [...page.querySelectorAll(".tool-access")].map(shownText);
@@ -267,7 +267,9 @@ describe("the schedule in a review", () => {
   });
 
   it("starts at the times the users set before, whatever the version suggests", async () => {
-    const off = [{ ...ACCESS, setting: "off", projects: null, installedApps: null }] as const;
+    const off = [
+      { ...ACCESS, setting: "off", projects: null, installedApps: null, people: null },
+    ] as const;
     const own = suggesting({ ...SCHEDULED, access: [...off] }, { kind: "every", minutes: 60 });
     await opened(own, {}, "/?review=2");
     expect(times(review())).toEqual(["18:00"]);

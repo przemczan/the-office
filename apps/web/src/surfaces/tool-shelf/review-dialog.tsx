@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   shelfToolAccessEntry,
@@ -12,7 +12,7 @@ import {
   type ShelfToolVersion,
   type ShelfToolWaitReason,
 } from "@the-office/contracts";
-import { Alert, Badge, Button, Dialog, Icon, TextButton } from "@the-office/ui";
+import { Alert, Badge, Button, Dialog, Icon, TextButton, type DialogStep } from "@the-office/ui";
 import { useRef, useState, type ReactNode } from "react";
 import { sharedTabQueries, stopSharingThisTab } from "../../api/page-bridge.ts";
 import {
@@ -36,8 +36,10 @@ import { InstalledAppsPicker } from "./installed-apps-picker.tsx";
 import { openLimits, sentToWords, sitesWithVersion, waysOpenWords } from "./named-sites.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import { rowsWithNothingPicked } from "./own-choice.ts";
+import { PeoplePicker } from "./people-picker.tsx";
 import { ProjectsPicker } from "./projects-picker.tsx";
 import { pickingAppsTitle, takesInstalledApps } from "./row-installed-apps.ts";
+import { PICKING_PEOPLE_TITLE, takesPeople, withPeopleThere } from "./row-people.ts";
 import {
   NOTHING_PICKED,
   pickedNow,
@@ -50,6 +52,8 @@ import {
 import { scheduleProblem } from "./schedule-words.ts";
 import { SecretsOfVersion } from "./secrets.tsx";
 import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
+import { limitTyped, needTokenLimit, startingLimit, tokenCountWords } from "./token-limit-words.ts";
+import { TokenLimitField } from "./token-limit.tsx";
 import {
   allowedAlready,
   askedBeyond,
@@ -99,8 +103,8 @@ interface PickingStep {
   readonly picked: ShelfToolRowProjects;
 }
 
-/** The same for the Installed apps of one row. */
-interface PickingAppsStep {
+/** The same for the Installed apps of one row, by their ids, or its people, by their Roles' keys. */
+interface PickingForRowStep {
   readonly row: ShelfToolAccessKey;
   readonly before: readonly string[];
   readonly picked: readonly string[];
@@ -127,10 +131,13 @@ function ReviewDialog({
   const [installedApps, setInstalledApps] = useState<
     Partial<Record<ShelfToolAccessKey, readonly string[]>>
   >({});
+  const [people, setPeople] = useState<Partial<Record<ShelfToolAccessKey, readonly string[]>>>({});
+  const [limitText, setLimitText] = useState(() => tokenCountWords(startingLimit(tool)));
   const [refusedSites, setRefusedSites] = useState<readonly string[]>([]);
   const [times, setTimes] = useState<ShelfToolSchedule>();
   const [picking, setPicking] = useState<PickingStep>();
-  const [pickingApps, setPickingApps] = useState<PickingAppsStep>();
+  const [pickingApps, setPickingApps] = useState<PickingForRowStep>();
+  const [pickingPeople, setPickingPeople] = useState<PickingForRowStep>();
   const shown = useRef<HTMLDivElement>(null);
   const whereItSends = useRef<HTMLElement>(null);
   const [showsFiles, setShowsFiles] = useState(false);
@@ -139,22 +146,35 @@ function ReviewDialog({
 
   const { number } = version;
   const first = tool.versionInUse === null;
-  const asked = askedBeyond(tool, version).map((access): ShelfToolAccess => ({
+  const { data: askable } = useQuery({
+    ...shelfToolQueries.people(),
+    enabled: Object.values(people).some((picked) => picked.length > 0),
+  });
+  const chosenRows = askedBeyond(tool, version).map((access): ShelfToolAccess => ({
     ...access,
     setting: settings[access.key] ?? startingSetting(access),
     projects: takesProjects(access.key) ? (projects[access.key] ?? NOTHING_PICKED) : null,
     installedApps: takesInstalledApps(access.key) ? [...(installedApps[access.key] ?? [])] : null,
+    people: takesPeople(access.key) ? [...(people[access.key] ?? [])] : null,
   }));
+  // Someone picked here may have stopped being askable since, which would refuse the whole review.
+  const asked = askable ? withPeopleThere(chosenRows, askable.people) : chosenRows;
   const toPickFor = rowsToPickFor(asked);
   const already = allowedAlready(tool, version);
   const given = asked.filter(({ setting }) => setting !== "off");
   const pickedApps = given.flatMap(({ key, installedApps: picked }) =>
     picked === null ? [] : [[key, picked] as const],
   );
+  const pickedPeople = given.flatMap(({ key, people: picked }) =>
+    picked === null ? [] : [[key, picked] as const],
+  );
+  const needsLimit = needTokenLimit(given);
+  const typedLimit = { limit: undefined, problem: undefined, ...limitTyped(limitText) };
   // Given as they show, so the tool runs at the times the user read.
   const schedule = given.some(({ key }) => key === "run-on-schedule")
     ? (times ?? startingTimes(tool, version))
     : null;
+  const limitProblem = needsLimit ? typedLimit.problem : undefined;
   const timesProblem = schedule ? scheduleProblem(schedule) : undefined;
   const beyond = sitesBeyond(tool, version);
   const wholeInternet = beyond === "whole-internet";
@@ -176,7 +196,16 @@ function ReviewDialog({
     const before = row.installedApps ?? [];
     setPickingApps({ row: row.key, before, picked: before });
   };
-  const savePickedApps = ({ row, picked }: PickingAppsStep): void => {
+  const pickPeopleFor = (row: ShelfToolAccess): void => {
+    if (choosing.isPending) return;
+    const before = row.people ?? [];
+    setPickingPeople({ row: row.key, before, picked: before });
+  };
+  const savePickedPeople = ({ row, picked }: PickingForRowStep): void => {
+    setPeople((now) => ({ ...now, [row]: picked }));
+    setPickingPeople(undefined);
+  };
+  const savePickedApps = ({ row, picked }: PickingForRowStep): void => {
     setInstalledApps((now) => ({ ...now, [row]: picked }));
     setPickingApps(undefined);
   };
@@ -201,6 +230,8 @@ function ReviewDialog({
           access: Object.fromEntries(asked.map(({ key, setting }) => [key, setting])),
           projects: Object.fromEntries(toPickFor.map(({ key, projects: picked }) => [key, picked])),
           ...(pickedApps.length > 0 && { installedApps: Object.fromEntries(pickedApps) }),
+          ...(pickedPeople.length > 0 && { people: Object.fromEntries(pickedPeople) }),
+          ...(needsLimit && { tokenLimit: typedLimit.limit }),
           ...(beyond.length > 0 && { sites: sites && namesOf(sites) }),
           ...(schedule && { schedule }),
         }),
@@ -236,6 +267,54 @@ function ReviewDialog({
       {words}
     </Button>
   );
+  const step = showsFiles
+    ? {
+        content: <VersionFiles toolId={tool.id} version={number} />,
+        actions: null,
+        onCancel: () => setShowsFiles(false),
+        takesWindow: { title: filesTitle(number), unsavedChanges: false },
+      }
+    : pickingApps
+      ? pickingStep({
+          title: pickingAppsTitle(pickingApps.row),
+          changed: pickingApps.picked !== pickingApps.before,
+          picker: (
+            <InstalledAppsPicker
+              row={pickingApps.row}
+              value={pickingApps.picked}
+              onChange={(picked) => setPickingApps({ ...pickingApps, picked })}
+            />
+          ),
+          onSave: () => savePickedApps(pickingApps),
+          onCancel: () => setPickingApps(undefined),
+        })
+      : pickingPeople
+        ? pickingStep({
+            title: PICKING_PEOPLE_TITLE,
+            changed: pickingPeople.picked !== pickingPeople.before,
+            picker: (
+              <PeoplePicker
+                value={pickingPeople.picked}
+                onChange={(picked) => setPickingPeople({ ...pickingPeople, picked })}
+              />
+            ),
+            onSave: () => savePickedPeople(pickingPeople),
+            onCancel: () => setPickingPeople(undefined),
+          })
+        : picking &&
+          pickingStep({
+            title: pickingTitle(picking.target),
+            changed: picking.picked !== picking.before,
+            picker: (
+              <ProjectsPicker
+                target={picking.target}
+                value={picking.picked}
+                onChange={(picked) => setPicking({ ...picking, picked })}
+              />
+            ),
+            onSave: () => savePicked(picking),
+            onCancel: () => setPicking(undefined),
+          });
   return (
     <Dialog
       size="medium"
@@ -252,54 +331,7 @@ function ReviewDialog({
       }
       unsavedChanges={false}
       stacksBarOnPhone
-      step={
-        showsFiles
-          ? {
-              content: <VersionFiles toolId={tool.id} version={number} />,
-              actions: null,
-              onCancel: () => setShowsFiles(false),
-              takesWindow: { title: filesTitle(number), unsavedChanges: false },
-            }
-          : pickingApps
-            ? {
-                content: (
-                  <InstalledAppsPicker
-                    row={pickingApps.row}
-                    value={pickingApps.picked}
-                    onChange={(picked) => setPickingApps({ ...pickingApps, picked })}
-                  />
-                ),
-                actions: (
-                  <Button variant="primary" onClick={() => savePickedApps(pickingApps)}>
-                    Save
-                  </Button>
-                ),
-                onCancel: () => setPickingApps(undefined),
-                takesWindow: {
-                  title: pickingAppsTitle(pickingApps.row),
-                  unsavedChanges: pickingApps.picked !== pickingApps.before,
-                },
-              }
-            : picking && {
-                content: (
-                  <ProjectsPicker
-                    target={picking.target}
-                    value={picking.picked}
-                    onChange={(picked) => setPicking({ ...picking, picked })}
-                  />
-                ),
-                actions: (
-                  <Button variant="primary" onClick={() => savePicked(picking)}>
-                    Save
-                  </Button>
-                ),
-                onCancel: () => setPicking(undefined),
-                takesWindow: {
-                  title: pickingTitle(picking.target),
-                  unsavedChanges: picking.picked !== picking.before,
-                },
-              }
-      }
+      step={step}
       onClose={onClose}
       aboveBar={
         <>
@@ -326,7 +358,11 @@ function ReviewDialog({
       }
       actions={
         <>
-          {buttonToUse("as-set", wordsToUse(number, giving, wholeInternet), timesProblem)}
+          {buttonToUse(
+            "as-set",
+            wordsToUse(number, giving, wholeInternet),
+            timesProblem ?? limitProblem,
+          )}
           {giving > 0 && buttonToUse("without", "Use without it")}
           {tool.versionInUse !== null && (
             <Button
@@ -394,7 +430,9 @@ function ReviewDialog({
                       onPick={() =>
                         takesInstalledApps(row.key)
                           ? pickAppsFor(row)
-                          : pickFor({ rows: [row], allRows: false })
+                          : takesPeople(row.key)
+                            ? pickPeopleFor(row)
+                            : pickFor({ rows: [row], allRows: false })
                       }
                     >
                       {row.key === "run-on-schedule" && schedule && (
@@ -425,6 +463,14 @@ function ReviewDialog({
                       />
                     ))}
                 </ul>
+                {group.key === "asks" && needsLimit && (
+                  <TokenLimitField
+                    value={limitText}
+                    onChange={(text) => {
+                      if (!choosing.isPending) setLimitText(text);
+                    }}
+                  />
+                )}
               </div>
             ))}
         </section>
@@ -465,6 +511,32 @@ function ReviewDialog({
       </div>
     </Dialog>
   );
+}
+
+/** A step of the review that picks a row's own choice, saved there and given with the rest. */
+function pickingStep({
+  title,
+  changed,
+  picker,
+  onSave,
+  onCancel,
+}: {
+  readonly title: string;
+  readonly changed: boolean;
+  readonly picker: ReactNode;
+  readonly onSave: () => void;
+  readonly onCancel: () => void;
+}): DialogStep {
+  return {
+    content: picker,
+    actions: (
+      <Button variant="primary" onClick={onSave}>
+        Save
+      </Button>
+    ),
+    onCancel,
+    takesWindow: { title, unsavedChanges: changed },
+  };
 }
 
 /** What the tool could send away and where, over the buttons so it never scrolls out of view. */

@@ -38,6 +38,8 @@ import {
   stageSessionRestartedWords,
 } from "./context-words.ts";
 import { MarkdownText } from "../markdown-text.tsx";
+import { ToolMarkById } from "../tool-mark-by-id.tsx";
+import { ToolMaterial } from "../tool-material.tsx";
 import { DecisionInThread } from "./decision-card.tsx";
 import { formAnswerWords } from "./decision-form-words.ts";
 import { atUsersRequestWords } from "./decision-words.ts";
@@ -91,6 +93,12 @@ const StoppedMessagesContext = createContext<StoppedMessages>({
 /** How to read a Handover note whole, when somewhere else holds it. */
 export type HandoverNoteReader = (note: string) => (() => void) | undefined;
 
+/** The one message a Shelf tool got as the answer to the question it started the Thread with. */
+export interface ToolsAnswer {
+  readonly messageId: string;
+  readonly toolName: string;
+}
+
 /**
  * The Office's log of a Thread (spec §2.4): the user's messages and the person's, what the person
  * did with tools, what was refused, and The Office's own lines, never shown as a person's.
@@ -107,6 +115,7 @@ export function MessageList({
   logLines = NO_LOG_LINES,
   handoverNoteReader,
   onSendAgain,
+  toolsAnswer,
 }: {
   readonly messages: readonly Message[];
   /** Whose Thread it is. */
@@ -128,6 +137,8 @@ export function MessageList({
   readonly handoverNoteReader?: HandoverNoteReader | undefined;
   /** Offered on the user's own message their Stop kept from landing. */
   readonly onSendAgain?: SendAgain | undefined;
+  /** In a Thread a tool started, once it got its answer. */
+  readonly toolsAnswer?: ToolsAnswer | undefined;
 }): ReactNode {
   const phone = usePhone();
   const list = useRef<HTMLDivElement>(null);
@@ -196,6 +207,7 @@ export function MessageList({
                 answering={answering}
                 stageThread={stageThread}
                 handoverNoteReader={handoverNoteReader}
+                toolsAnswer={toolsAnswer}
               />
             )
           }
@@ -387,6 +399,7 @@ function GroupItem({
   answering,
   stageThread,
   handoverNoteReader,
+  toolsAnswer,
 }: {
   readonly group: MessageGroup;
   readonly roleKey: string;
@@ -394,6 +407,7 @@ function GroupItem({
   readonly answering: boolean;
   readonly stageThread: boolean;
   readonly handoverNoteReader: HandoverNoteReader | undefined;
+  readonly toolsAnswer: ToolsAnswer | undefined;
 }): ReactNode {
   switch (group.kind) {
     case "turn":
@@ -403,6 +417,7 @@ function GroupItem({
           roleKey={roleKey}
           personName={personName}
           stageThread={stageThread}
+          toolsAnswer={toolsAnswer}
         />
       );
     case "tool-calls":
@@ -425,11 +440,13 @@ function Turn({
   roleKey,
   personName,
   stageThread,
+  toolsAnswer,
 }: {
   readonly messages: readonly [TurnMessage, ...TurnMessage[]];
   readonly roleKey: string;
   readonly personName: string;
   readonly stageThread: boolean;
+  readonly toolsAnswer: ToolsAnswer | undefined;
 }): ReactNode {
   const [opening] = messages;
   const nameOfUser = useUserName();
@@ -472,6 +489,11 @@ function Turn({
               stageThread={stageThread}
               ownMessage={isSignedInUser(message.writtenBy, signedInUserId)}
             />
+          )}
+          {toolsAnswer?.messageId === message.id && (
+            <p className="message-tools-answer">
+              {toolsAnswer.toolName} got this answer. It gets nothing written after it.
+            </p>
           )}
         </div>
       ))}
@@ -615,6 +637,37 @@ function ToolCalls({ calls }: { readonly calls: readonly [ToolCall, ...ToolCall[
   );
 }
 
+/** The Office's block with a Shelf tool's question, which is no user's message. */
+function ToolQuestion({
+  block: { toolId, toolName, version, inBackground, question, material },
+}: {
+  readonly block: Extract<Message, { kind: "tool-question" }>;
+}): ReactNode {
+  return (
+    <section className="message chat-card" aria-label={`The tool ${toolName} asks`}>
+      <div className="chat-card-head">
+        <ToolMarkById toolId={toolId} size="head" />
+        <div className="chat-card-text">
+          <span className="chat-card-title">The tool {toolName} asks</span>
+          <span className="chat-card-sub">
+            version {version}
+            {inBackground && ", in the background"}
+          </span>
+        </div>
+      </div>
+      <div className="tool-question-body">
+        <p className="tool-question-words" dir="auto">
+          {question}
+        </p>
+        {material !== "" && <ToolMaterial material={material} />}
+        <p className="tool-question-note">
+          Written by a program. Nobody read it before it was sent.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 /** One line with the count and the latest call, opening to every call shown whole. */
 function ToolCallFold({
   calls,
@@ -730,6 +783,8 @@ function MessageItem({
           <span>{message.text}</span>
         </div>
       );
+    case "tool-question":
+      return <ToolQuestion block={message} />;
     case "context":
       return <ContextLine line={message} personName={personName} />;
     case "stage-context-limit":

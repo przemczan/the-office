@@ -20,6 +20,7 @@ function anAction(area: AuthorityAreaKey, group: AuthorityGroup) {
     route: { method: "POST", path: "/tasks/:taskId/something" },
     area,
     group,
+    offLimitsToTools: false,
     subject: ({ taskId }) => ({ kind: "task", id: taskId }),
   });
 }
@@ -94,4 +95,50 @@ describe("an Office action's area and group", () => {
       expect({ area, group }).toEqual({ area: "work", group: "gatesAndRuns" });
     }
   });
+});
+
+function offLimits(name: string): boolean | undefined {
+  return OFFICE_ACTIONS.find((action) => action.name === name)?.offLimitsToTools;
+}
+
+describe("what is off limits to every tool", () => {
+  it("covers every action on people, the library, settings, the shelf, Gates and runs", () => {
+    const areas: AuthorityAreaKey[] = ["peopleAndRoles", "library", "officeSettings", "toolShelf"];
+    const groups: AuthorityGroup[] = [
+      "gatesAndRuns",
+      "projectSettings",
+      "publishingSettings",
+      "routines",
+    ];
+    const open = OFFICE_ACTIONS.filter(
+      ({ area, group, offLimitsToTools }) =>
+        !offLimitsToTools && (areas.includes(area) || groups.includes(group)),
+    );
+
+    expect(open.map(({ name }) => name)).toEqual([]);
+  });
+
+  it.each([
+    "confirm_task_plan",
+    "confirm_task_definition_of_done",
+    "change_task_plan",
+    "change_task_definition_of_done",
+    "mark_task_ready",
+    "make_a_plan",
+    "publish_branch",
+    "resolve_conflicts",
+    "set_task_auto_mode",
+    "run_routine_now",
+    "confirm_initiative",
+    "set_initiative_auto_mode",
+  ])("covers %s, which confirms work or makes a Task Ready", (name) => {
+    expect(offLimits(name)).toBe(true);
+  });
+
+  it.each(["start_task", "change_task_title", "edit_idea", "close_pull_request"])(
+    "leaves %s to the person's own Authority",
+    (name) => {
+      expect(offLimits(name)).toBe(false);
+    },
+  );
 });

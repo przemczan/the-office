@@ -9,8 +9,10 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ToolCalls } from "../../application/tool-calls.js";
 import { CreateAskedFirst } from "../../domain/tool-create.js";
+import { QuestionAskedFirst } from "../../domain/tool-question.js";
 import { checkedCall, onTheWire } from "../wire/tool-call-wire.js";
 import { outcomeOf, toCreateRequest } from "./shelf-tool-create-responses.js";
+import { toQuestionRequest } from "./shelf-tool-question-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const paramsSchema = z.object({ toolId: z.uuid() });
@@ -39,9 +41,9 @@ export class ShelfToolCallsController {
       const checked = checkedCall(call);
       const opened = { toolId, version, page, openedBy: userOf(signedIn) };
       const answer = await this.calls.answer(opened, checked);
-      return answer instanceof CreateAskedFirst
-        ? { asked: toCreateRequest(answer) }
-        : { answer: onTheWire(checked, answer) };
+      if (answer instanceof CreateAskedFirst) return { asked: toCreateRequest(answer) };
+      if (answer instanceof QuestionAskedFirst) return { asked: toQuestionRequest(answer) };
+      return { answer: onTheWire(checked, answer) };
     });
   }
 }

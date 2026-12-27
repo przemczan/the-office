@@ -12,12 +12,12 @@ export const LONG_PLAN_CHARACTERS = 2000;
  * Attachments by id. The Task being planned is left out: its own links are in Linked records.
  */
 export function initiativeSection(record: InitiativeRecord, taskId: string): string {
-  const { initiative, tasks, blockers, attachments } = record;
+  const { initiative, tasks, blockers, attachments, edits } = record;
   const otherTasks = tasks.filter((task) => task.id !== taskId);
   return [
     "## The Initiative",
     `This Task is part of ${initiative.name} (Initiative ${initiative.id}), ${initiative.state}.`,
-    `Outcome:\n${outcomeWords(initiative)}`,
+    `Outcome:\n${outcomeWords(initiative, edits)}`,
     otherTasks.length === 0
       ? "It has no other Tasks."
       : "Its other Tasks, in the order they were added:",

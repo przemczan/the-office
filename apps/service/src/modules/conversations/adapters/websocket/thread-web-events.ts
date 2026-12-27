@@ -24,6 +24,7 @@ import {
   ThreadSessionMovedToEngine,
   ThreadStarted,
   TokensCounted,
+  ToolQuestionEnded,
   TurnEnded,
 } from "../../domain/conversation-events.js";
 import type { SessionWhere } from "../../domain/sub-agents-and-processes.js";
@@ -82,6 +83,12 @@ export class ThreadWebEvents implements OnModuleInit {
         threadChanged: true,
       }),
     );
+    // The web reads the Thread again, with which message the tool got as its answer.
+    this.forwarding.forward(ToolQuestionEnded, (event): WebEventOf<"thread.messages-logged"> => ({
+      type: "thread.messages-logged",
+      ...namesOf(event.thread),
+      threadChanged: true,
+    }));
     this.forwarding.forward(DeliveryMarked, (event): WebEventOf<"thread.delivery-marked"> => ({
       type: "thread.delivery-marked",
       ...namesOf(event.thread),

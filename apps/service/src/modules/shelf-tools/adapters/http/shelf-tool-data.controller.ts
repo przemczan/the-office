@@ -16,18 +16,22 @@ import {
 import {
   giveShelfToolAccessSchema,
   setShelfToolInstalledAppsSchema,
+  setShelfToolPeopleSchema,
   setShelfToolProjectsSchema,
   setShelfToolScheduleSchema,
   setShelfToolSecretSchema,
   setShelfToolSitesSchema,
+  setShelfToolTokenLimitSchema,
   shelfToolSecretQuerySchema,
   useReviewedShelfToolVersionSchema,
   type GiveShelfToolAccess,
   type SetShelfToolInstalledApps,
+  type SetShelfToolPeople,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
   type SetShelfToolSecret,
   type SetShelfToolSites,
+  type SetShelfToolTokenLimit,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
   type ShelfToolSecretQuery,
@@ -62,11 +66,11 @@ export class ShelfToolDataController {
   async giveAccess(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(giveShelfToolAccessSchema))
-    { version, key, setting }: GiveShelfToolAccess,
+    { version, key, setting, tokenLimit }: GiveShelfToolAccess,
     @SignedIn() { signedInDeviceId }: SignedIn,
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.giveAccess(toolId, version, key, setting);
+    await this.tools.giveAccess(toolId, version, key, setting, tokenLimit);
     return this.openTools.response(toolId);
   }
 
@@ -90,6 +94,28 @@ export class ShelfToolDataController {
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.setInstalledApps(toolId, key, installedApps);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("people")
+  async setPeople(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolPeopleSchema)) { key, people }: SetShelfToolPeople,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setPeople(toolId, key, people);
+    return this.openTools.response(toolId);
+  }
+
+  @Put("token-limit")
+  async setTokenLimit(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolTokenLimitSchema)) { tokenLimit }: SetShelfToolTokenLimit,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.setTokenLimit(toolId, tokenLimit);
     return this.openTools.response(toolId);
   }
 

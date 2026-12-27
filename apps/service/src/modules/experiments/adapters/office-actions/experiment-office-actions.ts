@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   CHANGE_EXPERIMENT_ACTION,
@@ -17,6 +18,7 @@ import {
   officeActionTool,
   OfficeToolRegistry,
   type OfficeTool,
+  type OfficeToolApproval,
   type OfficeToolDraft,
   type OfficeToolUser,
 } from "../../../engine/index.js";
@@ -34,6 +36,7 @@ import {
 import type { TaskOfTry } from "../../domain/try-task.js";
 import { ExperimentProjects } from "../../ports/experiment-projects.js";
 import {
+  budgetWords,
   cannotStartWords,
   checksWords,
   progressWords,
@@ -61,6 +64,8 @@ interface ExperimentActionHandler<Action extends OfficeAction, Result> {
   words(result: Result): string;
   draft(input: z.output<Action["input"]>): Promise<OfficeToolDraft>;
   check(input: z.output<Action["input"]>): Promise<unknown>;
+  /** What the approver of a call sees, when its input alone doesn't say what it does. */
+  approvalOf?(input: z.output<Action["input"]>): Promise<OfficeToolApproval>;
 }
 
 /** A handler with its action's types left behind, as the routes and tools look it up by name. */
@@ -134,6 +139,7 @@ export class ExperimentOfficeActions implements OnModuleInit {
       },
     );
     if (!tool.authority) return tool;
+    const { approvalOf } = each;
     return {
       ...tool,
       authority: {
@@ -147,6 +153,9 @@ export class ExperimentOfficeActions implements OnModuleInit {
             throw error;
           }
         },
+        ...(approvalOf && {
+          approvalOf: (input: unknown) => approvalOf(each.action.input.parse(input)),
+        }),
       },
     };
   }
@@ -251,7 +260,27 @@ export class ExperimentOfficeActions implements OnModuleInit {
         `Started the Experiment ${read.experiment.title}. ${progressWords(read, { ofFinalChecks: true })}. The code as it is is scored first; read_experiment tells how it went.`,
       draft: (input) => this.moveDraft(START_EXPERIMENT_ACTION, input),
       check: ({ experimentId }) => this.running.checkStart(experimentId),
+      approvalOf: ({ experimentId }) => this.approvalOfStart(experimentId),
     });
+  }
+
+  /** Bound to the set-up, so a Draft changed after an approval is asked about again. */
+  private async approvalOfStart(experimentId: string): Promise<OfficeToolApproval> {
+    const experiment = await this.experiments.find(experimentId);
+    const setup = createHash("sha256")
+      .update(JSON.stringify(setupOf(experiment)))
+      .digest("hex");
+    return {
+      usersAlone: false,
+      boundTo: `The set-up as it is now, ${setup.slice(0, 16)}`,
+      action: "start an Experiment",
+      subject: { kind: "experiment", id: experiment.id, title: experiment.title },
+      why: "Once started, it makes its tries by itself until its budget is spent.",
+      facts: [
+        { label: "Score command", value: experiment.scoreCommand ?? "none" },
+        { label: "Budget", value: budgetWords(experiment) },
+      ],
+    };
   }
 
   private stop(): AnyHandler {

@@ -15,6 +15,7 @@ import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-too
 import { ShelfToolCreateLimitReached } from "../domain/shelf-tool-events.js";
 import { ToolCallRefused, type ToolCallRefusalCode } from "../domain/tool-call.js";
 import { CreateAskedFirst, CREATES_AN_HOUR, type CreateContent } from "../domain/tool-create.js";
+import { OfficeAlarm } from "../ports/office-alarm.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
@@ -24,6 +25,8 @@ import {
   officeRecordStandIns,
   pickedForAll,
   RecordedCreates,
+  SwitchedAlarm,
+  TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
@@ -81,9 +84,11 @@ beforeAll(async () => {
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       ...TOOL_SECRETS_PROVIDERS,
+      ...TOOL_QUESTIONS_PROVIDERS,
       ...toolFilesProviders(),
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       ...officeRecordStandIns(undefined, office),
+      { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
       ShelfTools,
       ToolCreates,
       { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },

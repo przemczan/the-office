@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { runWithToolBehind, toolBehind } from "../../../platform/events/tool-behind.js";
 import type { SessionScript } from "../../engine/index.js";
 import { TaskStarted } from "../../work/index.js";
 import type { KeptOnFailure } from "../domain/routes-back.js";
@@ -229,6 +230,22 @@ describe("StageInterpreter", () => {
     expect(pipelines.publishing.published.map(({ taskId: published }) => published)).toEqual([
       taskId,
     ]);
+  });
+
+  it("works as nobody's doing, though a Shelf tool was behind the call that started the Task", async () => {
+    await startWith(agentDone);
+    const taskId = randomUUID();
+    pipelines.tasks.put(taskId, { state: "in-progress", pipelineId: "quick-fix" });
+    const behind: unknown[] = [];
+    pipelines.app.get(EventBus).subscribe(StageRunEnded, () => void behind.push(toolBehind()));
+
+    await runWithToolBehind(
+      { toolId: "tool-1", questionId: "question-1", name: "Morning report", version: 3 },
+      () => pipelines.app.get(EventBus).publish(new TaskStarted(taskId, "quick-fix")),
+    );
+    await pipelines.app.get(StageInterpreter).walked(taskId);
+
+    expect(behind).toEqual([undefined, undefined, undefined]);
   });
 
   it("makes the Task's own Stages when the copy made as it started is missing", async () => {

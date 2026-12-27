@@ -11,6 +11,7 @@ import {
   shelfToolFilesSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
+  shelfToolPeopleSchema,
   shelfToolRecordSchema,
   shelfToolRecordWebEventSchema,
   shelfToolRefusedSitesSchema,
@@ -18,13 +19,17 @@ import {
   shelfToolRunSchema,
   shelfToolSchema,
   shelfToolsReadingAppSchema,
+  shelfToolTokensTodaySchema,
   type AnswerShelfToolCreate,
+  type AnswerShelfToolQuestion,
   type GiveShelfToolAccess,
   type SetShelfToolInstalledApps,
+  type SetShelfToolPeople,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
   type SetShelfToolSecret,
   type SetShelfToolSites,
+  type SetShelfToolTokenLimit,
   type UseReviewedShelfToolVersion,
   type ShelfTool,
   type ShelfToolCallOutcome,
@@ -37,6 +42,7 @@ import {
   type ShelfToolLook,
   type ShelfToolPagePass,
   type ShelfToolRecordWebEvent,
+  type ShelfToolRequest,
   type ShelfToolWebEvent,
 } from "@the-office/contracts";
 import {
@@ -49,6 +55,7 @@ import {
   type DownloadedFile,
 } from "./api-client.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
+import { roleQueries } from "./people.ts";
 
 /** Every read of the Tool shelf that a change to a tool makes stale. */
 export const SHELF_TOOLS = ["shelf-tools"] as const;
@@ -56,6 +63,8 @@ export const SHELF_TOOLS = ["shelf-tools"] as const;
 export const SHELF_TOOLS_OWN_FILES = [...SHELF_TOOLS, "own-files"] as const;
 /** A tool's saved data changed, on an open page of it or on its Data tab. */
 export const SHELF_TOOL_DATA_CHANGED = "shelf-tool.data-changed" as const;
+/** The least wait before the day's use is read again as the day turns, as clocks differ. */
+const DAY_TURNED_REFRESH_MS = 60_000;
 /** A version never changes, so its files are kept apart from what a change makes stale. */
 const SHELF_TOOL_FILES = ["shelf-tool-files"] as const;
 
@@ -106,7 +115,7 @@ export const shelfToolQueries = {
           signal,
         ),
     }),
-  /** The creates asked first in the background that still wait for a user. */
+  /** What it asked first in the background that still waits for a user. */
   requests: (toolId: string) =>
     queryOptions({
       queryKey: [...shelfToolRecordKey(toolId), "requests"],
@@ -119,6 +128,22 @@ export const shelfToolQueries = {
       queryKey: [...shelfToolRecordKey(toolId), "refused-sites"],
       queryFn: ({ signal }) =>
         getFromApi(`${toolPath(toolId)}/refused-sites`, shelfToolRefusedSitesSchema, signal),
+    }),
+  /** The tokens it used of its day, and by what; read again as its record changes and as the day turns. */
+  tokensToday: (toolId: string) =>
+    queryOptions({
+      queryKey: [...shelfToolRecordKey(toolId), "tokens-today"],
+      queryFn: ({ signal }) =>
+        getFromApi(`${toolPath(toolId)}/tokens-today`, shelfToolTokensTodaySchema, signal),
+      refetchInterval: ({ state: { data } }) =>
+        data !== undefined &&
+        Math.max(DAY_TURNED_REFRESH_MS, Date.parse(data.resetsAt) - Date.now()),
+    }),
+  /** Who may be picked for a tool to ask: under the Roles, so a hire or a changed card refreshes it. */
+  people: () =>
+    queryOptions({
+      queryKey: [...roleQueries.list().queryKey, "shelf-tools", "people"],
+      queryFn: ({ signal }) => getFromApi("/shelf-tools-people", shelfToolPeopleSchema, signal),
     }),
   /** The tools that may read an Installed app, for the app's own page. */
   readingInstalledApp: (appId: string) =>
@@ -193,6 +218,19 @@ export function setShelfToolInstalledApps(
   picked: SetShelfToolInstalledApps,
 ): Promise<ShelfTool> {
   return sendToApi("PUT", `${toolPath(toolId)}/installed-apps`, picked, shelfToolSchema);
+}
+
+/** Picks the people one access may ask, which isn't Off. */
+export function setShelfToolPeople(toolId: string, picked: SetShelfToolPeople): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/people`, picked, shelfToolSchema);
+}
+
+/** Sets the tokens it may use on an office day, today's included. */
+export function setShelfToolTokenLimit(
+  toolId: string,
+  limit: SetShelfToolTokenLimit,
+): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/token-limit`, limit, shelfToolSchema);
 }
 
 /** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */
@@ -288,23 +326,26 @@ export function callForShelfTool(
 }
 
 /**
- * Answers a create the tool asked first, a user's alone to answer, and gives what the tool's
- * waiting call hears. It outlives the page, as leaving the page declines what still waits.
+ * Answers what the tool asked first, a create or a question, a user's alone to answer, and gives
+ * what the tool's waiting call hears. It outlives the page, as leaving the page declines what still waits.
  */
-export function answerShelfToolCreate(
+export function answerShelfToolRequest(
   toolId: string,
-  createId: string,
-  create: boolean,
+  { id, content }: ShelfToolRequest,
+  allow: boolean,
 ): Promise<ShelfToolCallOutcome> {
-  const answer: AnswerShelfToolCreate = { create };
-  return sendToApi(
-    "POST",
-    `${toolPath(toolId)}/creates/${encodeURIComponent(createId)}/answer`,
-    answer,
-    shelfToolCallOutcomeSchema,
-    undefined,
-    { keepalive: true },
-  );
+  if (content.record === "question") {
+    const answer: AnswerShelfToolQuestion = { ask: allow };
+    return sendAnswer(`${toolPath(toolId)}/questions/${encodeURIComponent(id)}/answer`, answer);
+  }
+  const answer: AnswerShelfToolCreate = { create: allow };
+  return sendAnswer(`${toolPath(toolId)}/creates/${encodeURIComponent(id)}/answer`, answer);
+}
+
+function sendAnswer(path: `/${string}`, answer: object): Promise<ShelfToolCallOutcome> {
+  return sendToApi("POST", path, answer, shelfToolCallOutcomeSchema, undefined, {
+    keepalive: true,
+  });
 }
 
 export function deleteShelfToolForGood(toolId: string): Promise<void> {
@@ -349,7 +390,7 @@ function shelfToolDataKey(toolId: string) {
   return [...SHELF_TOOLS, "data", toolId] as const;
 }
 
-/** The runs', the requests' and the refused sites' too, so a change of the record has them read again. */
+/** The key of all read again as the record changes: runs, requests, refused sites and tokens too. */
 function shelfToolRecordKey(toolId: string) {
   return [...SHELF_TOOLS, "record", toolId] as const;
 }

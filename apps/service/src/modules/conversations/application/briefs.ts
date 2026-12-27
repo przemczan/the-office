@@ -1,8 +1,10 @@
+import { randomBytes } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { onceByKey } from "../../../platform/database/fan-out.js";
 import { KnowledgeBase } from "../../../platform/knowledge-base/knowledge-base.js";
 import { PromptTemplates, type PromptTexts } from "../../prompt-templates/index.js";
 import {
+  briefFollowedBy,
   freshChatThreadBrief,
   freshPersonsThreadBrief,
   initiativeThreadBrief,
@@ -15,6 +17,7 @@ import {
 import { BRIEF_TEMPLATES } from "../domain/brief-templates.js";
 import type { Message } from "../domain/message.js";
 import type { Thread } from "../domain/thread.js";
+import { toolQuestionAgain } from "../domain/tool-question.js";
 import { ProjectBases } from "../ports/project-bases.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { InitiativeThreadSetups, type InitiativeThreadSetup } from "./initiative-thread-setups.js";
@@ -176,8 +179,18 @@ export class Briefs {
       return this.led(newChatThreadBrief(prompts, projects, memory));
     const log = await this.logOf(thread, logBefore);
     const removedImages = await this.images.removedIn(log);
+    const brief = freshChatThreadBrief(prompts, {
+      title: thread.title,
+      log,
+      removedImages,
+      projects,
+      memory,
+    });
+    const asked = log.find((message) => message.kind === "tool-question");
     return this.led(
-      freshChatThreadBrief(prompts, { title: thread.title, log, removedImages, projects, memory }),
+      asked
+        ? briefFollowedBy(brief, toolQuestionAgain(asked, randomBytes(16).toString("hex")))
+        : brief,
     );
   }
 

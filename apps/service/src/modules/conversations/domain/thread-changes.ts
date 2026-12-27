@@ -51,6 +51,7 @@ import {
   NO_TOKENS,
   tokensSoFar,
   type Consultation,
+  type StartedByTool,
   type ContextOverride,
   type Home,
   type Thread,
@@ -198,6 +199,8 @@ export interface ConsultationThreadStart {
   readonly home: Extract<Home, { kind: "task" | "chat" }>;
   readonly roleKey: string;
   readonly title: string;
+  /** The tool that started the asker's Thread, whose limits hold in this one too. */
+  readonly startedByTool: StartedByTool | undefined;
 }
 
 /**
@@ -206,14 +209,18 @@ export interface ConsultationThreadStart {
  */
 export function startConsultationThread(
   id: string,
-  { home, ...person }: ConsultationThreadStart,
+  { home, startedByTool, ...person }: ConsultationThreadStart,
   consultation: Consultation,
   startedAt: Date,
 ): { readonly thread: Thread; readonly event: ThreadStarted } {
   if (home.kind === "chat" && home.roleKey !== person.roleKey) {
     throw new Error("A Consultation outside a Task opens in the callee's own chat.");
   }
-  return titledThread(id, home, person, startedAt, { stageThread: false, consultation });
+  return titledThread(id, home, person, startedAt, {
+    stageThread: false,
+    consultation,
+    startedByTool,
+  });
 }
 
 /** Where a Thread on an Initiative is, who answers in it, and what it is called. */
@@ -253,7 +260,11 @@ function titledThread(
   home: Home,
   { roleKey, title }: { readonly roleKey: string; readonly title: string },
   startedAt: Date,
-  { stageThread, consultation }: Pick<Thread, "stageThread" | "consultation">,
+  {
+    stageThread,
+    consultation,
+    startedByTool,
+  }: Pick<Thread, "stageThread" | "consultation" | "startedByTool">,
 ): { readonly thread: Thread; readonly event: ThreadStarted } {
   const problems = titleProblems(title);
   if (problems.length > 0) throw new ThreadRefused(problems);
@@ -271,6 +282,7 @@ function titledThread(
     openDecisions: [],
     stageThread,
     consultation,
+    ...(startedByTool && { startedByTool }),
   };
   return { thread, event: new ThreadStarted(thread) };
 }
@@ -391,7 +403,12 @@ export interface Opening {
  */
 export function beginAnswer(thread: Thread, answering: Answering): ThreadChange<MessagesLogged> {
   const { said } = answering;
-  return begin(thread, answering, [...movedLines(thread, answering, said.at), said], said.at);
+  return begin(
+    writtenInByUser(thread),
+    answering,
+    [...movedLines(thread, answering, said.at), said],
+    said.at,
+  );
 }
 
 /** The user's message written while the person answers, as `bargeIn` logs it. */
@@ -427,9 +444,16 @@ export function bargeIn(
     openPage,
     ...(images.length > 0 && { images }),
   };
-  const logged = logMessages(thread, [said], at);
+  const logged = logMessages(writtenInByUser(thread), [said], at, thread);
   if (!logged) throw new Error("A barge-in always logs its message.");
   return logged;
+}
+
+/** The Thread once a user writes in it, which one a Shelf tool started remembers. */
+function writtenInByUser(thread: Thread): Thread {
+  const { startedByTool } = thread;
+  if (!startedByTool || startedByTool.userWrote) return thread;
+  return { ...thread, startedByTool: { ...startedByTool, userWrote: true } };
 }
 
 /** Why a message written to a Thread that stopped answering as it went is refused. */

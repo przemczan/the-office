@@ -961,7 +961,7 @@ An internet site a Shelf tool's declaration says it uses, by its exact host name
 _Avoid_: allowlist, whitelisted domain, origin
 
 **Private reading**:
-An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. A person's answers aren't built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
+An access of a Shelf tool that reads what isn't for everyone's eyes: its folder, repositories, Threads, Attachments, Installed apps or a person's answers. A tool that asks for one names its sites. See [2.19.1](docs/spec/2.19.1-tool-access.md#named-sites).
 _Avoid_: sensitive scope, secret (a value the user types)
 
 **Tools' folder**, **tool folder**:
@@ -969,11 +969,11 @@ The one folder of a Files space, set in Settings, that holds a folder for each S
 _Avoid_: global folder, workspace, Project space (a Project's)
 
 **Daily token limit** (of a Shelf tool):
-How many tokens a tool's questions to people and the Tasks it started may use in an office day, set by the user; at it the tool starts nothing new. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#the-daily-token-limit).
+How many tokens a tool's questions to people and the Tasks it started may use in an office day, set by the user; at it the tool starts nothing new. See [2.19.1](docs/spec/2.19.1-tool-access.md#the-daily-token-limit).
 _Avoid_: Daily cap (an engine's), Budget (a Stage's), usage cap (a Routine's)
 
 **Thread a tool started**:
-A chat Thread The Office opened with a person to put a Shelf tool's question, marked with the tool. What is off limits to every tool stays refused in it for good, whoever writes there. Designed, not built yet. See [2.19.1](docs/spec/2.19.1-tool-access.md#asking-a-person).
+A chat Thread The Office opened with a person to put a Shelf tool's question, marked with the tool. What is off limits to every tool stays refused in it for good, whoever writes there. See [2.19.1](docs/spec/2.19.1-tool-access.md#asking-a-person).
 _Avoid_: tool chat, bot Thread, Consultation
 
 **Background part**:
@@ -985,7 +985,7 @@ One start of a Shelf tool's background part, in a container of its own, with the
 _Avoid_: job, Action run, Stage run, execution
 
 **Event** (of a Shelf tool):
-Something that happened in The Office which a Shelf tool declared, such as a Task Done or the user's answer to what it asked first: it names the record and never what it holds. The tool's open page and its background part are told of it. See [2.19](docs/spec/2.19-tool-shelf.md#events).
+Something that happened in The Office which a Shelf tool declared, such as a Task Done or the user's answer to what it asked first: it names the record and never what it holds, but for a person's answer to the tool's question. The tool's open page and its background part are told of it. See [2.19](docs/spec/2.19-tool-shelf.md#events).
 _Avoid_: trigger, hook, webhook, Notification
 
 **Page pass**:

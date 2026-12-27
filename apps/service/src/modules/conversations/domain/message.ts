@@ -30,6 +30,7 @@ export type MessageDraft =
   | DecisionAnswerLine
   | ConsultationLine
   | SharedTabLine
+  | ToolQuestionBlock
   | ProposalCard
   | LinkCard
   | IdeaCard
@@ -68,6 +69,22 @@ interface ConsultationLine {
 interface SharedTabLine {
   readonly kind: "shared-tab-line";
   readonly text: string;
+}
+
+/**
+ * The Office's first message in a Thread a Shelf tool started (spec §2.19.1, "The tool's words are
+ * data"): which tool asks, and its words, which no user wrote or read.
+ */
+export interface ToolQuestionBlock {
+  readonly kind: "tool-question";
+  readonly toolId: string;
+  readonly toolName: string;
+  readonly version: number;
+  /** Whether it asked while it ran in the background, rather than from its open page. */
+  readonly inBackground: boolean;
+  readonly question: string;
+  /** What the question is about; empty for none. */
+  readonly material: string;
 }
 
 /**

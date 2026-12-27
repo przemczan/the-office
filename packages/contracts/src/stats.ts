@@ -482,6 +482,7 @@ export const CHECK_GRAFANA_ACTION = officeAction({
   route: { method: "POST", path: "/stats/grafana-check" },
   area: "operations",
   group: "checks",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "telemetry" }),
 });
 
@@ -496,6 +497,7 @@ export const START_BUNDLED_GRAFANA_ACTION = officeAction({
   route: { method: "POST", path: "/settings/telemetry/bundled-grafana/start" },
   area: "operations",
   group: "checks",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "telemetry" }),
 });
 
@@ -510,6 +512,7 @@ export const SAVE_TELEMETRY_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/telemetry" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "telemetry" }),
 });
 

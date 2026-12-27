@@ -956,6 +956,7 @@ export const ADD_DEPENDENCY_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/dependencies" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -973,6 +974,7 @@ export const REMOVE_DEPENDENCY_ACTION = officeAction({
   route: { method: "DELETE", path: "/tasks/:taskId/dependencies/:blockerId" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1031,6 +1033,7 @@ export const ADD_WAIT_ACTION = officeAction({
   route: { method: "POST", path: "/waits" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ waitingId }) => ({ kind: "initiative", id: waitingId }),
 });
 
@@ -1045,6 +1048,7 @@ export const REMOVE_WAIT_ACTION = officeAction({
   route: { method: "DELETE", path: "/waits/:waitingId/:waitsForId" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ waitingId }) => ({ kind: "initiative", id: waitingId }),
 });
 
@@ -1062,6 +1066,8 @@ export const ADD_TO_INITIATIVE_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/tasks/:taskId" },
   area: "initiatives",
   group: "initiativeRecords",
+  // Joining one in Auto mode confirms a planned Task and starts it.
+  offLimitsToTools: true,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1079,6 +1085,7 @@ export const TAKE_OUT_OF_INITIATIVE_ACTION = officeAction({
   route: { method: "DELETE", path: "/initiatives/:initiativeId/tasks/:taskId" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1114,6 +1121,7 @@ export const ADD_TASK_ACTION = officeAction({
   status: 201,
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1137,6 +1145,7 @@ export const CHOOSE_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/pipeline" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: true,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1151,6 +1160,7 @@ export const CHANGE_TASK_TITLE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/title" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1168,6 +1178,7 @@ export const CHANGE_TASK_DESCRIPTION_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/description" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1182,6 +1193,7 @@ export const CHANGE_TASK_KIND_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/kind" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1199,6 +1211,7 @@ export const CHANGE_TASK_PRIORITY_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/priority" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1213,6 +1226,7 @@ export const CHOOSE_TARGET_BRANCH_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/target-branch" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1239,6 +1253,7 @@ export const CHANGE_TASK_PLAN_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/plan" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1258,6 +1273,7 @@ export const CHANGE_TASK_DEFINITION_OF_DONE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/definition-of-done" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1275,6 +1291,7 @@ export const DROP_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/drop" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1289,6 +1306,7 @@ export const ARCHIVE_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/archive" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1302,6 +1320,7 @@ export const RESTORE_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/restore" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1324,6 +1343,7 @@ export const EDIT_IDEA_ACTION = officeAction({
   route: { method: "PUT", path: "/ideas/:ideaId" },
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -1337,6 +1357,7 @@ export const DROP_IDEA_ACTION = officeAction({
   route: { method: "POST", path: "/ideas/:ideaId/drop" },
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -1350,6 +1371,7 @@ export const RESTORE_IDEA_ACTION = officeAction({
   route: { method: "POST", path: "/ideas/:ideaId/restore" },
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -1367,6 +1389,7 @@ export const WRITE_INITIATIVE_OUTCOME_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/outcome" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1381,6 +1404,7 @@ export const DROP_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/drop" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1395,6 +1419,7 @@ export const ARCHIVE_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/archive" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1409,6 +1434,7 @@ export const RESTORE_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/restore" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -1427,6 +1453,7 @@ export const START_TASK_OVER_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/start-over" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1479,6 +1506,7 @@ export const OPEN_BUG_TASK_FROM_STATEMENT_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/check-yourself/:number/bug-task" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -1497,6 +1525,7 @@ export const REOPEN_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/reopen" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2488,6 +2517,7 @@ export const SOUND_FIRE_ALARM_ACTION = officeAction({
   route: { method: "POST", path: "/fire-alarm/sound" },
   area: "operations",
   group: "fireAlarm",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "fire-alarm" }),
 });
 
@@ -2710,6 +2740,7 @@ export const SHAPE_IDEA_INTO_TASK_ACTION = officeAction({
   status: 201,
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -2725,6 +2756,7 @@ export const SHAPE_IDEA_INTO_INITIATIVE_ACTION = officeAction({
   status: 201,
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -2740,6 +2772,7 @@ export const PLAN_IDEA_AS_TASK_ACTION = officeAction({
   status: 201,
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -2754,6 +2787,7 @@ export const CONFIRM_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/confirm" },
   area: "initiatives",
   group: "runningAnInitiative",
+  offLimitsToTools: true,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2768,6 +2802,7 @@ export const INITIATIVE_BACK_TO_SHAPING_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/back-to-shaping" },
   area: "initiatives",
   group: "runningAnInitiative",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2782,6 +2817,7 @@ export const START_READY_TASKS_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/start" },
   area: "initiatives",
   group: "runningAnInitiative",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2796,6 +2832,7 @@ export const PAUSE_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/pause" },
   area: "initiatives",
   group: "runningAnInitiative",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2810,6 +2847,7 @@ export const RESUME_INITIATIVE_ACTION = officeAction({
   route: { method: "POST", path: "/initiatives/:initiativeId/resume" },
   area: "initiatives",
   group: "runningAnInitiative",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2824,6 +2862,7 @@ export const SET_INITIATIVE_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/engine" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2838,6 +2877,7 @@ export const SET_TASK_AUTO_MODE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/auto-mode" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2852,6 +2892,7 @@ export const SET_INITIATIVE_AUTO_MODE_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/auto-mode" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: true,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2866,6 +2907,7 @@ export const WRITE_INITIATIVE_SHORT_NAME_ACTION = officeAction({
   route: { method: "PUT", path: "/initiatives/:initiativeId/short-name" },
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -2880,6 +2922,7 @@ export const MARK_TASK_READY_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/ready" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2893,6 +2936,7 @@ export const CONFIRM_TASK_PLAN_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/plan/confirm" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2906,6 +2950,7 @@ export const CONFIRM_TASK_DEFINITION_OF_DONE_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/definition-of-done/confirm" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2920,6 +2965,7 @@ export const CHOOSE_TASK_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/pipeline" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2934,6 +2980,7 @@ export const CHOOSE_TASK_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/engine" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2948,6 +2995,7 @@ export const PLACE_TASK_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/place" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2962,6 +3010,7 @@ export const MAKE_A_PLAN_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/make-a-plan" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2976,6 +3025,7 @@ export const PLAN_WITH_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/planning" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -2990,6 +3040,7 @@ export const MOVE_BACK_TO_BACKLOG_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/back-to-backlog" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3004,6 +3055,7 @@ export const START_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/start" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3017,6 +3069,7 @@ export const PAUSE_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/pause" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3031,6 +3084,7 @@ export const STOP_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/stop" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3044,6 +3098,7 @@ export const RESUME_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/resume" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3070,6 +3125,7 @@ export const PARK_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/park" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3084,6 +3140,7 @@ export const UNPARK_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/unpark" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3098,6 +3155,7 @@ export const MOVE_TASK_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/move" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3111,6 +3169,7 @@ export const TAKE_OUT_OF_QUEUE_ACTION = officeAction({
   route: { method: "DELETE", path: "/queue/:taskId" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3125,6 +3184,7 @@ export const MOVE_UP_IN_QUEUE_ACTION = officeAction({
   route: { method: "POST", path: "/queue/:taskId/move-up" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3139,6 +3199,7 @@ export const MOVE_TO_TOP_OF_QUEUE_ACTION = officeAction({
   route: { method: "POST", path: "/queue/:taskId/move-to-top" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3153,6 +3214,7 @@ export const MOVE_IN_QUEUE_ACTION = officeAction({
   route: { method: "POST", path: "/queue/move" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   // The Tasks move as one: the first stands for them in the record of the call.
   subject: ({ taskIds }) => ({ kind: "task", id: taskIds[0]! }),
   otherSubjects: ({ taskIds }) => taskIds.slice(1).map((id) => ({ kind: "task", id })),
@@ -3169,6 +3231,8 @@ export const RESOLVE_CONFLICTS_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/resolve-conflicts" },
   area: "work",
   group: "movingWork",
+  // It makes a Task that is Ready at once.
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3183,6 +3247,8 @@ export const PUBLISH_BRANCH_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/publish-a-branch" },
   area: "work",
   group: "publishBranch",
+  // It makes a Task that is Ready at once.
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -3196,6 +3262,7 @@ export const SAVE_VIEW_ACTION = officeAction({
   route: { method: "POST", path: "/saved-views" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   // A new view has no id yet: its name stands for it in the record of the call.
   subject: ({ name }) => ({ kind: "saved-view", id: name }),
 });
@@ -3210,6 +3277,7 @@ export const DELETE_VIEW_ACTION = officeAction({
   route: { method: "DELETE", path: "/saved-views/:id" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "saved-view", id }),
 });
 
@@ -3223,6 +3291,7 @@ export const ADD_DROP_REASON_ACTION = officeAction({
   route: { method: "POST", path: "/drop-reasons" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   // A new reason has no id yet: its words stand for it in the record of the call.
   subject: ({ words }) => ({ kind: "drop-reason", id: words }),
 });
@@ -3240,6 +3309,7 @@ export const RENAME_DROP_REASON_ACTION = officeAction({
   route: { method: "PUT", path: "/drop-reasons/:id" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ id }) => ({ kind: "drop-reason", id }),
 });
 
@@ -3254,6 +3324,7 @@ export const REMOVE_DROP_REASON_ACTION = officeAction({
   route: { method: "DELETE", path: "/drop-reasons/:id" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ id }) => ({ kind: "drop-reason", id }),
 });
 
@@ -3273,6 +3344,7 @@ export const WRITE_COMMIT_MESSAGE_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/commit-message" },
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3292,6 +3364,7 @@ export const ATTACH_LINK_ACTION = officeAction({
   status: 201,
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -3311,6 +3384,7 @@ export const ATTACH_FILES_SPACE_LINKS_TO_INITIATIVE_ACTION = officeAction({
   status: 201,
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -3326,6 +3400,7 @@ export const ATTACH_FILES_SPACE_COPIES_TO_INITIATIVE_ACTION = officeAction({
   status: 201,
   area: "initiatives",
   group: "initiativeRecords",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -3341,6 +3416,7 @@ export const ATTACH_FILES_SPACE_LINKS_TO_IDEA_ACTION = officeAction({
   status: 201,
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -3356,6 +3432,7 @@ export const ATTACH_FILES_SPACE_COPIES_TO_IDEA_ACTION = officeAction({
   status: 201,
   area: "ideas",
   group: "ideas",
+  offLimitsToTools: false,
   subject: ({ ideaId }) => ({ kind: "idea", id: ideaId }),
 });
 
@@ -3370,6 +3447,7 @@ export const ONBOARD_PROJECT_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/onboard" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -3464,6 +3542,7 @@ export const SET_OFFICE_WIDE_LIMIT_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/office-wide-limit" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "office-wide-limit" }),
 });
 
@@ -3477,6 +3556,7 @@ export const SET_ARCHIVE_PERIOD_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/archive-period" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "archive-period" }),
 });
 
@@ -3510,6 +3590,7 @@ export const SET_USAGE_MEASURE_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/usage/measures/:measure" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ measure }) => ({ kind: "office-setting", id: `usage-measure:${measure}` }),
 });
 
@@ -3526,6 +3607,7 @@ export const CHANGE_ENGINE_CAPS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/usage/caps/:engineId" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ engineId }) => ({ kind: "office-setting", id: `engine-caps:${engineId}` }),
 });
 

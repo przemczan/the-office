@@ -405,6 +405,7 @@ export const LEND_PROJECT_DEVICE_ACTION = officeAction({
   status: 201,
   area: "testInstancesAndDevices",
   group: "projectDevices",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 

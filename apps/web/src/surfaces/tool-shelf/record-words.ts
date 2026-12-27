@@ -3,6 +3,7 @@ import {
   type ShelfToolFileCounts,
   type ShelfToolRecordCreate,
   type ShelfToolRecordEntry,
+  type ShelfToolRecordQuestion,
 } from "@the-office/contracts";
 import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
 import { momentWords, sameDay } from "../../shell/time.ts";
@@ -21,6 +22,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "files") return "Changed its files";
   if (entry.kind === "secret") return `Used the secret ${entry.name} for ${entry.site}`;
   if (entry.kind === "notification") return `Told everyone “${entry.text}”`;
+  if (entry.kind === "question") return questionTitle(entry);
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
@@ -36,6 +38,32 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
   }
 }
 
+/** How much of a question a title shows. */
+const QUESTION_START = 120;
+
+/** The start of a question, which may be as long as a page, on one line. */
+export function questionStart(question: string): string {
+  const [line = ""] = question.trim().split("\n", 1);
+  if (line.length <= QUESTION_START && line === question.trim()) return line;
+  return `${line.slice(0, QUESTION_START).trimEnd()}…`;
+}
+
+function questionTitle(entry: ShelfToolRecordQuestion): string {
+  const { state, person } = entry;
+  const question = questionStart(entry.question);
+  switch (state) {
+    case "asked":
+    case "declined":
+      return `Asked to put a question to ${person.name}: “${question}”`;
+    case "refused":
+      return question === ""
+        ? `Refused: an empty question to ${person.name}`
+        : `Refused: the question to ${person.name} “${question}”`;
+    default:
+      return `Asked ${person.name} “${question}”`;
+  }
+}
+
 /** The line under it: who answered, or why it was refused. */
 export function entryLine(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return runLine(entry);
@@ -48,6 +76,7 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
     return `${fileCountWords(entry.files)}. Version ${entry.version}, open by ${entry.openedBy}`;
   }
   if (entry.kind === "notification") return whereWords(entry);
+  if (entry.kind === "question") return questionLine(entry);
   const { state, answered, refusal } = entry;
   if (state === "asked") return NOT_ANSWERED;
   if (state === "refused") {
@@ -56,6 +85,27 @@ export function entryLine(entry: ShelfToolRecordEntry): string {
   if (answered)
     return state === "declined" ? `Declined by ${answered.by}` : `Allowed by ${answered.by}`;
   return whereWords(entry);
+}
+
+/** How each question stands; one refused says why instead. */
+const QUESTION_STATES: Readonly<
+  Record<Exclude<ShelfToolRecordQuestion["state"], "refused">, string>
+> = {
+  asked: "Not allowed yet",
+  declined: "Declined",
+  answering: "Being answered",
+  answered: "Answered",
+  stopped: "Stopped",
+  failed: "Failed",
+};
+
+function questionLine(entry: ShelfToolRecordQuestion): string {
+  const { state, refusal, allowed } = entry;
+  if (state === "refused") {
+    return [refusal, timesWords(entry)].filter((words) => words != null).join(" ");
+  }
+  if (state === "declined" && allowed) return `Declined by ${allowed.by}`;
+  return `${QUESTION_STATES[state]}. ${whereWords(entry)}`;
 }
 
 function whereWords({
@@ -87,6 +137,42 @@ export function answerWords({ state, answered }: ShelfToolRecordCreate): string 
   return `${answered.by} ${how}, ${momentWords(answered.at)}`;
 }
 
+/** Who allowed or declined a question that was asked first. */
+export function allowedWords({ state, allowed }: ShelfToolRecordQuestion): string | undefined {
+  if (state === "asked") return QUESTION_STATES.asked;
+  if (!allowed) return undefined;
+  const how = state === "declined" ? "declined it" : "allowed it";
+  return `${allowed.by} ${how}, ${momentWords(allowed.at)}`;
+}
+
+/** What came of a question that was put; undefined for one never put. */
+export function questionEndWords({ state, person }: ShelfToolRecordQuestion): string | undefined {
+  switch (state) {
+    case "answering":
+      return `${person.name} is answering`;
+    case "answered":
+      return `${person.name} answered, and the tool got the answer`;
+    case "stopped":
+      return `${person.name} was stopped, so the tool got no answer`;
+    case "failed":
+      return `${person.name} couldn't answer`;
+    case "asked":
+    case "declined":
+    case "refused":
+      return undefined;
+  }
+}
+
+const QUESTION_ICONS: Readonly<Record<ShelfToolRecordQuestion["state"], string>> = {
+  asked: "hourglass",
+  declined: "circle-x",
+  answering: "message-circle",
+  answered: "message-circle",
+  stopped: "square",
+  failed: "circle-alert",
+  refused: "ban",
+};
+
 /** How often it was refused for the same reason, when more than once. */
 export function timesWords({ times }: { readonly times: number }): string | undefined {
   return times > 1 ? `${times} times.` : undefined;
@@ -98,6 +184,7 @@ export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "files") return "folder";
   if (entry.kind === "secret") return "key";
   if (entry.kind === "notification") return "bell";
+  if (entry.kind === "question") return QUESTION_ICONS[entry.state];
   switch (entry.state) {
     case "created":
       return MENTION_KINDS[entry.record].icon;

@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  shelfToolCreateCallSchemas,
-  shelfToolCreateRequestSchema,
-  type ShelfToolCreateAnswers,
-} from "./shelf-tool-creates.js";
+import { shelfToolCreateCallSchemas, type ShelfToolCreateAnswers } from "./shelf-tool-creates.js";
 import { shelfToolFilesCallSchemas, type ShelfToolFilesAnswers } from "./shelf-tool-files.js";
 import {
   shelfToolInstalledAppCallSchemas,
@@ -13,11 +9,16 @@ import {
   shelfToolTellingCallSchemas,
   type ShelfToolTellingAnswers,
 } from "./shelf-tool-notifications.js";
+import {
+  shelfToolQuestionCallSchemas,
+  type ShelfToolQuestionAnswers,
+} from "./shelf-tool-questions.js";
 import { shelfToolReadCallSchemas, type ShelfToolReadAnswers } from "./shelf-tool-reads.js";
 import {
   shelfToolRepositoryCallSchemas,
   type ShelfToolRepositoryAnswers,
 } from "./shelf-tool-repository.js";
+import { shelfToolRequestSchema } from "./shelf-tool-requests.js";
 import {
   shelfToolThreadAndAttachmentCallSchemas,
   type ShelfToolThreadAndAttachmentAnswers,
@@ -79,6 +80,7 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
   ...shelfToolThreadAndAttachmentCallSchemas,
   ...shelfToolInstalledAppCallSchemas,
   ...shelfToolCreateCallSchemas,
+  ...shelfToolQuestionCallSchemas,
   ...shelfToolFilesCallSchemas,
   ...shelfToolTellingCallSchemas,
 ]);
@@ -92,6 +94,7 @@ export interface ShelfToolCallAnswers
     ShelfToolThreadAndAttachmentAnswers,
     ShelfToolInstalledAppAnswers,
     ShelfToolCreateAnswers,
+    ShelfToolQuestionAnswers,
     ShelfToolFilesAnswers,
     ShelfToolTellingAnswers {
   readonly "data.get": { readonly value?: unknown; readonly revision: number };
@@ -127,6 +130,8 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "no-projects",
   /** The access is allowed, but no user picked an Installed app for it yet. */
   "no-installed-apps",
+  /** The access is allowed, but no user picked a person for it yet. */
+  "no-people",
   /** What it asked to read can't be read, such as a Project not on GitHub; the words say why. */
   "not-available",
   /** The tool names its sites, and this one isn't among those it may reach. */
@@ -135,16 +140,16 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "secret-not-for-site",
   /** The user typed no value for the secret yet. */
   "secret-not-set",
-  /** The user answered Don't create it, or didn't answer. */
+  /** The user answered Don't create it or Don't ask, or didn't answer. */
   "asked-and-declined",
   /** An address no tool ever reaches, whatever it is allowed. */
   "address-refused",
   /** Past a limit of size, number or time. */
   "limit",
   "switched-off",
-  /** The fire alarm is on: ASAP nothing is created, and under any way no Installed app is read. */
+  /** The fire alarm is on: ASAP nothing is created, and under any way no Installed app is read and nobody asked. */
   "alarm",
-  /** This is a test instance of The Office, which connects to no Server. */
+  /** This is a test instance of The Office, which connects to no Server and runs no session. */
   "test-instance",
   /** The version open no longer goes with the data or the version in use: a reload opens one that does. */
   "reload-first",
@@ -205,7 +210,7 @@ export type ShelfToolCallOutcome = z.infer<typeof shelfToolCallOutcomeSchema>;
  * answers first. The Office's page asks them, while the tool goes on waiting and isn't told.
  */
 export const shelfToolCallResponseSchema = z.union([
-  z.object({ asked: shelfToolCreateRequestSchema }),
+  z.object({ asked: shelfToolRequestSchema }),
   shelfToolCallOutcomeSchema,
 ]);
 export type ShelfToolCallResponse = z.infer<typeof shelfToolCallResponseSchema>;

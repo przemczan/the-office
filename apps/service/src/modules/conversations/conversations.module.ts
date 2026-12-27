@@ -121,6 +121,8 @@ import { ActivitySessions } from "./application/activity-sessions.js";
 import { ThreadsAtWork } from "./application/threads-at-work.js";
 import { WaitingOnTheUser } from "./application/waiting-on-the-user.js";
 import { WorkThreadReadings } from "./application/work-thread-readings.js";
+import { ToolDayLimit } from "./application/tool-day-limit.js";
+import { ToolQuestionThreads } from "./application/tool-question-threads.js";
 import { WorkThreads } from "./application/work-threads.js";
 import { WorkRecords } from "./application/work-records.js";
 import { MessageImages } from "./application/message-images.js";
@@ -227,6 +229,8 @@ export class ConversationsModule implements NestModule {
         ThreadsAtWork,
         WaitingOnTheUser,
         WorkThreads,
+        ToolDayLimit,
+        ToolQuestionThreads,
         Briefs,
         BriefFilesSpaceRegistry,
         BriefInstalledAppRegistry,
@@ -327,6 +331,8 @@ export class ConversationsModule implements NestModule {
         ThreadsAtWork,
         WaitingOnTheUser,
         WorkThreads,
+        ToolDayLimit,
+        ToolQuestionThreads,
         WorkThreadReadings,
         TaskThreadSetups,
         InitiativeThreadSetups,

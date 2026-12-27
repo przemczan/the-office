@@ -26,6 +26,7 @@ function aThread(fields: Partial<Thread>): Thread {
     stageThread: false,
     stageContextLimits: null,
     consultation: null,
+    startedByTool: null,
     changesAllowed: null,
     skillCommands: [],
     answered: null,

@@ -535,7 +535,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `task-ci-failure.ts`: TaskCiFailureRun, NotTheCodes, TaskCiFailure, taskCiFailureLines
 - `task-commit-message.ts`: changeCommitMessage, publishCommitMessage, defaultCommitMessage, commitMessageOf
 - `task-dependencies.ts`: DependencyChange, DependencyChanges, dependencyChanges, createdWaitingFor, newTaskBlockerProblems, blockPublishingTask, removeDependency, blockingTasks, blockedProblems
-- `task-description.ts`: NO_DESCRIPTION, descriptionSection, descriptionValues, descriptionWords, changeTitle, changeDescription
+- `task-description.ts`: NO_DESCRIPTION, descriptionSection, descriptionValues, descriptionWords, refuseRewriteAfterTool, changeTitle, changeDescription
 - `task-events.ts`: TaskCreated, TaskDiscarded, TaskStateChanged, TaskArchived, RoutineTaskNotStarted, TaskRestored, TaskPriorityChanged, TaskTitleChanged, TaskKindChanged, TaskTargetBranchChanged, TaskEngineOverrideSet, TaskAutoModeSet, TaskInitiativeAutoModeChanged, TaskInitiativeEngineOverrideChanged, TaskBugDetailsChanged, TaskDescriptionChanged, TaskCommitMessageChanged, TaskCheckYourselfChanged, TaskAutoModeMerged, TaskBranchDeleted, TaskPullRequestEnded, TaskPullRequestReopened, TaskTagsChanged, TaskReordered, TaskPlanProposed, TaskPlanSaved, TaskMovedToProject, TaskPlanConfirmed, TaskDefinitionOfDoneProposed, TaskDefinitionOfDoneSaved, TaskDefinitionOfDoneConfirmed, TaskPipelineProposed, TaskPipelineConfirmed, TaskMarkedPlanned, TaskAcceptedInAutoMode, TaskMarkedReadyAsItStands, TaskRewrittenInInitiative, PausedBy, UsageWindowRefusal, TaskPaused, TaskParked, TaskStopped, TaskHeldAtAllClear, TaskResumed, TaskWentOnOnStandIn, TaskDependencyAdded, TaskDependencyRemoved, TaskAddedToInitiative, TaskTakenOutOfInitiative, TaskStarted, TaskStartedOver, TaskReopened
 - `task-kind-words.ts`: TASK_KIND_NAMES, TASK_KIND_PLURALS, COMMIT_TYPES
 - `task-made-for.ts`: MadeTaskSetting, MadeTaskWords, createTaskMadeFor
@@ -551,7 +551,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, PublishBranchChoices, RoutineRunOfTask, Task, TaskTextField, TaskSummary, TryOfTask, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems
 - `test-targets-set-up.ts`: isOpenTestTargetsSetUp
 - `title.ts`: TITLE_LENGTH, titleProblem
-- `tool-written.ts`: TextEdits, NO_TEXT_EDITS, toolThatWrote, toolBehindTask, toolWrittenNote, toolWrittenWords
+- `tool-written.ts`: TextEdits, NO_TEXT_EDITS, ToolWriter, toolOfWriter, toolThatWrote, toolBehindTask, toolWrittenNote, toolWrittenWords
 - `usage-estimate.ts`: HISTORY_WINS_AT, USAGE_MEASURES, UsageMeasure, DEFAULT_USAGE_MEASURES, StageTokens, UsageWindowName, StageUsage, StageUsages, WindowRatios, EngineWindowRatios, PipelineStage, EstimatedStage, EngineWindows, EngineUsage, UsageEstimateBasis, UsageEstimate, tasksInHistory, historyUsage, plannerUsage, movedTo, mergedUsage, countedTokens
 - `usage-settings.ts`: DEFAULT_WINDOW_CAP, WindowCaps, EngineCaps, UsageSettings, defaultEngineCaps, DEFAULT_USAGE_SETTINGS, measuresWith, EngineCapsChanges, engineCapsWithChanges, everyEngineCaps
 - `wait-events.ts`: WaitAdded, WaitRemoved, WaitsChangedOnShaping

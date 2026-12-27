@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { z } from "zod";
+import { runWithToolBehind } from "../../../platform/events/tool-behind.js";
 import { fingerprintOf } from "../domain/canonical-json.js";
 import type {
   OfficeTool,
@@ -125,8 +126,9 @@ function ruled(tool: OfficeTool, ruling: OfficeToolRuling): OfficeTool {
       const answer = await ruling.rule(call, tool, input);
       switch (answer.kind) {
         case "run": {
-          const { kind: _kind, ...ruledWith } = answer;
-          return tool.run(input, { ...call, ...ruledWith });
+          const { kind: _kind, startedByTool, ...ruledWith } = answer;
+          // With none too, as a session may have begun within a call that had one.
+          return runWithToolBehind(startedByTool, () => tool.run(input, { ...call, ...ruledWith }));
         }
         case "hold":
           return { text: answer.words, isError: true };

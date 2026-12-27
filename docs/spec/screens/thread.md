@@ -160,12 +160,11 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 
 ### A Thread a tool started
 
-> **Designed, not built yet** ([2.19.1](../2.19.1-tool-access.md#once-the-user-goes-on-with-the-thread)).
-
+- What holds in it: [2.19.1](../2.19.1-tool-access.md#once-the-user-goes-on-with-the-thread).
 - Its title is "<tool> asks: <the question's start>"; in the Thread list the tool's mark stands before it.
 - Its first message is The Office's own block, not a user's bubble: the tool's mark, "The tool Morning report asks, version 3, in the background", the question, then **Material** in a frame of its own, folded over 12 lines, and "Written by a program. Nobody read it before it was sent."
 - Under the answer the tool gets, a small line: "Morning report got this answer. It gets nothing written after it."
-- Over the message box, always: a lock icon, "Started by the tool Morning report. Andy can't change settings, access or Plans here." and **New Thread with Andy**.
+- Over the message box, always: a lock icon, "Started by the tool Morning report. Andy can't change settings, access or Plans here." and **New Thread with Andy**. In a Consultation called from it, the line starts "Called from a Thread the tool Morning report started."
 - A refused call shows as any refusal, with the words of [2.19.1](../2.19.1-tool-access.md#off-limits-to-every-tool).
 - **Allow changes** and Share this tab aren't there.
 

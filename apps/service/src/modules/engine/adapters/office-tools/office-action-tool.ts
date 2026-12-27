@@ -39,6 +39,7 @@ export function officeActionTool<Input extends z.ZodObject>(
     authority: {
       group: action.group,
       ...(action.onOwnWork && { onOwnWork: action.onOwnWork }),
+      offLimitsToTools: action.offLimitsToTools,
       title: action.title,
       subject: (input) => action.subject(action.input.parse(input)),
       ...(action.otherSubjects && {

@@ -127,7 +127,7 @@
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
 - `shelf-tools-folder.ts`: shelfToolsFolderQueries, SHELF_TOOL_FOLDER_READS, chooseShelfToolsFolder, moveTheRestOfShelfToolFolders, cancelShelfToolFoldersMove, removeShelfToolLeftover, shelfToolFoldersEventInvalidations
-- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOLS_OWN_FILES, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, setShelfToolInstalledApps, setShelfToolSites, setShelfToolSecret, removeShelfToolSecret, setShelfToolSchedule, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, makeShelfToolFolder, readShelfToolFileToOpen, callForShelfTool, answerShelfToolCreate, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
+- `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOLS_OWN_FILES, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, setShelfToolInstalledApps, setShelfToolPeople, setShelfToolTokenLimit, setShelfToolSites, setShelfToolSecret, removeShelfToolSecret, setShelfToolSchedule, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, makeShelfToolFolder, readShelfToolFileToOpen, callForShelfTool, answerShelfToolRequest, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates
 - `telemetry.ts`: TELEMETRY_SETTINGS, BASIC_STATS, BASIC_STATS_REFRESH_MS, FULL_STATS, FULL_STATS_STARTING_REFRESH_MS, SYSTEM_HEALTH, SYSTEM_HEALTH_HOUR_REFRESH_MS, SYSTEM_HEALTH_TIMEOUT_MS, FILES_SPACES_HEALTH, statsQueries, telemetryQueries, saveTelemetry, startBundledGrafana, checkGrafana
 - `test-instances.ts`: testInstanceQueries, launchTestInstance, launchOnBranch, stopTestInstance, removeTestInstance, removeEndedTestInstances, openTestInstance, testBuildFileAddress, linkTestBuildFile, readTestInstanceLog, changeTestInstanceSettings, TEST_INSTANCE_CHANGED, testInstanceEventInvalidations
@@ -242,8 +242,10 @@
 - `tone-badge.tsx`: ToneBadge
 - `tone-words.ts`: Tone, ToneWords
 - `tool-create-content.tsx`: ToolCreateContent
-- `tool-create-words.ts`: DONT_CREATE_IT, asksWords, createWords, noTextWords, createOutcomeWords
+- `tool-create-words.ts`: asksWords, allowWords, declineWords, noTextWords, requestOutcomeWords
+- `tool-mark-by-id.tsx`: ToolMarkById, toolThatStarted
 - `tool-mark.tsx`: ToolMark
+- `tool-material.tsx`: ToolMaterial
 - `top-bar.tsx`: TopBar
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
 - `unified-diff-view.tsx`: UnifiedDiffView
@@ -332,11 +334,12 @@
 - `delete-threads-dialog.tsx`: DoomedThread, DeleteThreadsDialog
 - `deletion-words.ts`: DeletionLockWords, deletionLockWords, deleteTitle, deletedToast
 - `open-page.ts`: MatchedRoute, openPageOf, useOpenPage
+- `started-by-tool-note.tsx`: StartedByToolNote
 - `thread-more-sheet.tsx`: ThreadMoreSheet
 - `thread-selection.ts`: ThreadSelection, NOTHING_PICKED, pickable, pickedAmong, pressRow, pickedMark, pressAll
 - `use-chat-people.ts`: useChatPeople, useThreadShown
 - `use-chat.tsx`: ChatControls, ChatProvider, useChat, useChatLandingProposal, useChatLandingDecision
-- Tests: chat-back.test.tsx, chat-drawer-width.full.test.ts, chat-store.full.test.ts, chat-tabs.full.test.tsx, chat-words.full.test.ts, delete-threads-dialog.test.tsx, open-page.full.test.ts, thread-more-sheet.test.tsx, thread-selection.test.ts
+- Tests: chat-back.test.tsx, chat-drawer-width.full.test.ts, chat-store.full.test.ts, chat-tabs.full.test.tsx, chat-words.full.test.ts, delete-threads-dialog.test.tsx, open-page.full.test.ts, thread-more-sheet.test.tsx, thread-selection.test.ts, tool-thread.test.tsx
 
 ### shell/commands/
 
@@ -382,7 +385,7 @@
 - `message-field.tsx`: MessageField
 - `message-groups.ts`: TurnMessage, ToolCall, MessageGroup, LogLine, LogPiece, withLogLines, withDayLines, groupedMessages
 - `message-images.ts`: PendingMessageImage, UploadMessageImages, MessageImages, useMessageImages, messageImageProblems
-- `message-list.tsx`: LINKED_CARD_SELECTOR, SendAgain, HandoverNoteReader, MessageList
+- `message-list.tsx`: LINKED_CARD_SELECTOR, SendAgain, HandoverNoteReader, ToolsAnswer, MessageList
 - `message-visibility.ts`: visibleMessages, onlyDetailsWouldShow, latestToolCall
 - `office-action-proposal.tsx`: OfficeActionChange, SubjectLink, OfficeActionBody
 - `office-setup-changes.tsx`: ProposedOfficeSetupChange, officeSetupApplyLabel, ProposedOfficeSetup
@@ -494,6 +497,7 @@
 - `tool-message-opener.tsx`: MessageToOpen, ToolMessageOpenerProvider, useOpenToolMessage
 - `tool-message-words.ts`: toolSpeakerWords, siteOpenedBy
 - `tool-request-card.tsx`: ToolRequestCard
+- `tool-thread-decision-card.tsx`: ToolThreadDecisionCard
 - `tool-version-card.tsx`: ToolVersionCard
 - `tool-version-words.ts`: toolVersionWaitsWords, whyToolVersionWaits
 - `use-mute-tool.ts`: useMuteTool

@@ -1,7 +1,7 @@
 import type {
   ShelfToolCallRefused,
-  ShelfToolCreateRequest,
   ShelfToolRecordCreate,
+  ShelfToolRequest,
   ShelfToolRequestList,
 } from "@the-office/contracts";
 import { ToolCallRefused } from "../../domain/tool-call.js";
@@ -24,7 +24,7 @@ export async function outcomeOf<Response>(
   }
 }
 
-export function toCreateRequest({ id, content }: CreateAskedFirst): ShelfToolCreateRequest {
+export function toCreateRequest({ id, content }: CreateAskedFirst): ShelfToolRequest {
   return {
     id,
     content: content.record === "idea" ? content : { ...content, tags: [...content.tags] },

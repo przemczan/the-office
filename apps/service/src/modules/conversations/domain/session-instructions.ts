@@ -278,7 +278,7 @@ export const QUERY_DATABASE_TOOL = "query_database";
  * the skills a Source holds and an installed skill's update. They draft nothing, so no setting
  * rules them.
  */
-const CORE_READING_OFFICE_TOOLS = [
+export const CORE_READING_OFFICE_TOOLS = [
   READ_OFFICE_INSTRUCTIONS_TOOL,
   LIST_PROMPT_TEMPLATES_TOOL,
   READ_PROMPT_TEMPLATE_TOOL,

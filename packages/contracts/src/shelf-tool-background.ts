@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { SHELF_TOOL_EVENT_KINDS } from "./shelf-tool-access-list.js";
+import { shelfToolQuestionOutcomeSchema } from "./shelf-tool-questions.js";
 
 // What a Shelf tool is told of, and its background part, which The Office runs on the server while
 // the tool is closed (spec 2.19, "Events" and "Background running").
@@ -13,7 +14,10 @@ export const shelfToolEventSchema = z.object({
   /** The same each time the tool is given it. */
   id: z.uuid(),
   kind: shelfToolEventKindSchema,
-  /** The record's id; for `request.answered` that of the tool's own request, for `schedule.due` the tool's. */
+  /**
+   * The record's id; for `request.answered` and `question.answered` that of the tool's own request
+   * or question, for `schedule.due` the tool's.
+   */
   record: z.string(),
   at: z.iso.datetime(),
   /** The state before and after, for a change of state. */
@@ -21,6 +25,9 @@ export const shelfToolEventSchema = z.object({
   to: z.string().optional(),
   /** What the user's answer made, null for nothing; for `request.answered` alone. */
   created: z.string().nullable().optional(),
+  /** How the question ended, for `question.answered` alone, and the person's message when they answered. */
+  outcome: shelfToolQuestionOutcomeSchema.optional(),
+  answer: z.string().optional(),
   /** How many due times it stands for, `at` being the last; for `schedule.due` alone. */
   dueTimes: z.int().positive().optional(),
 });

@@ -715,6 +715,7 @@ export const ADD_ENGINE_ACTION = officeAction({
   status: 201,
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "engines" }),
 });
 
@@ -728,6 +729,7 @@ export const CHANGE_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/engines/:engineId" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ engineId }) => ({ kind: "office-setting", id: `engine:${engineId}` }),
 });
 
@@ -742,6 +744,7 @@ export const CHANGE_ENGINE_SETTINGS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/engines" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "engines" }),
 });
 
@@ -756,6 +759,7 @@ export const PLACE_STAND_IN_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/stand-in-engines/:engineId" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "stand-in-engines" }),
 });
 
@@ -770,6 +774,7 @@ export const REMOVE_STAND_IN_ENGINE_ACTION = officeAction({
   route: { method: "DELETE", path: "/settings/stand-in-engines/:engineId" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "stand-in-engines" }),
 });
 
@@ -784,6 +789,7 @@ export const REMOVE_ENGINE_ACTION = officeAction({
   route: { method: "POST", path: "/settings/engines/:engineId/removal" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ engineId }) => ({ kind: "office-setting", id: `engine:${engineId}` }),
 });
 
@@ -799,6 +805,7 @@ export const REFRESH_ENGINE_MODELS_ACTION = officeAction({
   status: 204,
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ engineId }) => ({ kind: "office-setting", id: `engine:${engineId}` }),
 });
 

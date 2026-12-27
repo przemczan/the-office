@@ -3,6 +3,7 @@ import type {
   ShelfToolRecordCreate,
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
+  ShelfToolRecordQuestion,
   ShelfToolRecordSecret,
 } from "@the-office/contracts";
 import { act } from "react";
@@ -177,6 +178,86 @@ describe("the Record tab", () => {
       expect(open(page)).toContain("Used the secret Prices key for api.example.com"),
     );
     expect(open(page)).toMatch(/the last of 3 times since .*10:05/);
+  });
+
+  const by = { by: "Marta", at: new Date("2025-12-24T10:01:00").toISOString() };
+  const threadId = "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b";
+  it.each<[Partial<ShelfToolRecordQuestion>, string, string, readonly string[]]>([
+    [{ state: "asked" }, "Asked to put a question to Andy", "Not allowed yet", ["Not allowed yet"]],
+    [
+      { state: "declined", allowed: by },
+      "Asked to put a question to Andy",
+      "Declined by Marta",
+      ["Marta declined it"],
+    ],
+    [
+      { state: "answering", threadId, tokens: 1_200 },
+      "Asked Andy",
+      "Being answered",
+      ["Andy is answering", "Open the Thread", "1,200"],
+    ],
+    [
+      { state: "answered", threadId, allowed: by },
+      "Asked Andy",
+      "Answered",
+      ["the tool got the answer", "Marta allowed it"],
+    ],
+    [{ state: "stopped", threadId }, "Asked Andy", "Stopped", ["the tool got no answer"]],
+    [{ state: "failed" }, "Asked Andy", "Failed", ["Andy couldn't answer", "It is gone"]],
+    [
+      { state: "refused", refusal: "Nobody is picked yet.", times: 3 },
+      "Refused: the question to Andy",
+      "Nobody is picked yet. 3 times.",
+      ["Nobody is picked yet.", "the last of 3 times"],
+    ],
+  ])("says where a question stands: %o", async (over, title, line, details) => {
+    const asked: ShelfToolRecordQuestion = {
+      kind: "question",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c08",
+      person: { roleKey: "cto", name: "Andy" },
+      question: "Sum up the day.\nWhat is urgent?",
+      state: "answered",
+      threadId: null,
+      tokens: 0,
+      version: 7,
+      openedBy: null,
+      times: 1,
+      allowed: null,
+      refusal: null,
+      ...at("2025-12-24T10:00:00"),
+      ...over,
+    };
+    stubService({ [RECORD]: () => ({ status: 200, body: { entries: [asked], next: null } }) });
+    const { page } = await openRecord();
+    await until(() => expect(open(page)).toContain("What is urgent?"));
+    const item = page.querySelector(".tool-record-item");
+    expect(item?.querySelector("bdi")?.textContent).toContain(title);
+    expect(item?.querySelector("bdi")?.textContent).toContain("“Sum up the day.…”");
+    expect(item?.querySelector("small")?.textContent).toContain(line);
+    for (const words of details) expect(open(page)).toContain(words);
+  });
+
+  it("says that a refused question was empty", async () => {
+    const empty: ShelfToolRecordQuestion = {
+      kind: "question",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c09",
+      person: { roleKey: "cto", name: "Andy" },
+      question: " ",
+      state: "refused",
+      threadId: null,
+      tokens: 0,
+      version: 7,
+      openedBy: null,
+      times: 1,
+      allowed: null,
+      refusal: "The question is empty.",
+      ...at("2025-12-24T10:00:00"),
+    };
+    stubService({ [RECORD]: () => ({ status: 200, body: { entries: [empty], next: null } }) });
+    const { page } = await openRecord();
+    await until(() => expect(open(page)).toContain("It was empty"));
+    const title = page.querySelector(".tool-record-item bdi")?.textContent;
+    expect(title).toBe("Refused: an empty question to Andy");
   });
 
   it.each<[ShelfToolNotificationOpens, string, string | undefined]>([

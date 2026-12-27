@@ -70,6 +70,8 @@ export interface OfficeToolAuthority {
    * as Continue at a Gate on own work; undefined when `group` rules every call.
    */
   readonly onOwnWork?: string;
+  /** Whether it is off limits to every Shelf tool (`OfficeAction.offLimitsToTools`). */
+  readonly offLimitsToTools?: boolean;
   /** What the action is called as the user reads it, such as "Start a Task". */
   readonly title: string;
   /** The subject a call with this input changes, so own work is told from others'. */

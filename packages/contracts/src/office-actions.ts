@@ -88,6 +88,12 @@ export interface OfficeAction<
    * group's own default; left out, the group's default rules.
    */
   readonly defaultAuthority?: AuthorityValue;
+  /**
+   * Whether it is off limits to every Shelf tool (spec 2.19.1 › Off limits to every tool), so a
+   * person never does it in a Thread a tool started, whatever their Authority says. Required, so a
+   * new action can't be forgotten.
+   */
+  readonly offLimitsToTools: boolean;
   /** The subject a call with this input changes, so the ruling tells own work from others'. */
   subject(input: z.output<Input>): OfficeActionSubject;
   /**

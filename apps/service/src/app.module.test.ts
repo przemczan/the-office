@@ -24,11 +24,17 @@ import {
   ThreadsAtWork,
 } from "./modules/conversations/index.js";
 import {
+  isAllowedInToolThread,
+  isAlwaysAskedInToolThread,
+  officeToolRulingsOver,
+} from "./modules/conversations/index.fixtures.js";
+import {
   EngineModule,
   OfficeToolRegistry,
   ScriptedEngine,
   ScriptedEngineModule,
 } from "./modules/engine/index.js";
+import { anOfficeToolCall } from "./modules/engine/index.fixtures.js";
 import { GitHubAccess } from "./modules/github/index.js";
 import {
   StageDecisions,
@@ -233,6 +239,182 @@ function isOpen(path: string): boolean {
     path.startsWith("/tool-pages/")
   );
 }
+
+/** By area; what is asked for each call whatever the card says is marked. */
+const ALLOWED_IN_A_TOOLS_THREAD = {
+  core: [
+    "answer_consultation",
+    "attach_file",
+    "capture_idea",
+    "consult",
+    "list_experiments",
+    "list_files_spaces",
+    "list_ideas",
+    "list_people",
+    "list_pipelines",
+    "list_projects",
+    "list_prompt_templates",
+    "list_roadmaps",
+    "list_routines",
+    "list_source_skills",
+    "list_stage_templates",
+    "list_tasks",
+    "open_decision",
+    "read_attachment",
+    "read_experiment",
+    "read_git_state",
+    "read_idea",
+    "read_initiative",
+    "read_office_instructions",
+    "read_prompt_template",
+    "read_repository",
+    "read_roadmap",
+    "read_role",
+    "read_routine",
+    "read_skill_update",
+    "read_stage_history",
+    "read_task",
+    "read_threads",
+  ],
+  filesSpace: [
+    "copy_in_files_space",
+    "copy_to_worktree",
+    "delete_in_files_space",
+    "list_files_space_bin",
+    "list_files_space_folder",
+    "make_files_space_folder",
+    "move_in_files_space",
+    "read_files_space_file",
+    "rename_files_space",
+    "rescan_files_space",
+    "restore_from_bin",
+    "save_attachment_to_files_space",
+    "save_to_files_space",
+    "search_files_spaces",
+    "write_files_space_file",
+  ],
+  ideas: [
+    "attach_files_space_copies_to_idea",
+    "attach_files_space_links_to_idea",
+    "drop_idea",
+    "edit_idea",
+    "plan_idea_as_task",
+    "restore_idea",
+    "shape_idea_into_initiative",
+    "shape_idea_into_task",
+  ],
+  initiatives: [
+    "add_dependency",
+    "add_task",
+    "add_to_roadmap",
+    "add_wait",
+    "archive_initiative",
+    "archive_roadmap",
+    "attach_files_space_copies_to_initiative",
+    "attach_files_space_links_to_initiative",
+    "change_roadmap",
+    "create_initiative",
+    "create_roadmap",
+    "drop_initiative",
+    "initiative_back_to_shaping",
+    "pause_initiative",
+    "remove_dependency",
+    "remove_wait",
+    "restore_initiative",
+    "restore_roadmap",
+    "resume_initiative",
+    "set_initiative_engine",
+    "start_ready_tasks",
+    "take_out_of_initiative",
+    "take_out_of_roadmap",
+    "write_initiative_outcome",
+    "write_initiative_short_name",
+  ],
+  installedApps: [
+    "back_up_installed_app",
+    "list_installed_apps",
+    "read_installed_app",
+    "read_installed_app_logs",
+    "read_installed_app_status",
+    "restart_installed_app",
+    "run_command_on_server (asked)",
+    "update_installed_app",
+  ],
+  operations: [
+    "cancel_office_restart",
+    "cancel_office_update",
+    "check_for_updates",
+    "check_github_permissions",
+    "check_grafana",
+    "run_environment_check",
+    "run_workstation_command (asked)",
+    "schedule_office_restart",
+    "schedule_office_update",
+    "sound_fire_alarm",
+    "start_bundled_grafana",
+  ],
+  projectsAndSettings: [
+    "close_pull_request",
+    "fetch_base_branch",
+    "import_issues",
+    "rerun_ci_run",
+    "start_workflow",
+  ],
+  testInstancesAndDevices: [
+    "launch_initiative_test_instance",
+    "launch_project_test_instance",
+    "lend_project_device",
+    "link_built_file",
+    "open_test_instance",
+    "remove_ended_test_instances",
+    "remove_test_instance",
+    "stop_test_instance",
+  ],
+  work: [
+    "archive_task",
+    "attach_link",
+    "change_experiment",
+    "change_task_description",
+    "change_task_kind",
+    "change_task_priority",
+    "change_task_title",
+    "choose_target_branch",
+    "choose_task_engine",
+    "copy_experiment",
+    "create_experiment",
+    "create_task",
+    "create_task_from_try",
+    "delete_view",
+    "detach_office_clone",
+    "discard_clone_changes",
+    "discard_task_changes",
+    "drop_task",
+    "fast_forward_branch",
+    "move_back_to_backlog",
+    "move_in_queue",
+    "move_task",
+    "move_to_top_of_queue",
+    "move_up_in_queue",
+    "open_bug_task_from_statement",
+    "park_task",
+    "pause_task",
+    "place_task",
+    "plan_with",
+    "release_worktree",
+    "remove_experiment",
+    "restore_task",
+    "resume_task",
+    "save_view",
+    "start_experiment (asked)",
+    "start_task",
+    "stop_experiment",
+    "stop_task",
+    "switch_to_stand_in",
+    "take_out_of_queue",
+    "unpark_task",
+    "write_commit_message",
+  ],
+};
 
 describe("the whole app, signed out", () => {
   let served: INestApplication;
@@ -492,6 +674,64 @@ describe("the whole app, signed out", () => {
       ],
       work: ["create_task"],
     });
+  });
+
+  // Every registered tool, as a Thread a Shelf tool started holds it (spec 2.19.1 › Off limits to
+  // every tool). A new tool that works there fails here until someone has weighed it.
+  it("allows these Office tools alone in a Thread a tool started, asking for each command", async () => {
+    const tools = served.get(OfficeToolRegistry, { strict: false });
+    const areas = tools.areas();
+    const { rulings } = officeToolRulingsOver(tools, {
+      setting: { kind: "allowed" },
+      thread: {
+        startedByTool: { toolId: "t", name: "Morning report", version: 1, questionId: "q" },
+      },
+    });
+    const everyTool = tools.named(
+      areas.map(({ name }) => name),
+      rulings,
+    );
+    const allowed: Record<string, string[]> = {};
+    const notRefused: string[] = [];
+    for (const [index, tool] of everyTool.entries()) {
+      const { name, area } = areas[index]!;
+      if (isAllowedInToolThread(name, tool.authority)) {
+        const held = isAlwaysAskedInToolThread(name) ? `${name} (asked)` : name;
+        (allowed[area] ??= []).push(held);
+        continue;
+      }
+      const { text } = await tool.run({} as never, anOfficeToolCall("session-1"));
+      if (!text.startsWith("Not allowed in a Thread a tool started: ")) notRefused.push(name);
+    }
+
+    expect(notRefused).toEqual([]);
+    expect(
+      Object.fromEntries(Object.entries(allowed).map(([area, names]) => [area, names.toSorted()])),
+    ).toEqual(ALLOWED_IN_A_TOOLS_THREAD);
+
+    const startTask = everyTool[areas.findIndex(({ name }) => name === "start_task")]!;
+    const started = async (answers: object) => {
+      const input = { taskId: crypto.randomUUID(), ...answers };
+      return (await startTask.run(input, anOfficeToolCall("session-1"))).text;
+    };
+    for (const answers of [
+      { onOverlap: "queue-behind" },
+      { onUsageCaps: "start-anyway" },
+      { onLimits: "start-anyway" },
+    ]) {
+      expect(await started(answers)).toMatch(/^Not allowed in a Thread a tool started: /);
+    }
+    expect(await started({})).not.toContain("Not allowed in a Thread a tool started");
+
+    const createTask = everyTool[areas.findIndex(({ name }) => name === "create_task")]!;
+    const created = async (parts: object) => {
+      const input = { title: "A Task", projectId: "none", ...parts };
+      return (await createTask.run(input, anOfficeToolCall("session-1"))).text;
+    };
+    for (const parts of [{ plan: "Do it." }, { definitionOfDone: ["It is done."] }]) {
+      expect(await created(parts)).toMatch(/^Not allowed in a Thread a tool started: /);
+    }
+    expect(await created({})).not.toContain("Not allowed in a Thread a tool started");
   });
 
   it("refuses the event stream's WebSocket on localhost", async () => {

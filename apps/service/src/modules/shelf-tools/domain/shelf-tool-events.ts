@@ -2,6 +2,7 @@ import { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { BackgroundStopReason } from "./shelf-tool.js";
 import type { ToolEvent } from "./tool-event.js";
 import type { NotificationOpens } from "./tool-notification.js";
+import type { QuestionEnding } from "./tool-question.js";
 
 /** A tool was made, changed, switched on or off, removed, restored or deleted for good. */
 export class ShelfToolChanged extends DomainEvent {
@@ -80,6 +81,41 @@ export class ShelfToolRequestAnswered extends DomainEvent {
     /** The tools behind the events of the run that asked. */
     readonly causes: readonly string[],
   ) {
+    super();
+  }
+}
+
+/** A question the tool put to a person ended, or the user declined it. */
+export class ShelfToolQuestionAnswered extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    readonly questionId: string,
+    /** Whether an open page asked it, rather than a background run. */
+    readonly byPage: boolean,
+    readonly ending: QuestionEnding,
+    /** The tools behind what made the tool ask. */
+    readonly causes: readonly string[],
+    endedAt: Date,
+  ) {
+    super(endedAt);
+  }
+}
+
+/** A tool used the tokens of its office day; told once a day, whatever is refused after. */
+export class ShelfToolTokenLimitReached extends DomainEvent {
+  constructor(
+    readonly toolId: string,
+    /** Its name as it was then. */
+    readonly name: string,
+    readonly tokenLimit: number,
+  ) {
+    super();
+  }
+}
+
+/** A user gave a tool a higher daily token limit than it had. */
+export class ShelfToolTokenLimitRaised extends DomainEvent {
+  constructor(readonly toolId: string) {
     super();
   }
 }

@@ -18,7 +18,8 @@ export interface ShareableThread {
 
 /**
  * The Threads the page bridge shares a tab with (spec 2.16): a person's chat, or a person's own
- * Thread on a Task; never a Stage Thread, a Consultation or an Initiative's Thread. Also whom a
+ * Thread on a Task; never a Stage Thread, a Consultation, an Initiative's Thread or one a Shelf tool
+ * started (spec 2.19.1). Also whom a
  * Thread belongs to, which the page bridge checks on every call.
  */
 @Injectable()
@@ -49,6 +50,7 @@ export class ShareableThreads {
 }
 
 function shareable(thread: Thread): ShareableThread | undefined {
+  if (thread.startedByTool) return undefined;
   const base = { id: thread.id, title: thread.title, roleKey: thread.roleKey };
   if (isPersonsChat(thread)) return { ...base, kind: "chat", taskId: undefined };
   if (isPersonsThread(thread) && thread.home.kind === "task") {

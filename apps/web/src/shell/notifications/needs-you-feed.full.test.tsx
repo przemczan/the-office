@@ -214,7 +214,7 @@ describe("a Tool version in Needs you", () => {
   });
 });
 
-const TOOL_REQUEST: NeedsYouItem = {
+const TOOL_REQUEST: Extract<NeedsYouItem, { kind: "tool-request" }> = {
   kind: "tool-request",
   requestId: "0b2d3c4e-5f60-4a71-8b92-c3d4e5f60718",
   tool: {
@@ -234,6 +234,47 @@ const TOOL_REQUEST: NeedsYouItem = {
   },
   waitingSince: "2026-12-24T09:00:00.000Z",
 };
+
+describe("what a tool's question brings, in Needs you", () => {
+  it("shows the question whole, for the user to allow or decline", async () => {
+    const page = await shown([
+      {
+        ...TOOL_REQUEST,
+        content: {
+          record: "question",
+          person: { roleKey: "cto", name: "Andy" },
+          question: "Is <b>this</b> urgent?",
+          material: "A log.",
+        },
+      },
+    ]);
+    const card = page.querySelector(
+      "[aria-label='The tool Advisory watch asks to put a question to Andy']",
+    );
+    expect(card?.querySelector('[aria-label="The tool\'s words"]')?.textContent).toBe(
+      "Is <b>this</b> urgent?MaterialA log.",
+    );
+    expect(
+      [...(card?.querySelectorAll("button") ?? [])].map((each) => each.firstChild?.textContent),
+    ).toEqual(["Ask Andy", "Don't ask"]);
+  });
+
+  it("names the tool and the person of a Thread where something waits", async () => {
+    const page = await shown([
+      {
+        kind: "tool-thread-decision",
+        decisionId: "1b2d3c4e-5f60-4a71-8b92-c3d4e5f60718",
+        threadId: "2b2d3c4e-5f60-4a71-8b92-c3d4e5f60718",
+        roleKey: "cto",
+        tool: { id: TOOL_REQUEST.tool.id, name: "Morning report" },
+        waitingSince: "2026-12-24T09:00:00.000Z",
+      },
+    ]);
+    expect(page.querySelector("article")?.getAttribute("aria-label")).toMatch(
+      /^In a Thread the tool Morning report started with /,
+    );
+  });
+});
 
 describe("what a tool asks to create, in Needs you", () => {
   afterEach(() => vi.unstubAllGlobals());

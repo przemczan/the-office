@@ -1,3 +1,4 @@
+import { toolBehind } from "../../../platform/events/tool-behind.js";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { anOfficeToolCall } from "../../engine/index.fixtures.js";
@@ -14,6 +15,7 @@ import type { ThreadSession } from "../domain/thread.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { anApproval, heldCallsWith, SESSION, type Setup } from "./held-calls.fixtures.js";
 import { answeredApproval, officeToolRulingsOver } from "./office-tool-rulings.fixtures.js";
+import { ToolDayLimit } from "./tool-day-limit.js";
 import { SessionPlaces } from "./session-places.js";
 
 const ALLOWED = { kind: "allowed" } as const;
@@ -1046,5 +1048,136 @@ describe("the tools a session is offered", () => {
     expect(held.text).toContain("waits on the user");
     expect(asking.ran).toEqual([]);
     expect(asking.opened).toHaveLength(1);
+  });
+});
+
+/** A stand-in for an Office action that says, or doesn't, whether it is off limits to every tool. */
+function anAction(ran: unknown[], offLimitsToTools: boolean | undefined, name = TOOL_NAME) {
+  const tool = aTaskTool(ran, [], name);
+  return {
+    ...tool,
+    authority: {
+      ...tool.authority!,
+      ...(offLimitsToTools !== undefined && { offLimitsToTools }),
+    },
+  };
+}
+
+describe("the ruling in a Thread a Shelf tool started", () => {
+  const startedByTool = {
+    toolId: "tool-1",
+    name: "Morning report",
+    version: 3,
+    questionId: "question-1",
+  };
+
+  function inThread(started: boolean, tool: OfficeTool, setting: AuthoritySetting = ALLOWED) {
+    const registry = new OfficeToolRegistry();
+    registry.register(tool);
+    const over = officeToolRulingsOver(registry, {
+      setting,
+      switchKey: "taskRecords",
+      thread: started ? { startedByTool } : {},
+    });
+    const [ruled] = registry.named([tool.name], over.rulings);
+    const run = () => ruled!.run({ taskId: "task-1", title: "New" }, anOfficeToolCall(SESSION));
+    return { ...over, run };
+  }
+
+  it("refuses what is off limits to every tool, whatever the card says, drafting nothing", async () => {
+    for (const setting of [ALLOWED, ASK_ME, PROPOSAL]) {
+      const ran: unknown[] = [];
+      const { run, opened } = inThread(true, anAction(ran, true), setting);
+      expect((await run()).text).toBe(
+        "Not allowed in a Thread a tool started: Change a Task's title. The user can ask for it in a Thread of their own.",
+      );
+      expect(ran).toEqual([]);
+      expect(opened).toEqual([]);
+    }
+  });
+
+  it("refuses an action that declares nothing", async () => {
+    const ran: unknown[] = [];
+    expect((await inThread(true, anAction(ran, undefined)).run()).text).toContain("Not allowed");
+    expect(ran).toEqual([]);
+  });
+
+  it("runs the rest by the card, and everything in a Thread of the user's own", async () => {
+    const ran: unknown[] = [];
+    await inThread(true, anAction(ran, false)).run();
+    await inThread(false, anAction(ran, true)).run();
+    expect(ran).toHaveLength(2);
+  });
+
+  it("runs a call with the tool behind it, and one in a Thread of the user's own with none", async () => {
+    const seen: unknown[] = [];
+    const watching = (name: string): OfficeTool => ({
+      ...anAction([], false, name),
+      run: () => {
+        seen.push(toolBehind());
+        return Promise.resolve({ text: "Done.", isError: false });
+      },
+    });
+    await inThread(true, watching("create_task")).run();
+    await inThread(false, watching("create_task")).run();
+    expect(seen).toEqual([
+      { toolId: "tool-1", questionId: "question-1", name: "Morning report", version: 3 },
+      undefined,
+    ]);
+  });
+
+  it("starts no Task there once the tool used its tokens for today, whatever the card says", async () => {
+    const toolDayLimit = new ToolDayLimit();
+    toolDayLimit.limitWith((toolId) => Promise.resolve(`${toolId} used its tokens.`));
+    const ran: string[] = [];
+    const callOf = async (name: string): Promise<string> => {
+      const registry = new OfficeToolRegistry();
+      registry.register({
+        ...anAction([], false, name),
+        run: () => {
+          ran.push(name);
+          return Promise.resolve({ text: "Done.", isError: false });
+        },
+      });
+      const { rulings } = officeToolRulingsOver(
+        registry,
+        { setting: ALLOWED, switchKey: "taskRecords", thread: { startedByTool } },
+        { toolDayLimit },
+      );
+      const [ruled] = registry.named([name], rulings);
+      const { text } = await ruled!.run(
+        { taskId: "task-1", title: "New" },
+        anOfficeToolCall(SESSION),
+      );
+      return text;
+    };
+    expect(await callOf("start_task")).toBe("tool-1 used its tokens.");
+    expect(await callOf("start_ready_tasks")).toBe("tool-1 used its tokens.");
+    // Running work goes on, so what moves it still works.
+    await callOf("pause_task");
+    expect(ran).toEqual(["pause_task"]);
+  });
+
+  it("refuses a hand-written tool that isn't listed, such as answer_decision", async () => {
+    const ran: unknown[] = [];
+    const handWritten = (name: string): OfficeTool => {
+      const { authority: _authority, ...tool } = aTaskTool(ran, [], name);
+      return tool;
+    };
+    expect((await inThread(true, handWritten("answer_decision")).run()).text).toContain(
+      "Not allowed in a Thread a tool started: answer_decision.",
+    );
+    expect(ran).toEqual([]);
+    await inThread(true, handWritten("read_task")).run();
+    await inThread(false, handWritten("answer_decision")).run();
+    expect(ran).toHaveLength(2);
+  });
+
+  it("asks the user for each command on a Server, even at Allowed", async () => {
+    const ran: unknown[] = [];
+    const { run, opened } = inThread(true, anAction(ran, undefined, "run_command_on_server"));
+    await run();
+    expect(ran).toEqual([]);
+    expect(opened).toHaveLength(1);
   });
 });

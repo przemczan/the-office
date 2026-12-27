@@ -29,6 +29,7 @@ import {
   pickedForAll,
   RecordedStats,
   RECORDS,
+  TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
@@ -92,6 +93,7 @@ beforeAll(async () => {
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       ...TOOL_SECRETS_PROVIDERS,
+      ...TOOL_QUESTIONS_PROVIDERS,
       { provide: Internet, useValue: new EchoingInternet() },
       ...officeRecordStandIns(stats),
       ...toolFilesProviders(),

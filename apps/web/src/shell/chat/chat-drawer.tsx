@@ -36,6 +36,7 @@ import { OpenMentionedDecisionContext } from "../record-mention.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { ShowMore } from "../show-more.tsx";
 import { dayAndClockOf } from "../time.ts";
+import { ToolMarkById, toolThatStarted } from "../tool-mark-by-id.tsx";
 import { useClosedFromOutside } from "../use-closed-from-outside.ts";
 import { useTabVisible } from "../use-tab-visible.ts";
 import { focusChatOpener } from "./chat-button.tsx";
@@ -45,6 +46,7 @@ import {
   showChatDrawerWidth,
   useChatDrawerLayout,
 } from "./chat-drawer-width.ts";
+import { StartedByToolNote } from "./started-by-tool-note.tsx";
 import { StandingDot, StandingWords } from "./chat-standing.tsx";
 import { ChatTabs } from "./chat-tabs.tsx";
 import { chatStanding } from "./chat-words.ts";
@@ -619,9 +621,11 @@ function SelectableThread({
 
 function ThreadTitleLine({ thread }: { readonly thread: ThreadSummary }): ReactNode {
   const tabShared = useTabIsSharedWith(thread.id);
+  const startedBy = toolThatStarted(thread);
   return (
     <span className="chat-thread-title">
-      <span>{thread.title ?? "New thread"}</span>
+      {startedBy !== undefined && <ToolMarkById toolId={startedBy} size="chip" />}
+      <span className="chat-thread-name">{thread.title ?? "New thread"}</span>
       {tabShared && (
         <PlainMark words="A tab is shared with this Thread">
           <Icon name="screen-share" size={13} />
@@ -780,6 +784,16 @@ function ShownThread({
       personName={personName}
       openPage={openPage}
       sharesTab
+      noteOverComposer={
+        shown && (
+          <StartedByToolNote
+            thread={shown}
+            personName={personName}
+            startingThread={startingThread}
+            onNewThread={onNewThread}
+          />
+        )
+      }
       back={
         <>
           {back}

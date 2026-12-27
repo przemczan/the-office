@@ -292,6 +292,7 @@ export const CREATE_ROUTINE_ACTION = officeAction({
   status: 201,
   area: "projectsAndSettings",
   group: "routines",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -306,6 +307,7 @@ export const CHANGE_ROUTINE_ACTION = officeAction({
   route: { method: "PUT", path: "/routines/:routineId" },
   area: "projectsAndSettings",
   group: "routines",
+  offLimitsToTools: true,
   subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
 });
 
@@ -320,6 +322,7 @@ export const SWITCH_ROUTINE_ACTION = officeAction({
   route: { method: "PUT", path: "/routines/:routineId/on" },
   area: "projectsAndSettings",
   group: "routines",
+  offLimitsToTools: true,
   subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
 });
 
@@ -335,6 +338,7 @@ export const REMOVE_ROUTINE_ACTION = officeAction({
   status: 204,
   area: "projectsAndSettings",
   group: "routines",
+  offLimitsToTools: true,
   subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
 });
 
@@ -350,6 +354,7 @@ export const RUN_ROUTINE_NOW_ACTION = officeAction({
   status: 201,
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ routineId }) => ({ kind: "routine", id: routineId }),
 });
 

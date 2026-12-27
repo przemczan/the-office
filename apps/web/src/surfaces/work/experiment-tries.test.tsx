@@ -237,6 +237,7 @@ it("shows the Agent's Thread, which nobody writes in", async () => {
     stageThread: false,
     stageContextLimits: null,
     consultation: null,
+    startedByTool: null,
     changesAllowed: null,
     answered: null,
     lastMovedAt: null,

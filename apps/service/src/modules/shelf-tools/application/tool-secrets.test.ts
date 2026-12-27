@@ -25,6 +25,7 @@ import {
   EchoingInternet,
   officeRecordStandIns,
   SwitchedAlarm,
+  TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
@@ -91,6 +92,7 @@ beforeAll(async () => {
       { provide: Internet, useValue: internet },
       { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
       ...TOOL_SECRETS_PROVIDERS,
+      ...TOOL_QUESTIONS_PROVIDERS,
       ...officeRecordStandIns(),
       ...toolFilesProviders(),
       OfficeReads,

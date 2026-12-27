@@ -192,6 +192,7 @@ export const SET_ACTION_SETTINGS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/actions" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "actions" }),
 });
 

@@ -1,14 +1,20 @@
 import { DECLARATION_DEFAULTS, type Declaration } from "../../domain/declaration.js";
 import { installedAppsOfAllowed } from "../../domain/row-installed-apps.js";
+import { peopleOfAllowed } from "../../domain/row-people.js";
 import type { DoneBy, ShelfTool } from "../../domain/shelf-tool.js";
 import { oneChoiceOf, rowProjectsOf } from "./previous-release-projects.js";
 import type { StoredDeclaration } from "./shelf-tools.schema.js";
 import type { ToolRow } from "./stored-data.js";
 
-/** The columns a change of the tool writes; those of its saved data and its events change apart. */
+/** The columns a change of the tool writes; those of its saved data, its events and its limit change apart. */
 type ToolColumns = Omit<
   ToolRow,
-  "dataFormat" | "dataRevision" | "dataChangedAt" | "eventsDropped" | "eventsLeftOut"
+  | "dataFormat"
+  | "dataRevision"
+  | "dataChangedAt"
+  | "eventsDropped"
+  | "eventsLeftOut"
+  | "limitToldOn"
 >;
 
 /** `everyProject` holds the ids of the Projects there are now. */
@@ -39,11 +45,13 @@ export function toolOf({
   backgroundStoppedAt,
   eventsDropped: _eventsDropped,
   eventsLeftOut: _eventsLeftOut,
+  limitToldOn: _limitToldOn,
   dataFormat: _dataFormat,
   dataRevision: _dataRevision,
   dataChangedAt: _dataChangedAt,
   projects,
   installedApps,
+  people,
   rowProjects,
   ...columns
 }: ToolRow): ShelfTool {
@@ -52,6 +60,7 @@ export function toolOf({
     projects: rowProjectsOf(rowProjects, projects, columns.access),
     // The release before takes an access back without them.
     installedApps: installedAppsOfAllowed(installedApps, columns.access),
+    people: peopleOfAllowed(people, columns.access),
     switchedOff: doneBy(switchedOffBy, switchedOffAt),
     removed: doneBy(removedBy, removedAt),
     backgroundStopped:

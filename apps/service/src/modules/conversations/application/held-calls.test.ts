@@ -6,6 +6,7 @@ import {
   heldCallsWith,
   anApproval,
   aHeldCallApproval,
+  type Setup,
 } from "./held-calls.fixtures.js";
 
 describe("a call behind Change Project settings", () => {
@@ -148,6 +149,25 @@ describe("a call behind Workstation commands, which takes no Proposal", () => {
 
     expect(outcome).toEqual({ kind: "held", waitingOn: "the user" });
     expect(opened).toHaveLength(1);
+  });
+});
+
+describe("a Workstation command in a Thread a Shelf tool started", () => {
+  const startedByTool = { toolId: "t", name: "Morning report", version: 3, questionId: "q" };
+  const held = (setting: Setup["setting"], thread: Setup["thread"] = { startedByTool }) =>
+    heldCallsWith({ switchKey: "workstationCommands", setting, thread });
+  const run = ({ heldCalls }: ReturnType<typeof held>) =>
+    heldCalls.holdForGroup("workstationCommands", "Workstation commands", request);
+
+  it("always waits on the user, though the card says Allowed", async () => {
+    const allowed = held({ kind: "allowed" });
+    await expect(run(allowed)).resolves.toEqual({ kind: "held", waitingOn: "the user" });
+    expect(allowed.opened).toHaveLength(1);
+    await expect(run(held({ kind: "allowed" }, {}))).resolves.toMatchObject({ kind: "proceed" });
+  });
+
+  it("stays refused at Never", async () => {
+    await expect(run(held({ kind: "never" }))).resolves.toMatchObject({ kind: "refused" });
   });
 });
 

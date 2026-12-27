@@ -599,6 +599,7 @@ export const SET_FILES_SPACE_SETTINGS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/files-spaces" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "files-spaces" }),
 });
 
@@ -616,6 +617,7 @@ export const RESCAN_FILES_SPACE_ACTION = officeAction({
   route: { method: "POST", path: "/files-spaces/:id/rescan" },
   area: "filesSpace",
   group: "readFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -670,6 +672,7 @@ export const MAKE_FILES_SPACE_FOLDER_ACTION = officeAction({
   status: 201,
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -701,6 +704,7 @@ export const WRITE_FILES_SPACE_FILE_ACTION = officeAction({
   route: { method: "POST", path: "/files-spaces/:id/files" },
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -731,6 +735,7 @@ export const MOVE_IN_FILES_SPACE_ACTION = officeAction({
   route: { method: "POST", path: "/files-spaces/:id/entries/:entryId/move" },
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
 });
 
@@ -746,6 +751,7 @@ export const COPY_IN_FILES_SPACE_ACTION = officeAction({
   status: 201,
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
 });
 
@@ -765,6 +771,7 @@ export const DELETE_IN_FILES_SPACE_ACTION = officeAction({
   status: 201,
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ entryId }) => ({ kind: "files-space-entry", id: entryId }),
 });
 
@@ -788,6 +795,7 @@ export const RESTORE_FROM_BIN_ACTION = officeAction({
   route: { method: "POST", path: "/files-spaces/:id/bin/:binItemId/restore" },
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -801,6 +809,7 @@ export const RENAME_FILES_SPACE_ACTION = officeAction({
   route: { method: "PUT", path: "/files-spaces/:id/name" },
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -841,6 +850,7 @@ export const SAVE_ATTACHMENT_TO_FILES_SPACE_ACTION = officeAction({
   status: 201,
   area: "filesSpace",
   group: "writeFiles",
+  offLimitsToTools: false,
   subject: ({ id }) => ({ kind: "files-space", id }),
 });
 
@@ -861,6 +871,7 @@ export const SET_PROJECT_SPACE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/project-space" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 

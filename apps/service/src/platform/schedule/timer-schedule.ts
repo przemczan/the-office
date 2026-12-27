@@ -1,4 +1,5 @@
 import { Logger, type BeforeApplicationShutdown } from "@nestjs/common";
+import { runWithToolBehind } from "../events/tool-behind.js";
 import { Schedule, type ScheduledJob, type Wait } from "./schedule.js";
 
 /** Node's timers take at most this long (about 24.8 days); a longer wait is armed again. */
@@ -86,7 +87,8 @@ export class TimerSchedule extends Schedule implements BeforeApplicationShutdown
 
   private async run(name: string, job: ScheduledJob): Promise<void> {
     try {
-      await job();
+      // A job runs for The Office itself, whatever call set its wait.
+      await runWithToolBehind(undefined, job);
     } catch (error) {
       this.logger.warn(`${name} failed: ${(error as Error).message}`);
     }

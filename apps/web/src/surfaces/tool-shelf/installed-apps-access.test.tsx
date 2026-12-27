@@ -71,7 +71,13 @@ function installedApp(
 const allowed = (
   asked: Pick<ShelfToolAccess, "key" | "reason">,
   installedApps: string[],
-): ShelfToolAccess => ({ ...asked, setting: "allowed", projects: null, installedApps });
+): ShelfToolAccess => ({
+  ...asked,
+  setting: "allowed",
+  projects: null,
+  installedApps,
+  people: null,
+});
 
 const WATCH: ShelfTool = {
   ...TOOL,

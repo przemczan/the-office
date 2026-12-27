@@ -95,6 +95,15 @@ describe("targetOf", () => {
     });
   });
 
+  it("opens a Decision in a Thread a tool started in the person's chat", () => {
+    const [threadId, decisionId] = [crypto.randomUUID(), crypto.randomUUID()];
+    const pointsTo = { kind: "tool-thread", roleKey: "cto", threadId, decisionId } as const;
+    expect(targetOf({ pointsTo, roleKey: "cto" })).toEqual({
+      to: "/now",
+      search: { chat: "cto", thread: threadId },
+    });
+  });
+
   it("opens a Shelf tool at its record", () => {
     const toolId = "7a1c2a3b-4d5e-4f60-8a71-9b2c3d4e5f60";
     expect(targetOf({ pointsTo: { kind: "shelf-tool", toolId }, roleKey: "receptionist" })).toEqual(

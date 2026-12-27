@@ -186,7 +186,7 @@ export function taskRecordText(
       : []),
     "",
     "Description:",
-    descriptionWords(task.description, toolBehindTask(task, links.idea), textEdits),
+    descriptionWords(task.description, toolBehindTask(task, links.idea, textEdits), textEdits),
     "",
     task.plan === "" ? "Plan:" : `Plan, ${confirmationWords(task.planConfirmed)}:`,
     task.plan === "" ? "No Plan yet." : task.plan,
@@ -346,6 +346,8 @@ export interface InitiativeRecord {
   readonly initiative: Initiative;
   /** The Idea it was shaped from; undefined for one created from none (create_initiative). */
   readonly idea?: Idea;
+  /** The edits of that Idea, which say whether a tool's words are in it; none when left out. */
+  readonly ideaEdits?: readonly RecordEdit[];
   /** Its Tasks, in the order they were added. */
   readonly tasks: readonly Task[];
   /** Every Task by its id, where the Tasks its Tasks wait for are looked up. */
@@ -381,6 +383,7 @@ export interface InitiativeRecord {
 export function initiativeRecordText({
   initiative,
   idea,
+  ideaEdits = [],
   tasks,
   blockers,
   attachments,
@@ -399,7 +402,7 @@ export function initiativeRecordText({
   return [
     `${initiative.name} (Initiative ${initiative.id})`,
     `- ${initiative.state}; spans ${projectsWords(initiativeProjectIds(tasks))}`,
-    ...(idea ? shapedFromLines(idea) : []),
+    ...(idea ? shapedFromLines(idea, ideaEdits) : []),
     ...roadmapLines(roadmap),
     ...recordWaitLines(waits),
     `- Created by ${authorWords(initiative.createdBy)} on ${initiative.createdAt.toISOString()}`,
@@ -414,7 +417,7 @@ export function initiativeRecordText({
     ...initiativePipelineLines(initiative, initiativeProjectIds(tasks), pipelineNames),
     "",
     "Outcome:",
-    outcomeWords(initiative),
+    outcomeWords(initiative, edits),
     "",
     "Tasks:",
     ...(ordinary.length === 0
@@ -488,8 +491,14 @@ function projectsWords(projectIds: readonly string[]): string {
   return projectIds.map((projectId) => `the Project ${projectId}`).join(", ");
 }
 
-export function outcomeWords({ outcome }: Initiative): string {
-  return outcome === "" ? "Not written yet." : outcome;
+/** Its outcome as an Agent reads it, one written after a tool's question marked as data. */
+export function outcomeWords(
+  { outcome, createdBy }: Initiative,
+  edits: readonly RecordEdit[] = [],
+): string {
+  if (outcome === "") return "Not written yet.";
+  const tool = toolThatWrote(createdBy, edits);
+  return tool ? toolWrittenWords(tool, "outcome", outcome, edits) : outcome;
 }
 
 /** A Task of an Initiative: its Project, state and the Tasks it waits for, looked up in `blockers`. */
@@ -550,18 +559,18 @@ export function ideaRecordText(
 }
 
 /** The Idea an Initiative was shaped from, by its title, a tool's marked as data. */
-function shapedFromLines(idea: Idea): string[] {
-  const tool = toolThatWrote(idea.capturedBy);
+function shapedFromLines(idea: Idea, edits: readonly RecordEdit[]): string[] {
+  const tool = toolThatWrote(idea.capturedBy, edits);
   return [
     `- Shaped from: ${linkedIdeaWords(idea)}`,
-    ...(tool ? [`  ${toolWrittenNote(tool, "Idea's title")}`] : []),
+    ...(tool ? [`  ${toolWrittenNote(tool, "Idea's title", edits)}`] : []),
   ];
 }
 
 /** Its notes, "None." for none, a tool's marked as data. */
 function ideaNotesWords({ notes, capturedBy }: Idea, edits: readonly RecordEdit[]): string {
   const words = notes === "" ? "None." : notes;
-  const tool = toolThatWrote(capturedBy);
+  const tool = toolThatWrote(capturedBy, edits);
   return tool ? toolWrittenWords(tool, "Idea's title and notes", words, edits) : words;
 }
 

@@ -543,6 +543,11 @@ export function withRoutine(
   return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }
 
+/** The Brief with `words` after it, as a part of its own. */
+export function briefFollowedBy(brief: Brief, words: string): Brief {
+  return briefOf(`${brief.text}\n\n${words}`);
+}
+
 const NO_REMOVED_IMAGES: ReadonlySet<string> = new Set();
 
 function briefOf(text: string): Brief {

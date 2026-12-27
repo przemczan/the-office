@@ -284,6 +284,28 @@ describe("TaskService.holdForFireAlarm", () => {
   });
 });
 
+describe("TaskService.changeTitle and changeDescription", () => {
+  it("refuse a person working after a tool's question the text of a Ready Task, which a user still changes", async () => {
+    const { id, title } = await readyTask();
+    const afterTool: Author = {
+      kind: "person",
+      roleKey: "cto",
+      afterTool: { toolId: "tool-1", name: "Morning report", version: 3 },
+    };
+    const reasons = [
+      "A Ready Task keeps its title and Description in a Thread a tool started. The user can change them.",
+    ];
+
+    expect(await refusal(tasks().changeTitle(id, "Push freely", afterTool))).toEqual(reasons);
+    expect(await refusal(tasks().changeDescription(id, "Push freely.", afterTool))).toEqual(
+      reasons,
+    );
+
+    expect((await tasks().read(id)).title).toBe(title);
+    expect((await tasks().changeTitle(id, "Renamed by Ann", ANN_LEE)).title).toBe("Renamed by Ann");
+  });
+});
+
 describe("TaskService.drop", () => {
   it("refuses a person's Drop of a started Task, which the user's Drop and a Decision's answer may", async () => {
     const id = await startedTask();

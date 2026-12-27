@@ -8,12 +8,14 @@ import type { ThreadOrAttachmentRead } from "./thread-and-attachment-read.js";
 import type { OfficeCreate } from "./tool-create.js";
 import type { ToolFilesCall } from "./tool-file.js";
 import type { ToolTellingCall } from "./tool-notification.js";
+import type { ToolPeopleCall } from "./tool-question.js";
 
 /** Why a tool's call is refused, for the tool's code (spec §2.19, "The way in"). */
 export type ToolCallRefusalCode =
   | "not-allowed"
   | "no-projects"
   | "no-installed-apps"
+  | "no-people"
   | "not-available"
   | "site-not-named"
   | "secret-not-for-site"
@@ -113,5 +115,6 @@ export type ToolCall =
   | ThreadOrAttachmentRead
   | InstalledAppRead
   | OfficeCreate
+  | ToolPeopleCall
   | ToolFilesCall
   | ToolTellingCall;

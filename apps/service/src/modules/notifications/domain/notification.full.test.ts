@@ -16,6 +16,7 @@ import {
   samePointer,
   shelfToolBackgroundStopped,
   shelfToolCreateLimit,
+  shelfToolTokenLimit,
   taskDone,
   taskFailed,
   taskNotStarted,
@@ -265,6 +266,25 @@ describe("the Notifications' content", () => {
     expect(raised(draft).channels).toEqual(["in-app"]);
     expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(draft))).toBe(true);
     expect(handles({ kind: "shelf-tool-opened", toolId: "tool-2" }, raised(draft))).toBe(false);
+  });
+
+  it("tells of a tool that used its tokens for today, until it is opened", () => {
+    const tool = { id: "tool-1", name: "Morning report" };
+    const draft = shelfToolTokenLimit(tool, 200_000, undefined);
+
+    expect([shelfToolTokenLimit(tool, 200_000, "office-manager"), draft].map(content)).toEqual([
+      [
+        "office.shelf-tool.token-limit",
+        "office-manager",
+        "I'm holding back the tool Morning report: it used its 200,000 tokens for today. It asks and starts nothing more until 00:00.",
+      ],
+      [
+        "office.shelf-tool.token-limit",
+        null,
+        "The tool Morning report used its 200,000 tokens for today. It asks and starts nothing more until 00:00.",
+      ],
+    ]);
+    expect(handles({ kind: "shelf-tool-opened", toolId: "tool-1" }, raised(draft))).toBe(true);
   });
 
   it("tells why a tool's background part was stopped, until the tool is opened", () => {

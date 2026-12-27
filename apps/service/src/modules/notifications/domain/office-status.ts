@@ -6,6 +6,13 @@ const STARTED_STATE_NAMES: Readonly<Record<string, string>> = {
   paused: "Paused",
 };
 
+/** What the user answers as a Decision, wherever it was asked. */
+const DECISION_KINDS: ReadonlySet<NeedsYouItem["kind"]> = new Set([
+  "decision",
+  "initiative-decision",
+  "tool-thread-decision",
+]);
+
 /**
  * The Office status in words, for the Office Manager to answer from (spec §2.2): what waits on the
  * user and every started Task with its Stage and person, Office-wide. Whoever is on none is free.
@@ -16,10 +23,7 @@ export function officeStatusText({ needsYou, running }: Now): string {
 
 function waitingLine(needsYou: readonly NeedsYouItem[]): string {
   const counts = [
-    counted(
-      needsYou.filter(({ kind }) => kind === "decision" || kind === "initiative-decision").length,
-      "Decision",
-    ),
+    counted(needsYou.filter(({ kind }) => DECISION_KINDS.has(kind)).length, "Decision"),
     counted(needsYou.filter(({ kind }) => kind === "gate").length, "Gate"),
     standInChoiceWords(needsYou),
     counted(needsYou.filter(({ kind }) => kind === "tool-version").length, "Tool version"),

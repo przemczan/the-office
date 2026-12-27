@@ -2,6 +2,7 @@ import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { shelfToolFileCountsSchema, shelfToolRecordRunSchema } from "./shelf-tool-background.js";
 import { shelfToolRecordNotificationSchema } from "./shelf-tool-notifications.js";
+import { shelfToolRecordQuestionSchema } from "./shelf-tool-questions.js";
 import { prioritySchema, taskKindSchema } from "./work.js";
 
 // The Ideas and Tasks a Shelf tool creates with `office.create`, as far as a user allowed (spec
@@ -58,31 +59,12 @@ export const shelfToolCreateContentSchema = z.discriminatedUnion("record", [
 ]);
 export type ShelfToolCreateContent = z.infer<typeof shelfToolCreateContentSchema>;
 
-/** A create the user answers first, which The Office's page shows over the tool, never the tool itself. */
-export const shelfToolCreateRequestSchema = z.object({
-  id: z.uuid(),
-  content: shelfToolCreateContentSchema,
-});
-export type ShelfToolCreateRequest = z.infer<typeof shelfToolCreateRequestSchema>;
-
 /**
  * POST /shelf-tools/:id/creates/:createId/answer, its body: true for Create, false for Don't create
  * it. It answers the tool's waiting call, as POST /shelf-tools/:id/calls would.
  */
 export const answerShelfToolCreateSchema = z.object({ create: z.boolean() });
 export type AnswerShelfToolCreate = z.infer<typeof answerShelfToolCreateSchema>;
-
-/** GET /shelf-tools/:id/requests: the creates asked first in the background that still wait for a user. */
-export const shelfToolRequestListSchema = z.object({
-  requests: z.array(
-    shelfToolCreateRequestSchema.extend({
-      askedAt: z.iso.datetime(),
-      /** Past it, it can't be answered any more. */
-      answerableUntil: z.iso.datetime(),
-    }),
-  ),
-});
-export type ShelfToolRequestList = z.infer<typeof shelfToolRequestListSchema>;
 
 /**
  * One create in a tool's record. `asked` is one no user answered; `refused` one The Office refused,
@@ -166,6 +148,7 @@ export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordCreateSchema,
   shelfToolRecordFilesSchema,
   shelfToolRecordNotificationSchema,
+  shelfToolRecordQuestionSchema,
   shelfToolRecordRefusedSiteSchema,
   shelfToolRecordRunSchema,
   shelfToolRecordSecretSchema,

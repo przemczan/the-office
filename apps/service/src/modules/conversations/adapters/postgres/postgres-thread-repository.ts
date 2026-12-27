@@ -54,7 +54,7 @@ import type {
 } from "../../domain/proposal.js";
 import type { ProposalChange } from "../../domain/proposal-changes.js";
 import { ProposalNotFound } from "../../domain/proposal-not-found.js";
-import type { Home, Thread, ThreadSession } from "../../domain/thread.js";
+import type { Home, StartedByTool, Thread, ThreadSession } from "../../domain/thread.js";
 import type { ThreadChange } from "../../domain/thread-changes.js";
 import { ThreadNotFound } from "../../domain/thread-not-found.js";
 import type { UserRef } from "../../domain/user.js";
@@ -452,6 +452,28 @@ export class PostgresThreadRepository extends ThreadRepository {
     return rows.map(({ initiativeId, ...read }) => ({ ...toDecision(read), initiativeId }));
   }
 
+  async openInToolThreads(): Promise<
+    readonly (Decision & { readonly startedByTool: StartedByTool })[]
+  > {
+    const rows = await this.database
+      .select({ ...DECISION_READ, startedByTool: threads.startedByTool })
+      .from(decisions)
+      .innerJoin(threads, eq(threads.id, decisions.threadId))
+      .where(
+        and(
+          eq(threads.homeKind, "chat"),
+          isNotNull(threads.startedByTool),
+          sql`${threads.startedByTool}->>'userWrote' is null`,
+          isNull(decisions.putTo),
+          unanswered,
+        ),
+      )
+      .orderBy(asc(decisions.askedAt), asc(decisions.id));
+    return rows.flatMap(({ startedByTool, ...read }) =>
+      startedByTool ? [{ ...toDecision(read), startedByTool }] : [],
+    );
+  }
+
   async unansweredOn(taskId: string): Promise<readonly Decision[]> {
     return this.unansweredWhere(eq(decisions.taskId, taskId));
   }
@@ -671,6 +693,7 @@ function toRow(thread: Thread): ThreadRow {
     startedAt: thread.startedAt,
     stageThread: thread.stageThread,
     consultation: thread.consultation ?? null,
+    startedByTool: thread.startedByTool ?? null,
     stageContextLimits: thread.stageContextLimits ?? null,
   };
 }
@@ -691,6 +714,7 @@ function toThread(row: ThreadRow, openDecisions: readonly Decision[]): Thread {
     openDecisions,
     stageThread: row.stageThread,
     consultation: row.consultation ?? undefined,
+    startedByTool: row.startedByTool ?? undefined,
     stageContextLimits: row.stageContextLimits ?? undefined,
   };
 }

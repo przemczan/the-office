@@ -1156,6 +1156,7 @@ export const CHANGE_PROJECT_LIMIT_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/project-limit" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1170,6 +1171,7 @@ export const RENAME_PROJECT_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/name" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1184,6 +1186,7 @@ export const CHANGE_PROJECT_MARK_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/mark" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1198,6 +1201,7 @@ export const CHANGE_PROJECT_FEATURES_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/features" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1212,6 +1216,7 @@ export const CHANGE_USE_PROJECT_SKILLS_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/use-project-skills" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1226,6 +1231,7 @@ export const CHANGE_PROJECT_SKILL_USE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/skill-use" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1250,6 +1256,7 @@ export const SET_PROJECT_IMAGE_FROM_REPOSITORY_ACTION = officeAction({
   status: 201,
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1267,6 +1274,7 @@ export const REMOVE_PROJECT_IMAGE_ACTION = officeAction({
   route: { method: "DELETE", path: "/projects/:projectId/images/:image/:palette" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1281,6 +1289,7 @@ export const CHANGE_PROJECT_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/engine" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1299,6 +1308,7 @@ export const USE_PROJECT_STAND_IN_ENGINES_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/use-own-stand-in-engines" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1313,6 +1323,7 @@ export const PLACE_PROJECT_STAND_IN_ENGINE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/stand-in-engines/:engineId" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1327,6 +1338,7 @@ export const REMOVE_PROJECT_STAND_IN_ENGINE_ACTION = officeAction({
   route: { method: "DELETE", path: "/projects/:projectId/stand-in-engines/:engineId" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1341,6 +1353,7 @@ export const CHANGE_DEFAULT_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/default-pipeline" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1355,6 +1368,7 @@ export const CHANGE_KIND_DEFAULT_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/kind-default-pipeline" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1369,6 +1383,7 @@ export const FETCH_BASE_BRANCH_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/base-branch/fetch" },
   area: "projectsAndSettings",
   group: "projectUpkeep",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1384,6 +1399,7 @@ export const IMPORT_ISSUES_ACTION = officeAction({
   status: 201,
   area: "projectsAndSettings",
   group: "projectUpkeep",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -1399,6 +1415,7 @@ export const CLOSE_PULL_REQUEST_ACTION = officeAction({
   status: 204,
   area: "projectsAndSettings",
   group: "projectUpkeep",
+  offLimitsToTools: false,
   subject: ({ pullRequestId }) => ({ kind: "pull-request", id: pullRequestId }),
 });
 
@@ -1419,12 +1436,14 @@ export const CHANGE_SERVER_VALUES_ACTION = officeAction({
   route: { method: "PUT", path: "/projects/:projectId/server-values/:serverName" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
 const publishingSettingsAction = {
   area: "projectsAndSettings",
   group: "publishingSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }: { projectId: string }) => ({ kind: "project" as const, id: projectId }),
 } as const;
 

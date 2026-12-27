@@ -594,6 +594,7 @@ export const HIRE_ROLE_ACTION = officeAction({
   status: 201,
   area: "peopleAndRoles",
   group: "changeRoles",
+  offLimitsToTools: true,
   subject: (input) => ({ kind: "role", id: hiredRoleKeyOf(input) }),
 });
 
@@ -608,6 +609,7 @@ export const CHANGE_ROLE_CARD_ACTION = officeAction({
   route: { method: "PUT", path: "/roles/:key/card" },
   area: "peopleAndRoles",
   group: "changeRoles",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -623,6 +625,7 @@ export const LET_GO_ROLE_ACTION = officeAction({
   status: 201,
   area: "peopleAndRoles",
   group: "changeRoles",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -638,6 +641,7 @@ export const HIRE_BACK_ROLE_ACTION = officeAction({
   status: 201,
   area: "peopleAndRoles",
   group: "changeRoles",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -659,6 +663,7 @@ export const DELETE_MEMORY_NOTE_ACTION = officeAction({
   route: { method: "DELETE", path: "/roles/:key/memory/:noteId" },
   area: "peopleAndRoles",
   group: "memoryAndAvatar",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -677,6 +682,7 @@ export const SET_AVATAR_FROM_ATTACHMENT_ACTION = officeAction({
   status: 201,
   area: "peopleAndRoles",
   group: "memoryAndAvatar",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -691,6 +697,7 @@ export const REMOVE_AVATAR_ACTION = officeAction({
   route: { method: "DELETE", path: "/roles/:key/avatar" },
   area: "peopleAndRoles",
   group: "memoryAndAvatar",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "role", id: key }),
 });
 
@@ -721,6 +728,7 @@ export const SET_DUTY_HOLDER_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/duties/:duty" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: ({ duty }) => ({ kind: "office-setting", id: `duty:${duty}` }),
 });
 

@@ -59,6 +59,9 @@ export function openLimits(
     ...(sites.length > 0
       ? ["A site it names sees whatever the tool sends it, and may let others read it."]
       : []),
+    ...(rows.some(({ key }) => key === "ask-people")
+      ? ["Whoever it asks can search the web, so what it tells them can leave that way."]
+      : []),
     "In a browser other than Chrome or Edge, its open page could pass on a few words at a time.",
     "What it reads is no secret from Agents, as they can read its log.",
   ];

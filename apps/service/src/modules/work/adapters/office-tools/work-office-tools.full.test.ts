@@ -6,6 +6,9 @@ import { CAPTURE_IDEA_TOOL } from "@the-office/contracts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { OfficeToolRegistry } from "../../../engine/index.js";
+import { EventBus } from "../../../../platform/events/event-bus.js";
+import { toolBehind } from "../../../../platform/events/tool-behind.js";
+import { TaskCreated } from "../../domain/task-events.js";
 import { AttachmentService } from "../../application/attachment-service.js";
 import { IdeaService } from "../../application/idea-service.js";
 import { InitiativeService } from "../../application/initiative-service.js";
@@ -271,6 +274,33 @@ describe("capture_idea into a Roadmap", () => {
 });
 
 describe("create_task", () => {
+  it("tells of the new Task within the call, so the Shelf tool behind it is known", async () => {
+    const behind: unknown[] = [];
+    work.app.get(EventBus).subscribe(TaskCreated, () => void behind.push(toolBehind()));
+    const startedByTool = {
+      toolId: "tool-1",
+      questionId: "question-1",
+      name: "Morning report",
+      version: 3,
+    };
+    const ruling = { rule: () => Promise.resolve({ kind: "run" as const, startedByTool }) };
+    const [tool] = work.app.get(OfficeToolRegistry).named([CREATE_TASK], ruling);
+    const input = { title: "Update Vite", description: "", projectId, kind: "chore" };
+
+    const { isError } = await tool!.run(input, anOfficeToolCall("planner-session"));
+
+    expect(isError).toBe(false);
+    expect(behind).toEqual([startedByTool]);
+    const inProject = await work.app.get(TaskService).inProject(projectId);
+    const made = inProject.find(({ title }) => title === "Update Vite");
+    expect(made?.createdBy).toMatchObject({
+      afterTool: { toolId: "tool-1", name: "Morning report", version: 3 },
+    });
+    expect((await call(READ_TASK, { taskId: made?.id })).text).toContain(
+      "after a question the tool Morning report put to them",
+    );
+  });
+
   it("creates a Task in Backlog in the person's name, with no Pipeline yet", async () => {
     const result = await call(CREATE_TASK, { title: "Fix the login redirect", projectId });
 

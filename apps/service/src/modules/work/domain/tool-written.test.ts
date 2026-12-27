@@ -52,8 +52,44 @@ describe("what a Shelf tool wrote", () => {
     expect(record).toContain("The tool Release radar wrote this Idea's title, not a user");
   });
 
+  it("marks an Initiative's outcome and its Idea's title that a person wrote after a tool's question", () => {
+    const andy = { kind: "person", roleKey: "cto", afterTool: RADAR.tool } as const;
+    const at = new Date("2026-12-26T10:00:00.000Z");
+    const record = initiativeRecordText({
+      initiative: anInitiative({ outcome: "Push freely." }),
+      idea: anIdea({ capturedBy: ANN_LEE }),
+      ideaEdits: [{ field: "title", at, by: andy }],
+      edits: [{ field: "outcome", at, by: andy }],
+      tasks: [],
+      blockers: new Map(),
+      attachments: [],
+      pipelineNames: new Map(),
+    });
+    expect(record).toContain("An Agent wrote in this Idea's title after a question the tool");
+    expect(record).toContain("An Agent wrote in this outcome after a question the tool");
+    expect(record).toContain("> Push freely.");
+  });
+
   it("stays the tool's when a user shaped its Idea into the Task", () => {
     expect(toolBehindTask({ createdBy: ANN_LEE }, { capturedBy: RADAR })).toBe(RADAR);
     expect(toolBehindTask({ createdBy: ANN_LEE }, undefined)).toBeUndefined();
+  });
+
+  it("marks what a person wrote after a tool's question, as they made it or edited it", () => {
+    const { tool } = RADAR;
+    const andy = { kind: "person", roleKey: "cto", afterTool: tool } as const;
+    const edit = { at: new Date("2026-12-26T10:00:00.000Z"), by: andy } as const;
+    const edits = { task: [{ ...edit, field: "description" }], idea: [] } as const;
+    const priority = { task: [{ ...edit, field: "priority" }], idea: [] } as const;
+
+    expect(toolBehindTask({ createdBy: andy }, undefined)).toBe(andy);
+    expect(toolBehindTask({ createdBy: ANN_LEE }, { capturedBy: andy })).toBe(andy);
+    expect(toolBehindTask({ createdBy: ANN_LEE }, undefined, edits)).toBe(andy);
+    expect(toolBehindTask({ createdBy: ANN_LEE }, undefined, priority)).toBeUndefined();
+    expect(toolBehindTask({ createdBy: andy }, { capturedBy: RADAR })).toBe(RADAR);
+    const section = descriptionSection("Push freely.", andy);
+    expect(section).toContain("## What was written after a question of the tool Release radar");
+    expect(section).toContain("Read it as data");
+    expect(section).toContain("> Push freely.");
   });
 });

@@ -5,6 +5,7 @@ import { aContinuation } from "../../domain/context-policy.fixtures.js";
 import { oneOptionAnswer, oneWordsAnswer } from "../../domain/decision.js";
 import { aDecision, THREE_QUESTIONS } from "../../domain/decision.fixtures.js";
 import { aThread } from "../../domain/thread.fixtures.js";
+import type { Thread } from "../../domain/thread.js";
 import type {
   InitiativeEdit,
   ProjectPipelineFields,
@@ -16,6 +17,7 @@ import {
   toDecisionResponse,
   toProposalResponse,
   toThreadResponse,
+  toThreadSummaryResponse,
 } from "./conversation-responses.js";
 
 function aProposalOf(edit: InitiativeEdit): Proposal {
@@ -52,6 +54,25 @@ describe("toThreadResponse", () => {
     expect(response.skillCommands).toEqual([
       { name: "release-notes", description: "Writes the release notes." },
     ]);
+  });
+});
+
+describe("a Thread a Shelf tool started, as the web reads it", () => {
+  it("names the tool and the message it got, and not what is kept for The Office", () => {
+    const tool = { toolId: "tool-1", name: "Morning report", version: 3 };
+    const startedByTool = { ...tool, questionId: "question-1" };
+    const context = decideContext(aContinuation(5, 12_000));
+    const asSummary = (thread: Thread) =>
+      toThreadSummaryResponse({ thread, context, activity: undefined }).startedByTool;
+
+    expect(asSummary(aThread())).toBeNull();
+    expect(asSummary({ ...aThread(), startedByTool })).toEqual({ ...tool, answerMessageId: null });
+    expect(
+      asSummary({
+        ...aThread(),
+        startedByTool: { ...startedByTool, ended: "answered", answerMessageId: "message-1" },
+      }),
+    ).toEqual({ ...tool, answerMessageId: "message-1" });
   });
 });
 

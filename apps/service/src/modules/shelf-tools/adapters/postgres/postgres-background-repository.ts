@@ -79,7 +79,10 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
     await this.database.transaction(async (transaction) => {
       const tool = await heldTool(transaction, toolId);
       if (!tool || !runsInBackground(tool)) return;
-      await transaction.insert(shelfToolEvents).values({ ...event, toolId });
+      await transaction
+        .insert(shelfToolEvents)
+        .values({ ...event, toolId })
+        .onConflictDoNothing();
       await settleWaiting(transaction, toolId);
     });
   }
@@ -179,7 +182,8 @@ export class PostgresBackgroundRepository extends BackgroundRepository {
         state: "running",
         startedAt: at,
         events: given.map((event) => ({
-          ...eventOf(event),
+          // The answer stays in its Thread, not in the record.
+          ...eventOf({ ...event, answer: null }),
           at: event.at.toISOString(),
           tries: event.tries + 1,
         })),
@@ -472,7 +476,7 @@ function eventsAre(toolId: string, events: readonly Pick<EventRow, "id">[]) {
 }
 
 /** The event as a tool gets it, without the fields its kind has none of. */
-function eventOf({ id, kind, record, at, from, to, created, dueTimes }: EventRow) {
+function eventOf({ id, kind, record, at, from, to, created, outcome, answer, dueTimes }: EventRow) {
   return {
     id,
     kind,
@@ -481,6 +485,8 @@ function eventOf({ id, kind, record, at, from, to, created, dueTimes }: EventRow
     ...(from !== null && { from }),
     ...(to !== null && { to }),
     ...(kind === "request.answered" && { created }),
+    ...(outcome !== null && { outcome }),
+    ...(answer !== null && { answer }),
     ...(dueTimes !== null && { dueTimes }),
   };
 }

@@ -126,6 +126,7 @@ export const CHECK_GITHUB_PERMISSIONS_ACTION = officeAction({
   route: { method: "POST", path: "/github/permissions/check" },
   area: "operations",
   group: "checks",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "github" }),
 });
 

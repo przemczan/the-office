@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   customType,
   foreignKey,
   index,
@@ -30,6 +31,9 @@ import type {
   RunEvent,
 } from "../../domain/background-run.js";
 import type { ToolInstalledApps } from "../../domain/row-installed-apps.js";
+import type { ToolPeople } from "../../domain/row-people.js";
+import type { TokenSource } from "../../domain/tool-tokens.js";
+import type { ToolQuestionOutcome, ToolQuestionState } from "../../domain/tool-question.js";
 import type { FolderLanding, FolderMoveState } from "../../domain/tool-folder.js";
 import type { AllowedSites } from "../../domain/named-sites.js";
 import type { ToolAccess } from "../../domain/tool-access.js";
@@ -76,6 +80,12 @@ export const shelfTools = pgTable(
     rowProjects: jsonb("row_projects").$type<StoredRowProjects>(),
     /** The Installed apps picked for each row that takes them. */
     installedApps: jsonb("installed_apps").$type<ToolInstalledApps>().notNull().default({}),
+    /** The people picked for each row that takes them, by the keys of their Roles. */
+    people: jsonb("people").$type<ToolPeople>().notNull().default({}),
+    /** The tokens it may use on an office day; null while no user set any. */
+    tokenLimit: integer("token_limit"),
+    /** The last office day the user was told it had used its limit. */
+    limitToldOn: text("limit_told_on"),
     /** The sites it may reach; null for the whole internet. */
     sites: jsonb("sites").$type<NonNullable<AllowedSites>>(),
     dataFormat: integer("data_format").notNull().default(1),
@@ -255,6 +265,102 @@ export const shelfToolCreates = pgTable(
   ],
 );
 
+/** The questions tools put to people (spec §2.19.1, "Asking a person"). */
+export const shelfToolQuestions = pgTable(
+  "shelf_tool_questions",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    /** Null for one asked in the background. */
+    openedBy: jsonb("opened_by").$type<UserMention>(),
+    causes: jsonb("causes").$type<readonly string[]>().notNull().default([]),
+    roleKey: text("role_key").notNull(),
+    /** Their name as the tool asked. */
+    personName: text("person_name").notNull(),
+    question: text("question").notNull(),
+    /** Kept while the user is asked; null once they answered, and for one never asked first. */
+    material: text("material"),
+    state: text("state").$type<ToolQuestionState>().notNull(),
+    /** Chosen before the Thread opens; null once it is deleted, and for one that opened none. */
+    threadId: uuid("thread_id"),
+    /** The last time, for one refused more than once. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    times: integer("times").notNull().default(1),
+    /** Who allowed or declined it. */
+    allowedBy: jsonb("allowed_by").$type<UserMention>(),
+    allowedAt: timestamp("allowed_at", { withTimezone: true }),
+    refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
+    refusal: text("refusal"),
+    /** How it ended, from then until the tool is told; under the fire alarm that waits. */
+    untoldOutcome: text("untold_outcome").$type<ToolQuestionOutcome>(),
+    untoldAnswer: text("untold_answer"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [index("shelf_tool_questions_tool").on(table.toolId, table.at, table.id)],
+);
+
+/** The Tasks people started in Threads tools started, whose Stages count toward the tool's day. */
+export const shelfToolStartedTasks = pgTable(
+  "shelf_tool_started_tasks",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    taskId: uuid("task_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    /** While it waits in the queue: taken out, it was never started. */
+    queued: boolean("queued").notNull(),
+    /** Since when it counts no more; null while it does. */
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.toolId, table.taskId] }),
+    index("shelf_tool_started_tasks_task").on(table.taskId),
+  ],
+);
+
+/** What each tool used on an office day, by the question or the Task that used it. */
+export const shelfToolDayUse = pgTable(
+  "shelf_tool_day_use",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    /** The office day, `YYYY-MM-DD`. */
+    day: text("day").notNull(),
+    source: text("source").$type<TokenSource["kind"]>().notNull(),
+    sourceId: uuid("source_id").notNull(),
+    /** Tokens; below 0 when a turn's own count lands lower than was counted the day before. */
+    used: bigint("used", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.toolId, table.day, table.sourceId] }),
+    index("shelf_tool_day_use_source").on(table.sourceId),
+  ],
+);
+
+/** The last count of each Thread that counts toward a tool's day. */
+export const shelfToolThreadCounts = pgTable(
+  "shelf_tool_thread_counts",
+  {
+    threadId: uuid("thread_id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    source: text("source").$type<TokenSource["kind"]>().notNull(),
+    sourceId: uuid("source_id").notNull(),
+    /** The tokens of its ended turns, by which a count that comes late is told. */
+    endedTurns: bigint("ended_turns", { mode: "number" }).notNull(),
+    soFar: bigint("so_far", { mode: "number" }).notNull(),
+  },
+  (table) => [index("shelf_tool_thread_counts_source").on(table.sourceId)],
+);
+
 /** The sites open tools were refused as they didn't name them (spec §2.19.1, "Checking a request"). */
 export const shelfToolRefusedSites = pgTable(
   "shelf_tool_refused_sites",
@@ -353,6 +459,9 @@ export const shelfToolEvents = pgTable(
     from: text("from"),
     to: text("to"),
     created: text("created"),
+    /** How the question ended and its answer; for `question.answered` alone. */
+    outcome: text("outcome").$type<ToolQuestionOutcome>(),
+    answer: text("answer"),
     /** How many due times it stands for; for `schedule.due` alone. */
     dueTimes: integer("due_times"),
     /** The Projects its record is in, checked again as a run starts. */

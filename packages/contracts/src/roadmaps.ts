@@ -130,6 +130,7 @@ export const CREATE_ROADMAP_ACTION = officeAction({
   status: 201,
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: () => ({ kind: "roadmap", id: NEW_ROADMAP_SUBJECT_ID }),
 });
 
@@ -152,6 +153,7 @@ export const CHANGE_ROADMAP_ACTION = officeAction({
   route: { method: "PUT", path: "/roadmaps/:roadmapId" },
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: ({ roadmapId }) => ({ kind: "roadmap", id: roadmapId }),
 });
 
@@ -166,6 +168,7 @@ export const ARCHIVE_ROADMAP_ACTION = officeAction({
   route: { method: "POST", path: "/roadmaps/:roadmapId/archive" },
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: ({ roadmapId }) => ({ kind: "roadmap", id: roadmapId }),
 });
 
@@ -180,6 +183,7 @@ export const RESTORE_ROADMAP_ACTION = officeAction({
   route: { method: "POST", path: "/roadmaps/:roadmapId/restore" },
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: ({ roadmapId }) => ({ kind: "roadmap", id: roadmapId }),
 });
 
@@ -201,6 +205,7 @@ export const ADD_TO_ROADMAP_ACTION = officeAction({
   status: 201,
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: ({ roadmapId }) => ({ kind: "roadmap", id: roadmapId }),
 });
 
@@ -215,6 +220,7 @@ export const TAKE_OUT_OF_ROADMAP_ACTION = officeAction({
   route: { method: "DELETE", path: "/roadmap-items/:itemId" },
   area: "initiatives",
   group: "roadmaps",
+  offLimitsToTools: false,
   subject: ({ itemId }) => ({ kind: "roadmap-item", id: itemId }),
 });
 

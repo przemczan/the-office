@@ -59,6 +59,7 @@ function aChatThread(n: number): ThreadSummary {
     tokens: { input: 100, output: 200, cacheRead: 0, cacheCreation: 0 },
     startedAt: "2026-11-10T10:00:00.000Z",
     consultation: null,
+    startedByTool: null,
     answered: false,
     lastMovedAt: "2026-11-10T10:00:00.000Z",
     deletionLock: null,

@@ -420,7 +420,11 @@ test("an Experiment whose command prints no score couldn't start, and says why",
     await page.goto(`/work/experiments/${id}`);
     await page.getByRole("button", { name: "Start", exact: true }).click();
     const reason = "Couldn't start: Printed no line with “score” and a number.";
-    const alert = page.getByRole("status").filter({ hasText: reason });
+    // The outcome's toast says the reason too; the page's own alert alone offers the way on.
+    const alert = page.getByRole("status").filter({
+      hasText: reason,
+      has: page.getByRole("button", { name: "Change the label", exact: true }),
+    });
     await expect(alert).toContainText("Quoted 1000 baskets, but timed none");
     await expect(
       page.getByRole("list", { name: "Checks at the start" }).getByText("Not run"),

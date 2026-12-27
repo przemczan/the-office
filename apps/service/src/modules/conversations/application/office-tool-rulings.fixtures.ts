@@ -9,13 +9,22 @@ import { aDecision } from "../domain/decision.fixtures.js";
 import { heldCallsWith, type Setup } from "./held-calls.fixtures.js";
 import { OfficeToolRulings } from "./office-tool-rulings.js";
 import type { ProposalService } from "./proposal-service.js";
+import { ToolDayLimit } from "./tool-day-limit.js";
 import type { WorkRecords } from "./work-records.js";
 
 /** The ruling step over the registry's tools, for a Planner whose Authority is as `held` says. */
 export function officeToolRulingsOver(
   registry: OfficeToolRegistry,
   held: Setup,
-  { ownTasks = [], proposals = {} }: { ownTasks?: readonly string[]; proposals?: object } = {},
+  {
+    ownTasks = [],
+    proposals = {},
+    toolDayLimit = new ToolDayLimit(),
+  }: {
+    ownTasks?: readonly string[];
+    proposals?: object;
+    toolDayLimit?: ToolDayLimit;
+  } = {},
 ) {
   const heldCalls = heldCallsWith(held);
   const work = {
@@ -29,6 +38,7 @@ export function officeToolRulingsOver(
     heldCalls.approvalHolds,
     registry,
     proposals as ProposalService,
+    toolDayLimit,
   );
   return { ...heldCalls, rulings };
 }

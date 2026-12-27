@@ -6,6 +6,7 @@ import {
 import { isInRow, NOTHING_PICKED } from "./row-projects.js";
 import type { BackgroundPart } from "./declaration.js";
 import { runsInBackground, runsOnSchedule, type ShelfTool } from "./shelf-tool.js";
+import type { ToolQuestionOutcome } from "./tool-question.js";
 import { ACCESS_KEYS, type AccessKey } from "./tool-access.js";
 
 /** What happens in The Office that a tool may be told of (spec §2.19, "Events"). */
@@ -26,7 +27,7 @@ export interface ToolEvent {
   /** The same when it is given again, so a tool can tell. */
   readonly id: string;
   readonly kind: ToolEventKind;
-  /** The record's id; for `request.answered` that of the tool's own request, for `schedule.due` the tool's. */
+  /** The record's id; for `request.answered` and `question.answered` that of the tool's own request or question, for `schedule.due` the tool's. */
   readonly record: string;
   readonly at: Date;
   /** The state before and after, for a change of state. */
@@ -34,6 +35,9 @@ export interface ToolEvent {
   readonly to?: string;
   /** The Idea or Task the user's answer made, null for none; for `request.answered` alone. */
   readonly created?: string | null;
+  /** How the question ended, and the person's message when they answered; for `question.answered` alone. */
+  readonly outcome?: ToolQuestionOutcome;
+  readonly answer?: string;
   /** How many due times it stands for, `at` being the last; for `schedule.due` alone. */
   readonly dueTimes?: number;
 }

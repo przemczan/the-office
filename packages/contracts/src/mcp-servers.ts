@@ -181,6 +181,7 @@ export const ADD_MCP_SERVER_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "mcpServers",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "mcp-server", id: name.trim() }),
 });
 
@@ -195,6 +196,7 @@ export const CHANGE_MCP_SERVER_ACTION = officeAction({
   route: { method: "PUT", path: "/mcp-servers/:name" },
   area: "library",
   group: "mcpServers",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "mcp-server", id: name }),
 });
 
@@ -219,6 +221,7 @@ export const CHANGE_MCP_SERVER_STATE_ACTION = officeAction({
   route: { method: "PUT", path: "/mcp-servers/:name/state" },
   area: "library",
   group: "mcpServers",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "mcp-server", id: name }),
 });
 
@@ -233,6 +236,7 @@ export const CHANGE_MCP_SERVER_ROLES_ACTION = officeAction({
   route: { method: "PUT", path: "/mcp-servers/:name/roles" },
   area: "library",
   group: "mcpServers",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "mcp-server", id: name }),
 });
 
@@ -248,6 +252,7 @@ export const REMOVE_MCP_SERVER_ACTION = officeAction({
   status: 204,
   area: "library",
   group: "mcpServers",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "mcp-server", id: name }),
 });
 

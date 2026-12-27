@@ -168,7 +168,7 @@ function ToolFrame({
           key={first.id}
           toolName={tool.name}
           content={first.content}
-          answer={(create) => answer(first.id, create)}
+          answer={(allow) => answer(first, allow)}
         />
       )}
       {/* After the create, as no window opens over another. */}

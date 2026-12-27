@@ -93,7 +93,7 @@ ExperimentsModule, ExperimentsModuleOptions, ExperimentCameOut, RunOutputs, Runn
 
 ### adapters/
 
-- `experiment-words.ts`: Telling, usageCapWords, checksWords, cannotStartWords, progressWords, experimentLine, experimentRecord, failedOutputWords
+- `experiment-words.ts`: Telling, usageCapWords, budgetWords, checksWords, cannotStartWords, progressWords, experimentLine, experimentRecord, failedOutputWords
 
 ### adapters/conversations/
 

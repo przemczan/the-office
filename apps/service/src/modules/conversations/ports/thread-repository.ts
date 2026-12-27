@@ -3,7 +3,7 @@ import type { Decision } from "../domain/decision.js";
 import type { Message } from "../domain/message.js";
 import type { Proposal } from "../domain/proposal.js";
 import type { ProposalChange } from "../domain/proposal-changes.js";
-import type { Home, Thread, ThreadState } from "../domain/thread.js";
+import type { Home, StartedByTool, Thread, ThreadState } from "../domain/thread.js";
 import type { ThreadChange } from "../domain/thread-changes.js";
 
 /** The Thread after a change, with its event, or undefined when nothing changed. */
@@ -194,6 +194,14 @@ export abstract class ThreadRepository {
    */
   abstract openInInitiativeThreads(): Promise<
     readonly (Decision & { readonly initiativeId: string })[]
+  >;
+
+  /**
+   * Every Decision waiting on the user in a Thread a Shelf tool started, or a Consultation called
+   * from one, while no user wrote there, the first asked first, each with that tool.
+   */
+  abstract openInToolThreads(): Promise<
+    readonly (Decision & { readonly startedByTool: StartedByTool })[]
   >;
 
   /** Every Decision on the Task still open, a Consultant's too, the first asked first. */

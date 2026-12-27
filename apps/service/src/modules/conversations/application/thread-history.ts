@@ -7,6 +7,7 @@ import {
   threadHistoryWords,
   type HistoryRecords,
 } from "../domain/thread-history-words.js";
+import { startedByToolWords } from "../domain/tool-question.js";
 import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository, type LoggedMessage } from "../ports/thread-repository.js";
 import { historyRecordsOf, personWords } from "./history-records.js";
@@ -192,6 +193,13 @@ export class ThreadHistory {
   }
 
   private async subjectOf(thread: Thread, records: HistoryRecords): Promise<string> {
+    const subject = await this.placeOf(thread, records);
+    return thread.startedByTool
+      ? `${subject}, ${startedByToolWords(thread.startedByTool)}`
+      : subject;
+  }
+
+  private async placeOf(thread: Thread, records: HistoryRecords): Promise<string> {
     const person = records.person(thread.roleKey);
     const titled = thread.title === undefined ? "" : `: "${thread.title}"`;
     switch (thread.home.kind) {

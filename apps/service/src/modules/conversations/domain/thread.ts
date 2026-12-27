@@ -168,6 +168,29 @@ export interface Consultation {
   readonly askerRoleKey: string | undefined;
 }
 
+/**
+ * The Shelf tool a Thread was started by, with a question to its person (spec §2.19.1, "Asking a
+ * person"): what is off limits to every tool is refused in it for good, whoever writes in it. A
+ * Consultation called from such a Thread carries it too.
+ */
+export interface StartedByTool {
+  readonly toolId: string;
+  /** Its name and version as it asked. */
+  readonly name: string;
+  readonly version: number;
+  /** The question it put, by its id in the tool's record. */
+  readonly questionId: string;
+  /** How the turn the question started ended; undefined while it runs. Nothing later changes it. */
+  readonly ended?: ToolQuestionOutcome;
+  /** The message the tool got as its answer, for a question that ended as answered. */
+  readonly answerMessageId?: string;
+  /** Set once a user wrote in the Thread: from then on it is theirs, but for what is off limits. */
+  readonly userWrote?: true;
+}
+
+/** How a tool's question ends in its Thread; one the user declines opens no Thread. */
+export type ToolQuestionOutcome = "answered" | "stopped" | "failed";
+
 /** One continuous exchange in a home, one engine session underneath at a time. */
 export interface Thread {
   readonly id: string;
@@ -206,6 +229,8 @@ export interface Thread {
   readonly stageThread: boolean;
   /** Undefined unless this is a Consultation. */
   readonly consultation?: Consultation | undefined;
+  /** Undefined unless a Shelf tool started it, or it is a Consultation called from such a Thread. */
+  readonly startedByTool?: StartedByTool | undefined;
   /**
    * A Stage Thread's context limits as the Stage running or last run in it resolved them, before
    * its model's window caps them (spec §2.5); undefined for No limit, on an engine that doesn't

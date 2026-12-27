@@ -15,7 +15,7 @@ import {
   startExperimentThread,
 } from "../../domain/thread-changes.js";
 import type { LoggedMessagesRange } from "../../ports/thread-repository.js";
-import { aUserMessage } from "../../domain/thread.fixtures.js";
+import { aThread, aUserMessage } from "../../domain/thread.fixtures.js";
 import { BEN_ITO } from "../../domain/user.fixtures.js";
 import {
   app,
@@ -920,5 +920,54 @@ describe("PostgresThreadRepository's Proposals", () => {
       },
       to: { authority: card.authority, name: "Ada", hardSwitches },
     });
+  });
+});
+
+describe("a Thread a Shelf tool started", () => {
+  it("keeps which tool started it", async () => {
+    const startedByTool = {
+      toolId: randomUUID(),
+      name: "Morning report",
+      version: 3,
+      questionId: randomUUID(),
+    };
+    const thread = { ...aThread(), id: randomUUID(), startedByTool };
+    await repository.add(thread);
+    expect((await repository.find(thread.id))?.startedByTool).toEqual(startedByTool);
+  });
+
+  it("lists what waits there on the user, until a user writes in it", async () => {
+    const roleKey = `role-${randomUUID()}`;
+    const startedByTool = {
+      toolId: randomUUID(),
+      name: "Morning report",
+      version: 3,
+      questionId: randomUUID(),
+    };
+    const waitingIn = async (fields: Partial<Thread>, putTo?: string) => {
+      const thread = { ...aThreadOfItsOwn(roleKey), ...fields };
+      await repository.add(thread);
+      const { thread: waiting } = await repository.update(thread.id, (latest) =>
+        openDecision(latest, {
+          context: "It matters.",
+          questions: [{ kind: "open", question: "Which one?" }],
+          id: randomUUID(),
+          askedAt: AT,
+          ...(putTo && { putTo }),
+        }),
+      );
+      return waiting.openDecisions[0]?.id;
+    };
+    const listed = await waitingIn({ startedByTool });
+    const others = [
+      await waitingIn({}),
+      await waitingIn({ startedByTool: { ...startedByTool, userWrote: true } }),
+      await waitingIn({ startedByTool }, "devops"),
+    ];
+
+    const read = await repository.openInToolThreads();
+
+    expect(read.find(({ id }) => id === listed)).toMatchObject({ roleKey, startedByTool });
+    expect(read.filter(({ id }) => others.includes(id))).toEqual([]);
   });
 });

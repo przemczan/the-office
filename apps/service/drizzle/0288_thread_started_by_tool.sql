@@ -1,0 +1,1 @@
+ALTER TABLE "threads" ADD COLUMN "started_by_tool" jsonb;

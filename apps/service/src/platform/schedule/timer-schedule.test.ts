@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runWithToolBehind, toolBehind } from "../events/tool-behind.js";
 import { TimerSchedule } from "./timer-schedule.js";
 
 const DAY_MS = 1000;
@@ -25,6 +26,24 @@ describe("TimerSchedule", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(job).toHaveBeenCalledTimes(2);
 
+    await schedule.beforeApplicationShutdown();
+  });
+
+  it("runs a job as nobody's doing, though a Shelf tool was behind the call that set it", async () => {
+    const schedule = new TimerSchedule(DAY_MS);
+    const behind: unknown[] = [];
+
+    runWithToolBehind(
+      { toolId: "tool-1", questionId: "question-1", name: "Morning report", version: 3 },
+      () =>
+        schedule.once("a job", new Date(), () => {
+          behind.push(toolBehind());
+          return Promise.resolve();
+        }),
+    );
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(behind).toEqual([undefined]);
     await schedule.beforeApplicationShutdown();
   });
 

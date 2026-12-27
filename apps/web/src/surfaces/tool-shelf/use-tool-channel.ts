@@ -2,8 +2,8 @@ import {
   shelfToolDataWebEventSchema,
   shelfToolEventWebEventSchema,
   type ShelfToolCallOutcome,
-  type ShelfToolCreateRequest,
   type ShelfToolOpenedRecord,
+  type ShelfToolRequest,
 } from "@the-office/contracts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { useEventStreamSubscriptions, useOfficeEvent } from "../../api/event-stream-provider.tsx";
@@ -23,7 +23,7 @@ export function useToolChannel(
   frame: RefObject<HTMLIFrameElement | null>,
   toolId: string,
   version: number,
-  askUser: (request: ShelfToolCreateRequest) => Promise<ShelfToolCallOutcome>,
+  askUser: (request: ShelfToolRequest) => Promise<ShelfToolCallOutcome>,
   openLink: (address: URL) => void,
   openFile: (path: string) => Promise<ShelfToolCallOutcome>,
   openRecord: (record: ShelfToolOpenedRecord) => void,

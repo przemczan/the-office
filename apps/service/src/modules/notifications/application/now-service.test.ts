@@ -15,6 +15,7 @@ import {
   ProposalDeclined,
   ProposalDrafted,
 } from "../../conversations/index.js";
+import { aThread, aUserMessage } from "../../conversations/index.fixtures.js";
 import {
   OfficeRestartScheduled,
   OfficeUpdateChecked,
@@ -536,6 +537,67 @@ describe("NowService", () => {
     waiting.versions = [];
     await events.publish(new ShelfToolChanged(toolId));
     await vi.waitFor(() => expect(announced.at(-1)?.now.needsYou).toEqual([]));
+  });
+
+  it("lists what waits in a Thread a tool started, until a user writes there", async () => {
+    const waiting = app.get(WaitingInConversationsForTests);
+    const [decisionId, threadId, toolId] = [randomUUID(), randomUUID(), randomUUID()];
+    waiting.decisions = [
+      {
+        id: decisionId,
+        threadId,
+        roleKey: "cto",
+        startedByTool: { toolId, name: "Morning report" },
+        askedAt: new Date("2026-12-24T09:00:00Z"),
+      },
+    ];
+
+    expect((await readNow()).needsYou).toEqual([
+      {
+        kind: "tool-thread-decision",
+        decisionId,
+        threadId,
+        roleKey: "cto",
+        tool: { id: toolId, name: "Morning report" },
+        waitingSince: "2026-12-24T09:00:00.000Z",
+      },
+    ]);
+
+    waiting.decisions = [];
+    const thread = aThread({
+      id: threadId,
+      startedByTool: { toolId, name: "Morning report", version: 1, questionId: randomUUID() },
+    });
+    await events.publish(
+      new MessagesLogged(thread, [aUserMessage(thread, "Go on.")], new Date(), true),
+    );
+    await vi.waitFor(() => expect(announced.at(-1)?.now.needsYou).toEqual([]));
+  });
+
+  it("lists a question a tool asks first from the background, whole", async () => {
+    const [id, toolId] = [randomUUID(), randomUUID()];
+    const content = {
+      record: "question",
+      person: { roleKey: "cto", name: "Andy" },
+      question: "Is this urgent?",
+      material: "A log.",
+    } as const;
+    app.get(ToolRequestsWaitingForTests).requests = [
+      {
+        id,
+        toolId,
+        toolName: "Advisory watch",
+        toolIcon: "radar",
+        toolColour: "blue",
+        content,
+        askedAt: new Date("2026-12-24T09:00:00Z"),
+        answerableUntil: new Date(Date.now() + 60_000),
+      },
+    ];
+
+    expect((await readNow()).needsYou).toMatchObject([
+      { kind: "tool-request", requestId: id, content },
+    ]);
   });
 
   it("lists what a tool asks to create, until it is answered", async () => {

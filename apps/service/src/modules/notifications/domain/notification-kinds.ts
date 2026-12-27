@@ -35,6 +35,7 @@ export const NOTIFICATION_KINDS = [
   "office.files-space.full",
   "office.shelf-tool.create-limit",
   "office.shelf-tool.background-stopped",
+  "office.shelf-tool.token-limit",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

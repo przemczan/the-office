@@ -486,9 +486,9 @@ export class NowService implements OnModuleInit, OnModuleDestroy {
    */
   private subscribeToShapingReplies(): void {
     this.events.subscribe(MessagesLogged, ({ thread, messages }) => {
-      if (thread.home.kind === "initiative" && messages.some(({ kind }) => kind === "user")) {
-        this.announceInBackground();
-      }
+      // A user's words also take what waits in a Thread a tool started out of Needs you.
+      const isListed = thread.home.kind === "initiative" || thread.startedByTool !== undefined;
+      if (isListed && messages.some(({ kind }) => kind === "user")) this.announceInBackground();
     });
   }
 

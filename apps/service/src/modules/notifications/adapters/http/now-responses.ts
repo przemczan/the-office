@@ -2,7 +2,7 @@ import {
   offBoardTaskKindSchema,
   shelfToolAccessKeySchema,
   shelfToolColourSchema,
-  shelfToolCreateContentSchema,
+  shelfToolRequestContentSchema,
   shelfToolIconSchema,
   shelfToolWaitReasonSchema,
   TASK_MADE_FOR,
@@ -108,6 +108,7 @@ function toNeedsYouResponse(item: NeedsYouItem): NowResponse["needsYou"][number]
       };
     }
     case "gate":
+    case "tool-thread-decision":
       return { ...item, waitingSince };
     case "tool-version": {
       const { id, name, icon, colour, isOn } = item.tool;
@@ -135,7 +136,7 @@ function toNeedsYouResponse(item: NeedsYouItem): NowResponse["needsYou"][number]
           icon: shelfToolIconSchema.parse(item.tool.icon),
           colour: shelfToolColourSchema.parse(item.tool.colour),
         },
-        content: shelfToolCreateContentSchema.parse(item.content),
+        content: shelfToolRequestContentSchema.parse(item.content),
         waitingSince,
       };
   }

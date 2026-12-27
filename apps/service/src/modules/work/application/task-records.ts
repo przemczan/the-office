@@ -8,12 +8,7 @@ import type { Task } from "../domain/task.js";
 import { taskBranchBase } from "../domain/task-branch-base.js";
 import { commitMessageOf } from "../domain/task-commit-message.js";
 import { descriptionSection } from "../domain/task-description.js";
-import {
-  NO_TEXT_EDITS,
-  toolBehindTask,
-  toolThatWrote,
-  type TextEdits,
-} from "../domain/tool-written.js";
+import { toolBehindTask, type TextEdits } from "../domain/tool-written.js";
 import { taskWhoAskedSection } from "../domain/who-asked.js";
 import { TASK_WHO_ASKED } from "../domain/work-prompt-templates.js";
 import { CheckYourselfRepository } from "../ports/check-yourself-repository.js";
@@ -124,7 +119,7 @@ export class TaskRecords {
       title: task.title,
       descriptionSection: descriptionSection(
         task.description,
-        toolBehindTask(task, links.idea),
+        toolBehindTask(task, links.idea, textEdits),
         textEdits,
       ),
       plan: task.plan,
@@ -232,12 +227,11 @@ export class TaskRecords {
     return { ...dependencies, idea, initiative, fromTry: task.fromTry };
   }
 
-  /** Who changed what a tool wrote in the Task and its Idea; nothing is read when no tool did. */
+  /** Who changed the Task and its Idea, which tells whether a tool's words are in either. */
   async textEditsOf(task: Task, { idea }: Pick<TaskLinks, "idea">): Promise<TextEdits> {
-    if (!toolBehindTask(task, idea)) return NO_TEXT_EDITS;
     const [ofTask, ofIdea] = await Promise.all([
       this.tasks.editsOf(task.id),
-      idea && toolThatWrote(idea.capturedBy) ? this.ideas.editsOf(idea.id) : [],
+      idea ? this.ideas.editsOf(idea.id) : [],
     ]);
     return { task: ofTask, idea: ofIdea };
   }

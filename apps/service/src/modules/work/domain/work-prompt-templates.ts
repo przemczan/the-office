@@ -202,11 +202,16 @@ const TASK_VARIABLES = {
     description:
       "The tool on the Tool shelf that wrote the Description, by its name; empty when none did.",
   },
+  writtenAfterTool: {
+    kind: "text",
+    description:
+      "The tool on the Tool shelf an Agent wrote in the Description after a question of, by its name; empty when none.",
+  },
 } as const;
 
 /** Over the Description, which is never the user's own words when a tool wrote it. */
 const DESCRIPTION_HEADING =
-  "## {{#writtenByTool}}What the tool {{writtenByTool}} wrote{{/writtenByTool}}{{^writtenByTool}}What the user wants, in their own words{{/writtenByTool}}";
+  "## {{#writtenByTool}}What the tool {{writtenByTool}} wrote{{/writtenByTool}}{{^writtenByTool}}{{#writtenAfterTool}}What was written after a question of the tool {{writtenAfterTool}}{{/writtenAfterTool}}{{^writtenAfterTool}}What the user wants, in their own words{{/writtenAfterTool}}{{/writtenByTool}}";
 
 const WORKTREE_VARIABLES = {
   worktree: { kind: "flag", description: "The Task has a worktree." },

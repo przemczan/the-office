@@ -376,11 +376,9 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ### A Thread a tool started
 
-> **Designed, not built yet.**
-
 - A tool allowed to [ask people](2.19.1-tool-access.md#asking-a-person) opens a Thread with one, who works there with their own Office tools and their whole Authority, but for what is [off limits to every tool](2.19.1-tool-access.md#off-limits-to-every-tool).
 - **The Office enforces it on the Thread, before the card is read:** the [one ruling step](5.4.1-engine-kinds.md#one-ruling-step) refuses a call that is off limits, whatever the person's Authority says, the Caretaker's Allowed among it, and drafts no Proposal for it. It isn't asked of the Agent.
-- `run_workstation_command` and `run_command_on_server` wait on the user's approval there, whatever the card says, as The Office can't tell what a command line does.
+- `run_workstation_command` and `run_command_on_server` wait on the user's approval there, even at Allowed on the card, as The Office can't tell what a command line does.
 - It holds for as long as the Thread does, after a user writes in it too, and for each Consultation called from it.
 - Each Office action declares whether it is off limits to tools; one that declares nothing is refused there.
 
@@ -558,7 +556,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - starting an Experiment, in Experiments ([2.21](2.21-experiments.md#the-start));
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - a tool's reading of an Installed app, in Shelf tools ([2.19.1](2.19.1-tool-access.md#in-a-test-instance));
-  - a tool's question to a person and its Start, in Shelf tools (designed, not built yet; [2.19.1](2.19.1-tool-access.md#in-a-test-instance));
+  - a tool's question to a person, in Shelf tools, and its Start (designed, not built yet; [2.19.1](2.19.1-tool-access.md#in-a-test-instance));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.

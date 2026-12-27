@@ -15,6 +15,13 @@ export type OfficeToolRuled =
       readonly allowedByConsultant?: string;
       /** What the call was ruled on, when its tool says (`OfficeToolApproval.boundTo`). */
       readonly ruledOn?: string;
+      /** The Shelf tool that started the Thread, or the one that called this Consultation; for the registry alone. */
+      readonly startedByTool?: {
+        readonly toolId: string;
+        readonly questionId: string;
+        readonly name: string;
+        readonly version: number;
+      };
     }
   | { readonly kind: "hold"; readonly words: string }
   | { readonly kind: "answered"; readonly words: string }

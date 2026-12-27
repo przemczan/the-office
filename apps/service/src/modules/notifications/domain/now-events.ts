@@ -11,7 +11,7 @@ export class NowChanged extends DomainEvent {
 /** What Shelf tools told the users changed: one came, or some were handled. */
 export class ToolMessagesChanged extends DomainEvent {}
 
-/** What Shelf tools ask to create from the background changed: one came, or one ended. */
+/** What Shelf tools ask first from the background changed: one came, or one ended. */
 export class ToolRequestsChanged extends DomainEvent {
   constructor(
     /** All that wait for the user now. */

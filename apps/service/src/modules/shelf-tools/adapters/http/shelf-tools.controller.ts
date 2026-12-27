@@ -23,6 +23,7 @@ import {
   type ShelfToolList,
   type ShelfToolLook,
   type ShelfToolPagePass,
+  type ShelfToolPeople,
   type ShelfToolsReadingApp,
 } from "@the-office/contracts";
 import type { Request } from "express";
@@ -86,6 +87,12 @@ export class ShelfToolsController {
     @Param(new ContractPipe(appParamsSchema)) { appId }: z.infer<typeof appParamsSchema>,
   ): Promise<ShelfToolsReadingApp> {
     return toReadingAppResponse(await this.tools.readingApp(appId));
+  }
+
+  /** Who a user may pick for a tool to ask. */
+  @Get("shelf-tools-people")
+  async people(): Promise<ShelfToolPeople> {
+    return { people: [...(await this.tools.askablePeople())] };
   }
 
   @Get("shelf-tools/:toolId")

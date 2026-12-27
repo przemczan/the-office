@@ -5,7 +5,9 @@ import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
 import { instanceIdOf, officeLabels } from "../run-environments/index.js";
 import { ConversationsSessionMakers } from "./adapters/conversations/conversations-session-makers.js";
 import { ConversationsToolThreads } from "./adapters/conversations/conversations-tool-threads.js";
+import { ConversationsOfficePeople } from "./adapters/conversations/conversations-office-people.js";
 import { ConversationsOfficeThreads } from "./adapters/conversations/conversations-office-threads.js";
+import { ToolQuestionEvents } from "./adapters/conversations/tool-question-events.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import { FolderExampleTools } from "./adapters/files/folder-example-tools.js";
 import { FolderOfficeFonts } from "./adapters/files/folder-office-fonts.js";
@@ -33,6 +35,8 @@ import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-opera
 import { PostgresBackgroundRepository } from "./adapters/postgres/postgres-background-repository.js";
 import { PostgresRefusedSitesRepository } from "./adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresSecretUsesRepository } from "./adapters/postgres/postgres-secret-uses-repository.js";
+import { PostgresToolQuestionsRepository } from "./adapters/postgres/postgres-tool-questions-repository.js";
+import { PostgresToolTokensRepository } from "./adapters/postgres/postgres-tool-tokens-repository.js";
 import { PostgresToolSecretsRepository } from "./adapters/postgres/postgres-tool-secrets-repository.js";
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
@@ -70,9 +74,12 @@ import { ToolFolderViews } from "./application/tool-folder-views.js";
 import { ToolFolders } from "./application/tool-folders.js";
 import { ToolNotifications } from "./application/tool-notifications.js";
 import { ToolPages } from "./application/tool-pages.js";
+import { ToolQuestions } from "./application/tool-questions.js";
+import { ToolRequests } from "./application/tool-requests.js";
 import { ToolRecord } from "./application/tool-record.js";
 import { ToolRuns } from "./application/tool-runs.js";
 import { ToolScheduleClock } from "./application/tool-schedule-clock.js";
+import { ToolTokens } from "./application/tool-tokens.js";
 import { BackgroundContainers } from "./ports/background-containers.js";
 import { BackgroundRepository } from "./ports/background-repository.js";
 import { ExampleTools } from "./ports/example-tools.js";
@@ -82,6 +89,7 @@ import { OfficeAttachments } from "./ports/office-attachments.js";
 import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
+import { OfficePeople } from "./ports/office-people.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OfficeThreads } from "./ports/office-threads.js";
@@ -97,6 +105,8 @@ import { ToolFileChangesRepository } from "./ports/tool-file-changes-repository.
 import { ToolFileStore } from "./ports/tool-file-store.js";
 import { ToolNotificationsRepository } from "./ports/tool-notifications-repository.js";
 import { ToolFolderRepository } from "./ports/tool-folder-repository.js";
+import { ToolQuestionsRepository } from "./ports/tool-questions-repository.js";
+import { ToolTokensRepository } from "./ports/tool-tokens-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
 import { ToolsFolderSetting } from "./ports/tools-folder-setting.js";
 
@@ -107,6 +117,7 @@ export interface ShelfToolsModuleOptions {
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
    * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs;
    * for the Threads and Attachments they read, Conversations' `WorkThreadReadings` and Work's `AttachmentReadings`;
+   * for the people they ask, Conversations' `ToolQuestionThreads` and `ToolDayLimit`;
    * for the repositories they read, GitHub's `GitHubRepositoryReads`; for the apps they read, Installed apps' `InstalledAppsForTools`; for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
    */
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
@@ -150,6 +161,7 @@ export class ShelfToolsModule {
         { provide: OfficeProjects, useClass: ProjectsOfficeProjects },
         { provide: OfficeWork, useClass: WorkOfficeWork },
         { provide: OfficeRepositories, useClass: GitHubOfficeRepositories },
+        { provide: OfficePeople, useClass: ConversationsOfficePeople },
         { provide: OfficeThreads, useClass: ConversationsOfficeThreads },
         { provide: OfficeAttachments, useClass: WorkOfficeAttachments },
         { provide: OfficeInstalledApps, useClass: InstalledAppsOfficeInstalledApps },
@@ -160,6 +172,8 @@ export class ShelfToolsModule {
         { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
         { provide: ToolFileChangesRepository, useClass: PostgresToolFileChangesRepository },
         { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
+        { provide: ToolQuestionsRepository, useClass: PostgresToolQuestionsRepository },
+        { provide: ToolTokensRepository, useClass: PostgresToolTokensRepository },
         { provide: ToolFolderRepository, useClass: PostgresToolFolderRepository },
         { provide: ToolFileStore, useClass: FilesSpacesToolFileStore },
         { provide: ToolsFolderSetting, useClass: FilesSpacesToolsFolderSetting },
@@ -204,13 +218,25 @@ export class ShelfToolsModule {
         ToolFolderViews,
         ToolNotifications,
         ToolPages,
+        ToolQuestionEvents,
+        ToolQuestions,
+        ToolRequests,
         ToolRecord,
         ToolRuns,
         ToolScheduleClock,
+        ToolTokens,
         UsersOwnTab,
         WorkToolEvents,
       ],
-      exports: [OfficeStatsRegistry, ShelfTools, ToolCreates, ToolRuns, ToolScheduleClock],
+      exports: [
+        OfficeStatsRegistry,
+        ShelfTools,
+        ToolCreates,
+        ToolQuestions,
+        ToolRequests,
+        ToolRuns,
+        ToolScheduleClock,
+      ],
     };
   }
 }

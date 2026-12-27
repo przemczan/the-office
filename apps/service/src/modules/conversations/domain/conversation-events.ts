@@ -10,7 +10,7 @@ import type {
   SubAgentMessage,
   SubAgentOrProcess,
 } from "./sub-agents-and-processes.js";
-import type { Thread } from "./thread.js";
+import type { StartedByTool, Thread, ToolQuestionOutcome } from "./thread.js";
 
 export class ThreadStarted extends DomainEvent {
   constructor(readonly thread: Thread) {
@@ -82,6 +82,23 @@ export class DeliveryMarked extends DomainEvent {
 export class TurnEnded extends DomainEvent {
   constructor(
     readonly thread: Thread,
+    endedAt: Date,
+  ) {
+    super(endedAt);
+  }
+}
+
+/**
+ * The turn a Shelf tool's question started ended, and with it the question (spec §2.19.1, "Asking a
+ * person"): `thread.startedByTool.ended` says how. Published once a question.
+ */
+export class ToolQuestionEnded extends DomainEvent {
+  constructor(
+    readonly thread: Thread,
+    readonly startedByTool: StartedByTool,
+    readonly outcome: ToolQuestionOutcome,
+    /** The person's message; undefined unless they answered. */
+    readonly answer: string | undefined,
     endedAt: Date,
   ) {
     super(endedAt);

@@ -381,6 +381,7 @@ export class Consultations implements OnModuleInit {
       home,
       roleKey: consultantKey,
       title: consultationTitle(askerName, consultant.card.name),
+      startedByTool: asker.startedByTool,
     };
     const { thread, event } = startConsultationThread(
       randomUUID(),

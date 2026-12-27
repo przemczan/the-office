@@ -104,6 +104,7 @@ export const SAVE_PROMPT_TEMPLATE_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/prompt-templates/:key" },
   area: "library",
   group: "promptTemplates",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "prompt-template", id: key }),
 });
 
@@ -117,6 +118,7 @@ export const RESET_PROMPT_TEMPLATE_ACTION = officeAction({
   route: { method: "DELETE", path: "/settings/prompt-templates/:key" },
   area: "library",
   group: "promptTemplates",
+  offLimitsToTools: true,
   subject: ({ key }) => ({ kind: "prompt-template", id: key }),
 });
 

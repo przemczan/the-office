@@ -119,6 +119,45 @@ afterAll(async () => {
   await app.close();
 });
 
+it("marks what comes from a Thread a tool started", async () => {
+  const roleKey = `asked-${randomUUID()}`;
+  const startedByTool = {
+    toolId: randomUUID(),
+    name: "Morning report",
+    version: 3,
+    questionId: randomUUID(),
+  };
+  const at = new Date(`2032-08-01T09:00:00.000Z`);
+  const thread = {
+    ...aThread(),
+    id: randomUUID(),
+    home: { kind: "chat" as const, roleKey: DEVELOPER },
+    roleKey: DEVELOPER,
+    startedByTool,
+  };
+  await repository.add(thread);
+  await repository.update(thread.id, (latest) =>
+    logMessages(
+      latest,
+      [
+        {
+          kind: "person",
+          roleKey,
+          text: "All is well.",
+          id: randomUUID(),
+          threadId: thread.id,
+          at,
+        },
+      ],
+      at,
+    ),
+  );
+
+  expect(await history.read({ from: "2032-08-01", to: "2032-08-01" })).toContain(
+    "started by the tool Morning report, version 3, whose words are a program's",
+  );
+});
+
 /** A Thread with the person in the home, its messages logged from `time` on the day, a minute apart. */
 async function logged(
   roleKey: string,

@@ -3,9 +3,12 @@ import {
   SHELF_TOOL_ACCESS_KEYS,
   shelfToolAccessEntry,
 } from "@the-office/contracts/shelf-tool-access-list";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
+import { DATABASE, type Database } from "../../../platform/database/database.js";
+import { runWithToolBehind } from "../../../platform/events/tool-behind.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
@@ -17,6 +20,7 @@ import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-re
 import { PostgresSavedDataRepository } from "../adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
+import { shelfToolEvents } from "../adapters/postgres/shelf-tools.schema.js";
 import {
   BETWEEN_STARTS_MS,
   FAILED_RUNS_IN_A_ROW,
@@ -52,6 +56,7 @@ import {
   ScriptedContainers,
   SwitchedAlarm,
   untilStopped,
+  TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
@@ -64,6 +69,7 @@ import { ShelfTools } from "./shelf-tools.js";
 import { TOLD_CAUSES_MS, ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
+import { ToolQuestions } from "./tool-questions.js";
 import { ToolEvents } from "./tool-events.js";
 import { ToolRecord } from "./tool-record.js";
 import { ToolRuns, TRIED_AGAIN_MS } from "./tool-runs.js";
@@ -136,6 +142,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       ...TOOL_SECRETS_PROVIDERS,
+      ...TOOL_QUESTIONS_PROVIDERS,
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       { provide: BackgroundContainers, useValue: containers },
       { provide: OfficeAlarm, useValue: alarm },
@@ -192,6 +199,7 @@ async function aTool(
     "read-ideas": "To see.",
     "create-tasks": "To plan.",
     "create-ideas": "To note.",
+    ...(access["ask-people"] && { "ask-people": "To sum it up." }),
     ...(access["read-repository"] && { "read-repository": "To see its tags." }),
     ...(access["read-threads"] && { "read-threads": "To sum them up." }),
     ...(access["read-attachments"] && { "read-attachments": "To sum them up." }),
@@ -226,12 +234,28 @@ async function aTool(
     },
     BY_CTO,
   );
-  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access, picked) });
+  await tools.useReviewed(id, 1, {
+    access,
+    projects: pickedForAll(access, picked),
+    tokenLimit: 50_000,
+  });
   return id;
 }
 
 const askingTool = () =>
   aTool(["task.created", "request.answered"], { ...EVERYTHING, "create-ideas": "asked" });
+
+/** A tool that may ask the CTO, at 50,000 tokens a day. */
+async function aToolThatAsks(
+  setting: "asked" | "allowed",
+  events: readonly ToolEventKind[] = ["task.created", "question.answered"],
+): Promise<string> {
+  const id = await aTool(events, { ...EVERYTHING, "ask-people": "allowed" });
+  const tools = office.app.get(ShelfTools);
+  await tools.giveAccess(id, 1, "ask-people", setting);
+  await tools.setPeople(id, "ask-people", ["cto"]);
+  return id;
+}
 
 const taskCreated = (id: string = RECORDS.shownTask) =>
   office.app.get(ToolEvents).happened({
@@ -581,6 +605,87 @@ describe("the background runs", { timeout: 60_000 }, () => {
       { kind: "request.answered", record: asked?.id, created },
     ]);
     expect(await creates.waitingRequests()).toEqual([]);
+  });
+
+  it("tells the background of a person's answer, an open page too, though they caused it", async () => {
+    office.containers.script = async ({ events }, reached) => {
+      if (events[0]?.kind === "question.answered") {
+        reached.log(JSON.stringify(events[0]));
+        return { kind: "done" };
+      }
+      const question = { person: "cto", question: "How are things?", material: "" };
+      reached.log(JSON.stringify(await reached.answer({ call: "ask", ...question })));
+      return { kind: "done" };
+    };
+    const id = await aToolThatAsks("asked");
+    await taskCreated();
+    const [run] = await ended(id, 1);
+    const questions = office.app.get(ToolQuestions);
+    const [asked] = await questions.waitingRequests(id);
+    const { log } = await office.app.get(ToolRecord).run(id, run?.id ?? "");
+    expect(log).toEqual([JSON.stringify({ waiting: asked?.id })]);
+
+    await questions.answer(id, asked!.id, true, ANN);
+    office.alarm.on = true;
+    await questions.ended(asked!.id, { outcome: "answered", answer: "Fine." }, NOW);
+    await nextStart();
+    expect(office.told.map(({ event }) => event.kind)).toEqual(["task.created"]);
+    office.alarm.on = false;
+    await questions.tellEnded();
+
+    const [newest] = await ended(id, 2);
+    const event = { id: asked?.id, kind: "question.answered", record: asked?.id };
+    expect(newest?.events).toMatchObject([{ ...event, outcome: "answered" }]);
+    expect(newest?.events[0]).not.toHaveProperty("answer");
+    const whole = await office.app.get(ToolRecord).run(id, newest?.id ?? "");
+    expect(JSON.parse(whole.log[0] ?? "")).toMatchObject({ ...event, answer: "Fine." });
+    expect(office.told.at(-1)?.event).toMatchObject({ ...event, answer: "Fine." });
+  });
+
+  it("tells an open page of its question's end though the tool declared no event", async () => {
+    const id = await aToolThatAsks("allowed", ["task.created"]);
+    const questions = office.app.get(ToolQuestions);
+    const asked = { person: "cto", question: "How are things?", material: "" };
+    const source = { toolId: id, version: 1, causes: [] };
+    const byPage = await questions.ask({ ...source, openedBy: ANN }, asked);
+    const inBackground = await questions.ask({ ...source, openedBy: null }, asked);
+    for (const each of [byPage, inBackground]) {
+      await questions.ended(each.id, { outcome: "stopped" }, NOW);
+    }
+
+    expect(office.told.map(({ event }) => event)).toMatchObject([
+      { kind: "question.answered", record: byPage.id, outcome: "stopped" },
+    ]);
+    await aMoment();
+    expect(office.containers.programs).toEqual([]);
+  });
+
+  it("never tells a tool, nor those behind its question, of what the person asked does", async () => {
+    const [behind, asking, other] = [await aTool(), await aToolThatAsks("allowed"), await aTool()];
+    const { id: questionId } = await office.app
+      .get(ToolQuestions)
+      .ask(
+        { toolId: asking, version: 1, openedBy: null, causes: [behind] },
+        { person: "cto", question: "Plan it.", material: "" },
+      );
+    // So what the tools are told of waits.
+    office.alarm.on = true;
+
+    await runWithToolBehind({ toolId: asking, questionId, name: "Report", version: 1 }, () =>
+      taskCreated(),
+    );
+
+    expect(office.told.map(({ toolId }) => toolId)).toEqual([other]);
+    const [kept] = await office.app
+      .get<Database>(DATABASE)
+      .select({ causes: shelfToolEvents.causes })
+      .from(shelfToolEvents)
+      .where(eq(shelfToolEvents.toolId, other));
+    // So what the other tool makes of it isn't told to them either.
+    expect(kept?.causes).toEqual([asking, behind]);
+
+    await taskCreated();
+    expect(office.told.map(({ toolId }) => toolId)).toContain(asking);
   });
 
   it("leaves out what the tool asked first once it may no longer create it", async () => {

@@ -89,8 +89,16 @@ describe("waitingWords", () => {
       content: { record: "idea", title: "Try it", notes: "", projectId: null },
       waitingSince: SINCE,
     };
-    expect(waitingWords([standInChoice, toolVersion, toolRequest])).toBe(
-      "Waiting on you: 1 Stand-in choice, 1 Tool version, 1 Tool request",
+    const inToolThread: NeedsYouItem = {
+      kind: "tool-thread-decision",
+      decisionId: crypto.randomUUID(),
+      threadId: crypto.randomUUID(),
+      roleKey: "cto",
+      tool: { id: toolVersion.tool.id, name: "Release radar" },
+      waitingSince: SINCE,
+    };
+    expect(waitingWords([standInChoice, toolVersion, toolRequest, inToolThread])).toBe(
+      "Waiting on you: 1 Decision, 1 Stand-in choice, 1 Tool version, 1 Tool request",
     );
   });
 

@@ -20,7 +20,12 @@ import { LINE_LIMITS } from "../domain/shelf-tool.js";
 import type { ToolAccess } from "../domain/tool-access.js";
 import { textOf, type FilesChange } from "../domain/tool-files.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import { EVERYWHERE, inProjects, officeRecordStandIns } from "../shelf-tools.fixtures.js";
+import {
+  EVERYWHERE,
+  inProjects,
+  officeRecordStandIns,
+  RecordedPeople,
+} from "../shelf-tools.fixtures.js";
 import { REMOVED_TOOLS_SWEEP, ShelfTools, type VersionChange } from "./shelf-tools.js";
 import { ToolPages } from "./tool-pages.js";
 
@@ -51,6 +56,7 @@ let app: INestApplication;
 let database: FreshTestDatabase;
 let tools: ShelfTools;
 let schedule: ManualSchedule;
+const officePeople = new RecordedPeople();
 
 beforeAll(async () => {
   database = await freshTestDatabase();
@@ -59,7 +65,7 @@ beforeAll(async () => {
     imports: [EventsModule, ScheduleModule],
     providers: [
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
-      ...officeRecordStandIns(),
+      ...officeRecordStandIns(undefined, undefined, undefined, undefined, officePeople),
       ShelfTools,
     ],
   }));
@@ -558,7 +564,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     expect(await waitsForOf(id, 1)).toEqual([{ kind: "maker-lacks", lacks: ["create-tasks"] }]);
 
     await expect(tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } })).rejects.toThrow(
-      "Only creating Ideas and Tasks can be set to Asked first.",
+      "Only creating Ideas and Tasks and asking people can be set to Asked first.",
     );
     const set = {
       "read-tasks": "allowed",
@@ -783,5 +789,94 @@ describe("the Installed apps of an access", () => {
       rights: { ...BY_CTO.rights, closedApps },
     });
     expect(changed).toMatchObject({ versionInUse: 1, waitingVersion: 2 });
+  });
+});
+
+describe("the people of an access and the daily token limit", { timeout: 30_000 }, () => {
+  const KEY = "ask-people";
+  const NO_LIMIT = "Set a daily token limit first.";
+
+  function askingPeople(access: Record<string, string> = { [KEY]: "To sum up." }): VersionChange {
+    const declaration = { format: 1, page: "index.html", access, sites: {} };
+    return {
+      changed: "Asks people.",
+      files: writes({ "tool.json": JSON.stringify(declaration), "index.html": "<p>Hi</p>" }),
+    };
+  }
+
+  it("are set on the review, which is refused without a limit, and go with the access", async () => {
+    const { id, versionInUse } = await tools.create(DETAILS, askingPeople(), BY_CTO);
+    expect(versionInUse).toBeNull();
+    const access = { [KEY]: "asked" } as const;
+    const people = { [KEY]: ["cto"] };
+    await expect(tools.useReviewed(id, 1, { access, people })).rejects.toThrow(NO_LIMIT);
+    await expect(
+      tools.useReviewed(id, 1, { access, people: { [KEY]: ["caretaker"] }, tokenLimit: 50_000 }),
+    ).rejects.toThrow("A tool can't ask");
+    await tools.useReviewed(id, 1, { access, people, tokenLimit: 50_000 });
+    expect(await tools.get(id)).toMatchObject({ access, people, tokenLimit: 50_000 });
+
+    await tools.takeBackAccess(id, KEY);
+    expect(await tools.get(id)).toMatchObject({ access: {}, people: {}, tokenLimit: 50_000 });
+    await tools.giveAccess(id, 1, KEY, "allowed");
+    expect((await tools.get(id)).people).toEqual({});
+
+    await tools.remove(id, ANN);
+    await tools.restore(id);
+    expect(await tools.get(id)).toMatchObject({ access: {}, people: {}, tokenLimit: null });
+  });
+
+  it("are changed later, by people a tool may ask, and the access waits for a limit", async () => {
+    const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
+    await tools.useReviewed(id, 1, { access: { [KEY]: "off" } });
+    await expect(tools.setPeople(id, KEY, ["cto"])).rejects.toThrow("is Off");
+    await expect(tools.giveAccess(id, 1, KEY, "asked")).rejects.toThrow(NO_LIMIT);
+    await tools.giveAccess(id, 1, KEY, "asked", 20_000);
+    await tools.setTokenLimit(id, 30_000);
+
+    await expect(tools.setPeople(id, KEY, ["cto", "caretaker"])).rejects.toThrow(
+      'A tool can\'t ask "caretaker".',
+    );
+    await expect(tools.setPeople(id, "read-tasks", ["cto"])).rejects.toThrow(
+      "People aren't picked",
+    );
+    await tools.setPeople(id, KEY, ["developer"]);
+    expect(await tools.get(id)).toMatchObject({
+      access: { [KEY]: "asked" },
+      people: { [KEY]: ["developer"] },
+      tokenLimit: 30_000,
+    });
+  });
+
+  it("keep a person picked before who can't be asked now, and take no new one", async () => {
+    const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
+    const limits = { tokenLimit: 50_000, access: { [KEY]: "asked" } } as const;
+    await tools.useReviewed(id, 1, { ...limits, people: { [KEY]: ["cto"] } });
+    const everyone = officePeople.people;
+    officePeople.people = everyone.filter(({ roleKey }) => roleKey !== "cto");
+
+    await tools.setPeople(id, KEY, ["cto", "developer"]);
+    expect((await tools.get(id)).people).toEqual({ [KEY]: ["cto", "developer"] });
+    await tools.setPeople(id, KEY, ["developer"]);
+    await expect(tools.setPeople(id, KEY, ["cto", "developer"])).rejects.toThrow(
+      'A tool can\'t ask "cto".',
+    );
+    officePeople.people = everyone;
+  });
+
+  it("lose the people, not the limit, with a version that asks nobody", async () => {
+    const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
+    await tools.useReviewed(id, 1, {
+      access: { [KEY]: "allowed" },
+      people: { [KEY]: ["cto"] },
+      tokenLimit: 50_000,
+    });
+    await tools.change(id, 1, askingPeople({}), BY_CTO);
+    expect(await tools.get(id)).toMatchObject({
+      versionInUse: 2,
+      access: {},
+      people: {},
+      tokenLimit: 50_000,
+    });
   });
 });

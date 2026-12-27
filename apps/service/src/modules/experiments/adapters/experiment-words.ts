@@ -52,6 +52,10 @@ export function usageCapWords({
   return `${fiveHour}% of the 5-hour window, ${sevenDay}% of the 7-day window, ${dailyCap}% of a Daily cap`;
 }
 
+export function budgetWords({ tries, tokens }: Pick<ExperimentSetup, "tries" | "tokens">): string {
+  return `${tries === null ? "no limit in tries" : triesWords(tries)}, ${tokens === null ? "no limit in tokens" : `${tokens} tokens`}`;
+}
+
 export function checksWords(checks: readonly ExperimentCheck[]): string {
   return checks.map(checkWords).join("\n");
 }
@@ -178,7 +182,7 @@ export function experimentLine(read: ExperimentRead, telling: Telling): string {
 /** An Experiment's whole record, but its final check, of which it says only that there is one. */
 export function experimentRecord(read: ExperimentRead, telling: Telling): string {
   const { experiment, hasFinalCheck, personName, engine } = read;
-  const { tries, tokens, endAfterNothingBetter } = experiment;
+  const { endAfterNothingBetter } = experiment;
   return [
     `${experiment.title} (id ${experiment.id}), an Experiment of the Project ${experiment.projectId}`,
     `- State: ${STATE_WORDS[experiment.state]}. ${progressWords(read, telling)}.`,
@@ -191,7 +195,7 @@ export function experimentRecord(read: ExperimentRead, telling: Telling): string
     `- Smallest improvement: ${experiment.smallestImprovement}%`,
     `- Files that may change: ${listed(experiment.filesThatMayChange)}`,
     `- Never these: ${listed(experiment.lockedFiles)}`,
-    `- Budget: ${tries === null ? "no limit in tries" : `${tries} tries`}, ${tokens === null ? "no limit in tokens" : `${tokens} tokens`}`,
+    `- Budget: ${budgetWords(experiment)}`,
     `- Ends after tries in a row with nothing better: ${endAfterNothingBetter ?? "never"}`,
     `- Who makes the tries: ${personName ?? "nobody"} (Role ${experiment.roleKey ?? "none"})`,
     `- Engine: ${engine ? `${engine.name} (id ${engine.engineId})` : "none"}`,

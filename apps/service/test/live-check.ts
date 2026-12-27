@@ -64,6 +64,8 @@ export function messageLine(message: Message): string {
       return `tool ${message.tool}: ${message.summary}`;
     case "context":
       return `context ${message.move} (${message.reason}), context ${message.contextTokens}, brief ${message.briefTokens}`;
+    case "tool-question":
+      return `the tool ${message.toolName} asks: ${message.question.replaceAll("\n", " / ")}`;
     case "failure":
       return `failure: ${message.reason}`;
     case "usage-window-used-up":

@@ -100,6 +100,7 @@
 - `domain-event.ts`: DomainEvent, DomainEventClass
 - `event-bus.ts`: EventHandler, Unsubscribe, EventBus
 - `events.module.ts`: EventsModule
+- `tool-behind.ts`: ToolBehind, runWithToolBehind, toolBehind, toolWrittenAfter
 - Tests: event-bus.test.ts
 
 ### external-calls/

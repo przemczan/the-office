@@ -35,6 +35,7 @@ import type {
   Consultation,
   ContextOverride,
   Home,
+  StartedByTool,
   ThreadState,
   TokenTotals,
 } from "../../domain/thread.js";
@@ -152,6 +153,8 @@ export const threads = pgTable(
     stageThread: boolean("stage_thread").notNull().default(false),
     /** Set for a Consultation: the Decision it answers and the Agent who asked it. */
     consultation: jsonb("consultation").$type<Consultation>(),
+    /** Set for a Thread a Shelf tool started, and for a Consultation called from one. */
+    startedByTool: jsonb("started_by_tool").$type<StartedByTool>(),
     /** A Stage Thread's context limits, as the Stage running or last run in it resolved them. */
     stageContextLimits: jsonb("stage_context_limits").$type<StageContextLimits>(),
   },

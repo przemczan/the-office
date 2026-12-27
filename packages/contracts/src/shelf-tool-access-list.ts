@@ -11,7 +11,8 @@ export type ShelfToolFilesSetting = (typeof SHELF_TOOL_FILES_SETTINGS)[number];
 
 interface AccessListEntry {
   /** The card of the Access tab its row is in. */
-  readonly group: "reads" | "private-reads" | "creates" | "files" | "tells" | "runs" | "sends";
+  readonly group:
+    "reads" | "private-reads" | "creates" | "asks" | "files" | "tells" | "runs" | "sends";
   /** What it is, as a row's title and a badge say it. */
   readonly title: string;
   /** Short, as it fits after "It asks for". */
@@ -27,9 +28,11 @@ interface AccessListEntry {
   readonly startsAt: Exclude<ShelfToolAccessSettingName, "off">;
   /**
    * What a user picks beside the setting: its Projects, with or without a tick for Office-wide, or
-   * its Installed apps.
+   * its Installed apps, or the people it asks.
    */
-  readonly ownChoice: "projects" | "projects-and-office-wide" | "installed-apps" | null;
+  readonly ownChoice: "projects" | "projects-and-office-wide" | "installed-apps" | "people" | null;
+  /** Whether it uses tokens, so it is Off until the tool has a daily token limit. */
+  readonly needsTokenLimit?: true;
   /** The calls of `office.js` that need it. */
   readonly calls: readonly string[];
   /** The events it lets the tool be told of. */
@@ -264,6 +267,24 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isPrivate: false,
     maker: { needs: "createTasks", lacks: "create Tasks" },
   },
+  "ask-people": {
+    group: "asks",
+    title: "Ask people",
+    label: "asking the people of The Office",
+    letsTheTool:
+      "Put a question to a person you pick, who answers with their own Office tools and Authority. The answer goes back to the tool. Settings, access, Plans, Decisions and tools stay refused.",
+    mayNot: "ask people",
+    askedBy: "access",
+    settings: ["off", "asked", "allowed"],
+    startsAt: "asked",
+    ownChoice: "people",
+    needsTokenLimit: true,
+    calls: ["ask", "people.list"],
+    events: [],
+    isReading: true,
+    isPrivate: true,
+    maker: { needs: "nothing-is-enough", lacks: "ask people for a tool" },
+  },
   "own-folder": {
     group: "files",
     title: "Files",
@@ -406,11 +427,11 @@ export const SHELF_TOOL_MAKER_LACK_KEYS = SHELF_TOOL_ACCESS_KEYS.filter(
   (key) => shelfToolAccessEntry(key).maker !== null,
 ) as readonly ShelfToolMakerLackKey[];
 
-/** The one event about the tool's own request, which needs no access. */
-const REQUEST_ANSWERED = "request.answered";
-export type ShelfToolEventKindName = EventWithAccess | typeof REQUEST_ANSWERED;
+/** The events about what the tool itself asked, which need no access. */
+const EVENTS_OF_ITS_OWN = ["request.answered", "question.answered"] as const;
+export type ShelfToolEventKindName = EventWithAccess | (typeof EVENTS_OF_ITS_OWN)[number];
 
 export const SHELF_TOOL_EVENT_KINDS: readonly ShelfToolEventKindName[] = [
   ...SHELF_TOOL_ACCESS_KEYS.flatMap<EventWithAccess>((key) => SHELF_TOOL_ACCESS_LIST[key].events),
-  REQUEST_ANSWERED,
+  ...EVENTS_OF_ITS_OWN,
 ];

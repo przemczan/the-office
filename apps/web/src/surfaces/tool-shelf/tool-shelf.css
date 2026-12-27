@@ -617,6 +617,61 @@
   color: var(--warning-fg);
 }
 
+.tool-pick-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tool-pick-person > small {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+/* ---- the daily token limit, with what the tool used today */
+.tool-token-limit {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tool-token-limit-field {
+  display: flex;
+  flex-wrap: wrap;
+  /* Level with the field, between its label and its hint. */
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* As wide as its hint in one line, so it stays as wide when a shorter error takes the hint's place. */
+.tool-token-limit-field > :first-child {
+  flex: 0 1 500px;
+}
+
+/* What a question used stays beside it on a phone, not under its icon. */
+.tool-token-limit .tool-row {
+  flex-wrap: nowrap;
+}
+
+.tool-card-parts p.tool-tokens-used-up {
+  color: var(--danger-fg);
+}
+
+.tool-tokens {
+  color: var(--fg-2);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-facts > dd.tool-record-question {
+  max-height: 320px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
 .tool-pick-hint {
   color: var(--fg-3);
   font: var(--type-caption);
@@ -1246,6 +1301,17 @@ p.tool-folder-path {
 
   .tool-own-choice {
     width: 100%;
+    min-height: 44px;
+  }
+
+  .tool-token-limit-field > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .tool-record-thread > a {
+    display: inline-flex;
+    align-items: center;
     min-height: 44px;
   }
 

@@ -41,7 +41,7 @@ const officeScript = ({ channel, calls, names }: ChannelEnd) => `(() => {
 
 ${channel}
 
-  const ask = async (message) => {
+  const askOffice = async (message) => {
     const port = await channel;
     return new Promise((resolve, reject) => {
       lastId += 1;
@@ -49,7 +49,7 @@ ${channel}
       port.postMessage({ id: lastId, ...message });
     });
   };
-  const send = (call) => ask({ call });
+  const send = (call) => askOffice({ call });
 
   const asJson = (value) => {
     const json = JSON.stringify(value);
@@ -237,6 +237,13 @@ ${channel}
     task: async (task) => made(await create("task", task)),
   });
 
+  const ask = async ({ person, question, material = "" }) =>
+    made(await send({ call: "ask", person: String(person), question: String(question), material: String(material) }));
+
+  const people = Object.freeze({
+    list: async () => (await send({ call: "people.list" })).people,
+  });
+
   const notify = async (text, opens) => {
     await send({ call: "notify", text: String(text), ...(opens !== undefined && { opens: asJson(opens) }) });
   };
@@ -250,7 +257,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, threads, attachments, installedApps, create: createOffice, notify, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, threads, attachments, installedApps, create: createOffice, ask, people, notify, on, ${names.join(", ")} });
 })();
 `;
 
@@ -275,11 +282,11 @@ export const OFFICE_JS = officeScript({
   };
 
   const openFile = async (path) => {
-    await ask({ openFile: String(path) });
+    await askOffice({ openFile: String(path) });
   };
 
   const openRecord = async (record) => {
-    await ask({ openRecord: asJson(record) });
+    await askOffice({ openRecord: asJson(record) });
   };
 
   const copy = (text) => {

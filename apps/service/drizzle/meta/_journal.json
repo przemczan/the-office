@@ -2017,6 +2017,27 @@
       "when": 1798328246320,
       "tag": "0287_shelf_tool_secrets",
       "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1798329971002,
+      "tag": "0288_thread_started_by_tool",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1798330924153,
+      "tag": "0289_shelf_tool_people_and_token_limit",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1798332070517,
+      "tag": "0290_shelf_tool_questions",
+      "breakpoints": true
     }
   ]
 }

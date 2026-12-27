@@ -9,6 +9,7 @@ import {
   type ShelfToolAccessKey,
 } from "./shelf-tool-access-list.js";
 import { shelfToolBackgroundSchema, shelfToolEventKindSchema } from "./shelf-tool-background.js";
+import { shelfToolTokenLimitSchema } from "./shelf-tool-questions.js";
 import { shelfToolScheduleSchema, shelfToolScheduleStateSchema } from "./shelf-tool-schedule.js";
 
 /** How long a Shelf tool's name and its What it does may be. */
@@ -135,8 +136,8 @@ export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
 
 export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS_KEYS);
 /**
- * `asked`, Asked first, is for a create alone: the user answers each one before it is made. Files
- * has `read-only` and `read-and-write` in place of `allowed`.
+ * `asked`, Asked first, is for a create and a question: the user answers each one before it is made.
+ * Files has `read-only` and `read-and-write` in place of `allowed`.
  */
 export const shelfToolAccessSettingSchema = z.enum([
   "off",
@@ -151,7 +152,7 @@ function takesSetting(key: ShelfToolAccessKey, setting: ShelfToolAccessSetting |
 }
 
 const NOT_ITS_SETTING =
-  "Only creating Ideas and Tasks can be set to Asked first, and only Files to Read only or Read and write.";
+  "Only creating Ideas and Tasks and asking people can be set to Asked first, and only Files to Read only or Read and write.";
 
 /** One access a version asks for, with the tool's own reason. */
 export const shelfToolAskedAccessSchema = z.object({
@@ -246,6 +247,9 @@ export type ShelfToolRowProjects = z.infer<typeof shelfToolRowProjectsSchema>;
 /** The Installed apps a user picked for one access row, by their ids: none at first, and never "every app". */
 export const shelfToolRowInstalledAppsSchema = z.array(z.uuid());
 
+/** The people a user picked for one access row, by the keys of their Roles: none at first, and never "everyone". */
+export const shelfToolRowPeopleSchema = z.array(z.string().min(1));
+
 /** One access the version in use asks for: the tool's own reason, and what the users set. */
 export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   setting: shelfToolAccessSettingSchema,
@@ -253,6 +257,8 @@ export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   projects: shelfToolRowProjectsSchema.nullable(),
   /** Null for a row that is about no Installed app; nothing is picked while it is Off. */
   installedApps: shelfToolRowInstalledAppsSchema.nullable(),
+  /** Null for a row that is about no person; nobody is picked while it is Off. */
+  people: shelfToolRowPeopleSchema.nullable(),
 });
 export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
 
@@ -280,6 +286,8 @@ export const giveShelfToolAccessSchema = z
     version: z.int().positive(),
     key: shelfToolAccessKeySchema,
     setting: shelfToolAccessSettingSchema.exclude(["off"]),
+    /** For an access that uses tokens, which is refused while the tool has no limit and none is given. */
+    tokenLimit: shelfToolTokenLimitSchema.optional(),
   })
   .refine(({ key, setting }) => takesSetting(key, setting), NOT_ITS_SETTING);
 export type GiveShelfToolAccess = z.infer<typeof giveShelfToolAccessSchema>;
@@ -296,6 +304,13 @@ export const setShelfToolInstalledAppsSchema = z.object({
   installedApps: shelfToolRowInstalledAppsSchema,
 });
 export type SetShelfToolInstalledApps = z.infer<typeof setShelfToolInstalledAppsSchema>;
+
+/** PUT /shelf-tools/:id/people, its body: the people picked for this row, which isn't Off. */
+export const setShelfToolPeopleSchema = z.object({
+  key: shelfToolAccessKeySchema,
+  people: shelfToolRowPeopleSchema,
+});
+export type SetShelfToolPeople = z.infer<typeof setShelfToolPeopleSchema>;
 
 /**
  * GET /installed-apps/:id/shelf-tools: the tools on the shelf that may read this Installed app, by
@@ -359,6 +374,8 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   sites: z.array(shelfToolSiteSchema).nullable(),
   /** The secrets the version in use names, each with whether it is set. */
   secrets: z.array(shelfToolSecretSchema),
+  /** The tokens it may use on an office day; null while no access that uses any was ever allowed. */
+  tokenLimit: shelfToolTokenLimitSchema.nullable(),
   /** The background part of the version in use; null for one without. */
   background: shelfToolBackgroundSchema.nullable(),
   /** Null when the version in use suggests no times. */
@@ -425,6 +442,10 @@ export const useReviewedShelfToolVersionSchema = z.object({
   installedApps: z
     .partialRecord(shelfToolAccessKeySchema, shelfToolRowInstalledAppsSchema)
     .default({}),
+  /** The people they picked for each row that takes them; one left out stays as it is now. */
+  people: z.partialRecord(shelfToolAccessKeySchema, shelfToolRowPeopleSchema).default({}),
+  /** The daily token limit; left out, the tool's own, which an access that uses tokens needs. */
+  tokenLimit: shelfToolTokenLimitSchema.optional(),
   /**
    * The sites they allow, each one the version names; left out, those of today it still names, or
    * every one it names when it is the first to name any.
@@ -595,6 +616,7 @@ export const ADD_EXAMPLE_SHELF_TOOL_ACTION = officeAction({
   route: { method: "POST", path: "/example-shelf-tools/:example/add" },
   area: "toolShelf",
   group: "makeAndChangeTools",
+  offLimitsToTools: true,
   subject: () => ({ kind: "shelf-tool", id: "" }),
 });
 
@@ -609,6 +631,7 @@ export const RENAME_SHELF_TOOL_ACTION = officeAction({
   route: { method: "PUT", path: "/shelf-tools/:toolId/details" },
   area: "toolShelf",
   group: "makeAndChangeTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
@@ -626,6 +649,7 @@ export const USE_SHELF_TOOL_VERSION_ACTION = officeAction({
   route: { method: "PUT", path: "/shelf-tools/:toolId/version-in-use" },
   area: "toolShelf",
   group: "makeAndChangeTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
@@ -640,6 +664,7 @@ export const SWITCH_OFF_SHELF_TOOL_ACTION = officeAction({
   route: { method: "POST", path: "/shelf-tools/:toolId/switch-off" },
   area: "toolShelf",
   group: "switchOffAndRemoveTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
@@ -657,6 +682,7 @@ export const TAKE_BACK_SHELF_TOOL_ACCESS_ACTION = officeAction({
   route: { method: "DELETE", path: "/shelf-tools/:toolId/access/:key" },
   area: "toolShelf",
   group: "switchOffAndRemoveTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
@@ -672,6 +698,7 @@ export const REMOVE_SHELF_TOOL_ACTION = officeAction({
   status: 204,
   area: "toolShelf",
   group: "switchOffAndRemoveTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
@@ -686,6 +713,7 @@ export const RESTORE_SHELF_TOOL_ACTION = officeAction({
   route: { method: "POST", path: "/removed-shelf-tools/:toolId/restore" },
   area: "toolShelf",
   group: "switchOffAndRemoveTools",
+  offLimitsToTools: true,
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 

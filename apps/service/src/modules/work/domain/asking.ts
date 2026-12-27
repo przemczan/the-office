@@ -58,7 +58,7 @@ export function askingBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName,
-    ...descriptionValues(task.description, toolBehindTask(task, idea), textEdits),
+    ...descriptionValues(task.description, toolBehindTask(task, idea, textEdits), textEdits),
     ...worktreeValues(worktree),
     ...planValues(task),
     ...attachmentValues(attachments),

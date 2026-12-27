@@ -7,6 +7,7 @@ const GROUP_TITLES: Readonly<Record<AccessGroupKey, string>> = {
   reads: "Reads",
   "private-reads": "Private things it reads",
   creates: "Creates, changes and starts",
+  asks: "People and tokens",
   files: "Files",
   tells: "Tells and opens",
   runs: "When it runs",

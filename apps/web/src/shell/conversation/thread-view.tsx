@@ -46,6 +46,7 @@ export function ThreadView({
   headActions,
   phoneMore,
   sharesTab = false,
+  noteOverComposer,
 }: {
   readonly threadId: string;
   readonly personName: string;
@@ -64,11 +65,15 @@ export function ThreadView({
   readonly phoneMore?: PhoneMore;
   /** The input row offers Share this tab for this Thread: the chat drawer's (spec 2.16). */
   readonly sharesTab?: boolean;
+  /** What always stands over the message box, such as who started the Thread. */
+  readonly noteOverComposer?: ReactNode;
 }): ReactNode {
   const thread = useQuery(threadQueries.one(threadId));
   const phone = usePhone();
   const [renaming, setRenaming] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // What a tool wrote stays in the Thread, so nothing more is opened to it (spec 2.19.1).
+  const startedByTool = !!thread.data?.startedByTool;
   const moreOnPhone = phone && phoneMore !== undefined;
   if (!thread.data) {
     return (
@@ -118,10 +123,11 @@ export function ThreadView({
       </div>
       <ContextBar thread={thread.data} personName={personName} />
       {/* Only the Caretaker's chat has the switch. */}
-      {thread.data.changesAllowed !== null && readOnlyReason === undefined && (
+      {thread.data.changesAllowed !== null && readOnlyReason === undefined && !startedByTool && (
         <AllowChangesBar thread={thread.data} personName={personName} />
       )}
       <ThreadLog thread={thread.data} personName={personName} />
+      {noteOverComposer}
       <ThreadComposer
         key={threadId}
         thread={thread.data}
@@ -130,7 +136,8 @@ export function ThreadView({
         keepsDraft
         openPage={openPage}
         extraActions={
-          sharesTab && <ShareThisTabButton thread={thread.data} personName={personName} />
+          sharesTab &&
+          !startedByTool && <ShareThisTabButton thread={thread.data} personName={personName} />
         }
       />
     </section>
@@ -172,6 +179,7 @@ export function ThreadLog({
     },
   });
   const sendAgain: SendAgain = sendingAgain.mutateAsync;
+  const { startedByTool } = thread;
   if (!messages.data) {
     return <ThreadLoader reads={[messages]} />;
   }
@@ -191,6 +199,11 @@ export function ThreadLog({
         leavesReaderBe={leavesReaderBe}
         handoverNoteReader={handoverNoteReader}
         onSendAgain={thread.stageThread ? undefined : sendAgain}
+        toolsAnswer={
+          startedByTool?.answerMessageId
+            ? { messageId: startedByTool.answerMessageId, toolName: startedByTool.name }
+            : undefined
+        }
         {...(logLines && { logLines })}
       />
     </>

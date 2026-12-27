@@ -341,6 +341,7 @@ export const LAUNCH_INITIATIVE_TEST_INSTANCE_ACTION = officeAction({
   status: 201,
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ initiativeId }) => ({ kind: "initiative", id: initiativeId }),
 });
 
@@ -359,6 +360,7 @@ export const LAUNCH_PROJECT_TEST_INSTANCE_ACTION = officeAction({
   status: 201,
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -373,6 +375,7 @@ export const STOP_TEST_INSTANCE_ACTION = officeAction({
   route: { method: "POST", path: "/test-instances/:instanceId/stop" },
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
 });
 
@@ -390,6 +393,7 @@ export const REMOVE_TEST_INSTANCE_ACTION = officeAction({
   route: { method: "POST", path: "/test-instances/:instanceId/remove" },
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
 });
 
@@ -404,6 +408,7 @@ export const REMOVE_ENDED_TEST_INSTANCES_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/test-instances/remove-ended" },
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -421,6 +426,7 @@ export const OPEN_TEST_INSTANCE_ACTION = officeAction({
   route: { method: "POST", path: "/test-instances/:instanceId/open" },
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
 });
 
@@ -438,6 +444,7 @@ export const LINK_BUILT_FILE_ACTION = officeAction({
   route: { method: "POST", path: "/test-instances/:instanceId/files/:name/link" },
   area: "testInstancesAndDevices",
   group: "testInstances",
+  offLimitsToTools: false,
   subject: ({ instanceId }) => ({ kind: "test-instance", id: instanceId }),
 });
 
@@ -452,6 +459,7 @@ export const SET_TEST_INSTANCE_SETTINGS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/test-instances" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "test-instances" }),
 });
 

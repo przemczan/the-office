@@ -10,10 +10,16 @@ import {
   IdeaShapedIntoInitiative,
   InitiativeStateChanged,
   TaskCreated,
+  TaskLeftQueue,
+  TaskQueued,
+  TaskReopened,
+  TaskStarted,
   TaskStateChanged,
 } from "../../../work/index.js";
 import type { ToolEvents } from "../../application/tool-events.js";
+import type { ToolQuestions } from "../../application/tool-questions.js";
 import type { ToolRuns } from "../../application/tool-runs.js";
+import type { ToolTokens } from "../../application/tool-tokens.js";
 import { WorkToolEvents } from "./work-tool-events.js";
 
 const AT = new Date("2026-12-26T10:00:00.000Z");
@@ -25,11 +31,13 @@ type Happened = Parameters<ToolEvents["happened"]>[0];
 let bus: EventBus;
 let told: Happened[];
 let runs: string[];
+let counted: string[];
 
 beforeEach(() => {
   bus = new EventBus();
   told = [];
   runs = [];
+  counted = [];
   const events: Pick<ToolEvents, "happened"> = {
     happened: (event) => {
       told.push(event);
@@ -40,7 +48,31 @@ beforeEach(() => {
     alarmSounded: (asSoonAsPossible) => void runs.push(asSoonAsPossible ? "stop now" : "let end"),
     wake: () => void runs.push("wake"),
   };
-  new WorkToolEvents(bus, events as ToolEvents, toolRuns as ToolRuns).onModuleInit();
+  const questions: Pick<ToolQuestions, "tellEnded"> = {
+    tellEnded: () => {
+      runs.push("tell the answers");
+      return Promise.resolve();
+    },
+  };
+  const count =
+    (what: string) =>
+    (taskId: string, ...rest: unknown[]): Promise<void> => {
+      counted.push([what, taskId, ...rest.filter((each) => typeof each === "boolean")].join(" "));
+      return Promise.resolve();
+    };
+  const tokens: Pick<ToolTokens, "taskQueued" | "taskLeftQueue" | "taskStarted" | "taskEnded"> = {
+    taskQueued: count("queued"),
+    taskLeftQueue: count("left"),
+    taskStarted: count("started"),
+    taskEnded: count("ended"),
+  };
+  new WorkToolEvents(
+    bus,
+    events as ToolEvents,
+    toolRuns as ToolRuns,
+    questions as ToolQuestions,
+    tokens as ToolTokens,
+  ).onModuleInit();
 });
 
 describe("what happens in Work, as the tools are told of it", () => {
@@ -107,7 +139,42 @@ describe("what happens in Work, as the tools are told of it", () => {
     await bus.publish(new AlarmSounded("after-stages", undefined, AT));
     await bus.publish(new AllClearGiven([], [], [], AT));
 
-    expect(runs).toEqual(["stop now", "let end", "wake"]);
+    expect(runs).toEqual(["stop now", "let end", "wake", "tell the answers"]);
     expect(told).toEqual([]);
+  });
+
+  it("has a Task count from its Start or its place in the queue until it ends or is reopened", async () => {
+    const at = new TaskStateChanged("task-1", "dropped", "backlog");
+    const user = { userId: "user-ann", name: "Ann Lee" };
+    for (const event of [
+      new TaskQueued("task-1", []),
+      new TaskLeftQueue("task-1", "started"),
+      new TaskStarted("task-1", "pipeline-1"),
+      new TaskLeftQueue("task-2", "taken-out"),
+      new TaskStateChanged("task-1", "in-progress", "paused"),
+      new TaskStateChanged("task-1", "in-progress", "done"),
+      new TaskReopened(
+        "task-3",
+        "backlog",
+        false,
+        false,
+        undefined,
+        undefined,
+        user,
+        at,
+        undefined,
+      ),
+    ]) {
+      await bus.publish(event);
+    }
+
+    expect(counted).toEqual([
+      "queued task-1",
+      "left task-1 true",
+      "started task-1",
+      "left task-2 false",
+      "ended task-1",
+      "ended task-3",
+    ]);
   });
 });

@@ -5,6 +5,7 @@ import { PromptTemplates } from "../../prompt-templates/index.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { toolBehind } from "../../../platform/events/tool-behind.js";
 import { TaskLocks } from "./task-locks.js";
 import { moveAttachment } from "../domain/attachment-changes.js";
 import type { Author } from "../domain/author.js";
@@ -68,6 +69,7 @@ import {
   withTaskEdits,
   type HistoryEntry,
 } from "../domain/record-edits.js";
+import { refuseRewriteAfterTool } from "../domain/task-description.js";
 import { initiativeRecordText, type InitiativeRecord } from "../domain/record-words.js";
 import { waitsOfRecord } from "../domain/waits-for.js";
 import { searchWords } from "../domain/search.js";
@@ -222,12 +224,15 @@ export class InitiativeService implements OnModuleInit {
 
   /**
    * Who holds Shapes Initiatives, and whether the shaping Thread opened with them: never while
-   * nobody does, which the user sets in Settings › Duties and then starts it.
+   * nobody does, which the user sets in Settings › Duties and then starts it, nor from a Thread a
+   * Shelf tool started (spec 2.19.1), where the user starts it once they have read the outcome.
    */
   private async openShapingThreadIfHeld(initiative: Initiative): Promise<ShapingThreadOpening> {
     const shaperKey = await this.people.holderOf(SHAPES_INITIATIVES);
     const shaper = shaperKey === undefined ? undefined : await this.people.find(shaperKey);
     if (!shaper) return { shaper: undefined, opened: false };
+    // Its Thread wouldn't hold what is off limits to the tool, nor count toward its day.
+    if (toolBehind()) return { shaper, opened: false };
     // An Initiative stands without its Thread, so one that couldn't open leaves the user to start
     // it.
     try {
@@ -359,6 +364,7 @@ export class InitiativeService implements OnModuleInit {
     const record = { kind: "initiative", id } as const;
     const [
       edits,
+      ideaEdits,
       autoModeChanges,
       filesSpaceChanges,
       waitsTouching,
@@ -367,6 +373,7 @@ export class InitiativeService implements OnModuleInit {
       roadmapChanges,
     ] = await Promise.all([
       this.edits.of(record),
+      idea ? this.edits.of({ kind: "idea", id: idea.id }) : [],
       this.edits.autoModeChangesOf(record),
       this.filesSpaceChanges.of(record),
       this.waits.touching(id),
@@ -377,6 +384,7 @@ export class InitiativeService implements OnModuleInit {
     return {
       initiative,
       idea,
+      ideaEdits,
       tasks,
       blockers,
       attachments,
@@ -865,12 +873,14 @@ export class InitiativeService implements OnModuleInit {
           id,
           edit.taskId,
           route,
-          (initiative, task) =>
-            withTaskEdits(
+          (initiative, task) => {
+            refuseRewriteAfterTool(task, editedBy);
+            return withTaskEdits(
               changeTitleOfItsTask(initiative, route, task, edit.title),
               task,
               editedBy,
-            ),
+            );
+          },
           sameTitleWords,
         );
         return edit;
@@ -879,12 +889,14 @@ export class InitiativeService implements OnModuleInit {
           id,
           edit.taskId,
           route,
-          (initiative, task) =>
-            withTaskEdits(
+          (initiative, task) => {
+            refuseRewriteAfterTool(task, editedBy);
+            return withTaskEdits(
               changeDescriptionOfItsTask(initiative, route, task, edit.description),
               task,
               editedBy,
-            ),
+            );
+          },
           sameDescriptionWords,
         );
         return edit;

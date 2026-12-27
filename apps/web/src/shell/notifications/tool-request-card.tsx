@@ -3,25 +3,20 @@ import type { NeedsYouItem, Project } from "@the-office/contracts";
 import { Button } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { nowQueries } from "../../api/notifications.ts";
-import { answerShelfToolCreate } from "../../api/shelf-tools.ts";
+import { answerShelfToolRequest } from "../../api/shelf-tools.ts";
 import { ItemCard } from "../item-card.tsx";
 import { RefusalAlert } from "../refusal-alert.tsx";
 import { momentWords } from "../time.ts";
 import { useToast } from "../toasts.tsx";
 import { ToolCreateContent } from "../tool-create-content.tsx";
-import {
-  asksWords,
-  createOutcomeWords,
-  createWords,
-  DONT_CREATE_IT,
-} from "../tool-create-words.ts";
+import { allowWords, asksWords, declineWords, requestOutcomeWords } from "../tool-create-words.ts";
 import { ToolMark } from "../tool-mark.tsx";
 
 type ToolRequestItem = Extract<NeedsYouItem, { kind: "tool-request" }>;
 
 /**
- * What a tool asks to create from the background (spec §2.19, "Creating Ideas and Tasks"): the
- * whole Idea or Task as it would be made, answered here.
+ * What a tool asks first from the background (spec §2.19, "Creating Ideas and Tasks"): the whole
+ * Idea, Task or question as it would be made, answered here.
  */
 export function ToolRequestCard({
   item,
@@ -34,9 +29,10 @@ export function ToolRequestCard({
   const queryClient = useQueryClient();
   const showToast = useToast();
   const answering = useMutation({
-    mutationFn: (create: boolean) => answerShelfToolCreate(item.tool.id, item.requestId, create),
-    onSuccess: (outcome, create) => {
-      if (create) showToast(createOutcomeWords(item.content, outcome));
+    mutationFn: (allow: boolean) =>
+      answerShelfToolRequest(item.tool.id, { id: item.requestId, content: item.content }, allow),
+    onSuccess: (outcome, allow) => {
+      if (allow) showToast(requestOutcomeWords(item.content, outcome));
       void queryClient.invalidateQueries(nowQueries.now());
     },
   });
@@ -66,7 +62,7 @@ export function ToolRequestCard({
             disabled={answered}
             onClick={() => answering.mutate(true)}
           >
-            {createWords(item.content)}
+            {allowWords(item.content)}
           </Button>
           <Button
             variant="secondary"
@@ -75,7 +71,7 @@ export function ToolRequestCard({
             disabled={answered}
             onClick={() => answering.mutate(false)}
           >
-            {DONT_CREATE_IT}
+            {declineWords(item.content)}
           </Button>
         </div>
       </div>

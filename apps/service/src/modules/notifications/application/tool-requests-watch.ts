@@ -8,12 +8,12 @@ import type { ToolRequestWaiting } from "../domain/now.js";
 import { NotificationRepository } from "../ports/notification-repository.js";
 import { ToolRequestsWaiting } from "../ports/tool-requests-waiting.js";
 
-export const TOOL_REQUESTS_LOOK = "look at what tools ask to create";
+export const TOOL_REQUESTS_LOOK = "look at what tools ask first";
 
 const LOOK = "look";
 
 /**
- * Tells when what Shelf tools ask to create from the background changes, as nothing tells it
+ * Tells when what Shelf tools ask first from the background changes, as nothing tells it
  * whole: a tool's record changes with each of its runs too, a tool switched off or without the
  * access ends what it asked, and so does time alone.
  */

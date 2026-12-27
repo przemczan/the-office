@@ -91,6 +91,7 @@ const NOTIFICATION_LOOKS: Readonly<
   "office.files-space.unreachable": { tone: "danger", icon: "triangle-alert" },
   "office.files-space.full": { tone: "warning", icon: "hard-drive" },
   "office.shelf-tool.create-limit": { tone: "warning", icon: "wrench" },
+  "office.shelf-tool.token-limit": { tone: "warning", icon: "gauge" },
   "office.shelf-tool.background-stopped": { tone: "danger", icon: "triangle-alert" },
 };
 

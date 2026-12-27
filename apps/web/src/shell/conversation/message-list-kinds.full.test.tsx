@@ -7,7 +7,7 @@ import { roleQueries } from "../../api/people.ts";
 import { clockOf } from "../time.ts";
 import { BY_ANN, BY_YOU, signIn } from "../user.fixtures.ts";
 import { contextLabel } from "./context-words.ts";
-import { MessageList } from "./message-list.tsx";
+import { MessageList, type ToolsAnswer } from "./message-list.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -83,6 +83,20 @@ const EVERY_KIND: {
   "shared-tab-line": [
     { at, id: "s-1", kind: "shared-tab-line", text: "Ann shared a tab with this Thread." },
     "Ann shared a tab with this Thread.",
+  ],
+  "tool-question": [
+    {
+      at,
+      id: "q-1",
+      kind: "tool-question",
+      toolId: "6f4bbdbd-0ff3-46b3-a7c5-61b2fff90931",
+      toolName: "Morning report",
+      version: 3,
+      inBackground: true,
+      question: "Sum up yesterday's Tasks",
+      material: "",
+    },
+    "Sum up yesterday's Tasks",
   ],
   "handover-note": [
     { at, id: "3", kind: "handover-note", roleKey: "developer", text: "For the next" },
@@ -208,7 +222,14 @@ function shownLog(
     answering = false,
     stageThread = true,
     roles,
-  }: { details?: boolean; answering?: boolean; stageThread?: boolean; roles?: Role[] } = {},
+    toolsAnswer,
+  }: {
+    details?: boolean;
+    answering?: boolean;
+    stageThread?: boolean;
+    roles?: Role[];
+    toolsAnswer?: ToolsAnswer;
+  } = {},
 ): HTMLElement {
   const page = document.createElement("div");
   const queryClient = new QueryClient();
@@ -224,6 +245,7 @@ function shownLog(
           answering={answering}
           stageThread={stageThread}
           details={details}
+          toolsAnswer={toolsAnswer}
         />
       </QueryClientProvider>,
     ),
@@ -598,5 +620,36 @@ describe("MessageList with Details off", () => {
   it("leaves the tool line to the log with Details on", () => {
     const working = shownLog([toolCall], { answering: true });
     expect(working.querySelector(".message-answering")?.textContent).not.toContain("Read");
+  });
+});
+
+describe("a Thread a tool started", () => {
+  const block: Extract<Message, { kind: "tool-question" }> = {
+    ...EVERY_KIND["tool-question"][0],
+    material: "<b>A log</b>",
+  };
+
+  it("opens with The Office's block: the tool, what it asks, and its material as plain text", () => {
+    const page = shownLog([block]);
+    const shown = page.querySelector("[aria-label='The tool Morning report asks']");
+    expect(shown?.textContent).toContain("version 3, in the background");
+    expect(shown?.querySelector(".tool-material > p")?.textContent).toBe("<b>A log</b>");
+    expect(shown?.textContent).toContain(
+      "Written by a program. Nobody read it before it was sent.",
+    );
+    // The tool isn't read, or is gone: a mark still stands for it.
+    expect(shown?.querySelector(".tool-mark")?.getAttribute("data-colour")).toBe("grey");
+    expect(page.querySelector(".turn")).toBeNull();
+  });
+
+  it("says under the one answer the tool got that it gets nothing after it", () => {
+    const page = shownLog([block, fromPerson("a", "Two."), fromPerson("b", "And more.")], {
+      toolsAnswer: { messageId: "a", toolName: "Morning report" },
+    });
+    const lines = page.querySelectorAll(".message-tools-answer");
+    expect([...lines].map((line) => line.textContent)).toEqual([
+      "Morning report got this answer. It gets nothing written after it.",
+    ]);
+    expect(lines[0]?.parentElement?.textContent).toContain("Two.");
   });
 });

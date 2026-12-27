@@ -1,14 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { Injectable, Optional, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { toolBehind } from "../../../platform/events/tool-behind.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
-import { ShelfToolRequestAnswered, ShelfToolTold } from "../domain/shelf-tool-events.js";
+import {
+  ShelfToolQuestionAnswered,
+  ShelfToolRequestAnswered,
+  ShelfToolTold,
+} from "../domain/shelf-tool-events.js";
 import { runsInBackground } from "../domain/shelf-tool.js";
 import { mayBeTold, type OfficeEvent, type ToolEventKind } from "../domain/tool-event.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { OfficeWork } from "../ports/office-records.js";
 import { ShelfToolRepository, type ListeningTool } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
+import { ToolQuestionsRepository } from "../ports/tool-questions-repository.js";
 import { ToldCauses } from "./told-causes.js";
 import { ToolRuns } from "./tool-runs.js";
 
@@ -34,6 +40,7 @@ export class ToolEvents implements OnModuleInit {
   constructor(
     private readonly tools: ShelfToolRepository,
     private readonly creates: ToolCreatesRepository,
+    private readonly questions: ToolQuestionsRepository,
     private readonly background: BackgroundRepository,
     private readonly work: OfficeWork,
     private readonly runs: ToolRuns,
@@ -44,6 +51,7 @@ export class ToolEvents implements OnModuleInit {
 
   onModuleInit(): void {
     this.events.subscribe(ShelfToolRequestAnswered, (answered) => this.requestAnswered(answered));
+    this.events.subscribe(ShelfToolQuestionAnswered, (answered) => this.questionAnswered(answered));
   }
 
   async happened({ kinds, record, at, from, to }: Happening): Promise<void> {
@@ -53,9 +61,14 @@ export class ToolEvents implements OnModuleInit {
     if (listening.length === 0) return;
     const projectIds = await this.projectsOf(record);
     if (!projectIds) return;
-    const causes = kinds.some((kind) => CAUSED_BY_CREATING.includes(kind))
-      ? await this.creates.causesOf(record.id)
-      : [];
+    const causes = [
+      ...new Set([
+        ...(kinds.some((kind) => CAUSED_BY_CREATING.includes(kind))
+          ? await this.creates.causesOf(record.id)
+          : []),
+        ...(await this.causesBehind()),
+      ]),
+    ];
     for (const kind of kinds) {
       const event: OfficeEvent = {
         id: randomUUID(),
@@ -98,11 +111,53 @@ export class ToolEvents implements OnModuleInit {
     this.runs.wake();
   }
 
+  /**
+   * The answer is the person's, so the tool that asked is told, whatever set it off: its open pages
+   * when one asked, and its background part too when it declared the event.
+   */
+  private async questionAnswered({
+    toolId,
+    questionId,
+    byPage,
+    ending,
+    causes,
+    occurredAt,
+  }: ShelfToolQuestionAnswered): Promise<void> {
+    const listener = (await this.tools.listening()).find(({ tool }) => tool.id === toolId);
+    const declared = listener?.background.events.includes("question.answered") ?? false;
+    if (!byPage && !declared) return;
+    const tool = listener?.tool ?? (await this.tools.find(toolId));
+    if (!tool || tool.removed || tool.switchedOff) return;
+    const event: OfficeEvent = {
+      // The question's own, so an answer told again after a restart is the same event.
+      id: questionId,
+      kind: "question.answered",
+      record: questionId,
+      at: occurredAt,
+      ...ending,
+      projectIds: [],
+      causes,
+    };
+    await this.tellPages(tool.id, event);
+    if (declared && this.runsHere({ tool })) await this.background.keep(tool.id, event);
+    this.runs.wake();
+  }
+
+  /** The tools behind a change a person makes in a Thread a tool started. */
+  private async causesBehind(): Promise<readonly string[]> {
+    const behind = toolBehind();
+    return behind ? [behind.toolId, ...(await this.questions.causesOf(behind.questionId))] : [];
+  }
+
   private async tell({ tool }: ListeningTool, event: OfficeEvent): Promise<void> {
-    const { projectIds: _projectIds, causes, ...told } = event;
-    this.toldCauses.told(tool.id, causes);
-    await this.events.publish(new ShelfToolTold(tool.id, told));
+    await this.tellPages(tool.id, event);
     if (this.runsHere({ tool })) await this.background.keep(tool.id, event);
+  }
+
+  private async tellPages(toolId: string, event: OfficeEvent): Promise<void> {
+    const { projectIds: _projectIds, causes, ...told } = event;
+    this.toldCauses.told(toolId, causes);
+    await this.events.publish(new ShelfToolTold(toolId, told));
   }
 
   private async leaveOut({ tool }: ListeningTool): Promise<void> {

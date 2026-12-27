@@ -67,6 +67,8 @@ interface Office {
     status(app: string): Promise<unknown>;
     logs(app: string): Promise<unknown>;
   };
+  ask(asked: object): Promise<unknown>;
+  readonly people: { list(): Promise<unknown> };
   readonly create: {
     idea(idea: object): Promise<string>;
     task(task: object): Promise<string>;
@@ -370,6 +372,26 @@ describe("office.create", () => {
     expect(calls).toEqual([
       { call: "create.idea", title: "Export", project: null },
       { call: "create.task", title: "Fix", project: "p1" },
+    ]);
+  });
+});
+
+describe("office.ask and office.people", () => {
+  it("lists who can be asked, and answers the question's id, or that it waits for the user", async () => {
+    const andy = { id: "cto", name: "Andy" };
+    const { office, calls } = opened(
+      { answer: { people: [andy] } },
+      { answer: { id: "q1" } },
+      { answer: { waiting: "q2" } },
+    );
+
+    expect(await office.people.list()).toEqual([andy]);
+    expect(await office.ask({ person: "cto", question: "Why?", material: "A log." })).toBe("q1");
+    expect(await office.ask({ person: "cto", question: "Why?" })).toEqual({ waiting: "q2" });
+    expect(calls).toEqual([
+      { call: "people.list" },
+      { call: "ask", person: "cto", question: "Why?", material: "A log." },
+      { call: "ask", person: "cto", question: "Why?", material: "" },
     ]);
   });
 });

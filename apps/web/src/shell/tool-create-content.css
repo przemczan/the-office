@@ -44,6 +44,16 @@
   white-space: pre-wrap;
 }
 
+.tool-create-words > p:first-child {
+  margin-top: 0;
+}
+
+.tool-create-question {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .tool-create-note {
   margin: 0;
   font: var(--type-caption);

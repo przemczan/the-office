@@ -79,6 +79,7 @@ const asks = (setting: "off" | "allowed"): ShelfTool => ({
       setting,
       projects: null,
       installedApps: null,
+      people: null,
     },
   ],
 });
@@ -93,6 +94,7 @@ const useVersion = async (data: ShelfToolData, version: number) => {
         setting: "allowed",
         projects: null,
         installedApps: null,
+        people: null,
       },
     ] as const,
   };

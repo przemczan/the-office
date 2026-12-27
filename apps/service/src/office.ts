@@ -9,7 +9,7 @@ import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversatio
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
 import { RoutineClock } from "./modules/routines/index.js";
-import { ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
+import { ToolQuestions, ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -189,6 +189,13 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     });
   const answersCutShort = await app.get(InterruptedAnswers).recover();
   const subAgentsLost = await app.get(SubAgentsAndProcesses).recover();
+  // The questions of Shelf tools whose end the stop kept from them.
+  await app
+    .get(ToolQuestions)
+    .settle()
+    .catch((error: unknown) => {
+      logger.error(`The Shelf tools' questions were not settled: ${String(error)}`);
+    });
   await app.get(FireAlarmService).finishSounding();
   await app.get(DroppedInitiativeTasks).dropLeftOpen();
   await app.get(DroppedTaskDecisions).closeLeftOpen();

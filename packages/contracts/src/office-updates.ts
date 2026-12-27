@@ -168,6 +168,7 @@ export const CHECK_FOR_UPDATES_ACTION = officeAction({
   route: { method: "POST", path: "/office-update/check" },
   area: "operations",
   group: "checks",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "office-update" }),
 });
 
@@ -182,6 +183,7 @@ export const SCHEDULE_OFFICE_UPDATE_ACTION = officeAction({
   status: 204,
   area: "operations",
   group: "updatesAndRestarts",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "office-update" }),
 });
 
@@ -197,6 +199,7 @@ export const CANCEL_OFFICE_UPDATE_ACTION = officeAction({
   status: 204,
   area: "operations",
   group: "updatesAndRestarts",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "office-update" }),
 });
 
@@ -211,6 +214,7 @@ export const SCHEDULE_OFFICE_RESTART_ACTION = officeAction({
   status: 204,
   area: "operations",
   group: "updatesAndRestarts",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "office-restart" }),
 });
 
@@ -226,6 +230,7 @@ export const CANCEL_OFFICE_RESTART_ACTION = officeAction({
   status: 204,
   area: "operations",
   group: "updatesAndRestarts",
+  offLimitsToTools: false,
   subject: () => ({ kind: "office-setting", id: "office-restart" }),
 });
 

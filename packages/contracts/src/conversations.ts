@@ -152,6 +152,21 @@ export const threadSchema = z.object({
    * takes no part in the record of what the user has seen.
    */
   answered: z.boolean().nullable(),
+  /**
+   * The Shelf tool that started it with a question, or that started the Thread this Consultation was
+   * called from (spec 2.19.1, "Asking a person"): what is off limits to every tool is refused in it
+   * for good. Null for any other Thread.
+   */
+  startedByTool: z
+    .object({
+      toolId: z.uuid(),
+      /** Its name and version as it asked. */
+      name: z.string(),
+      version: z.int().positive(),
+      /** The message the tool got as its answer; null while none, and when its question ended otherwise. */
+      answerMessageId: z.uuid().nullable(),
+    })
+    .nullable(),
   /** Its newest message's time, or when it started while it has none. Null outside a chat. */
   lastMovedAt: z.iso.datetime().nullable(),
   /**
@@ -227,6 +242,7 @@ export const threadSummarySchema = threadSchema
     tokens: true,
     startedAt: true,
     consultation: true,
+    startedByTool: true,
     answered: true,
     lastMovedAt: true,
     deletionLock: true,
@@ -1171,6 +1187,22 @@ export const messageSchema = z.discriminatedUnion("kind", [
     contextTokens: z.number().int().nonnegative(),
   }),
   /**
+   * The Office's first message in a Thread a Shelf tool started: the tool's own words, which no user
+   * wrote or read (spec 2.19.1, "The tool's words are data").
+   */
+  z.object({
+    ...messageFields,
+    kind: z.literal("tool-question"),
+    toolId: z.uuid(),
+    toolName: z.string(),
+    version: z.int().positive(),
+    /** Whether it asked while it ran in the background, rather than from its open page. */
+    inBackground: z.boolean(),
+    question: z.string(),
+    /** What the question is about; empty for none. */
+    material: z.string(),
+  }),
+  /**
    * The Stage went on in a fresh session of the same Stage Thread, briefed with its Brief and the
    * Handover note, if the Agent wrote one: The Office's line.
    */
@@ -1657,6 +1689,7 @@ export const SET_SIZE_THRESHOLD_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/size-threshold" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "size-threshold" }),
 });
 
@@ -1670,6 +1703,7 @@ export const SET_OFFICE_INSTRUCTIONS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/office-instructions" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "office-instructions" }),
 });
 
@@ -1684,6 +1718,7 @@ export const SET_STAGE_CONTEXT_LIMITS_ACTION = officeAction({
   route: { method: "PUT", path: "/settings/stage-context-limits" },
   area: "officeSettings",
   group: "officeSettings",
+  offLimitsToTools: true,
   subject: () => ({ kind: "office-setting", id: "stage-context-limits" }),
 });
 

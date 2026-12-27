@@ -25,6 +25,8 @@ export type Author =
       readonly askedBy?: UserRef;
       /** The user who allowed the held call the person made, where it was held for approval. */
       readonly allowedBy?: UserRef;
+      /** The Shelf tool whose question they did it after, in the Thread it started or one called from it. */
+      readonly afterTool?: ToolRef;
     };
 
 /** A Shelf tool as a record keeps it: its id, with its name and version as they were then. */

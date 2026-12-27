@@ -66,9 +66,18 @@
   color: var(--fg-2);
 }
 
+@media (max-width: 600px) {
+  .needs-you-thread-link > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* ---- What a tool asks to create from the background */
 /* A text as long as a tool likes scrolls in its frame, so it never buries the cards after it. */
-.needs-you-item .tool-create-words {
+.needs-you-item .tool-create-words,
+.needs-you-item .tool-material > p:not([data-folded]) {
   max-height: 240px;
   overflow-y: auto;
 }

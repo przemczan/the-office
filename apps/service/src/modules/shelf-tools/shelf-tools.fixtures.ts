@@ -34,6 +34,14 @@ import {
   type TasksQuery,
   type WholeTaskRecord,
 } from "./ports/office-records.js";
+import { PostgresToolQuestionsRepository } from "./adapters/postgres/postgres-tool-questions-repository.js";
+import { PostgresToolTokensRepository } from "./adapters/postgres/postgres-tool-tokens-repository.js";
+import { ToolQuestions } from "./application/tool-questions.js";
+import { ToolTokens } from "./application/tool-tokens.js";
+import type { AskablePerson, QuestionEnding } from "./domain/tool-question.js";
+import { OfficePeople, type QuestionToPut, type RefusalOfStart } from "./ports/office-people.js";
+import { ToolQuestionsRepository } from "./ports/tool-questions-repository.js";
+import { ToolTokensRepository } from "./ports/tool-tokens-repository.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OfficeThreads } from "./ports/office-threads.js";
@@ -520,6 +528,52 @@ export class RecordedInstalledApps extends OfficeInstalledApps {
   }
 }
 
+/** Andy and Jim, who have a chat, for a tool to ask; each question stays until the test ends it. */
+export class RecordedPeople extends OfficePeople {
+  people: readonly AskablePerson[] = [
+    { roleKey: "cto", name: "Andy" },
+    { roleKey: "developer", name: "Jim" },
+  ];
+
+  askable(): Promise<readonly AskablePerson[]> {
+    return Promise.resolve(this.people);
+  }
+
+  readonly asked: { readonly question: QuestionToPut; readonly threadId: string }[] = [];
+  /** How the question of a Thread stands, by the Thread's id; a Thread not here is gone. */
+  readonly endings = new Map<string, QuestionEnding | "answering">();
+  /** What the next question fails with. */
+  failure: Error | undefined;
+
+  ask(question: QuestionToPut, threadId: string): Promise<void> {
+    const { failure } = this;
+    this.failure = undefined;
+    if (failure) return Promise.reject(failure);
+    this.asked.push({ question, threadId });
+    this.endings.set(threadId, "answering");
+    return Promise.resolve();
+  }
+
+  endingOf(threadId: string): Promise<QuestionEnding | "answering" | undefined> {
+    return Promise.resolve(this.endings.get(threadId));
+  }
+
+  /** What a start in a tool's Thread is refused with. */
+  refusalOfStart: RefusalOfStart | undefined;
+
+  holdStartsBy(refusal: RefusalOfStart): void {
+    this.refusalOfStart = refusal;
+  }
+}
+
+/** The questions a tool puts and the tokens of its day, kept in Postgres; they need an `OfficeAlarm`. */
+export const TOOL_QUESTIONS_PROVIDERS: Provider[] = [
+  { provide: ToolQuestionsRepository, useClass: PostgresToolQuestionsRepository },
+  { provide: ToolTokensRepository, useClass: PostgresToolTokensRepository },
+  ToolQuestions,
+  ToolTokens,
+];
+
 /** What a request takes a tool's secrets by, and what the record keeps of it. */
 export const TOOL_SECRETS_PROVIDERS: Provider[] = [
   { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
@@ -532,6 +586,7 @@ export function officeRecordStandIns(
   creates: OfficeCreates = new RecordedCreates(),
   repositories: OfficeRepositories = new RecordedRepositories(),
   installedApps: OfficeInstalledApps = new RecordedInstalledApps(),
+  people: OfficePeople = new RecordedPeople(),
 ) {
   const { projects, work, stats } = officeRecords(given);
   return [
@@ -541,6 +596,7 @@ export function officeRecordStandIns(
     { provide: OfficeCreates, useValue: creates },
     { provide: OfficeRepositories, useValue: repositories },
     { provide: OfficeInstalledApps, useValue: installedApps },
+    { provide: OfficePeople, useValue: people },
     { provide: OfficeThreads, useValue: new RecordedThreads() },
     { provide: OfficeAttachments, useValue: new RecordedAttachments() },
   ];

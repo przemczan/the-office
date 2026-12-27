@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { changeDescription, changeTitle } from "./task-description.js";
+import { changeDescription, changeTitle, refuseRewriteAfterTool } from "./task-description.js";
 import { TaskDescriptionChanged, TaskTitleChanged } from "./task-events.js";
 import { TaskRefused } from "./task-refused.js";
 import { NOT_STARTED_STATES, STARTED_STATES } from "./task-states.js";
-import { aTask } from "./work.fixtures.js";
+import { ANN_LEE, aTask } from "./work.fixtures.js";
 
 describe("changeDescription", () => {
   it.each(NOT_STARTED_STATES)("rewrites the Description, trimmed, in %s", (state) => {
@@ -30,6 +30,23 @@ describe("changeDescription", () => {
     expect(() => changeDescription(aTask({ state }), "Something else.")).toThrow(
       new TaskRefused(["A Task keeps its Description once it has started."]),
     );
+  });
+});
+
+describe("refuseRewriteAfterTool", () => {
+  const andy = { kind: "person", roleKey: "cto" } as const;
+  const afterTool = {
+    ...andy,
+    afterTool: { toolId: "tool-1", name: "Morning report", version: 3 },
+  } as const;
+
+  it("refuses a Ready Task's text to a person working after a tool's question alone", () => {
+    const ready = aTask({ state: "ready" });
+
+    expect(() => refuseRewriteAfterTool(ready, afterTool)).toThrow(TaskRefused);
+    expect(() => refuseRewriteAfterTool(ready, andy)).not.toThrow();
+    expect(() => refuseRewriteAfterTool(ready, ANN_LEE)).not.toThrow();
+    expect(() => refuseRewriteAfterTool(aTask({ state: "backlog" }), afterTool)).not.toThrow();
   });
 });
 

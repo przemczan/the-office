@@ -49,6 +49,7 @@ const EVENT_NAMES: Readonly<Record<ShelfToolEventKind, string>> = {
   "idea.shaped": "Idea shaped",
   "idea.dropped": "Idea dropped",
   "request.answered": "Request answered",
+  "question.answered": "Question answered",
   "schedule.due": "Schedule due",
 };
 

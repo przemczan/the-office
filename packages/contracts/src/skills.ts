@@ -156,6 +156,7 @@ export const WRITE_SKILL_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name.trim() }),
 });
 
@@ -170,6 +171,7 @@ export const EDIT_SKILL_ACTION = officeAction({
   route: { method: "PUT", path: "/skills/:name" },
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 
@@ -201,6 +203,7 @@ export const INSTALL_SKILL_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ source, folder }) => ({ kind: "skill", id: `${source.trim()}#${folder.trim()}` }),
 });
 
@@ -224,6 +227,7 @@ export const UPDATE_SKILL_ACTION = officeAction({
   status: 200,
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 
@@ -238,6 +242,7 @@ export const CHANGE_SKILL_STATE_ACTION = officeAction({
   route: { method: "PUT", path: "/skills/:name/state" },
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 
@@ -251,6 +256,7 @@ export const CHANGE_SKILL_EVERYONE_ACTION = officeAction({
   route: { method: "PUT", path: "/skills/:name/everyone" },
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 
@@ -265,6 +271,7 @@ export const CHANGE_SKILL_ROLES_ACTION = officeAction({
   route: { method: "PUT", path: "/skills/:name/roles" },
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 
@@ -279,6 +286,7 @@ export const DELETE_SKILL_ACTION = officeAction({
   status: 204,
   area: "library",
   group: "skills",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "skill", id: name }),
 });
 

@@ -9,6 +9,7 @@ import { callOfficeAction } from "../../api/api-client.ts";
 import { giveShelfToolAccess } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { AccessRow } from "./access-row.tsx";
+import { needTokenLimit, startingLimit } from "./token-limit-words.ts";
 import { ToolSchedule } from "./tool-schedule.tsx";
 import { useToolChange } from "./use-tool-change.ts";
 
@@ -28,13 +29,19 @@ export function AccessRows({
   /** The version in use, whose reasons show. */
   readonly version: number;
   readonly rows: readonly ShelfToolAccess[];
-  /** Asks to pick the Projects or Installed apps of one of them. */
+  /** Asks to pick the Projects, Installed apps or people of one of them. */
   readonly onPick: (row: ShelfToolAccess) => void;
 }): ReactNode {
   const setting = useToolChange(tool.id, ({ key, to }: AccessChange) =>
     to === "off"
       ? callOfficeAction(TAKE_BACK_SHELF_TOOL_ACCESS_ACTION, { toolId: tool.id, key })
-      : giveShelfToolAccess(tool.id, { version, key, setting: to }),
+      : giveShelfToolAccess(tool.id, {
+          version,
+          key,
+          setting: to,
+          ...(tool.tokenLimit === null &&
+            needTokenLimit([{ key, setting: to }]) && { tokenLimit: startingLimit(tool) }),
+        }),
   );
   return (
     <>

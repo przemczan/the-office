@@ -1,4 +1,4 @@
-import type { ShelfToolCreateContent } from "@the-office/contracts";
+import type { ShelfToolCreateContent, ShelfToolQuestionContent } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -35,6 +35,13 @@ const IDEA: ShelfToolCreateContent = {
   title: "Watch zod",
   notes: "",
   projectId: null,
+};
+
+const QUESTION: ShelfToolQuestionContent = {
+  record: "question",
+  person: { roleKey: "cto", name: "Andy" },
+  question: "Is <b>this</b> urgent?",
+  material: Array.from({ length: 13 }, (_, line) => `Line ${line + 1}`).join("\n"),
 };
 
 const ports: MessagePort[] = [];
@@ -202,5 +209,85 @@ describe("a create the user is asked first", () => {
       { request: answerPath(FIRST), body: { create: true } },
       { request: answerPath(SECOND), body: { create: false } },
     ]);
+  });
+});
+
+const answered = (sent: readonly Sent[]): readonly Sent[] =>
+  sent.filter(({ request }) => request.includes("/questions/"));
+
+describe("a question the user is asked first", () => {
+  const ANSWER = `POST ${PATH}/questions/${FIRST}/answer`;
+  const ASK = { call: "ask", person: "cto", question: QUESTION.question, material: "A log." };
+
+  /** An open tool that lists the people it may ask, then asks one. */
+  async function asks(answers: Answers) {
+    const sent = stubService({
+      ...opensVersionOne,
+      [`POST ${PATH}/calls`]: (body) => ({
+        status: 200,
+        body:
+          (body as { call: { call: string } }).call.call === "ask"
+            ? { asked: { id: FIRST, content: QUESTION } }
+            : { answer: { people: [{ id: "cto", name: "Andy" }] } },
+      }),
+      ...answers,
+    });
+    const { page } = await openPage("/", { "/": tabOf(TOOL, <ToolTab />) });
+    await until(() => expect(frameOf(page)).not.toBeNull());
+    const port = helloFrom(frameOf(page));
+    ports.push(port);
+    const heard: unknown[] = [];
+    port.addEventListener("message", ({ data }) => heard.push(data));
+    port.start();
+    port.postMessage({ id: 1, call: { call: "people.list" } });
+    await until(() =>
+      expect(heard).toEqual([{ id: 1, answer: { people: [{ id: "cto", name: "Andy" }] } }]),
+    );
+    port.postMessage({ id: 2, call: ASK });
+    await until(() => expect(dialog()).not.toBeNull());
+    return { sent, heard };
+  }
+
+  it("shows it and its material apart, folded when long, and the tool hears its id", async () => {
+    const { sent, heard } = await asks({
+      [ANSWER]: () => ({ status: 200, body: { answer: { id: FIRST } } }),
+    });
+    expect(sent.find(({ body }) => JSON.stringify(body)?.includes('"ask"'))?.body).toMatchObject({
+      version: 1,
+      call: ASK,
+    });
+    expect(dialog()?.querySelector("h2")?.textContent).toBe(
+      "Tip splitter asks to put a question to Andy",
+    );
+    const material = (): Element | null | undefined =>
+      dialog()?.querySelector(".tool-material > p");
+    expect(dialog()?.querySelector(".tool-create-words")?.textContent).toBe(QUESTION.question);
+    expect(material()?.textContent).toBe(QUESTION.material);
+    expect(material()?.hasAttribute("data-folded")).toBe(true);
+    await until(() => expect(button("Ask Andy").disabled).toBe(false));
+    await press("Show it whole");
+    expect(material()?.hasAttribute("data-folded")).toBe(false);
+    expect(dialog()?.textContent).toContain(
+      "Andy works with their own Office tools. Settings, access and Plans stay refused.",
+    );
+
+    await press("Ask Andy");
+    await until(() => expect(heard.slice(1)).toEqual([{ id: 2, answer: { id: FIRST } }]));
+    expect(answered(sent)).toEqual([{ request: ANSWER, body: { ask: true } }]);
+    expect(document.body.textContent).toContain("The question was put.");
+  });
+
+  it("isn't put when the user says so, nor as they leave the tool", async () => {
+    const refused = { refusal: { code: "asked-and-declined", message: "Not asked." } };
+    const first = await asks({ [ANSWER]: () => ({ status: 200, body: refused }) });
+    await until(() => expect(button("Don't ask").disabled).toBe(false));
+    await press("Don't ask");
+    await until(() => expect(first.heard.slice(1)).toEqual([{ id: 2, ...refused }]));
+    expect(answered(first.sent)).toEqual([{ request: ANSWER, body: { ask: false } }]);
+    closePage();
+
+    const { sent } = await asks({});
+    closePage();
+    expect(answered(sent)).toEqual([{ request: ANSWER, body: { ask: false } }]);
   });
 });

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ShelfToolCallOutcome, ShelfToolCreateContent } from "@the-office/contracts";
+import type { ShelfToolCallOutcome, ShelfToolRequestContent } from "@the-office/contracts";
 import { Button, Dialog } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
@@ -7,23 +7,42 @@ import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
 import { ToolCreateContent } from "../../shell/tool-create-content.tsx";
 import {
+  allowWords,
   asksWords,
-  createOutcomeWords,
-  createWords,
-  DONT_CREATE_IT,
+  declineWords,
+  requestOutcomeWords,
 } from "../../shell/tool-create-words.ts";
 import { useFocusFromTheTool } from "../../shell/shelf-tools/use-focus-from-the-tool.ts";
 import { useHoldPresses } from "../../shell/shelf-tools/use-hold-presses.ts";
 
 /** What allowing it does, and the access that has the tool ask no more. */
-const AFTER = {
-  task: { comesTo: "the Task comes to Backlog with Auto mode off", access: "Create Tasks" },
-  idea: { comesTo: "the Idea waits in Ideas", access: "Capture Ideas" },
-} as const;
+function afterwards(content: ShelfToolRequestContent): {
+  readonly comesOfIt: string;
+  readonly access: string;
+} {
+  switch (content.record) {
+    case "task":
+      return {
+        comesOfIt: "Nothing starts by itself: the Task comes to Backlog with Auto mode off.",
+        access: "Create Tasks",
+      };
+    case "idea":
+      return {
+        comesOfIt: "Nothing starts by itself: the Idea waits in Ideas.",
+        access: "Capture Ideas",
+      };
+    case "question":
+      return {
+        comesOfIt: `${content.person.name} works with their own Office tools. Settings, access and Plans stay refused.`,
+        access: "Ask people",
+      };
+  }
+}
 
 /**
- * A tool asks to create an Idea or a Task (spec screens/tool-shelf.md, "Asked first"): the whole of
- * it, and the user's answer. Closing it is "Don't create it", but where `onLeave` leaves it waiting.
+ * A tool asks to create an Idea or a Task, or to put a question to a person (spec
+ * screens/tool-shelf.md, "Asked first"): the whole of it, and the user's answer. Closing it
+ * declines, but where `onLeave` leaves it waiting.
  */
 export function AskToCreateDialog({
   toolName,
@@ -32,24 +51,24 @@ export function AskToCreateDialog({
   onLeave,
 }: {
   readonly toolName: string;
-  readonly content: ShelfToolCreateContent;
-  readonly answer: (create: boolean) => Promise<ShelfToolCallOutcome>;
+  readonly content: ShelfToolRequestContent;
+  readonly answer: (allow: boolean) => Promise<ShelfToolCallOutcome>;
   /** Closes it with no answer, for one that can wait: no call of the tool's does. */
   readonly onLeave?: () => void;
 }): ReactNode {
-  const { comesTo, access } = AFTER[content.record];
+  const { comesOfIt, access } = afterwards(content);
   const { data: projects } = useQuery(projectQueries.list());
   const showToast = useToast();
   const takesPresses = useHoldPresses();
   const body = useFocusFromTheTool();
   const answering = useMutation({
     mutationFn: answer,
-    onSuccess: (outcome, create) => {
-      if (create) showToast(createOutcomeWords(content, outcome));
+    onSuccess: (outcome, allow) => {
+      if (allow) showToast(requestOutcomeWords(content, outcome));
     },
   });
-  const choose = (create: boolean): void => {
-    if (!answering.isPending) answering.mutate(create);
+  const choose = (allow: boolean): void => {
+    if (!answering.isPending) answering.mutate(allow);
   };
   const chosen = answering.isPending ? answering.variables : undefined;
   return (
@@ -65,8 +84,8 @@ export function AskToCreateDialog({
             <RefusalAlert title="Your answer wasn't taken" error={answering.error} />
           )}
           <p className="tool-hint">
-            These are the tool's words. Nothing starts by itself: {comesTo}. To stop being asked,
-            set {access} to Allowed on the tool's Access tab.
+            These are the tool's words. {comesOfIt} To stop being asked, set {access} to Allowed on
+            the tool's Access tab.
           </p>
         </div>
       }
@@ -78,7 +97,7 @@ export function AskToCreateDialog({
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(true)}
           >
-            {createWords(content)}
+            {allowWords(content)}
           </Button>
           <Button
             variant="secondary"
@@ -86,7 +105,7 @@ export function AskToCreateDialog({
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(false)}
           >
-            {DONT_CREATE_IT}
+            {declineWords(content)}
           </Button>
         </>
       }

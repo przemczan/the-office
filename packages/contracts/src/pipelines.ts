@@ -297,6 +297,7 @@ export const RESTART_TASK_FROM_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/restart" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -606,6 +607,7 @@ export const EDIT_TASK_STAGES_ACTION = officeAction({
   route: { method: "PUT", path: "/tasks/:taskId/stages" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -620,6 +622,7 @@ export const SWITCH_TO_STAND_IN_ACTION = officeAction({
   route: { method: "POST", path: "/stand-in-choices/switch" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   // The batch is ruled by its first run.
   subject: ({ runIds }) => ({ kind: "stage-run", id: runIds[0] as string }),
 });
@@ -638,6 +641,7 @@ export const CONTINUE_AT_GATE_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/gate/continue" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   onOwnWork: "continueAtGateOnOwnWork",
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
@@ -657,6 +661,7 @@ export const SEND_BACK_AT_GATE_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/gate/send-back" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -673,6 +678,7 @@ export const DROP_AT_GATE_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/gate/drop" },
   area: "work",
   group: "gatesAndRuns",
+  offLimitsToTools: true,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -788,6 +794,7 @@ export const CREATE_PROJECT_PIPELINE_ACTION = officeAction({
   status: 201,
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -801,6 +808,7 @@ export const CHANGE_PROJECT_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/project-pipelines/:pipelineId" },
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ pipelineId }) => ({ kind: "pipeline", id: pipelineId }),
 });
 
@@ -816,6 +824,7 @@ export const DELETE_PROJECT_PIPELINE_ACTION = officeAction({
   status: 204,
   area: "projectsAndSettings",
   group: "projectSettings",
+  offLimitsToTools: true,
   subject: ({ pipelineId }) => ({ kind: "pipeline", id: pipelineId }),
 });
 
@@ -919,6 +928,7 @@ export const ADD_LIBRARY_PIPELINE_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ name }) => ({ kind: "pipeline", id: name.trim() }),
 });
 
@@ -936,6 +946,7 @@ export const COPY_LIBRARY_PIPELINE_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ copyOf }) => ({ kind: "pipeline", id: copyOf }),
 });
 
@@ -949,6 +960,7 @@ export const CHANGE_LIBRARY_PIPELINE_ACTION = officeAction({
   route: { method: "PUT", path: "/pipelines/:pipelineId" },
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ pipelineId }) => ({ kind: "pipeline", id: pipelineId }),
 });
 
@@ -964,6 +976,7 @@ export const DELETE_LIBRARY_PIPELINE_ACTION = officeAction({
   status: 204,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ pipelineId }) => ({ kind: "pipeline", id: pipelineId }),
 });
 
@@ -978,6 +991,7 @@ export const ADD_STAGE_TEMPLATE_ACTION = officeAction({
   status: 201,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ stage }) => ({ kind: "stage-template", id: stage.name.trim() }),
 });
 
@@ -991,6 +1005,7 @@ export const CHANGE_STAGE_TEMPLATE_ACTION = officeAction({
   route: { method: "PUT", path: "/stage-templates/:templateId" },
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ templateId }) => ({ kind: "stage-template", id: templateId }),
 });
 
@@ -1006,6 +1021,7 @@ export const APPLY_STAGE_TEMPLATE_ACTION = officeAction({
   status: 200,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ templateId }) => ({ kind: "stage-template", id: templateId }),
 });
 
@@ -1021,6 +1037,7 @@ export const DELETE_STAGE_TEMPLATE_ACTION = officeAction({
   status: 204,
   area: "library",
   group: "pipelinesAndStageTemplates",
+  offLimitsToTools: true,
   subject: ({ templateId }) => ({ kind: "stage-template", id: templateId }),
 });
 

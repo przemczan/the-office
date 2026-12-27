@@ -657,6 +657,35 @@
   margin-top: calc((1lh - 12px) / 2);
 }
 
+.tool-question-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.tool-question-words,
+.tool-question-note,
+.message-tools-answer {
+  margin: 0;
+}
+
+.tool-question-words {
+  font: var(--type-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool-question-note,
+.message-tools-answer {
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+.message-tools-answer {
+  margin-top: var(--space-1-5);
+}
+
 .message-notice b {
   font-weight: 500;
 }

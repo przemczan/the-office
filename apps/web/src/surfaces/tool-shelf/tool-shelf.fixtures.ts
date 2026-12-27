@@ -19,6 +19,7 @@ export const TOOL: ShelfTool = {
   access: [],
   sites: null,
   secrets: [],
+  tokenLimit: null,
   versions: [],
 };
 

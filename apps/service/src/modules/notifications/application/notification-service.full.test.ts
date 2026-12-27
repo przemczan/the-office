@@ -25,8 +25,10 @@ import {
   DecisionClosed,
   DecisionOpened,
   DecisionReopened,
+  MessagesLogged,
   TurnEnded,
 } from "../../conversations/index.js";
+import { aDecision, aThread, aUserMessage } from "../../conversations/index.fixtures.js";
 import {
   EngineDown,
   UsageWindowReset,
@@ -47,6 +49,8 @@ import {
   ShelfToolNotified,
   ShelfToolBackgroundStopped,
   ShelfToolCreateLimitReached,
+  ShelfToolTokenLimitRaised,
+  ShelfToolTokenLimitReached,
   ShelfToolRecordChanged,
 } from "../../shelf-tools/index.js";
 import { CARETAKER } from "../../people/index.js";
@@ -300,6 +304,15 @@ function toolRequest(askedAt: Date): ToolRequestsWaitingForTests["requests"][num
     askedAt,
     answerableUntil: new Date(askedAt.getTime() + 7 * 24 * 60 * 60 * 1000),
   };
+}
+
+function tokensUsedUp(toolId: string): ShelfToolTokenLimitReached {
+  return new ShelfToolTokenLimitReached(toolId, "Morning report", 200_000);
+}
+
+/** A Decision its person opens in the chat Thread, on no Task. */
+function askedIn({ id: threadId, roleKey }: ReturnType<typeof aThread>) {
+  return aDecision({ id: randomUUID(), threadId, roleKey, taskId: undefined });
 }
 
 describe("NotificationService", () => {
@@ -1205,6 +1218,102 @@ describe("NotificationService", () => {
       expect(await toolOpen()).toHaveLength(1);
       await reportActivity({ kind: "shelf-tool", toolId });
       expect(await toolOpen()).toEqual([]);
+    });
+  });
+
+  describe("a tool that used its tokens for today", () => {
+    it("tells it once, until its limit is raised or the user opens the tool", async () => {
+      const [lifted, looked] = [randomUUID(), randomUUID()];
+      await events.publish(tokensUsedUp(lifted));
+      await events.publish(tokensUsedUp(lifted));
+      await events.publish(tokensUsedUp(looked));
+
+      expect(
+        raised.map(({ notification: { kind, line, pointsTo } }) => [kind, line, pointsTo]),
+      ).toEqual(
+        [lifted, looked].map((toolId) => [
+          "office.shelf-tool.token-limit",
+          "I'm holding back the tool Morning report: it used its 200,000 tokens for today. It asks and starts nothing more until 00:00.",
+          { kind: "shelf-tool", toolId },
+        ]),
+      );
+      await events.publish(new ShelfToolTokenLimitRaised(lifted));
+      expect(cleared).toEqual([raised[0]?.notification.id]);
+      await reportActivity({ kind: "shelf-tool", toolId: looked });
+      expect(cleared).toHaveLength(2);
+    });
+
+    it("is over as the day turns, so the next day tells it again", async () => {
+      const toolId = randomUUID();
+      await events.publish(tokensUsedUp(toolId));
+      const now = schedule.now();
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+
+      await schedule.advanceTo(new Date(midnight.getTime() - 1));
+      expect(cleared).toEqual([]);
+      await schedule.advanceTo(midnight);
+      expect(cleared).toEqual([raised[0]?.notification.id]);
+
+      await events.publish(tokensUsedUp(toolId));
+      expect(raised).toHaveLength(2);
+      await events.publish(new ShelfToolTokenLimitRaised(toolId));
+    });
+  });
+
+  describe("a Decision in a Thread a tool started", () => {
+    const startedByTool = {
+      toolId: randomUUID(),
+      name: "Morning report",
+      version: 3,
+      questionId: randomUUID(),
+    };
+    const inThread = (userWrote?: true) =>
+      aThread({
+        id: randomUUID(),
+        startedByTool: { ...startedByTool, ...(userWrote && { userWrote }) },
+      });
+
+    it("is told, naming the tool, until it is answered or a user writes there", async () => {
+      const [first, second] = [inThread(), inThread()];
+      const [answered, left] = [askedIn(first), askedIn(second)];
+      await events.publish(new DecisionOpened(first, answered));
+      await events.publish(new DecisionOpened(second, left));
+
+      expect(raised.map(({ notification: { kind, pointsTo } }) => [kind, pointsTo])).toEqual([
+        [
+          "needs-you.decision",
+          {
+            kind: "tool-thread",
+            roleKey: first.roleKey,
+            threadId: first.id,
+            decisionId: answered.id,
+          },
+        ],
+        [
+          "needs-you.decision",
+          {
+            kind: "tool-thread",
+            roleKey: second.roleKey,
+            threadId: second.id,
+            decisionId: left.id,
+          },
+        ],
+      ]);
+      expect(raised[0]?.notification.line).toMatch(
+        /^In a Thread the tool Morning report started, I need your answer: /,
+      );
+      await events.publish(new DecisionClosed(first, answered, new Date()));
+      expect(cleared).toEqual([raised[0]?.notification.id]);
+      await events.publish(
+        new MessagesLogged(second, [aUserMessage(second, "Go on.")], new Date(), true),
+      );
+      expect(cleared).toHaveLength(2);
+    });
+
+    it("raises nothing once a user wrote there", async () => {
+      const thread = inThread(true);
+      await events.publish(new DecisionOpened(thread, askedIn(thread)));
+      expect(raised).toEqual([]);
     });
   });
 

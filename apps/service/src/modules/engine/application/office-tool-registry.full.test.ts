@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { runWithToolBehind, toolBehind } from "../../../platform/events/tool-behind.js";
 import type { OfficeTool } from "../ports/office-tool.js";
 import { OfficeToolRegistry } from "./office-tool-registry.js";
 import type { OfficeToolCall } from "../ports/office-tool.js";
@@ -81,5 +82,28 @@ describe("OfficeToolRegistry", () => {
 
     expect(calls[0]).toStrictEqual(call);
     expect(calls[1]).toEqual({ ...call, allowedByConsultant: "cto" });
+  });
+
+  it("runs a call with the Shelf tool behind its Thread, or none, never the one around it", async () => {
+    const registry = new OfficeToolRegistry();
+    const seen: unknown[] = [];
+    registry.register({
+      ...officeTool("create_task"),
+      run: async (_input, call) => {
+        await Promise.resolve();
+        seen.push(toolBehind(), "startedByTool" in call);
+        return { text: "Done.", isError: false };
+      },
+    });
+    const tool = { toolId: "tool-1", questionId: "question-1", name: "Morning report", version: 3 };
+    const call = {} as OfficeToolCall;
+
+    await registry.named(["create_task"], ruledBy({ startedByTool: tool }))[0]?.run({}, call);
+    await runWithToolBehind(tool, () =>
+      registry.named(["create_task"], RUN_EVERY_CALL)[0]?.run({}, call),
+    );
+
+    expect(seen).toEqual([tool, false, undefined, false]);
+    expect(toolBehind()).toBeUndefined();
   });
 });

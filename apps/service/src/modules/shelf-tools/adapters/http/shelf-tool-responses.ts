@@ -28,6 +28,7 @@ import {
 } from "../../domain/shelf-tool.js";
 import type { AllowedSites, NamedSites } from "../../domain/named-sites.js";
 import { ROWS_WITH_INSTALLED_APPS } from "../../domain/row-installed-apps.js";
+import { ROWS_WITH_PEOPLE } from "../../domain/row-people.js";
 import { NOTHING_PICKED, ROWS_WITH_PROJECTS, type RowProjects } from "../../domain/row-projects.js";
 import { copyKeptUntil, type SavedData } from "../../domain/saved-data.js";
 import {
@@ -121,12 +122,14 @@ export function toToolResponse(
       installedApps: ROWS_WITH_INSTALLED_APPS.includes(each.key)
         ? [...(tool.installedApps[each.key] ?? [])]
         : null,
+      people: ROWS_WITH_PEOPLE.includes(each.key) ? [...(tool.people[each.key] ?? [])] : null,
     })),
     sites: toSites(inUse?.sites ?? null, tool.sites),
     secrets: toNamedSecrets(inUse?.secrets ?? {}).map((secret) => {
       const set = secretsSet.find(({ name }) => name === secret.name);
       return { ...secret, set: set ? { by: set.setBy.name, at: set.setAt.toISOString() } : null };
     }),
+    tokenLimit: tool.tokenLimit,
     background: inUse?.background
       ? {
           events: [...inUse.background.events],

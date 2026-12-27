@@ -85,7 +85,7 @@ import { InstalledAppsModule } from "./modules/installed-apps/index.js";
 import {
   ShelfTools,
   ShelfToolsModule,
-  ToolCreates,
+  ToolRequests,
   ToolRuns,
 } from "./modules/shelf-tools/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
@@ -350,7 +350,7 @@ export class AppModule {
       resumePlans: AlarmResumes,
       standInChoicesWaiting: StandInChoices,
       toolVersionsWaiting: ShelfTools,
-      toolRequestsWaiting: ToolCreates,
+      toolRequestsWaiting: ToolRequests,
       toolsOnShelf: ShelfTools,
       pullRequestsWaiting: PullRequestRecords,
       skillUpdatesFound: SkillLibrary,

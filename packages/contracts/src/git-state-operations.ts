@@ -133,6 +133,7 @@ export const RELEASE_WORKTREE_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/worktree/release" },
   area: "work",
   group: "branchesAndWorktrees",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -151,6 +152,7 @@ export const DISCARD_TASK_CHANGES_ACTION = officeAction({
   route: { method: "POST", path: "/tasks/:taskId/worktree/discard" },
   area: "work",
   group: "discardUncommittedChanges",
+  offLimitsToTools: false,
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
@@ -169,6 +171,7 @@ export const DISCARD_CLONE_CHANGES_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/office-clone/discard" },
   area: "work",
   group: "discardUncommittedChanges",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -182,6 +185,7 @@ export const DETACH_OFFICE_CLONE_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/office-clone/detach" },
   area: "work",
   group: "branchesAndWorktrees",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -201,6 +205,7 @@ export const FAST_FORWARD_BRANCH_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/branches/fast-forward" },
   area: "work",
   group: "branchesAndWorktrees",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 

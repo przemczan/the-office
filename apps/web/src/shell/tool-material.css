@@ -1,0 +1,43 @@
+/* What a tool's question is about (tool-material.tsx). */
+.tool-material {
+  min-width: 0;
+  padding: 8px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  color: var(--fg-1);
+  font: var(--type-body-sm);
+}
+
+.tool-material-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--fg-3);
+  font: var(--type-caption);
+}
+
+@media (max-width: 600px) {
+  .tool-material-head {
+    align-items: center;
+  }
+
+  .tool-material-head > button {
+    min-height: 44px;
+  }
+}
+
+.tool-material > p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool-material > p[data-folded] {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 12;
+  line-clamp: 12;
+  -webkit-box-orient: vertical;
+}

@@ -111,6 +111,7 @@ export function toThreadResponse(
     consultation: thread.consultation
       ? { ...thread.consultation, askerRoleKey: thread.consultation.askerRoleKey ?? null }
       : null,
+    startedByTool: startedByToolOf(thread),
     changesAllowed: changesAllowed ?? null,
     changesAllowedQueued: changesAllowedQueuedBy ? { by: changesAllowedQueuedBy } : null,
     answered: activity?.answered ?? null,
@@ -121,6 +122,12 @@ export function toThreadResponse(
       .filter(({ name }) => !officeCommandClash(name))
       .map(({ name, description }) => ({ name, description })),
   };
+}
+
+function startedByToolOf({ startedByTool }: Thread): ThreadResponse["startedByTool"] {
+  if (!startedByTool) return null;
+  const { toolId, name, version, answerMessageId } = startedByTool;
+  return { toolId, name, version, answerMessageId: answerMessageId ?? null };
 }
 
 /** A Stage Thread's limits as its session works under them: capped by its window once known. */
@@ -161,6 +168,7 @@ export function toThreadSummaryResponse({
     consultation: thread.consultation
       ? { ...thread.consultation, askerRoleKey: thread.consultation.askerRoleKey ?? null }
       : null,
+    startedByTool: startedByToolOf(thread),
     answered: activity?.answered ?? null,
     lastMovedAt: activity?.lastMovedAt.toISOString() ?? null,
     deletionLock: activity?.deletionLock ?? null,

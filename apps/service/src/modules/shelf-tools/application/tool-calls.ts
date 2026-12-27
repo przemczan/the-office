@@ -44,6 +44,7 @@ import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolFileCalls } from "./tool-file-calls.js";
 import { ToolNotifications } from "./tool-notifications.js";
+import { ToolQuestions } from "./tool-questions.js";
 import { ToolSecrets } from "./tool-secrets.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
@@ -80,6 +81,7 @@ export class ToolCalls {
     private readonly threadsAndAttachments: ThreadAndAttachmentReads,
     private readonly installedApps: InstalledAppReads,
     private readonly creates: ToolCreates,
+    private readonly questions: ToolQuestions,
     private readonly refusedSites: RefusedSites,
     private readonly secrets: ToolSecrets,
     private readonly files: ToolFileCalls,
@@ -91,7 +93,7 @@ export class ToolCalls {
     this.requestLimits = new RequestLimits(() => schedule.now());
   }
 
-  /** A create the user answers first is answered with `CreateAskedFirst`, which isn't for the tool. */
+  /** What the user answers first is answered with `CreateAskedFirst` or `QuestionAskedFirst`, which aren't for the tool. */
   async answer(opened: OpenedTool, call: ToolCall): Promise<unknown> {
     switch (call.call) {
       case "data.get":
@@ -112,6 +114,10 @@ export class ToolCalls {
         const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
         return this.creates.create({ toolId, version, openedBy, causes }, call.content);
       }
+      case "people.list":
+        return this.listPeople(opened);
+      case "ask":
+        return this.ask(opened, call);
       case "files.list":
       case "files.read":
       case "files.write":
@@ -151,7 +157,7 @@ export class ToolCalls {
 
   /** The file `office.openFile` opens for the user, by the rules of a call that reads it. */
   async fileToOpen(toolId: string, path: string): Promise<FileToOpen> {
-    const { tool } = await this.keepingFiles(toolId, "files.read");
+    const { tool } = await this.withSetting(toolId, "files.read");
     return this.files.toOpen(tool, path);
   }
 
@@ -318,15 +324,27 @@ export class ToolCalls {
   }
 
   private async useFiles(opened: OpenedTool, call: ToolFilesCall): Promise<unknown> {
-    const { tool, setting } = await this.keepingFiles(opened.toolId, call.call);
+    const { tool, setting } = await this.withSetting(opened.toolId, call.call);
     if (setting === "read-only" && !isReadingFiles(call)) {
       throw new ToolCallRefused("not-allowed", "This tool may only read its files.");
     }
     return this.files.answer(tool, opened, call);
   }
 
-  /** The tool with how far its Files are allowed; refused when they are Off. */
-  private async keepingFiles(toolId: string, call: ToolFilesCall["call"]) {
+  private async listPeople({ toolId }: OpenedTool): Promise<unknown> {
+    const people = await this.questions.peopleOf(toolId);
+    return { people: people.map(({ roleKey, name }) => ({ id: roleKey, name })) };
+  }
+
+  private ask(
+    { toolId, version, openedBy, causes = this.toldCauses.of(toolId) }: OpenedTool,
+    { call: _call, ...asked }: CallOf<"ask">,
+  ): Promise<unknown> {
+    return this.questions.ask({ toolId, version, openedBy, causes }, asked);
+  }
+
+  /** The tool with how far the access the call needs is allowed; refused when it is Off. */
+  private async withSetting(toolId: string, call: Parameters<typeof accessOfCall>[0]) {
     const tool: ShelfTool = runningTool(await this.tools.find(toolId));
     const { key, mayNot } = accessOfCall(call);
     const setting = tool.access[key];

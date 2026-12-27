@@ -180,6 +180,7 @@ export const RERUN_CI_RUN_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/ci-runs/:runId/rerun" },
   area: "projectsAndSettings",
   group: "projectUpkeep",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 
@@ -272,6 +273,7 @@ export const START_WORKFLOW_ACTION = officeAction({
   route: { method: "POST", path: "/projects/:projectId/workflows/:workflow/start" },
   area: "projectsAndSettings",
   group: "projectUpkeep",
+  offLimitsToTools: false,
   subject: ({ projectId }) => ({ kind: "project", id: projectId }),
 });
 

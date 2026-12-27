@@ -12,6 +12,7 @@ import {
 } from "../../../platform/database/root-cause-message.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { runWithToolBehind } from "../../../platform/events/tool-behind.js";
 import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
 import { Telemetry } from "../../../platform/telemetry/telemetry.js";
 import { DecisionAnswered, stageAnswerOf } from "../../conversations/index.js";
@@ -466,7 +467,8 @@ export class StageInterpreter implements OnModuleInit, OnApplicationBootstrap, O
       this.walksAgain.add(taskId);
       return;
     }
-    const walk = this.walk(taskId)
+    // The Stages' work is their own, whoever's call started the Task.
+    const walk = runWithToolBehind(undefined, () => this.walk(taskId))
       .then(
         () => this.endFailingWalk(taskId),
         async (error: unknown) => {

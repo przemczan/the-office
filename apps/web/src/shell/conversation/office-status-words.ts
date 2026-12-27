@@ -1,12 +1,16 @@
 import type { NeedsYouItem, RunningTask } from "@the-office/contracts";
 
+/** What the user answers as a Decision, wherever it was asked. */
+const DECISION_KINDS: ReadonlySet<NeedsYouItem["kind"]> = new Set([
+  "decision",
+  "initiative-decision",
+  "tool-thread-decision",
+]);
+
 /** "Waiting on you: 1 Decision, 2 Gates", or "Nothing waits on you." */
 export function waitingWords(needsYou: readonly NeedsYouItem[]): string {
   const counts = [
-    counted(
-      needsYou.filter(({ kind }) => kind === "decision" || kind === "initiative-decision").length,
-      "Decision",
-    ),
+    counted(needsYou.filter(({ kind }) => DECISION_KINDS.has(kind)).length, "Decision"),
     counted(needsYou.filter(({ kind }) => kind === "gate").length, "Gate"),
     counted(needsYou.filter(({ kind }) => kind === "stand-in-choice").length, "Stand-in choice"),
     counted(needsYou.filter(({ kind }) => kind === "tool-version").length, "Tool version"),

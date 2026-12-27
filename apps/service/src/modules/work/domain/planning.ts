@@ -195,7 +195,7 @@ export function planningBrief(
     taskTitle: task.title,
     taskId: task.id,
     projectName: project.name,
-    ...descriptionValues(task.description, toolBehindTask(task, links.idea), textEdits),
+    ...descriptionValues(task.description, toolBehindTask(task, links.idea, textEdits), textEdits),
     createdBy: whoAsked.createdBy,
     movedToPlanningBy: whoAsked.movedBy,
     backlog: task.state === "backlog",
@@ -446,7 +446,7 @@ function originValues(
 
 /** The Idea's notes as a Brief gives them, a tool's marked as data. */
 function ideaNotesWords({ notes, capturedBy }: Idea, edits: TextEdits): string {
-  const tool = toolThatWrote(capturedBy);
+  const tool = toolThatWrote(capturedBy, edits.idea);
   return tool && notes !== ""
     ? toolWrittenWords(tool, "Idea's title and notes", notes, edits.idea)
     : notes;

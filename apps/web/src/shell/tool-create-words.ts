@@ -1,45 +1,63 @@
-import type { ShelfToolCallOutcome, ShelfToolCreateContent } from "@the-office/contracts";
+import type { ShelfToolCallOutcome, ShelfToolRequestContent } from "@the-office/contracts";
 
-/** How The Office words what a tool asks to create, on its card in Needs you and in its window. */
+/** How The Office words what a tool asks first, on its card in Needs you and in its window. */
 const WORDS = {
   task: {
-    asks: "asks to create a Task",
-    create: "Create the Task",
-    created: "The Task was created in Backlog.",
-    notCreated: "The Task wasn't created.",
+    done: "The Task was created in Backlog.",
+    notDone: "The Task wasn't created.",
     noText: "It has no Description.",
   },
   idea: {
-    asks: "asks to capture an Idea",
-    create: "Create the Idea",
-    created: "The Idea was created.",
-    notCreated: "The Idea wasn't created.",
+    done: "The Idea was created.",
+    notDone: "The Idea wasn't created.",
     noText: "It has no notes.",
+  },
+  question: {
+    done: "The question was put.",
+    notDone: "The question wasn't put.",
+    noText: "It has no material.",
   },
 } as const;
 
-export const DONT_CREATE_IT = "Don't create it";
-
 /** "asks to create a Task", after the tool's name. */
-export function asksWords({ record }: ShelfToolCreateContent): string {
-  return WORDS[record].asks;
+export function asksWords(content: ShelfToolRequestContent): string {
+  switch (content.record) {
+    case "task":
+      return "asks to create a Task";
+    case "idea":
+      return "asks to capture an Idea";
+    case "question":
+      return `asks to put a question to ${content.person.name}`;
+  }
 }
 
-/** "Create the Task". */
-export function createWords({ record }: ShelfToolCreateContent): string {
-  return WORDS[record].create;
+/** The answer that allows it: "Create the Task". */
+export function allowWords(content: ShelfToolRequestContent): string {
+  switch (content.record) {
+    case "task":
+      return "Create the Task";
+    case "idea":
+      return "Create the Idea";
+    case "question":
+      return `Ask ${content.person.name}`;
+  }
+}
+
+/** The answer that declines it. */
+export function declineWords({ record }: ShelfToolRequestContent): string {
+  return record === "question" ? "Don't ask" : "Don't create it";
 }
 
 /** What stands for a text the tool left empty. */
-export function noTextWords({ record }: ShelfToolCreateContent): string {
+export function noTextWords({ record }: ShelfToolRequestContent): string {
   return WORDS[record].noText;
 }
 
-/** How a create the user allowed ended, as the toast says it, with why when nothing was made. */
-export function createOutcomeWords(
-  { record }: ShelfToolCreateContent,
+/** How what the user allowed ended, as the toast says it, with why when nothing came of it. */
+export function requestOutcomeWords(
+  { record }: ShelfToolRequestContent,
   outcome: ShelfToolCallOutcome,
 ): string {
-  const { created, notCreated } = WORDS[record];
-  return "refusal" in outcome ? `${notCreated} ${outcome.refusal.message}` : created;
+  const { done, notDone } = WORDS[record];
+  return "refusal" in outcome ? `${notDone} ${outcome.refusal.message}` : done;
 }

@@ -29,7 +29,7 @@ export const ROUTING_GROUPS: readonly RoutingGroup[] = [
         label: "A message to you",
         hint: "including a mention in a consultation",
       },
-      { level: "needs-you.tool-request", label: "A tool asks to create an Idea or a Task" },
+      { level: "needs-you.tool-request", label: "A tool asks before it does something" },
     ],
   },
   {

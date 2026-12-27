@@ -27,11 +27,19 @@ import {
   valueOnSubject,
   type WritePlace,
 } from "../domain/office-tool-ruling.js";
+import {
+  isAllowedInToolThread,
+  isAlwaysAskedInToolThread,
+  offLimitsInCall,
+  offLimitsToToolsWords,
+  startsTasks,
+} from "../domain/tool-thread-limits.js";
 import { ProposalRefused } from "../domain/proposal-refused.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { ApprovalHolds } from "./approval-holds.js";
 import { HeldCalls } from "./held-calls.js";
 import { ProposalService } from "./proposal-service.js";
+import { ToolDayLimit } from "./tool-day-limit.js";
 import { WorkRecords } from "./work-records.js";
 
 /**
@@ -42,6 +50,8 @@ import { WorkRecords } from "./work-records.js";
  * the call, on the call's subject, own work or others'. A call the tool's own check refuses is
  * refused before it runs, is held or is drafted, and a held call's card lists the tool's approval
  * lines. A call its record's own permissions hold (`approvalOf`) waits on the user even at Allowed.
+ * In a Thread a Shelf tool started, what is off limits to every tool is refused before all that
+ * (spec 2.19.1 › Off limits to every tool).
  */
 @Injectable()
 export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
@@ -53,6 +63,7 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     private readonly approvalHolds: ApprovalHolds,
     private readonly registry: OfficeToolRegistry,
     private readonly proposals: ProposalService,
+    private readonly toolDayLimit: ToolDayLimit,
   ) {}
 
   onModuleInit(): void {
@@ -64,11 +75,28 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     tool: Parameters<OfficeToolRuling["rule"]>[1],
     input: unknown,
   ): Promise<OfficeToolRuled> {
+    const thread = await this.threads.findBySession(call.sessionId);
+    const ruled = await this.ruleIn(thread, call, tool, input);
+    if (ruled.kind !== "run" || !thread?.startedByTool) return ruled;
+    const { toolId, questionId, name, version } = thread.startedByTool;
+    return { ...ruled, startedByTool: { toolId, questionId, name, version } };
+  }
+
+  private async ruleIn(
+    thread: Thread | undefined,
+    call: OfficeToolCall,
+    tool: Parameters<OfficeToolRuling["rule"]>[1],
+    input: unknown,
+  ): Promise<OfficeToolRuled> {
     const { name, authority } = tool;
     const { sessionId } = call;
+    // Refused before the person's own setting is read, so no card allows it and none is drafted.
+    if (thread?.startedByTool) {
+      const refusal = await this.refusalInToolThread(thread.startedByTool.toolId, tool, input);
+      if (refusal !== undefined) return hold(refusal);
+    }
     // A tool that isn't an Office action has no setting of its own: it keeps its own checks.
     if (authority === undefined) return { kind: "run" };
-    const thread = await this.threads.findBySession(sessionId);
     if (!thread) return hold("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return hold("Nobody fills your Role now.");
@@ -148,6 +176,9 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     if (approval?.usersAlone) {
       return this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
     }
+    if (thread.startedByTool && isAlwaysAskedInToolThread(name)) {
+      return this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
+    }
     if (ruling.kind === "run") {
       return { kind: "run", ...(approval && { ruledOn: approval.boundTo }) };
     }
@@ -157,6 +188,20 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
       return proposed ?? this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
     }
     return this.holdForApproval(call, tool, authority, input, ruling.setting, approval);
+  }
+
+  /** Why a call isn't made in a Thread the Shelf tool started, whatever the person's card says. */
+  private async refusalInToolThread(
+    toolId: string,
+    { name, authority }: Parameters<OfficeToolRuling["rule"]>[1],
+    input: unknown,
+  ): Promise<string | undefined> {
+    if (!isAllowedInToolThread(name, authority)) {
+      return offLimitsToToolsWords(authority?.title ?? name);
+    }
+    const offLimits = offLimitsInCall(name, input);
+    if (offLimits !== undefined) return offLimitsToToolsWords(offLimits);
+    return startsTasks(name) ? this.toolDayLimit.refusalOfStart(toolId) : undefined;
   }
 
   /** Whether every subject the call changes is the person's own work. */

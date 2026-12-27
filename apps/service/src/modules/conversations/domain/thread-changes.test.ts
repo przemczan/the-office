@@ -15,6 +15,7 @@ import {
   openDecision,
   renameThread,
   startChatThread,
+  startConsultationThread,
   startExperimentThread,
 } from "./thread-changes.js";
 import { aThread, aUserMessage } from "./thread.fixtures.js";
@@ -23,6 +24,24 @@ import { ANN_LEE } from "./user.fixtures.js";
 
 const AT = new Date("2026-10-25T10:00:00.000Z");
 const JAN = { roleKey: "planner", name: "Jan", chat: true };
+
+describe("a Consultation called from a Thread a tool started", () => {
+  it("is held as that Thread is", () => {
+    const startedByTool = { toolId: "t", name: "Morning report", version: 3, questionId: "q" };
+    const { thread } = startConsultationThread(
+      "thread-1",
+      {
+        home: { kind: "chat", roleKey: "cto" },
+        roleKey: "cto",
+        title: "Jan asks Tom",
+        startedByTool,
+      },
+      { decisionId: "d", askerThreadId: "a", askerRoleKey: "planner" },
+      AT,
+    );
+    expect(thread.startedByTool).toEqual(startedByTool);
+  });
+});
 
 describe("an Experiment's Thread", () => {
   const start = { experimentId: "experiment-1", roleKey: "developer", title: "Faster quotes" };

@@ -32,7 +32,7 @@ import { autoModeSwitchOf, type AskedIn } from "../domain/auto-mode-switch.js";
 import { DecisionNotFound } from "../domain/decision-not-found.js";
 import { valueOnSubject } from "../domain/office-tool-ruling.js";
 import { latestWriter } from "../domain/message.js";
-import { isPersonsThread, type Home, type Thread } from "../domain/thread.js";
+import { isPersonsThread, type Home, type StartedByTool, type Thread } from "../domain/thread.js";
 import { userWords } from "../domain/user.js";
 import {
   closeDecision,
@@ -48,8 +48,14 @@ import { ThreadRepository } from "../ports/thread-repository.js";
 import { ThreadRunner } from "./thread-runner.js";
 import { WorkRecords } from "./work-records.js";
 
-/** A Decision waiting on the user, with the Initiative it is about when it is on no Task. */
-export type DecisionWaitingOnTheUser = Decision & { readonly initiativeId?: string };
+/**
+ * A Decision waiting on the user, with the Initiative it is about when it is on no Task, or the
+ * Shelf tool that started the chat Thread it is in.
+ */
+export type DecisionWaitingOnTheUser = Decision & {
+  readonly initiativeId?: string;
+  readonly startedByTool?: StartedByTool;
+};
 
 /**
  * A Decision routed in Auto mode as a History reads it: to whom it was put, each pass-on with its
@@ -337,14 +343,16 @@ export class DecisionService {
   /**
    * Every Decision waiting on the user, the first asked first: what Needs you shows. Each is on a
    * Task, or on an Initiative as a whole in one of its Threads (`initiativeId` set); a chat's
-   * Decision waits on the user inline in the chat, never here (spec §2.7).
+   * Decision waits on the user inline in the chat, never here (spec §2.7), but for one in a Thread a
+   * Shelf tool started where no user wrote yet (`startedByTool` set), as nobody may have it open.
    */
   async listOpen(): Promise<readonly DecisionWaitingOnTheUser[]> {
-    const [onTasks, onInitiatives] = await Promise.all([
+    const [onTasks, onInitiatives, inToolThreads] = await Promise.all([
       this.repository.openDecisions(),
       this.repository.openInInitiativeThreads(),
+      this.repository.openInToolThreads(),
     ]);
-    return [...onTasks.filter(isOnTask), ...onInitiatives].toSorted(
+    return [...onTasks.filter(isOnTask), ...onInitiatives, ...inToolThreads].toSorted(
       (first, second) =>
         first.askedAt.getTime() - second.askedAt.getTime() || first.id.localeCompare(second.id),
     );

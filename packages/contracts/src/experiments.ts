@@ -437,6 +437,7 @@ export const CREATE_EXPERIMENT_ACTION = officeAction({
   status: 201,
   area: "work",
   group: "experiments",
+  offLimitsToTools: false,
   subject: () => ({ kind: "experiment", id: NEW_EXPERIMENT_SUBJECT_ID }),
 });
 
@@ -451,6 +452,7 @@ export const CHANGE_EXPERIMENT_ACTION = officeAction({
   route: { method: "PUT", path: "/experiments/:experimentId" },
   area: "work",
   group: "experiments",
+  offLimitsToTools: false,
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
@@ -466,6 +468,7 @@ export const COPY_EXPERIMENT_ACTION = officeAction({
   status: 201,
   area: "work",
   group: "experiments",
+  offLimitsToTools: false,
   subject: () => ({ kind: "experiment", id: NEW_EXPERIMENT_SUBJECT_ID }),
 });
 
@@ -481,6 +484,7 @@ export const REMOVE_EXPERIMENT_ACTION = officeAction({
   status: 204,
   area: "work",
   group: "experiments",
+  offLimitsToTools: false,
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
@@ -495,6 +499,7 @@ export const START_EXPERIMENT_ACTION = officeAction({
   route: { method: "POST", path: "/experiments/:experimentId/start" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
@@ -518,6 +523,7 @@ export const STOP_EXPERIMENT_ACTION = officeAction({
   route: { method: "POST", path: "/experiments/:experimentId/stop" },
   area: "work",
   group: "movingWork",
+  offLimitsToTools: false,
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 
@@ -555,6 +561,7 @@ export const CREATE_TASK_FROM_TRY_ACTION = officeAction({
   status: 201,
   area: "work",
   group: "taskRecords",
+  offLimitsToTools: false,
   subject: ({ experimentId }) => ({ kind: "experiment", id: experimentId }),
 });
 

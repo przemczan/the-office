@@ -1,8 +1,9 @@
-import type { ShelfToolAccess } from "@the-office/contracts";
+import type { ShelfToolAccess, ShelfToolPeople } from "@the-office/contracts";
 import { pickedAppsWords } from "./row-installed-apps.ts";
+import { pickedPeopleWords } from "./row-people.ts";
 import { isNothing, pickedWords } from "./row-projects.ts";
 
-/** What a user picked for a row beside its setting: its Projects, or its Installed apps. */
+/** What a user picked for a row beside its setting: its Projects, its Installed apps or its people. */
 export interface OwnChoice {
   readonly words: string;
   readonly icon: string;
@@ -10,12 +11,11 @@ export interface OwnChoice {
   readonly nothingPicked: boolean;
 }
 
-/** A row's own choice; none for one that is Off or takes none. */
-export function ownChoiceOf({
-  setting,
-  projects,
-  installedApps,
-}: ShelfToolAccess): OwnChoice | undefined {
+/** A row's own choice; none for one that is Off or takes none. `known` names the people picked. */
+export function ownChoiceOf(
+  { setting, projects, installedApps, people }: ShelfToolAccess,
+  known?: ShelfToolPeople["people"],
+): OwnChoice | undefined {
   if (setting === "off") return undefined;
   if (projects !== null) {
     return {
@@ -29,6 +29,13 @@ export function ownChoiceOf({
       words: pickedAppsWords(installedApps),
       icon: "server",
       nothingPicked: installedApps.length === 0,
+    };
+  }
+  if (people !== null) {
+    return {
+      words: pickedPeopleWords(people, known),
+      icon: "users",
+      nothingPicked: people.length === 0,
     };
   }
   return undefined;

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { runWithToolBehind } from "../../../platform/events/tool-behind.js";
 import type { Author } from "../domain/author.js";
 import { SHAPES_INITIATIVES, NOBODY_SHAPES_INITIATIVES } from "../domain/duties.js";
 import { InitiativeCreated, InitiativeStateChanged } from "../domain/initiative-events.js";
@@ -119,6 +120,19 @@ describe("InitiativeService.create", () => {
     expect(opened.map(({ initiativeId, roleKey }) => ({ initiativeId, roleKey }))).toEqual([
       { initiativeId: initiative.id, roleKey: opening.shaper?.roleKey },
     ]);
+  });
+
+  it("leaves the shaping Thread to the user for one made in a Thread a tool started", async () => {
+    const tool = { toolId: randomUUID(), questionId: randomUUID(), name: "Report", version: 1 };
+
+    const { initiative, shaping: opening } = await runWithToolBehind(tool, () =>
+      initiatives().create({ name: aName(), outcome: "Every account exports its usage." }, ANN_LEE),
+    );
+
+    expect(opening).toMatchObject({ shaper: { roleKey: expect.any(String) }, opened: false });
+    expect(work.app.get(InitiativeThreadsForTests).opened).toEqual([]);
+    await initiatives().startShapingThread(initiative.id);
+    expect(work.app.get(InitiativeThreadsForTests).opened).toHaveLength(1);
   });
 
   it("opens no Thread while nobody holds Shapes Initiatives, and starts one once someone does", async () => {

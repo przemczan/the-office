@@ -58,7 +58,11 @@ export class AllowChanges {
   async allow(threadId: string, by: UserRef): Promise<Thread> {
     const thread = await this.threads.read(threadId);
     if (!hasTheSwitch(thread)) {
-      throw new ThreadRefused(["Only the Caretaker's chat has Allow changes."]);
+      throw new ThreadRefused([
+        thread.startedByTool
+          ? "Changes can't be allowed in a Thread a tool started."
+          : "Only the Caretaker's chat has Allow changes.",
+      ]);
     }
     if (await this.changesAllowed.isAllowed(threadId)) return thread;
     const outcome = await this.changesAllowed.allowOrQueue(threadId, by, new Date());

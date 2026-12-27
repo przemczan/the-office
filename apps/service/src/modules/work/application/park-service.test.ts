@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ownProjectsQueue } from "../adapters/postgres/postgres-queue-repository.fixtures.js";
-import { TaskParked, TaskResumed } from "../domain/task-events.js";
+import { EventBus } from "../../../platform/events/event-bus.js";
+import { runWithToolBehind, toolBehind } from "../../../platform/events/tool-behind.js";
+import { TaskLeftQueue, TaskQueued } from "../domain/queue-events.js";
+import { TaskParked, TaskResumed, TaskStarted } from "../domain/task-events.js";
 import { TaskRefused } from "../domain/task-refused.js";
 import { ANN_LEE } from "../domain/work.fixtures.js";
 import { WorkSettingsForTests } from "../ports/work-ports.fixtures.js";
@@ -71,6 +74,35 @@ async function queuedTask(): Promise<string> {
   expect(queueing.kind).toBe("queued");
   return task.id;
 }
+
+describe("a Start asked for in a Thread a Shelf tool started", () => {
+  it("is told within the call, and one the queue makes just after its Task left the queue", async () => {
+    const told: unknown[] = [];
+    work.app.get(EventBus).subscribeToEveryEvent((event) => {
+      if (
+        event instanceof TaskStarted ||
+        event instanceof TaskQueued ||
+        event instanceof TaskLeftQueue
+      ) {
+        told.push([event.constructor, event.taskId, toolBehind()]);
+      }
+    });
+    const tool = { toolId: "tool-1", questionId: "question-1", name: "Morning report", version: 3 };
+
+    const [first, second] = await runWithToolBehind(tool, async () => [
+      await startedTask(),
+      await queuedTask(),
+    ]);
+    await parking().park(first!, [], ANN_LEE);
+
+    expect(told).toEqual([
+      [TaskStarted, first, tool],
+      [TaskQueued, second, tool],
+      [TaskLeftQueue, second, undefined],
+      [TaskStarted, second, undefined],
+    ]);
+  });
+});
 
 describe("Park and Unpark", () => {
   it("holds a started Task Parked, tells Pipelines, and lets a queued Task start in its place", async () => {

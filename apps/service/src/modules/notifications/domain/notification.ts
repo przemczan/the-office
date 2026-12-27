@@ -92,9 +92,16 @@ export type Pointer =
   | { readonly kind: "experiment"; readonly projectId: string; readonly experimentId: string }
   /**
    * A Shelf tool, opened at its record (spec §2.7, "Tool shelf Notifications"), where what it asks
-   * to create from the background, named by its request, waits too.
+   * first from the background, named by its request, waits too.
    */
   | { readonly kind: "shelf-tool"; readonly toolId: string; readonly requestId?: string }
+  /** A Decision in a person's Thread a Shelf tool started, opened in their chat. */
+  | {
+      readonly kind: "tool-thread";
+      readonly roleKey: string;
+      readonly threadId: string;
+      readonly decisionId: string;
+    }
   /** What a Shelf tool told the users, by its name and mark as they were then. */
   | {
       readonly kind: "tool-message";
@@ -137,6 +144,7 @@ const POINTER_KINDS: Readonly<Record<Pointer["kind"], true>> = {
   routine: true,
   experiment: true,
   "shelf-tool": true,
+  "tool-thread": true,
   "tool-message": true,
 };
 
@@ -302,22 +310,54 @@ export function standInChoiceWaiting(
 }
 
 /**
- * A Shelf tool asks from the background whether it may create an Idea or a Task (spec §2.7, "Tool
- * shelf Notifications"), from `defaultPerson` as the Office kinds are. Its title is left out, as it
- * is the tool's words, not theirs.
+ * A Decision or a held call waits on the user in a Thread a Shelf tool started, which nobody may have
+ * open (spec §2.19.1, "Off limits to every tool"): it names the tool, and its person asks.
+ */
+export function decisionWaitingInToolThread(decision: {
+  readonly id: string;
+  readonly threadId: string;
+  readonly roleKey: string;
+  readonly toolName: string;
+  /** The Decision in one line: its first question, and how many more it asks. */
+  readonly question: string;
+}): NotificationDraft {
+  const { id, threadId, roleKey, toolName, question } = decision;
+  return {
+    kind: "needs-you.decision",
+    roleKey,
+    line: `In a Thread the tool ${toolName} started, I need your answer: ${question}`,
+    shortLine: undefined,
+    pointsTo: { kind: "tool-thread", roleKey, threadId, decisionId: id },
+  };
+}
+
+/**
+ * A Shelf tool asks from the background whether it may create an Idea or a Task, or put a question to
+ * a person (spec §2.7, "Tool shelf Notifications"), from `defaultPerson` as the Office kinds are. Its
+ * title or question is left out, as it is the tool's words, not theirs.
  */
 export function toolRequestWaiting(
   request: Pick<ToolRequestWaiting, "id" | "toolId" | "toolName" | "content">,
   defaultPerson: string | undefined,
 ): NotificationDraft {
-  const asks = request.content.record === "task" ? "create a Task" : "capture an Idea";
   return {
     kind: "needs-you.tool-request",
     roleKey: defaultPerson,
-    line: `The tool ${request.toolName} asks to ${asks}, and waits for your answer.`,
+    line: `The tool ${request.toolName} asks to ${asksTo(request.content)}, and waits for your answer.`,
     shortLine: undefined,
     pointsTo: { kind: "shelf-tool", toolId: request.toolId, requestId: request.id },
   };
+}
+
+function asksTo(content: ToolRequestWaiting["content"]): string {
+  switch (content.record) {
+    case "task":
+      return "create a Task";
+    case "idea":
+      return "capture an Idea";
+    case "question":
+      return `put a question to ${content.person.name}`;
+  }
 }
 
 /** The Task's person brought the work to a Gate. */
@@ -954,6 +994,26 @@ export function shelfToolBackgroundStopped(
   };
 }
 
+/** A Shelf tool used its tokens for the office day, which turns at midnight (spec §2.7). */
+export function shelfToolTokenLimit(
+  tool: { readonly id: string; readonly name: string },
+  tokenLimit: number,
+  defaultPerson: string | undefined,
+): NotificationDraft {
+  const tokens = `${tokenLimit.toLocaleString("en-US")} tokens for today`;
+  const until = "It asks and starts nothing more until 00:00.";
+  return {
+    ...officeKind(
+      "office.shelf-tool.token-limit",
+      defaultPerson,
+      `I'm holding back the tool ${tool.name}: it used its ${tokens}. ${until}`,
+      `The tool ${tool.name} used its ${tokens}. ${until}`,
+      `${tool.name} used its tokens for today`,
+    ),
+    pointsTo: { kind: "shelf-tool", toolId: tool.id },
+  };
+}
+
 /** What a Shelf tool tells the users itself, in its own words (spec §2.7). */
 export function toolMessage(
   tool: NamedTool,
@@ -1129,7 +1189,12 @@ export type Handling =
   | { readonly kind: "files-space-removed"; readonly filesSpaceId: string }
   /** The user opened the Shelf tool, where its record says what happened and what it told. */
   | { readonly kind: "shelf-tool-opened"; readonly toolId: string }
-  /** What a Shelf tool asked to create was answered, or can't be answered any more. */
+  /** A user wrote in the Thread a Shelf tool started, so what waits there shows in it alone. */
+  | { readonly kind: "tool-thread-written-in"; readonly threadId: string }
+  /** The tool got a higher daily token limit, or the office day its limit was used on is over. */
+  | { readonly kind: "token-limit-raised"; readonly toolId: string }
+  | { readonly kind: "token-limits-over"; readonly dayStart: Date }
+  /** What a Shelf tool asked first was answered, or can't be answered any more. */
   | { readonly kind: "tool-request-ended"; readonly requestId: string }
   /** The user opened what a tool told them, which may be a file or a site with no page here. */
   | { readonly kind: "tool-message-opened"; readonly notificationId: string }
@@ -1213,12 +1278,24 @@ export function handles(
     case "files-space-removed":
       return isFilesSpace(pointsTo, handling);
     case "shelf-tool-opened":
-      // What it asks to create is handled only by the answer, never by a look.
+      // What it asks first is handled only by the answer, never by a look.
       return (
         (pointsTo.kind === "shelf-tool" &&
           pointsTo.toolId === handling.toolId &&
           pointsTo.requestId === undefined) ||
         isMessageOf(pointsTo, handling.toolId)
+      );
+    case "tool-thread-written-in":
+      return pointsTo.kind === "tool-thread" && pointsTo.threadId === handling.threadId;
+    case "token-limit-raised":
+      return (
+        kind === "office.shelf-tool.token-limit" &&
+        pointsTo.kind === "shelf-tool" &&
+        pointsTo.toolId === handling.toolId
+      );
+    case "token-limits-over":
+      return (
+        kind === "office.shelf-tool.token-limit" && raisedAt.getTime() < handling.dayStart.getTime()
       );
     case "tool-request-ended":
       return pointsTo.kind === "shelf-tool" && pointsTo.requestId === handling.requestId;
@@ -1266,10 +1343,12 @@ function isAbout(pointsTo: Pointer, engineId: string): boolean {
   return pointsTo.kind === "office" && (pointsTo.engineId ?? engineId) === engineId;
 }
 
-/** On a Task it points to the Decision; on no Task, to the Initiative's Thread it waits in. */
+/** On a Task it points to the Decision; on no Task, to the Initiative's or the tool's Thread it waits in. */
 function pointsToDecision(pointsTo: Pointer, decisionId: string): boolean {
   return (
-    (pointsTo.kind === "decision" || pointsTo.kind === "initiative") &&
+    (pointsTo.kind === "decision" ||
+      pointsTo.kind === "initiative" ||
+      pointsTo.kind === "tool-thread") &&
     pointsTo.decisionId === decisionId
   );
 }

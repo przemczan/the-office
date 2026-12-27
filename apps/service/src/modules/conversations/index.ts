@@ -131,8 +131,10 @@ export {
   ProposalDrafted,
   ThreadSeen,
   ThreadSessionMovedToEngine,
+  ThreadDeleted,
   ThreadStarted,
   TokensCounted,
+  ToolQuestionEnded,
   TurnEnded,
 } from "./domain/conversation-events.js";
 export { ProposalService } from "./application/proposal-service.js";
@@ -164,3 +166,7 @@ export { ProposalRefused } from "./domain/proposal-refused.js";
 export { ChatNotFound } from "./domain/chat-not-found.js";
 export { ThreadNotFound } from "./domain/thread-not-found.js";
 export { ThreadRefused } from "./domain/thread-refused.js";
+export { ToolDayLimit } from "./application/tool-day-limit.js";
+export { ToolQuestionThreads } from "./application/tool-question-threads.js";
+export type { ToolQuestion } from "./domain/tool-question.js";
+export type { StartedByTool, ToolQuestionOutcome } from "./domain/thread.js";

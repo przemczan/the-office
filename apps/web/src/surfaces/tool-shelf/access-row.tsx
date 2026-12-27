@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   shelfToolAccessEntry,
   type ShelfToolAccess,
@@ -6,6 +7,7 @@ import {
 } from "@the-office/contracts";
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
+import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { setOffWords } from "./background-words.ts";
 import { settingsToGive } from "./access-groups.ts";
 import { ownChoiceOf, type OwnChoice } from "./own-choice.ts";
@@ -13,7 +15,7 @@ import { SettingRow, ToolSays } from "./setting-row.tsx";
 
 /**
  * One access a version asks for: The Office's words, the tool's own reason, its setting and, while
- * it isn't Off, the Projects or Installed apps picked for it.
+ * it isn't Off, the Projects, Installed apps or people picked for it.
  */
 export function AccessRow({
   row,
@@ -26,13 +28,17 @@ export function AccessRow({
   /** The events that set its background part off, for Runs in the background to say. */
   readonly backgroundEvents?: readonly ShelfToolEventKind[] | undefined;
   readonly onChange: (setting: ShelfToolAccessSetting) => void;
-  /** Asks to pick the row's Projects or Installed apps. */
+  /** Asks to pick the row's Projects, Installed apps or people. */
   readonly onPick: () => void;
   /** What else the user sets for it, shown while it isn't Off. */
   readonly children?: ReactNode;
 }): ReactNode {
   const { title, letsTheTool } = shelfToolAccessEntry(row.key);
-  const choice = ownChoiceOf(row);
+  const { data: known } = useQuery({
+    ...shelfToolQueries.people(),
+    enabled: (row.people?.length ?? 0) > 0,
+  });
+  const choice = ownChoiceOf(row, known?.people);
   return (
     <SettingRow
       title={title}

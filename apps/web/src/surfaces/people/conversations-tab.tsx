@@ -17,6 +17,7 @@ import { contextLabel, tokensShort } from "../../shell/conversation/context-word
 import { ProjectMark } from "../../shell/project-mark.tsx";
 import { ShowMore } from "../../shell/show-more.tsx";
 import { dayAndClockOf } from "../../shell/time.ts";
+import { ToolMarkById, toolThatStarted } from "../../shell/tool-mark-by-id.tsx";
 import { PersonBlock } from "./role-card-layout.tsx";
 
 /**
@@ -142,10 +143,15 @@ function ThreadRow({
   readonly personName: string;
   readonly onOpen: () => void;
 }): ReactNode {
+  const startedBy = toolThatStarted(thread);
   return (
     <li>
       <button type="button" className="person-thread" onClick={onOpen}>
-        <Icon name="message-circle" size={14} />
+        {startedBy === undefined ? (
+          <Icon name="message-circle" size={14} />
+        ) : (
+          <ToolMarkById toolId={startedBy} size="chip" />
+        )}
         <span className="person-thread-title">{thread.title ?? "New thread"}</span>
         <span className="person-thread-meta">
           {contextLabel(thread.context, personName)} · {tokensShort(countedTokens(thread.tokens))}{" "}

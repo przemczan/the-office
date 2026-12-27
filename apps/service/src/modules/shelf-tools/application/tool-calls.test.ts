@@ -44,7 +44,9 @@ import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
   EchoingInternet,
   officeRecordStandIns,
+  RecordedPeople,
   SwitchedAlarm,
+  TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import {
@@ -106,6 +108,7 @@ const FETCH: ToolCall = {
 const files = new FilesInMemory();
 const toolsFolder = new ChosenToolsFolder();
 const internet = new EchoingInternet();
+const people = new RecordedPeople();
 let app: INestApplication;
 let database: FreshTestDatabase;
 let tools: ShelfTools;
@@ -124,8 +127,9 @@ beforeAll(async () => {
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
       ...TOOL_SECRETS_PROVIDERS,
+      ...TOOL_QUESTIONS_PROVIDERS,
       { provide: Internet, useValue: internet },
-      ...officeRecordStandIns(),
+      ...officeRecordStandIns(undefined, undefined, undefined, undefined, people),
       ...toolFilesProviders(files, toolsFolder),
       OfficeReads,
       { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
@@ -305,6 +309,28 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
     schedule.setTime(new Date(schedule.now().getTime() + 61_000));
     await expect(call(id, FETCH)).resolves.toMatchObject({ status: 200 });
     schedule.followSystemTime();
+  });
+});
+
+describe("the people a tool may ask", { timeout: 30_000 }, () => {
+  it("are those picked who can be asked now, at Asked first too, and none while it is Off", async () => {
+    const access = { "ask-people": "To sum up the day." };
+    const id = await aTool({ access, sites: {} });
+    await tools.useReviewed(id, 1, { access: {} });
+    const list = () => call(id, { call: "people.list" });
+    await expect(list()).rejects.toMatchObject({
+      code: "not-allowed",
+      message: "This tool may not ask people.",
+    });
+
+    await tools.giveAccess(id, 1, "ask-people", "asked", 50_000);
+    await expect(list()).rejects.toMatchObject({ code: "no-people" });
+    await tools.setPeople(id, "ask-people", ["cto", "developer"]);
+    const andy = { id: "cto", name: "Andy" };
+    expect(await list()).toEqual({ people: [andy, { id: "developer", name: "Jim" }] });
+    await tools.giveAccess(id, 1, "ask-people", "allowed");
+    people.people = people.people.filter(({ roleKey }) => roleKey === "cto");
+    expect(await list()).toEqual({ people: [andy] });
   });
 });
 

@@ -12,6 +12,7 @@ import {
   type Sent,
 } from "../../shell/page.fixtures.tsx";
 import { AccessTab } from "./access-tab.tsx";
+import { openLimits } from "./named-sites.ts";
 import { OpenToolContext } from "./open-tool-context.ts";
 import { ReviewInAddress } from "./review-dialog.tsx";
 import { TOOL, TOOL_ID, toolVersion } from "./tool-shelf.fixtures.ts";
@@ -40,6 +41,7 @@ const heldWith = (sites: ShelfToolVersion["sites"]): ShelfTool => ({
       setting: "allowed",
       projects: { projects: null, officeWide: true },
       installedApps: null,
+      people: null,
     },
   ],
   sites: [{ ...NPM, allowed: true }],
@@ -116,6 +118,12 @@ describe("the review of a version that adds a site", () => {
     expect(changes(sent)).toEqual([
       { request: USE, body: { access: {}, projects: {}, sites: [NPM.site, GITHUB.site] } },
     ]);
+  });
+
+  it("says a person it asks can search the web, while it may ask one", () => {
+    const words = "Whoever it asks can search the web, so what it tells them can leave that way.";
+    expect(openLimits([{ key: "read-tasks" }, { key: "ask-people" }], [])).toContain(words);
+    expect(openLimits([{ key: "read-tasks" }], [])).not.toContain(words);
   });
 
   it("puts it in use without the site once that is Off", async () => {

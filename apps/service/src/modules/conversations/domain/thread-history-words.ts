@@ -159,6 +159,14 @@ function speakerAndText(
         speaker: THE_OFFICE,
         text: `The context passed the ${message.limit} limit at ${message.contextTokens} tokens; asked for a Handover note.`,
       };
+    case "tool-question":
+      return {
+        speaker: `The tool ${message.toolName}, a program`,
+        text:
+          message.material === ""
+            ? message.question
+            : `${message.question}\n\nMaterial:\n${message.material}`,
+      };
     case "stage-session-restarted":
       return {
         speaker: THE_OFFICE,

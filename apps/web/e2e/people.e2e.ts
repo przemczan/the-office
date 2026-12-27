@@ -59,6 +59,7 @@ import { E2E_STORAGE_STATE, E2E_USER } from "./e2e-user.ts";
 import { addFakeMcpServerTurnedOn } from "./fake-mcp-server.ts";
 import { E2E_OFFICE_DATA } from "./office-data.ts";
 import { queryOfficeDatabase } from "./office-database.ts";
+import { seedShelfTool, type ToolFiles } from "./shelf-tool.ts";
 import { createSkillSource } from "./skill-source.ts";
 import {
   commitFiles,
@@ -9084,4 +9085,108 @@ test("the user shares a tab with operate access, Jan clicks and runs a script on
     });
     expect(restored.ok()).toBe(true);
   }
+});
+
+function buttonNamed(place: Page | Locator, name: string): Locator {
+  return place.getByRole("button", { name, exact: true });
+}
+
+/** What the tool below asks: the engine's script waits for a Brief holding it. */
+const TOOL_QUESTION = "Which of these releases needs work this week?";
+const TOOL_MATERIAL = "vite 8.2.0: drops Node 20\nzod 4.5.1: fixes a typo in the docs";
+
+const RELEASE_DIGEST_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "ask-people": "To say which releases need work." },
+    sites: {},
+  }),
+  "index.html": `<!doctype html>
+<title>Release digest</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<button id="ask">Ask about the releases</button>
+<p id="answer"></p>
+<script type="module" src="digest.js"></script>`,
+  "digest.js": `const answer = document.querySelector("#answer");
+let asked;
+office.on("question.answered", (event) => {
+  if (event.record === asked) answer.textContent = event.outcome + ": " + event.answer;
+});
+document.querySelector("#ask").addEventListener("click", async () => {
+  try {
+    const [person] = await office.people.list();
+    asked = await office.ask({
+      person: person.id,
+      question: ${JSON.stringify(TOOL_QUESTION)},
+      material: ${JSON.stringify(TOOL_MATERIAL)},
+    });
+    answer.textContent = "Asked " + person.name;
+  } catch ({ code, message }) {
+    answer.textContent = code + ": " + message;
+  }
+});`,
+};
+
+// The one script naming a Brief with TOOL_QUESTION in e2e/sessions.jsonl, so no other session takes it.
+test("a tool the user allowed asks Jan a question, gets the answer on its page, and its Thread stays locked", async ({
+  page,
+}) => {
+  const name = "Release digest";
+  const toolId = await seedShelfTool({
+    name,
+    whatItDoes: "Says which releases need work.",
+    versions: [{ changed: "Asks about the releases.", files: RELEASE_DIGEST_FILES }],
+    lastWaits: true,
+  });
+
+  // The review: Ask people begins at Asked first, with the token limit filled in and Jan picked.
+  await page.goto(`/tools/${toolId}`);
+  await buttonNamed(page, "Review").click();
+  const review = page.getByRole("dialog", { name: "Allow access" });
+  await expect(review.getByLabel("Daily token limit")).toHaveValue("200,000");
+  await expect(
+    review.getByRole("group", { name: "Ask people" }).getByRole("tab", { name: "Asked first" }),
+  ).toHaveAttribute("aria-selected", "true");
+  await buttonNamed(review, "Ask people: Nobody yet").click();
+  const picking = page.getByRole("dialog");
+  await picking.locator('input[value="planner"]').check();
+  await buttonNamed(picking, "Save").click();
+  await expect(buttonNamed(review, "Ask people: Jan")).toBeVisible();
+  await buttonNamed(review, "Allow 1 and use version 1").click();
+  await expect(review).toBeHidden();
+
+  // The tool's page asks, and the user sees the question and its material before Jan does.
+  const tool = page.frameLocator(`iframe[title="${name}"]`);
+  await tool.getByRole("button", { name: "Ask about the releases" }).click();
+  const asks = page.getByRole("dialog", { name: `${name} asks to put a question to Jan` });
+  await expect(asks).toContainText(TOOL_QUESTION);
+  await expect(asks).toContainText("vite 8.2.0: drops Node 20");
+  await buttonNamed(asks, "Ask Jan").click();
+  await expect(asks).toBeHidden();
+  await expect(tool.locator("#answer")).toHaveText(
+    "answered: Only vite: it drops Node 20, so plan the update this week.",
+  );
+
+  // What the answer used counts toward the tool's day.
+  await page.getByRole("tab", { name: "Access" }).click();
+  await expect(page.getByText(/^1,250 of 200,000 used today · resets /)).toBeVisible();
+  await expect(page.getByRole("list", { name: "What used it" })).toContainText(TOOL_QUESTION);
+
+  // Its record leads to the Thread, which holds the tool's words and never opens up.
+  await page.getByRole("tab", { name: "Record" }).click();
+  const entry = page.getByRole("region", { name: `Asked Jan “${TOOL_QUESTION}”` });
+  await entry.getByText("Open the Thread").click();
+  const jan = chatWith(page, "Jan");
+  const asked = jan.getByRole("region", { name: `The tool ${name} asks` });
+  await expect(asked).toContainText("version 1");
+  await expect(asked).toContainText(TOOL_QUESTION);
+  await expect(asked).toContainText("Written by a program. Nobody read it before it was sent.");
+  await expect(jan).toContainText(`${name} got this answer. It gets nothing written after it.`);
+  await expect(jan.getByRole("note")).toContainText(
+    `Started by the tool ${name}. Jan can't change settings, access or Plans here.`,
+  );
+  await expect(jan.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await expect(jan.getByRole("button", { name: "Share this tab" })).toHaveCount(0);
 });

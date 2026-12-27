@@ -36,7 +36,7 @@ const RUNS: ShelfTool = {
   ...TOOL,
   backgroundState: "on",
   background: { events: ["task.done"], stopped: null, waitsWhy: null },
-  access: [{ ...ACCESS, setting: "allowed", projects: null, installedApps: null }],
+  access: [{ ...ACCESS, setting: "allowed", projects: null, installedApps: null, people: null }],
 };
 const STOPPED: ShelfTool = {
   ...RUNS,
@@ -109,6 +109,15 @@ describe("an open tool", () => {
     tell(told);
 
     await until(() => expect(heard).toEqual([{ event: told.event }]));
+
+    const ended: ShelfToolEventWebEvent["event"] = {
+      ...told.event,
+      kind: "question.answered",
+      outcome: "answered",
+      answer: "Two are urgent.",
+    };
+    tell({ ...told, event: ended });
+    await until(() => expect(heard.slice(1)).toEqual([{ event: ended }]));
     port.close();
   });
 
@@ -146,6 +155,7 @@ describe("an open tool", () => {
           setting: "asked",
           projects: { projects: null, officeWide: false },
           installedApps: null,
+          people: null,
         },
       ],
     };

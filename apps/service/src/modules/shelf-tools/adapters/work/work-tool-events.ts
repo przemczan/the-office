@@ -9,11 +9,18 @@ import {
   IdeaShapedIntoInitiative,
   InitiativeStateChanged,
   TaskCreated,
+  TaskLeftQueue,
+  TaskQueued,
+  TaskReopened,
+  TaskStarted,
+  TaskStartedOver,
   TaskStateChanged,
   type TaskState,
 } from "../../../work/index.js";
 import { ToolEvents } from "../../application/tool-events.js";
+import { ToolQuestions } from "../../application/tool-questions.js";
 import { ToolRuns } from "../../application/tool-runs.js";
+import { ToolTokens } from "../../application/tool-tokens.js";
 import type { ToolEventKind } from "../../domain/tool-event.js";
 
 /** The states a Task ends in, each with an event of its own beside `task.state-changed`. */
@@ -22,13 +29,18 @@ const ENDS: Readonly<Partial<Record<TaskState, ToolEventKind>>> = {
   dropped: "task.dropped",
 };
 
-/** What happens in Work, as the tools are told of it, and its fire alarm, as their runs go by it. */
+/**
+ * What happens in Work, as the tools are told of it, its fire alarm, as their runs and answers go by
+ * it, and the Tasks started in the Threads they started, as their tokens count.
+ */
 @Injectable()
 export class WorkToolEvents implements OnModuleInit {
   constructor(
     private readonly bus: EventBus,
     private readonly events: ToolEvents,
     private readonly runs: ToolRuns,
+    private readonly questions: ToolQuestions,
+    private readonly tokens: ToolTokens,
   ) {}
 
   onModuleInit(): void {
@@ -71,7 +83,31 @@ export class WorkToolEvents implements OnModuleInit {
       this.ideaEvent("idea.dropped", ideaId, occurredAt),
     );
     this.bus.subscribe(AlarmSounded, ({ way }) => this.runs.alarmSounded(way === "asap"));
-    this.bus.subscribe(AllClearGiven, () => this.runs.wake());
+    this.bus.subscribe(AllClearGiven, () => {
+      this.runs.wake();
+      return this.questions.tellEnded();
+    });
+    this.countStartedTasks();
+  }
+
+  private countStartedTasks(): void {
+    this.bus.subscribe(TaskQueued, ({ taskId, occurredAt }) =>
+      this.tokens.taskQueued(taskId, occurredAt),
+    );
+    this.bus.subscribe(TaskLeftQueue, ({ taskId, why }) =>
+      this.tokens.taskLeftQueue(taskId, why === "started"),
+    );
+    this.bus.subscribe(TaskStarted, ({ taskId, occurredAt }) =>
+      this.tokens.taskStarted(taskId, occurredAt),
+    );
+    this.bus.subscribe(TaskStateChanged, ({ taskId, to, occurredAt }) =>
+      ENDS[to] ? this.tokens.taskEnded(taskId, occurredAt) : undefined,
+    );
+    for (const eventClass of [TaskStartedOver, TaskReopened]) {
+      this.bus.subscribe(eventClass, ({ taskId, occurredAt }) =>
+        this.tokens.taskEnded(taskId, occurredAt),
+      );
+    }
   }
 
   private ideaEvent(kind: ToolEventKind, id: string, at: Date): Promise<void> {

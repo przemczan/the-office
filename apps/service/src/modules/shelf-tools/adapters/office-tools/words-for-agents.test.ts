@@ -36,6 +36,8 @@ const TOOL: ShelfTool = {
   access: {},
   projects: {},
   installedApps: {},
+  people: {},
+  tokenLimit: null,
   sites: null,
   switchedOff: null,
   removed: null,
@@ -104,6 +106,36 @@ describe("the record as read_shelf_tool_record answers it", () => {
     };
     expect(recordWords([{ kind: "files", changes }], null)).toContain(
       "- 2026-12-24T09:00:00.000Z, version 3, opened by Ann Lee: files in its own folder, 3 written, 0 moved, 1 deleted since 2026-12-24T08:30:00.000Z.",
+    );
+  });
+});
+
+describe("the questions a tool puts to people", () => {
+  it("are in the guide, which has anything from outside go in the material", () => {
+    const guide = guideWords();
+    expect(guide).toContain('Put anything from outside in "material", never in "question"');
+    expect(guide).toContain("await office.ask({ person, question, material })");
+    expect(guide).toContain("question.answered (needs none)");
+  });
+
+  it("are in the record, with how each ended, its Thread and its tokens", () => {
+    const question = {
+      id: "22222222-2222-4222-8222-222222222222",
+      person: { roleKey: "cto", name: "Andy" },
+      question: "How are things?",
+      state: "answered",
+      threadId: "33333333-3333-4333-8333-333333333333",
+      tokens: 1200,
+      version: 3,
+      openedBy: null,
+      at: AT,
+      firstAt: AT,
+      times: 1,
+      allowed: null,
+      refusal: null,
+    } as const;
+    expect(recordWords([{ kind: "question", question }], null)).toContain(
+      `- 2026-12-24T09:00:00.000Z, version 3, in the background: the question "How are things?" to Andy was answered. Its Thread is ${question.threadId}. It used 1200 tokens.`,
     );
   });
 });

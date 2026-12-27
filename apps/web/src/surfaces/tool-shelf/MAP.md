@@ -7,7 +7,8 @@
 - The tool's own folder: on the Access tab `where-its-files-are.tsx`, on the Data tab `files-card.tsx`, worded by `own-folder-words.ts`; a file the tool opens for the user, `use-opened-file.ts` over the shell's `shelf-tools/`.
 - The page's end of the channel an open tool speaks over (`tool-channel.ts`), joined to the service and its events by `use-tool-channel.ts`.
 - Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
-- Picking a row's Installed apps (`installed-apps-picker.tsx`), a window (`pick-installed-apps-dialog.tsx`) or a step of the review, worded by `row-installed-apps.ts`; `own-choice.ts` says what either kind of row has picked.
+- Picking a row's Installed apps (`installed-apps-picker.tsx`), a window (`pick-installed-apps-dialog.tsx`) or a step of the review, worded by `row-installed-apps.ts`; `own-choice.ts` says what each kind of row has picked.
+- Picking the people a row may ask (`people-picker.tsx`), a window (`pick-people-dialog.tsx`) or a step of the review, worded by `row-people.ts`; the daily token limit with today's use (`token-limit.tsx`, `token-limit-words.ts`).
 - A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
 - The secrets of the version in use: the card (`secrets.tsx`), and the windows to type or remove one (`secret-dialogs.tsx`).
 - The question before a held tool opens a site it didn't name (`use-tool-links.ts`), over the shell's `shelf-tools/`.
@@ -23,13 +24,14 @@
 ## Talks to
 
 - The service through `src/api/shelf-tools.ts`, the Office actions through `callOfficeAction`, and `/tool-pages/<pass>/…`, which only the frame opens.
-- The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`.
+- The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`, or `…/questions/:questionId/answer` for a question.
 - The event `shelf-tool.data-changed`: the saved data alone is read again, and an open tool is told, unless its own page changed it.
-- The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole and the requests that wait, whose keys are under its own.
+- The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole, the requests that wait and today's tokens, whose keys are under its own.
 - The event `shelf-tool.event`: handed to the open page of its tool. The stream passes on only the types `src/api/shelf-tools.ts` names.
 - The event `shelf-tool.folders-changed`, from `src/api/shelf-tools-folder.ts`: everything of the tools is read again, the folders with it.
 - Files spaces: a tool's folder is a link into them, **Try again** is their connection check, and a file opens in the shell's `FilesSpaceLinkWindow`.
 - The Installed apps, from `src/api/installed-apps.ts`: an app removed since stays in a tool's picks, so rows count only those there.
+- The people a tool may ask, from `GET /shelf-tools-people`, kept under the Roles' key so a hire or a changed card refreshes them: one who can't be asked any more stays in the picks, so rows count only those there.
 - The fire alarm's state, from the query of Now.
 - The shell's `shelf-tools/`: the question before a site, a file's window and what holds presses off, shared with a tool's Notification.
 - The shell's `ToolMark` (also on the chat card and the mention's chip) and `useAskInChat`, for the holder of Builds tools.
@@ -38,6 +40,7 @@
 ## Traps
 
 - A typed secret stays in its window alone: its mutation is dropped as the window closes (`useToolChange`'s `forgets`), and no query holds one.
+- The service refuses a row that uses tokens while the tool has no limit: `access-rows.tsx` sends the starting limit with the first one allowed, the review what its field holds.
 - `removed` is a static route of its own, so it never reads as a tool's id.
 - The frame's `sandbox` never gets `allow-same-origin`, `allow-popups`, `allow-modals` or `allow-top-navigation`: the first alone would give a tool the user's sign-in.
 - Moving a frame in the document, or changing its place among React's children, loads it again and loses what the user typed: Full screen hides the shell with `data-page-fills-window` on `<html>` instead.
@@ -97,15 +100,18 @@
 - `opened-record.ts`: useOpenRecord
 - `own-choice.ts`: OwnChoice, ownChoiceOf, rowsWithNothingPicked
 - `own-folder-words.ts`: folderSizeWords, filesTroubleTitle
+- `people-picker.tsx`: PeoplePicker
 - `pick-installed-apps-dialog.tsx`: PickInstalledAppsDialog
+- `pick-people-dialog.tsx`: PickPeopleDialog
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
-- `record-words.ts`: RECORD_NAMES, entryTitle, entryLine, fileCountWords, NOT_ANSWERED, answerWords, timesWords, entryIcon, entriesByDay
+- `record-words.ts`: RECORD_NAMES, entryTitle, questionStart, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
 - `row-installed-apps.ts`: takesInstalledApps, pickedAppsWords, pickingAppsTitle, withAppsThere, closedToAgentsWords
+- `row-people.ts`: PICKING_PEOPLE_TITLE, takesPeople, pickedPeopleWords, withPeopleThere
 - `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, isNothing, pickedWords, pickingTitle, pickedNow
 - `run-details.tsx`: RunDetails
 - `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
@@ -117,6 +123,8 @@
 - `setting-row.tsx`: SettingRow, ToolSays
 - `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
 - `start-again.tsx`: StartAgain
+- `token-limit-words.ts`: tokenCountWords, startingLimit, needTokenLimit, limitTyped, startedEarlierWords
+- `token-limit.tsx`: TokenLimitField, DailyTokenLimit
 - `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
 - `tool-notice.tsx`: ToolNotice
@@ -135,4 +143,4 @@
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend
 - `where-its-files-are.tsx`: WhereItsFilesAre
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, secrets.test.tsx, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx
+- Tests: access-and-data.test.tsx, ask-people.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, secrets.test.tsx, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx

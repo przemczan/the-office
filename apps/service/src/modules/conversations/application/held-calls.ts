@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import type { OfficeToolChangedField, OfficeToolRuled } from "../../engine/index.js";
 import {
+  ASK_ME,
   hardSwitchInEffect,
   HARD_SWITCH_LABELS,
   heldToCap,
@@ -104,12 +105,11 @@ export class HeldCalls implements OnModuleInit {
     if (!thread) return refused("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return refused("Nobody fills your Role now.");
-    return this.holdBehind(
-      thread,
-      request,
-      label,
-      valueOf(thread.roleKey, group, session.authority[group]),
-    );
+    const value = valueOf(thread.roleKey, group, session.authority[group]);
+    // A command line may do what is off limits to a tool, so there the user is asked for each.
+    const alwaysAsked =
+      thread.startedByTool && group === "workstationCommands" && value.kind !== "never";
+    return this.holdBehind(thread, request, label, alwaysAsked ? ASK_ME : value);
   }
 
   /**

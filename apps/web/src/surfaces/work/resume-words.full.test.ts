@@ -95,6 +95,7 @@ function aThread(context: Partial<ThreadContext>): Thread {
     stageThread: true,
     stageContextLimits: null,
     consultation: null,
+    startedByTool: null,
     changesAllowed: null,
     skillCommands: [],
     answered: null,

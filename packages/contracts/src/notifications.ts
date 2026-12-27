@@ -3,8 +3,8 @@ import { tokenTotalsSchema } from "./conversations.js";
 import { engineIdSchema } from "./engines.js";
 import { officeUpdateTargetSchema } from "./office-updates.js";
 import { webEventSchema } from "./events.js";
-import { shelfToolCreateContentSchema } from "./shelf-tool-creates.js";
 import { shelfToolNotificationOpensSchema } from "./shelf-tool-notifications.js";
+import { shelfToolRequestContentSchema } from "./shelf-tool-requests.js";
 import {
   shelfToolAccessKeySchema,
   shelfToolFaceSchema,
@@ -97,16 +97,32 @@ export const needsYouItemSchema = z.discriminatedUnion("kind", [
     waitingSince: z.iso.datetime(),
   }),
   /**
-   * An Idea or a Task a tool asked first to create, from the background (spec 2.19), answered by
-   * POST /shelf-tools/:id/creates/:createId/answer. In no Project, as its tool is.
+   * What a tool asked first from the background (spec 2.19): an Idea or a Task, answered by
+   * POST /shelf-tools/:id/creates/:createId/answer, or a question to a person, answered by
+   * POST /shelf-tools/:id/questions/:questionId/answer. In no Project, as its tool is.
    */
   z.object({
     kind: z.literal("tool-request"),
-    /** The create's. */
+    /** The create's or the question's. */
     requestId: z.uuid(),
     tool: shelfToolSummarySchema.pick({ id: true, name: true, icon: true, colour: true }),
-    content: shelfToolCreateContentSchema,
+    content: shelfToolRequestContentSchema,
     /** When the tool asked. */
+    waitingSince: z.iso.datetime(),
+  }),
+  /**
+   * A Decision or a held call in a Thread a tool's question started, or in a Consultation called
+   * from one, while no user wrote there (spec 2.19.1, "Off limits to every tool"). It is answered in
+   * the Thread, and is in no Project, as its tool is.
+   */
+  z.object({
+    kind: z.literal("tool-thread-decision"),
+    decisionId: z.uuid(),
+    threadId: z.uuid(),
+    /** Whose chat the Thread is in, who waits. */
+    roleKey: z.string().min(1),
+    /** The tool by its name as it asked. */
+    tool: z.object({ id: z.uuid(), name: z.string() }),
     waitingSince: z.iso.datetime(),
   }),
 ]);
@@ -467,6 +483,7 @@ export const notificationKindSchema = z.enum([
   "office.files-space.full",
   "office.shelf-tool.create-limit",
   "office.shelf-tool.background-stopped",
+  "office.shelf-tool.token-limit",
 ]);
 export type NotificationKind = z.infer<typeof notificationKindSchema>;
 
@@ -569,11 +586,18 @@ export const pointerSchema = z.discriminatedUnion("kind", [
     projectId: z.string().min(1),
     experimentId: z.uuid(),
   }),
-  /** A Shelf tool, opened at its record, where what it asks to create, named by its request, waits too. */
+  /** A Shelf tool, opened at its record, where what it asks first, named by its request, waits too. */
   z.object({
     kind: z.literal("shelf-tool"),
     toolId: z.uuid(),
     requestId: z.uuid().optional(),
+  }),
+  /** A Decision in a person's Thread a Shelf tool started, opened in their chat. */
+  z.object({
+    kind: z.literal("tool-thread"),
+    roleKey: z.string().min(1),
+    threadId: z.uuid(),
+    decisionId: z.uuid(),
   }),
   /** What a Shelf tool told the users, by its name and mark as they were then, and what it opens. */
   z.object({

@@ -2,17 +2,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ShelfTool, ShelfToolRequestList } from "@the-office/contracts";
 import { Button, Card } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
-import { answerShelfToolCreate, shelfToolQueries } from "../../api/shelf-tools.ts";
+import { answerShelfToolRequest, shelfToolQueries } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { momentWords } from "../../shell/time.ts";
 import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
-import { RECORD_NAMES } from "./record-words.ts";
+import { questionStart, RECORD_NAMES } from "./record-words.ts";
 
 type WaitingRequest = ShelfToolRequestList["requests"][number];
 
 /**
  * What the tool asked first in the background, which waits for the user (spec §2.19, "Creating
- * Ideas and Tasks"). No call waits for the answer, so closing the window leaves it waiting.
+ * Ideas and Tasks", and §2.19.1, "Asking a person"). No call waits for the answer, so closing the
+ * window leaves it waiting.
  */
 export function WaitingRequests({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const queryClient = useQueryClient();
@@ -37,8 +38,8 @@ export function WaitingRequests({ tool }: { readonly tool: ShelfTool }): ReactNo
           toolName={tool.name}
           content={open.content}
           onLeave={() => setOpenId(undefined)}
-          answer={async (create) => {
-            const outcome = await answerShelfToolCreate(tool.id, open.id, create);
+          answer={async (allow) => {
+            const outcome = await answerShelfToolRequest(tool.id, open, allow);
             setOpenId(undefined);
             void queryClient.invalidateQueries({
               queryKey: shelfToolQueries.record(tool.id).queryKey,
@@ -62,7 +63,16 @@ function RequestRow({
     <li className="tool-row">
       <span className="tool-row-words">
         <b>
-          Asks to create the {RECORD_NAMES[content.record]} “<bdi>{content.title}</bdi>”
+          {content.record === "question" ? (
+            <>
+              Asks to put a question to {content.person.name}: “
+              <bdi>{questionStart(content.question)}</bdi>”
+            </>
+          ) : (
+            <>
+              Asks to create the {RECORD_NAMES[content.record]} “<bdi>{content.title}</bdi>”
+            </>
+          )}
         </b>
         <small>
           In the background, {momentWords(askedAt)}. You can answer it until{" "}

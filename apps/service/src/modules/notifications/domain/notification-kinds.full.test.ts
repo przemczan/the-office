@@ -73,6 +73,7 @@ describe("ROUTING_LEVELS", () => {
       "office.shelf-tool",
       "office.shelf-tool.create-limit",
       "office.shelf-tool.background-stopped",
+      "office.shelf-tool.token-limit",
       "tools",
     ]);
   });
@@ -116,6 +117,7 @@ describe("channelsOf", () => {
       "office.files-space.full": ["in-app"],
       "office.shelf-tool.create-limit": ["in-app"],
       "office.shelf-tool.background-stopped": ["in-app"],
+      "office.shelf-tool.token-limit": ["in-app"],
     });
   });
 

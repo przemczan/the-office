@@ -189,7 +189,8 @@ function EventLink({
     case "schedule.due":
       return name;
     case "request.answered":
-      // The tool's own request is the create's entry in this record.
+    case "question.answered":
+      // The tool's own request or question is an entry in this record.
       return (
         <Link to="/tools/$toolId/record/$entryId" params={{ toolId, entryId: record }}>
           {name}

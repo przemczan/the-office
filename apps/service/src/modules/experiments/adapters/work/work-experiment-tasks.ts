@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { toolWrittenAfter } from "../../../../platform/events/tool-behind.js";
 import { TaskRefused, TaskService } from "../../../work/index.js";
 import { ExperimentRefused } from "../../domain/experiment-refused.js";
 import type { SetUpBy } from "../../domain/experiment.js";
@@ -40,7 +41,7 @@ export class WorkExperimentTasks extends ExperimentTasks {
 }
 
 function creatorOf(by: SetUpBy): Parameters<TaskService["create"]>[1] {
-  return by.kind === "user"
-    ? { kind: "user", user: { userId: by.userId, name: by.name } }
-    : { kind: "person", roleKey: by.roleKey };
+  if (by.kind === "user") return { kind: "user", user: { userId: by.userId, name: by.name } };
+  const afterTool = toolWrittenAfter();
+  return { kind: "person", roleKey: by.roleKey, ...(afterTool && { afterTool }) };
 }

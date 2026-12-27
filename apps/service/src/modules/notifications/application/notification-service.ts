@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Optional, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
-import { Schedule } from "../../../platform/schedule/schedule.js";
+import { officeDayBounds, officeDayOf } from "../../../platform/office-day.js";
+import { Schedule, type Wait } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import {
   DecisionAnswered,
@@ -10,6 +11,7 @@ import {
   DecisionOpened,
   DecisionReopened,
   decisionSummary,
+  MessagesLogged,
   TurnEnded,
 } from "../../conversations/index.js";
 import {
@@ -49,6 +51,8 @@ import {
   ShelfToolChanged,
   ShelfToolCreateLimitReached,
   ShelfToolNotified,
+  ShelfToolTokenLimitRaised,
+  ShelfToolTokenLimitReached,
 } from "../../shelf-tools/index.js";
 import { TestInstanceStateChanged } from "../../test-instances/index.js";
 import {
@@ -73,6 +77,7 @@ import {
   ciFailureLimitReached,
   ciFailureNotTheCodes,
   decisionWaiting,
+  decisionWaitingInToolThread,
   decisionWaitingOnInitiative,
   engineDown,
   filesSpaceFull,
@@ -88,6 +93,7 @@ import {
   samePointer,
   shelfToolBackgroundStopped,
   shelfToolCreateLimit,
+  shelfToolTokenLimit,
   standInChoiceWaiting,
   taskDone,
   taskFailed,
@@ -147,6 +153,7 @@ import { NotificationDelivery } from "./notification-delivery.js";
 /** Before an engine's first reading since a restart: nothing used, the window not begun. */
 const NO_READING: WindowReading = { percentUsed: 0, resetsAt: undefined };
 
+export const TOKEN_LIMITS_SWEEP = "clear the token limits used on an earlier day";
 export const TOOL_MESSAGES_SWEEP = "clear what tools told long ago";
 const HOUR_MS = 60 * 60 * 1000;
 /** How long what a tool told waits to be opened. */
@@ -185,6 +192,8 @@ export class NotificationService implements OnModuleInit {
    */
   private readonly windowReadings = new Map<string, WindowReading>();
   private readonly standInChoiceChanges = new KeyedLocks();
+  /** Clears the token limits used today, as the office day turns. */
+  private dayTurn: Wait | undefined;
 
   constructor(
     private readonly repository: NotificationRepository,
@@ -260,12 +269,23 @@ export class NotificationService implements OnModuleInit {
   private subscribeToNeedsYou(): void {
     for (const eventClass of [DecisionOpened, DecisionReopened]) {
       // A Decision put to a Consultant waits on them, not on the user (spec §6), and a chat's waits
-      // on the user inline in the chat (spec §2.7): no Notification for either. One on no Task in an
-      // Initiative's Thread waits on the user about the Initiative as a whole.
+      // on the user inline in the chat (spec §2.7): no Notification for either, but for a chat's in a
+      // Thread a tool started where no user wrote yet. One on no Task in an Initiative's Thread
+      // waits on the user about the Initiative as a whole.
       this.events.subscribe(eventClass, async ({ thread, decision }) => {
         const { id, roleKey, taskId, putTo } = decision;
-        if (putTo || thread.home.kind === "chat") return;
+        if (putTo) return;
         const question = decisionSummary(decision);
+        if (thread.home.kind === "chat") {
+          const { startedByTool } = thread;
+          if (!startedByTool || startedByTool.userWrote || roleKey === undefined) return;
+          const { threadId } = decision;
+          const toolName = startedByTool.name;
+          await this.raise(
+            decisionWaitingInToolThread({ id, threadId, roleKey, toolName, question }),
+          );
+          return;
+        }
         if (taskId !== undefined) {
           await this.raise(decisionWaiting({ id, roleKey, taskId, question }));
           return;
@@ -293,6 +313,10 @@ export class NotificationService implements OnModuleInit {
     this.events.subscribe(DecisionClosed, ({ decision: { id } }) =>
       this.handle({ kind: "decision-closed", decisionId: id }),
     );
+    this.events.subscribe(MessagesLogged, async ({ thread, messages }) => {
+      if (!thread.startedByTool || !messages.some(({ kind }) => kind === "user")) return;
+      await this.handle({ kind: "tool-thread-written-in", threadId: thread.id });
+    });
     this.events.subscribe(GateReached, async ({ taskId, stageKey, decided }) => {
       // In Auto mode the Gate's Decision asks, the person's, then the user's if it waits on them.
       if (decided) return;
@@ -591,12 +615,40 @@ export class NotificationService implements OnModuleInit {
         shelfToolCreateLimit({ id: toolId, name }, CREATES_AN_HOUR, await this.defaultPerson()),
       ),
     );
+    this.events.subscribe(ShelfToolTokenLimitReached, async ({ toolId, name, tokenLimit }) => {
+      await this.raise(
+        shelfToolTokenLimit({ id: toolId, name }, tokenLimit, await this.defaultPerson()),
+      );
+      this.clearTokenLimitsAsTheDayTurns();
+    });
+    this.events.subscribe(ShelfToolTokenLimitRaised, ({ toolId }) =>
+      this.handle({ kind: "token-limit-raised", toolId }),
+    );
+    // As The Office starts too: waits are in memory, and the day may have turned while it was stopped.
+    this.schedule.daily(TOKEN_LIMITS_SWEEP, async () => {
+      await this.clearTokenLimitsOver();
+      this.clearTokenLimitsAsTheDayTurns();
+    });
     this.events.subscribe(ShelfToolBackgroundStopped, async ({ toolId, name, why }) => {
       const runs = why === "failing" ? FAILED_RUNS_IN_A_ROW : RUNS_AN_HOUR;
       await this.raise(
         shelfToolBackgroundStopped({ id: toolId, name }, { why, runs }, await this.defaultPerson()),
       );
     });
+  }
+
+  private clearTokenLimitsAsTheDayTurns(): void {
+    const today = officeDayBounds(officeDayOf(this.schedule.now()));
+    if (!today) throw new Error("Today is always an office day.");
+    this.dayTurn?.cancel();
+    this.dayTurn = this.schedule.once(TOKEN_LIMITS_SWEEP, today.end, () =>
+      this.clearTokenLimitsOver(),
+    );
+  }
+
+  private async clearTokenLimitsOver(): Promise<void> {
+    const today = officeDayBounds(officeDayOf(this.schedule.now()));
+    if (today) await this.handle({ kind: "token-limits-over", dayStart: today.start });
   }
 
   /**

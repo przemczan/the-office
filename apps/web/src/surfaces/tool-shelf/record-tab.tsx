@@ -7,27 +7,32 @@ import type {
   ShelfToolRecordEntry,
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
+  ShelfToolRecordQuestion,
   ShelfToolRecordRefusedSite,
   ShelfToolRecordSecret,
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
+import { ThreadLink } from "../../shell/conversation/thread-link.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { pageOfRecord } from "../../shell/shelf-tools/page-of-record.ts";
 import { ShowMore } from "../../shell/show-more.tsx";
 import { clockOf, dayLineWords, momentWords } from "../../shell/time.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import {
+  allowedWords,
   answerWords,
   entriesByDay,
   entryIcon,
   entryLine,
   entryTitle,
   fileCountWords,
+  questionEndWords,
   RECORD_NAMES,
 } from "./record-words.ts";
 import { RunDetails } from "./run-details.tsx";
+import { tokenCountWords } from "./token-limit-words.ts";
 import { WaitingRequests } from "./waiting-requests.tsx";
 
 /**
@@ -155,13 +160,18 @@ function EntryDetails({
       return <FilesDetails entry={entry} />;
     case "notification":
       return <NotificationDetails entry={entry} />;
+    case "question":
+      return <QuestionDetails entry={entry} />;
     case "secret":
       return <SecretDetails entry={entry} />;
   }
 }
 
 function isRefused(entry: ShelfToolRecordEntry): boolean {
-  return entry.kind === "refused-site" || (entry.kind === "create" && entry.state === "refused");
+  return (
+    entry.kind === "refused-site" ||
+    ((entry.kind === "create" || entry.kind === "question") && entry.state === "refused")
+  );
 }
 
 function NotificationDetails({
@@ -259,6 +269,65 @@ function SecretDetails({ entry }: { readonly entry: ShelfToolRecordSecret }): Re
         <dd>{version}</dd>
         <dt>Who had it open</dt>
         <dd>{openedBy}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function QuestionDetails({ entry }: { readonly entry: ShelfToolRecordQuestion }): ReactNode {
+  const { at, firstAt, times, question, person, version, openedBy, refusal, threadId, tokens } =
+    entry;
+  const ended = questionEndWords(entry);
+  const allowed = allowedWords(entry);
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>Person</dt>
+        <dd>{person.name}</dd>
+        <dt>Question</dt>
+        <dd className="tool-record-question">
+          {question.trim() === "" ? "It was empty" : <bdi>{question}</bdi>}
+        </dd>
+        {refusal !== null && (
+          <>
+            <dt>Why it was refused</dt>
+            <dd>{refusal}</dd>
+          </>
+        )}
+        {ended !== undefined && (
+          <>
+            <dt>How it went</dt>
+            <dd>{ended}</dd>
+            <dt>Its Thread</dt>
+            <dd className="tool-record-thread">
+              {threadId === null ? (
+                "It is gone"
+              ) : (
+                <ThreadLink threadId={threadId}>Open the Thread</ThreadLink>
+              )}
+            </dd>
+            <dt>Tokens</dt>
+            <dd>{tokenCountWords(tokens)}</dd>
+          </>
+        )}
+        <dt>When</dt>
+        <dd>
+          {momentWords(at)}
+          {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{openedBy ?? "Nobody: it ran in the background"}</dd>
+        {allowed !== undefined && (
+          <>
+            <dt>Asked first</dt>
+            <dd>{allowed}</dd>
+          </>
+        )}
       </dl>
     </section>
   );

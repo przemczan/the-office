@@ -12,7 +12,11 @@ import {
   type SavedData,
 } from "../domain/saved-data.js";
 import { authorWords } from "../domain/author-words.js";
-import { ShelfToolChanged, ShelfToolDataChanged } from "../domain/shelf-tool-events.js";
+import {
+  ShelfToolChanged,
+  ShelfToolDataChanged,
+  ShelfToolTokenLimitRaised,
+} from "../domain/shelf-tool-events.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import {
   chosenSites,
@@ -28,6 +32,12 @@ import {
   type ToolInstalledApps,
 } from "../domain/row-installed-apps.js";
 import type { AppReading } from "../domain/installed-app-read.js";
+import {
+  peopleOfAllowed,
+  refuseUnlessAskable,
+  withRowPeople,
+  type ToolPeople,
+} from "../domain/row-people.js";
 import {
   projectsOfAllowed,
   withRowProjects,
@@ -61,6 +71,8 @@ import {
   type AccessKey,
   type AccessSetting,
 } from "../domain/tool-access.js";
+import { refuseWithoutTokenLimit } from "../domain/token-limit.js";
+import type { AskablePerson } from "../domain/tool-question.js";
 import {
   declaredSecret,
   secretValueProblem,
@@ -78,6 +90,7 @@ import {
   type MakerRights,
   type WaitReason,
 } from "../domain/version-review.js";
+import { OfficePeople } from "../ports/office-people.js";
 import {
   ShelfToolRepository,
   type KeptVersion,
@@ -105,6 +118,10 @@ export interface VersionReview {
   readonly projects?: Readonly<Partial<Record<AccessKey, RowProjects | undefined>>>;
   /** The Installed apps they picked for each row that takes them; one left out stays as it is. */
   readonly installedApps?: Readonly<Partial<Record<AccessKey, readonly string[] | undefined>>>;
+  /** The people they picked for each row that takes them; one left out stays as it is. */
+  readonly people?: Readonly<Partial<Record<AccessKey, readonly string[] | undefined>>>;
+  /** The daily token limit; left out, the tool's own. */
+  readonly tokenLimit?: number | undefined;
   /** The sites they allow; left out, those `sitesInUse` gives. */
   readonly sites?: AllowedSites | undefined;
   /** The times it runs at; left out, the tool's own, else those the version suggests. */
@@ -146,6 +163,7 @@ export interface ToolReadingApp {
 export class ShelfTools implements OnModuleInit {
   constructor(
     private readonly repository: ShelfToolRepository,
+    private readonly people: OfficePeople,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {}
@@ -164,6 +182,11 @@ export class ShelfTools implements OnModuleInit {
     return (await this.onShelf())
       .map((tool) => ({ tool, readings: readingsOfApp(tool, appId) }))
       .filter(({ readings }) => readings.status || readings.logs);
+  }
+
+  /** Who a user may pick for a tool to ask, by name. */
+  askablePeople(): Promise<readonly AskablePerson[]> {
+    return this.people.askable();
   }
 
   /** The removed tools, the one removed last first. */
@@ -242,6 +265,8 @@ export class ShelfTools implements OnModuleInit {
       access: {},
       projects: {},
       installedApps: {},
+      people: {},
+      tokenLimit: null,
       sites: waits ? null : sitesInUse(saved.declaration.sites, null),
       switchedOff: null,
       removed: null,
@@ -373,18 +398,21 @@ export class ShelfTools implements OnModuleInit {
   }
 
   /** Puts a version in use as the user chose on its review; nothing is left to wait for in it. */
-  useReviewed(
+  async useReviewed(
     toolId: string,
     version: number,
     {
       access: set,
       projects: picked = {},
       installedApps: apps = {},
+      people: pickedPeople = {},
+      tokenLimit,
       sites,
       schedule,
       data: chosen,
     }: VersionReview,
   ): Promise<ShelfTool> {
+    const askable = await this.askableKeys();
     return this.updated(toolId, (now) => {
       const { tool, versions, data } = now;
       const { declaration } = keptVersion(versions, version);
@@ -406,8 +434,15 @@ export class ShelfTools implements OnModuleInit {
       for (const [key, ofRow] of Object.entries(apps) as [AccessKey, readonly string[]][]) {
         installedApps = withRowInstalledApps(installedApps, access, key, ofRow);
       }
+      let people: ToolPeople = peopleOfAllowed(tool.people, access);
+      for (const [key, ofRow] of Object.entries(pickedPeople) as [AccessKey, readonly string[]][]) {
+        refuseUnlessAskable(ofRow, tool.people[key], askable);
+        people = withRowPeople(people, access, key, ofRow);
+      }
+      const limited = { access, tokenLimit: tokenLimit ?? tool.tokenLimit };
+      refuseWithoutTokenLimit(limited);
       const change = inUse(
-        { ...now, tool: { ...tool, access, projects, installedApps } },
+        { ...now, tool: { ...tool, ...limited, projects, installedApps, people } },
         version,
         declaration,
         this.schedule.now(),
@@ -443,20 +478,23 @@ export class ShelfTools implements OnModuleInit {
 
   /**
    * Gives the tool what `version`, the one the user read, asks for, refused once another is in use.
-   * It counts from the tool's next call on.
+   * It counts from the tool's next call on. `tokenLimit` left out, the tool keeps its own.
    */
   giveAccess(
     toolId: string,
     version: number,
     key: AccessKey,
     setting: Exclude<AccessSetting, "off">,
+    tokenLimit?: number,
   ): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool, versions }) => {
+    return this.withTokenLimit(toolId, ({ tool, versions }) => {
       refuseUnlessInUse(tool, version);
       const { declaration } = keptVersion(versions, version);
       if (declaration.access[key] === undefined) throw notAskedFor(version);
       const access = withAccess(tool.access, declaration.access, key, setting);
-      return { tool: withTimes({ ...tool, access }, declaration) };
+      const given = { ...tool, access, tokenLimit: tokenLimit ?? tool.tokenLimit };
+      refuseWithoutTokenLimit(given);
+      return { tool: withTimes(given, declaration) };
     });
   }
 
@@ -470,6 +508,7 @@ export class ShelfTools implements OnModuleInit {
           access,
           projects: projectsOfAllowed(tool.projects, access),
           installedApps: installedAppsOfAllowed(tool.installedApps, access),
+          people: peopleOfAllowed(tool.people, access),
         },
       };
     });
@@ -496,6 +535,25 @@ export class ShelfTools implements OnModuleInit {
         installedApps: withRowInstalledApps(tool.installedApps, tool.access, key, picked),
       },
     }));
+  }
+
+  /**
+   * Picks the people of this row, each one a tool may ask, counting from the tool's next call on. One
+   * picked before who can't be asked now may stay picked.
+   */
+  async setPeople(toolId: string, key: AccessKey, picked: readonly string[]): Promise<ShelfTool> {
+    const askable = await this.askableKeys();
+    return this.updated(toolId, ({ tool }) => {
+      refuseUnlessAskable(picked, tool.people[key], askable);
+      return {
+        tool: { ...tool, people: withRowPeople(tool.people, tool.access, key, picked) },
+      };
+    });
+  }
+
+  /** Sets the tokens it may use on an office day, today included. */
+  setTokenLimit(toolId: string, tokenLimit: number): Promise<ShelfTool> {
+    return this.withTokenLimit(toolId, ({ tool }) => ({ tool: { ...tool, tokenLimit } }));
   }
 
   /** Allows these sites and no others, of those `version`, the one the user read, names or goes on with. */
@@ -613,6 +671,8 @@ export class ShelfTools implements OnModuleInit {
         access: {},
         projects: {},
         installedApps: {},
+        people: {},
+        tokenLimit: null,
         sites: tool.sites && [],
         removed: { by, at: this.schedule.now() },
       },
@@ -630,6 +690,10 @@ export class ShelfTools implements OnModuleInit {
   async deleteForGood(toolId: string): Promise<void> {
     if (!(await this.repository.deleteRemoved(toolId))) throw new ShelfToolNotFound(toolId);
     await this.events.publish(new ShelfToolChanged(toolId));
+  }
+
+  private async askableKeys(): Promise<ReadonlySet<string>> {
+    return new Set((await this.people.askable()).map(({ roleKey }) => roleKey));
   }
 
   /** What the user chose for a version that reads an older shape; any other has no choice. */
@@ -667,6 +731,22 @@ export class ShelfTools implements OnModuleInit {
     const deleted = await this.repository.deleteRemovedBefore(new Date(now.getTime() - keptFor));
     for (const toolId of deleted) await this.events.publish(new ShelfToolChanged(toolId));
     await this.repository.deleteUnusedContents();
+  }
+
+  /** A change that may give the tool a higher daily token limit, which is told. */
+  private async withTokenLimit(
+    toolId: string,
+    change: (now: ToolToChange) => ToolChange,
+  ): Promise<ShelfTool> {
+    let before: number | null = null;
+    const tool = await this.updated(toolId, (now) => {
+      before = now.tool.tokenLimit;
+      return change(now);
+    });
+    if (before !== null && (tool.tokenLimit ?? 0) > before) {
+      await this.events.publish(new ShelfToolTokenLimitRaised(toolId));
+    }
+    return tool;
   }
 
   private updated(toolId: string, change: (now: ToolToChange) => ToolChange): Promise<ShelfTool> {
@@ -761,6 +841,7 @@ function inUse(
       access: narrowed,
       projects: projectsOfAllowed(tool.projects, narrowed),
       installedApps: installedAppsOfAllowed(tool.installedApps, narrowed),
+      people: peopleOfAllowed(tool.people, narrowed),
       sites: sitesInUse(sites, tool.sites),
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),

@@ -69,6 +69,7 @@ const SHOWS: { readonly [Kind in Message["kind"]]: "always" | "with-details" } =
   "mcp-server-not-started": "always",
   "stage-context-limit": "always",
   "stage-session-restarted": "always",
+  "tool-question": "always",
 };
 
 /**

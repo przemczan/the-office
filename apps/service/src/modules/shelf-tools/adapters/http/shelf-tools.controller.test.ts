@@ -11,11 +11,14 @@ import {
   shelfToolFileSchema,
   shelfToolListSchema,
   shelfToolPagePassSchema,
+  shelfToolPeopleSchema,
   shelfToolCallOutcomeSchema,
   shelfToolCallResponseSchema,
   shelfToolReadAnswerSchemas,
   shelfToolRecordSchema,
   shelfToolRefusedSitesSchema,
+  shelfToolRequestListSchema,
+  shelfToolTokensTodaySchema,
   shelfToolDataSchema,
   shelfToolSchema,
   shelfToolsReadingAppSchema,
@@ -42,6 +45,7 @@ import {
 } from "../../../engine/index.js";
 import { RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
+import { ToolQuestions } from "../../application/tool-questions.js";
 import type { RequestCount } from "../../domain/background-run.js";
 import { GUIDE_EXAMPLE } from "../../domain/guide-example.js";
 import { SiteNotNamed } from "../../domain/tool-call.js";
@@ -501,6 +505,62 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect(await call("read_shelf_tool_record", { toolId: PAGE })).toMatchObject({ isError: true });
   });
 
+  it("asks the user before a person, and shows the question and the day's tokens", async () => {
+    const toolId = await made("Morning report");
+    const declaration = {
+      format: 1,
+      page: "index.html",
+      access: { "ask-people": "To sum up the day." },
+      sites: {},
+    };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Asks.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    const tool = `/shelf-tools/${toolId}`;
+    const access = { "ask-people": "asked" } as const;
+    const given = { access, people: { "ask-people": ["cto"] }, tokenLimit: 20_000 };
+    expect((await send("POST", `${tool}/versions/2/use-reviewed`, given)).status).toBeLessThan(300);
+    const ask = { call: "ask", person: "cto", question: "How was the day?", material: "A log." };
+
+    const asked = await calledByPage(toolId, ask, 2);
+    if (!("asked" in asked)) throw new Error("It wasn't asked first.");
+    expect(asked.asked.content).toEqual({
+      record: "question",
+      person: { roleKey: "cto", name: "Andy" },
+      question: "How was the day?",
+      material: "A log.",
+    });
+    const answering = `${tool}/questions/${asked.asked.id}/answer`;
+    tabs.operated = true;
+    const shared = await send("POST", answering, { ask: true });
+    tabs.operated = false;
+    expect(shared.status).toBe(422);
+    const answered = await (await send("POST", answering, { ask: true })).json();
+    expect(shelfToolCallOutcomeSchema.parse(answered)).toEqual({ answer: { id: asked.asked.id } });
+
+    const record = shelfToolRecordSchema.parse(await (await send("GET", `${tool}/record`)).json());
+    expect(record.entries).toMatchObject([
+      { kind: "question", id: asked.asked.id, state: "answering", person: { name: "Andy" } },
+    ]);
+    const today = await (await send("GET", `${tool}/tokens-today`)).json();
+    expect(shelfToolTokensTodaySchema.parse(today)).toMatchObject({ used: 0, usedBy: [] });
+    expect((await send("GET", `/shelf-tools/${PAGE}/tokens-today`)).status).toBe(404);
+
+    const { id } = await app
+      .get(ToolQuestions, { strict: false })
+      .ask(
+        { toolId, version: 2, openedBy: null, causes: [] },
+        { person: "cto", question: "And now?", material: "" },
+      );
+    const waiting = await (await send("GET", `${tool}/requests`)).json();
+    expect(shelfToolRequestListSchema.parse(waiting).requests).toMatchObject([
+      { id, content: { record: "question", question: "And now?" } },
+    ]);
+  });
+
   it("keeps the data and the access from a tab an Agent operates", async () => {
     const toolId = await made("Shared");
     const declaration = {
@@ -604,6 +664,55 @@ describe("a tool's Installed apps over HTTP", { timeout: 30_000 }, () => {
       { id: toolId, name: "App watch", state: "on", status: true, logs: false },
     ]);
     expect(await toolsReading(INSTALLED_APPS.closed)).toEqual([]);
+  });
+});
+
+describe("a tool's people and tokens over HTTP", { timeout: 30_000 }, () => {
+  it("are set by the user alone, never from a shared tab", async () => {
+    const toolId = await made("Morning report");
+    const tool = `/shelf-tools/${toolId}`;
+    const key = "ask-people";
+    const access = { [key]: "To sum up the day." };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Asks people.",
+      write: [
+        {
+          path: "tool.json",
+          text: JSON.stringify({ format: 1, page: "index.html", access, sites: {} }),
+        },
+      ],
+    });
+    expect(await read(toolId)).toMatchObject({ waitingVersion: 2, tokenLimit: null });
+    await send("POST", `${tool}/versions/2/use-reviewed`, {});
+    const give = (tokenLimit?: number) =>
+      send("PUT", `${tool}/access`, { version: 2, key, setting: "asked", tokenLimit });
+    expect([(await give()).status, (await give(9_999)).status]).toEqual([422, 400]);
+    expect((await give(20_000)).status).toBe(200);
+    expect(await read(toolId)).toMatchObject({
+      tokenLimit: 20_000,
+      access: [{ key, setting: "asked", people: [], installedApps: null }],
+    });
+
+    const { people } = shelfToolPeopleSchema.parse(
+      await (await send("GET", "/shelf-tools-people")).json(),
+    );
+    expect(people).toEqual([
+      { roleKey: "cto", name: "Andy" },
+      { roleKey: "developer", name: "Jim" },
+    ]);
+    const pick = () => send("PUT", `${tool}/people`, { key, people: ["cto"] });
+    const limit = () => send("PUT", `${tool}/token-limit`, { tokenLimit: 30_000 });
+    tabs.operated = true;
+    const shared = [(await pick()).status, (await limit()).status];
+    tabs.operated = false;
+    expect(shared).toEqual([422, 422]);
+    expect([(await pick()).status, (await limit()).status]).toEqual([200, 200]);
+    expect(await read(toolId)).toMatchObject({
+      tokenLimit: 30_000,
+      access: [{ people: ["cto"] }],
+    });
   });
 });
 

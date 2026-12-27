@@ -67,6 +67,7 @@ function itemKey(item: NeedsYouItem): string {
   switch (item.kind) {
     case "decision":
     case "initiative-decision":
+    case "tool-thread-decision":
       return `decision:${item.decisionId}`;
     case "gate":
       return `gate:${item.taskId}:${item.stageKey}:${item.waitingSince}`;

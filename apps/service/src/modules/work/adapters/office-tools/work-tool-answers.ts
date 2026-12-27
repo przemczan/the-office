@@ -1,3 +1,4 @@
+import { toolWrittenAfter } from "../../../../platform/events/tool-behind.js";
 import { ReadingRefused } from "../../../../platform/file-reading/reading-answers.js";
 import { withTimeMarksWordedInUtc, type OfficeToolRegistry } from "../../../engine/index.js";
 import { ProjectNotFound } from "../../../projects/index.js";
@@ -57,7 +58,8 @@ function refusalWords(refusal: Error): string {
 
 /**
  * The person in the session, as the Author of what an Office tool makes in their name: with the
- * user who asked them and, for a call held for approval, the user who allowed it.
+ * user who asked them, for a call held for approval the user who allowed it, and the Shelf tool whose
+ * question they work on, if any, so what they write is marked in Briefs (spec 2.19.1).
  */
 export async function personInSession(
   people: SessionPeople,
@@ -69,11 +71,13 @@ export async function personInSession(
     throw new WorkToolRefused("The Office doesn't know whose session this is.");
   }
   const askedBy = await people.askedByInSession(sessionId);
+  const afterTool = toolWrittenAfter();
   return {
     kind: "person",
     roleKey,
     ...(askedBy && { askedBy }),
     ...(allowedBy && { allowedBy: { userId: allowedBy.userId, name: allowedBy.name } }),
+    ...(afterTool && { afterTool }),
   };
 }
 

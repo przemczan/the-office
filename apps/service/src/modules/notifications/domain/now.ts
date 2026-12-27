@@ -75,13 +75,17 @@ export interface TaskResume {
 
 /**
  * A Decision that waits on the user, from Conversations: on a Task, or on no Task in one of an
- * Initiative's Threads (`initiativeId` set).
+ * Initiative's Threads (`initiativeId` set), or in a Thread a Shelf tool started where no user wrote
+ * yet (`startedByTool` set).
  */
 export interface OpenDecision {
   readonly id: string;
   readonly threadId: string;
   readonly taskId?: string | undefined;
   readonly initiativeId?: string | undefined;
+  /** Who asked, by their Role's key; undefined for The Office. */
+  readonly roleKey?: string | undefined;
+  readonly startedByTool?: { readonly toolId: string; readonly name: string } | undefined;
   readonly askedAt: Date;
 }
 
@@ -242,8 +246,8 @@ export interface WaitingToolVersion extends Omit<ToolVersionWaiting, "madeAt" | 
 }
 
 /**
- * An Idea or a Task a Shelf tool asked first to create, from the background, which waits for the
- * user's answer (spec §2.19), from the Tool shelf.
+ * What a Shelf tool asked first from the background, an Idea or a Task to create or a question to a
+ * person, which waits for the user's answer (spec §2.19), from the Tool shelf.
  */
 export interface ToolRequestWaiting {
   readonly id: string;
@@ -252,7 +256,9 @@ export interface ToolRequestWaiting {
   readonly toolIcon: string;
   readonly toolColour: string;
   /** The whole of it as it would be made, which the contracts' schema reads. */
-  readonly content: { readonly record: "idea" | "task" };
+  readonly content:
+    | { readonly record: "idea" | "task" }
+    | { readonly record: "question"; readonly person: { readonly name: string } };
   readonly askedAt: Date;
   /** Past it, it can't be answered any more. */
   readonly answerableUntil: Date;
@@ -267,6 +273,21 @@ export interface WaitingToolRequest {
   readonly waitingSince: Date;
 }
 
+/**
+ * A Decision or a held call in a Thread a Shelf tool started, while no user wrote there (spec
+ * §2.19.1, "Off limits to every tool"), answered in the Thread.
+ */
+export interface WaitingToolThreadDecision {
+  readonly kind: "tool-thread-decision";
+  readonly decisionId: string;
+  readonly threadId: string;
+  /** Whose chat the Thread is in, who waits. */
+  readonly roleKey: string;
+  /** The tool by its name as it asked. */
+  readonly tool: { readonly id: string; readonly name: string };
+  readonly waitingSince: Date;
+}
+
 /** What waits on the user. A message from a person joins with tier 2 (the user's answer of 2026-10-27). */
 export type NeedsYouItem =
   | WaitingDecision
@@ -274,7 +295,8 @@ export type NeedsYouItem =
   | WaitingGate
   | WaitingStandInChoices
   | WaitingToolVersion
-  | WaitingToolRequest;
+  | WaitingToolRequest
+  | WaitingToolThreadDecision;
 
 /** Where a Proposal's Thread lives, from Conversations. */
 export type ProposalHome =
@@ -880,7 +902,22 @@ function needsYouOf(
   const failures = offBoardFailuresOf(offBoardTasks);
   const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
   const waiting: NeedsYouItem[] = [
-    ...openDecisions.flatMap(({ id, threadId, taskId, initiativeId, askedAt }): NeedsYouItem[] => {
+    ...openDecisions.flatMap((decision): NeedsYouItem[] => {
+      const { id, threadId, taskId, initiativeId, roleKey, startedByTool, askedAt } = decision;
+      if (startedByTool) {
+        return roleKey === undefined
+          ? []
+          : [
+              {
+                kind: "tool-thread-decision",
+                decisionId: id,
+                threadId,
+                roleKey,
+                tool: { id: startedByTool.toolId, name: startedByTool.name },
+                waitingSince: askedAt,
+              },
+            ];
+      }
       if (taskId !== undefined) {
         const task = tasksById.get(taskId);
         return task
