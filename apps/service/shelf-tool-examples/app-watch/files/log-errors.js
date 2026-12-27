@@ -78,10 +78,14 @@ function signatureOf(words) {
 export function errorsIn(output) {
   const found = new Map();
   let current = null;
-  for (const raw of output.split(/\r?\n/)) {
-    const line = asLine(raw);
-    if (line === "") continue;
-    const { isError, words } = readLine(line);
+  const lines = output
+    .split(/\r?\n/)
+    .map(asLine)
+    .filter((line) => line !== "")
+    .map((line) => ({ line, ...readLine(line) }));
+  // The log may begin just after an error's own line, whose exception is no problem of its own.
+  const firstWithLevel = lines.findIndex(({ isError }) => isError !== null);
+  for (const { line, isError, words } of lines.slice(Math.max(firstWithLevel, 0))) {
     // A line of no level, an exception's too, goes with the error before it.
     if (isError === null && (current !== null || !EXCEPTION.test(line))) {
       if (current && current.lines.length < LINES_KEPT) current.lines.push(line);

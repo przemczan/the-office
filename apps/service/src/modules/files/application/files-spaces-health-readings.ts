@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { OFFICE_FOLDER } from "../domain/office-folder.js";
 import type { FilesSpace, Unreachable } from "../domain/files-space.js";
 import type { StorageKind } from "../domain/files-space-records.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import type { FilesSpaceStorage, SpaceLeft } from "../ports/files-space-storage.js";
+import { refuseUnmounted } from "./connection-check.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 
 /** One Files space as System health's Files spaces block shows it (spec §2.17, "System health"). */
@@ -42,7 +42,7 @@ export class FilesSpacesHealthReadings {
     const kind = filesSpace.settings.kind;
     if (kind === "s3-compatible") return readingOf(filesSpace, "not-reported");
     const spaceLeft = await this.storages
-      .withStorage(filesSpace, (storage) => spaceLeftOf(kind, storage))
+      .withStorage(filesSpace, (storage) => spaceLeftOf(filesSpace, storage))
       .catch((): SpaceLeft => "not-reported");
     // Read again: the call just set or cleared Unreachable and when it last answered.
     const now = (await this.repository.get(filesSpace.id)) ?? filesSpace;
@@ -51,11 +51,12 @@ export class FilesSpacesHealthReadings {
 }
 
 /**
- * The space left as the storage reports it. SMB's library has no file-system size query, so it
- * reports none, and `.office/` is looked at so the call reaches the share all the same.
+ * The space left as the storage reports it. `.office/` is looked at first: an unmounted disk's
+ * empty folder answers its own space left, and SMB's library, with no file-system size query, reports
+ * none without reaching the share.
  */
-async function spaceLeftOf(kind: StorageKind, storage: FilesSpaceStorage): Promise<SpaceLeft> {
-  if (kind === "smb") await storage.stat(OFFICE_FOLDER);
+async function spaceLeftOf(filesSpace: FilesSpace, storage: FilesSpaceStorage): Promise<SpaceLeft> {
+  await refuseUnmounted(filesSpace, storage);
   return storage.spaceLeft();
 }
 

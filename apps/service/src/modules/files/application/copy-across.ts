@@ -20,22 +20,39 @@ export interface CopyProgress {
   fileDone(): Promise<void>;
 }
 
+/** A copy whole on the other storage but not in place yet. */
+export interface StagedCopy {
+  /** Puts it at its name, which is free by then, and checks its size; a failure leaves nothing there. */
+  complete(): Promise<StorageStat>;
+  abort(): Promise<void>;
+}
+
 /**
  * Copies one file to a free name of another storage in parts, then checks the size written (spec
  * §2.17, "The storage port"); answers what was written. A failure leaves nothing at the name it was
  * written to.
  */
-export async function copyAcross(
+export async function copyAcross(...copy: Parameters<typeof stageAcross>): Promise<StorageStat> {
+  const staged = await stageAcross(...copy);
+  try {
+    return await staged.complete();
+  } catch (error) {
+    await staged.abort().catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Copies one file to another storage in parts, to be put in place at `toPath` once it is whole. */
+export async function stageAcross(
   source: FilesSpaceStorage,
   fromPath: string,
   target: FilesSpaceStorage,
   toPath: string,
   size: number,
   progress: CopyProgress,
-): Promise<StorageStat> {
+): Promise<StagedCopy> {
   const partSize = UPLOAD_PART_BYTES;
   let token: WriteToken = await target.beginWrite(toPath, { mode: "if-free", size, partSize });
-  let completed = false;
   try {
     const parts = Math.max(1, Math.ceil(size / partSize));
     for (let number = 1; number <= parts; number += 1) {
@@ -45,21 +62,33 @@ export async function copyAcross(
       token = await target.writePart(token, number, part);
       await progress.bytesDone(end - start + 1);
     }
-    await target.completeWrite(token);
-    completed = true;
-    const written = await target.stat(toPath);
-    if (written?.kind !== "file" || written.size !== size) {
-      throw new FilesSpaceRefused([
-        `The copy of ${fromPath} holds ${written?.size ?? 0} bytes, not its ${size}; nothing was copied.`,
-      ]);
-    }
-    await progress.fileDone();
-    return written;
   } catch (error) {
-    if (completed) await target.delete(toPath).catch(() => undefined);
-    else await target.abortWrite(token).catch(() => undefined);
+    await target.abortWrite(token).catch(() => undefined);
     throw error;
   }
+  let completed = false;
+  return {
+    complete: async () => {
+      await target.completeWrite(token);
+      completed = true;
+      try {
+        const written = await target.stat(toPath);
+        if (written?.kind !== "file" || written.size !== size) {
+          throw new FilesSpaceRefused([
+            `The copy of ${fromPath} holds ${written?.size ?? 0} bytes, not its ${size}; nothing was copied.`,
+          ]);
+        }
+        await progress.fileDone();
+        return written;
+      } catch (error) {
+        await target.delete(toPath).catch(() => undefined);
+        throw error;
+      }
+    },
+    abort: async () => {
+      if (!completed) await target.abortWrite(token);
+    },
+  };
 }
 
 /**

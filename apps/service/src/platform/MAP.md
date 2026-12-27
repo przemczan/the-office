@@ -152,7 +152,7 @@
 - `request-access.module.ts`: RequestAccessOptions, RequestAccessModule
 - `request-access.ts`: refuseNonLocalRequests, refuseAmbiguousPaths, identifySignedIn
 - `requests-per-address.ts`: RequestsPerAddress, addressKeyOf
-- `sandboxed-html.ts`: SANDBOXED_HTML_CONTENT_SECURITY_POLICY
+- `sandboxed-html.ts`: OWN_ORIGIN_CONNECTIONS_ONLY, SANDBOXED_HTML_CONTENT_SECURITY_POLICY, SANDBOXED_HTML_HEADERS
 - `security-headers.ts`: SECURITY_HEADERS, securityHeaders
 - `sign-in-guard.ts`: OpenWithoutSignIn, SignInGuard
 - `signed-in-requests.fixtures.ts`: SIGNED_IN_FOR_TESTS, ANOTHER_SIGNED_IN_FOR_TESTS, signedInAs, EveryoneSignedIn, everyoneSignedIn

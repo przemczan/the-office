@@ -85,8 +85,9 @@ export class ShelfToolRequestAnswered extends DomainEvent {
     readonly outcome: RequestOutcome,
     /** The tools behind the events of the run that asked. */
     readonly causes: readonly string[],
+    answeredAt: Date,
   ) {
-    super();
+    super(answeredAt);
   }
 }
 

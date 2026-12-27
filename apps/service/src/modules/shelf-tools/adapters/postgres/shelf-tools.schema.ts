@@ -21,7 +21,7 @@ import type {
   WorkChangeKind,
   WorkChangeState,
 } from "../../domain/tool-work-change.js";
-import type { BackgroundPart, Declaration } from "../../domain/declaration.js";
+import type { Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
 import type {
   BackgroundStopReason,
@@ -51,20 +51,27 @@ import type { ToolEventKind } from "../../domain/tool-event.js";
 import type { NotificationOpens } from "../../domain/tool-notification.js";
 import type { ToolSchedule } from "../../domain/tool-schedule.js";
 import type { SecretCount } from "../../domain/tool-secret.js";
-import type { WaitReason } from "../../domain/version-review.js";
 import type { OneChoice, StoredRowProjects } from "./previous-release-projects.js";
+import type { StoredBackground, StoredWaitReason } from "./previous-release-versions.js";
 
 /** A version saved before a field was added to the declaration has none of it. */
 export type StoredDeclaration = Pick<Declaration, "format" | "page"> &
   Partial<Omit<Declaration, "background">> & {
-    readonly background?:
-      (Omit<BackgroundPart, "schedule"> & Partial<Pick<BackgroundPart, "schedule">>) | null;
+    readonly background?: StoredBackground | null;
   };
 
 /** Who gave each row, with when as its JSON keeps it. */
 export type StoredAccessGivers = Readonly<
   Partial<Record<AccessKey, { readonly by: ShelfToolAuthor; readonly at: string }>>
 >;
+/** The same for each site. */
+export type StoredSiteGivers = Readonly<Record<string, StoredAccessGivers[AccessKey]>>;
+
+/**
+ * What is left to do of a request in the record: Work is making it, or it ended and the tool that
+ * asked it in the background isn't told yet.
+ */
+export type UnsettledRequest = "being-made" | "untold";
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => "bytea",
@@ -97,6 +104,8 @@ export const shelfTools = pgTable(
     people: jsonb("people").$type<ToolPeople>().notNull().default({}),
     /** Who gave each row; a row the release before gave has none. */
     accessGivers: jsonb("access_givers").$type<StoredAccessGivers>().notNull().default({}),
+    /** Who gave each site it may reach. */
+    siteGivers: jsonb("site_givers").$type<StoredSiteGivers>().notNull().default({}),
     /** The tokens it may use on an office day; null while no user set any. */
     tokenLimit: integer("token_limit"),
     /** The last office day the user was told it had used its limit. */
@@ -146,7 +155,7 @@ export const shelfToolVersions = pgTable(
     madeAt: timestamp("made_at", { withTimezone: true }).notNull(),
     madeFrom: integer("made_from"),
     declaration: jsonb("declaration").$type<StoredDeclaration>().notNull(),
-    waitsFor: jsonb("waits_for").$type<readonly WaitReason[]>().notNull().default([]),
+    waitsFor: jsonb("waits_for").$type<readonly StoredWaitReason[]>().notNull().default([]),
     /** Who allowed it on its review; null when nobody did, or did before it was kept. */
     allowedBy: jsonb("allowed_by").$type<ShelfToolAuthor>(),
     allowedAt: timestamp("allowed_at", { withTimezone: true }),
@@ -294,6 +303,7 @@ export const shelfToolCreates = pgTable(
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
     refusal: text("refusal"),
+    unsettled: text("unsettled").$type<UnsettledRequest>(),
   },
   (table) => [
     index("shelf_tool_creates_tool").on(table.toolId, table.at, table.id),
@@ -330,6 +340,7 @@ export const shelfToolWorkChanges = pgTable(
     answeredAt: timestamp("answered_at", { withTimezone: true }),
     refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
     refusal: text("refusal"),
+    unsettled: text("unsettled").$type<UnsettledRequest>(),
   },
   (table) => [index("shelf_tool_work_changes_tool").on(table.toolId, table.at, table.id)],
 );

@@ -49,7 +49,7 @@ async function writeOver(
     const landing = await files.writes.landing(filesSpace, storage, "", name, "replace", "file");
     if (landing.kind === "skip") throw new Error("A replace never skips.");
     await files.writes.landFile(filesSpace, storage, folder, landing, ANN, () =>
-      files.writes.writeWhole(storage, landing.path, new TextEncoder().encode(content)),
+      files.writes.stageWhole(storage, landing.path, new TextEncoder().encode(content)),
     );
   });
 }

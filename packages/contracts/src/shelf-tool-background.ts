@@ -123,8 +123,10 @@ export const shelfToolRecordRunSchema = z.object({
   read: z.partialRecord(shelfToolReadKindSchema, countSchema),
   /** How often it read each repository on GitHub, by its `owner/name`. */
   repositories: z.array(z.object({ name: z.string(), reads: z.int().positive() })),
-  /** How often it read each Installed app, by its name: its status and its logs together. */
-  installedApps: z.array(z.object({ name: z.string(), reads: z.int().positive() })),
+  /** How often it read each Installed app, its status and its logs together; `project` is a name. */
+  installedApps: z.array(
+    z.object({ name: z.string(), project: z.string(), reads: z.int().positive() }),
+  ),
   /** How many of its requests went out with each secret, by its name and the one site it is for. */
   secrets: z.array(z.object({ name: z.string(), site: z.string(), requests: z.int().positive() })),
   /** Its requests, by the site or the device of the home network they went to. */

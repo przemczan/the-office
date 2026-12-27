@@ -7,7 +7,7 @@ import {
   FilesSpaceFileTooLarge,
   FilesSpaceNameTaken,
   FilesSpaceNotFound,
-  FilesSpaceRefused,
+  KeptPathRefused,
   KeptReadTooLong,
 } from "../domain/files-space-refused.js";
 import {
@@ -31,6 +31,7 @@ import {
   type IndexedEntry,
 } from "../ports/files-space-index-repository.js";
 import { FilesSpaceSettingsStore } from "../ports/files-space-settings-store.js";
+import { refuseUnmounted } from "./connection-check.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
 import { FilesSpaceFiles, type HeldFolder } from "./files-space-files.js";
 import { FilesSpaceIndex } from "./files-space-index.js";
@@ -48,6 +49,11 @@ import {
 
 export type { KeptFolderMove } from "./kept-folder-moves.js";
 
+/** A new name for a kept folder, and what is told as it gets it. */
+export interface KeptFolderRename extends Pick<KeptFolderMove, "folderId" | "landing"> {
+  readonly name: string;
+}
+
 /** The folder went elsewhere between its place being read and its paths being held. */
 class KeptFolderMovedMeanwhile extends Error {}
 
@@ -56,11 +62,15 @@ class KeptFolderMovedMeanwhile extends Error {}
  * paths below it that never leave it, through the same write gate, bin and index as a user's click.
  * The writes in one kept folder run one at a time.
  *
- * Every call throws `KeptFolderGone` when the folder itself isn't in the index, `FilesSpaceRefused`
- * for a path the name rule refuses, and the Files spaces' other errors as they are.
+ * Every call throws `KeptFolderGone` when the folder itself isn't there, `KeptPathRefused` for a
+ * path the name rule refuses, and the Files spaces' other errors as they are. One its storage
+ * doesn't have keeps its place in the index, so it works again once it is brought back.
  */
 @Injectable()
 export class KeptFolders {
+  /** The folders in the index that their storage didn't have as they were last looked for. */
+  private readonly notThere = new Set<string>();
+
   constructor(
     private readonly paths: KeptFolderPaths,
     private readonly moves: KeptFolderMoves,
@@ -76,9 +86,34 @@ export class KeptFolders {
     private readonly filesSpaces: FilesSpaces,
   ) {}
 
-  /** Where it is now, in whichever Files space; undefined when it is in no index. */
+  /** Where the index has it now, in whichever Files space; undefined when it is in no index. */
   locate(folderId: string): Promise<KeptFolder | undefined> {
     return this.paths.locate(folderId);
+  }
+
+  /** Looks for the folder on its storage: true when it, or its place in the index, is gone. */
+  async isGone(folderId: string): Promise<boolean> {
+    try {
+      await this.reading(folderId, (held) => this.paths.refuseNotSeen(held));
+      return false;
+    } catch (error) {
+      if (error instanceof KeptFolderGone) return true;
+      throw error;
+    }
+  }
+
+  /**
+   * Whether it is known to be gone, to show: only one that wasn't there as it was last looked for is
+   * looked for again, and while its storage doesn't answer it isn't called gone.
+   */
+  async isKnownGone(folderId: string): Promise<boolean> {
+    if (!this.notThere.has(folderId)) return (await this.paths.locate(folderId)) === undefined;
+    try {
+      return await this.isGone(folderId);
+    } catch (error) {
+      if (error instanceof StorageFailure) return false;
+      throw error;
+    }
   }
 
   /** Makes a folder named `name`, what the name rule refuses in it as "-"; Keep both onto a taken name. */
@@ -97,28 +132,22 @@ export class KeptFolders {
 
   /**
    * Renames it in its folder, by the rules of `make`; nothing to do when it already has the name,
-   * numbered or not.
+   * numbered or not. A storage may rename by copying, so it ends as `moveWhole` does, and
+   * `settleMove` ends one The Office stopped in.
    */
-  async rename(folderId: string, name: string, madeBy: MadeBy): Promise<KeptFolder> {
-    const { filesSpace, folder } = await this.paths.place(folderId);
+  async rename(
+    { folderId, name, landing }: KeptFolderRename,
+    madeBy: MadeBy,
+  ): Promise<KeptFolderMoved> {
+    const { folder } = await this.paths.place(folderId);
     const wanted = keptFolderName(name);
-    if (!hasKeptFolderName(folder.name, wanted)) {
-      const given = {
-        filesSpaceId: filesSpace.id,
-        entryId: folder.id,
-        toFolderId: folder.parentId,
-        name: wanted,
-        onClash: "keep-both",
-      } as const;
-      await this.transfers.move(given, madeBy).catch((error: unknown) => {
-        throw error instanceof FilesSpaceNotFound ? new KeptFolderGone(folderId) : error;
-      });
-    }
-    return this.located(folderId);
+    return hasKeptFolderName(folder.name, wanted)
+      ? { state: "moved", folder: await this.located(folderId), leftBehind: null }
+      : this.moves.rename(folderId, wanted, landing, madeBy);
   }
 
   async size(folderId: string): Promise<KeptFolderSize> {
-    const { filesSpace, folder } = await this.paths.place(folderId);
+    const { filesSpace, folder } = await this.placeUnlessGone(folderId);
     await this.readNeverRead(filesSpace, folder);
     const [totals, binBytes] = await Promise.all([
       this.index.totalsBelow(filesSpace.id, folder.id),
@@ -130,7 +159,7 @@ export class KeptFolders {
   /** The file or folder at a path as the index holds it. */
   async entry(folderId: string, path: string): Promise<KeptEntry | undefined> {
     const kept = keptPath(path);
-    const { folder } = await this.paths.place(folderId);
+    const { folder } = await this.placeUnlessGone(folderId);
     const entry = await this.paths.held(folder, kept);
     return entry && keptEntryOf(folder, entry);
   }
@@ -236,7 +265,7 @@ export class KeptFolders {
     const from = keptPath(path);
     const to = keptPath(toPath);
     if (pathKey(to).startsWith(`${pathKey(from)}/`)) {
-      throw new FilesSpaceRefused([`${from} can't go into itself or a folder below it.`]);
+      throw new KeptPathRefused([`${from} can't go into itself or a folder below it.`]);
     }
     return this.writing(folderId, [from, to], madeBy, async (held) => {
       const { filesSpace, storage } = held;
@@ -327,6 +356,12 @@ export class KeptFolders {
     return folder;
   }
 
+  /** Where the index has it, for a call that asks its storage nothing. */
+  private async placeUnlessGone(folderId: string): Promise<KeptPlace> {
+    if (await this.isKnownGone(folderId)) throw new KeptFolderGone(folderId);
+    return this.paths.place(folderId);
+  }
+
   /** Runs `work` on the kept folder where it is now, with its storage open. */
   private async reading<Result>(
     folderId: string,
@@ -335,9 +370,11 @@ export class KeptFolders {
     for (;;) {
       const { filesSpace, folder } = await this.paths.place(folderId);
       try {
-        return await this.storages.withStorage(filesSpace, (storage) =>
+        const result = await this.storages.withStorage(filesSpace, (storage) =>
           work({ filesSpace, storage, folder }),
         );
+        this.notThere.delete(folderId);
+        return result;
       } catch (error) {
         if (!(error instanceof KeptFolderNotSeen)) throw error;
         await this.refuseGone(error.place);
@@ -347,7 +384,8 @@ export class KeptFolders {
 
   /**
    * Looks again for a folder its storage didn't have, once no move or rename of it is under way:
-   * drops it from the index and throws `KeptFolderGone`, or returns when it is there or elsewhere.
+   * throws `KeptFolderGone`, or returns when it is there or elsewhere. It keeps its place in the
+   * index, by which it is found again once it is brought back.
    */
   private async refuseGone({ filesSpace, folder }: KeptPlace): Promise<void> {
     const gone = await this.writes.readHolding(
@@ -357,11 +395,13 @@ export class KeptFolders {
         if (now === undefined) return true;
         if (!isSamePlace(now, folder)) return false;
         if ((await storage.stat(folder.path))?.kind === "folder") return false;
-        await this.filesSpaceIndex.forget(filesSpace, now);
+        await refuseUnmounted(filesSpace, storage);
         return true;
       },
     );
-    if (gone) throw new KeptFolderGone(folder.id);
+    if (!gone) return;
+    this.notThere.add(folder.id);
+    throw new KeptFolderGone(folder.id);
   }
 
   /**
@@ -384,6 +424,7 @@ export class KeptFolders {
           if (now === undefined) throw new KeptFolderGone(folderId);
           if (!isSamePlace(now, folder)) throw new KeptFolderMovedMeanwhile();
           await this.paths.refuseNotSeen({ filesSpace, storage, folder });
+          this.notThere.delete(folderId);
           return work({ filesSpace, storage, folder: now });
         });
       } catch (error) {
@@ -481,7 +522,7 @@ function refuseChanged(
 /** Refuses a path too long from the root, or in The Office's own folder, before anything is made. */
 function refuseBadPath(folder: IndexedEntry, path: string): void {
   const refusals = pathRefusals(childPath(folder.path, path));
-  if (refusals.length > 0) throw new FilesSpaceRefused(refusals);
+  if (refusals.length > 0) throw new KeptPathRefused(refusals);
 }
 
 function isSamePlace(one: IndexedEntry, other: IndexedEntry): boolean {

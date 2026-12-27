@@ -12,7 +12,7 @@ import {
   type ToolProjects,
 } from "./row-projects.js";
 import { ShelfToolRefused } from "./shelf-tool-refused.js";
-import type { DoneBy, ShelfTool, ShelfToolAuthor } from "./shelf-tool.js";
+import type { DoneBy, ShelfTool, ToolVersion } from "./shelf-tool.js";
 import {
   askedKeys,
   FILES_ACCESS,
@@ -46,13 +46,15 @@ export interface GivingPerson {
   readonly rights: MakerRights;
 }
 
+/** What tells whose work a version is: who made it, from which one, and who allowed it. */
+export interface VersionWork extends Pick<ToolVersion, "author" | "madeFrom"> {
+  readonly allowed: DoneBy | null;
+}
+
 /** A version as the rules read it. */
-interface VersionToGive {
-  readonly author: ShelfToolAuthor;
-  readonly madeFrom: number | null;
+interface VersionToGive extends VersionWork {
   readonly declaration: Declaration;
   readonly waitsFor: readonly WaitReason[];
-  readonly allowed: DoneBy | null;
 }
 
 interface ToolToGive {
@@ -135,31 +137,71 @@ export function givenByPerson(
   };
 }
 
+/**
+ * The tool with the access and the sites that count for a version: without those a person gave whose
+ * work it is, and no user since, as nobody passes their own work (spec §2.19, "A person who gives
+ * access").
+ */
+export function countedFor(
+  tool: ShelfTool,
+  versions: ReadonlyMap<number, VersionWork>,
+  number: number,
+  version: VersionWork,
+): ShelfTool {
+  const work = [...builtWithNoUser(versions, number, version)];
+  const counts = (giver: DoneBy | undefined): boolean => {
+    if (giver?.by.kind !== "person") return true;
+    const { roleKey } = giver.by;
+    // With one not kept any more, nobody can tell that it wasn't theirs.
+    return work.every(({ kept }) => kept !== undefined && !isMadeBy(kept, roleKey));
+  };
+  return {
+    ...tool,
+    access: Object.fromEntries(
+      Object.entries(tool.access).filter(([key]) => counts(tool.accessGivers[key as AccessKey])),
+    ),
+    sites: tool.sites && tool.sites.filter((site) => counts(tool.siteGivers[site])),
+  };
+}
+
 /** Nobody passes their own work: neither a version they made, nor one built on it with no user between. */
 function refuseOwnWork(now: ToolToGive, version: number, roleKey: string): void {
-  const isTheirs = ({ author }: VersionToGive): boolean =>
-    author.kind === "person" && author.roleKey === roleKey;
-  let each = keptVersion(now, version);
-  if (isTheirs(each)) {
+  const work = builtWithNoUser(now.versions, version, keptVersion(now, version));
+  for (const { number, kept } of work) {
+    if (!kept) {
+      throw new ShelfToolRefused([
+        `Version ${version} is built on version ${number}, which isn't kept any more, so The Office can't tell who made it. Only the user gives it access, on the tool's page.`,
+      ]);
+    }
+    if (!isMadeBy(kept, roleKey)) continue;
     throw new ShelfToolRefused([
-      `You made version ${version}, so only the user gives it access. Ask them to on the tool's page.`,
+      number === version
+        ? `You made version ${version}, so only the user gives it access. Ask them to on the tool's page.`
+        : `Version ${version} is built on version ${number}, which you made and no user has allowed since. Only the user gives it access, on the tool's page.`,
     ]);
   }
+}
+
+/** The version, then those it is built on back to one a user allowed; `kept` is undefined for one that isn't. */
+function* builtWithNoUser(
+  versions: ReadonlyMap<number, VersionWork>,
+  number: number,
+  version: VersionWork,
+): Generator<{ readonly number: number; readonly kept: VersionWork | undefined }> {
+  yield { number, kept: version };
+  let each = version;
   while (each.allowed?.by.kind !== "user" && each.madeFrom !== null) {
     const from = each.madeFrom;
-    const earlier = now.versions.get(from);
-    if (!earlier) {
-      throw new ShelfToolRefused([
-        `Version ${version} is built on version ${from}, which isn't kept any more, so The Office can't tell who made it. Only the user gives it access, on the tool's page.`,
-      ]);
-    }
-    if (earlier.allowed?.by.kind !== "user" && isTheirs(earlier)) {
-      throw new ShelfToolRefused([
-        `Version ${version} is built on version ${from}, which you made and no user has allowed since. Only the user gives it access, on the tool's page.`,
-      ]);
-    }
-    each = earlier;
+    const kept = versions.get(from);
+    if (kept?.allowed?.by.kind === "user") return;
+    yield { number: from, kept };
+    if (!kept) return;
+    each = kept;
   }
+}
+
+function isMadeBy({ author }: VersionWork, roleKey: string): boolean {
+  return author.kind === "person" && author.roleKey === roleKey;
 }
 
 /** A version that needs what only a user gives waits for them whole. */

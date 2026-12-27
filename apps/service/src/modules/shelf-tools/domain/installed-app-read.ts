@@ -1,3 +1,6 @@
+/** How long a reading may keep a tool waiting: under a background run's 60 seconds. */
+export const APP_READING_MS = 40_000;
+
 /** What a tool may read of an Installed app: what its Status, or its Logs, printed. */
 export type AppReading = "status" | "logs";
 
@@ -18,9 +21,9 @@ export interface OfficeInstalledApp {
   readonly openToAgents: Readonly<Record<AppReading, boolean>>;
 }
 
-/** What was read, with the app's name, which is for the record alone; null for a list. */
+/** What was read, with the app it is of, which is for the record alone; null for a list. */
 export interface InstalledAppAnswer {
-  readonly appName: string | null;
+  readonly app: Pick<OfficeInstalledApp, "id" | "name" | "projectName"> | null;
   readonly content: object;
 }
 

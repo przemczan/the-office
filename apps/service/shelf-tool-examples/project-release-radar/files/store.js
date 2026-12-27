@@ -1,8 +1,10 @@
 // The saved data, for the page and the background part alike.
 //
-// project/<id>   { name, since, looked, told }: followed since the release of `since`, looked at on
-//                the page up to the one of `looked` and told of up to the one of `told`; each a
-//                date, "" before the first release.
+// project/<id>   { name, since, looked, told, preReleases }: followed since the release of `since`,
+//                looked at on the page up to the one of `looked` and told of up to the one of
+//                `told`; each a date, "" before the first release. `preReleases` are the tags that
+//                were pre-releases then, as one made a full release is news whatever its date; data
+//                of an earlier version has none.
 // releases/<id>  { readAt, releases }: what its repository answered last.
 // ticked/<id>    { <tag>: when }: kept as a Project is unfollowed, for when it is followed again.
 
@@ -39,12 +41,12 @@ export async function readFollowed() {
 export const saveReleases = (id, releases) =>
   office.data.set(releasesName(id), { readAt: new Date().toISOString(), releases });
 
-export async function follow({ id, name }, releases) {
+export async function follow({ id, name }, { releases, preReleases }) {
   const newest = releases[0]?.publishedAt ?? "";
   await saveReleases(id, releases);
   await office.data.change(
     projectName(id),
-    (before) => before ?? { name, since: newest, looked: newest, told: newest },
+    (before) => before ?? { name, since: newest, looked: newest, told: newest, preReleases },
   );
 }
 

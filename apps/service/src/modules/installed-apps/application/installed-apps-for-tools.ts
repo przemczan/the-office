@@ -12,6 +12,7 @@ import { InstalledApps, type AppOnServer } from "./installed-apps.js";
 /** An Installed app as the Tool shelf knows it: nothing of its Server. */
 export interface AppForTools {
   readonly id: string;
+  /** Without its Server's address, which it may be named by. */
   readonly name: string;
   readonly projectId: string;
   readonly projectName: string;
@@ -56,15 +57,15 @@ export class InstalledAppsForTools {
 
   async list(): Promise<readonly AppForTools[]> {
     const found = await this.apps.listEverywhere();
-    return found.map(({ app: { id, name, projectId, mark, permissions }, projectName }) => ({
-      id,
-      name,
-      projectId,
+    return found.map(({ app, server, projectName }) => ({
+      id: app.id,
+      name: textForTools(app.name, app, server),
+      projectId: app.projectId,
       projectName,
-      mark,
+      mark: app.mark,
       openToAgents: {
-        status: permissionFor(permissions, "status") === "allowed",
-        logs: permissionFor(permissions, "logs") === "allowed",
+        status: permissionFor(app.permissions, "status") === "allowed",
+        logs: permissionFor(app.permissions, "logs") === "allowed",
       },
     }));
   }

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { ShelfToolCallRefusalCode, ShelfToolCallRefused } from "@the-office/contracts";
-import { ApiError } from "../../api/api-client.ts";
+import { ApiError, UnreadableAnswer } from "../../api/api-client.ts";
 import { fileContentUrl, filesSpaceQueries } from "../../api/files.ts";
 import { readShelfToolFileToOpen } from "../../api/shelf-tools.ts";
 import {
@@ -65,8 +65,9 @@ async function fileAt(
         return refused("changed-since", `There is no file at ${path}.`);
     }
   } catch (error) {
-    if (!(error instanceof ApiError)) throw error;
-    return refused("no-answer", error.message);
+    // Any other failure is the browser's own, such as a lost connection, in words no user would know.
+    const inOurWords = error instanceof ApiError || error instanceof UnreadableAnswer;
+    return refused("no-answer", inOurWords ? error.message : "The Office didn't answer.");
   }
 }
 

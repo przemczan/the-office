@@ -30,6 +30,17 @@ export interface AnsweredWorkChange extends CreateSource {
   readonly content: WorkChangeContent;
 }
 
+/** The answer to one asked first in the background, which the tool isn't told yet. */
+export interface UntoldWorkChange {
+  readonly id: string;
+  readonly toolId: string;
+  readonly causes: readonly string[];
+  readonly record: WorkChangeKind;
+  /** The Idea or Task it changed, dropped or started, null for none. */
+  readonly about: string | null;
+  readonly answeredAt: Date;
+}
+
 /** The changes, drops and Starts in the tools' records (spec §2.19, "The record"). */
 export abstract class ToolWorkChangesRepository {
   /** Adds it unless the tool is at a limit, one at a time per tool. */
@@ -47,14 +58,27 @@ export abstract class ToolWorkChangesRepository {
     joined: readonly WorkChangeKind[],
     joinedSince: Date,
   ): Promise<void>;
-  /** Answers one still asked, once: undefined for one answered before, too old, or unknown. */
+  /**
+   * Answers one still asked, once: undefined for one answered before, too old, or unknown. One asked
+   * in the background and declined is to be told.
+   */
   abstract answer(
     toolId: string,
     changeId: string,
     oldest: OldestAnswerable,
     answer: WorkChangeAnswer,
   ): Promise<AnsweredWorkChange | undefined>;
-  /** One taken as made that The Office refused after all; it no longer counts toward the limit. */
+  /** Work made what was taken as made. One a user allowed in the background is to be told. */
+  abstract markMade(changeId: string): Promise<void>;
+  /** Those taken as made of which neither `markMade` nor `turnToRefused` told the end. */
+  abstract unfinished(): Promise<readonly { readonly id: string; readonly toolId: string }[]>;
+  /** The answers their tools aren't told yet, the first given first. */
+  abstract untold(): Promise<readonly UntoldWorkChange[]>;
+  abstract markTold(changeId: string): Promise<void>;
+  /**
+   * One taken as made that The Office refused after all; it no longer counts toward the limit. One a
+   * user allowed in the background is to be told.
+   */
   abstract turnToRefused(
     changeId: string,
     refusal: Pick<RefusedWorkChange, "code" | "refusal">,

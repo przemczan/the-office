@@ -274,6 +274,29 @@ describe("what a tool changes and starts", () => {
     expect(workChangesAnHour("start")).toBe(SHELF_TOOL_STARTS_AN_HOUR);
   });
 
+  it("ends as not known to be done once The Office stopped meanwhile, and is told once", async () => {
+    const id = await aTool("asked");
+    const asked = await askedFirst(id, RAISE, null);
+    // The user's word is kept, and The Office stops before it goes on.
+    const oldest = { ofPage: new Date(0), inBackground: new Date(0) };
+    await repository.answer(id, asked, oldest, { allow: true, by: ANN, at: NOON });
+
+    await changes.settle();
+    await changes.settle();
+
+    expect(office.made).toEqual([]);
+    expect(await recordOf(id)).toMatchObject([
+      {
+        state: "refused",
+        answered: { by: "Ann Lee" },
+        refusal: expect.stringContaining("The Office stopped before it knew this was done."),
+      },
+    ]);
+    expect(answers).toMatchObject([
+      { requestId: asked, outcome: { request: "change", about: null }, occurredAt: NOON },
+    ]);
+  });
+
   it("takes no field a tool may not change", () => {
     const call = { call: "change.task", id: RAISE.id, change: { state: { from: "a", to: "b" } } };
     expect(shelfToolCallSchema.safeParse(call).success).toBe(false);

@@ -35,6 +35,11 @@ export class EventBus {
    * logged and stops neither the others nor the publisher.
    */
   async publish(event: DomainEvent): Promise<void> {
+    await this.publishAndCheck(event);
+  }
+
+  /** As `publish`; answers whether every handler succeeded, for a publisher that would tell it again. */
+  async publishAndCheck(event: DomainEvent): Promise<boolean> {
     const handlers = [
       ...(this.handlersByClass.get(event.constructor as DomainEventClass) ?? []),
       ...this.handlersOfEveryEvent,
@@ -45,6 +50,7 @@ export class EventBus {
         this.logger.error(`A ${event.constructor.name} handler failed`, stackOf(result.reason));
       }
     }
+    return results.every(({ status }) => status === "fulfilled");
   }
 }
 

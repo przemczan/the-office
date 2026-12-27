@@ -150,6 +150,8 @@ export class ToolTokens implements OnModuleInit {
 
   /** The Task is Done or Dropped, or a user started it over or reopened it. */
   async taskEnded(taskId: string, at: Date): Promise<void> {
+    // A Parked Task's resume leaves the queue too, and no Start of its own follows.
+    this.startingFromQueue.delete(taskId);
     await this.tokens.endTask(taskId, at);
   }
 

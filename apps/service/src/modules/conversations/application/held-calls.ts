@@ -99,17 +99,19 @@ export class HeldCalls implements OnModuleInit {
   async holdForGroup(
     group: AuthorityGroup,
     label: string,
-    request: HeldCall,
+    request: HeldCall & Required<Pick<HeldCall, "card">>,
   ): Promise<HeldCallOutcome> {
     const thread = await this.threads.findBySession(request.sessionId);
     if (!thread) return refused("The Office doesn't know this session's Thread.");
     const session = await this.roleCards.find(thread.roleKey);
     if (!session) return refused("Nobody fills your Role now.");
     const value = valueOf(thread.roleKey, group, session.authority[group]);
-    // A command line may do what is off limits to a tool, so there the user is asked for each.
-    const alwaysAsked =
-      thread.startedByTool && group === "workstationCommands" && value.kind !== "never";
-    return this.holdBehind(thread, request, label, alwaysAsked ? ASK_ME : value);
+    // A command line may do what is off limits to a tool, so there the user alone allows each.
+    if (thread.startedByTool && group === "workstationCommands" && value.kind !== "never") {
+      const usersAlone = { ...request, card: { ...request.card, usersAlone: true } };
+      return this.holdBehind(thread, usersAlone, label, ASK_ME);
+    }
+    return this.holdBehind(thread, request, label, value);
   }
 
   /**

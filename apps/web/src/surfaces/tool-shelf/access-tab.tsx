@@ -9,7 +9,7 @@ import { AccessGroup } from "./access-group.tsx";
 import { accessGroupsOf, settingCountWords, type AccessGroupRows } from "./access-groups.ts";
 import { AccessRows } from "./access-rows.tsx";
 import { WhyItDoesntRun } from "./background-access.tsx";
-import { siteCountWords } from "./named-sites.ts";
+import { isReading, siteCountWords } from "./named-sites.ts";
 import { focusFirstNothingPicked, NothingPicked } from "./nothing-picked.tsx";
 import { useOpenTool } from "./open-tool-context.ts";
 import { rowsWithNothingPicked } from "./own-choice.ts";
@@ -21,7 +21,7 @@ import { takesPeople, withPeopleThere } from "./row-people.ts";
 import { rowsToPickFor, type PickTarget } from "./row-projects.ts";
 import { secretCountWords, Secrets } from "./secrets.tsx";
 import { DailyTokenLimit } from "./token-limit.tsx";
-import { isReading, stopOf, useOpenReview } from "./version-review.ts";
+import { stopOf, useOpenReview } from "./version-review.ts";
 import { WhereItsFilesAre } from "./where-its-files-are.tsx";
 import { WhereItCanSend } from "./where-it-can-send.tsx";
 

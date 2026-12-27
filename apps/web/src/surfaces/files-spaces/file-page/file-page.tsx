@@ -22,6 +22,7 @@ import { useCopyText } from "../../../shell/copy-text.ts";
 import { sizeWords } from "../../../shell/files-spaces/files-space-words.ts";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { momentWords } from "../../../shell/time.ts";
+import { useLiesInToolFolder } from "../../../shell/shelf-tools/use-lies-in-tool-folder.ts";
 import { useEntryActions } from "../entry-actions.tsx";
 import { EntryElsewhere, FilesSpaceLoading, NotFound, Unreadable } from "../files-space-states.tsx";
 import {
@@ -47,6 +48,7 @@ import {
   firstLinesLabel,
   fullTimeWords,
   HISTORY_CARD,
+  HTML_AS_TEXT_WORDS,
   HTML_PREVIEW_WORDS,
   LINK_PLACE_AS,
   LINK_PLACE_ICONS,
@@ -386,21 +388,34 @@ function FilePreview({
     case "text":
       return <TextPreview entry={entry} onOpen={onOpen} />;
     case "html":
-      return (
-        <div className="files-preview-html">
-          <p>{HTML_PREVIEW_WORDS}</p>
-          <Button
-            variant="secondary"
-            iconLeft={<Icon name="external-link" size={14} />}
-            onClick={onOpen}
-          >
-            {OPEN}
-          </Button>
-        </div>
-      );
+      return <HtmlPreview entry={entry} onOpen={onOpen} />;
     default:
       return <p className="files-preview-none">{NO_PREVIEW}</p>;
   }
+}
+
+function HtmlPreview({
+  entry,
+  onOpen,
+}: {
+  readonly entry: FilesSpaceEntry;
+  readonly onOpen: () => void;
+}): ReactNode {
+  const liesInToolFolder = useLiesInToolFolder(entry);
+  return (
+    <div className="files-preview-html">
+      {liesInToolFolder !== undefined && (
+        <p>{liesInToolFolder ? HTML_AS_TEXT_WORDS : HTML_PREVIEW_WORDS}</p>
+      )}
+      <Button
+        variant="secondary"
+        iconLeft={<Icon name="external-link" size={14} />}
+        onClick={onOpen}
+      >
+        {OPEN}
+      </Button>
+    </div>
+  );
 }
 
 function TextPreview({

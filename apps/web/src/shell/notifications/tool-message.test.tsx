@@ -144,14 +144,25 @@ describe("a tool's own Notification", () => {
     await until(() => expect(requests(sent)).toContain(OPENED));
   });
 
-  it("asks before it opens a site the tool didn't name", async () => {
-    await told({ kind: "address", address: "https://other.example/a" });
-
+  it("asks before it opens a site the tool didn't name, and is handled only once it opens", async () => {
+    const { sent } = await told({ kind: "address", address: "https://other.example/a" });
+    const answer = async (words: string): Promise<void> => {
+      press();
+      await until(() => expect(dialog()).not.toBeNull());
+      await until(() => expect(buttonNamed(dialog()!, words)?.disabled).toBe(false));
+      act(() => buttonNamed(dialog()!, words)?.click());
+    };
     press();
-
     await until(() => expect(dialog()).not.toBeNull());
     expect(dialog()?.textContent).toContain("Release radar opens a site it didn't name");
+
+    await answer("Don't open it");
     expect(opened).not.toHaveBeenCalled();
+    expect(requests(sent)).not.toContain(OPENED);
+
+    await answer("Open it");
+    expect(opened).toHaveBeenCalledOnce();
+    await until(() => expect(requests(sent)).toContain(OPENED));
   });
 
   it("asks when the tool's sites can't be read", async () => {
@@ -176,8 +187,28 @@ describe("a tool's own Notification", () => {
     expect(opened).not.toHaveBeenCalled();
   });
 
+  it("says a file doesn't open when The Office can't be reached, and leaves it unhandled", async () => {
+    const { sent } = await told(
+      { kind: "file", path: "report.html" },
+      {
+        [`GET /api/shelf-tools/${TOOL.id}/files/entry?path=report.html`]: () => {
+          throw new TypeError("Failed to fetch");
+        },
+      },
+    );
+
+    press();
+
+    await until(() =>
+      expect(toast().textContent).toContain(
+        "The file of Release radar doesn't open. The Office didn't answer.",
+      ),
+    );
+    expect(requests(sent)).not.toContain(OPENED);
+  });
+
   it("says why a file of the tool's folder doesn't open", async () => {
-    await told(
+    const { sent } = await told(
       { kind: "file", path: "report.html" },
       {
         [`GET /api/shelf-tools/${TOOL.id}/files/entry?path=report.html`]: () => ({
@@ -194,6 +225,7 @@ describe("a tool's own Notification", () => {
         "The file of Release radar doesn't open. There is no file at report.html.",
       ),
     );
+    expect(requests(sent)).not.toContain(OPENED);
   });
 
   it("shows HTML of a tool held to its sites as text, over the page the user is on", async () => {
@@ -213,7 +245,7 @@ describe("a tool's own Notification", () => {
       nameProblems: [],
       itemCount: null,
     };
-    const { router } = await told(
+    const { router, sent } = await told(
       { kind: "file", path: "report.html" },
       {
         [`GET /api/shelf-tools/${TOOL.id}/files/entry?path=report.html`]: () => ({
@@ -237,6 +269,7 @@ describe("a tool's own Notification", () => {
 
     await until(() => expect(dialog()?.textContent).toContain("report.html"));
     expect(dialog()?.querySelector("iframe")).toBeNull();
+    await until(() => expect(requests(sent)).toContain(OPENED));
     expect(router.state.location.pathname).toBe("/");
   });
 

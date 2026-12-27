@@ -1,3 +1,4 @@
+import type { VersionWork } from "../domain/access-by-person.js";
 import type { AccessGiven } from "../domain/access-given.js";
 import type { BackgroundPart } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
@@ -7,7 +8,7 @@ import type { SecretsChange, SetSecret } from "../domain/tool-secret.js";
 import type { WaitReason } from "../domain/version-review.js";
 
 /** A version with how much it holds. */
-export interface KeptVersion extends ToolVersion {
+export interface KeptVersion extends ToolVersion, VersionWork {
   readonly files: number;
   readonly bytes: number;
 }
@@ -15,7 +16,10 @@ export interface KeptVersion extends ToolVersion {
 /** A tool on the shelf with its version that waits for the user. */
 export interface ToolWithWaiting {
   readonly tool: ShelfTool;
-  readonly version: Pick<ToolVersion, "number" | "madeAt" | "declaration" | "waitsFor">;
+  readonly version: VersionWork &
+    Pick<ToolVersion, "number" | "madeAt" | "declaration" | "waitsFor">;
+  /** The versions kept, by number. */
+  readonly versions: ReadonlyMap<number, VersionWork>;
 }
 
 /** A tool that is on, with what its version in use runs in the background and is told of. */

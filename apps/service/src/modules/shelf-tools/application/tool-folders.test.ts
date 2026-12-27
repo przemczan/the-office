@@ -232,6 +232,90 @@ describe("a tool's own folder", { timeout: 30_000 }, () => {
     });
   });
 
+  it("once gone works again when it is brought back, and is looked for at each start", async () => {
+    const [id = ""] = await toolsWithFolders("Radar");
+    const { folderId } = await folderOf(id);
+    files.gone.add(folderId);
+    let told = 0;
+    office.events.subscribe(ShelfToolFoldersChanged, () => void (told += 1));
+
+    await office.schedule.runDaily(TOOL_FOLDERS_SETTLE);
+    expect(told).toBe(1);
+    expect(await office.views.ofTool(id)).toMatchObject({
+      folder: { path: null, bytes: 0 },
+      trouble: { kind: "gone" },
+    });
+
+    files.gone.delete(folderId);
+    expect((await office.views.ofTool(id)).trouble).toBeNull();
+    await expect(office.folders.makeAnew(id, ANN)).rejects.toThrow("isn't gone");
+    files.gone.add(folderId);
+    files.fail(NAS, "No route to host");
+    await expect(office.folders.makeAnew(id, ANN)).rejects.toThrow("NAS: No route to host");
+    files.fail(NAS, null);
+    await office.folders.makeAnew(id, ANN);
+    expect((await folderOf(id)).folderId).not.toBe(folderId);
+  });
+
+  it("tells Files which folders are the tools'", async () => {
+    const [id = ""] = await toolsWithFolders("Radar");
+    expect(await files.toolsFolderIds()).toEqual([(await folderOf(id)).folderId]);
+  });
+
+  it("whose rename a restart cut is settled before it is renamed again", async () => {
+    const [id = ""] = await toolsWithFolders("Radar");
+    const away = {
+      state: "stayed",
+      why: "NAS is away.",
+      unreachable: true,
+      leftBehind: null,
+    } as const;
+    let stop!: () => void;
+    const hasStarted = vi.fn<() => void>();
+    files.beforeRename = () => {
+      hasStarted();
+      return new Promise((resolve) => (stop = () => resolve(away)));
+    };
+    await office.tools.rename(id, { name: "Release radar" });
+    await vi.waitFor(() => expect(hasStarted).toHaveBeenCalled());
+    expect((await office.views.overview()).move).toBeNull();
+    const crashed = office;
+    office = await startOffice();
+    files.beforeRename = () => Promise.resolve(undefined);
+
+    const leftBehind = { filesSpaceId: NAS, path: "tools/Release radar", error: "Restarted." };
+    files.settled = away;
+    await office.schedule.runDaily(TOOL_FOLDERS_SETTLE);
+    expect(files.names()).toEqual(["tools/Radar"]);
+    files.settled = { state: "stayed", why: "Restarted.", unreachable: false, leftBehind };
+    await office.schedule.runDaily(TOOL_FOLDERS_SETTLE);
+
+    expect(files.names()).toEqual(["tools/Release radar"]);
+    expect(await folderOf(id)).toMatchObject({ namedAfter: "Release radar", move: null });
+    expect((await office.views.overview()).leftovers).toMatchObject([leftBehind]);
+    stop();
+    await crashed.app.close();
+  });
+
+  it("whose rename its storage dropped out of is settled once that answers again", async () => {
+    const [id = ""] = await toolsWithFolders("Radar");
+    const stayed = { state: "stayed", why: "NAS is away.", unreachable: true } as const;
+    const dropped = vi.fn<FilesInMemory["beforeRename"]>(() =>
+      Promise.resolve({ ...stayed, leftBehind: null }),
+    );
+    files.beforeRename = dropped;
+    await office.tools.rename(id, { name: "Release radar" });
+    await vi.waitFor(() => expect(dropped).toHaveBeenCalled());
+    expect(files.names()).toEqual(["tools/Radar"]);
+
+    files.beforeRename = () => Promise.reject(new Error("Renamed before it was settled."));
+    await office.events.publish(new FilesSpaceReachableAgain(NAS, "NAS"));
+    await vi.waitFor(async () => {
+      expect(await folderOf(id)).toMatchObject({ namedAfter: "Release radar", move: null });
+    });
+    expect(files.names()).toEqual(["tools/Release radar"]);
+  });
+
   it("is renamed with its tool, a user's own name kept until then", async () => {
     const [id = ""] = await toolsWithFolders("Radar");
     const { folderId } = await folderOf(id);
@@ -448,6 +532,59 @@ describe("choosing another tools' folder", { timeout: 30_000 }, () => {
       ["New", "Cloud", null, null],
     ]);
     await gate.writing(bins, () => Promise.resolve());
+  });
+
+  it("leaves the folders for Move the rest when a restart comes as it is set", async () => {
+    await toolsWithFolders("Bins", "Meter");
+    const hasSet = vi.fn<() => void>();
+    vi.spyOn(setting, "set").mockImplementationOnce((choice) => {
+      setting.place = choice;
+      hasSet();
+      return new Promise(() => undefined);
+    });
+    void choose(CLOUD_TOOLS);
+    await vi.waitFor(() => expect(hasSet).toHaveBeenCalled());
+    const crashed = office;
+    office = await startOffice();
+    await office.schedule.advanceBy(0);
+
+    expect(await whereabouts()).toEqual([
+      ["Bins", "NAS", "left", "The Office restarted."],
+      ["Meter", "NAS", "left", "The Office restarted."],
+    ]);
+    await office.moves.moveTheRest();
+    await moved();
+    expect(await whereabouts()).toEqual([
+      ["Bins", "Cloud", null, null],
+      ["Meter", "Cloud", null, null],
+    ]);
+    await crashed.app.close();
+  });
+
+  it("starts no move when the setting is refused at the last moment", async () => {
+    await toolsWithFolders("Radar");
+    vi.spyOn(setting, "set").mockRejectedValueOnce(new Error("Overlaps by now."));
+    await expect(choose(CLOUD_TOOLS)).rejects.toThrow("Overlaps by now.");
+    expect((await office.views.overview()).move).toBeNull();
+    expect(await whereabouts()).toEqual([["Radar", "NAS", null, null]]);
+  });
+
+  it("settles a move a restart cut before the folder is renamed", async () => {
+    const [bins = ""] = await toolsWithFolders("Bins");
+    const hasStarted = vi.fn<() => void>();
+    files.beforeMove = untilAborted(hasStarted);
+    await choose(CLOUD_TOOLS);
+    await vi.waitFor(() => expect(hasStarted).toHaveBeenCalled());
+    const crashed = office;
+    office = await startOffice();
+    await office.tools.rename(bins, { name: "Bin days" });
+    await office.schedule.runDaily(TOOL_FOLDERS_SETTLE);
+    expect(files.names()).toEqual(["tools/Bins"]);
+
+    await office.schedule.advanceBy(0);
+    await vi.waitFor(() => expect(files.names()).toEqual(["tools/Bin days"]));
+    expect(await folderOf(bins)).toMatchObject({ filesSpaceId: CLOUD, namedAfter: "Bin days" });
+    await crashed.app.close();
   });
 
   it("is ended by a restart, the one under way settled", async () => {

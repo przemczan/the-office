@@ -121,7 +121,7 @@ export class FilesSpaceFiles {
       folder,
       landing,
       madeBy,
-      () => this.writes.writeWhole(storage, landing.path, given.content),
+      () => this.writes.stageWhole(storage, landing.path, given.content),
     );
     await this.writes.recorded(
       {

@@ -168,7 +168,7 @@ Covers: the Files spaces page and its place in the rail, the Places column, a Fi
 
 - A picture fitted in a 16:10 box; a press opens the viewer.
 - A text file's first 40 lines, monospace with line numbers, and "Open to read it all".
-- An HTML file: "Opens in the sandboxed preview." with **Open**.
+- An HTML file: "Opens in the sandboxed preview." with **Open**; in a tool's folder "Opens as text, as it is in a tool's folder."
 - Any other file: "No preview for this kind of file. Download it to open it."
 
 ### Details

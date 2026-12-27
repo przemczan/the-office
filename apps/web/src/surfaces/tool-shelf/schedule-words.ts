@@ -14,6 +14,9 @@ const MINUTES_A_DAY = 24 * 60;
 
 export const TOO_CLOSE = `At least ${SHELF_TOOL_SCHEDULE_MINUTES_APART} minutes apart.`;
 
+/** Why nothing is saved while a time stands in its field: it would be left out unseen. */
+export const TIME_NOT_ADDED = "Add the time you typed, or clear it.";
+
 /** Why the schedule can't be kept, as the service judges it (`tool-schedule.ts`); nothing for a good one. */
 export function scheduleProblem(schedule: ShelfToolSchedule): string | undefined {
   if (schedule.kind === "every") return undefined;

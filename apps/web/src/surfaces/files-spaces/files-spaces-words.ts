@@ -358,6 +358,7 @@ export const PREVIEW = "Preview";
 export const DETAILS = "Details";
 export const OPEN_TO_READ_ALL = "Open to read it all";
 export const HTML_PREVIEW_WORDS = "Opens in the sandboxed preview.";
+export const HTML_AS_TEXT_WORDS = "Opens as text, as it is in a tool's folder.";
 export const NO_PREVIEW = "No preview for this kind of file. Download it to open it.";
 export const DETAILS_FILES_SPACE = "Files space";
 export const DETAILS_PATH = "Path";

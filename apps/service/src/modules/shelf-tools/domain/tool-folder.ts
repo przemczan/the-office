@@ -28,6 +28,10 @@ export interface ToolFolder {
     readonly state: FolderMoveState;
     /** Why it was left. */
     readonly why: string | null;
+    /**
+     * With any state but `moving`, the landing of a rename with its tool, which has no part in the
+     * move and leaves its state as it is; `moved` outside a move.
+     */
     readonly landing: FolderLanding | null;
   } | null;
 }
@@ -59,6 +63,11 @@ export interface ToolFileChange {
   readonly openedBy: UserMention;
   readonly at: Date;
   readonly change: keyof FileCounts;
+}
+
+/** Whether a move of the folder was under way: unless one holds the folder now, a restart cut it. */
+export function isMoving({ move }: Pick<ToolFolder, "move">): boolean {
+  return move?.state === "moving";
 }
 
 /** Whether the move to another tools' folder still goes on. */

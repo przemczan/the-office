@@ -11,7 +11,7 @@ import { engineSettingsQuery } from "../../api/engine.ts";
 import { setShelfToolSchedule } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { ScheduleEditor } from "./schedule-editor.tsx";
-import { dueWords, isSameSchedule, scheduleProblem } from "./schedule-words.ts";
+import { dueWords, isSameSchedule, scheduleProblem, TIME_NOT_ADDED } from "./schedule-words.ts";
 import { useToolChange } from "./use-tool-change.ts";
 
 /** The times on the Access tab, saved together, as they take several presses to set. */
@@ -26,12 +26,13 @@ export function ToolSchedule({
   readonly schedule: ShelfToolScheduleState;
 }): ReactNode {
   const [draft, setDraft] = useState<ShelfToolSchedule>();
+  const [timeTyped, setTimeTyped] = useState(false);
   const saving = useToolChange(toolId, (schedule: ShelfToolSchedule) =>
     setShelfToolSchedule(toolId, { schedule }),
   );
   const shown = draft ?? times;
   const changed = !isSameSchedule(shown, times);
-  const problem = scheduleProblem(shown);
+  const problem = scheduleProblem(shown) ?? (timeTyped ? TIME_NOT_ADDED : undefined);
   const save = (schedule: ShelfToolSchedule): void => {
     if (saving.isPending) return;
     setDraft(schedule);
@@ -43,6 +44,7 @@ export function ToolSchedule({
       onChange={(schedule) => {
         if (!saving.isPending) setDraft(schedule);
       }}
+      onTimeTyped={setTimeTyped}
       timeZone={timeZone}
       // The saved times', so not while others are shown.
       next={changed || nextDueAt === null ? undefined : dueWords(nextDueAt)}
@@ -73,11 +75,13 @@ export function ReviewedSchedule({
   version: { number, suggestedSchedule },
   value,
   onChange,
+  onTimeTyped,
 }: {
   readonly tool: ShelfTool;
   readonly version: ShelfToolVersion;
   readonly value: ShelfToolSchedule;
   readonly onChange: (value: ShelfToolSchedule) => void;
+  readonly onTimeTyped: (typed: boolean) => void;
 }): ReactNode {
   // A tool names the office's clock only once a version of its own schedule is in use.
   const engines = useQuery({ ...engineSettingsQuery(), enabled: tool.schedule === null });
@@ -86,6 +90,7 @@ export function ReviewedSchedule({
     <ScheduleEditor
       value={value}
       onChange={onChange}
+      onTimeTyped={onTimeTyped}
       timeZone={tool.schedule?.timeZone ?? engines.data?.timeZone}
       suggestion={{ version: number, times: suggested, onUse: () => onChange(suggested) }}
     />

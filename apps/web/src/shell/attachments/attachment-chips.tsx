@@ -9,7 +9,11 @@ import type { AttachmentChoice } from "./attachment-selection.ts";
 import { DocumentWindow, type DocumentShownAs } from "./document-window.tsx";
 import { copiedFromWords, filesSpaceLinkIcon } from "./files-space-link-attachment-words.ts";
 import { FilesSpaceLinkChipContent } from "./files-space-link-chip.tsx";
-import { FilesSpaceLinkWindow, linkWindowKindOf } from "./files-space-link-window.tsx";
+import {
+  FilesSpaceLinkWindow,
+  HtmlLinkWindow,
+  linkWindowKindOf,
+} from "./files-space-link-window.tsx";
 import { HtmlPreviewDialog } from "./html-preview-dialog.tsx";
 import {
   AddedByTip,
@@ -222,17 +226,15 @@ function OpenedHere({
     const { link } = attachment;
     const kind = link.state === "there" ? linkWindowKindOf(link.entry) : undefined;
     if (link.state !== "there" || kind === undefined) return null;
-    return (
-      <FilesSpaceLinkWindow
-        file={{
-          attachmentId: attachment.id,
-          filesSpaceName: link.filesSpaceName,
-          entry: link.entry,
-        }}
-        kind={kind}
-        removal={removal}
-        onClose={onClose}
-      />
+    const file = {
+      attachmentId: attachment.id,
+      filesSpaceName: link.filesSpaceName,
+      entry: link.entry,
+    };
+    return kind === "html" ? (
+      <HtmlLinkWindow file={file} removal={removal} onClose={onClose} />
+    ) : (
+      <FilesSpaceLinkWindow file={file} kind={kind} removal={removal} onClose={onClose} />
     );
   }
   return isHtmlFile(attachment) ? (

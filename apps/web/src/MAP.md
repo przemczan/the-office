@@ -301,7 +301,7 @@
 - `document-window.tsx`: DocumentShownAs, shownAsOf, DocumentText, DocumentWindow
 - `files-space-link-attachment-words.ts`: linkMarkWords, filesSpaceLinkIcon, copiedFromWords, staysInFilesSpaceWords, removeAttachmentsWords, SAVE_TO_FILES_SPACE
 - `files-space-link-chip.tsx`: FilesSpaceLinkAttachment, FilesSpaceLinkChipContent, FilesSpaceLinkMark
-- `files-space-link-window.tsx`: LinkWindowKind, linkWindowKindOf, LinkedFile, FilesSpaceLinkWindow, LinkedFileDownload
+- `files-space-link-window.tsx`: LinkWindowKind, linkWindowKindOf, LinkedFile, FilesSpaceLinkWindow, HtmlLinkWindow, LinkedFileDownload
 - `html-preview-dialog.tsx`: HtmlPreviewDialog, OpenTheOriginal, HtmlPreviewWindow
 - `image-thumbnail.tsx`: ImageThumbnail
 - `pasted-files.fixtures.ts`: clipboardOf, paste, screenshot
@@ -650,6 +650,7 @@
 - `tool-links.ts`: LinkRule, ruleOfLink, openInNewTab, partsOfLink
 - `use-focus-from-the-tool.ts`: useFocusFromTheTool
 - `use-hold-presses.ts`: useHoldPresses
+- `use-lies-in-tool-folder.ts`: useLiesInToolFolder
 
 ### shell/sub-agents-and-processes/
 

@@ -117,8 +117,10 @@ export class NodeInternet extends Internet {
     let request = first;
     let { secret } = rules;
     for (let redirects = 0; redirects <= REDIRECTS; redirects += 1) {
-      const { addresses, place } = await this.#checkedAddresses(request.address, rules, signal);
-      if (secret && isForDevice(secret) && place !== "home-network") throw secretNotForSite(secret);
+      const checked = await this.#checkedAddresses(request.address, rules, signal);
+      const isForHome = secret !== undefined && isForDevice(secret);
+      if (secret && isForHome && checked.atHome.length === 0) throw secretNotForSite(secret);
+      const addresses = isForHome ? checked.atHome : checked.addresses;
       if (secret && redirects === 0) rules.onSecretSent?.();
       asked.push(request.address);
       const answer = await answerOf(request, secret, addresses, rules.receivedBytes, signal);
@@ -134,14 +136,15 @@ export class NodeInternet extends Internet {
   }
 
   /**
-   * The addresses the request may connect to; throws when one of the name's isn't allowed. A site not
-   * named is refused before it is looked up, as a lookup alone tells its owner something.
+   * The addresses the request may connect to, and those of them at home; throws when one of the name's
+   * isn't allowed. A site not named is refused before it is looked up, as a lookup alone tells its owner
+   * something, and one let through as a device connects at home alone, whatever else its name has.
    */
   async #checkedAddresses(
     address: URL,
     rules: RequestRules,
     signal: AbortSignal,
-  ): Promise<{ readonly addresses: readonly string[]; readonly place: AddressPlace }> {
+  ): Promise<{ readonly addresses: readonly string[]; readonly atHome: readonly string[] }> {
     const { hostname } = address;
     const name = plainHostname(hostname);
     if (name === this.#publicHostname || name === "localhost" || name.endsWith(".localhost")) {
@@ -154,13 +157,15 @@ export class NodeInternet extends Internet {
       isIP(name) === 0 ? this.#addressesOf(hostname, signal) : [name],
       this.#networks(signal),
     ]);
-    const place = this.#strictestPlaceOf(addresses, networks);
+    const places = this.#placesOf(addresses, networks);
+    const place = strictestPlace(places);
     if (place === "refused") throw addressRefused();
     if (place === "home-network" && !rules.homeNetwork) {
       throw new ToolCallRefused("not-allowed", "This tool may not reach your home network.");
     }
     if (!isNamed && place !== "home-network") throw siteNotNamed(address, rules.sites);
-    return { addresses, place };
+    const atHome = addresses.filter((_address, index) => places[index] === "home-network");
+    return { addresses: isNamed ? addresses : atHome, atHome };
   }
 
   async #addressesOf(hostname: string, signal: AbortSignal): Promise<readonly string[]> {
@@ -177,9 +182,9 @@ export class NodeInternet extends Internet {
     }
   }
 
-  #strictestPlaceOf(addresses: readonly string[], networks: WorkstationNetworks): AddressPlace {
+  #placesOf(addresses: readonly string[], networks: WorkstationNetworks): readonly AddressPlace[] {
     try {
-      return strictestPlace(addresses.map((address) => this.#judge(address, networks)));
+      return addresses.map((address) => this.#judge(address, networks));
     } catch {
       throw networksUnread();
     }

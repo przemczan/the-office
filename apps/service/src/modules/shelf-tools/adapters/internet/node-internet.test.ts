@@ -179,6 +179,21 @@ describe("a tool held to its named sites", () => {
       "site-not-named",
     );
   });
+
+  it("connects to a device's addresses at home alone, whatever else its name has", async () => {
+    const { port, received } = await serverWith({});
+    const sendWith = (atHome: string) =>
+      internetWith({
+        lookup: async () => ["127.0.0.1", "192.0.2.7"],
+        judge: (address) => (address === atHome ? "home-network" : "internet"),
+        requestMilliseconds: 300,
+      }).internet.send(asking(`http://nas.lan:${port}/`), { ...HELD, homeNetwork: true });
+
+    await refusalOf(sendWith("192.0.2.7"));
+    expect(received).toEqual([]);
+    await sendWith("127.0.0.1");
+    expect(received).toHaveLength(1);
+  });
 });
 
 describe("a request", () => {

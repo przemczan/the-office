@@ -186,8 +186,22 @@ describe("the Access tab of a tool held to named sites", () => {
 
     await setSite(page, GITHUB.site, "Allowed");
     expect(changes(sent)).toEqual([
-      { request: PUT, body: { version: 2, sites: [NPM.site, GITHUB.site] } },
+      { request: PUT, body: { version: 2, site: GITHUB.site, allowed: true } },
     ]);
+  });
+
+  it("says nothing of where a tool with no version in use sends, but that its review shows it", async () => {
+    const waits: ShelfTool = {
+      ...TOOL,
+      versionInUse: null,
+      waitingVersion: 1,
+      versions: [versionNaming(1, [NPM])],
+    };
+    const { page } = await opened(waits, <AccessTab />);
+    expect(shownText(page)).toContain(
+      "No version is in use yet, so it can't send anything anywhere. The review of version 1 shows where it could.",
+    );
+    expect(shownText(page)).not.toContain("Any address on the internet");
   });
 
   it("adds up what it was refused, and folds what stays open", async () => {

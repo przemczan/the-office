@@ -33,6 +33,7 @@ export interface MessageToOpen {
 type OpenToolMessage = (message: MessageToOpen) => void;
 
 interface AskedLink {
+  readonly messageId: string;
   readonly toolName: string;
   readonly address: URL;
   readonly areSitesKnown: boolean;
@@ -42,8 +43,8 @@ const ToolMessageOpenerContext = createContext<OpenToolMessage | undefined>(unde
 
 /**
  * Opens what a tool's own Notification names, on any page (spec 2.7, "A tool's own Notifications"),
- * which handles it: a record or the tool at its page, a file of its folder in its window, and a site
- * in a new tab, asked about first when the tool didn't name it.
+ * which handles it once it opened: a record or the tool at its page, a file of its folder in its
+ * window, and a site in a new tab, asked about first when the tool didn't name it.
  */
 export function ToolMessageOpenerProvider({
   children,
@@ -59,7 +60,7 @@ export function ToolMessageOpenerProvider({
   useSitesOfToolsWithAddresses();
 
   const openFile = useCallback(
-    async (tool: NamedShelfTool, path: string): Promise<void> => {
+    async (messageId: string, tool: NamedShelfTool, path: string): Promise<void> => {
       // Read afresh: a tool whose sites aren't known opens its file as one held to its sites.
       const sites = await queryClient
         .fetchQuery({ ...shelfToolQueries.one(tool.id), staleTime: 0 })
@@ -68,26 +69,33 @@ export function ToolMessageOpenerProvider({
       const answer = await openFileOfTool(queryClient, tool.id, path, () => sites !== null);
       if ("refusal" in answer) {
         showToast(`The file of ${tool.name} doesn't open. ${answer.refusal.message}`);
-      } else if (answer.window) setFile(answer.window);
+        return;
+      }
+      if (answer.window) setFile(answer.window);
+      markOpened(messageId);
     },
-    [queryClient, showToast],
+    [queryClient, showToast, markOpened],
   );
 
   const open = useCallback<OpenToolMessage>(
     ({ id, tool, opens }) => {
-      markOpened(id);
-      if (opens.kind === "file") return void openFile(tool, opens.path);
+      if (opens.kind === "file") return void openFile(id, tool, opens.path);
       if (opens.kind === "address") {
         const address = linkToOpen(opens.address);
         const sites = sitesReadOf(queryClient, tool.id);
         const rule = address && (sites === undefined ? "ask" : ruleOfLink(sites, address));
         // Within the press, or the browser stops the new tab.
-        if (address && rule === "open") return openInNewTab(address);
+        if (address && rule === "open") {
+          openInNewTab(address);
+          return markOpened(id);
+        }
         if (address && rule === "ask") {
-          return setLink({ toolName: tool.name, address, areSitesKnown: sites !== undefined });
+          const areSitesKnown = sites !== undefined;
+          return setLink({ messageId: id, toolName: tool.name, address, areSitesKnown });
         }
       }
       void navigate(toolMessageTarget({ tool, opens }));
+      markOpened(id);
     },
     [queryClient, navigate, markOpened, openFile],
   );
@@ -95,7 +103,15 @@ export function ToolMessageOpenerProvider({
   return (
     <ToolMessageOpenerContext value={open}>
       {children}
-      {link && <OpenLinkDialog {...link} onClose={() => setLink(undefined)} />}
+      {link && (
+        <OpenLinkDialog
+          toolName={link.toolName}
+          address={link.address}
+          areSitesKnown={link.areSitesKnown}
+          onOpened={() => markOpened(link.messageId)}
+          onClose={() => setLink(undefined)}
+        />
+      )}
       {/* After the question, as no window opens over another. */}
       {!link && file && <OpenedFileWindow opened={file} onClose={() => setFile(undefined)} />}
     </ToolMessageOpenerContext>

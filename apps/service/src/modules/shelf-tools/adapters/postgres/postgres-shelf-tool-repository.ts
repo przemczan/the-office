@@ -7,6 +7,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -17,6 +18,7 @@ import {
 } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { oldestKeptVersion, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
+import type { VersionWork } from "../../domain/access-by-person.js";
 import type { ListedFile, ToolFile } from "../../domain/tool-files.js";
 import { OfficeProjects } from "../../ports/office-records.js";
 import {
@@ -38,13 +40,22 @@ import {
 import { secretsSetOf } from "./postgres-tool-secrets-repository.js";
 import { applyDataChange, savedDataOf, type Transaction } from "./stored-data.js";
 import { applySecretsChange } from "./stored-secrets.js";
-import { declarationOf, doneBy, rowOf, toolOf } from "./tool-rows.js";
+import { reasonsOf, storedReasons } from "./previous-release-versions.js";
+import { declarationOf, doneBy, rowOf, storedDeclaration, toolOf } from "./tool-rows.js";
 
 const FILE_COLUMNS = {
   path: shelfToolFiles.path,
   content: shelfToolFileContents.content,
   fetchedFrom: shelfToolFiles.fetchedFrom,
 };
+
+const WORK_COLUMNS = {
+  author: shelfToolVersions.author,
+  madeFrom: shelfToolVersions.madeFrom,
+  allowedBy: shelfToolVersions.allowedBy,
+  allowedAt: shelfToolVersions.allowedAt,
+};
+type WorkRow = Pick<typeof shelfToolVersions.$inferSelect, keyof typeof WORK_COLUMNS>;
 
 @Injectable()
 export class PostgresShelfToolRepository extends ShelfToolRepository {
@@ -82,6 +93,7 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
           madeAt: shelfToolVersions.madeAt,
           declaration: shelfToolVersions.declaration,
           waitsFor: shelfToolVersions.waitsFor,
+          ...WORK_COLUMNS,
         },
       })
       .from(shelfTools)
@@ -94,10 +106,31 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
       )
       .where(isNull(shelfTools.removedAt))
       .orderBy(asc(shelfToolVersions.madeAt), asc(shelfTools.id));
+    const versions = await this.workOfVersions(rows.map(({ tool }) => tool.id));
     return rows.map(({ tool, version }) => ({
       tool: toolOf(tool),
-      version: { ...version, declaration: declarationOf(version.declaration) },
+      version: {
+        ...workOf(version),
+        number: version.number,
+        madeAt: version.madeAt,
+        declaration: declarationOf(version.declaration),
+        waitsFor: reasonsOf(version.waitsFor),
+      },
+      versions: new Map(
+        versions
+          .filter(({ toolId }) => toolId === tool.id)
+          .map((each) => [each.number, workOf(each)]),
+      ),
     }));
+  }
+
+  /** Whose work each version kept of these tools is. */
+  private workOfVersions(toolIds: readonly string[]) {
+    const { toolId, number } = shelfToolVersions;
+    return this.database
+      .select({ toolId, number, ...WORK_COLUMNS })
+      .from(shelfToolVersions)
+      .where(inArray(toolId, [...toolIds]));
   }
 
   async listening(): Promise<readonly ListeningTool[]> {
@@ -130,12 +163,7 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
   }
 
   async versions(toolId: string): Promise<readonly KeptVersion[]> {
-    const {
-      toolId: _toolId,
-      allowedBy: _by,
-      allowedAt: _at,
-      ...columns
-    } = getTableColumns(shelfToolVersions);
+    const { toolId: _toolId, ...columns } = getTableColumns(shelfToolVersions);
     const kept = await this.database
       .select({
         ...columns,
@@ -153,9 +181,11 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
       .where(eq(shelfToolVersions.toolId, toolId))
       .groupBy(shelfToolVersions.toolId, shelfToolVersions.number)
       .orderBy(desc(shelfToolVersions.number));
-    return kept.map((version) => ({
+    return kept.map(({ allowedBy, allowedAt, ...version }) => ({
       ...version,
+      allowed: doneBy(allowedBy, allowedAt),
       declaration: declarationOf(version.declaration),
+      waitsFor: reasonsOf(version.waitsFor),
     }));
   }
 
@@ -271,6 +301,10 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
   }
 }
 
+function workOf({ author, madeFrom, allowedBy, allowedAt }: WorkRow): VersionWork {
+  return { author, madeFrom, allowed: doneBy(allowedBy, allowedAt) };
+}
+
 /** The tool, its row held until the transaction ends. */
 async function locked(transaction: Transaction, toolId: string): Promise<ToolToChange | undefined> {
   const [row] = await transaction
@@ -284,22 +318,19 @@ async function locked(transaction: Transaction, toolId: string): Promise<ToolToC
       number: shelfToolVersions.number,
       declaration: shelfToolVersions.declaration,
       waitsFor: shelfToolVersions.waitsFor,
-      author: shelfToolVersions.author,
-      madeFrom: shelfToolVersions.madeFrom,
-      allowedBy: shelfToolVersions.allowedBy,
-      allowedAt: shelfToolVersions.allowedAt,
+      ...WORK_COLUMNS,
     })
     .from(shelfToolVersions)
     .where(eq(shelfToolVersions.toolId, toolId));
   return {
     tool: toolOf(row),
     versions: new Map(
-      versions.map(({ number, declaration, allowedBy, allowedAt, ...version }) => [
-        number,
+      versions.map((version) => [
+        version.number,
         {
-          ...version,
-          declaration: declarationOf(declaration),
-          allowed: doneBy(allowedBy, allowedAt),
+          ...workOf(version),
+          declaration: declarationOf(version.declaration),
+          waitsFor: reasonsOf(version.waitsFor),
         },
       ]),
     ),
@@ -321,7 +352,7 @@ async function saveChange(
   if (waits) {
     await transaction
       .update(shelfToolVersions)
-      .set({ waitsFor: waits.for })
+      .set({ waitsFor: storedReasons(waits.for) })
       .where(
         and(eq(shelfToolVersions.toolId, tool.id), eq(shelfToolVersions.number, waits.version)),
       );
@@ -348,7 +379,12 @@ async function saveVersion(
   transaction: Transaction,
   { tool, version, files }: NewVersion,
 ): Promise<void> {
-  await transaction.insert(shelfToolVersions).values({ toolId: tool.id, ...version });
+  await transaction.insert(shelfToolVersions).values({
+    ...version,
+    toolId: tool.id,
+    declaration: storedDeclaration(version.declaration),
+    waitsFor: storedReasons(version.waitsFor),
+  });
   const hashed = files.map(({ path, content, fetchedFrom }) => ({
     path,
     content,

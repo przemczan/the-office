@@ -1,6 +1,7 @@
 import type { UserMention } from "../domain/shelf-tool.js";
 import type {
   CreateContent,
+  CreatedRecord,
   CreateSource,
   NewToolCreate,
   OldestAnswerable,
@@ -29,6 +30,25 @@ export interface AnsweredCreate extends CreateSource {
   readonly content: CreateContent;
 }
 
+/** A create told to be made, of which nobody knows whether it was. */
+export interface UnfinishedCreate {
+  readonly id: string;
+  readonly toolId: string;
+  readonly record: CreatedRecord;
+  /** The id its record would have. */
+  readonly recordId: string;
+}
+
+/** The answer to a create asked first in the background, which the tool isn't told yet. */
+export interface UntoldCreate {
+  readonly id: string;
+  readonly toolId: string;
+  readonly causes: readonly string[];
+  /** Null when none was made. */
+  readonly created: string | null;
+  readonly answeredAt: Date;
+}
+
 /** The creates in the tools' records (spec §2.19, "The record"). */
 export abstract class ToolCreatesRepository {
   /** Adds the create unless the tool is at its limit, one at a time per tool; whether it did. */
@@ -41,7 +61,7 @@ export abstract class ToolCreatesRepository {
   abstract refuse(refused: RefusedCreate, joinedSince: Date): Promise<boolean>;
   /**
    * Answers a create still asked, once: undefined for one answered before, asked before the
-   * oldest answerable, or unknown.
+   * oldest answerable, or unknown. One asked in the background and declined is to be told.
    */
   abstract answer(
     toolId: string,
@@ -49,7 +69,17 @@ export abstract class ToolCreatesRepository {
     oldest: OldestAnswerable,
     answer: CreateAnswer,
   ): Promise<AnsweredCreate | undefined>;
-  /** A create taken as made that The Office refused after all; it no longer counts toward the limit. */
+  /** Work made what was taken as made. One a user allowed in the background is to be told. */
+  abstract markMade(createId: string): Promise<void>;
+  /** Those taken as made of which neither `markMade` nor `turnToRefused` told the end. */
+  abstract unfinished(): Promise<readonly UnfinishedCreate[]>;
+  /** The answers their tools aren't told yet, the first given first. */
+  abstract untold(): Promise<readonly UntoldCreate[]>;
+  abstract markTold(createId: string): Promise<void>;
+  /**
+   * A create taken as made that The Office refused after all; it no longer counts toward the limit.
+   * One a user allowed in the background is to be told.
+   */
   abstract turnToRefused(
     createId: string,
     refusal: Pick<RefusedCreate, "code" | "refusal">,

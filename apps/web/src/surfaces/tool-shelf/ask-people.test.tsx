@@ -285,6 +285,18 @@ describe("Ask people in a version's review", () => {
     ]);
   });
 
+  it("sends the tool's own limit only once it is changed, so a newer one stays", async () => {
+    const use = `POST ${PATH}/versions/1/use-reviewed`;
+    const { sent } = await opened(
+      { ...WAITS, tokenLimit: 150_000 },
+      { [use]: ok(TOOL) },
+      "/?review=1",
+    );
+    await until(() => expect(shownText(dialog())).toContain("Daily token limit"));
+    await press(dialog, "Allow 1 and use version 1");
+    expect(changes(sent)[0]?.body).not.toHaveProperty("tokenLimit");
+  });
+
   it("is asked for with Start Tasks alone too", async () => {
     const asksToStart = { key: "start-tasks", reason: "To start updates." } as const;
     await opened(

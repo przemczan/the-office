@@ -12,7 +12,7 @@ import {
   SHELF_TOOL_VALUE_MAX_BYTES,
   SHELF_TOOL_VALUE_NAME_MAX_LENGTH,
 } from "@the-office/contracts";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../test/test-database.js";
 import { EventsModule } from "../../../platform/events/events.module.js";
@@ -43,8 +43,11 @@ import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
   A_USER,
+  ATTACHMENTS,
   EchoingInternet,
+  EVERYWHERE,
   officeRecordStandIns,
+  pickedForAll,
   RecordedPeople,
   SwitchedAlarm,
   TOOL_QUESTIONS_PROVIDERS,
@@ -337,6 +340,45 @@ describe("the people a tool may ask", { timeout: 30_000 }, () => {
   });
 });
 
+describe("the Attachments a tool opens", { timeout: 30_000 }, () => {
+  const OPEN: ToolCall = { call: "attachments.text", id: ATTACHMENTS.shown, from: 0 };
+
+  it("are opened one at a time a tool, while its other calls go on", async () => {
+    const access = { "read-attachments": "To read them." };
+    const openers = await Promise.all(
+      [1, 2].map(async () => {
+        const id = await aTool({ access, sites: {} });
+        const allowed: ToolAccess = { "read-attachments": "allowed" };
+        const projects = pickedForAll(allowed, EVERYWHERE);
+        await tools.useReviewed(id, 1, { access: allowed, projects }, A_USER);
+        return id;
+      }),
+    );
+    const [mine = "", others = ""] = openers;
+    const answers: (() => void)[] = [];
+    const opening = vi
+      .spyOn(app.get(ThreadAndAttachmentReads), "answer")
+      .mockImplementation(
+        () => new Promise((resolve) => answers.push(() => resolve({ text: "", next: null }))),
+      );
+    try {
+      const reads = [call(mine, OPEN), call(mine, OPEN)];
+      await vi.waitFor(() => expect(opening).toHaveBeenCalledTimes(1));
+      reads.push(call(others, OPEN));
+      await vi.waitFor(() => expect(opening).toHaveBeenCalledTimes(2));
+      expect(await get(mine, "bins")).toEqual({ revision: 0 });
+      expect(opening).toHaveBeenCalledTimes(2);
+
+      answers[0]?.();
+      await vi.waitFor(() => expect(opening).toHaveBeenCalledTimes(3));
+      for (const answer of answers) answer();
+      await Promise.all(reads);
+    } finally {
+      opening.mockRestore();
+    }
+  });
+});
+
 describe("the sites a tool may reach", { timeout: 30_000 }, () => {
   const SITES = { "a.example": "To read.", "b.example": "To read more." };
 
@@ -348,12 +390,14 @@ describe("the sites a tool may reach", { timeout: 30_000 }, () => {
     };
     expect(await sites()).toEqual(["a.example", "b.example"]);
 
-    await tools.setSites(id, 1, ["b.example"], A_USER);
+    await tools.setSites(id, 1, { site: "a.example", allowed: false }, A_USER);
     expect(await sites()).toEqual(["b.example"]);
-    await expect(tools.setSites(id, 1, ["c.example"], A_USER)).rejects.toThrow(
-      "doesn't name c.example",
+    await expect(
+      tools.setSites(id, 1, { site: "c.example", allowed: true }, A_USER),
+    ).rejects.toThrow("doesn't name c.example");
+    await expect(tools.setSites(id, 1, "whole-internet", A_USER)).rejects.toThrow(
+      "names its sites",
     );
-    await expect(tools.setSites(id, 1, null, A_USER)).rejects.toThrow("names its sites");
   });
 
   it("are refused an open page by name, joined within the hour and capped", async () => {

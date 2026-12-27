@@ -10,6 +10,7 @@ import {
   FilesSpaceRefused,
   FilesSpaceStorageFailure,
   KeptFolderGone,
+  KeptPathRefused,
   KeptReadTooLong,
 } from "../../../files/index.js";
 import { forTool, forUser } from "./files-refusals.js";
@@ -61,7 +62,12 @@ describe("what the Files spaces refuse a tool", () => {
       "wrong-call",
       "A file is where old/today.md needs a folder.",
     ],
-    [new FilesSpaceRefused(["A name can't be empty."]), "wrong-call", "A name can't be empty."],
+    [new KeptPathRefused(["A name can't be empty."]), "wrong-call", "A name can't be empty."],
+    [
+      new FilesSpaceRefused([`${WHOLE_PATH} is the Project space of Radar.`]),
+      "wrong-call",
+      "The Files space refused it.",
+    ],
   ])("%s", async (error, code, message) => {
     const refused = forTool(throwing(error), PATHS);
     await expect(refused).rejects.toMatchObject({

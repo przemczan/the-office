@@ -13,12 +13,15 @@ export function OpenLinkDialog({
   toolName,
   address,
   areSitesKnown = true,
+  onOpened,
   onClose,
 }: {
   readonly toolName: string;
   readonly address: URL;
   /** False while the tool's sites couldn't be read, so whether it named this one isn't known. */
   readonly areSitesKnown?: boolean;
+  /** Told once the user had it opened, before the window closes. */
+  readonly onOpened?: () => void;
   readonly onClose: () => void;
 }): ReactNode {
   const takesPresses = useHoldPresses();
@@ -39,6 +42,7 @@ export function OpenLinkDialog({
             onClick={() => {
               // Within the press, or the browser stops the new tab.
               openInNewTab(address);
+              onOpened?.();
               onClose();
             }}
           >

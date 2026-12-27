@@ -7,13 +7,13 @@
 - The bin and versions with the daily bin-period sweep (`FilesSpaceBin`), a bin item's content (`FilesSpaceDownloads`), the linked counts of entries and bin items (`FilesSpaceLinkedCounts`), renaming a Files space, each Files space's History (`FilesSpaceHistory`), and the Office actions of Files space › Write files.
 - Agents' reach: the work's places (`FilesSpaceWorksPlaces`), the hand-written tools (`FilesSpaceOfficeTools`; stand-ins in `index.fixtures.ts`), worktree copies and saves (`FilesSpaceWorktrees`), the Brief's part (`FilesSpaceBriefs`) and the local roots the hook refuses (`FilesSpaceLocalRoots`).
 - The Project spaces (`ProjectSpaces`, by the folder's entry id) and the Office action `set_project_space`, whose route `PUT /projects/:projectId/project-space` shares its handler.
-- The tools' folder (`ToolsFolder` on `files_tools_folder`), kept apart from the Project spaces by `ToolsFolderGuard`.
-- The folders another module keeps files in (`KeptFolders`: paths in `KeptFolderPaths`, the whole-folder move in `KeptFolderMoves`), for Shelf tools' own folders.
+- The tools' folder (`ToolsFolder` on `files_tools_folder`), kept apart from the Project spaces, and out of the tools' own folders, by `ToolsFolderGuard`.
+- The folders another module keeps files in (`KeptFolders`: paths in `KeptFolderPaths`, whole-folder moves and renames in `KeptFolderMoves`), for Shelf tools' own folders; `KeptFolderHolders` knows which they are.
 - Credentials: `PUT /files-spaces/:id/storage`; `FilesSpaceCredentialMasks`, a live mask of every saved one, refreshed on each change.
 - Storage changes (`FilesSpaces.changeStorage`): Use what is there, or the copy (`FilesSpaceCopies`, its cancel route) read-only by `FilesSpaceCopyGate`.
 - Save to a Files space (`FilesSpaceAttachmentSaves`, `save_attachment_to_files_space`), through the write gate.
 - `files_spaces` (storage kind, settings, root folder, Unreachable, last answered), `files_space_credentials` (never sent back, by `place`: `current`, or `new` for a copy's target), `files_space_settings` (one row, `id = 1`: Upload size limit, Bin period).
-- The index `files_space_entries` (the root folder is an entry with an empty path; `path_key` is NFC and case-folded, unique per Files space; `files_space_entries_name_search` is a GIN index on `nameSearchVector(name)`).
+- The index `files_space_entries` (the root folder is an entry with an empty path; `path_key` is NFC and case-folded, unique per Files space).
 - `files_space_bin` (versions share an `entry_id`; a row deleted for good stays with `deleted_for_good_at`; `deleted_for` the work an Agent deleted for, null on older rows), `files_space_uploads`, `files_space_history`, `files_space_copies`, `project_spaces`, `files_tools_folder`.
 
 ## Talks to
@@ -31,19 +31,19 @@
 - With `OFFICE_TEST_INSTANCE` on (`OfficeTestInstance`), `domain/storage-place.ts` refuses a local root outside the data directory.
 - The local disk adapter never follows a symbolic link: it leaves links and special files out of listings and checks paths through `realpath`.
 - An if-free write lands with `link` + `unlink`, which fails when the name was taken meanwhile; `rename` would replace it.
-- S3 (`adapters/s3/`): read every `GetObject` body to its end or destroy it (else its socket is held); checksums `WHEN_REQUIRED`; every part but the last at the first part's size (R2).
+- S3 (`adapters/s3/`): read every `GetObject` body to its end or destroy it; checksums `WHEN_REQUIRED`; every part but the last at the first part's size (R2).
 - An S3 write stages in `.office/uploads/` or lands in place as 2.17 › Writing in parts says; in place, a key taken meanwhile fails as already there, never Keep both.
 - `S3Storage` and `SmbStorage` hold a connection, kept per Files space by the factory: check unsaved credentials with `withStorageApart`.
-- Only `adapters/smb/` imports `@clinth/smb3-client`, a young fork of `smb3-client`.
-- SMB: NTLMv2 only; no DFS or durable handles; no Space left.
+- Only `adapters/smb/` imports `@clinth/smb3-client`: NTLMv2 only; no DFS or durable handles; no Space left.
 - Only the factory and the repositories' writes (the copies' too) call `StorageCredential.reveal()`; no Office tool sets or reads one.
-- SMB's `spaceLeft` makes no call, so its health reading stats `.office/`.
+- What the index names and a storage doesn't show leaves the index only past `refuseUnmounted`: no `.office/` is an unmounted disk, so Unreachable.
+- Replace stages the new file first (`landFile`), then `replacing` puts the old one back when landing fails.
 - `withStorage` doesn't mask a stream's errors after it returns: mask them where consumed.
 - jsonb reorders keys, so `changesPlace` compares settings sorted by key.
 - A name that isn't UTF-8 maps its stray bytes to U+F780–U+F7FF inside the local disk adapter, and back, so names above the port stay well-formed text.
 - Only a user's link widens the work's places (`WorkPlaces` gives no Agent's link); read at each call, so a change counts from the next call.
 - `readFolderAs` asks `RoleAuthorities`: only Read files Allowed lists.
-- `worktree-paths.ts` refuses a path out of the worktree, in any `.git` (any case), or through any symbolic link; a copy makes folders one at a time, checks the real path, writes with `wx`, removes only what it made; a save opens with `O_NOFOLLOW` and checks the inode. Sizes and names are checked before anything is carried.
+- `worktree-paths.ts` refuses a path out of the worktree, in any `.git` (any case), or through any symbolic link; a copy makes folders one at a time, checks the real path, writes with `wx`, removes only what it made; a save opens with `O_NOFOLLOW` and checks the inode.
 - `FilesSpaceLocalRoots` refreshes on `FilesSpaceStorageChanged` and as a copy starts and ends.
 - `path_key` is unique per Files space: a name clashing by case with a sibling gets the key `<plain key>\u0001<exact name>`, its children inherit it, and the group is marked `same-name-but-case`.
 - Every storage call goes through `FilesSpaceStorages.withStorage`, which sets or clears Unreachable.
@@ -51,16 +51,17 @@
 - Gate and path lock are per process; `office.ts`, never a test app, fails a copy left running, removing all on its new place but `.office/`.
 - The new place's failures are `NewPlaceFailure`, never marking Unreachable; errors are masked with both places' credentials.
 - The bin is `.office/bin/<bin item id>/<name>` on the storage; deleted entries, versions and a folder's entries keep their ids in `files_space_bin`; a move keeps the entry's id, across Files spaces too. A version is restored at its file's path now; one restored beside its file (Keep both) gets its own id, since `place` moves whatever holds an id.
-- An upload's parts go in order, so `files_space_uploads.parts_received` is a count and a resume sends the next; the begin's path is the one asked for, and completing answers a name already there again, passing the landed path to `completeWrite`.
-- Linked from and linked counts come from the registry's fillers alone (`LinkedFromFiller`), Work's and Conversations', added by the root: a test app without them counts 0. A place counts once by kind and id.
+- An upload's parts go in order, so `parts_received` is a count; completing answers a name already there again, passing the landed path to `completeWrite`.
+- Linked from and linked counts come from the registry's fillers alone (`LinkedFromFiller`), Work's and Conversations', added by the root: a test app without them counts 0.
 - History's `detail` jsonb grew `folderId`, `toFolderId`, `toStorageKind`, `copied` with no migration: read each defensively.
 - `GET /files-space-entries/:entryId` is declared after `search`; it reads the index by id, then the bins (`entries_below @>`), newest first.
 - The content route serves on The Office's own origin, typed by the judged kind: HTML only under the platform's sandboxing CSP (`sandboxed-html.ts`), other text as plain, only `FILES_SPACE_PICTURE_MEDIA_TYPES` as pictures (never an SVG), the rest as a download.
-- A folder's History is the entries whose `entry_id` is the folder or below it now, or whose `path`/`to_path` is at or below its path now (`starts_with`, never `LIKE`), so it follows a rename by id and keeps what left it; History pages by `id`, not `at`.
+- A folder's History is the entries whose `entry_id` is the folder or below it now, or whose `path`/`to_path` is at or below its path now (`starts_with`, never `LIKE`); History pages by `id`, not `at`.
 - A name search uses `nameSearchVector` as is, or the GIN index is unused.
 - Project spaces and the tools' folder: every set is judged under one advisory lock (`files.project-spaces`); a folder not in the index overlaps nothing. A move or restore nesting two Project spaces is let through, the tools' folder and one refused. `followFolders` moves `files_space_id` after a move between Files spaces.
 - `KeptFolders`: a write locks the kept folder and each path down, so one folder's writes run one at a time; `PathLocks` isn't reentrant, so inside one use the `…Held` steps (`putHeld`, `moveHeld`, `sendHeld`).
-- `KeptFolderMoves`: within one storage a failed move deletes nothing (S3 copies, then deletes, so either end may be the only copy).
+- `KeptFolderMoves`: within one storage a failed move or rename deletes nothing (S3 copies, then deletes, so either end may be the only copy).
+- A kept folder that is gone stays in the index until its parent is listed: ask `isGone` or `isKnownGone`, not `locate`.
 - A folder written outside The Office has nothing below it in the index until it is read, so `KeptFolders.size` reads the empty ones first.
 
 ## Spec
@@ -71,7 +72,7 @@
 
 ## Public entry (`index.ts`)
 
-FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChangeNotices, FilesSpaceChangeListener, FilesSpaceChangeNotice, FilesSpaceLinkSource, FilesSpaceFileCopy, FolderReading, LinkedEntry, LinkedState, FilesSpaceAddress, AttachmentContents, AttachmentFileFound, ReadFilesSetting, RoleAuthorities, FilesSpaceBriefs, BriefedFilesSpace, BriefedWorkPlace, FilesSpacesBriefed, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, ProjectSpaces, ProjectSpaceChoice, WorkOfThread, ProjectSpaceShown, ProjectSpaceState, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRefusedAsFull, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, FilesSpaceEntryMoved, FilesSpaceWriteSucceeded, ToolsFolderSet, MadeBy, FilesSpaceCredentialMasks, FilesSpacesHealthReadings, FilesSpaceHealthReading, KeptFolders, KeptFolderMove, ToolsFolder, ToolsFolderChoice, ToolsFolderShown, KeptFolderGone, FilesSpacePath, KeptEntriesPage, KeptEntry, KeptFileRead, KeptFolder, KeptFolderMoved, KeptFolderSize, LeftBehind, FilesSpaceBeingCopied, FilesSpaceChangedSinceRead, FilesSpaceFileInTheWay, FilesSpaceFileTooLarge, FilesSpaceFull, FilesSpaceNameTaken, FilesSpaceNotFound, FilesSpaceRefused, KeptReadTooLong, FilesSpaceStorageFailure
+FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChangeNotices, FilesSpaceChangeListener, FilesSpaceChangeNotice, FilesSpaceLinkSource, FilesSpaceFileCopy, FolderReading, LinkedEntry, LinkedState, FilesSpaceAddress, AttachmentContents, AttachmentFileFound, ReadFilesSetting, RoleAuthorities, FilesSpaceBriefs, BriefedFilesSpace, BriefedWorkPlace, FilesSpacesBriefed, FilesSpaceIndex, FolderPage, FilesSpaceLinkedFrom, LinkedFrom, LinkedFromFiller, LinkPlace, PlaceLinking, FilesSpaceOfficeSettings, FilesSpaceSearch, FilesSpaceSearchHit, FilesSpaces, NewFilesSpaceGiven, ProjectSpaces, ProjectSpaceChoice, WorkOfThread, ProjectSpaceShown, ProjectSpaceState, FilesSpace, Unreachable, FilesSpaceAdded, FilesSpaceBecameUnreachable, FilesSpaceFolderChanged, FilesSpaceReachableAgain, FilesSpaceRefusedAsFull, FilesSpaceRemoved, FilesSpaceRescanned, FilesSpaceSettingsChanged, FilesSpaceEntryMoved, FilesSpaceWriteSucceeded, ToolsFolderSet, MadeBy, FilesSpaceCredentialMasks, FilesSpacesHealthReadings, FilesSpaceHealthReading, KeptFolderHolders, KeptFolderHolder, KeptFolders, KeptFolderMove, KeptFolderRename, ToolsFolder, ToolsFolderChoice, ToolsFolderShown, KeptFolderGone, FilesSpacePath, KeptEntriesPage, KeptEntry, KeptFileRead, KeptFolder, KeptFolderMoved, KeptFolderSize, LeftBehind, FilesSpaceBeingCopied, FilesSpaceChangedSinceRead, FilesSpaceFileInTheWay, FilesSpaceFileTooLarge, FilesSpaceFull, FilesSpaceNameTaken, FilesSpaceNotFound, FilesSpaceRefused, KeptPathRefused, KeptReadTooLong, FilesSpaceStorageFailure
 
 ## Domain events
 
@@ -205,8 +206,8 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 
 ### application/
 
-- `connection-check.ts`: ConnectionCheck, makeOfficeFolder
-- `copy-across.ts`: CopyProgress, copyAcross, StorageFailuresAs
+- `connection-check.ts`: ConnectionCheck, makeOfficeFolder, refuseUnmounted
+- `copy-across.ts`: CopyProgress, StagedCopy, copyAcross, stageAcross, StorageFailuresAs
 - `copy-folder-across.ts`: ItemBelow, itemsBelow, refuseBadNamesBelow, copyItems
 - `files-application.fixtures.ts`: ANN, filesTestbed, FilesTestbed, eventLike
 - `files-space-attachment-saves.ts`: AttachmentToSave, FilesSpaceAttachmentSaves, inParts
@@ -234,13 +235,14 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 - `files-space-whereabouts.ts`: Whereabouts, FilesSpaceWhereabouts, heldIn
 - `files-space-works-places.ts`: IntoFolder, TransferPlaces, FilesSpaceWorksPlaces
 - `files-space-worktrees.ts`: CopyToWorktreeGiven, CopiedToWorktree, SaveToFilesSpaceGiven, SavedToFilesSpace, FilesSpaceWorktrees
-- `files-space-writes.ts`: WritePlace, Landing, ToBin, HistoryOfChange, FilesSpaceWrites, childPath, parentPath
+- `files-space-writes.ts`: WritePlace, Landing, StagedFile, ToBin, HistoryOfChange, FilesSpaceWrites, childPath, parentPath
 - `files-spaces-health-readings.ts`: FilesSpaceHealthReading, FilesSpacesHealthReadings
 - `files-spaces.ts`: NewFilesSpaceGiven, StorageChangeGiven, StorageChangeFiles, FilesSpaces
 - `folder-overlaps.ts`: refuseOverlap, namingTheOverlapped, folderWords
+- `kept-folder-holders.ts`: KeptFolderHolder, KeptFolderHolders
 - `kept-folder-moves.ts`: KeptFolderMove, KeptFolderMoves
 - `kept-folder-paths.ts`: KeptPlace, Found, KeptFolderNotSeen, KeptFolderPaths
-- `kept-folders.ts`: KeptFolders, KeptFolderMove
+- `kept-folders.ts`: KeptFolderRename, KeptFolders, KeptFolderMove
 - `path-locks.ts`: PathLocks
 - `project-spaces.ts`: ProjectSpaceChoice, ProjectSpaces
 - `session-made-by.ts`: madeByInSession
@@ -260,7 +262,7 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 - `files-space-events.ts`: MadeBy, FilesSpaceAdded, FilesSpaceRemoved, FilesSpaceSignInChanged, FilesSpaceStorageChanged, FilesSpaceCopyStarted, FilesSpaceCopyProgressed, FilesSpaceCopyEnded, FilesSpaceBecameUnreachable, FilesSpaceReachableAgain, FilesSpaceRescanned, FilesSpaceFolderChanged, FilesSpaceSettingsChanged, FilesSpaceChangeMade, FilesSpaceFileUploaded, FilesSpaceFileWritten, FilesSpaceFolderMade, FilesSpaceEntryMoved, FilesSpaceEntryRenamed, FilesSpaceEntryCopied, FilesSpaceTransferProgressed, FilesSpaceEntryDeletedToBin, FilesSpaceEntryRestored, FilesSpaceEntryDeletedForGood, FilesSpaceBinEmptied, FilesSpaceRenamed, FilesSpaceRefusedAsFull, FilesSpaceWriteSucceeded, ProjectSpaceSet, ProjectSpaceUnset, ToolsFolderSet
 - `files-space-link-state.ts`: FilesSpaceAddress, LinkState, linkStateName, notThereWords
 - `files-space-records.ts`: StorageKind, StorageSettings, CredentialField, CredentialPlace, EntryKind, NameProblem, BinReason, OnClash, ClashChoice, HistoryChange, CopyState, FilesSpaceAuthor, ToolMention, UserMention, AskedBy
-- `files-space-refused.ts`: FilesSpaceRefused, FilesSpaceNotFound, FilesSpaceNameTaken, FilesSpaceFileInTheWay, FilesSpaceChangedSinceRead, FilesSpaceBeingCopied, FilesSpaceFull, FilesSpaceFileTooLarge, KeptReadTooLong
+- `files-space-refused.ts`: FilesSpaceRefused, FilesSpaceNotFound, FilesSpaceNameTaken, FilesSpaceFileInTheWay, FilesSpaceChangedSinceRead, FilesSpaceBeingCopied, FilesSpaceFull, FilesSpaceFileTooLarge, KeptPathRefused, KeptReadTooLong
 - `files-space-settings.ts`: FilesSpaceSettings, UPLOAD_SIZE_LIMIT_RANGE, BIN_PERIOD_DAYS_RANGE, DEFAULT_FILES_SPACE_SETTINGS, filesSpaceSettingsProblems
 - `files-space-storage-failure.ts`: FilesSpaceStorageFailure
 - `files-space.ts`: Unreachable, FilesSpace, FilesSpaceToAdd, FilesSpaceChange, addFilesSpace, removeFilesSpace, markUnreachable, answered, changeSignIn, changesPlace, placeChanged

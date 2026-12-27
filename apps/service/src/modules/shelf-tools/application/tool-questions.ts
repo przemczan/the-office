@@ -164,7 +164,8 @@ export class ToolQuestions implements OnModuleInit {
 
   /**
    * Tells the tools how their questions ended; under the fire alarm not before the all clear. One
-   * at a time, so none is told twice while The Office runs.
+   * at a time, so none is told twice while The Office runs. What couldn't be told is told again the
+   * next time.
    */
   async tellEnded(): Promise<void> {
     await this.locks.run(TELLING, async () => {
@@ -177,10 +178,10 @@ export class ToolQuestions implements OnModuleInit {
         ending,
         endedAt,
       } of await this.questions.untold()) {
-        await this.events.publish(
+        const isTold = await this.events.publishAndCheck(
           new ShelfToolQuestionAnswered(toolId, id, openedBy !== null, ending, causes, endedAt),
         );
-        await this.questions.markTold(id);
+        if (isTold) await this.questions.markTold(id);
       }
     });
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MadeBy } from "../domain/files-space-events.js";
 import {
   FilesSpaceBeingCopied,
@@ -36,7 +36,9 @@ async function aKeptFolder(fill: (disk: FilesSpaceStorageForTests) => void = () 
     const read = await files.keptFolders.read(folderId, path, WHOLE);
     return read && new TextDecoder().decode(read.bytes);
   };
-  return { files, kept: files.keptFolders, filesSpace, storage, folderId, write, text };
+  const rename = (name: string, landing = () => Promise.resolve()) =>
+    files.keptFolders.rename({ folderId, name, landing }, RADAR);
+  return { files, kept: files.keptFolders, filesSpace, storage, folderId, write, text, rename };
 }
 
 describe("KeptFolders.make and rename", () => {
@@ -58,16 +60,19 @@ describe("KeptFolders.make and rename", () => {
   });
 
   it("renames it to a free name, and leaves one that has the name, numbered or not", async () => {
-    const { files, kept, storage, folderId, write, text } = await aKeptFolder((disk) => {
+    const { files, storage, folderId, write, text, rename } = await aKeptFolder((disk) => {
       disk.putFolder("work/tools/Radar");
     });
     await write("a.md", "a");
 
-    const renamed = await kept.rename(folderId, "Radar", RADAR);
+    const renamed = await rename("Radar");
     const recorded = files.history.entries.length;
-    const again = await kept.rename(folderId, "Radar", RADAR);
+    const again = await rename("Radar");
 
-    expect(renamed).toMatchObject({ folderId, path: "work/tools/Radar (2)" });
+    expect(renamed).toMatchObject({
+      state: "moved",
+      folder: { folderId, path: "work/tools/Radar (2)" },
+    });
     expect(again).toEqual(renamed);
     expect(files.history.entries).toHaveLength(recorded);
     expect(storage.things.has(AT)).toBe(false);
@@ -270,6 +275,39 @@ describe("KeptFolders.write", () => {
     expect(await text("a.md")).toBe("ten");
   });
 
+  it.each(["beginWrite", "writePart", "completeWrite"] as const)(
+    "leaves the file there, and nothing in the bin, when %s of the new one fails",
+    async (step) => {
+      const { files, kept, folderId, storage, write } = await aKeptFolder();
+      const { changeTag } = await write("a.md", "one");
+      const id = (await kept.entry(folderId, "a.md"))?.entryId;
+      vi.spyOn(storage, step).mockRejectedValueOnce(new StorageFailure("full", "No space left."));
+
+      await expect(write("a.md", "two", changeTag)).rejects.toThrow("NAS is full");
+
+      expect(storage.textAt(`${AT}/a.md`)).toBe("one");
+      expect(files.bin.items.size).toBe(0);
+      expect(storage.unfinishedWrites).toBe(0);
+      await write("a.md", "two", changeTag);
+      expect(await kept.entry(folderId, "a.md")).toMatchObject({ entryId: id, size: 3 });
+    },
+  );
+
+  it("keeps in the bin what can't be put back, as another writer took its name", async () => {
+    const { files, storage, write } = await aKeptFolder();
+    const { changeTag } = await write("a.md", "one");
+    vi.spyOn(storage, "completeWrite").mockImplementationOnce(() => {
+      storage.putFile(`${AT}/a.md`, "theirs");
+      return Promise.reject(new StorageFailure("already-there", "taken"));
+    });
+
+    await expect(write("a.md", "two", changeTag)).rejects.toMatchObject({ kind: "already-there" });
+
+    expect(storage.textAt(`${AT}/a.md`)).toBe("theirs");
+    const [version] = [...files.bin.items.values()];
+    expect(storage.textAt(version?.binPath ?? "")).toBe("one");
+  });
+
   it("lets writes at once into one missing folder all land", async () => {
     const { files, storage, write } = await aKeptFolder();
     const names = ["a", "b", "c", "d"];
@@ -395,7 +433,8 @@ describe("A kept folder that is gone or doesn't answer", () => {
   it.each(["read", "list", "write", "delete"] as const)(
     "is told apart from a path inside it by %s, once deleted outside The Office",
     async (call) => {
-      const { kept, folderId, storage, write } = await aKeptFolder();
+      const { kept, folderId, storage, write, text, rename } = await aKeptFolder();
+      expect(await kept.isKnownGone(folderId)).toBe(false);
       storage.drop(AT);
       const calls = {
         read: () => kept.read(folderId, "a.md", WHOLE),
@@ -406,12 +445,44 @@ describe("A kept folder that is gone or doesn't answer", () => {
 
       await expect(calls[call]()).rejects.toEqual(new KeptFolderGone(folderId));
 
-      expect(await kept.locate(folderId)).toBeUndefined();
+      expect(await kept.isKnownGone(folderId)).toBe(true);
       await expect(kept.size(folderId)).rejects.toBeInstanceOf(KeptFolderGone);
-      await expect(kept.rename(folderId, "x", RADAR)).rejects.toBeInstanceOf(KeptFolderGone);
+      await expect(kept.entry(folderId, "a.md")).rejects.toBeInstanceOf(KeptFolderGone);
+      await expect(rename("x")).rejects.toBeInstanceOf(KeptFolderGone);
       expect(storage.things.has(AT)).toBe(false);
+
+      storage.putFile(`${AT}/a.md`, "back");
+      expect(await kept.isKnownGone(folderId)).toBe(false);
+      expect(await text("a.md")).toBe("back");
     },
   );
+
+  it("isn't gone while its disk isn't mounted, which no listing takes for deleted either", async () => {
+    const { files, kept, filesSpace, folderId, storage, write, text } = await aKeptFolder();
+    await write("a.md", "a");
+    const mounted = new Map(storage.things);
+    storage.drop("work");
+    storage.drop(".office");
+    const isUnmounted = { kind: "unreachable", message: expect.stringContaining("isn't mounted") };
+
+    await expect(text("a.md")).rejects.toMatchObject(isUnmounted);
+    await expect(write("b.md", "b")).rejects.toMatchObject(isUnmounted);
+    await expect(kept.isGone(folderId)).rejects.toMatchObject(isUnmounted);
+    expect(await kept.isKnownGone(folderId)).toBe(false);
+    expect((await files.filesSpaces.get(filesSpace.id)).unreachable).not.toBeNull();
+    for (const listed of [null, folderId]) {
+      await expect(files.filesSpaceIndex.folderPage(filesSpace.id, listed)).rejects.toMatchObject(
+        isUnmounted,
+      );
+    }
+    await expect(files.filesSpaceIndex.rescan(filesSpace.id, ANN)).rejects.toMatchObject(
+      isUnmounted,
+    );
+
+    for (const [path, thing] of mounted) storage.things.set(path, thing);
+    expect(await text("a.md")).toBe("a");
+    expect(await kept.locate(folderId)).toMatchObject({ path: AT });
+  });
 
   it("keeps the folder while its storage is Unreachable, and asks each storage again", async () => {
     const { files, kept, filesSpace, folderId, storage } = await aKeptFolder();

@@ -19,6 +19,7 @@ import {
   type ShelfToolAskedAccess,
   type ShelfToolsReadingApp,
 } from "@the-office/contracts";
+import { countedFor } from "../../domain/access-by-person.js";
 import { officeTimeZone } from "../../../routines/index.js";
 import { authorWords } from "../../domain/author-words.js";
 import {
@@ -121,6 +122,7 @@ export function toToolResponse(
   waitsWhy: string | null,
 ): ShelfToolResponse {
   const inUse = versions.find(({ number }) => number === tool.versionInUse)?.declaration;
+  const byNumber = new Map(versions.map((version) => [version.number, version]));
   const stopped = tool.backgroundStopped;
   return {
     ...toSummaryResponse(tool),
@@ -154,7 +156,10 @@ export function toToolResponse(
         }
       : null,
     schedule: toScheduleState(tool, inUse?.background?.schedule ?? null),
-    versions: versions.map((version) => toVersionResponse(version, secretsSet, chats)),
+    versions: versions.map((version) => ({
+      ...toVersionResponse(version, secretsSet, chats),
+      givenByItsMakers: toGivenByItsMakers(tool, byNumber, version),
+    })),
   };
 }
 
@@ -213,11 +218,25 @@ export function toRowProjects({ projects, officeWide }: RowProjects): ShelfToolR
   return { projects: projects && [...projects], officeWide };
 }
 
+function toGivenByItsMakers(
+  tool: ShelfTool,
+  versions: ReadonlyMap<number, KeptVersion>,
+  version: KeptVersion,
+): ShelfToolVersion["givenByItsMakers"] {
+  const counted = countedFor(tool, versions, version.number, version);
+  return {
+    access: ACCESS_KEYS.filter(
+      (key) => tool.access[key] !== undefined && counted.access[key] === undefined,
+    ),
+    sites: (tool.sites ?? []).filter((site) => !counted.sites?.includes(site)),
+  };
+}
+
 function toVersionResponse(
   version: KeptVersion,
   secretsSet: readonly SetSecret[],
   chats: ReadonlyMap<string, string>,
-): ShelfToolVersion {
+): Omit<ShelfToolVersion, "givenByItsMakers"> {
   const { number, changed, filesChanged, author, madeAt, madeFrom, threadId, files, bytes } =
     version;
   const suggested = version.declaration.background?.schedule;

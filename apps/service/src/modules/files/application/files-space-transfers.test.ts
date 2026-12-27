@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   FilesSpaceEntryCopied,
   FilesSpaceEntryMoved,
@@ -10,6 +10,7 @@ import {
   FilesSpaceNameTaken,
   FilesSpaceRefused,
 } from "../domain/files-space-refused.js";
+import { StorageFailure } from "../domain/storage-failure.js";
 import { ANN, eventLike, filesTestbed, type FilesTestbed } from "./files-application.fixtures.js";
 
 const TRANSFER_ID = "6f1c1c39-5ad5-4b8a-9d55-2f0a4f1b2c3d";
@@ -389,5 +390,41 @@ describe("FilesSpaceTransfers between two Files spaces", () => {
     expect([...files.bin.items.values()]).toEqual([
       expect.objectContaining({ filesSpaceId: archive.id, entryId: older, reason: "replaced" }),
     ]);
+  });
+
+  it.each([
+    ["move", "completeWrite"],
+    ["move", "writePart"],
+    ["copy", "completeWrite"],
+    ["copy", "writePart"],
+  ] as const)("leaves the file a %s would replace when %s fails", async (transfer, step) => {
+    const files = filesTestbed();
+    const { filesSpace, storage } = await docsSpace(files);
+    const { filesSpace: cloud, storage: target } = await files.addLocal(
+      "Cloud",
+      "/data/cloud",
+      (disk) => disk.putFile("readme.txt", "theirs"),
+    );
+    const theirs = idAt(files, cloud.id, "readme.txt");
+    vi.spyOn(target, step).mockRejectedValueOnce(new StorageFailure("full", "No space left."));
+
+    await expect(
+      files.transfers[transfer](
+        {
+          filesSpaceId: filesSpace.id,
+          entryId: idAt(files, filesSpace.id, "readme.txt"),
+          toFilesSpaceId: cloud.id,
+          toFolderId: null,
+          onClash: "replace",
+        },
+        ANN,
+      ),
+    ).rejects.toThrow("Cloud is full");
+
+    expect(target.textAt("readme.txt")).toBe("theirs");
+    expect(idAt(files, cloud.id, "readme.txt")).toBe(theirs);
+    expect(storage.textAt("readme.txt")).toBe("read me");
+    expect(files.bin.items.size).toBe(0);
+    expect(target.unfinishedWrites).toBe(0);
   });
 });

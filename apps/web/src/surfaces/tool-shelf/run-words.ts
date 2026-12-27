@@ -110,7 +110,10 @@ export function readWords({ read, repositories, installedApps }: ShelfToolRecord
     const count = read[kind as keyof typeof READ_NAMES] ?? 0;
     return count === 0 ? [] : [countWords(count, name)];
   });
-  const names = [...repositories, ...installedApps].map(({ name }) => name);
+  const names = [
+    ...repositories.map(({ name }) => name),
+    ...installedApps.map(({ name, project }) => `${name} (${project})`),
+  ];
   return [...counts, ...(read.stats ? ["Stats figures"] : []), ...names].join(", ") || "Nothing";
 }
 

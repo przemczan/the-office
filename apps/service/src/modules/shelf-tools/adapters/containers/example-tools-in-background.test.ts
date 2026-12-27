@@ -140,6 +140,33 @@ describe("Release radar at night", () => {
     });
   });
 
+  it("tells once of a pre-release made a full release, whose date is before the last one told", async () => {
+    const early = releaseOf("v2.0.0", "2026-10-15T08:00:00Z", true);
+    let releases = [SECOND, early, FIRST];
+    const radar = new ToolOffice("project-release-radar", {
+      "repository.releases": () => ({ content: { releases, nextPage: null } }),
+      notify: () => null,
+    });
+    const told = { ...followed("Widget"), told: SECOND.publishedAt };
+    radar.data.set("project/widget", told);
+
+    await radar.run({ kind: "schedule.due" });
+    expect(radar.made("notify")).toEqual([]);
+
+    releases = [SECOND, { ...early, isPreRelease: false }, FIRST];
+    radar.answers.notify = refuse("limit", "No more today.");
+    await radar.run({ kind: "schedule.due" });
+    radar.answers.notify = () => null;
+    await radar.run({ kind: "schedule.due" });
+    await radar.run({ kind: "schedule.due" });
+
+    expect(radar.made("notify").map(({ text }) => text)).toEqual([
+      "Widget 2.0.0 is out",
+      "Widget 2.0.0 is out",
+    ]);
+    expect(radar.data.get("project/widget")).toEqual({ ...told, preReleases: [] });
+  });
+
   it("looks at the others when one can't be read, and tells later of what it couldn't tell", async () => {
     const radar = new ToolOffice("project-release-radar", {
       "repository.releases": ({ project }) => {
@@ -274,6 +301,15 @@ describe("Morning report", () => {
 
     expect(written.get("2026-12-01.md")).toBe("# Two Tasks");
     expect(report.made("notify")).toHaveLength(1);
+  });
+
+  it("saves an answer that a run was cut from saving, once the answer is given again", async () => {
+    report.data.set(DAY, { state: "answered", text: "# Two Tasks" });
+
+    await answered("answered", "# Two Tasks");
+
+    expect(written.get("2026-12-01.md")).toBe("# Two Tasks");
+    expect(report.data.get(DAY)).toEqual({ state: "ready", path: "2026-12-01.md" });
   });
 
   it("keeps the report there is when it is asked for again and no answer comes", async () => {
@@ -420,6 +456,42 @@ TypeError: price is undefined
     if (create) watch.answers.create = create;
     await check();
     expect(problems()).toMatchObject([{ task: "task-1" }, { task: "task-2" }]);
+  });
+
+  it("makes the other apps' Tasks when none may be made in one app's Project", async () => {
+    const list = watch.answers["installed-apps.list"];
+    watch.answers["installed-apps.list"] = (call) => {
+      const answer = list?.(call) as { content: { apps: object[] } };
+      const { apps } = answer.content;
+      const till = { ...apps[0], id: randomUUID(), name: "Till", projectId: "till" };
+      return { content: { apps: [till, ...apps] } };
+    };
+    const create = watch.answers.create;
+    watch.answers.create = (call) => {
+      if (call.content.projectId === "till") refuse("wrong-call", "There is no such Project.")();
+      return create?.(call);
+    };
+    log = ["mail", "disk", "queue", "login", "stock"].map((what) => `ERROR No ${what}`).join("\n");
+
+    await check();
+
+    const projects = created().map(({ projectId }) => projectId);
+    expect(projects).toEqual(["till", ...Array.from({ length: 5 }, () => "widget")]);
+    expect(problems()).toContainEqual(
+      expect.objectContaining({ refusal: "There is no such Project." }),
+    );
+  });
+
+  it("leaves out the exception of an error whose own line the log no longer has", async () => {
+    log = `TypeError: price is undefined
+    at pay (pay.js:12:4)
+2026-12-01T10:00:02Z INFO Paid`;
+    await check();
+    expect(created()).toEqual([]);
+
+    log = "TypeError: price is undefined\n    at pay (pay.js:12:4)";
+    await check();
+    expect(created()).toMatchObject([{ title: "Shop: TypeError: price is undefined" }]);
   });
 
   it("asked first, waits for the user's answer and takes a no for good", async () => {

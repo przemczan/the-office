@@ -400,6 +400,13 @@ describe("the Installed apps' routes", { timeout: 30_000 }, () => {
     );
   });
 
+  it("tells a Shelf tool no name that is the Server's address", async () => {
+    await add("home-server.lan");
+    await add("Radar");
+    const apps = await app.get(InstalledAppsForTools).list();
+    expect(apps.map(({ name }) => name).toSorted()).toEqual(["Radar", "[hidden]"]);
+  });
+
   it("says why the logs read as they are opened didn't come, until they do", async () => {
     const { id } = await add();
     await setCommand(id, "office logs", "logs");

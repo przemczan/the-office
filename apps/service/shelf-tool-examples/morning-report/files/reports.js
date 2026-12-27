@@ -77,18 +77,16 @@ export async function askOnce(day) {
   if ((await office.data.get(nameOf(day))) === undefined) await askForReport(day);
 }
 
-/** Keeps what the person answered; the day, or undefined for a question this tool waits for no longer. */
+/** Keeps what the person answered; nothing for a question this tool waits for no longer. */
 export async function takeAnswer({ record, outcome, answer }) {
   const report = (await readReports()).find(({ question }) => question === record);
-  if (!report) return undefined;
-  const { day } = report;
+  if (!report) return;
   await office.data.set(
-    nameOf(day),
+    nameOf(report.day),
     outcome === "answered"
       ? { state: "answered", text: answer }
       : (report.kept ?? { state: "not-asked", problem: NO_ANSWER[outcome] }),
   );
-  return day;
 }
 
 async function writeDocument(path, text) {

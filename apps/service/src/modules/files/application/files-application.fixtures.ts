@@ -47,6 +47,7 @@ import { FilesSpaceWorksPlaces } from "./files-space-works-places.js";
 import { FilesSpaceWorktrees } from "./files-space-worktrees.js";
 import { FilesSpaceWrites } from "./files-space-writes.js";
 import { FilesSpaces } from "./files-spaces.js";
+import { KeptFolderHolders } from "./kept-folder-holders.js";
 import { KeptFolderMoves } from "./kept-folder-moves.js";
 import { KeptFolderPaths } from "./kept-folder-paths.js";
 import { KeptFolders } from "./kept-folders.js";
@@ -106,11 +107,13 @@ export function filesTestbed(
   const files = new FilesSpaceFiles(writes);
   const projectNames = new ProjectNamesForTests();
   const toolsFolderRepository = new ToolsFolderRepositoryForTests(projectSpaceRepository, index);
+  const keptFolderHolders = new KeptFolderHolders();
   const guard = new ToolsFolderGuard(
     toolsFolderRepository,
     projectSpaceRepository,
     projectNames,
     index,
+    keptFolderHolders,
   );
   const transfers = new FilesSpaceTransfers(writes, filesSpaceIndex, events, guard);
   const binService = new FilesSpaceBin(
@@ -237,6 +240,7 @@ export function filesTestbed(
     projectSpaceRepository,
     toolsFolder,
     keptFolders,
+    keptFolderHolders,
     projectNames,
     files,
     transfers,

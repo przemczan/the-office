@@ -10,6 +10,9 @@ import type { AccessKey, AccessSetting, ToolAccess } from "./tool-access.js";
 /** Who last gave or widened each row that is allowed; one given before The Office kept it has none. */
 export type AccessGivers = Readonly<Partial<Record<AccessKey, DoneBy>>>;
 
+/** Who gave each site it may reach; one that came with a version in use has none. */
+export type SiteGivers = Readonly<Partial<Record<string, DoneBy>>>;
+
 /** A row as it was given. */
 export interface GivenRow {
   readonly key: AccessKey;
@@ -39,6 +42,11 @@ export function giversOfAllowed(givers: AccessGivers, access: ToolAccess): Acces
   );
 }
 
+/** The givers of the sites it may still reach. */
+export function giversOfSites(givers: SiteGivers, sites: AllowedSites): SiteGivers {
+  return Object.fromEntries(Object.entries(givers).filter(([site]) => sites?.includes(site)));
+}
+
 /** What `after` lets the tool do beyond `before`, given by `giver`; a row only narrowed isn't there. */
 export function accessGiven(
   before: ShelfTool,
@@ -58,14 +66,18 @@ export function accessGiven(
     : undefined;
 }
 
-/** The tool with who gave these rows. */
-export function withGiver(tool: ShelfTool, { rows, by, at }: AccessGiven): ShelfTool {
+/** The tool with who gave these rows and sites. */
+export function withGiver(tool: ShelfTool, { rows, sites, by, at }: AccessGiven): ShelfTool {
   return {
     ...tool,
     accessGivers: {
       ...tool.accessGivers,
       ...Object.fromEntries(rows.map(({ key }) => [key, { by, at }])),
     },
+    siteGivers:
+      sites === "whole-internet"
+        ? {}
+        : { ...tool.siteGivers, ...Object.fromEntries(sites.map((site) => [site, { by, at }])) },
   };
 }
 

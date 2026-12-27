@@ -207,6 +207,65 @@ describe("The tools' folder and the Project spaces", () => {
   });
 });
 
+/** Release radar's and Bins' folders beside `other/tools`, the tools' folder. */
+async function toolFolders(files: FilesTestbed) {
+  const { filesSpace } = await files.addLocal("NAS", "/data/nas", (disk) => {
+    disk.putFolder("other/tools");
+    disk.putFolder("left/Release radar/reports");
+    disk.putFolder("held/Bins/in");
+    disk.putFolder("plain");
+  });
+  const filesSpaceId = filesSpace.id;
+  const id = (path: string) => idAt(files, filesSpaceId, path);
+  const ids = [id("left/Release radar"), id("held/Bins")];
+  files.keptFolderHolders.add({ keptFolderIds: () => Promise.resolve(ids) });
+  await files.toolsFolder.set({ filesSpaceId, folderId: id("other/tools") }, ANN);
+  const move = (from: string, into: string) =>
+    files.transfers.move(
+      { filesSpaceId, entryId: id(from), toFolderId: id(into), onClash: "ask" },
+      ANN,
+    );
+  return { filesSpaceId, id, move };
+}
+
+describe("A tool's own folder", () => {
+  const REFUSED = "left/Release radar is a tool's own folder";
+
+  it.each([
+    ["the tools' folder", "other/tools"],
+    ["a folder holding it", "other"],
+    ["another tool's folder", "held/Bins"],
+    ["a folder holding that", "held"],
+  ])("takes no move of %s into it", async (_case, from) => {
+    const files = filesTestbed();
+    const { filesSpaceId, move } = await toolFolders(files);
+    await expect(move(from, "left/Release radar")).rejects.toThrow(REFUSED);
+    await expect(move(from, "left/Release radar/reports")).rejects.toThrow(REFUSED);
+    expect(files.index.atPath(filesSpaceId, from)).toBeDefined();
+  });
+
+  it("takes any other folder, moves with what is in it, and into the tools' folder", async () => {
+    const files = filesTestbed();
+    const { filesSpaceId, move } = await toolFolders(files);
+    await move("plain", "left/Release radar");
+    await move("held/Bins/in", "left/Release radar/plain");
+    await move("left/Release radar", "other/tools");
+    expect(files.index.atPath(filesSpaceId, "other/tools/Release radar/plain/in")).toBeDefined();
+  });
+
+  it("takes no restored folder that holds another tool's", async () => {
+    const files = filesTestbed();
+    const { filesSpaceId, id } = await toolFolders(files);
+    const item = await files.binService.delete({ filesSpaceId, entryId: id("held") }, ANN);
+    await files.bin.remove(filesSpaceId, item.id);
+    await files.bin.add({ ...item, wasAt: "left/Release radar/held" });
+
+    await expect(
+      files.binService.restore({ filesSpaceId, binItemId: item.id, onClash: "ask" }, ANN),
+    ).rejects.toThrow(REFUSED);
+  });
+});
+
 describe("The tools' folder while it is set", () => {
   it.each(["work/tools", "work"])("refuses deleting %s, but not what is inside", async (path) => {
     const files = filesTestbed();

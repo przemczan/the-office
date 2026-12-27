@@ -11,7 +11,6 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - On the Access tab, the requests of the last 7 days to each site and device; the refused sites are there.
 - The last error in the notice of a stop, which says only why it was stopped.
 - What [Remove](#remove)'s window says of what the tool created.
-- Changing and starting work, and a person who gives access, in [The Access tab with the rest of the new powers](#the-access-tab-with-the-rest-of-the-new-powers), [Allow access with the rest of the new powers](#allow-access-with-the-rest-of-the-new-powers) and [Elsewhere with the new powers](#elsewhere-with-the-new-powers).
 
 ## Where it is
 
@@ -106,7 +105,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
     - its error in a red block with the file and line;
     - When, with how long it took, and Version;
     - What set it off: each event, a link to its record (a request's to its entry here), with the states before and after and when;
-    - What it read, "3 Projects, 14 Tasks, acme/radar", each repository and Installed app by its name, or "Nothing";
+    - What it read, "3 Projects, 14 Tasks, acme/radar, Radar (Shop)", each repository by its name and each Installed app by its name and Project, or "Nothing";
     - Its files, only when it changed any: "3 written, 1 deleted";
     - Internet: a line per site, "2 requests, 12 KB, 1 failed", with "1 refused, as it didn't name this site", or "Nothing";
     - Tries: whether its events were given the first time or the second;
@@ -144,9 +143,10 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 #### Where it can send things
 
+- **No version in use yet:** "No version is in use yet, so it can't send anything anywhere. The review of version 1 shows where it could."
 - **A tool that names no sites:** "Any address on the internet, through The Office's server, as it names no sites. So there is nothing to allow for it. The Office itself and its workstation are never reachable."
 - **A tool held to its [named sites](../2.19.1-tool-access.md#named-sites):** "It can send things to these 2 sites, and to no other.", then:
-  - a row per site, "Send things to api.example.com", with the tool's reason and Off or Allowed;
+  - a row per site, "Send things to api.example.com", with the tool's reason and Off or Allowed; each sets its site alone, whatever another user set of the others since;
   - "Refused in the last 7 days: objects.example.com, 3 times", the 5 refused most, and **Open the record**;
   - **3 ways stay open**, folded: the [accepted limits](../2.19.1-tool-access.md#the-ways-round-it), while it may read anything.
 - **Held, but its version in use names no sites:** a warning "Version 10 names no sites", "It is held to the sites of before. With the whole internet allowed, it could send what earlier versions read and saved anywhere.", with **Allow the whole internet**. A site of before says "The version in use doesn't name it. An earlier one did."
@@ -182,6 +182,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **At times of day** or **Every so often**, a segmented control; the times as chips with **Add a time** and the weekdays as toggles, or one select. "On the office's clock, Europe/Warsaw." and "Next: tomorrow at 03:00".
 - "Version 8 suggests every day at 06:00." with **Use these times**, when the tool's suggestion differs.
 - A time less than 15 minutes from another is refused under it: "At least 15 minutes apart."
+- While a time is typed and not added, **Save**, and the main button of a review, are disabled: "Add the time you typed, or clear it."
 
 #### Its secrets
 
@@ -226,13 +227,14 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **Picking Projects** is a step of this window, with **Cancel** in place of Close, never a window over it ([4.1 A step before an action](../4.1-ui-rules.md#a-step-before-an-action)).
 - Its bar: **Allow N and use version 8** (primary, N counting the rows not at Off, sites among them), **Use without it**, **Keep version 7**, and Close, which chooses nothing. With every row at Off, or nothing asked, the first is **Use version 8** and the second goes. A first version has no Keep.
   - For a version that names no sites any more, the first is **Allow the whole internet and use version 10** (red), and **Keep version 9** is the primary one.
+- A press outside asks "Close without saving?" once anything in it is set otherwise than it opened ([4.1 Closing a window](../4.1-ui-rules.md#closing-a-window)).
 - While a tab of the device is shared with operate access, a red alert "Stop sharing this tab first" with **Stop sharing** is at the top, and the buttons that give access are disabled, saying so. A share of another tab of the device shows as the service's refusal, once a button is pressed.
 
 ### Allow access with the rest of the new powers
 
 > **Built.**
 
-- **Daily token limit** shows, with the tool's own or 200,000 in it, while Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty, or with what else is wrong with it.
+- **Daily token limit** shows, with the tool's own or 200,000 in it, while Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty, or with what else is wrong with it. The tool's own limit is set only once the user changes it here.
 - **Picking people** is a step of the window, as picking Projects is.
 - **When it runs:** the suggested times, changed in place.
 - **Its secrets**, under Where it can send things: each with its name, its site and the tool's reason, and "Not set: you type it on its Access tab.", or "Set already." when the version may use the one typed before.
@@ -282,7 +284,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 > **Built,** but for the filter, which is designed, not built yet.
 
 - **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and [what waits in a Thread the tool started](now.md#needs-you).
-- **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line as plain text, the site's name under it when it opens one, and **Mute this tool**. Muting says "Release radar is muted for you. Unmute it in Account › Notifications." A file that doesn't open says why in a toast ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
+- **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line as plain text, the site's name under it when it opens one, and **Mute this tool**. Muting says "Release radar is muted for you. Unmute it in Account › Notifications." A file that doesn't open says why in a toast, and the Notification stays open for everyone, as one whose site the user chose not to open does ([2.7](../2.7-notifications.md#a-tools-own-notifications)).
 - **In the record:** [questions](#record-tab) with their Thread and tokens, starts, changes with before and after, Notifications, secrets used by name and site. The filter gains **Questions and starts** and **Files**.
 - **In a Thread it started:** [thread.md](thread.md#a-thread-a-tool-started).
 

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
+import { APP_READING_MS } from "../domain/installed-app-read.js";
 import type { ToolInstalledApps } from "../domain/row-installed-apps.js";
 import type { ShelfTool } from "../domain/shelf-tool.js";
 import type { ToolAccess } from "../domain/tool-access.js";
@@ -50,7 +51,7 @@ describe("what a tool reads of Installed apps", () => {
   it("reads each app as far as it is picked, and one not picked as one that isn't there", async () => {
     const { reads, apps } = reading();
     await expect(reads.answer(aTool(), statusOf(INSTALLED_APPS.closed))).resolves.toMatchObject({
-      appName: "Ledger",
+      app: { id: INSTALLED_APPS.closed, name: "Ledger", projectName: "Shown" },
       content: { version: "1.2.0", health: "healthy" },
     });
     const gone = "50000000-0000-4000-8000-000000000009";
@@ -61,6 +62,24 @@ describe("what a tool reads of Installed apps", () => {
       });
     }
     expect(apps.asked).toEqual([{ appId: INSTALLED_APPS.closed, reading: "status" }]);
+  });
+
+  it("is refused once an app keeps it waiting too long", async () => {
+    vi.useFakeTimers();
+    try {
+      const { reads, apps } = reading();
+      vi.spyOn(apps, "read").mockReturnValue(new Promise(() => undefined));
+      const refused = reads
+        .answer(aTool(), statusOf(INSTALLED_APPS.open))
+        .catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(APP_READING_MS);
+      expect(await refused).toMatchObject({
+        code: "no-answer",
+        message: "The app didn't answer within 40 seconds.",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is refused while the row is Off, and while nothing is picked for it", async () => {

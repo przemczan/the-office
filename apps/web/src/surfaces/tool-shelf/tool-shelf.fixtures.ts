@@ -42,6 +42,7 @@ export function toolVersion(number: number, dataFormat = 1): ShelfToolVersion {
     backgroundEvents: [],
     suggestedSchedule: null,
     waitsFor: [],
+    givenByItsMakers: { access: [], sites: [] },
   };
 }
 

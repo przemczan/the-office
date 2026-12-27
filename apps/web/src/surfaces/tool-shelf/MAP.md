@@ -42,6 +42,7 @@
 - A typed secret stays in its window alone: its mutation is dropped as the window closes (`useToolChange`'s `forgets`), and no query holds one.
 - The service refuses a row that uses tokens while the tool has no limit: `access-rows.tsx` sends the starting limit with the first one allowed, the review what its field holds.
 - `removed` is a static route of its own, so it never reads as a tool's id.
+- A site's row sends that site alone, and a review the token limit only once changed: what the page read may be older than what is set.
 - The frame's `sandbox` never gets `allow-same-origin`, `allow-popups`, `allow-modals` or `allow-top-navigation`: the first alone would give a tool the user's sign-in.
 - Moving a frame in the document, or changing its place among React's children, loads it again and loses what the user typed: Full screen hides the shell with `data-page-fills-window` on `<html>` instead.
 - A frame's second `load` means the tool left its page: a tool is one page, and the browser refuses the rest.
@@ -53,9 +54,9 @@
 - What the tool wrote shows as plain text, never as Markdown.
 - The Task or Idea in an ask's window opens in a browser tab of its own: going there in place would leave the tool, which declines what it asks.
 - Whatever row uses tokens brings the People and tokens group, with no row of its own when the tool asks nobody.
-- `openLink` and `openFile` count a press in the tool alone (`pressedInTool` in `tool-channel.ts`): one just made on The Office's own page is waited out first. What a tool hears of `openFile` is that it opened or why not, never the file's ids.
+- `openLink` and `openFile` count a press in the tool alone (`pressedInTool` in `tool-channel.ts`): one on The Office's own page, made while it waits too, is waited out first. What a tool hears of `openFile` is that it opened or why not, never the file's ids.
 - A held tool's HTML file opens as text: the tool wrote it, and a script in the preview could connect past its sites.
-- `ShelfTool.sites` null is the whole internet, an empty list no site at all.
+- `ShelfTool.sites` null is the whole internet, an empty list no site at all; with no version in use null says nothing.
 - `siteOf` in the shell's `tool-links.ts` names a site as the service's `named-sites.ts` does: change both together.
 - `/record/$entryId` has no component: the Record tab reads the id, and further pages until it finds the entry.
 - The channel listens from a layout effect, so before a script in the frame can run, and closes as the frame leaves its page.
@@ -94,7 +95,7 @@
 - `installed-apps-picker.tsx`: InstalledAppsPicker
 - `look-now.ts`: lookNow
 - `name-and-icon-dialog.tsx`: NameAndIconDialog
-- `named-sites.ts`: allowedSites, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
+- `named-sites.ts`: isReading, allowedSites, sitesAllowedFor, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
 - `nothing-picked.tsx`: NothingPicked, focusFirstNothingPicked
 - `open-tool-context.ts`: OpenToolContext, useOpenTool
 - `open-tool-page.tsx`: OpenToolPage
@@ -120,7 +121,7 @@
 - `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
 - `schedule-editor.tsx`: ScheduleEditor
-- `schedule-words.ts`: TimesOfDay, Weekday, EVERY_DAY, TOO_CLOSE, scheduleProblem, hasTimesTooClose, isSameSchedule, everyWords, scheduleWords, dueWords
+- `schedule-words.ts`: TimesOfDay, Weekday, EVERY_DAY, TOO_CLOSE, TIME_NOT_ADDED, scheduleProblem, hasTimesTooClose, isSameSchedule, everyWords, scheduleWords, dueWords
 - `secret-dialogs.tsx`: TypeSecretDialog, RemoveSecretDialog
 - `secrets.tsx`: Secrets, SecretsOfVersion, secretCountWords
 - `setting-row.tsx`: SettingRow, ToolSays
@@ -141,7 +142,7 @@
 - `use-tool-channel.ts`: useToolChannel
 - `use-tool-links.ts`: useToolLinks
 - `use-version-dialog.tsx`: UseVersionDialog
-- `version-review.ts`: isReading, startingSetting, startingTimes, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
+- `version-review.ts`: startingSetting, startingTimes, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
 - `versions-tab.tsx`: VersionsTab
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend

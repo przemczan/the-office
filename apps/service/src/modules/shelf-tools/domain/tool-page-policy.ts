@@ -23,9 +23,6 @@ export function toolPageHeaders(
       "base-uri 'none'",
       "frame-ancestors 'self'",
     ].join("; "),
-    // Closes what the policy knows nothing of, peer connections and links that connect ahead, where
-    // the browser knows it.
-    "Connection-Allowlist": "(response-origin)",
     // The page's origin is no site's, so its module scripts are cross-origin even to itself.
     "Access-Control-Allow-Origin": "*",
     "Referrer-Policy": "no-referrer",

@@ -69,3 +69,23 @@ describe("a run's reads of repositories", () => {
     ]);
   });
 });
+
+describe("a run's reads of Installed apps", () => {
+  it("are counted apart for two Projects' apps of one name", async () => {
+    const calls = {
+      answer: async (_run: unknown, { app }: { app: string }) => ({
+        app: { id: app, name: "Shop", projectName: `Project of ${app}` },
+        content: {},
+      }),
+    } as unknown as ToolCalls;
+    const office = new RunOffice(calls, RUN);
+    await office.answer({ call: "installed-apps.status", app: "one" });
+    await office.answer({ call: "installed-apps.status", app: "other" });
+    await office.answer({ call: "installed-apps.logs", app: "one" });
+
+    expect(office.work.installedApps).toEqual([
+      { name: "Shop", project: "Project of one", reads: 2 },
+      { name: "Shop", project: "Project of other", reads: 1 },
+    ]);
+  });
+});

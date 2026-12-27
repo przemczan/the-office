@@ -6,12 +6,14 @@ import {
   HtmlPreviewWindow,
   OpenTheOriginal,
 } from "../../../shell/attachments/html-preview-dialog.tsx";
+import { useLiesInToolFolder } from "../../../shell/shelf-tools/use-lies-in-tool-folder.ts";
 import { DOWNLOAD, versionWindowTitle, type EntryKindShown } from "../files-spaces-words.ts";
 import { FileDocumentWindow } from "./file-document-window.tsx";
 import { contentUrlOf, type ReadFile } from "./file-text.ts";
 
 // A Files space's file opens as a file Attachment opens (spec 4.1, "Attachments"): a picture in the
-// viewer, a text file in the document window, an HTML file in the sandboxed preview. The document
+// viewer, a text file in the document window, an HTML file in the sandboxed preview, or as text in a
+// tool's own folder. The document
 // window and the preview are the Attachments' own frames (shell/attachments), drawn over the file's
 // content address, or over a version's in the bin; the document window adds Edit to an editable
 // text file (file-document-window.tsx).
@@ -84,15 +86,32 @@ export function FileWindow({
     case "picture":
       return <PictureWindow file={file} onClose={onClose} />;
     case "text":
-      return (
-        <FileDocumentWindow
-          file={{ read: file.read, entry, title: file.title, download: file.download }}
-          onClose={onClose}
-        />
-      );
+      return <TextWindow file={file} entry={entry} onClose={onClose} />;
     case "html":
-      return <HtmlWindow file={file} onClose={onClose} />;
+      return <HtmlOrTextWindow file={file} entry={entry} onClose={onClose} />;
   }
+}
+
+interface EntryWindowProps {
+  readonly file: ShownFile;
+  readonly entry: ShownEntry;
+  readonly onClose: () => void;
+}
+
+function TextWindow({ file, entry, onClose }: EntryWindowProps): ReactNode {
+  return (
+    <FileDocumentWindow
+      file={{ read: file.read, entry, title: file.title, download: file.download }}
+      onClose={onClose}
+    />
+  );
+}
+
+function HtmlOrTextWindow({ file, entry, onClose }: EntryWindowProps): ReactNode {
+  const liesInToolFolder = useLiesInToolFolder(entry);
+  if (liesInToolFolder === undefined) return null;
+  if (liesInToolFolder) return <TextWindow file={file} entry={entry} onClose={onClose} />;
+  return <HtmlWindow file={file} onClose={onClose} />;
 }
 
 function DownloadLink({ file }: { readonly file: ShownFile }): ReactNode {

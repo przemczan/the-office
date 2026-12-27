@@ -136,7 +136,8 @@ export type ShelfToolList = z.infer<typeof shelfToolListSchema>;
 
 export const shelfToolAccessKeySchema = z.enum(SHELF_TOOL_ACCESS_KEYS);
 /**
- * `asked`, Asked first, is for a create and a question: the user answers each one before it is made.
+ * `asked`, Asked first, is for a create, a change or a start of work, and a question: the user answers
+ * each one before it is made.
  * Files has `read-only` and `read-and-write` in place of `allowed`.
  */
 export const shelfToolAccessSettingSchema = z.enum([
@@ -152,7 +153,7 @@ function takesSetting(key: ShelfToolAccessKey, setting: ShelfToolAccessSetting |
 }
 
 const NOT_ITS_SETTING =
-  "Only creating Ideas and Tasks and asking people can be set to Asked first, and only Files to Read only or Read and write.";
+  "Only creating, changing and starting work and asking people can be set to Asked first, and only Files to Read only or Read and write.";
 
 /** One access a version asks for, with the tool's own reason. */
 export const shelfToolAskedAccessSchema = z.object({
@@ -232,6 +233,14 @@ export const shelfToolVersionSchema = z.object({
   suggestedSchedule: shelfToolScheduleSchema.nullable(),
   /** Why a user reviews it before it is used; empty once one did, and for one that never waited. */
   waitsFor: z.array(shelfToolWaitReasonSchema),
+  /**
+   * What the tool is allowed now by a person whose work this version is, which doesn't count as
+   * allowed for it until a user reviews it (spec 2.19, "A person who gives access").
+   */
+  givenByItsMakers: z.object({
+    access: z.array(shelfToolAccessKeySchema),
+    sites: z.array(z.string()),
+  }),
 });
 export type ShelfToolVersion = z.infer<typeof shelfToolVersionSchema>;
 
@@ -338,12 +347,15 @@ export const shelfToolsReadingAppSchema = z.object({
 });
 export type ShelfToolsReadingApp = z.infer<typeof shelfToolsReadingAppSchema>;
 
-/** PUT /shelf-tools/:id/sites, its body: the sites allowed from the tool's next request on. */
-export const setShelfToolSitesSchema = z.object({
-  /** The version whose sites the user read, which must be the one in use. */
-  version: z.int().positive(),
-  sites: allowedSitesSchema,
-});
+/**
+ * PUT /shelf-tools/:id/sites, its body: one site, allowed or not from the tool's next request on, the
+ * others as they are then; or, with `sites` null, the whole internet, for a version that names none.
+ * `version` is the one whose sites the user read, which must be the one in use.
+ */
+export const setShelfToolSitesSchema = z.union([
+  z.object({ version: z.int().positive(), site: z.string().min(1), allowed: z.boolean() }),
+  z.object({ version: z.int().positive(), sites: z.null() }),
+]);
 export type SetShelfToolSites = z.infer<typeof setShelfToolSitesSchema>;
 
 /** A secret the version in use names, with who typed it and when; its value never leaves the service. */

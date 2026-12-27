@@ -28,7 +28,7 @@ import {
 import type { Response } from "express";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
-import { SANDBOXED_HTML_CONTENT_SECURITY_POLICY } from "../../../../platform/http/sandboxed-html.js";
+import { SANDBOXED_HTML_HEADERS } from "../../../../platform/http/sandboxed-html.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { uploadedBytes } from "../../../../platform/http/upload-body.js";
 import { AttachmentService } from "../../application/attachment-service.js";
@@ -162,7 +162,7 @@ export class AttachmentsController {
     response.setHeader("Cache-Control", "no-cache");
     response.setHeader("X-Content-Type-Options", "nosniff");
     if (isHtmlFile(attachment)) {
-      response.setHeader("Content-Security-Policy", SANDBOXED_HTML_CONTENT_SECURITY_POLICY);
+      response.set(SANDBOXED_HTML_HEADERS);
     }
     return new StreamableFile(content, servingOf(attachment));
   }

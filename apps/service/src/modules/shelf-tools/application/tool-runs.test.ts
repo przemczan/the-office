@@ -373,7 +373,7 @@ describe("the background runs", { timeout: 60_000 }, () => {
     expect(run).toMatchObject({ state: "done", reads: { threads: 2, attachments: 1 } });
   });
 
-  it("records the Installed apps a run read, by name", async () => {
+  it("records the Installed apps a run read, by name and Project", async () => {
     office.containers.script = async (_program, reached) => {
       await reached.answer({ call: "installed-apps.list" });
       await reached.answer({ call: "installed-apps.status", app: INSTALLED_APPS.open });
@@ -389,7 +389,10 @@ describe("the background runs", { timeout: 60_000 }, () => {
     await taskCreated();
 
     const [run] = await ended(id, 1);
-    expect(run).toMatchObject({ state: "done", installedApps: [{ name: "Radar", reads: 2 }] });
+    expect(run).toMatchObject({
+      state: "done",
+      installedApps: [{ name: "Radar", project: "Shown", reads: 2 }],
+    });
   });
 
   it("tells a tool only of records it may read", async () => {
@@ -528,7 +531,7 @@ describe("the background runs", { timeout: 60_000 }, () => {
     );
     // Each Task a run makes is an event in turn, as Work would tell of it.
     office.containers.script = async (_program, reached) => {
-      await reached.answer({
+      const made = await reached.answer({
         call: "create",
         content: {
           record: "task",
@@ -540,7 +543,8 @@ describe("the background runs", { timeout: 60_000 }, () => {
           tags: [],
         },
       });
-      await taskCreated(office.creates.made.at(-1)?.recordId);
+      // Its own, as the other tool's run makes one at the same time.
+      await taskCreated((made as { id: string }).id);
       return { kind: "done" };
     };
     const [one, other] = [await aTool(), await aTool()];
@@ -990,6 +994,24 @@ describe("a schedule", { timeout: 60_000 }, () => {
     office.app.get(ToolRuns).wake();
     const [run] = await ended(toolId, 1);
     expect(run?.events.map(({ kind }) => kind)).toEqual(["task.created"]);
+  });
+
+  it("stops a run of the due times alone once the schedule is taken back, even as it starts", async () => {
+    office.containers.script = untilStopped;
+    const toolId = await aScheduledTool({
+      ...SCHEDULED,
+      "read-tasks": "allowed",
+      "run-in-background": "allowed",
+    });
+    const background = office.app.get(BackgroundRepository);
+    const start = background.start.bind(background);
+    vi.spyOn(background, "start").mockImplementationOnce(async (run) => {
+      const given = await start(run);
+      await office.app.get(ShelfTools).takeBackAccess(toolId, "run-on-schedule");
+      return given;
+    });
+    await lookAt(60);
+    expect(await ended(toolId, 1)).toMatchObject([{ state: "switched-off" }]);
   });
 
   it("gives the due times without Runs in the background, and no other event", async () => {

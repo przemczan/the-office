@@ -4,6 +4,7 @@ import {
   FilesSpaceNotFound,
   FilesSpaces,
   KeptFolderGone,
+  KeptFolderHolders,
   KeptFolders,
   type KeptEntry,
   type KeptFolder,
@@ -20,6 +21,7 @@ import {
   type FolderMove,
   type FolderMoved,
   type FolderPlace,
+  type FolderRename,
   type FolderSize,
   type StoredFolder,
 } from "../../ports/tool-file-store.js";
@@ -35,8 +37,13 @@ export class FilesSpacesToolFileStore extends ToolFileStore {
     private readonly folders: KeptFolders,
     private readonly spaces: FilesSpaces,
     private readonly copies: FilesSpaceCopies,
+    private readonly holders: KeptFolderHolders,
   ) {
     super();
+  }
+
+  knowToolFolders(ids: () => Promise<readonly string[]>): void {
+    this.holders.add({ keptFolderIds: ids });
   }
 
   async locate(folderId: string): Promise<StoredFolder | undefined> {
@@ -44,13 +51,26 @@ export class FilesSpacesToolFileStore extends ToolFileStore {
     return folder && storedFolder(folder);
   }
 
+  isGone(folderId: string): Promise<boolean> {
+    return forUser(() => this.folders.isGone(folderId));
+  }
+
+  isKnownGone(folderId: string): Promise<boolean> {
+    return this.folders.isKnownGone(folderId);
+  }
+
   make(place: FolderPlace, name: string, by: FolderChanger): Promise<StoredFolder> {
     const making = async () => storedFolder(await this.folders.make(place, name, madeBy(by)));
     return by.kind === "user" ? forUser(making) : forTool(() => inToolsFolder(making));
   }
 
-  async rename(folderId: string, name: string, by: FolderChanger): Promise<void> {
-    await forTool(() => this.folders.rename(folderId, name, madeBy(by)));
+  rename({ folderId, name, landing }: FolderRename, by: FolderChanger): Promise<FolderMoved> {
+    return movedOrStayed(() =>
+      this.folders.rename(
+        { folderId, name, landing: (from, lands) => landing({ from, to: lands }) },
+        madeBy(by),
+      ),
+    );
   }
 
   async size(folderId: string): Promise<FolderSize> {

@@ -3,6 +3,7 @@ import {
   NO_FILE_CHANGES,
   storableText,
   type FileCounts,
+  type InstalledAppCount,
   type ReadKind,
   type RequestCount,
   type RunWork,
@@ -51,7 +52,8 @@ export class RunOffice implements BackgroundOffice {
   private linesLeftOut = 0;
   private readonly reads = new Map<ReadKind, number>();
   private readonly repositories = new Map<string, number>();
-  private readonly installedApps = new Map<string, number>();
+  /** By the app's id. */
+  private readonly installedApps = new Map<string, InstalledAppCount>();
   private readonly requests = new Map<string, RequestCount>();
   private readonly secrets = new Map<string, SecretCount>();
   private files: FileCounts = NO_FILE_CHANGES;
@@ -70,7 +72,7 @@ export class RunOffice implements BackgroundOffice {
       logLinesLeftOut: this.linesLeftOut,
       reads: Object.fromEntries(this.reads),
       repositories: [...this.repositories].map(([name, reads]) => ({ name, reads })),
-      installedApps: [...this.installedApps].map(([name, reads]) => ({ name, reads })),
+      installedApps: [...this.installedApps.values()],
       requests: [...this.requests.values()],
       secrets: [...this.secrets.values()],
       files: this.files,
@@ -107,9 +109,11 @@ export class RunOffice implements BackgroundOffice {
     this.repositories.set(repository, (this.repositories.get(repository) ?? 0) + 1);
   }
 
-  private countInstalledApp({ appName }: InstalledAppAnswer): void {
-    if (appName === null) return;
-    this.installedApps.set(appName, (this.installedApps.get(appName) ?? 0) + 1);
+  private countInstalledApp({ app }: InstalledAppAnswer): void {
+    if (app === null) return;
+    const { id, name, projectName: project } = app;
+    const reads = (this.installedApps.get(id)?.reads ?? 0) + 1;
+    this.installedApps.set(id, { name, project, reads });
   }
 
   private countFile(change: keyof FileCounts | undefined): void {

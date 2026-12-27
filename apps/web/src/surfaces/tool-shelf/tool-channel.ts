@@ -112,11 +112,17 @@ export function openToolChannel({
     if (record !== undefined && !("refusal" in answer)) openPressedRecord(record);
   };
 
-  /** Whether the user pressed in the tool just now, waiting until a press on The Office's own page can't be it. */
+  /**
+   * Whether the user pressed in the tool just now, waiting until a press on The Office's own page,
+   * one made meanwhile too, can't be it.
+   */
   const pressedInTool = async (): Promise<boolean> => {
-    const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    return !closed && navigator.userActivation?.isActive === true;
+    for (;;) {
+      if (closed) return false;
+      const wait = ownPressAt + PRESS_COUNTS_MS - performance.now();
+      if (wait <= 0) return navigator.userActivation?.isActive === true;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
   };
 
   window.addEventListener("message", answerHello);

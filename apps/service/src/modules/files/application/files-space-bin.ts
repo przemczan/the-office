@@ -419,29 +419,13 @@ export class FilesSpaceBin {
       holder === undefined ||
       (landing.kind === "replace" && holder.pathKey === pathKey(landing.replacedPath));
     const restoredId = keepsId ? item.entryId : randomUUID();
+    const land = () => storage.move(item.binPath, landing.path);
     if (landing.kind === "replace") {
-      const stat = await this.writes.checkChangeTag(
-        filesSpace,
-        storage,
-        landing.replacedPath,
-        given.changeTag,
-      );
-      const held = await this.writes.entryAt(filesSpace.id, landing.replacedPath);
-      await this.writes.sendToBin(
-        filesSpace,
-        storage,
-        {
-          entryId: held?.id ?? randomUUID(),
-          kind: "file",
-          name: landing.replaced.name,
-          path: landing.replacedPath,
-          size: stat?.size ?? landing.replaced.size,
-        },
-        "replaced",
-        madeBy,
-      );
+      await this.writes.checkChangeTag(filesSpace, storage, landing.replacedPath, given.changeTag);
+      await this.writes.replacing(filesSpace, storage, landing, madeBy, land);
+    } else {
+      await land();
     }
-    await storage.move(item.binPath, landing.path);
     await storage.delete(binFolderOf(item.id));
     await this.bin.remove(filesSpace.id, item.id);
     const placed: PlacedEntry[] = [

@@ -128,6 +128,38 @@ describe("a Files space link's chip", () => {
     );
   });
 
+  it.each([
+    ["in the preview", LINK_ID],
+    ["as text in a tool's folder", TASK_ID],
+    ["as text while the tools' folders can't be read", undefined],
+  ])("opens an HTML file %s", async (_, parentId) => {
+    const report = anEntry({ name: "a.html", path: "radar/a.html", mediaType: "text/html" });
+    const link: FilesSpaceLinkState = { ...THERE, entry: report };
+    const parent = anEntry({
+      id: parentId ?? LINK_ID,
+      name: "radar",
+      path: "radar",
+      kind: "folder",
+    });
+    const tool = { toolId: LINK_ID, name: "Radar", filesSpaceId: DESIGN, folderId: TASK_ID };
+    const page = await show([aLink(link, "a.html")], {
+      [CONTENT]: () => ({ status: 200, body: "<script>" }),
+      [`GET /api/files-spaces/${DESIGN}/entries/${ENTRY_ID}`]: () => ({
+        status: 200,
+        body: { entry: report, ancestors: [parent], versions: [] },
+      }),
+      "GET /api/shelf-tools-folder/marks": () =>
+        parentId === undefined
+          ? { status: 403, body: { message: "No." } }
+          : { status: 200, body: { toolsFolder: null, tools: [tool] } },
+    });
+
+    act(() => opener(page).click());
+
+    await until(() => expect(document.querySelector(".dialog-frame")).not.toBeNull());
+    expect(document.querySelector(".dialog-frame iframe") !== null).toBe(parentId === LINK_ID);
+  });
+
   it("opens a picture in the viewer from the Files space", async () => {
     const picture = anEntry({ name: "shot.png", path: "shot.png", mediaType: "image/png" });
     const page = await show([

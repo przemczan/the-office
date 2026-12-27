@@ -84,7 +84,8 @@ function carryOut(action) {
 
 async function lookAt({ id }) {
   try {
-    await saveReleases(id, await readReleases(id));
+    const { releases } = await readReleases(id);
+    await saveReleases(id, releases);
     problems.delete(id);
   } catch (error) {
     problems.set(id, error.message);

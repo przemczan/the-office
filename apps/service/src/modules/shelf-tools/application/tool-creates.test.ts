@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { SHELF_TOOL_CREATES_AN_HOUR } from "@the-office/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -12,11 +13,15 @@ import { PostgresBackgroundRepository } from "../adapters/postgres/postgres-back
 import { PostgresRefusedSitesRepository } from "../adapters/postgres/postgres-refused-sites-repository.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "../adapters/postgres/postgres-tool-creates-repository.js";
-import { ShelfToolCreateLimitReached } from "../domain/shelf-tool-events.js";
+import {
+  ShelfToolCreateLimitReached,
+  ShelfToolRequestAnswered,
+} from "../domain/shelf-tool-events.js";
 import { ToolCallRefused, type ToolCallRefusalCode } from "../domain/tool-call.js";
 import { CreateAskedFirst, CREATES_AN_HOUR, type CreateContent } from "../domain/tool-create.js";
 import { OfficeAlarm } from "../ports/office-alarm.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
+import { OfficeWork } from "../ports/office-records.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
@@ -26,6 +31,7 @@ import {
   officeRecordStandIns,
   pickedForAll,
   RecordedCreates,
+  RECORDS,
   SwitchedAlarm,
   TOOL_QUESTIONS_PROVIDERS,
   TOOL_SECRETS_PROVIDERS,
@@ -295,6 +301,61 @@ describe("what a tool creates", { timeout: 30_000 }, () => {
     await expect(create(id)).rejects.toThrow("The database is down.");
 
     expect(await recordOf(id)).toMatchObject([{ state: "refused", recordId: null }]);
+  });
+
+  it("ends as made only when Work has it, once The Office stopped meanwhile, and is told once", async () => {
+    const told: ShelfToolRequestAnswered[] = [];
+    let isListening = false;
+    const stop = app.get(EventBus).subscribe(ShelfToolRequestAnswered, (answered) => {
+      if (!isListening) throw new Error("The event wasn't kept.");
+      told.push(answered);
+    });
+    const id = await aTool("asked");
+    const inBackground = { toolId: id, version: 1, openedBy: null, causes: [] };
+    const askInBackground = async () => {
+      const asked = await creates.create(inBackground, TASK);
+      if (!(asked instanceof CreateAskedFirst)) throw new Error("It wasn't asked first.");
+      return asked.id;
+    };
+    const [lost, made, declined] = [
+      await askInBackground(),
+      await askInBackground(),
+      await askInBackground(),
+    ];
+    const at = schedule.now();
+    const oldest = { ofPage: new Date(0), inBackground: new Date(0) };
+    // The user's word is kept, and The Office stops before it goes on.
+    const repository = app.get(ToolCreatesRepository);
+    const answer = (createId: string, recordId: string) =>
+      repository.answer(id, createId, oldest, { recordId, by: BEN, at });
+    await answer(lost, randomUUID());
+    await answer(made, RECORDS.shownTask);
+    expect(await app.get(OfficeWork).task(RECORDS.shownTask)).toBeDefined();
+    // Told to a handler that fails, the answer isn't taken as told.
+    expect(await codeOf(creates.answer(id, declined, false, BEN))).toBe("asked-and-declined");
+
+    isListening = true;
+    await creates.settle();
+    await creates.settle();
+    stop();
+
+    expect(office.made).toEqual([]);
+    const states = new Map((await recordOf(id)).map((entry) => [entry.id, entry]));
+    expect(states.get(lost)).toMatchObject({
+      state: "refused",
+      recordId: null,
+      refusal: "The Office stopped before the Task was created.",
+      answered: { by: BEN },
+    });
+    expect(states.get(made)).toMatchObject({ state: "created", recordId: RECORDS.shownTask });
+    expect(new Map(told.map(({ requestId, outcome }) => [requestId, outcome]))).toEqual(
+      new Map([
+        [lost, { request: "create", created: null }],
+        [made, { request: "create", created: RECORDS.shownTask }],
+        [declined, { request: "create", created: null }],
+      ]),
+    );
+    expect(told).toHaveLength(3);
   });
 
   it("is kept as long as the tool, but a refusal for 90 days", async () => {

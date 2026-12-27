@@ -90,6 +90,26 @@ describe("a secret in a tool's request", () => {
     expect(received.size).toBe(0);
   });
 
+  it("goes to the device's address at home, never to another of its name", async () => {
+    const { site, received } = await deviceAnswering({});
+    const address = site.replace("127.0.0.1", "meter.lan");
+    const sendWith = (atHome: string) =>
+      new NodeInternet({
+        publicHostname: undefined,
+        lookup: async () => ["127.0.0.1", "192.0.2.7"],
+        readNetworks: async () => ({ ownAddresses: [], ownNetworks: [], interfaceNetworks: [] }),
+        judge: (each) => (each === atHome ? "home-network" : "internet"),
+        requestMilliseconds: 300,
+      }).send(
+        { address: `${address}/${atHome}`, method: "GET", headers: [], body: null },
+        { homeNetwork: true, sites: null, receivedBytes: 1024, secret: secretFor(address) },
+      );
+    await expect(sendWith("192.0.2.7")).rejects.toThrow(/took longer than|didn't answer/);
+    expect(received.size).toBe(0);
+    await sendWith("127.0.0.1");
+    expect(received.get("/127.0.0.1")?.["x-key"]).toBe(`Key ${VALUE}`);
+  });
+
   it("stays on a redirect within its site", async () => {
     const { site, received } = await deviceAnswering({
       "/a": { status: 302, headers: { location: "/b" } },

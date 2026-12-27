@@ -22,7 +22,7 @@ import {
 } from "@the-office/contracts";
 import type { Request, Response } from "express";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
-import { SANDBOXED_HTML_CONTENT_SECURITY_POLICY } from "../../../../platform/http/sandboxed-html.js";
+import { SANDBOXED_HTML_HEADERS } from "../../../../platform/http/sandboxed-html.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { FilesSpaceDownloads, type FileContent } from "../../application/files-space-downloads.js";
 import { parseRangeHeader, RangeNotSatisfiable } from "../../domain/byte-ranges.js";
@@ -109,7 +109,7 @@ function served(
 ): StreamableFile {
   const serving = servingOf(name, text, mediaType);
   if (serving.type.startsWith(FILES_SPACE_HTML_MEDIA_TYPE)) {
-    response.setHeader("Content-Security-Policy", SANDBOXED_HTML_CONTENT_SECURITY_POLICY);
+    response.set(SANDBOXED_HTML_HEADERS);
   }
   response.setHeader("Cache-Control", "no-cache");
   response.setHeader("X-Content-Type-Options", "nosniff");

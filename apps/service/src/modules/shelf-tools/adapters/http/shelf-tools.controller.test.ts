@@ -225,6 +225,16 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
       await (await send("GET", `/shelf-tools/${toolId}/record`)).json(),
     );
     expect(entries).toMatchObject([{ kind: "access", givenBy: byPlanner, allowedVersion: true }]);
+
+    const next = { toolId, madeFrom: 1, changed: "Said more." };
+    const write = [{ path: "index.html", text: "<p>Radar, more</p>" }];
+    await call("change_shelf_tool", { ...next, write }, "planner-session");
+    const { versionInUse, waitingVersion, versions } = await read(toolId);
+    expect({ versionInUse, waitingVersion }).toEqual({ versionInUse: 1, waitingVersion: 2 });
+    expect(versions[0]?.givenByItsMakers).toEqual({
+      access: ["read-tasks"],
+      sites: ["api.example.com"],
+    });
   });
 
   it("shows a tool an Agent made and changed, with its versions, files and cards", async () => {
@@ -851,18 +861,23 @@ describe("a tool's sites over HTTP", { timeout: 30_000 }, () => {
     expect(await allowed()).toEqual(["a.example", "b.example"]);
 
     tabs.operated = true;
-    const shared = await put({ version: 2, sites: [] });
+    const shared = await put({ version: 2, site: "a.example", allowed: false });
     tabs.operated = false;
-    const stale = await put({ version: 1, sites: [] });
+    const stale = await put({ version: 1, site: "a.example", allowed: false });
 
     expect([shared.status, stale.status]).toEqual([422, 422]);
     expect(await allowed()).toEqual(["a.example", "b.example"]);
-    const changed = await put({ version: 2, sites: ["b.example"] });
+    const changed = await put({ version: 2, site: "a.example", allowed: false });
     expect(changed.status).toBe(200);
     expect(shelfToolSchema.parse(await changed.json()).sites).toMatchObject([
       { site: "a.example", allowed: false },
       { site: "b.example", allowed: true },
     ]);
+    expect((await put({ version: 2, sites: null })).status).toBe(422);
+    // The other stays Off, whatever the page that sends this one still shows of it.
+    await put({ version: 2, site: "b.example", allowed: false });
+    await put({ version: 2, site: "b.example", allowed: true });
+    expect(await allowed()).toEqual(["b.example"]);
   });
 
   it("lists the last 7 days' refusals, of the page and the background together", async () => {
@@ -1078,6 +1093,7 @@ describe("a tool's page", { timeout: 30_000 }, () => {
       "content-security-policy": `sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src ${passAddress} 'unsafe-inline'; style-src ${passAddress} 'unsafe-inline'; img-src ${passAddress} data: blob:; font-src ${passAddress} data:; media-src ${passAddress} data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'`,
       "access-control-allow-origin": "*",
       "referrer-policy": "no-referrer",
+      "connection-allowlist": "(response-origin)",
       "x-content-type-options": "nosniff",
       "cache-control": "no-store",
     });

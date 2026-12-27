@@ -204,6 +204,7 @@ describe("downloads over HTTP", () => {
     expect(html.headers.get("content-security-policy")).toBe(
       SANDBOXED_HTML_CONTENT_SECURITY_POLICY,
     );
+    expect(html.headers.get("connection-allowlist")).toBe("(response-origin)");
     expect(await html.text()).toBe("<p>Hello</p>");
     expect(text.headers.get("content-security-policy")).not.toBe(
       SANDBOXED_HTML_CONTENT_SECURITY_POLICY,

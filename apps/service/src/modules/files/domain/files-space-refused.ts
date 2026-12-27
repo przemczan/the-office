@@ -110,6 +110,14 @@ export class FilesSpaceFileTooLarge extends FilesSpaceRefused {
   }
 }
 
+/** A path below a kept folder that can't be, in words that name no more than the path given. */
+export class KeptPathRefused extends FilesSpaceRefused {
+  constructor(reasons: readonly string[]) {
+    super(reasons);
+    this.name = "KeptPathRefused";
+  }
+}
+
 /** A read of more of a file than one call may take. */
 export class KeptReadTooLong extends FilesSpaceRefused {
   constructor(readonly limit: number) {

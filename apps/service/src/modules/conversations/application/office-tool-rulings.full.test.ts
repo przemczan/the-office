@@ -1178,6 +1178,6 @@ describe("the ruling in a Thread a Shelf tool started", () => {
     const { run, opened } = inThread(true, anAction(ran, undefined, "run_command_on_server"));
     await run();
     expect(ran).toEqual([]);
-    expect(opened).toHaveLength(1);
+    expect(opened).toMatchObject([{ questions: [{ heldCall: { usersAlone: true } }] }]);
   });
 });

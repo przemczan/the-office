@@ -1,17 +1,30 @@
-import type {
-  ShelfTool,
-  ShelfToolAccessKey,
-  ShelfToolNamedSite,
-  ShelfToolVersion,
+import {
+  shelfToolAccessEntry,
+  type ShelfTool,
+  type ShelfToolAccessKey,
+  type ShelfToolNamedSite,
+  type ShelfToolVersion,
 } from "@the-office/contracts";
 import { SITES_IN_A_SENTENCE } from "../../shell/shelf-tool-words.ts";
-import { isReading } from "./version-review.ts";
 
 const LIST_WORDS = new Intl.ListFormat("en", { type: "conjunction" });
+
+/** Whether an access lets the tool read something, which it could send on. */
+export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
+  return shelfToolAccessEntry(key).isReading;
+}
 
 /** The sites a tool may reach on the internet now; any at all with null. */
 export function allowedSites({ sites }: Pick<ShelfTool, "sites">): readonly string[] | null {
   return sites && sites.filter(({ allowed }) => allowed).map(({ site }) => site);
+}
+
+/** The sites allowed that count for the version; null for the whole internet. */
+export function sitesAllowedFor(
+  tool: ShelfTool,
+  { givenByItsMakers }: ShelfToolVersion,
+): readonly string[] | null {
+  return allowedSites(tool)?.filter((site) => !givenByItsMakers.sites.includes(site)) ?? null;
 }
 
 /** "2 sites" for a held tool. */
@@ -23,12 +36,12 @@ export function siteCountWords(tool: Pick<ShelfTool, "sites">): string | undefin
 /** The sites once a version is in use with those of `added` allowed that it names anew. */
 export function sitesWithVersion(
   tool: ShelfTool,
-  { sites: named }: ShelfToolVersion,
+  version: ShelfToolVersion,
   added: readonly string[],
 ): readonly ShelfToolNamedSite[] | null {
-  if (named === null) return null;
-  const allowed = allowedSites(tool);
-  return named.filter(
+  if (version.sites === null) return null;
+  const allowed = sitesAllowedFor(tool, version);
+  return version.sites.filter(
     ({ site }) => allowed === null || allowed.includes(site) || added.includes(site),
   );
 }

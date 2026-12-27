@@ -9,7 +9,7 @@ import { InterruptedAnswers, SubAgentsAndProcesses } from "./modules/conversatio
 import { StageRunLogs } from "./modules/pipelines/index.js";
 import { GitStateOperations } from "./modules/projects/index.js";
 import { RoutineClock } from "./modules/routines/index.js";
-import { ToolQuestions, ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
+import { ToolRequests, ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
@@ -189,12 +189,12 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     });
   const answersCutShort = await app.get(InterruptedAnswers).recover();
   const subAgentsLost = await app.get(SubAgentsAndProcesses).recover();
-  // The questions of Shelf tools whose end the stop kept from them.
+  // What Shelf tools asked and the stop cut short, or whose end it kept from them.
   await app
-    .get(ToolQuestions)
+    .get(ToolRequests)
     .settle()
     .catch((error: unknown) => {
-      logger.error(`The Shelf tools' questions were not settled: ${String(error)}`);
+      logger.error(`What the Shelf tools asked was not settled: ${String(error)}`);
     });
   await app.get(FireAlarmService).finishSounding();
   await app.get(DroppedInitiativeTasks).dropLeftOpen();

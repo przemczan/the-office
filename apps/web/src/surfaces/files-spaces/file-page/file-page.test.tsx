@@ -345,6 +345,34 @@ describe("a file's page: versions, links and History", () => {
     expect(sent.some(({ request }) => request === `GET ${VERSION_CONTENT}`)).toBe(true);
   });
 
+  it.each([
+    ["in the preview", OTHER, "Opens in the sandboxed preview."],
+    ["as text in a tool's folder", SPECS_ID, "Opens as text, as it is in a tool's folder."],
+  ])("opens an HTML file %s", async (_, folderId, words) => {
+    const report = { ...LOGO, name: "report.html", mediaType: "text/html", text: true };
+    stubService({
+      ...answers({ ...LOGO_PAGE, entry: report }),
+      "GET /api/shelf-tools-folder/marks": () => ({
+        status: 200,
+        body: {
+          toolsFolder: null,
+          tools: [{ toolId: OTHER, name: "Release radar", filesSpaceId: DESIGN, folderId }],
+        },
+      }),
+      [`GET /api/files-spaces/${DESIGN}/entries/${LOGO_ID}/content`]: () => ({
+        status: 206,
+        body: "<script>",
+      }),
+    });
+    const { page } = await openPage(`/files-spaces/${DESIGN}/files/${LOGO_ID}`, {
+      "/files-spaces/$filesSpaceId/files/$fileId": ShownFilePage,
+    });
+    await until(() => expect(shownText(page)).toContain(words));
+    act(() => buttonNamed(page, "Open")?.click());
+    await until(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull());
+    expect(document.querySelector('[role="dialog"] iframe') === null).toBe(folderId === SPECS_ID);
+  });
+
   it("offers a Download in place of Open for a kind that only downloads", async () => {
     const bundle = { ...LOGO, name: "bundle.bin", mediaType: "application/octet-stream" };
     stubService(answers({ ...LOGO_PAGE, entry: bundle }));

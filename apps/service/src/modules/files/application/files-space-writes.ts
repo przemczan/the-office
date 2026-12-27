@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
-import { Injectable } from "@nestjs/common";
+import { Injectable, Logger } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { binFolderOf, binPathOf, deleteForGoodAt, type BinItem } from "../domain/bin-item.js";
@@ -71,6 +71,12 @@ export type Landing =
     }
   | { readonly kind: "skip"; readonly path: string };
 
+/** A file whole on its storage but not in place yet: `complete` puts it there, `abort` drops it. */
+export interface StagedFile {
+  complete(): Promise<unknown>;
+  abort(): Promise<void>;
+}
+
 /** A file or folder as the bin takes it. */
 export interface ToBin {
   readonly entryId: string;
@@ -92,6 +98,7 @@ export type HistoryOfChange = Omit<HistoryEntryToKeep, "filesSpaceId" | "madeBy"
  */
 @Injectable()
 export class FilesSpaceWrites {
+  private readonly logger = new Logger(FilesSpaceWrites.name);
   private readonly locks = new PathLocks();
 
   constructor(
@@ -330,9 +337,57 @@ export class FilesSpaceWrites {
   }
 
   /**
-   * Puts a file in place at a landing, through `complete`, which writes it while its name is free:
-   * Replace first sends the file there to the bin as a version, and the file written keeps its id.
-   * Then reads its folder again into the index; answers the file's entry and whether it replaced.
+   * Sends the file a landing replaces to the bin as a version, then runs `land`, which puts another
+   * in its place; when that fails, the file is put back, so the path is never left empty. Answers
+   * the id of the file replaced.
+   */
+  async replacing(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    { replaced, replacedPath }: Extract<Landing, { kind: "replace" }>,
+    madeBy: MadeBy,
+    land: () => Promise<unknown>,
+  ): Promise<string> {
+    const held = await this.entryAt(filesSpace.id, replacedPath);
+    const entryId = held?.id ?? randomUUID();
+    const item = await this.sendToBin(
+      filesSpace,
+      storage,
+      { entryId, kind: "file", name: replaced.name, path: replacedPath, size: replaced.size },
+      "replaced",
+      madeBy,
+    );
+    try {
+      await land();
+    } catch (error) {
+      await this.putBack(filesSpace, storage, item);
+      throw error;
+    }
+    return entryId;
+  }
+
+  /** One that can't be put back, as its storage is away or its name was taken, stays in the bin. */
+  private async putBack(
+    filesSpace: FilesSpace,
+    storage: FilesSpaceStorage,
+    item: BinItem,
+  ): Promise<void> {
+    try {
+      await storage.move(item.binPath, item.wasAt);
+      await this.bin.remove(filesSpace.id, item.id);
+      await storage.delete(binFolderOf(item.id));
+    } catch (error) {
+      this.logger.warn(
+        `${item.wasAt} in ${filesSpace.name}, whose replacing failed, wasn't put back cleanly from the bin: ${String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Puts a file in place at a landing: `stage` writes it beside its name first, so a storage that
+   * is full or goes away leaves what is there; then Replace sends the file there to the bin, and
+   * the file written keeps its id. Then reads its folder again into the index; answers the file's
+   * entry and whether it replaced.
    */
   async landFile(
     filesSpace: FilesSpace,
@@ -340,27 +395,22 @@ export class FilesSpaceWrites {
     folder: IndexedEntry,
     landing: Exclude<Landing, { kind: "skip" }>,
     madeBy: MadeBy,
-    complete: () => Promise<void>,
+    stage: () => Promise<StagedFile>,
   ): Promise<{ readonly entry: IndexedEntry; readonly replaced: boolean }> {
+    const staged = await stage();
     let keptId: string | undefined;
-    if (landing.kind === "replace") {
-      const held = await this.entryAt(filesSpace.id, landing.replacedPath);
-      keptId = held?.id ?? randomUUID();
-      await this.sendToBin(
-        filesSpace,
-        storage,
-        {
-          entryId: keptId,
-          kind: "file",
-          name: landing.replaced.name,
-          path: landing.replacedPath,
-          size: landing.replaced.size,
-        },
-        "replaced",
-        madeBy,
-      );
+    try {
+      if (landing.kind === "replace") {
+        keptId = await this.replacing(filesSpace, storage, landing, madeBy, () =>
+          staged.complete(),
+        );
+      } else {
+        await staged.complete();
+      }
+    } catch (error) {
+      await staged.abort().catch(() => undefined);
+      throw error;
     }
-    await complete();
     const placed: PlacedEntry[] =
       keptId === undefined
         ? []
@@ -381,8 +431,12 @@ export class FilesSpaceWrites {
     return { entry, replaced: landing.kind === "replace" };
   }
 
-  /** Writes a small file whole at a free name, as one part. */
-  async writeWhole(storage: FilesSpaceStorage, path: string, content: Uint8Array): Promise<void> {
+  /** Stages a small file whole for a path, as one part. */
+  async stageWhole(
+    storage: FilesSpaceStorage,
+    path: string,
+    content: Uint8Array,
+  ): Promise<StagedFile> {
     const token = await storage.beginWrite(path, {
       mode: "if-free",
       size: content.length,
@@ -390,7 +444,10 @@ export class FilesSpaceWrites {
     });
     try {
       const sent = await storage.writePart(token, 1, Readable.from([Buffer.from(content)]));
-      await storage.completeWrite(sent);
+      return {
+        complete: () => storage.completeWrite(sent),
+        abort: () => storage.abortWrite(sent),
+      };
     } catch (error) {
       await storage.abortWrite(token).catch(() => undefined);
       throw error;

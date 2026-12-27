@@ -4,7 +4,7 @@ import {
   type ShelfToolSchedule,
 } from "@the-office/contracts";
 import { Button, Icon, Input, SegmentedControl, Select, TextButton } from "@the-office/ui";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   EVERY_DAY,
   everyWords,
@@ -34,6 +34,7 @@ const FIRST_OF_KIND: Readonly<Record<ShelfToolSchedule["kind"], ShelfToolSchedul
 export function ScheduleEditor({
   value,
   onChange,
+  onTimeTyped,
   timeZone,
   next,
   suggestion,
@@ -41,6 +42,8 @@ export function ScheduleEditor({
 }: {
   readonly value: ShelfToolSchedule;
   readonly onChange: (value: ShelfToolSchedule) => void;
+  /** Told whether a time stands typed and not added; stays the same function. */
+  readonly onTimeTyped: (typed: boolean) => void;
   /** The office's clock; undefined until it is read. */
   readonly timeZone: string | undefined;
   /** When it is next due, in words. */
@@ -71,7 +74,7 @@ export function ScheduleEditor({
         />
       </div>
       {value.kind === "times-of-day" ? (
-        <TimesOfDayFields value={value} onChange={onChange} />
+        <TimesOfDayFields value={value} onChange={onChange} onTimeTyped={onTimeTyped} />
       ) : (
         <div className="tool-schedule-every">
           <Select
@@ -106,9 +109,11 @@ export function ScheduleEditor({
 function TimesOfDayFields({
   value,
   onChange,
+  onTimeTyped,
 }: {
   readonly value: TimesOfDay;
   readonly onChange: (value: TimesOfDay) => void;
+  readonly onTimeTyped: (typed: boolean) => void;
 }): ReactNode {
   const [adding, setAdding] = useState(false);
   const { times, weekdays } = value;
@@ -135,6 +140,7 @@ function TimesOfDayFields({
               onChange({ ...value, times: [...times, time].toSorted() });
               setAdding(false);
             }}
+            onTyped={onTimeTyped}
           />
         ) : (
           <Button
@@ -179,18 +185,25 @@ function TimesOfDayFields({
 function NewTime({
   value,
   onAdd,
+  onTyped,
 }: {
   readonly value: TimesOfDay;
   readonly onAdd: (time: string) => void;
+  readonly onTyped: (typed: boolean) => void;
 }): ReactNode {
   const [time, setTime] = useState("");
   const [refused, setRefused] = useState(false);
+  const typed = time !== "";
+  useEffect(() => {
+    onTyped(typed);
+    return () => onTyped(false);
+  }, [typed, onTyped]);
   return (
     <form
       className="tool-schedule-new"
       onSubmit={(event) => {
         event.preventDefault();
-        if (time === "") return;
+        if (!typed) return;
         if (hasTimesTooClose({ ...value, times: [...value.times, time] })) setRefused(true);
         else onAdd(time);
       }}
@@ -207,7 +220,7 @@ function NewTime({
           setRefused(false);
         }}
       />
-      <Button type="submit" size="sm" variant="secondary" disabled={time === ""}>
+      <Button type="submit" size="sm" variant="secondary" disabled={!typed}>
         Add
       </Button>
       {/* Not the field's own error, which would make it anew, and so empty, under the user's typing. */}

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { Injectable } from "@nestjs/common";
+import type { FilesSpace } from "../domain/files-space.js";
+import { FilesSpaceStorageFailure } from "../domain/files-space-storage-failure.js";
 import { OFFICE_FOLDER } from "../domain/office-folder.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import type { FilesSpaceStorage } from "../ports/files-space-storage.js";
@@ -58,6 +60,24 @@ export async function makeOfficeFolder(storage: FilesSpaceStorage): Promise<void
     );
   }
   await storage.makeFolder(OFFICE_FOLDER);
+}
+
+/**
+ * Fails as unreachable when the root folder isn't there or holds no `.office/`, which every Files
+ * space's does once it is added: the disk below it may not be mounted, so what the index names and
+ * the storage doesn't show is no sign that it was deleted.
+ */
+export async function refuseUnmounted(
+  { id, name }: Pick<FilesSpace, "id" | "name">,
+  storage: FilesSpaceStorage,
+): Promise<void> {
+  if ((await storage.stat(OFFICE_FOLDER))?.kind === "folder") return;
+  const failure = new StorageFailure(
+    "unreachable",
+    `The root folder has no ${OFFICE_FOLDER} folder, as when its disk isn't mounted. Mount it, or press Try again if only that folder was deleted.`,
+  );
+  // Named here, as in a write across two Files spaces it would be taken for the other's.
+  throw new FilesSpaceStorageFailure(id, name, failure);
 }
 
 async function bytesOf(stream: Readable): Promise<Buffer> {

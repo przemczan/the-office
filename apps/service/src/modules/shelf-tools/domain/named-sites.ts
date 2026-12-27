@@ -85,6 +85,24 @@ export function sitesInUse(named: NamedSites, allowed: AllowedSites): AllowedSit
   return allowed.filter((site) => named[site] !== undefined);
 }
 
+/** What a user sets on the Access tab: one site, allowed or not, or the whole internet. */
+export type SitesChange = { readonly site: string; readonly allowed: boolean } | "whole-internet";
+
+/** The sites a tool may reach once the user set one of them, the others as they are now. */
+export function changedSites(
+  named: NamedSites,
+  allowed: AllowedSites,
+  change: SitesChange,
+  version: number,
+): AllowedSites {
+  if (change === "whole-internet") return chosenSites(named, allowed, null, version);
+  if (allowed === null) {
+    throw new ShelfToolRefused(["It may reach any address on the internet now, not sites alone."]);
+  }
+  const others = allowed.filter((site) => site !== change.site);
+  return chosenSites(named, allowed, change.allowed ? [...others, change.site] : others, version);
+}
+
 /** The sites the user chose, each one that `version` names or the tool may reach now. */
 export function chosenSites(
   named: NamedSites,

@@ -234,9 +234,9 @@ export function setShelfToolTokenLimit(
   return sendToApi("PUT", `${toolPath(toolId)}/token-limit`, limit, shelfToolSchema);
 }
 
-/** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */
-export function setShelfToolSites(toolId: string, sites: SetShelfToolSites): Promise<ShelfTool> {
-  return sendToApi("PUT", `${toolPath(toolId)}/sites`, sites, shelfToolSchema);
+/** Allows a site or not, or allows the whole internet, a user's alone to choose, from the tool's next request on. */
+export function setShelfToolSites(toolId: string, change: SetShelfToolSites): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/sites`, change, shelfToolSchema);
 }
 
 /** Keeps what the user typed for a secret, which The Office never sends back. */

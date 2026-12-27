@@ -29,7 +29,7 @@ import {
   refuseBadNamesBelow,
   type ItemBelow,
 } from "./copy-folder-across.js";
-import { copyAcross, StorageFailuresAs, type CopyProgress } from "./copy-across.js";
+import { copyAcross, stageAcross, StorageFailuresAs, type CopyProgress } from "./copy-across.js";
 import { childPath, FilesSpaceWrites, type Landing } from "./files-space-writes.js";
 import { ToolsFolderGuard } from "./tools-folder-guard.js";
 
@@ -126,8 +126,12 @@ export class FilesSpaceTransfers {
       await this.guard.refuseMove(entry, { filesSpaceId: filesSpace.id, path: landing.path });
     }
     await given.onLanding?.(landing.path);
-    if (landing.kind === "replace") await this.replaceInBin(filesSpace, storage, landing, madeBy);
-    await storage.move(entry.path, landing.path, this.progressOf(transfer));
+    const land = () => storage.move(entry.path, landing.path, this.progressOf(transfer));
+    if (landing.kind === "replace") {
+      await this.writes.replacing(filesSpace, storage, landing, madeBy, land);
+    } else {
+      await land();
+    }
     await this.filesSpaceIndex.afterChange(
       filesSpace,
       storage,
@@ -195,7 +199,11 @@ export class FilesSpaceTransfers {
             toFolder,
             landing,
             madeBy,
-            () => storage.copy(entry.path, landing.path, progress),
+            () =>
+              Promise.resolve({
+                complete: () => storage.copy(entry.path, landing.path, progress),
+                abort: () => Promise.resolve(),
+              }),
           ));
         } else {
           await storage.copy(entry.path, landing.path, progress);
@@ -310,12 +318,31 @@ export class FilesSpaceTransfers {
             toFolder,
             landing,
             madeBy,
-            () => copyFile(entry.path, landing.path, stat.size),
+            () => stageAcross(source, entry.path, toStorage, landing.path, stat.size, progress),
           ));
         } else if (stat.kind === "file") {
-          if (landing.kind === "replace") await this.replaceInBin(to, toStorage, landing, madeBy);
-          await copyFile(entry.path, landing.path, stat.size);
-          await deleteSourceOrRollBack(source, entry.path, toStorage, landing.path);
+          const staged = await stageAcross(
+            source,
+            entry.path,
+            toStorage,
+            landing.path,
+            stat.size,
+            progress,
+          );
+          const land = async () => {
+            await staged.complete();
+            await deleteSourceOrRollBack(source, entry.path, toStorage, landing.path);
+          };
+          try {
+            if (landing.kind === "replace") {
+              await this.writes.replacing(to, toStorage, landing, madeBy, land);
+            } else {
+              await land();
+            }
+          } catch (error) {
+            await staged.abort().catch(() => undefined);
+            throw error;
+          }
         } else {
           await copyFolderAcross(entry.path, toStorage, landing.path, below, copyFile);
           if (kind === "move") {
@@ -354,29 +381,6 @@ export class FilesSpaceTransfers {
         await this.recordCopy(transfer, copy, madeBy);
         return copy;
       },
-    );
-  }
-
-  /** Sends the file a move replaces to the bin under its own id, as a delete would. */
-  private async replaceInBin(
-    filesSpace: FilesSpace,
-    storage: FilesSpaceStorage,
-    landing: Extract<Landing, { kind: "replace" }>,
-    madeBy: MadeBy,
-  ): Promise<void> {
-    const held = await this.writes.entryAt(filesSpace.id, landing.replacedPath);
-    await this.writes.sendToBin(
-      filesSpace,
-      storage,
-      {
-        entryId: held?.id ?? randomUUID(),
-        kind: "file",
-        name: landing.replaced.name,
-        path: landing.replacedPath,
-        size: landing.replaced.size,
-      },
-      "replaced",
-      madeBy,
     );
   }
 

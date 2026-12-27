@@ -35,11 +35,15 @@ export interface FilesSpaceStanding {
   readonly isBeingCopied: boolean;
 }
 
-export interface FolderMove {
+export interface FolderRename {
   readonly folderId: string;
-  readonly to: FolderPlace;
-  /** Awaited before anything is written, so a restart can settle the move. */
+  readonly name: string;
+  /** Awaited before anything is written, so a restart can settle it. */
   readonly landing: (landing: FolderLanding) => Promise<void>;
+}
+
+export interface FolderMove extends Omit<FolderRename, "name"> {
+  readonly to: FolderPlace;
   readonly signal: AbortSignal;
 }
 
@@ -63,11 +67,18 @@ export type FolderMoved = {
  * user does throws `ShelfToolRefused` with the Files spaces' own reasons.
  */
 export abstract class ToolFileStore {
-  /** Where it is now; undefined once it is gone. */
+  /** Tells the Files spaces which folders are the tools' own, so none is ever put into another. */
+  abstract knowToolFolders(ids: () => Promise<readonly string[]>): void;
+  /** Where The Office last knew it; undefined once its place is forgotten. */
   abstract locate(folderId: string): Promise<StoredFolder | undefined>;
+  /** Looks for it on its storage; refused as a user's act while that doesn't answer. */
+  abstract isGone(folderId: string): Promise<boolean>;
+  /** The same as it was last seen, for a list: only one that was gone is looked for again. */
+  abstract isKnownGone(folderId: string): Promise<boolean>;
   /** Makes a folder named after the tool, or by the next free name. */
   abstract make(place: FolderPlace, name: string, by: FolderChanger): Promise<StoredFolder>;
-  abstract rename(folderId: string, name: string, by: FolderChanger): Promise<void>;
+  /** Renames it, by the next free name; ends as a move does. */
+  abstract rename(rename: FolderRename, by: FolderChanger): Promise<FolderMoved>;
   abstract size(folderId: string): Promise<FolderSize>;
   abstract entry(folderId: string, path: string): Promise<ToolFileEntry | undefined>;
 
@@ -107,7 +118,7 @@ export abstract class ToolFileStore {
   ): Promise<boolean>;
 
   abstract moveWhole(move: FolderMove, by: FolderChanger): Promise<FolderMoved>;
-  /** Ends a `moveWhole` The Office stopped in. */
+  /** Ends a `moveWhole` or a `rename` The Office stopped in. */
   abstract settleMove(
     folderId: string,
     landing: FolderLanding,

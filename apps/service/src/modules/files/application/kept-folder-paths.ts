@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { FilesSpace } from "../domain/files-space.js";
-import { FilesSpaceRefused } from "../domain/files-space-refused.js";
+import { KeptPathRefused } from "../domain/files-space-refused.js";
 import { KeptFolderGone, type KeptFolder } from "../domain/kept-folder.js";
 import { pathKey, sameName } from "../domain/names.js";
 import { OFFICE_FOLDER } from "../domain/office-folder.js";
@@ -141,6 +141,6 @@ export class KeptFolderPaths {
 /** The Office's own folder is out of reach, were a kept folder a Files space's root. */
 function refuseOfficeFolder(folder: IndexedEntry, path: string): void {
   if (folder.path === "" && sameName(path.split("/")[0] ?? "", OFFICE_FOLDER)) {
-    throw new FilesSpaceRefused([`"${OFFICE_FOLDER}" is The Office's own folder.`]);
+    throw new KeptPathRefused([`"${OFFICE_FOLDER}" is The Office's own folder.`]);
   }
 }

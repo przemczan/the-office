@@ -97,7 +97,10 @@ function saveHowItIs({ app, status, logs }) {
   });
 }
 
-/** Makes the problem's Task; false when no other can be made now. */
+/**
+ * Makes the problem's Task: "asked" once The Office took it, "app-refused" when it takes none for
+ * this app, as when its Project isn't picked, and "none-now" when it takes none at all.
+ */
 async function makeTask(app, { name, words, priority, description }) {
   try {
     const made = await office.create.task({
@@ -108,11 +111,12 @@ async function makeTask(app, { name, words, priority, description }) {
       priority,
     });
     await settleProblem(name, typeof made === "string" ? { task: made } : waitingNow(made.waiting));
-    return true;
+    return "asked";
   } catch (error) {
     const declined = error.code === "asked-and-declined";
     await settleProblem(name, declined ? { declined } : { refusal: error.message });
-    return !ENDS_THE_CHECK.has(error.code);
+    if (declined) return "asked";
+    return ENDS_THE_CHECK.has(error.code) ? "none-now" : "app-refused";
   }
 }
 
@@ -126,9 +130,14 @@ export async function checkApps() {
     await saveHowItIs(reading);
     // Healthy again: the next time it is unhealthy is another problem.
     if (status.reading?.health === "healthy") await forgetHealthProblem(app.id);
+    let isAppRefused = false;
     for (const problem of problemsIn(reading)) {
-      if (!(await claimProblem(problem.name, problem.words, { mayClaim: tasksLeft > 0 }))) continue;
-      tasksLeft = (await makeTask(app, problem)) ? tasksLeft - 1 : 0;
+      const mayClaim = tasksLeft > 0 && !isAppRefused;
+      if (!(await claimProblem(problem.name, problem.words, { mayClaim }))) continue;
+      const outcome = await makeTask(app, problem);
+      if (outcome === "asked") tasksLeft -= 1;
+      if (outcome === "none-now") tasksLeft = 0;
+      isAppRefused = outcome === "app-refused";
     }
     if (logOf(logs) !== null) await forgetOldProblems(app.id);
   }

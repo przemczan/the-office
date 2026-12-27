@@ -15,8 +15,10 @@ import {
   type AnsweredCreate,
   type CreateAnswer,
   type CreateLimit,
+  type UnfinishedCreate,
+  type UntoldCreate,
 } from "../../ports/tool-creates-repository.js";
-import { shelfToolCreates, shelfTools } from "./shelf-tools.schema.js";
+import { shelfToolCreates, shelfTools, shelfToolWorkChanges } from "./shelf-tools.schema.js";
 import type { Transaction } from "./stored-data.js";
 
 type CreateRow = typeof shelfToolCreates.$inferSelect;
@@ -54,6 +56,7 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
         recordId,
         at,
         firstAt: at,
+        unsettled: state === "asked" ? null : "being-made",
       });
       return true;
     });
@@ -130,6 +133,7 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
           answeredBy: by,
           answeredAt: at,
           content: null,
+          unsettled: recordId !== null ? "being-made" : asked.openedBy === null ? "untold" : null,
         })
         .where(eq(shelfToolCreates.id, createId));
       const { id, version, openedBy, causes, content } = asked;
@@ -143,7 +147,50 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
   ): Promise<void> {
     await this.database
       .update(shelfToolCreates)
-      .set({ state: "refused", recordId: null, refusalCode: code, refusal })
+      .set({
+        state: "refused",
+        recordId: null,
+        refusalCode: code,
+        refusal,
+        unsettled: untoldIfAnswered(shelfToolCreates),
+      })
+      .where(eq(shelfToolCreates.id, createId));
+  }
+
+  async markMade(createId: string): Promise<void> {
+    await this.database
+      .update(shelfToolCreates)
+      .set({ unsettled: untoldIfAnswered(shelfToolCreates) })
+      .where(eq(shelfToolCreates.id, createId));
+  }
+
+  async unfinished(): Promise<readonly UnfinishedCreate[]> {
+    const { id, toolId, record, recordId, unsettled } = shelfToolCreates;
+    const rows = await this.database
+      .select({ id, toolId, record, recordId })
+      .from(shelfToolCreates)
+      .where(eq(unsettled, "being-made"));
+    return rows.flatMap(({ recordId: made, ...row }) =>
+      made === null ? [] : [{ ...row, recordId: made }],
+    );
+  }
+
+  async untold(): Promise<readonly UntoldCreate[]> {
+    const { id, toolId, causes, state, recordId, answeredAt, unsettled } = shelfToolCreates;
+    const rows = await this.database
+      .select({ id, toolId, causes, state, recordId, answeredAt })
+      .from(shelfToolCreates)
+      .where(eq(unsettled, "untold"))
+      .orderBy(asc(answeredAt), asc(id));
+    return rows.flatMap(({ state: ended, recordId: made, answeredAt: at, ...row }) =>
+      at === null ? [] : [{ ...row, created: ended === "created" ? made : null, answeredAt: at }],
+    );
+  }
+
+  async markTold(createId: string): Promise<void> {
+    await this.database
+      .update(shelfToolCreates)
+      .set({ unsettled: null })
       .where(eq(shelfToolCreates.id, createId));
   }
 
@@ -216,6 +263,16 @@ export class PostgresToolCreatesRepository extends ToolCreatesRepository {
       return tool ? work(transaction) : false;
     });
   }
+}
+
+/** What is left once a request ended: telling a tool that asked it in the background, as no call waits. */
+export function untoldIfAnswered({
+  openedBy,
+  answeredAt,
+}: Pick<typeof shelfToolCreates | typeof shelfToolWorkChanges, "openedBy" | "answeredAt">) {
+  return sql<
+    "untold" | null
+  >`case when ${openedBy} is null and ${answeredAt} is not null then 'untold' end`;
 }
 
 function entryOf(row: CreateRow): ToolCreateEntry {

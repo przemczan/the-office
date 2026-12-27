@@ -2,7 +2,6 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   shelfToolAccessEntry,
   type ShelfTool,
-  type ShelfToolAccessKey,
   type ShelfToolAccessSetting,
   type ShelfToolAskedAccess,
   type ShelfToolBackground,
@@ -11,12 +10,8 @@ import {
   type ShelfToolVersion,
 } from "@the-office/contracts";
 import { shelfToolAsksWords } from "../../shell/shelf-tool-words.ts";
+import { sitesAllowedFor } from "./named-sites.ts";
 import { isSameSchedule } from "./schedule-words.ts";
-
-/** Whether an access lets the tool read something, which it could send on. */
-export function isReading({ key }: { readonly key: ShelfToolAccessKey }): boolean {
-  return shelfToolAccessEntry(key).isReading;
-}
 
 /** The setting an access starts at on a review: a create at Asked first, Files at what is asked. */
 export function startingSetting({ key, asks }: ShelfToolAskedAccess): ShelfToolAccessSetting {
@@ -38,31 +33,40 @@ export function startingTimes(
 /** What of the version's access the tool is allowed now. */
 export function allowedAlready(
   tool: ShelfTool,
-  { asksFor }: ShelfToolVersion,
+  version: ShelfToolVersion,
 ): readonly ShelfToolAskedAccess[] {
-  return asksFor.filter((asked) => isAllowed(tool, asked));
+  return version.asksFor.filter((asked) => isAllowed(tool, version, asked));
 }
 
 /** What the version asks for beyond what the tool is allowed now. */
 export function askedBeyond(
   tool: ShelfTool,
-  { asksFor }: ShelfToolVersion,
+  version: ShelfToolVersion,
 ): readonly ShelfToolAskedAccess[] {
-  return asksFor.filter((asked) => !isAllowed(tool, asked));
+  return version.asksFor.filter((asked) => !isAllowed(tool, version, asked));
 }
 
 /** The sites a version names that a held tool may not reach, or the whole internet when it names none. */
 export function sitesBeyond(
-  { sites: now }: ShelfTool,
-  { sites: named }: ShelfToolVersion,
+  tool: ShelfTool,
+  version: ShelfToolVersion,
 ): readonly ShelfToolNamedSite[] | "whole-internet" {
-  if (now === null) return [];
-  if (named === null) return "whole-internet";
-  return named.filter((asked) => !now.some(({ site, allowed }) => allowed && site === asked.site));
+  const allowed = sitesAllowedFor(tool, version);
+  if (allowed === null) return [];
+  if (version.sites === null) return "whole-internet";
+  return version.sites.filter(({ site }) => !allowed.includes(site));
 }
 
-/** Read only allowed isn't enough for a version that asks for Read and write. */
-function isAllowed({ access }: ShelfTool, { key, asks }: ShelfToolAskedAccess): boolean {
+/**
+ * Whether it is allowed now, by no maker of the version's own. Read only allowed isn't enough for a
+ * version that asks for Read and write.
+ */
+function isAllowed(
+  { access }: ShelfTool,
+  { givenByItsMakers }: ShelfToolVersion,
+  { key, asks }: ShelfToolAskedAccess,
+): boolean {
+  if (givenByItsMakers.access.includes(key)) return false;
   return access.some(
     ({ key: given, setting }) =>
       given === key && setting !== "off" && !(asks === "read-and-write" && setting === "read-only"),

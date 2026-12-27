@@ -91,4 +91,18 @@ describe("FilesSpacesHealthReadings", () => {
       { unreachable: null, lastAnsweredAt: new Date("2003-04-05T11:00:00Z"), spaceLeft: 1_000 },
     ]);
   });
+
+  it("marks an unmounted disk Unreachable, though its empty folder answers a space left", async () => {
+    const files = filesTestbed();
+    const { storage } = await files.addLocal("NAS", "/data/nas");
+    storage.spaceLeftAnswer = 1_000;
+    storage.drop(".office");
+
+    expect(await readingsOf(files).read()).toMatchObject([
+      {
+        unreachable: { error: expect.stringContaining("isn't mounted") },
+        spaceLeft: "not-reported",
+      },
+    ]);
+  });
 });

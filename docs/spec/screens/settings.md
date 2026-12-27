@@ -1,6 +1,6 @@
 # Settings
 
-Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Tool shelf (designed), Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
+Covers: the Settings page and its sections (Pipelines list, Stage templates and their linked Stages, Duties, Skills, MCP servers, Engines, Files spaces, Tool shelf, Users, Signing in, Office identity, Office limits, Office instructions, Prompt templates, Drop reasons, Telemetry, Updates), First-run setup.
 
 ## Where it is
 

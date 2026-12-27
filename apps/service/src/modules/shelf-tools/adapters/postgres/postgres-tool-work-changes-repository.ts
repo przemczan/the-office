@@ -14,9 +14,11 @@ import type {
 import {
   ToolWorkChangesRepository,
   type AnsweredWorkChange,
+  type UntoldWorkChange,
   type WorkChangeAnswer,
   type WorkChangeLimit,
 } from "../../ports/tool-work-changes-repository.js";
+import { untoldIfAnswered } from "./postgres-tool-creates-repository.js";
 import { usedOn } from "./postgres-tool-tokens-repository.js";
 import { shelfTools, shelfToolWorkChanges } from "./shelf-tools.schema.js";
 
@@ -67,6 +69,7 @@ export class PostgresToolWorkChangesRepository extends ToolWorkChangesRepository
         change: content.record === "change" ? content.change : null,
         at,
         firstAt: at,
+        unsettled: change.state === "asked" ? null : "being-made",
       });
       return "added";
     });
@@ -148,7 +151,12 @@ export class PostgresToolWorkChangesRepository extends ToolWorkChangesRepository
       if (!asked) return undefined;
       await transaction
         .update(shelfToolWorkChanges)
-        .set({ state: allow ? "made" : "declined", answeredBy: by, answeredAt: at })
+        .set({
+          state: allow ? "made" : "declined",
+          answeredBy: by,
+          answeredAt: at,
+          unsettled: allow ? "being-made" : asked.openedBy === null ? "untold" : null,
+        })
         .where(eq(shelfToolWorkChanges.id, changeId));
       const { id, version, openedBy, causes } = asked;
       return { id, toolId, version, openedBy, causes, content: contentOf(asked) };
@@ -161,7 +169,47 @@ export class PostgresToolWorkChangesRepository extends ToolWorkChangesRepository
   ): Promise<void> {
     await this.database
       .update(shelfToolWorkChanges)
-      .set({ state: "refused", refusalCode: code, refusal })
+      .set({
+        state: "refused",
+        refusalCode: code,
+        refusal,
+        unsettled: untoldIfAnswered(shelfToolWorkChanges),
+      })
+      .where(eq(shelfToolWorkChanges.id, changeId));
+  }
+
+  async markMade(changeId: string): Promise<void> {
+    await this.database
+      .update(shelfToolWorkChanges)
+      .set({ unsettled: untoldIfAnswered(shelfToolWorkChanges) })
+      .where(eq(shelfToolWorkChanges.id, changeId));
+  }
+
+  unfinished(): Promise<readonly { readonly id: string; readonly toolId: string }[]> {
+    const { id, toolId, unsettled } = shelfToolWorkChanges;
+    return this.database
+      .select({ id, toolId })
+      .from(shelfToolWorkChanges)
+      .where(eq(unsettled, "being-made"));
+  }
+
+  async untold(): Promise<readonly UntoldWorkChange[]> {
+    const { id, toolId, causes, record, recordId, state, answeredAt, unsettled } =
+      shelfToolWorkChanges;
+    const rows = await this.database
+      .select({ id, toolId, causes, record, recordId, state, answeredAt })
+      .from(shelfToolWorkChanges)
+      .where(eq(unsettled, "untold"))
+      .orderBy(asc(answeredAt), asc(id));
+    return rows.flatMap(({ state: ended, recordId: about, answeredAt: at, ...row }) =>
+      at === null ? [] : [{ ...row, about: ended === "made" ? about : null, answeredAt: at }],
+    );
+  }
+
+  async markTold(changeId: string): Promise<void> {
+    await this.database
+      .update(shelfToolWorkChanges)
+      .set({ unsettled: null })
       .where(eq(shelfToolWorkChanges.id, changeId));
   }
 

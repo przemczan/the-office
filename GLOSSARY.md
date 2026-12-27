@@ -941,7 +941,7 @@ What each saved change of a Shelf tool makes: its files and declaration as they 
 _Avoid_: revision, release, build
 
 **Version that waits for you**:
-A Tool version not put in use until the user reviews it, as it asks for more access than the tool has, its maker may not do themselves what the tool may, a person went back to it or made it though it reads an older shape of the saved data, or it was made from one that waits. It is in Needs you, never in Waiting for you. See [2.19](docs/spec/2.19-tool-shelf.md#a-version-that-waits-for-you).
+A Tool version not put in use until the user reviews it, or a person a user allows to gives it what it asks for, as it asks for more access than the tool has, its maker may not do themselves what the tool may, a person went back to it or made it though it reads an older shape of the saved data, or it was made from one that waits. It is in Needs you, never in Waiting for you. See [2.19](docs/spec/2.19-tool-shelf.md#a-version-that-waits-for-you).
 _Avoid_: draft, pending version, Proposal
 
 **Declaration** (of a Shelf tool):
@@ -949,7 +949,7 @@ Its file `tool.json`, part of each Tool version: its page, its background part, 
 _Avoid_: manifest, config
 
 **Tool access**:
-What the users allow one Shelf tool to read and do of The Office, and whether it may reach the home network, starting with nothing; "access" on the tool's own screens. It binds the tool, whoever has it open, as Authority binds a person. See [2.19](docs/spec/2.19-tool-shelf.md#access).
+What the users, or a person a user allows to, let one Shelf tool read and do of The Office, and whether it may reach the home network, starting with nothing; "access" on the tool's own screens. It binds the tool, whoever has it open, as Authority binds a person. See [2.19](docs/spec/2.19-tool-shelf.md#access).
 _Avoid_: Authority (a person's), permissions, scopes
 
 **Home network**:

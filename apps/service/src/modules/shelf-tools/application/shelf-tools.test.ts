@@ -150,7 +150,8 @@ describe("the sites a version names", { timeout: 30_000 }, () => {
       versionInUse: 3,
       sites: ["a.example"],
     });
-    expect((await tools.setSites(id, 3, ["a.example", "b.example"], A_USER)).sites).toHaveLength(2);
+    const allowing = await tools.setSites(id, 3, { site: "b.example", allowed: true }, A_USER);
+    expect(allowing.sites).toHaveLength(2);
     expect(await next(B)).toMatchObject({ versionInUse: 4, sites: ["b.example"] });
   });
 
@@ -159,7 +160,11 @@ describe("the sites a version names", { timeout: 30_000 }, () => {
     expect(await next(undefined)).toMatchObject({ versionInUse: 1, waitingVersion: 2 });
     expect((await tools.waitingVersions()).at(-1)?.asksForSites).toBe("whole-internet");
     expect((await tools.useReviewed(id, 2, { access: {} }, A_USER)).sites).toEqual(["a.example"]);
-    expect((await tools.setSites(id, 2, null, A_USER)).sites).toBeNull();
+    expect((await tools.setSites(id, 2, "whole-internet", A_USER)).sites).toBeNull();
+    // A page read before that shows the one site still: setting it never holds the tool again.
+    await expect(
+      tools.setSites(id, 2, { site: "a.example", allowed: false }, A_USER),
+    ).rejects.toThrow("any address on the internet now");
 
     await tools
       .useReviewed(id, 1, { access: {} }, A_USER)
@@ -943,6 +948,20 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
   });
 });
 
+describe("a tool the release before put in use without its sites", { timeout: 30_000 }, () => {
+  it("is held to them as The Office starts, and one that names none reaches any", async () => {
+    const naming = await namingSites({ "a.example": "Prices." });
+    const open = await namingSites(undefined);
+    const rows = app.get<Database>(DATABASE);
+    await rows.update(shelfTools).set({ sites: null }).where(eq(shelfTools.id, naming.id));
+
+    await tools.onModuleInit();
+
+    expect((await tools.get(naming.id)).sites).toEqual(["a.example"]);
+    expect((await tools.get(open.id)).sites).toBeNull();
+  });
+});
+
 /** A tool that reads Ideas and Tasks, whose version 1 waits. */
 async function readingIdeas() {
   const { id } = await tools.create(
@@ -1048,6 +1067,9 @@ const sitesInRecord = async (id: string) => {
     .where(eq(shelfToolAccessGiven.toolId, id));
   return kept.map(({ sites }) => sites);
 };
+
+const asksFor = async (id: string) =>
+  (await tools.waitingVersions()).find(({ tool }) => tool.id === id)?.asksFor;
 
 describe("a person who gives access", { timeout: 30_000 }, () => {
   const { rights } = BY_CTO;
@@ -1173,5 +1195,97 @@ describe("a person who gives access", { timeout: 30_000 }, () => {
         }),
       ),
     ).toContain("reach the internet");
+  });
+
+  describe("and makes the next version themselves", () => {
+    const BY_PLANNER = { ...PLANNER, threadId: null };
+    const READS = { sites: {}, access: { "read-tasks": "Tasks." } };
+    const tasks = giving(row("read-tasks", { projects: ["one"] }));
+
+    it("waits with what they gave, until a user allowed it with a version", async () => {
+      const id = await waiting(READS);
+      await tools.giveAsPerson(id, 1, tasks, PLANNER);
+
+      expect(await tools.change(id, 1, declaringAsked(READS), BY_PLANNER)).toMatchObject({
+        versionInUse: 1,
+        waitingVersion: 2,
+        access: { "read-tasks": "allowed" },
+      });
+      expect(await asksFor(id)).toEqual(["read-tasks"]);
+
+      const reviewed = await tools.useReviewed(
+        id,
+        2,
+        { access: { "read-tasks": "allowed" } },
+        A_USER,
+      );
+      expect(reviewed).toMatchObject({ versionInUse: 2, access: { "read-tasks": "allowed" } });
+      expect(reviewed.accessGivers["read-tasks"]?.by).toEqual(A_USER);
+      expect(await tools.change(id, 2, declaringAsked(READS), BY_PLANNER)).toMatchObject({
+        versionInUse: 3,
+        waitingVersion: null,
+      });
+    });
+
+    it("goes on waiting when they give it to the version in use and then use their own", async () => {
+      const id = await waiting({});
+      await tools.change(id, 1, declaringAsked(READS), BY_CTO);
+      await tools.useReviewed(id, 2, { access: {} }, A_USER);
+      await tools.change(id, 2, declaringAsked(READS), BY_PLANNER);
+      await tools.giveAsPerson(id, 2, tasks, PLANNER);
+
+      expect(await tools.useVersion(id, 3, PLANNER.author)).toMatchObject({
+        versionInUse: 2,
+        waitingVersion: 3,
+      });
+      expect(await asksFor(id)).toEqual(["read-tasks"]);
+    });
+
+    it("lets another's version through, but not one of their own built on it", async () => {
+      const id = await waiting(READS);
+      await tools.giveAsPerson(id, 1, tasks, PLANNER);
+
+      expect(await tools.change(id, 1, declaringAsked(READS), BY_CTO)).toMatchObject({
+        versionInUse: 2,
+        waitingVersion: null,
+      });
+      expect(await tools.change(id, 2, declaringAsked(READS), BY_PLANNER)).toMatchObject({
+        versionInUse: 2,
+        waitingVersion: 3,
+      });
+    });
+
+    it("runs without what they gave when a user uses it without it", async () => {
+      const id = await waiting(READS);
+      await tools.giveAsPerson(id, 1, tasks, PLANNER);
+      await tools.change(id, 1, declaringAsked(READS), BY_PLANNER);
+
+      expect(await tools.useReviewed(id, 2, { access: {} }, A_USER)).toMatchObject({
+        versionInUse: 2,
+        access: {},
+        projects: {},
+        accessGivers: {},
+      });
+    });
+
+    it("waits for the sites they gave as well", async () => {
+      const declared = { ...READS, sites: { "a.example": "Prices." } };
+      const id = await waiting(declared);
+      await tools.giveAsPerson(id, 1, { ...tasks, sites: ["a.example"] }, PLANNER);
+      await tools.giveAccess(id, 1, "read-tasks", "allowed", A_USER);
+
+      await tools.change(id, 1, declaringAsked(declared), BY_PLANNER);
+      const [version] = (await tools.waitingVersions()).filter(({ tool }) => tool.id === id);
+      expect(version?.asksForSites).toEqual(["a.example"]);
+
+      const { siteGivers, sites } = await tools.useReviewed(
+        id,
+        2,
+        { access: {}, sites: ["a.example"] },
+        A_USER,
+      );
+      expect(sites).toEqual(["a.example"]);
+      expect(siteGivers["a.example"]?.by).toEqual(A_USER);
+    });
   });
 });

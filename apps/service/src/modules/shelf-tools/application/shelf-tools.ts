@@ -20,11 +20,13 @@ import {
 } from "../domain/shelf-tool-events.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import {
+  changedSites,
   chosenSites,
   sitesBeyond,
   sitesInUse,
   type AllowedSites,
   type SitesBeyond,
+  type SitesChange,
 } from "../domain/named-sites.js";
 import {
   installedAppsOfAllowed,
@@ -65,6 +67,7 @@ import {
   type ToolFile,
 } from "../domain/tool-files.js";
 import {
+  countedFor,
   givenByPerson,
   type AccessToGive,
   type GivenByPerson,
@@ -179,8 +182,23 @@ export class ShelfTools implements OnModuleInit {
     private readonly schedule: Schedule,
   ) {}
 
-  onModuleInit(): void {
+  async onModuleInit(): Promise<void> {
     this.schedule.daily(REMOVED_TOOLS_SWEEP, () => this.sweep());
+    await this.holdToNamedSites();
+  }
+
+  /**
+   * Holds each tool to the sites its version in use names. Only the release before, which knows none,
+   * puts such a version in use without them, and The Office was rolled back to it and starts anew.
+   */
+  private async holdToNamedSites(): Promise<void> {
+    const kept = [...(await this.repository.onShelf()), ...(await this.repository.removed())];
+    for (const { id, sites, versionInUse } of kept) {
+      if (sites !== null || versionInUse === null) continue;
+      await this.repository.update(id, ({ tool, versions }) => ({
+        tool: { ...tool, sites: sitesInUse(declarationInUse(tool, versions).sites, tool.sites) },
+      }));
+    }
   }
 
   /** The tools on the shelf, by name. */
@@ -208,16 +226,20 @@ export class ShelfTools implements OnModuleInit {
   /** The versions that wait for the user's review, of the tools on the shelf, made first first. */
   async waitingVersions(): Promise<readonly WaitingToolVersion[]> {
     const waiting = await this.repository.waiting();
-    return waiting.map(({ tool, version: { number, madeAt, declaration, waitsFor } }) => ({
-      tool,
-      version: number,
-      madeAt,
-      asksFor: askedBeyond(declaration.access, tool.access),
-      asksForSites: sitesBeyond(declaration.sites, tool.sites),
-      waitsFor: waitsFor.map((reason) =>
-        reason.kind === "older-data" ? { ...reason, by: authorWords(reason.by) } : reason,
-      ),
-    }));
+    return waiting.map(({ tool, version, versions }) => {
+      const { number, madeAt, declaration, waitsFor } = version;
+      const counted = countedFor(tool, versions, number, version);
+      return {
+        tool,
+        version: number,
+        madeAt,
+        asksFor: askedBeyond(declaration.access, counted.access),
+        asksForSites: sitesBeyond(declaration.sites, counted.sites),
+        waitsFor: waitsFor.map((reason) =>
+          reason.kind === "older-data" ? { ...reason, by: authorWords(reason.by) } : reason,
+        ),
+      };
+    });
   }
 
   /** A tool on the shelf; one that was removed isn't found. */
@@ -278,6 +300,7 @@ export class ShelfTools implements OnModuleInit {
       installedApps: {},
       people: {},
       accessGivers: {},
+      siteGivers: {},
       tokenLimit: null,
       sites: waits ? null : sitesInUse(saved.declaration.sites, null),
       switchedOff: null,
@@ -346,7 +369,8 @@ export class ShelfTools implements OnModuleInit {
         const placed = putInUseOrWaiting(
           { ...now, tool: { ...tool, lastVersion: number } },
           number,
-          { declaration, waitsFor },
+          { declaration, waitsFor, author, madeFrom, allowed: null },
+          author,
           madeAt,
         );
         return {
@@ -398,7 +422,8 @@ export class ShelfTools implements OnModuleInit {
         secrets,
         by,
       );
-      const change = putInUseOrWaiting(now, version, { ...kept, waitsFor }, this.schedule.now());
+      const at = this.schedule.now();
+      const change = putInUseOrWaiting(now, version, { ...kept, waitsFor }, by, at);
       if (change.tool.waitingVersion !== version) return change;
       if (by.kind === "user") {
         throw new ShelfToolRefused([
@@ -417,9 +442,12 @@ export class ShelfTools implements OnModuleInit {
     by: ShelfToolAuthor,
   ): Promise<ShelfTool> {
     const askable = await this.askableKeys();
-    return this.giving(toolId, by, WAITING_VERSION, (now) =>
-      this.reviewed(now, version, review, askable),
-    );
+    return this.giving(toolId, by, WAITING_VERSION, (now) => {
+      // What the version's own makers gave is the user's to choose again: left out, it is taken away.
+      const kept = keptVersion(now.versions, version);
+      const tool = countedFor(now.tool, now.versions, version, kept);
+      return this.reviewed({ ...now, tool }, version, review, askable);
+    });
   }
 
   /**
@@ -559,17 +587,20 @@ export class ShelfTools implements OnModuleInit {
     );
   }
 
-  /** Allows these sites and no others, of those `version`, the one the user read, names or goes on with. */
+  /**
+   * Allows or not one site of those `version`, the one the user read, names or goes on with, the others
+   * as they are now; or allows the whole internet, for a version that names none.
+   */
   setSites(
     toolId: string,
     version: number,
-    chosen: AllowedSites,
+    change: SitesChange,
     by: ShelfToolAuthor,
   ): Promise<ShelfTool> {
     return this.giving(toolId, by, NO_VERSION, ({ tool, versions }) => {
       refuseUnlessInUse(tool, version);
       const { sites: named } = keptVersion(versions, version).declaration;
-      return { tool: { ...tool, sites: chosenSites(named, tool.sites, chosen, version) } };
+      return { tool: { ...tool, sites: changedSites(named, tool.sites, change, version) } };
     });
   }
 
@@ -681,6 +712,7 @@ export class ShelfTools implements OnModuleInit {
         installedApps: {},
         people: {},
         accessGivers: {},
+        siteGivers: {},
         tokenLimit: null,
         sites: tool.sites && [],
         removed: { by, at: this.schedule.now() },
@@ -843,7 +875,13 @@ export class ShelfTools implements OnModuleInit {
     { allowsVersion }: { readonly allowsVersion: boolean },
   ): ToolChange {
     const giver = { by, at: this.schedule.now() };
-    const given = accessGiven(now.tool, changed.tool, giver, allowsVersion);
+    const { versionInUse } = changed.tool;
+    // What a user allows with a version is theirs from then on, also where its maker had given it.
+    const before =
+      allowsVersion && by.kind === "user" && versionInUse !== null
+        ? countedFor(now.tool, now.versions, versionInUse, keptVersion(now.versions, versionInUse))
+        : now.tool;
+    const given = accessGiven(before, changed.tool, giver, allowsVersion);
     return given ? { ...changed, tool: withGiver(changed.tool, given), given } : changed;
   }
 
@@ -927,16 +965,23 @@ function withSecretsSet(
   return by.kind === "person" ? withSecretsLack(reasons) : reasons;
 }
 
-/** The version in use, or waiting when it has a reason to or asks for more access or sites than allowed. */
+/**
+ * The version in use, or waiting when it has a reason to or asks for more access or sites than allowed.
+ * When a person puts it forward, what its own makers gave doesn't count as allowed.
+ */
 function putInUseOrWaiting(
   now: ToolToChange,
   version: number,
-  { declaration, waitsFor }: Pick<VersionToUse, "declaration" | "waitsFor">,
+  kept: VersionToUse,
+  by: ShelfToolAuthor,
   at: Date,
 ): ToolChange {
+  const { declaration, waitsFor } = kept;
+  const { access, sites } =
+    by.kind === "person" ? countedFor(now.tool, now.versions, version, kept) : now.tool;
   return waitsFor.length > 0 ||
-    askedBeyond(declaration.access, now.tool.access).length > 0 ||
-    sitesBeyond(declaration.sites, now.tool.sites).length > 0
+    askedBeyond(declaration.access, access).length > 0 ||
+    sitesBeyond(declaration.sites, sites).length > 0
     ? { tool: { ...now.tool, waitingVersion: version } }
     : inUse(now, version, declaration, at);
 }

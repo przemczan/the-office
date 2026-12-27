@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ShelfTool, ShelfToolSite } from "@the-office/contracts";
+import type { SetShelfToolSites, ShelfTool, ShelfToolSite } from "@the-office/contracts";
 import { Alert, Button, FoldButton } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { setShelfToolSites, shelfToolQueries } from "../../api/shelf-tools.ts";
@@ -14,7 +14,16 @@ const REFUSED_SITES_SHOWN = 5;
 
 /** The Access tab's Where it can send things, over the home network's own row. */
 export function WhereItCanSend({ tool }: { readonly tool: ShelfTool }): ReactNode {
-  const { versionInUse, access, sites } = tool;
+  const { versionInUse, waitingVersion, access, sites } = tool;
+  if (versionInUse === null) {
+    return (
+      <p>
+        No version is in use yet, so it can't send anything anywhere.
+        {waitingVersion !== null &&
+          ` The review of version ${waitingVersion} shows where it could.`}
+      </p>
+    );
+  }
   const asksForHome = access.some(({ key }) => key === "reach-home-network");
   return (
     <>
@@ -24,14 +33,10 @@ export function WhereItCanSend({ tool }: { readonly tool: ShelfTool }): ReactNod
           is nothing to allow for it. The Office itself and its workstation are never reachable.
         </p>
       ) : (
-        <NamedSites tool={tool} sites={sites} />
+        <NamedSites tool={tool} version={versionInUse} sites={sites} />
       )}
       {!asksForHome && (
-        <p>
-          {versionInUse === null
-            ? "No version is in use yet, so it can't reach your home network."
-            : `Version ${versionInUse} doesn't ask for your home network, so it can't reach it.`}
-        </p>
+        <p>Version {versionInUse} doesn't ask for your home network, so it can't reach it.</p>
       )}
     </>
   );
@@ -40,16 +45,19 @@ export function WhereItCanSend({ tool }: { readonly tool: ShelfTool }): ReactNod
 /** The sites a held tool names, each allowed or not from its next request on. */
 function NamedSites({
   tool,
+  version,
   sites,
 }: {
   readonly tool: ShelfTool;
+  /** The version in use. */
+  readonly version: number;
   readonly sites: readonly ShelfToolSite[];
 }): ReactNode {
-  const setting = useToolChange(tool.id, (change: { version: number; sites: string[] | null }) =>
+  const setting = useToolChange(tool.id, (change: SetShelfToolSites) =>
     setShelfToolSites(tool.id, change),
   );
+  const changing = setting.isPending ? setting.variables : undefined;
   const allowed = allowedSites(tool) ?? [];
-  const version = tool.versionInUse;
   const namesNone = tool.versions.find(({ number }) => number === version)?.sites === null;
   const limits = openLimits(
     tool.access.filter((row) => row.setting !== "off"),
@@ -59,27 +67,27 @@ function NamedSites({
     <>
       <p>It can send things to {sentToWords(allowed).where}.</p>
       {setting.error && <RefusalAlert title="Its sites weren't changed" error={setting.error} />}
-      {version !== null && sites.length > 0 && (
+      {sites.length > 0 && (
         <ul className="tool-access-rows">
-          {sites.map(({ site, reason }) => (
+          {sites.map(({ site, reason, allowed: isAllowed }) => (
             <SiteRow
               key={site}
               site={site}
               reason={reason}
-              allowed={(setting.isPending
-                ? (setting.variables.sites ?? allowed)
-                : allowed
-              ).includes(site)}
+              allowed={
+                changing && "site" in changing && changing.site === site
+                  ? changing.allowed
+                  : isAllowed
+              }
               onChange={(allow) => {
-                if (setting.isPending) return;
-                const others = allowed.filter((each) => each !== site);
-                setting.mutate({ version, sites: allow ? [...others, site] : others });
+                // This site alone: another user may have set the others since they were read.
+                if (!setting.isPending) setting.mutate({ version, site, allowed: allow });
               }}
             />
           ))}
         </ul>
       )}
-      {version !== null && namesNone && (
+      {namesNone && (
         <Alert
           tone="warning"
           title={`Version ${version} names no sites`}
@@ -87,7 +95,7 @@ function NamedSites({
             <Button
               size="sm"
               variant="secondary"
-              loading={setting.isPending && setting.variables.sites === null}
+              loading={changing !== undefined && "sites" in changing}
               disabled={setting.isPending}
               onClick={() => setting.mutate({ version, sites: null })}
             >

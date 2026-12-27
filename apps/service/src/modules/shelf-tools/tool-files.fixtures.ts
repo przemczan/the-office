@@ -19,6 +19,7 @@ import {
   type FolderMove,
   type FolderMoved,
   type FolderPlace,
+  type FolderRename,
   type FolderSize,
   type StoredFolder,
 } from "./ports/tool-file-store.js";
@@ -61,15 +62,24 @@ export class FilesInMemory extends ToolFileStore {
     ]),
   );
   readonly folders = new Map<string, KeptInMemory>();
+  /** The folders deleted outside The Office, by their ids. */
+  readonly gone = new Set<string>();
   /** Who made each change, with what it was. */
   readonly changes: { readonly what: string; readonly by: FolderChanger }[] = [];
   /** Awaited before each move of a whole folder, by the name it moves. */
   beforeMove: (path: string, move: FolderMove) => Promise<FolderMoved | undefined> = () =>
     Promise.resolve(undefined);
+  /** Awaited before each rename, once its landing is told. */
+  beforeRename: () => Promise<FolderMoved | undefined> = () => Promise.resolve(undefined);
   /** Awaited before each write. */
   beforeWrite: () => Promise<void> = () => Promise.resolve();
   settled: FolderMoved | undefined;
+  toolsFolderIds: () => Promise<readonly string[]> = () => Promise.resolve([]);
   leftBehindError: string | null = null;
+
+  knowToolFolders(ids: () => Promise<readonly string[]>): void {
+    this.toolsFolderIds = ids;
+  }
 
   fail(filesSpaceId: string, error: string | null): void {
     const space = this.spaces.get(filesSpaceId)!;
@@ -86,6 +96,16 @@ export class FilesInMemory extends ToolFileStore {
     return Promise.resolve(kept && { folderId, ...kept.place });
   }
 
+  async isGone(folderId: string): Promise<boolean> {
+    const kept = this.folders.get(folderId);
+    if (kept) await this.refuseUnlessAnswering([kept.place.filesSpaceId]);
+    return this.isKnownGone(folderId);
+  }
+
+  isKnownGone(folderId: string): Promise<boolean> {
+    return Promise.resolve(this.gone.has(folderId) || !this.folders.has(folderId));
+  }
+
   async make({ filesSpaceId }: FolderPlace, name: string, by: FolderChanger) {
     await Promise.resolve();
     this.refuseUnreachable(filesSpaceId);
@@ -96,11 +116,19 @@ export class FilesInMemory extends ToolFileStore {
     return { folderId, ...place };
   }
 
-  async rename(folderId: string, name: string, by: FolderChanger): Promise<void> {
-    await Promise.resolve();
+  async rename({ folderId, name, landing }: FolderRename, by: FolderChanger): Promise<FolderMoved> {
     const kept = this.kept(folderId);
-    kept.place = { ...kept.place, path: this.freePath(kept.place.filesSpaceId, name) };
-    this.changes.push({ what: `rename ${kept.place.path}`, by });
+    const { filesSpaceId } = kept.place;
+    if (kept.place.path === `tools/${name}`) {
+      return { state: "moved", filesSpaceId, leftBehind: null };
+    }
+    const to = { filesSpaceId, path: this.freePath(filesSpaceId, name) };
+    await landing({ from: kept.place, to });
+    const ended = await this.beforeRename();
+    if (ended) return ended;
+    kept.place = to;
+    this.changes.push({ what: `rename ${to.path}`, by });
+    return { state: "moved", filesSpaceId, leftBehind: null };
   }
 
   size(folderId: string): Promise<FolderSize> {
@@ -221,7 +249,8 @@ export class FilesInMemory extends ToolFileStore {
 
   private kept(folderId: string): KeptInMemory {
     const kept = this.folders.get(folderId);
-    if (!kept) throw new ToolCallRefused("files-gone", "This tool's folder is gone.");
+    if (!kept || this.gone.has(folderId))
+      throw new ToolCallRefused("files-gone", "This tool's folder is gone.");
     this.refuseUnreachable(kept.place.filesSpaceId);
     return kept;
   }

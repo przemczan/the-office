@@ -177,7 +177,7 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
       return this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
     }
     if (thread.startedByTool && isAlwaysAskedInToolThread(name)) {
-      return this.holdForApproval(call, tool, authority, input, ASK_ME, approval);
+      return this.holdForApproval(call, tool, authority, input, ASK_ME, approval, true);
     }
     if (ruling.kind === "run") {
       return { kind: "run", ...(approval && { ruledOn: approval.boundTo }) };
@@ -264,6 +264,7 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
     input: unknown,
     setting: HardSwitchValue,
     approval: OfficeToolApproval | undefined,
+    usersAlone = approval?.usersAlone,
   ): Promise<OfficeToolRuled> {
     const { sessionId } = call;
     const drafted = await this.registry.draft(name, input).catch(() => undefined);
@@ -284,7 +285,8 @@ export class OfficeToolRulings implements OfficeToolRuling, OnModuleInit {
         ...(subject && { subject }),
         input: redacted.shown,
         callAsSent: { action: name, input: redacted.shown },
-        ...(approval && { usersAlone: approval.usersAlone, facts: approval.facts }),
+        ...(usersAlone !== undefined && { usersAlone }),
+        ...(approval && { facts: approval.facts }),
         ...(approval?.warning !== undefined && { warning: approval.warning }),
       },
     });

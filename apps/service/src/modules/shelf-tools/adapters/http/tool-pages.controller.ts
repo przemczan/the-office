@@ -2,6 +2,7 @@ import { Controller, Get, HttpStatus, Req, Res } from "@nestjs/common";
 import { TOOL_PAGES_PATH } from "@the-office/contracts";
 import type { Request, Response } from "express";
 import { OfficeAddresses } from "../../../../platform/http/office-addresses.js";
+import { OWN_ORIGIN_CONNECTIONS_ONLY } from "../../../../platform/http/sandboxed-html.js";
 import { OpenWithoutSignIn } from "../../../../platform/http/sign-in-guard.js";
 import { ToolPages } from "../../application/tool-pages.js";
 import { toolPageHeaders } from "../../domain/tool-page-policy.js";
@@ -26,6 +27,7 @@ export class ToolPagesController {
   async serve(@Req() request: Request, @Res() response: Response): Promise<void> {
     const [, pass = "", path = ""] = PAGE_ADDRESS.exec(request.originalUrl) ?? [];
     const passAddress = this.passAddress(request, pass);
+    response.set(OWN_ORIGIN_CONNECTIONS_ONLY);
     // As for a held tool until it is known, so an answer without a file is cut off too.
     response.set(toolPageHeaders(passAddress, true));
     const file = await this.pages.file(pass, path);

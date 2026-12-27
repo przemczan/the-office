@@ -11,7 +11,7 @@ export type WaitingToolRequest =
       readonly content: { readonly record: "question" } & WaitingToolQuestion["content"];
     });
 
-/** All that tools asked first in the background and that waits for a user, for Needs you. */
+/** All that tools asked: what waits for a user, for Needs you, and what the last stop left. */
 @Injectable()
 export class ToolRequests {
   constructor(
@@ -19,6 +19,22 @@ export class ToolRequests {
     private readonly questions: ToolQuestions,
     private readonly workChanges: ToolWorkChanges,
   ) {}
+
+  /**
+   * As The Office starts, before any request reaches it: ends what its stop cut short, and tells the
+   * tools how what they asked ended. One kind that fails keeps none of the others back.
+   */
+  async settle(): Promise<void> {
+    const settled = await Promise.allSettled([
+      this.questions.settle(),
+      this.creates.settle(),
+      this.workChanges.settle(),
+    ]);
+    const reasons = settled.flatMap((each): unknown[] =>
+      each.status === "rejected" ? [each.reason] : [],
+    );
+    if (reasons.length > 0) throw new AggregateError(reasons, reasons.map(String).join(" "));
+  }
 
   async waitingRequests(): Promise<readonly WaitingToolRequest[]> {
     const [creates, questions, workChanges] = await Promise.all([

@@ -68,5 +68,6 @@ describe("EventBus", () => {
     await expect(bus.publish(new ThingAdded("lamp"))).resolves.toBeUndefined();
 
     expect(handled).toEqual(["lamp"]);
+    expect(await bus.publishAndCheck(new ThingAdded("lamp"))).toBe(false);
   });
 });

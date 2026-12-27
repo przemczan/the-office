@@ -1,12 +1,13 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import type { FilesSpaceEntry } from "@the-office/contracts";
 import { Dialog, Icon } from "@the-office/ui";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { SignedOut } from "../../api/api-client.ts";
 import { fileContentUrl, filesSpaceQueries } from "../../api/files.ts";
 import { SHOWN_TEXT_LIMIT, type ShownText } from "../../api/work.ts";
 import { entryKindShown } from "../files-spaces/files-space-words.ts";
 import { filesSpaceWhereWords } from "../files-spaces/files-space-link-words.ts";
+import { useLiesInToolFolder } from "../shelf-tools/use-lies-in-tool-folder.ts";
 import { DocumentWindow, shownAsOf, type DocumentShownAs } from "./document-window.tsx";
 import { HtmlPreviewWindow, OpenTheOriginal } from "./html-preview-dialog.tsx";
 import {
@@ -71,6 +72,25 @@ export function FilesSpaceLinkWindow({
     </WithRemoveStep>
   ) : (
     shownIn(NO_REMOVAL)
+  );
+}
+
+/** The window of a link to an HTML file, which shows as text while it lies in a tool's own folder. */
+export function HtmlLinkWindow({
+  file,
+  removal,
+  onClose,
+}: Pick<ComponentProps<typeof FilesSpaceLinkWindow>, "file" | "removal" | "onClose">): ReactNode {
+  const liesInToolFolder = useLiesInToolFolder(file.entry);
+  if (liesInToolFolder === undefined) return null;
+  return (
+    <FilesSpaceLinkWindow
+      file={file}
+      kind={liesInToolFolder ? "text" : "html"}
+      textShownAs="plain-text"
+      removal={removal}
+      onClose={onClose}
+    />
   );
 }
 

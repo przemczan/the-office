@@ -127,11 +127,16 @@ export class ShelfToolDataController {
   @Put("sites")
   async setSites(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
-    @Body(new ContractPipe(setShelfToolSitesSchema)) { version, sites }: SetShelfToolSites,
+    @Body(new ContractPipe(setShelfToolSitesSchema)) change: SetShelfToolSites,
     @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
-    await this.tools.setSites(toolId, version, sites, authorOf(signedIn));
+    await this.tools.setSites(
+      toolId,
+      change.version,
+      "site" in change ? change : "whole-internet",
+      authorOf(signedIn),
+    );
     return this.openTools.response(toolId);
   }
 

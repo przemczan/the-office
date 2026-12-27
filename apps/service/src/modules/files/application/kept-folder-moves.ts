@@ -1,6 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { FilesSpace } from "../domain/files-space.js";
-import { FilesSpaceEntryMoved, type MadeBy } from "../domain/files-space-events.js";
+import {
+  FilesSpaceEntryMoved,
+  FilesSpaceEntryRenamed,
+  type MadeBy,
+} from "../domain/files-space-events.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { FilesSpaceStorageFailure } from "../domain/files-space-storage-failure.js";
 import {
@@ -9,13 +13,14 @@ import {
   type KeptFolderMoved,
   type LeftBehind,
 } from "../domain/kept-folder.js";
-import { pathKey } from "../domain/names.js";
+import { pathKey, storedName } from "../domain/names.js";
 import { StorageFailure } from "../domain/storage-failure.js";
 import {
   FilesSpaceIndexRepository,
   type IndexedEntry,
 } from "../ports/files-space-index-repository.js";
 import type { FilesSpaceStorage } from "../ports/files-space-storage.js";
+import { refuseUnmounted } from "./connection-check.js";
 import { copyAcross, StorageFailuresAs, type CopyProgress } from "./copy-across.js";
 import {
   copyItems,
@@ -24,7 +29,7 @@ import {
   type ItemBelow,
 } from "./copy-folder-across.js";
 import { FilesSpaceBin } from "./files-space-bin.js";
-import { FilesSpaceIndex } from "./files-space-index.js";
+import { FilesSpaceIndex, listWhole } from "./files-space-index.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 import { FilesSpaceTransfers } from "./files-space-transfers.js";
 import { childPath, FilesSpaceWrites, parentPath } from "./files-space-writes.js";
@@ -40,6 +45,12 @@ export interface KeptFolderMove {
   readonly landing: (from: FilesSpacePath, to: FilesSpacePath) => Promise<void>;
   /** Ends the copy between two files; the folder then stays where it was. */
   readonly signal: AbortSignal;
+}
+
+/** A move within one Files space; the folder keeps its name when `name` is left out. */
+interface MoveWithin extends Pick<KeptFolderMove, "landing" | "signal"> {
+  readonly toFolderId: string | null;
+  readonly name?: string;
 }
 
 /** A move between two Files spaces, as read from the index. */
@@ -103,6 +114,23 @@ export class KeptFolderMoves {
       : this.across({ folder, from, to, toFolder, move }, madeBy);
   }
 
+  /** Renames it where it is, as a move within its Files space: a storage may do it by copying. */
+  async rename(
+    folderId: string,
+    name: string,
+    landing: KeptFolderMove["landing"],
+    madeBy: MadeBy,
+  ): Promise<KeptFolderMoved> {
+    const { filesSpace, folder } = await this.paths.place(folderId);
+    const { signal } = new AbortController();
+    return this.within(
+      filesSpace,
+      folder,
+      { toFolderId: folder.parentId, name, landing, signal },
+      madeBy,
+    );
+  }
+
   async settleMove(
     folderId: string,
     from: FilesSpacePath,
@@ -146,7 +174,7 @@ export class KeptFolderMoves {
   private async within(
     filesSpace: FilesSpace,
     folder: IndexedEntry,
-    move: KeptFolderMove,
+    move: MoveWithin,
     madeBy: MadeBy,
   ): Promise<KeptFolderMoved> {
     const from = { filesSpaceId: filesSpace.id, path: folder.path };
@@ -155,6 +183,7 @@ export class KeptFolderMoves {
       filesSpaceId: filesSpace.id,
       entryId: folder.id,
       toFolderId: move.toFolderId,
+      name: move.name,
       onClash: "keep-both",
       onLanding: async (path: string) => {
         refuseCancelled(move.signal);
@@ -184,7 +213,11 @@ export class KeptFolderMoves {
     madeBy: MadeBy,
   ): Promise<KeptFolderMoved> {
     const entry = await this.index.entryAnywhere(folderId);
-    if (entry !== undefined && isAt(entry, to)) return this.moved(folderId, null);
+    // A new case of its name alone is at both ends by its key, so then by its very path.
+    const isPlaced = entry !== undefined && isAt(entry, to);
+    if (isPlaced && (entry.path === to.path || !isAt(entry, from))) {
+      return this.moved(folderId, null);
+    }
     let lying: LyingAt;
     try {
       const filesSpace = await this.writes.filesSpaceOf(from.filesSpaceId);
@@ -247,7 +280,9 @@ export class KeptFolderMoves {
     outcome: CopyOutcome,
   ): Promise<void> {
     const now = await this.index.entryAnywhere(folder.id);
-    if (now === undefined || (await source.stat(now.path))?.kind !== "folder") {
+    if (now === undefined) throw new KeptFolderGone(folder.id);
+    if ((await source.stat(now.path))?.kind !== "folder") {
+      await refuseUnmounted(from, source);
       throw new KeptFolderGone(folder.id);
     }
     if (now.path !== folder.path || now.filesSpaceId !== folder.filesSpaceId) {
@@ -338,7 +373,8 @@ export class KeptFolderMoves {
     // Placed only once all of it is copied, so the source is whole while the index names it.
     if (sourceThere) return this.stayed(restarted(), await this.deleteCopy(to, madeBy));
     if (!landingThere) throw new KeptFolderGone(folderId);
-    return this.endAtLanding(folderId, from, to, restarted(), madeBy);
+    // Nothing shows that the copy is whole, and it may be the only one left: neither placed nor deleted.
+    return this.stayed(restarted(), { ...to, error: this.why(restarted()) });
   }
 
   /** Ends as moved a move whose folder lies whole at its landing, unknown to the index. */
@@ -383,8 +419,7 @@ export class KeptFolderMoves {
       if (error instanceof FilesSpaceNotFound) return false;
       throw error;
     }
-    const stat = await this.storages.withStorage(filesSpace, (storage) => storage.stat(path));
-    return stat?.kind === "folder";
+    return this.storages.withStorage(filesSpace, (storage) => isFolderAt(storage, path));
   }
 
   /** What still lies at a path a move is done with, or may lie there while its storage is away. */
@@ -462,6 +497,18 @@ export class KeptFolderMoves {
     to: FilesSpacePath,
     madeBy: MadeBy,
   ): Promise<void> {
+    if (from.filesSpaceId === to.filesSpaceId && parentPath(from.path) === parentPath(to.path)) {
+      return this.writes.recorded(
+        {
+          change: "rename",
+          entryId: folderId,
+          path: from.path,
+          toPath: to.path,
+          detail: { folderId: wasIn },
+        },
+        new FilesSpaceEntryRenamed(from.filesSpaceId, folderId, from.path, to.path, madeBy),
+      );
+    }
     const toSpace = await this.writes.filesSpaceOf(to.filesSpaceId);
     const placed = await this.index.entry(to.filesSpaceId, folderId);
     await this.writes.recorded(
@@ -521,13 +568,21 @@ export class KeptFolderMoves {
  * the source still does, since a storage that copies deletes the source only once all is copied.
  */
 async function lyingAt(storage: FilesSpaceStorage, from: string, to: string): Promise<LyingAt> {
-  const atSource = (await storage.stat(from))?.kind === "folder";
-  const atLanding = (await storage.stat(to))?.kind === "folder";
+  const atSource = await isFolderAt(storage, from);
+  const atLanding = await isFolderAt(storage, to);
   if (!atSource) return atLanding ? "landing" : "neither";
   if (!atLanding) return "source";
   const landed = new Set((await itemsBelow(storage, to)).map(itemKey));
   const left = await itemsBelow(storage, from);
   return left.every((item) => landed.has(itemKey(item))) ? "landing" : "both";
+}
+
+/** Whether a folder is at a path in its very case: some storages answer a stat in any case. */
+async function isFolderAt(storage: FilesSpaceStorage, path: string): Promise<boolean> {
+  if ((await storage.stat(path))?.kind !== "folder") return false;
+  const name = storedName(path.slice(path.lastIndexOf("/") + 1));
+  const listings = await listWhole(storage, parentPath(path));
+  return listings.some((listing) => storedName(listing.name) === name);
 }
 
 /** Refuses when what is below the folder isn't what was copied, so no later change is deleted. */

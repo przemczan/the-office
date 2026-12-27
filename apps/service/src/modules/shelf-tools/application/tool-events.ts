@@ -100,7 +100,8 @@ export class ToolEvents implements OnModuleInit {
     const listener = (await this.tools.listening()).find(({ tool }) => tool.id === toolId);
     if (!listener?.background.events.includes("request.answered")) return;
     await this.tell(listener, {
-      id: randomUUID(),
+      // The request's own, so an answer told again after a restart is the same event.
+      id: requestId,
       kind: "request.answered",
       record: requestId,
       at: occurredAt,

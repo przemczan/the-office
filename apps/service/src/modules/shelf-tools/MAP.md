@@ -10,7 +10,7 @@
 - The people picked for a tool to ask (`domain/row-people.ts`) and its questions to them (`ToolQuestions` on `shelf_tool_questions`), told by `question.answered`.
 - The tokens of its office day (`ToolTokens` on `shelf_tool_day_use`, `shelf_tool_thread_counts` and `shelf_tool_started_tasks`): its questions, and the Tasks started in their Threads or by the tool.
 - What a tool creates (`ToolCreates` on `shelf_tool_creates`), and changes, drops and starts (`ToolWorkChanges` on `shelf_tool_work_changes`): checked, asked first where set, limited an hour, made by Work and kept in the record.
-- What tools are told of (`ToolEvents`), to the open pages by `ShelfToolTold` and, kept in `shelf_tool_events`, to the background part.
+- What tools are told of (`ToolEvents`): open pages by `ShelfToolTold`, the background part from `shelf_tool_events`.
 - The background runs (`ToolRuns` on `shelf_tool_runs`): when one starts, waits, is stopped or cut. `BackgroundContainers` runs each in Docker, `background-runner.ts` inside.
 - The due times of its schedule (`ToolScheduleClock`). Its Notifications (`ToolNotifications`), and the record (`ToolRecord`), with the open pages' file changes (`FileChanges`).
 - Each tool's own folder (`ToolFolders`): used by `ToolFileCalls`, seen by `ToolFolderViews`, moved by `ToolFolderMoves`.
@@ -43,12 +43,10 @@
 
 - `versionInUse` is null while a tool's first version waits: `runningTool` refuses its calls.
 - `toolBehind()` (`platform/events/`) tells which tool's Thread an Office tool call came from; work that outlives the call leaves it by `runWithToolBehind(undefined, …)`, as the Stages' walk does.
-- A question's end stays on its row (`untold_outcome`) until `tellEnded` told it; `settle`, as The Office starts, ends those whose Thread ended untold.
-- A Thread is counted from its last count, so a late or repeated count changes nothing.
-- `changeFiles` throws its own problems; the declaration's and the references' are returned, for `ShelfTools` to refuse together as one `ShelfToolRefused`.
+- A question's end stays on its row (`untold_outcome`) until told, and so does the end of a create or change (`unsettled`); `ToolRequests.settle`, as The Office starts, ends what the stop cut short.
 - A change is made from the version that waits, else the one in use, checked under the tool's row lock (`refuseUnlessNewest`).
 - A file's bytes are kept once by their hash; the sweep locks their table.
-- `/tool-pages/` is open without sign-in: the pass in the address stands in for it, so telemetry skips it. `localRequestRefusal` lets `Origin: null` through there alone.
+- `/tool-pages/` is open without sign-in: the pass in the address stands in for it, so telemetry skips it; `localRequestRefusal` lets `Origin: null` through there alone.
 - Only `ToolCalls` answers a tool. Which tool calls is The Office's page's word (`OpenedTool`), never in the call itself; the contract's strict schemas refuse a call that names one.
 - `NodeInternet` connects to the address it checked and never looks the name up again, checking a site before its lookup and on each redirect; anything that sends a tool's request goes through it.
 - A tool is held by `sites` (null is the whole internet, an empty list no site), not by its version in use: a version used without the whole internet leaves the sites of before (`sitesInUse`).
@@ -56,18 +54,20 @@
 - Never import Telemetry's module: it reads Notifications, which imports this one, hence the registry.
 - In `OfficeReads` write each answer's fields out, never spread a record, and pass the row's Projects as `SeenProjects`: an empty list is no Project, where a filter elsewhere may take it for every one.
 - `shelf_tools.projects` is for the release before alone, written and read by `previous-release-projects.ts` beside `row_projects`: never an empty list, which fails that release's whole shelf. When that release changed it since, it wins.
+- A new maker lack or event kind is one the release before can't read: `previous-release-versions.ts` stores a version within what it knows, the rest beside.
 - A row's Projects go with its access: `ShelfTool.projects` only ever has rows that are allowed (`projectsOfAllowed`).
-- A create is in the record before Work makes it, and is turned to refused when Work doesn't: none is ever made unrecorded. The limit is counted under the tool's row lock.
+- A create is in the record before Work makes it, and is turned to refused when Work doesn't. The limit is counted under the tool's row lock.
 - A run's tool code may write any line of the runner's conversation: check each as the tool's own. Read it in linear time.
 - A tool's events and runs change under its row lock. `AFTERWARDS` says what becomes of a run's events as it ends; a new end state needs its line there and in `recent`, which counts the failures.
 - A run The Office's own stop ends stays `running` in the database: `cutRunning` ends it at the next start, before any new one.
-- Whether a version waits is decided in one place, `putInUseOrWaiting`; only `useReviewed` (a users-alone route) and `giveAsPerson` put one that waits in use. `waits_for` keeps the reasons, but "asks for more" is worked out each time, as what is allowed changes.
+- Whether a version waits is decided in one place, `putInUseOrWaiting`; only `useReviewed` (a users-alone route) and `giveAsPerson` put one that waits in use. `waits_for` keeps the reasons, but "asks for more" is worked out each time, from `countedFor`: what the version's own makers gave doesn't count.
 - The data's format is the shape the values have, not the version in use's `dataFormat`: they differ until the version converts it, and calls are refused with `convert-first` meanwhile.
-- No row in `shelf_tool_folders`: a folder is made on the next occasion. A row whose folder `locate` doesn't find: it is gone, and only `makeAnew` makes another.
-- Making, renaming and moving a folder run under `ToolFolders.holding`; a write passes `FolderWriteGate`, which a move closes. Making one and setting the tools' folder run under `choosing`.
+- No row in `shelf_tool_folders`: one is made on the next occasion. A gone one (`isGone`, never `locate`) keeps its row until `makeAnew`.
+- Making, renaming and moving a folder run under `ToolFolders.holding`, a write through `FolderWriteGate`; making, renaming, setting the tools' folder and starting a move under `choosing`.
+- A row's landing without `moving` is a rename's.
 - Folder work on an event runs detached: its publisher may hold a lock of Files.
 - A failed query's error holds its parameters, a secret's value among them: `stored-secrets.ts` drops them.
-- The words of a Files refusal name the whole path: never give them to a tool (`files-refusals.ts`).
+- Of Files' refusals only `KeptPathRefused`'s words go to a tool.
 - A new field of `tool.json`, call of `office.js` or limit goes into the guide (`words-for-agents.ts`) in the same change.
 
 ## Spec links
@@ -243,7 +243,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `postgres-saved-data-repository.ts`: PostgresSavedDataRepository
 - `postgres-secret-uses-repository.ts`: PostgresSecretUsesRepository
 - `postgres-shelf-tool-repository.ts`: PostgresShelfToolRepository
-- `postgres-tool-creates-repository.ts`: PostgresToolCreatesRepository
+- `postgres-tool-creates-repository.ts`: PostgresToolCreatesRepository, untoldIfAnswered
 - `postgres-tool-file-changes-repository.ts`: PostgresToolFileChangesRepository
 - `postgres-tool-folder-repository.ts`: PostgresToolFolderRepository
 - `postgres-tool-notifications-repository.ts`: PostgresToolNotificationsRepository
@@ -252,10 +252,12 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `postgres-tool-tokens-repository.ts`: PostgresToolTokensRepository, usedOn
 - `postgres-tool-work-changes-repository.ts`: PostgresToolWorkChangesRepository
 - `previous-release-projects.ts`: OneChoice, StoredRowProjects, oneChoiceOf, rowProjectsOf
-- `shelf-tools.schema.ts`: StoredDeclaration, StoredAccessGivers, shelfTools, shelfToolVersions, shelfToolAccessGiven, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolSecrets, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolWorkChanges, shelfToolQuestions, shelfToolStartedTasks, shelfToolDayUse, shelfToolThreadCounts, shelfToolRefusedSites, shelfToolSecretUses, shelfToolRuns, shelfToolEvents, shelfToolFolders, shelfToolFolderLeftovers, shelfToolFileChanges, shelfToolNotifications
+- `previous-release-versions.ts`: StoredWaitReason, StoredBackground, storedReasons, reasonsOf, storedBackground, backgroundOf
+- `shelf-tools.schema.ts`: StoredDeclaration, StoredAccessGivers, StoredSiteGivers, UnsettledRequest, shelfTools, shelfToolVersions, shelfToolAccessGiven, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolSecrets, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolWorkChanges, shelfToolQuestions, shelfToolStartedTasks, shelfToolDayUse, shelfToolThreadCounts, shelfToolRefusedSites, shelfToolSecretUses, shelfToolRuns, shelfToolEvents, shelfToolFolders, shelfToolFolderLeftovers, shelfToolFileChanges, shelfToolNotifications
 - `stored-data.ts`: Transaction, ToolRow, NEXT_REVISION, sizeOf, savedDataOf, applyDataChange
 - `stored-secrets.ts`: applySecretsChange
-- `tool-rows.ts`: rowOf, toolOf, declarationOf, doneBy
+- `tool-rows.ts`: rowOf, toolOf, declarationOf, storedDeclaration, doneBy
+- Tests: previous-release-versions.test.ts
 
 ### adapters/projects/
 
@@ -326,8 +328,8 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### domain/
 
-- `access-by-person.ts`: RowToGive, AccessToGive, GivingPerson, GivenByPerson, givenByPerson
-- `access-given.ts`: AccessGivers, GivenRow, AccessGiven, giversOfAllowed, accessGiven, withGiver
+- `access-by-person.ts`: RowToGive, AccessToGive, GivingPerson, VersionWork, GivenByPerson, givenByPerson, countedFor
+- `access-given.ts`: AccessGivers, SiteGivers, GivenRow, AccessGiven, giversOfAllowed, giversOfSites, accessGiven, withGiver
 - `address-rules.ts`: AddressPlace, WorkstationNetworks, placeOf, strictestPlace, isSameAddress
 - `author-words.ts`: authorWords
 - `background-limits.ts`: RUN_MS, RUN_MEMORY_MEGABYTES, RUN_PROCESSORS, RUN_PROCESSES, RUN_FILES_MEGABYTES, LOG_LINES, LOG_LINE_LENGTH, MESSAGE_BYTES, RUN_OUTPUT_BYTES, RUN_OUTPUT_LINES, BETWEEN_STARTS_MS, RUNS_AT_ONCE, WAITING_EVENTS, EVENT_TRIES, RUNS_KEPT_DAYS, FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR
@@ -336,9 +338,9 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `declaration.ts`: DECLARATION_FILE, NEWEST_FORMAT, BackgroundPart, Declaration, DECLARATION_DEFAULTS, DeclarationRead, readDeclaration
 - `file-references.ts`: referenceProblems
 - `guide-example.ts`: GUIDE_EXAMPLE
-- `installed-app-read.ts`: AppReading, InstalledAppRead, OfficeInstalledApp, InstalledAppAnswer, isInstalledAppRead
+- `installed-app-read.ts`: APP_READING_MS, AppReading, InstalledAppRead, OfficeInstalledApp, InstalledAppAnswer, isInstalledAppRead
 - `internet-limits.ts`: REQUEST_MS, SENT_BYTES, RECEIVED_BYTES, REDIRECTS, REQUESTS_AT_ONCE, REQUESTS_A_MINUTE
-- `named-sites.ts`: NamedSites, AllowedSites, NAMED_SITES, IsPrivateReading, isPrivateReading, siteNameProblems, siteOf, isAllowedSite, isWrittenAsHome, isIpAddress, SitesBeyond, sitesBeyond, sitesInUse, chosenSites
+- `named-sites.ts`: NamedSites, AllowedSites, NAMED_SITES, IsPrivateReading, isPrivateReading, siteNameProblems, siteOf, isAllowedSite, isWrittenAsHome, isIpAddress, SitesBeyond, sitesBeyond, sitesInUse, SitesChange, changedSites, chosenSites
 - `office-css.ts`: SANS_FONT, MONO_FONT, OFFICE_FONTS, ToolLook, officeCss
 - `office-js.ts`: OFFICE_JS, BACKGROUND_OFFICE_JS
 - `office-read.ts`: OfficeRead, StatsSplit, TaskPlace, TASKS_A_PAGE
@@ -356,7 +358,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `shelf-tool-events.ts`: ShelfToolChanged, ShelfToolDataChanged, ShelfToolRecordChanged, ShelfToolCreateLimitReached, ShelfToolNotified, ShelfToolTold, RequestOutcome, ShelfToolRequestAnswered, ShelfToolQuestionAnswered, ShelfToolTokenLimitReached, ShelfToolTokenLimitRaised, ShelfToolBackgroundStopped, ShelfToolFoldersChanged
 - `shelf-tool-refused.ts`: ShelfToolRefused, ShelfToolNotFound
 - `shelf-tool.ts`: UserMention, ShelfToolAuthor, ShelfToolDetails, BackgroundStopReason, BackgroundStop, DoneBy, ShelfTool, ToolVersion, KEPT_VERSIONS, REMOVED_KEPT_DAYS, deletedForGoodAt, oldestKeptVersion, LineLimits, LINE_LIMITS, checkedDetails, lineProblems, runsInBackground, runsOnSchedule, runsWhileClosed, withNextDue, versionToChange, refuseUnlessNewest
-- `thread-and-attachment-read.ts`: MESSAGES_A_PAGE, ATTACHMENT_TEXT_LENGTH, ATTACHMENT_FILE_BYTES, ThreadHome, AttachmentHome, ThreadOrAttachmentRead, ThreadLine, MessageLine, AttachmentLine, ZipFileLine, ThreadOrAttachmentAnswer, isThreadOrAttachmentRead
+- `thread-and-attachment-read.ts`: MESSAGES_A_PAGE, ATTACHMENT_TEXT_LENGTH, ATTACHMENT_FILE_BYTES, ThreadHome, AttachmentHome, ThreadOrAttachmentRead, ThreadLine, MessageLine, AttachmentLine, ZipFileLine, opensAttachment, ThreadOrAttachmentAnswer, isThreadOrAttachmentRead
 - `token-limit.ts`: refuseWithoutTokenLimit
 - `tool-access.ts`: BACKGROUND_ACCESS, SCHEDULE_ACCESS, FILES_ACCESS, DECLARED_ACCESS_KEYS, accessOfCall, mayNotOf, ToolAccess, AskedFiles, AskedAccess, reasonFor, settingAsked, isAccessKey, askedKeys, withAccess, narrowedTo, askedBeyond, ACCESS_KEYS, FILES_SETTINGS, AccessKey, AccessSetting, FilesSetting
 - `tool-call.ts`: ToolCallRefusalCode, ToolCallRefused, pickedFor, SiteNotNamed, ToolRequest, ToolRequestAnswer, ToolCall
@@ -364,7 +366,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `tool-event.ts`: SCHEDULE_DUE, DECLARED_EVENT_KINDS, accessOfEvent, ToolEvent, isDeclaredEventKind, OfficeEvent, mayBeTold, mayStartRun, TOOL_EVENT_KINDS, ToolEventKind
 - `tool-file.ts`: FILE_CALL_BYTES, ToolFilesCall, isFilesCall, isReadingFiles, FileDeleted, changeMade, ToolFileEntry, FileToOpen, ToolFileRead
 - `tool-files.ts`: ToolFile, ListedFile, TextEdit, WrittenFile, FilesChange, WRITTEN_FILE_BYTES, FETCHED_FILE_BYTES, VERSION_FILES, VERSION_BYTES, OFFICE_FILES, OFFICE_FONTS_FOLDER, pathProblem, textOf, changeFiles
-- `tool-folder.ts`: FolderMoveState, FilesSpacePlace, FolderLanding, ToolFolder, FolderLeftover, ToolFilesEntry, ToolFileChange, isUnderWay, isMoveOpen
+- `tool-folder.ts`: FolderMoveState, FilesSpacePlace, FolderLanding, ToolFolder, FolderLeftover, ToolFilesEntry, ToolFileChange, isMoving, isUnderWay, isMoveOpen
 - `tool-notification.ts`: NOTIFICATION_LENGTH, NOTIFICATIONS_A_DAY, ADDRESS_LENGTH, OpenedRecord, NotificationOpens, ToolTellingCall, ToolNotificationEntry, notificationText, refuseBadAddress
 - `tool-page-policy.ts`: toolPageHeaders
 - `tool-question.ts`: ToolPeopleCall, AskablePerson, QUESTIONS_AN_HOUR, QUESTION_LENGTH, MATERIAL_LENGTH, QuestionText, storableQuestion, refuseBadLength, QuestionSource, QuestionContent, QuestionAskedFirst, ToolQuestionOutcome, ToolQuestionState, NewToolQuestion, RefusedQuestion, refusedQuestion, ToolQuestionEntry, QuestionPlace, WaitingQuestion, QuestionEnding, UntoldQuestion
@@ -399,14 +401,14 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `secret-uses-repository.ts`: SecretUsesRepository
 - `session-makers.ts`: SessionMaker, SessionMakers
 - `shelf-tool-repository.ts`: KeptVersion, ToolWithWaiting, ListeningTool, VersionToUse, ToolToChange, ToolChange, NewVersion, ShelfToolRepository
-- `tool-creates-repository.ts`: CreateLimit, CreateAnswer, AnsweredCreate, ToolCreatesRepository
+- `tool-creates-repository.ts`: CreateLimit, CreateAnswer, AnsweredCreate, UnfinishedCreate, UntoldCreate, ToolCreatesRepository
 - `tool-file-changes-repository.ts`: ToolFileChangesRepository
-- `tool-file-store.ts`: FolderChanger, FolderPlace, StoredFolder, FolderSize, FilesSpaceStanding, FolderMove, FolderMoved, ToolFileStore
+- `tool-file-store.ts`: FolderChanger, FolderPlace, StoredFolder, FolderSize, FilesSpaceStanding, FolderRename, FolderMove, FolderMoved, ToolFileStore
 - `tool-folder-repository.ts`: FolderOfTool, ToolFolderRepository
 - `tool-notifications-repository.ts`: ToolNotificationsRepository
 - `tool-questions-repository.ts`: QuestionLimit, QuestionAnswer, AnsweredQuestion, ToolQuestionsRepository
 - `tool-secrets-repository.ts`: ToolSecretsRepository
 - `tool-threads.ts`: ToolVersionMade, ToolThreads
 - `tool-tokens-repository.ts`: StartedTask, ToolTokensRepository
-- `tool-work-changes-repository.ts`: WorkChangeLimit, WorkChangeAnswer, AnsweredWorkChange, ToolWorkChangesRepository
+- `tool-work-changes-repository.ts`: WorkChangeLimit, WorkChangeAnswer, AnsweredWorkChange, UntoldWorkChange, ToolWorkChangesRepository
 - `tools-folder-setting.ts`: ToolsFolderSetting

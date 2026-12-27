@@ -78,7 +78,7 @@ export function isSameSchedule(one: ToolSchedule, other: ToolSchedule): boolean 
 
 /** The first time after `after` that the schedule, which has no `scheduleProblems`, is due. */
 export function nextDueAfter(schedule: ToolSchedule, after: Date): Date {
-  for (const due of dueTimes(schedule, after)) return due;
+  for (const due of dueTimes(schedule, new Date(after.getTime() + 1))) return due;
   throw new Error("A schedule without problems is always due again.");
 }
 
@@ -93,7 +93,7 @@ export interface DueTimes {
 export function dueSince(schedule: ToolSchedule, firstDue: Date, now: Date): DueTimes {
   let count = 1;
   let last = firstDue;
-  for (const due of dueTimes(schedule, firstDue)) {
+  for (const due of dueTimes(schedule, soonestAfter(firstDue))) {
     if (due > now) return { count, last, next: due };
     count += 1;
     last = due;
@@ -101,21 +101,25 @@ export function dueSince(schedule: ToolSchedule, firstDue: Date, now: Date): Due
   throw new Error("A schedule without problems is always due again.");
 }
 
-/** Every due time after `after`, soonest first, without end; one the clocks repeat comes once. */
-function* dueTimes(schedule: ToolSchedule, after: Date): Generator<Date> {
+/** Every due time from `from` on, soonest first, without end; one the clocks repeat comes once. */
+function* dueTimes(schedule: ToolSchedule, from: Date): Generator<Date> {
   const { times, weekdays } = asTimesOfDay(schedule);
-  let last = after;
+  let soonest = from;
   for (let ahead = 0; ; ahead += 1) {
-    const day = new Date(after.getFullYear(), after.getMonth(), after.getDate() + ahead);
+    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + ahead);
     if (!weekdays.includes(weekdayOf(day))) continue;
     for (const time of times) {
       const due = atTimeOfDay(day, time);
-      // Times the clocks skip all fall on the moment of the change, which is due once.
-      if (due <= last) continue;
-      last = due;
+      // Times the clocks skip all fall on the moment of the change, close to those just after it.
+      if (due < soonest) continue;
+      soonest = soonestAfter(due);
       yield due;
     }
   }
+}
+
+function soonestAfter(due: Date): Date {
+  return new Date(due.getTime() + MINUTES_APART * 60_000);
 }
 
 /** The schedule by its times, earliest first. */

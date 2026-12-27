@@ -89,6 +89,7 @@ async function asked(): Promise<ToolBehind & { readonly thread: Thread }> {
     installedApps: {},
     people: { "ask-people": ["cto"] },
     accessGivers: {},
+    siteGivers: {},
     tokenLimit: 1_000_000,
     sites: [],
     switchedOff: null,
@@ -317,6 +318,16 @@ describe("the tokens of a tool's day", { timeout: 60_000 }, () => {
       .update(toolId, ({ tool }) => ({ tool: { ...tool, tokenLimit: tokenLimit! * 2 } }));
     expect(await refusal(toolId)).toBeUndefined();
     expect(await refusal(randomUUID())).toBeUndefined();
+  });
+
+  it("take in a Task started there again, though a Parked one resumed through the queue before", async () => {
+    const question = await asked();
+    const taskId = randomUUID();
+    await tokens.taskLeftQueue(taskId, true);
+    await tokens.taskEnded(taskId, NOON);
+    await startedThere(question, taskId);
+    await ended(stageThread(taskId), 7);
+    expect(await usedToday(question.toolId)).toBe(10);
   });
 
   it("leave out a Task a user started, and one the queue started as the person's call let it", async () => {

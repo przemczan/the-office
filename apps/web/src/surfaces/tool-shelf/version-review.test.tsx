@@ -268,6 +268,41 @@ describe("a version's review", () => {
     ]);
   });
 
+  it("asks before a press outside loses what was set, and closes at once with nothing set", async () => {
+    const pressOutside = (): void => {
+      for (const type of ["pointerdown", "pointerup", "click"]) {
+        act(() =>
+          review().parentElement?.dispatchEvent(
+            new MouseEvent(type, { bubbles: true, cancelable: true }),
+          ),
+        );
+      }
+    };
+    await opened(ASKS_MORE, { review: 2 });
+    await set(review(), "Read Stats", "Off");
+    pressOutside();
+    expect(shownText(review())).toContain("Close without saving?");
+    await press(review(), "Cancel");
+
+    await set(review(), "Read Stats", "Allowed");
+    pressOutside();
+    await until(() => expect(isReviewOpen()).toBe(false));
+  });
+
+  it("asks again for what the person whose version it is gave, though it is allowed now", async () => {
+    const [asksMore, ...earlier] = ASKS_MORE.versions;
+    const own = { ...asksMore!, asksFor: [PROJECTS] };
+    const givenByItsMakers = { access: [PROJECTS.key], sites: [] };
+    await opened({ ...ASKS_MORE, versions: [own, ...earlier] }, { review: 2 });
+    expect(shownText(review())).not.toContain(PROJECTS.reason);
+
+    closePage();
+    const versions = [{ ...own, givenByItsMakers }, ...earlier];
+    await opened({ ...ASKS_MORE, versions }, { review: 2 });
+    expect(shownText(review())).toContain("It asks for 1 more");
+    expect(shownText(review())).toContain(PROJECTS.reason);
+  });
+
   it("uses the version without what it asks for, or keeps the one in use", async () => {
     const use = `POST ${PATH}/versions/2/use-reviewed`;
     const keep = `POST ${PATH}/versions/2/keep-unused`;

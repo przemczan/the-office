@@ -23,6 +23,7 @@ const TOOL: ShelfTool = {
   installedApps: {},
   people: {},
   accessGivers: {},
+  siteGivers: {},
   tokenLimit: null,
   sites: [],
   switchedOff: null,

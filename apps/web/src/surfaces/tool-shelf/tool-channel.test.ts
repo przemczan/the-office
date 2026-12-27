@@ -20,6 +20,7 @@ const ports: MessagePort[] = [];
 afterEach(() => {
   channel?.close();
   for (const port of ports.splice(0)) port.close();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -205,6 +206,33 @@ describe("a tool's channel", () => {
     expect(pressed).toHaveBeenCalledOnce();
     vi.stubGlobal("navigator", { userActivation: { isActive: false } });
     await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(pressed).toHaveBeenCalledOnce();
+  });
+
+  it("waits out a press on The Office's own page made while it waits, until it is closed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    vi.stubGlobal("navigator", { userActivation: { isActive: true } });
+    open();
+    const { port, heard } = toolsEnd();
+    const follow = async (openLink: string): Promise<void> => {
+      port.postMessage({ openLink });
+      port.postMessage({ id: 1, call: {} });
+      heard.length = 0;
+      await vi.waitFor(() => expect(heard).toHaveLength(1));
+    };
+
+    await follow("https://example.com/a");
+    await vi.advanceTimersByTimeAsync(3_000);
+    window.dispatchEvent(new Event("pointerdown"));
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(pressed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(100);
+    expect(pressed).toHaveBeenCalledOnce();
+
+    window.dispatchEvent(new Event("pointerdown"));
+    await follow("https://example.com/b");
+    channel?.close();
+    await vi.advanceTimersByTimeAsync(6_000);
     expect(pressed).toHaveBeenCalledOnce();
   });
 });

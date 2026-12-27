@@ -190,6 +190,18 @@ describe("the schedule on the Access tab", () => {
     ]);
   });
 
+  it("isn't saved while a time typed isn't added", async () => {
+    const { page } = await opened(SCHEDULED);
+    await press(page, "Friday");
+    await press(page, "Add a time");
+    fill(page.querySelector('input[type="time"]'), "09:00");
+    expect(buttonNamed(page, "Save")?.disabled).toBe(true);
+    expect(buttonNamed(page, "Save")?.title).toBe("Add the time you typed, or clear it.");
+    await press(page, "Add");
+    expect(times(page)).toEqual(["09:00", "18:00"]);
+    expect(buttonNamed(page, "Save")?.disabled).toBe(false);
+  });
+
   it("isn't saved without a time or a day", async () => {
     const { page } = await opened(SCHEDULED);
     await press(page, "Remove 18:00");
@@ -279,6 +291,17 @@ describe("the schedule in a review", () => {
         },
       },
     ]);
+  });
+
+  it("holds the main button while a time typed isn't added, until its row is Off", async () => {
+    await opened(ASKS, {}, "/?review=2");
+    await press(review(), "Add a time");
+    fill(review().querySelector('input[type="time"]'), "09:00");
+    const main = "Allow 1 and use version 2";
+    expect(buttonNamed(review(), main)?.disabled).toBe(true);
+    expect(buttonNamed(review(), main)?.title).toBe("Add the time you typed, or clear it.");
+    await press(review(), "Off");
+    await until(() => expect(buttonNamed(review(), "Use version 2")?.disabled).toBe(false));
   });
 
   it("gives no times with its access at Off, or without what it asks for", async () => {

@@ -134,6 +134,12 @@ describe("a call behind Change Project settings", () => {
   });
 });
 
+const card = {
+  action: "run a command on the workstation",
+  input: { commandLine: "npm test" },
+  callAsSent: { commandLine: "npm test" },
+};
+
 describe("a call behind Workstation commands, which takes no Proposal", () => {
   it("is held for the user where a hand-edited card stores Proposal", async () => {
     const { heldCalls, opened } = heldCallsWith({
@@ -141,11 +147,10 @@ describe("a call behind Workstation commands, which takes no Proposal", () => {
       setting: { kind: "proposal" },
     });
 
-    const outcome = await heldCalls.holdForGroup(
-      "workstationCommands",
-      "Workstation commands",
-      request,
-    );
+    const outcome = await heldCalls.holdForGroup("workstationCommands", "Workstation commands", {
+      ...request,
+      card,
+    });
 
     expect(outcome).toEqual({ kind: "held", waitingOn: "the user" });
     expect(opened).toHaveLength(1);
@@ -157,13 +162,34 @@ describe("a Workstation command in a Thread a Shelf tool started", () => {
   const held = (setting: Setup["setting"], thread: Setup["thread"] = { startedByTool }) =>
     heldCallsWith({ switchKey: "workstationCommands", setting, thread });
   const run = ({ heldCalls }: ReturnType<typeof held>) =>
-    heldCalls.holdForGroup("workstationCommands", "Workstation commands", request);
+    heldCalls.holdForGroup("workstationCommands", "Workstation commands", { ...request, card });
 
   it("always waits on the user, though the card says Allowed", async () => {
     const allowed = held({ kind: "allowed" });
     await expect(run(allowed)).resolves.toEqual({ kind: "held", waitingOn: "the user" });
     expect(allowed.opened).toHaveLength(1);
     await expect(run(held({ kind: "allowed" }, {}))).resolves.toMatchObject({ kind: "proceed" });
+  });
+
+  it("is allowed by the user alone, never by a Consultant the person asked in its own words", async () => {
+    const answered = [
+      anApproval(0, CALL, { answeredBy: "cto" }),
+      aHeldCallApproval(0),
+      anApproval(0),
+    ];
+    const setup = { switchKey: "workstationCommands", setting: { kind: "ask-me" } } as const;
+    const byConsultant = heldCallsWith({
+      ...setup,
+      thread: { startedByTool },
+      answered: [answered[0]!, answered[2]!],
+    });
+    await expect(run(byConsultant)).resolves.toMatchObject({ kind: "held" });
+    expect(byConsultant.opened[0]).toMatchObject({
+      questions: [{ heldCall: { key: CALL, usersAlone: true } }],
+    });
+
+    const byUser = heldCallsWith({ ...setup, thread: { startedByTool }, answered });
+    await expect(run(byUser)).resolves.toMatchObject({ kind: "proceed" });
   });
 
   it("stays refused at Never", async () => {

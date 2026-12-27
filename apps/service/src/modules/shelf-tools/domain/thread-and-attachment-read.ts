@@ -64,6 +64,11 @@ export interface ZipFileLine {
   readonly size: number;
 }
 
+/** Whether the read opens an Attachment's file, which may take tens of MB of memory. */
+export function opensAttachment({ call }: ThreadOrAttachmentRead): boolean {
+  return call.startsWith("attachments.") && call !== "attachments.list";
+}
+
 /** What each read answers, null for a record that isn't there for this tool. */
 export type ThreadOrAttachmentAnswer =
   | { readonly threads: readonly ThreadLine[] | null }

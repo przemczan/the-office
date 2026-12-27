@@ -1,9 +1,10 @@
 import { Injectable, Optional } from "@nestjs/common";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
-import type {
-  AppReading,
-  InstalledAppAnswer,
-  InstalledAppRead,
+import {
+  APP_READING_MS,
+  type AppReading,
+  type InstalledAppAnswer,
+  type InstalledAppRead,
 } from "../domain/installed-app-read.js";
 import { readingsOfApp, ROW_OF_READING } from "../domain/row-installed-apps.js";
 import type { ShelfTool } from "../domain/shelf-tool.js";
@@ -37,7 +38,7 @@ export class InstalledAppReads {
         ? [{ id, name, projectId, projectName, mark, ...readings }]
         : [];
     });
-    return { appName: null, content: { apps } };
+    return { app: null, content: { apps } };
   }
 
   private async read(
@@ -71,9 +72,31 @@ export class InstalledAppReads {
       );
     }
     return {
-      appName: app.name,
-      content: await this.apps.read(appId, reading, { id: tool.id, name: tool.name }),
+      app,
+      content: await inTime(this.apps.read(appId, reading, { id: tool.id, name: tool.name })),
     };
+  }
+}
+
+/** What the reading answers; refused once it takes too long, while the reading itself goes on. */
+async function inTime(reading: Promise<object>): Promise<object> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new ToolCallRefused(
+            "no-answer",
+            `The app didn't answer within ${APP_READING_MS / 1000} seconds.`,
+          ),
+        ),
+      APP_READING_MS,
+    );
+  });
+  try {
+    return await Promise.race([reading, late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

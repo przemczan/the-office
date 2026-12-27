@@ -199,7 +199,12 @@ export class FilesSpaceUploads implements OnApplicationBootstrap {
           folder,
           landing,
           madeBy,
-          () => storage.completeWrite(upload.writeToken, landing.path),
+          () =>
+            Promise.resolve({
+              complete: () => storage.completeWrite(upload.writeToken, landing.path),
+              // Its parts stay, so the upload can be completed again.
+              abort: () => Promise.resolve(),
+            }),
         );
         await this.uploads.remove(upload.id);
         return written;

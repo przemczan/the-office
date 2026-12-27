@@ -28,9 +28,11 @@ export interface RepositoryCount {
   readonly reads: number;
 }
 
-/** How often a run read one Installed app, its status and its logs together, by the app's name. */
+/** How often a run read one Installed app, its status and its logs together. */
 export interface InstalledAppCount {
   readonly name: string;
+  /** Its Project's name, as two Projects may each have an app of one name. */
+  readonly project: string;
   readonly reads: number;
 }
 

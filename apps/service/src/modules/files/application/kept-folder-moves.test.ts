@@ -260,6 +260,22 @@ describe("KeptFolders.moveWhole to another Files space", () => {
     await expectWholeAtSource(spaces);
   });
 
+  it("stays while the old storage's disk isn't mounted, which is no fault of the new one", async () => {
+    const spaces = await twoSpaces();
+    const { files, nas, cloud, source } = spaces;
+    source.drop("tools");
+    source.drop(".office");
+
+    expect(await spaces.moveTo(cloud.id)).toMatchObject({
+      state: "stayed",
+      why: "NAS can't be reached.",
+      unreachable: true,
+      leftBehind: null,
+    });
+    expect((await files.filesSpaces.get(nas.id)).unreachable).not.toBeNull();
+    expect((await files.filesSpaces.get(cloud.id)).unreachable).toBeNull();
+  });
+
   it("throws for a folder that is gone", async () => {
     const spaces = await twoSpaces();
     spaces.source.drop(FROM);
@@ -380,6 +396,22 @@ describe("KeptFolders.settleMove", () => {
     });
   });
 
+  it("never takes a copy for the folder once the source isn't there: it is left, and listed", async () => {
+    const spaces = await twoSpaces();
+    const { kept, from, to, folderId, source, target } = spaces;
+    target.putFile(`${TO}/a.md`, "a");
+    source.drop(FROM);
+
+    expect(await kept.settleMove(folderId, from, to, TOOL)).toEqual({
+      state: "stayed",
+      why: "The Office restarted.",
+      unreachable: false,
+      leftBehind: { ...to, error: "The Office restarted." },
+    });
+    expect(target.textAt(`${TO}/a.md`)).toBe("a");
+    expect(await kept.locate(folderId)).toMatchObject(from);
+  });
+
   it("deletes no copy while the source can't be seen", async () => {
     const spaces = await twoSpaces();
     const { kept, from, to, folderId, source, target } = spaces;
@@ -446,5 +478,81 @@ describe("KeptFolders.settleMove", () => {
     await expect(
       other.kept.settleMove(other.folderId, other.from, other.to, TOOL),
     ).rejects.toBeInstanceOf(KeptFolderGone);
+  });
+});
+
+/** A storage that moves by copying, as S3 does, and fails with one path still to delete. */
+function stoppingPartway({ source }: Spaces, stillAtSource: string) {
+  vi.spyOn(source, "move").mockImplementationOnce(async (from, to) => {
+    await source.copy(from, to);
+    const left = source.things.get(stillAtSource);
+    source.drop(from);
+    source.putFolder(from);
+    if (left) source.things.set(stillAtSource, left);
+    return failing()();
+  });
+}
+
+function rename({ kept, folderId, landings }: Spaces, name = "Radar") {
+  return kept.rename(
+    { folderId, name, landing: async (from, to) => void landings.push([from, to]) },
+    TOOL,
+  );
+}
+
+describe("KeptFolders.rename", () => {
+  const RENAMED = "tools/Radar";
+
+  it("is done when the storage copied all of it and failed deleting the rest", async () => {
+    const spaces = await twoSpaces();
+    stoppingPartway(spaces, `${FROM}/a.md`);
+
+    expect(await rename(spaces)).toMatchObject({
+      state: "moved",
+      folder: { path: RENAMED },
+      leftBehind: spaces.from,
+    });
+    expect(spaces.landings).toEqual([[spaces.from, { ...spaces.from, path: RENAMED }]]);
+    expect(spaces.source.textAt(`${RENAMED}/deep/b.md`)).toBe("bb");
+    expect(spaces.files.history.entries.at(-1)).toMatchObject({
+      change: "rename",
+      path: FROM,
+      toPath: RENAMED,
+    });
+  });
+
+  it("is settled after a restart, whichever end holds all of it", async () => {
+    const done = await twoSpaces();
+    await done.source.copy(FROM, RENAMED);
+    done.source.drop(`${FROM}/a.md`);
+    const to = { ...done.from, path: RENAMED };
+    expect(await done.kept.settleMove(done.folderId, done.from, to, TOOL)).toMatchObject({
+      state: "moved",
+      folder: { folderId: done.folderId, path: RENAMED },
+      leftBehind: done.from,
+    });
+
+    const begun = await twoSpaces();
+    begun.source.putFile(`${RENAMED}/a.md`, "a");
+    const landing = { ...begun.from, path: RENAMED };
+    expect(await begun.kept.settleMove(begun.folderId, begun.from, landing, TOOL)).toMatchObject({
+      state: "stayed",
+      leftBehind: null,
+    });
+    await expectWholeAtSource(begun);
+  });
+
+  it("to a new case alone stays, whole, when a storage blind to case refuses it", async () => {
+    const spaces = await twoSpaces();
+    const { source } = spaces;
+    const stat = source.stat.bind(source);
+    source.stat = (path) => stat(path.replace("tools/release radar", FROM));
+    vi.spyOn(source, "move").mockImplementationOnce(failing());
+
+    expect(await rename(spaces, "release radar")).toMatchObject({
+      state: "stayed",
+      leftBehind: null,
+    });
+    await expectWholeAtSource(spaces);
   });
 });

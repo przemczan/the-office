@@ -1,11 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { RECEIVED_BYTES } from "../domain/internet-limits.js";
 import type { InstalledAppRead } from "../domain/installed-app-read.js";
 import type { OfficeRead } from "../domain/office-read.js";
 import type { RepositoryRead } from "../domain/repository-read.js";
-import type { ThreadOrAttachmentRead } from "../domain/thread-and-attachment-read.js";
+import {
+  opensAttachment,
+  type ThreadOrAttachmentRead,
+} from "../domain/thread-and-attachment-read.js";
 import {
   convertsDataTo,
   refuseBadName,
@@ -72,6 +76,8 @@ type CallOf<Name extends ToolCall["call"]> = Extract<ToolCall, { readonly call: 
 @Injectable()
 export class ToolCalls {
   private readonly requestLimits: RequestLimits;
+  /** By tool: it opens one Attachment at a time, and its other calls for one wait their turn. */
+  private readonly openingAttachment = new KeyedLocks();
 
   constructor(
     private readonly tools: ShelfToolRepository,
@@ -296,8 +302,14 @@ export class ToolCalls {
     opened: OpenedTool,
     asked: ThreadOrAttachmentRead,
   ): Promise<unknown> {
-    const tool = await this.allowed(opened, asked.call);
-    return this.threadsAndAttachments.answer(asked, pickedFor(tool, accessOfCall(asked.call).key));
+    const read = async (): Promise<unknown> => {
+      const tool = await this.allowed(opened, asked.call);
+      return this.threadsAndAttachments.answer(
+        asked,
+        pickedFor(tool, accessOfCall(asked.call).key),
+      );
+    };
+    return opensAttachment(asked) ? this.openingAttachment.run(opened.toolId, read) : read();
   }
 
   private async readInstalledApps(

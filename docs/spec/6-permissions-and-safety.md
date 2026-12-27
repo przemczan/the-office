@@ -22,6 +22,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - Every response of The Office's port says `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`, so no browser guesses a file's type and no address of The Office goes to another site.
 - No other site may frame The Office: every response says `frame-ancestors 'none'`, unless it has a Content-Security-Policy of its own.
 - An HTML Attachment's preview may be framed by The Office's own pages alone ([2.1.2](2.1.2-ideas-and-attachments.md)).
+- An uploaded HTML file, an Attachment's or a Files space's, is served with `Connection-Allowlist: (response-origin)` beside its sandboxing policy, as [a tool's page](2.19.1-tool-access.md#the-ways-round-it) is.
 - The built web app's pages run only The Office's own scripts and the inline one it was built with, by its hash, and no `eval`, except for the one signed-in device whose tab is shared with operate access: while that share is open or within its reconnect window, the pages of that device alone say `'unsafe-eval'` in their scripts' policy, and no other device or request gets it ([2.16](2.16-page-bridge.md#operate-access)).
 - They load images only from The Office itself, `data:` and `blob:`, and send requests and WebSockets only to its own origin.
 - They allow no plugins, no `<base>` and no form posting elsewhere, but to GitHub's website (`OFFICE_GITHUB_URL`), which registering the GitHub App posts its manifest to ([Settings](screens/settings.md)).

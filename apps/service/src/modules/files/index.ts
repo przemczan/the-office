@@ -56,7 +56,12 @@ export {
   FilesSpacesHealthReadings,
   type FilesSpaceHealthReading,
 } from "./application/files-spaces-health-readings.js";
-export { KeptFolders, type KeptFolderMove } from "./application/kept-folders.js";
+export { KeptFolderHolders, type KeptFolderHolder } from "./application/kept-folder-holders.js";
+export {
+  KeptFolders,
+  type KeptFolderMove,
+  type KeptFolderRename,
+} from "./application/kept-folders.js";
 export {
   ToolsFolder,
   type ToolsFolderChoice,
@@ -82,6 +87,7 @@ export {
   FilesSpaceNameTaken,
   FilesSpaceNotFound,
   FilesSpaceRefused,
+  KeptPathRefused,
   KeptReadTooLong,
 } from "./domain/files-space-refused.js";
 export { FilesSpaceStorageFailure } from "./domain/files-space-storage-failure.js";

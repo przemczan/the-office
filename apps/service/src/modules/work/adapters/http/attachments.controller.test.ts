@@ -107,6 +107,7 @@ describe("GET /api/attachments/:id/content", () => {
     expect(response.headers.get("content-security-policy")).toBe(
       "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; frame-ancestors 'self'",
     );
+    expect(response.headers.get("connection-allowlist")).toBe("(response-origin)");
     expect(await response.text()).toBe("<h1>Design</h1>");
     expect((await contentOf(withCharset)).headers.get("content-type")).toBe(
       "text/html; charset=utf-8",

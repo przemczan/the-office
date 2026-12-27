@@ -24,6 +24,8 @@ export interface StartingData {
   /** The newest copy the version can read. */
   readonly copy: ShelfToolDataCopy | undefined;
   readonly choose: (from: "copy" | "now") => void;
+  /** Whether the user chose other data than it starts at. */
+  readonly changed: boolean;
 }
 
 export function useStartingData(tool: ShelfTool, version: ShelfToolVersion): StartingData {
@@ -38,6 +40,7 @@ export function useStartingData(tool: ShelfTool, version: ShelfToolVersion): Sta
     chosen: readsOlderShape ? { copyId: from === "copy" ? (copy?.id ?? null) : null } : undefined,
     copy,
     choose,
+    changed: from !== "copy",
   };
 }
 

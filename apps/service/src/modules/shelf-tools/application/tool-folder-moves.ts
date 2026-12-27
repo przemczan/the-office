@@ -1,11 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { randomUUID } from "node:crypto";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import type { UserMention } from "../domain/shelf-tool.js";
-import { isUnderWay, type FilesSpacePlace } from "../domain/tool-folder.js";
+import { isMoving, isUnderWay, type FilesSpacePlace } from "../domain/tool-folder.js";
 import {
   ToolFileStore,
   type FolderChanger,
@@ -80,12 +79,24 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
       const all = await this.folders.all();
       await this.refuseToolsOwnFolder(choice, all);
       await this.refuseUnlessPossible(choice, all);
-      await this.toolFolders.choosing(async () => {
-        await this.setting.set(choice, user);
-        await this.folders.startMove((await this.folders.all()).map(({ tool }) => tool.id));
-      });
+      await this.toolFolders.choosing(() => this.setAndStartMove(choice, user));
       await this.start();
     });
+  }
+
+  /**
+   * The move is kept first: were The Office stopped between the two, its folders are left for Move
+   * the rest, rather than forgotten beside a tools' folder that is set.
+   */
+  private async setAndStartMove(choice: FolderPlace, user: UserMention): Promise<void> {
+    const all = await this.folders.all();
+    await this.folders.startMove(all.map(({ tool }) => tool.id));
+    try {
+      await this.setting.set(choice, user);
+    } catch (error) {
+      for (const { folder } of all) await this.folders.change(folder, { move: folder.move });
+      throw error;
+    }
   }
 
   /** Moves the folders the last move left into the tools' folder, from wherever each is. */
@@ -97,7 +108,9 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
       const place = await this.setting.current();
       if (!place) throw new ShelfToolRefused(["No folder is chosen for tools yet."]);
       await this.refuseUnlessPossible(place, left);
-      await this.folders.startMove(left.map(({ tool }) => tool.id));
+      await this.toolFolders.choosing(() =>
+        this.folders.startMove(left.map(({ tool }) => tool.id)),
+      );
       await this.start();
     });
   }
@@ -184,14 +197,20 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
       this.logger.error("The move of the tools' folders broke off", error);
     }
     try {
-      await this.folders.leaveWaiting(whyRestStays);
-      await this.folders.clearMoveIfDone();
+      await this.leaveTheRest(whyRestStays);
     } catch (error) {
       this.logger.error("The end of the tools' folders' move wasn't kept", error);
     }
     // Before it is told, so what the user does on it isn't refused as during the move.
     this.running = undefined;
     await this.toolFolders.tell();
+  }
+
+  private leaveTheRest(why: string): Promise<void> {
+    return this.toolFolders.choosing(async () => {
+      await this.folders.leaveWaiting(why);
+      await this.folders.clearMoveIfDone();
+    });
   }
 
   /** Moves one after another until none waits or something ends it; why any still waiting stay. */
@@ -214,7 +233,7 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
   ): Promise<FolderMoved | undefined> {
     return this.alone(tool.id, async () => {
       const from = await this.store.locate(folder.folderId);
-      if (!from) {
+      if (!from || (await this.store.isKnownGone(folder.folderId))) {
         await this.folders.change(folder, { move: { state: "left", why: GONE, landing: null } });
         await this.toolFolders.tell();
         return undefined;
@@ -248,17 +267,7 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
     ended: FolderMoved,
     endedBecause: string | null,
   ): Promise<void> {
-    if (ended.leftBehind) {
-      const { filesSpaceId, path, error } = ended.leftBehind;
-      await this.folders.keepLeftover({
-        id: randomUUID(),
-        toolName: tool.name,
-        filesSpaceId,
-        path,
-        error,
-        at: this.schedule.now(),
-      });
-    }
+    await this.toolFolders.keepLeftBehind(tool, ended);
     await this.folders.change(
       folder,
       ended.state === "moved"
@@ -292,11 +301,11 @@ export class ToolFolderMoves implements OnModuleInit, OnModuleDestroy {
   private async settleInterrupted(): Promise<void> {
     const all = await this.folders.all();
     if (!isUnderWay(all.map(({ folder }) => folder))) return;
-    for (const cut of all.filter(({ folder }) => folder.move?.state === "moving")) {
+    for (const cut of all.filter(({ folder }) => isMoving(folder))) {
       await this.alone(cut.tool.id, () => this.settleOne(cut));
     }
-    await this.folders.leaveWaiting(RESTARTED);
-    await this.folders.clearMoveIfDone();
+    await this.leaveTheRest(RESTARTED);
+    this.toolFolders.moveSettled();
     await this.toolFolders.tell();
   }
 

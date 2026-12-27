@@ -24,6 +24,7 @@ import {
 } from "../ports/files-space-index-repository.js";
 import { FilesSpaceRepository } from "../ports/files-space-repository.js";
 import type { FilesSpaceStorage, StorageListing } from "../ports/files-space-storage.js";
+import { refuseUnmounted } from "./connection-check.js";
 import { FilesSpaceStorages } from "./files-space-storages.js";
 
 /** How many entries a folder's page holds unless its caller asks for another size. */
@@ -71,7 +72,7 @@ export class FilesSpaceIndex {
   async readWhole(filesSpace: FilesSpace, storage: FilesSpaceStorage): Promise<void> {
     const folders: IndexedEntry[] = [await this.index.keepRoot(filesSpace.id, randomUUID())];
     for (let folder = folders.shift(); folder !== undefined; folder = folders.shift()) {
-      const { children } = await this.readFolder(filesSpace.id, folder, storage);
+      const { children } = await this.readFolder(filesSpace, folder, storage);
       for (const child of children) {
         if (child.kind === "folder") folders.push({ ...child, itemCount: null });
       }
@@ -89,17 +90,20 @@ export class FilesSpaceIndex {
   /**
    * Reads one folder again from the storage and answers its entry as it is then; publishes
    * `FilesSpaceFolderChanged` when its entries changed. A folder no longer in the storage leaves
-   * the index, with all below it, and is answered as not found.
+   * the index, with all below it, and is answered as not found, unless its disk may not be mounted.
    */
   async refreshFolder(filesSpace: FilesSpace, folderId: string): Promise<IndexedEntry> {
     const folder = await this.folderOf(filesSpace, folderId);
     let changed: boolean;
     try {
       ({ changed } = await this.storages.withStorage(filesSpace, (storage) =>
-        this.readFolder(filesSpace.id, folder, storage),
+        this.readFolder(filesSpace, folder, storage).catch(async (error: unknown) => {
+          if (isNotFound(error)) await refuseUnmounted(filesSpace, storage);
+          throw error;
+        }),
       ));
     } catch (error) {
-      if (!(error instanceof StorageFailure) || error.kind !== "not-found") throw error;
+      if (!isNotFound(error)) throw error;
       if (folder.parentId === null) throw error;
       await this.forget(filesSpace, folder);
       throw FilesSpaceNotFound.entry(filesSpace.name, folder.id);
@@ -141,7 +145,7 @@ export class FilesSpaceIndex {
       read.add(next.id);
       const folder = await this.index.entry(filesSpace.id, next.id);
       if (folder?.kind !== "folder") continue;
-      const { children, changed } = await this.readFolder(filesSpace.id, folder, storage);
+      const { children, changed } = await this.readFolder(filesSpace, folder, storage);
       if (changed) changedFolders.add(folder.id);
       if (next.deep) {
         toRead.push(
@@ -197,14 +201,16 @@ export class FilesSpaceIndex {
   }
 
   private async readFolder(
-    filesSpaceId: string,
+    filesSpace: FilesSpace,
     folder: IndexedEntry,
     storage: FilesSpaceStorage,
   ): Promise<{ readonly children: readonly EntryToKeep[]; readonly changed: boolean }> {
     const listings = (await listWhole(storage, folder.path)).filter(
       (listing) => folder.path !== "" || listing.name !== OFFICE_FOLDER,
     );
-    const held = await this.index.children(filesSpaceId, folder.id);
+    const held = await this.index.children(filesSpace.id, folder.id);
+    const listed = new Set(listings.map(({ name }) => name));
+    if (held.some(({ name }) => !listed.has(name))) await refuseUnmounted(filesSpace, storage);
     const heldByName = new Map(held.map((entry) => [entry.name, entry]));
     const keys = childKeys(
       folder.pathKey,
@@ -214,7 +220,7 @@ export class FilesSpaceIndex {
       listings.map((listing, at) => ({ listing, key: keys[at] })),
       JUDGED_AT_ONCE,
       ({ listing, key }) =>
-        this.entryOf(storage, filesSpaceId, folder, listing, heldByName.get(listing.name), {
+        this.entryOf(storage, filesSpace.id, folder, listing, heldByName.get(listing.name), {
           key: key?.key ?? "",
           clash: key?.clash ?? false,
         }),
@@ -223,7 +229,7 @@ export class FilesSpaceIndex {
     const changed = !sameEntries(held, children);
     if (changed) {
       const seen = new Set(held.map(({ id }) => id));
-      await this.index.replaceFolder(filesSpaceId, folder.id, children, seen);
+      await this.index.replaceFolder(filesSpace.id, folder.id, children, seen);
     }
     return { children, changed };
   }
@@ -377,6 +383,10 @@ async function inBatches<Item, Result>(
     results.push(...(await Promise.all(items.slice(start, start + atOnce).map(work))));
   }
   return results;
+}
+
+function isNotFound(error: unknown): boolean {
+  return error instanceof StorageFailure && error.kind === "not-found";
 }
 
 function timeOf(date: Date | null): number | null {

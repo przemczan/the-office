@@ -143,7 +143,9 @@ export class ToolFolderViews {
     { filesSpaceId: keptIn, folderId, move }: ToolFolder,
     spaces: Spaces,
   ): Promise<{ readonly folder: ShownFolder; readonly trouble: FilesTrouble | null }> {
-    const at = await this.store.locate(folderId);
+    const at = (await this.store.isKnownGone(folderId))
+      ? undefined
+      : await this.store.locate(folderId);
     const filesSpaceId = at?.filesSpaceId ?? keptIn;
     const space = spaces.get(filesSpaceId);
     const size = at ? await this.store.size(folderId) : { files: 0, bytes: 0, binBytes: 0 };

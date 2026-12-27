@@ -9,6 +9,7 @@ import {
   FilesSpaceRefused,
   FilesSpaceStorageFailure,
   KeptFolderGone,
+  KeptPathRefused,
   KeptReadTooLong,
 } from "../../../files/index.js";
 import { ShelfToolRefused } from "../../domain/shelf-tool-refused.js";
@@ -53,7 +54,7 @@ export function reasonsOf(error: unknown): readonly string[] | undefined {
     : undefined;
 }
 
-/** A Files space's own words name the whole path, which a tool is never told. */
+/** A Files space's own words name whole paths and Projects, which a tool is never told. */
 function toolsRefusal(
   error: unknown,
   { path, toPath = path }: CalledPaths,
@@ -89,8 +90,11 @@ function toolsRefusal(
   if (error instanceof FilesSpaceFileInTheWay) {
     return new ToolCallRefused("wrong-call", `A file is where ${toPath} needs a folder.`);
   }
-  if (error instanceof FilesSpaceRefused) {
+  if (error instanceof KeptPathRefused) {
     return new ToolCallRefused("wrong-call", error.reasons.join(" "));
+  }
+  if (error instanceof FilesSpaceRefused) {
+    return new ToolCallRefused("wrong-call", "The Files space refused it.");
   }
   return undefined;
 }

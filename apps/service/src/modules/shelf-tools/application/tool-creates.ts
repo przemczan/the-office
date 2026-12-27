@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
+import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import {
   ShelfToolCreateLimitReached,
@@ -21,17 +22,20 @@ import {
   refusedTitle,
   storableContent,
   type CreateContent,
+  type CreatedRecord,
   type CreateSource,
   type NewToolCreate,
   type WaitingCreate,
 } from "../domain/tool-create.js";
 import { OfficeCreates } from "../ports/office-creates.js";
-import { OfficeProjects } from "../ports/office-records.js";
+import { OfficeProjects, OfficeWork } from "../ports/office-records.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import { ToolCreatesRepository, type AnsweredCreate } from "../ports/tool-creates-repository.js";
+import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { runningTool } from "./running-tool.js";
 
 export const REFUSED_CREATES_SWEEP = "delete old refused creates from the tools' records";
+
+const TELLING = "tell the tools";
 
 export interface CreatedByTool {
   readonly id: string;
@@ -48,15 +52,19 @@ export interface WaitingRequest extends WaitingCreate {
 /**
  * What a tool creates of The Office's work (spec §2.19, "Creating Ideas and Tasks"): checked against
  * its access, the fire alarm, its Projects and the limit, asked of the user first where they set
- * that, made by Work's own services, and written in the tool's record whichever way it ends.
+ * that, made by Work's own services, and written in the tool's record whichever way it ends. The
+ * answer to one asked in the background is kept until the tool is told.
  */
 @Injectable()
 export class ToolCreates implements OnModuleInit {
+  private readonly locks = new KeyedLocks();
+
   constructor(
     private readonly tools: ShelfToolRepository,
     private readonly creates: ToolCreatesRepository,
     private readonly office: OfficeCreates,
     private readonly projects: OfficeProjects,
+    private readonly work: OfficeWork,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {}
@@ -112,29 +120,58 @@ export class ToolCreates implements OnModuleInit {
     }
     if (recordId === null) {
       await this.events.publish(new ShelfToolRecordChanged(toolId));
-      await this.tellAnswered(asked, null);
+      await this.tellAnswered();
       throw new ToolCallRefused("asked-and-declined", "The user chose not to create it.");
     }
-    let created: CreatedByTool | undefined;
     try {
-      created = await this.createRecorded(createId, asked, asked.content, recordId);
-      return created;
+      return await this.createRecorded(createId, asked, asked.content, recordId);
     } finally {
-      await this.tellAnswered(asked, created?.id ?? null);
+      await this.tellAnswered();
     }
   }
 
-  /** A page's call is answered itself; what a background run asked is told by an event. */
-  private async tellAnswered(asked: AnsweredCreate, created: string | null): Promise<void> {
-    if (asked.openedBy !== null) return;
-    await this.events.publish(
-      new ShelfToolRequestAnswered(
-        asked.toolId,
-        asked.id,
-        { request: "create", created },
-        asked.causes,
-      ),
-    );
+  /**
+   * As The Office starts: what its stop cut short ends as made only when Work has it, never made
+   * anew, and tells the tools what was still to be told.
+   */
+  async settle(): Promise<void> {
+    for (const { id, toolId, record, recordId } of await this.creates.unfinished()) {
+      if (await this.isMade(record, recordId)) await this.creates.markMade(id);
+      else {
+        const refusal = `The Office stopped before the ${RECORD_WORDS[record]} was created.`;
+        await this.creates.turnToRefused(id, { code: "no-answer", refusal });
+      }
+      await this.events.publish(new ShelfToolRecordChanged(toolId));
+    }
+    await this.tellAnswered();
+  }
+
+  private async isMade(record: CreatedRecord, id: string): Promise<boolean> {
+    return record === "task"
+      ? (await this.work.task(id)) !== undefined
+      : (await this.work.ideas()).some((idea) => idea.id === id);
+  }
+
+  /**
+   * Tells the tools the answers to what they asked in the background; a page's call is answered
+   * itself. One at a time, so none is told twice while The Office runs; what couldn't be told is told
+   * again the next time.
+   */
+  private async tellAnswered(): Promise<void> {
+    await this.locks.run(TELLING, async () => {
+      for (const { id, toolId, causes, created, answeredAt } of await this.creates.untold()) {
+        const isTold = await this.events.publishAndCheck(
+          new ShelfToolRequestAnswered(
+            toolId,
+            id,
+            { request: "create", created },
+            causes,
+            answeredAt,
+          ),
+        );
+        if (isTold) await this.creates.markTold(id);
+      }
+    });
   }
 
   /**
@@ -216,17 +253,18 @@ export class ToolCreates implements OnModuleInit {
       const tool = runningTool(await this.tools.find(toolId));
       await this.refuseUnlessAllowed(tool, content);
       await this.office.create(content, recordId, { toolId, name: tool.name, version, openedBy });
-      return { id: recordId };
     } catch (error) {
       const { code, message } =
         error instanceof ToolCallRefused
           ? error
           : new ToolCallRefused("no-answer", "The Office couldn't create it.");
       await this.creates.turnToRefused(createId, { code, refusal: message });
-      throw error;
-    } finally {
       await this.events.publish(new ShelfToolRecordChanged(toolId));
+      throw error;
     }
+    await this.creates.markMade(createId);
+    await this.events.publish(new ShelfToolRecordChanged(toolId));
+    return { id: recordId };
   }
 
   private async recordRefusal(
@@ -246,3 +284,5 @@ export class ToolCreates implements OnModuleInit {
     }
   }
 }
+
+const RECORD_WORDS: Readonly<Record<CreatedRecord, string>> = { idea: "Idea", task: "Task" };

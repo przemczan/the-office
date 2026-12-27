@@ -37,7 +37,13 @@ import { DataToStartWith, useStartingData } from "./data-to-start-with.tsx";
 import { filesTitle, VersionFiles } from "./files-dialog.tsx";
 import { focusFirstNothingPicked, NothingPicked } from "./nothing-picked.tsx";
 import { InstalledAppsPicker } from "./installed-apps-picker.tsx";
-import { openLimits, sentToWords, sitesWithVersion, waysOpenWords } from "./named-sites.ts";
+import {
+  isReading,
+  openLimits,
+  sentToWords,
+  sitesWithVersion,
+  waysOpenWords,
+} from "./named-sites.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import { rowsWithNothingPicked } from "./own-choice.ts";
 import { PeoplePicker } from "./people-picker.tsx";
@@ -45,6 +51,7 @@ import { ProjectsPicker } from "./projects-picker.tsx";
 import { pickingAppsTitle, takesInstalledApps } from "./row-installed-apps.ts";
 import { PICKING_PEOPLE_TITLE, takesPeople, withPeopleThere } from "./row-people.ts";
 import {
+  isNothing,
   NOTHING_PICKED,
   pickedNow,
   pickingTitle,
@@ -53,7 +60,7 @@ import {
   takesProjects,
   type PickTarget,
 } from "./row-projects.ts";
-import { scheduleProblem } from "./schedule-words.ts";
+import { isSameSchedule, scheduleProblem, TIME_NOT_ADDED } from "./schedule-words.ts";
 import { SecretsOfVersion } from "./secrets.tsx";
 import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
 import { limitTyped, needTokenLimit, startingLimit } from "./token-limit-words.ts";
@@ -61,7 +68,6 @@ import { TokenLimitField } from "./token-limit.tsx";
 import {
   allowedAlready,
   askedBeyond,
-  isReading,
   needsReview,
   sitesBeyond,
   startingSetting,
@@ -136,9 +142,11 @@ function ReviewDialog({
     Partial<Record<ShelfToolAccessKey, readonly string[]>>
   >({});
   const [people, setPeople] = useState<Partial<Record<ShelfToolAccessKey, readonly string[]>>>({});
-  const [limitText, setLimitText] = useState(() => tokenCountWords(startingLimit(tool)));
+  // Undefined until the user changes it, so a newer limit is never written over by the one read here.
+  const [changedLimit, setChangedLimit] = useState<string>();
   const [refusedSites, setRefusedSites] = useState<readonly string[]>([]);
   const [times, setTimes] = useState<ShelfToolSchedule>();
+  const [timeTyped, setTimeTyped] = useState(false);
   const [picking, setPicking] = useState<PickingStep>();
   const [pickingApps, setPickingApps] = useState<PickingForRowStep>();
   const [pickingPeople, setPickingPeople] = useState<PickingForRowStep>();
@@ -174,13 +182,16 @@ function ReviewDialog({
     picked === null ? [] : [[key, picked] as const],
   );
   const needsLimit = needTokenLimit(given);
+  const limitText = changedLimit ?? tokenCountWords(startingLimit(tool));
   const typedLimit = { limit: undefined, problem: undefined, ...limitTyped(limitText) };
   // Given as they show, so the tool runs at the times the user read.
+  const timesToStart = startingTimes(tool, version);
   const schedule = given.some(({ key }) => key === "run-on-schedule")
-    ? (times ?? startingTimes(tool, version))
+    ? (times ?? timesToStart)
     : null;
   const limitProblem = needsLimit ? typedLimit.problem : undefined;
-  const timesProblem = schedule ? scheduleProblem(schedule) : undefined;
+  const timesProblem =
+    (schedule ? scheduleProblem(schedule) : undefined) ?? (timeTyped ? TIME_NOT_ADDED : undefined);
   const beyond = sitesBeyond(tool, version);
   const wholeInternet = beyond === "whole-internet";
   const newSites = wholeInternet ? [] : beyond;
@@ -190,6 +201,15 @@ function ReviewDialog({
   const giving = given.length + added.length + (wholeInternet ? 1 : 0);
   const readable = [...already, ...given];
   const limits = sites === null ? [] : openLimits(readable, namesOf(sites));
+  const unsavedChanges =
+    chosenRows.some((row) => row.setting !== startingSetting(row)) ||
+    Object.values(projects).some((picked) => !isNothing(picked)) ||
+    [...Object.values(installedApps), ...Object.values(people)].some(({ length }) => length > 0) ||
+    refusedSites.length > 0 ||
+    (changedLimit !== undefined && changedLimit !== tokenCountWords(startingLimit(tool))) ||
+    (times !== undefined && timesToStart !== null && !isSameSchedule(times, timesToStart)) ||
+    timeTyped ||
+    starting.changed;
 
   const pickFor = (target: PickTarget): void => {
     if (choosing.isPending) return;
@@ -236,7 +256,10 @@ function ReviewDialog({
           projects: Object.fromEntries(toPickFor.map(({ key, projects: picked }) => [key, picked])),
           ...(pickedApps.length > 0 && { installedApps: Object.fromEntries(pickedApps) }),
           ...(pickedPeople.length > 0 && { people: Object.fromEntries(pickedPeople) }),
-          ...(needsLimit && { tokenLimit: typedLimit.limit }),
+          ...(needsLimit &&
+            (changedLimit !== undefined || tool.tokenLimit === null) && {
+              tokenLimit: typedLimit.limit,
+            }),
           ...(beyond.length > 0 && { sites: sites && namesOf(sites) }),
           ...(schedule && { schedule }),
         }),
@@ -334,7 +357,7 @@ function ReviewDialog({
           </span>
         </span>
       }
-      unsavedChanges={false}
+      unsavedChanges={unsavedChanges}
       stacksBarOnPhone
       step={step}
       onClose={onClose}
@@ -453,6 +476,7 @@ function ReviewDialog({
                           onChange={(changed) => {
                             if (!choosing.isPending) setTimes(changed);
                           }}
+                          onTimeTyped={setTimeTyped}
                         />
                       )}
                     </AccessRow>
@@ -477,7 +501,7 @@ function ReviewDialog({
                   <TokenLimitField
                     value={limitText}
                     onChange={(text) => {
-                      if (!choosing.isPending) setLimitText(text);
+                      if (!choosing.isPending) setChangedLimit(text);
                     }}
                   />
                 )}

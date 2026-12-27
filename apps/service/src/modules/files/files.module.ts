@@ -68,6 +68,7 @@ import { FilesSpaceWorksPlaces } from "./application/files-space-works-places.js
 import { FilesSpaceWorktrees } from "./application/files-space-worktrees.js";
 import { FilesSpaceWrites } from "./application/files-space-writes.js";
 import { FilesSpaces } from "./application/files-spaces.js";
+import { KeptFolderHolders } from "./application/kept-folder-holders.js";
 import { KeptFolders } from "./application/kept-folders.js";
 import { KeptFolderMoves } from "./application/kept-folder-moves.js";
 import { KeptFolderPaths } from "./application/kept-folder-paths.js";
@@ -160,6 +161,7 @@ export class FilesModule implements NestModule {
         FilesSpaceCredentialMasks,
         { provide: ProjectSpaceRepository, useClass: PostgresProjectSpaces },
         { provide: ToolsFolderRepository, useClass: PostgresToolsFolder },
+        KeptFolderHolders,
         ToolsFolderGuard,
         { provide: ProjectFolders, useExisting: projectFolders },
         { provide: ProjectNames, useExisting: projectNames },
@@ -218,6 +220,7 @@ export class FilesModule implements NestModule {
         FilesSpaceBin,
         FilesSpaceCopies,
         ProjectSpaces,
+        KeptFolderHolders,
         KeptFolders,
         ToolsFolder,
         FilesSpaceLinkedFrom,

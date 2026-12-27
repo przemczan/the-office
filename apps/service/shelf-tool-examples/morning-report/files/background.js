@@ -10,17 +10,20 @@ async function tellOf(day, path) {
   }
 }
 
-const save = (day) => saveDocument(day, (path) => tellOf(day, path));
+/** Those a run before was cut from saving too, or its folder refused. */
+async function saveAnswered() {
+  for (const { day, state } of await readReports()) {
+    if (state === "answered") await saveDocument(day, (path) => tellOf(day, path));
+  }
+}
 
 office.on("schedule.due", async ({ at }) => {
-  for (const { day, state } of await readReports()) {
-    if (state === "answered") await save(day);
-  }
+  await saveAnswered();
   await askOnce(dayBefore(at));
 });
 
 // The background part alone takes the answer: two of them would write the document twice.
 office.on("question.answered", async (event) => {
-  const day = await takeAnswer(event);
-  if (day) await save(day);
+  await takeAnswer(event);
+  await saveAnswered();
 });

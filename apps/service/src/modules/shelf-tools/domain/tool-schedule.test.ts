@@ -74,6 +74,18 @@ describe("a tool's schedule", () => {
     expect(next(at(["02:30"]), "2026-10-25T00:30:00Z")).toBe("2026-10-26T01:30:00.000Z");
   });
 
+  it("leaves out a time too close after those the clocks skip", () => {
+    // 02:50 is due at the change, 03:00, so 03:05 isn't and 03:20 is.
+    const times = at(["02:50", "03:05", "03:20"]);
+    const atTheChange = new Date("2027-03-28T01:00:00Z");
+    expect(next(times, "2027-03-28T00:00:00Z")).toBe(atTheChange.toISOString());
+    expect(dueSince(times, atTheChange, new Date("2027-03-28T01:06:00Z"))).toEqual({
+      count: 1,
+      last: atTheChange,
+      next: new Date("2027-03-28T01:20:00Z"),
+    });
+  });
+
   it("keeps its times 15 minutes apart, across midnight too", () => {
     const tooClose = ["At least 15 minutes apart."];
     expect(scheduleProblems(at(["06:00", "06:15"]))).toEqual([]);

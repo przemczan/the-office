@@ -49,10 +49,16 @@ interface CurrentRun {
   readonly stop: AbortController;
   /** Whether the tool's code may already run, which the softer ways of the alarm let end. */
   begun: boolean;
-  /** What it was given, once it was: its due times, other events, or both. */
+  /** What it was given: its due times, other events, or both, which stands until `start` tells. */
   given: { readonly dueTimes: boolean; readonly events: boolean };
   stoppedAs?: StopReason;
   over: Promise<void>;
+}
+
+/** What starts a tool's background part now. */
+interface RunsOn {
+  readonly onEvents: boolean;
+  readonly onSchedule: boolean;
 }
 
 /** A tool whose runs wait, though it may run, and why. */
@@ -173,13 +179,9 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
 
   private async toolChanged(toolId: string): Promise<void> {
     if (this.testInstance.on) return;
-    const tool = await this.tools.find(toolId);
-    const onEvents = tool !== undefined && runsInBackground(tool);
-    const onSchedule = tool !== undefined && runsOnSchedule(tool);
+    const { onEvents, onSchedule } = await this.runsOn(toolId);
     const run = this.current.get(toolId);
-    if (run && !(onEvents && run.given.events) && !(onSchedule && run.given.dueTimes)) {
-      stopRun(run, "switched-off");
-    }
+    if (run) stopUnlessAllowed(run, { onEvents, onSchedule });
     if (!onEvents) await this.background.dropWaiting(toolId, "events");
     if (!onSchedule) await this.background.dropWaiting(toolId, "due-times");
     if (onEvents || onSchedule) {
@@ -189,6 +191,14 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
     }
     this.prepared.delete(toolId);
     this.heldBack.delete(toolId);
+  }
+
+  private async runsOn(toolId: string): Promise<RunsOn> {
+    const tool = await this.tools.find(toolId);
+    return {
+      onEvents: tool !== undefined && runsInBackground(tool),
+      onSchedule: tool !== undefined && runsOnSchedule(tool),
+    };
   }
 
   /** Fetches the image as a user allows the tool to run, so its first run needn't wait for it. */
@@ -280,16 +290,18 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
     const started = await this.background.start({ id: run.id, toolId, at });
     // Nothing waits any more, so nothing holds it back either.
     if (!started) return this.letGo(toolId);
+    run.given = {
+      dueTimes: started.events.some(({ kind }) => kind === SCHEDULE_DUE),
+      events: started.events.some(({ kind }) => kind !== SCHEDULE_DUE),
+    };
+    // A switch-off that came before didn't know what the run was given.
+    stopUnlessAllowed(run, await this.runsOn(toolId));
     await this.events.publish(new ShelfToolRecordChanged(toolId));
     await this.runStarted(run, started);
   }
 
   private async runStarted(run: CurrentRun, started: StartedRun): Promise<void> {
     const { tool, version, background, events } = started;
-    run.given = {
-      dueTimes: events.some(({ kind }) => kind === SCHEDULE_DUE),
-      events: events.some(({ kind }) => kind !== SCHEDULE_DUE),
-    };
     const office = new RunOffice(this.calls, {
       toolId: tool.id,
       version,
@@ -345,6 +357,13 @@ export class ToolRuns implements OnModuleInit, OnModuleDestroy {
 
   private async letGo(toolId: string): Promise<void> {
     if (this.heldBack.delete(toolId)) await this.events.publish(new ShelfToolChanged(toolId));
+  }
+}
+
+/** Stops a run once nothing of what it was given may start the tool any more. */
+function stopUnlessAllowed(run: CurrentRun, { onEvents, onSchedule }: RunsOn): void {
+  if (!(onEvents && run.given.events) && !(onSchedule && run.given.dueTimes)) {
+    stopRun(run, "switched-off");
   }
 }
 

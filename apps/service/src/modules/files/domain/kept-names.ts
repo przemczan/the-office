@@ -1,4 +1,4 @@
-import { FilesSpaceRefused } from "./files-space-refused.js";
+import { KeptPathRefused } from "./files-space-refused.js";
 import { NAME_PROBLEM_WORDS, nameProblems, pathProblems, sameName, storedName } from "./names.js";
 
 // The names a kept folder and what is in it go by (spec §2.19.1, "Files").
@@ -9,20 +9,20 @@ const KEPT_NAME_BYTES = 240;
 const REFUSED_CHARACTERS = /[/\\:*?"<>|\p{Cc}]/gu;
 
 /**
- * A path below a kept folder as The Office stores it; refused (`FilesSpaceRefused`) when it is
+ * A path below a kept folder as The Office stores it; refused (`KeptPathRefused`) when it is
  * empty, begins or ends with a `/`, or holds `.`, `..` or a name the name rule refuses, so it never
  * leaves the folder.
  */
 export function keptPath(given: string): string {
   const path = storedName(given);
   const names = path.split("/");
-  if (names.includes("")) throw new FilesSpaceRefused(["A name can't be empty."]);
+  if (names.includes("")) throw new KeptPathRefused(["A name can't be empty."]);
   if (names.some((name) => name === "." || name === "..")) {
-    throw new FilesSpaceRefused([`A path can't hold "." or "..".`]);
+    throw new KeptPathRefused([`A path can't hold "." or "..".`]);
   }
   const problems = pathProblems(path);
   if (problems.length > 0) {
-    throw new FilesSpaceRefused(problems.map((problem) => NAME_PROBLEM_WORDS[problem]));
+    throw new KeptPathRefused(problems.map((problem) => NAME_PROBLEM_WORDS[problem]));
   }
   return path;
 }

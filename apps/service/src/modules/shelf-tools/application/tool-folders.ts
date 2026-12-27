@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
@@ -8,9 +9,9 @@ import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refuse
 import type { ShelfTool, UserMention } from "../domain/shelf-tool.js";
 import { FILES_ACCESS } from "../domain/tool-access.js";
 import { ToolCallRefused } from "../domain/tool-call.js";
-import type { ToolFolder } from "../domain/tool-folder.js";
+import { isMoving, type FolderLanding, type ToolFolder } from "../domain/tool-folder.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import { ToolFileStore, type FolderChanger } from "../ports/tool-file-store.js";
+import { ToolFileStore, type FolderChanger, type FolderMoved } from "../ports/tool-file-store.js";
 import { ToolFolderRepository } from "../ports/tool-folder-repository.js";
 import { ToolsFolderSetting } from "../ports/tools-folder-setting.js";
 
@@ -49,6 +50,9 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit(): void {
+    this.store.knowToolFolders(async () =>
+      (await this.folders.all()).map(({ folder }) => folder.folderId),
+    );
     this.events.subscribe(ShelfToolChanged, ({ toolId }) =>
       this.inBackground(() => this.settle(toolId)),
     );
@@ -85,7 +89,7 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
       const tool = await this.tools.find(toolId);
       if (!tool || tool.removed) throw new ShelfToolNotFound(toolId);
       const folder = await this.folders.find(toolId);
-      if (!folder || (await this.store.locate(folder.folderId))) {
+      if (!folder || !(await this.store.isGone(folder.folderId))) {
         throw new ShelfToolRefused(["This tool's folder isn't gone."]);
       }
       if (!(await this.makeForUser(tool, user))) throw new ShelfToolRefused([NOT_SET]);
@@ -101,6 +105,26 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
   /** Runs `work` while no tool's folder is made in the tools' folder of before or after it. */
   choosing<Result>(work: () => Promise<Result>): Promise<Result> {
     return this.locks.run(TOOLS_FOLDER, work);
+  }
+
+  /** Keeps what a move or a rename left somewhere, to be removed later. */
+  async keepLeftBehind(tool: Pick<ShelfTool, "name">, { leftBehind }: FolderMoved): Promise<void> {
+    if (!leftBehind) return;
+    const { filesSpaceId, path, error } = leftBehind;
+    const at = this.schedule.now();
+    await this.folders.keepLeftover({
+      id: randomUUID(),
+      toolName: tool.name,
+      filesSpaceId,
+      path,
+      error,
+      at,
+    });
+  }
+
+  /** Makes and renames in the background what waited for a move a restart cut to be settled. */
+  moveSettled(): void {
+    this.inBackground(() => this.settleAll());
   }
 
   toolsFolderSet(): Promise<void> {
@@ -177,6 +201,7 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
       if (this.isStopping) return;
       try {
         await this.settle(id);
+        await this.lookFor(id);
       } catch (error) {
         this.waitsForNextOccasion(error);
       }
@@ -187,18 +212,63 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
     return this.holding(toolId, async () => {
       const tool = await this.tools.find(toolId);
       if (!tool || tool.removed) return;
-      const folder = await this.folders.find(toolId);
-      if (folder) await this.renameWithTool(folder, tool);
+      if (await this.folders.find(toolId)) await this.renameWithTool(tool);
       else if (tool.access[FILES_ACCESS]) await this.make(tool, byTool(tool));
     });
   }
 
-  private async renameWithTool(folder: ToolFolder, tool: ShelfTool): Promise<void> {
-    if (folder.namedAfter === tool.name) return;
-    if (!(await this.store.locate(folder.folderId))) return;
-    await this.store.rename(folder.folderId, tool.name, byTool(tool));
-    await this.folders.change(folder, { namedAfter: tool.name });
-    await this.tell();
+  /** Whether it is gone isn't kept, so it is looked for at each start, for its Data tab to say. */
+  private async lookFor(toolId: string): Promise<void> {
+    const folder = await this.folders.find(toolId);
+    if (folder && (await this.store.isGone(folder.folderId))) await this.tell();
+  }
+
+  /**
+   * Run while no tools' folder is chosen and no move of them starts, as either would lose the landing
+   * kept meanwhile. A folder whose move a restart cut waits until that is settled.
+   */
+  private renameWithTool(tool: ShelfTool): Promise<void> {
+    return this.choosing(async () => {
+      const held = await this.folders.find(tool.id);
+      if (!held || isMoving(held)) return;
+      const folder = held.move?.landing
+        ? await this.settleRename(held, held.move.landing, tool)
+        : held;
+      if (!folder || folder.namedAfter === tool.name) return;
+      const { state, why } = folder.move ?? { state: "moved", why: null };
+      const renamed = await this.store.rename(
+        {
+          folderId: folder.folderId,
+          name: tool.name,
+          landing: (landing) => this.folders.change(folder, { move: { state, why, landing } }),
+        },
+        byTool(tool),
+      );
+      if (renamed.state === "stayed") {
+        this.logger.debug(`A tool's folder keeps its name for now: ${renamed.why}`);
+        // Its landing stays kept, as what lies there can't be told until its storage answers.
+        if (renamed.unreachable) return;
+      }
+      await this.keepLeftBehind(tool, renamed);
+      const move = folder.move && { ...folder.move, landing: null };
+      const namedAfter = renamed.state === "moved" ? tool.name : folder.namedAfter;
+      await this.folders.change(folder, { namedAfter, move });
+      await this.tell();
+    });
+  }
+
+  /** Ends a rename a restart cut; undefined while its storage doesn't answer, so it waits for that. */
+  private async settleRename(
+    folder: ToolFolder,
+    landing: FolderLanding,
+    tool: ShelfTool,
+  ): Promise<ToolFolder | undefined> {
+    const ended = await this.store.settleMove(folder.folderId, landing, byTool(tool));
+    if (ended.state === "stayed" && ended.unreachable) return undefined;
+    await this.keepLeftBehind(tool, ended);
+    await this.folders.change(folder, { move: folder.move && { ...folder.move, landing: null } });
+    await this.folders.clearMoveIfDone();
+    return this.folders.find(tool.id);
   }
 
   /** Undefined while no tools' folder is chosen. */
@@ -243,7 +313,7 @@ export class ToolFolders implements OnModuleInit, OnModuleDestroy {
   private waitsForNextOccasion(error: unknown): void {
     if (this.isStopping) return;
     // What a storage refuses is shown where its folder is; anything else is a fault.
-    if (error instanceof ToolCallRefused) {
+    if (error instanceof ToolCallRefused || error instanceof ShelfToolRefused) {
       this.logger.debug(`A tool's folder waits: ${error.message}`);
     } else {
       this.logger.error("A tool's folder wasn't made or renamed", error);

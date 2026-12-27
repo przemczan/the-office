@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Optional, type OnModuleInit } from "@nestjs/common";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { runWithToolBehind } from "../../../platform/events/tool-behind.js";
+import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { officeDayOf } from "../../../platform/office-day.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
@@ -34,14 +35,13 @@ import type { CreatingTool } from "../ports/office-creates.js";
 import { OfficeWork } from "../ports/office-records.js";
 import { OfficeWorkChanges } from "../ports/office-work-changes.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
-import {
-  ToolWorkChangesRepository,
-  type AnsweredWorkChange,
-} from "../ports/tool-work-changes-repository.js";
+import { ToolWorkChangesRepository } from "../ports/tool-work-changes-repository.js";
 import { runningTool } from "./running-tool.js";
 import { ToolTokens } from "./tool-tokens.js";
 
 export const REFUSED_WORK_CHANGES_SWEEP = "delete old refused changes from the tools' records";
+
+const TELLING = "tell the tools";
 
 export interface ChangedByTool {
   readonly id: string;
@@ -59,10 +59,13 @@ export interface WaitingToolWorkChange extends WaitingWorkChange {
  * What a tool changes, drops and starts of The Office's work (spec §2.19.1, "Changing work" and
  * "Starting work"): checked against its access, its Projects, the fire alarm and the limits, asked
  * of the user first where they set that, made by Work's own services, and written in the tool's
- * record whichever way it ends.
+ * record whichever way it ends. The answer to one asked in the background is kept until the tool is
+ * told.
  */
 @Injectable()
 export class ToolWorkChanges implements OnModuleInit {
+  private readonly locks = new KeyedLocks();
+
   constructor(
     private readonly tools: ShelfToolRepository,
     private readonly changes: ToolWorkChangesRepository,
@@ -130,20 +133,30 @@ export class ToolWorkChanges implements OnModuleInit {
     }
     if (!allow) {
       await this.events.publish(new ShelfToolRecordChanged(toolId));
-      await this.tellAnswered(asked, null);
+      await this.tellAnswered();
       throw new ToolCallRefused("asked-and-declined", DECLINED_WORDS[asked.content.record]);
     }
-    let made: ChangedByTool | undefined;
     try {
-      made = await this.makeRecorded(changeId, asked, asked.content, async () => {
+      return await this.makeRecorded(changeId, asked, asked.content, async () => {
         // A Start the user allowed joins the queue under the fire alarm, as their own does.
         if (asked.content.record === "start") this.refuseStartInTestInstance();
         else await this.refuseWhileStopped(asked.content);
       });
-      return made;
     } finally {
-      await this.tellAnswered(asked, made?.id ?? null);
+      await this.tellAnswered();
     }
+  }
+
+  /**
+   * As The Office starts: ends what its stop cut short as not made, as Work can't tell whether it
+   * was, never makes it anew, and tells the tools what was still to be told.
+   */
+  async settle(): Promise<void> {
+    for (const { id, toolId } of await this.changes.unfinished()) {
+      await this.changes.turnToRefused(id, { code: "no-answer", refusal: CUT_SHORT_WORDS });
+      await this.events.publish(new ShelfToolRecordChanged(toolId));
+    }
+    await this.tellAnswered();
   }
 
   /**
@@ -173,13 +186,21 @@ export class ToolWorkChanges implements OnModuleInit {
     });
   }
 
-  /** A page's call is answered itself; what a background run asked is told by an event. */
-  private async tellAnswered(asked: AnsweredWorkChange, about: string | null): Promise<void> {
-    if (asked.openedBy !== null) return;
-    const request = asked.content.record === "start" ? "start" : "change";
-    await this.events.publish(
-      new ShelfToolRequestAnswered(asked.toolId, asked.id, { request, about }, asked.causes),
-    );
+  /**
+   * Tells the tools the answers to what they asked in the background; a page's call is answered
+   * itself. One at a time, so none is told twice while The Office runs; what couldn't be told is told
+   * again the next time.
+   */
+  private async tellAnswered(): Promise<void> {
+    await this.locks.run(TELLING, async () => {
+      for (const { id, toolId, causes, record, about, answeredAt } of await this.changes.untold()) {
+        const request = record === "start" ? "start" : "change";
+        const isTold = await this.events.publishAndCheck(
+          new ShelfToolRequestAnswered(toolId, id, { request, about }, causes, answeredAt),
+        );
+        if (isTold) await this.changes.markTold(id);
+      }
+    });
   }
 
   /** The call with its record; one outside the row's Projects is as unknown as one that isn't there. */
@@ -258,17 +279,18 @@ export class ToolWorkChanges implements OnModuleInit {
       await runWithToolBehind({ toolId, questionId: null, causes, name: tool.name, version }, () =>
         this.office.make(content, creatorOf(tool, source)),
       );
-      return { id: asked.id };
     } catch (error) {
       const { code, message } =
         error instanceof ToolCallRefused
           ? error
           : new ToolCallRefused("no-answer", FAILED_WORDS[asked.record]);
       await this.changes.turnToRefused(changeId, { code, refusal: message });
-      throw error;
-    } finally {
       await this.events.publish(new ShelfToolRecordChanged(toolId));
+      throw error;
     }
+    await this.changes.markMade(changeId);
+    await this.events.publish(new ShelfToolRecordChanged(toolId));
+    return { id: asked.id };
   }
 
   private async recordRefusal(
@@ -299,6 +321,9 @@ const FAILED_WORDS: Readonly<Record<AskedWorkChange["record"], string>> = {
   drop: "The Office couldn't drop it.",
   start: "The Office couldn't start it.",
 };
+
+const CUT_SHORT_WORDS =
+  "The Office stopped before it knew this was done. Look at it before you ask for it again.";
 
 function creatorOf(
   { id, name }: ShelfTool,
