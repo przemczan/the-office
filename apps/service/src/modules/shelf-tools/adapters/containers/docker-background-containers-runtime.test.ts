@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promisify } from "node:util";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   officeLabels,
   REAL_RUNTIME_TEST,
@@ -33,6 +33,7 @@ describe.skipIf(missing !== undefined)(
     const containers = new DockerBackgroundContainers(LABELS);
 
     beforeAll(() => containers.prepare(), REAL_RUNTIME_TEST.timeout);
+    afterEach(() => vi.unstubAllEnvs());
 
     async function run(
       code: string,
@@ -108,6 +109,12 @@ describe.skipIf(missing !== undefined)(
         ],
       });
       expect(await containersLeft()).toBe("");
+    });
+
+    it("has its dates on the office's clock", async () => {
+      vi.stubEnv("TZ", "Asia/Tokyo");
+      const { log } = await run(`office.log(new Date("2026-12-01T22:00:00Z").getHours());`);
+      expect(log).toEqual(["7"]);
     });
 
     it("can't run a program it writes, nor fill the workstation's disk", async () => {

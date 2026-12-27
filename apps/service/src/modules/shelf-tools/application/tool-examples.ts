@@ -4,7 +4,10 @@ import type { ShelfTool } from "../domain/shelf-tool.js";
 import { ExampleTools, type ExampleTool } from "../ports/example-tools.js";
 import { FIRST_VERSION, ShelfTools, type MadeIn } from "./shelf-tools.js";
 
-/** The example tools that come with The Office, each listed while no tool on the shelf is made from it. */
+/**
+ * The example tools that come with The Office, each listed while no tool on the shelf is made from it.
+ * An example made anew takes another key, so a copy of the earlier one doesn't hide it.
+ */
 @Injectable()
 export class ToolExamples {
   constructor(

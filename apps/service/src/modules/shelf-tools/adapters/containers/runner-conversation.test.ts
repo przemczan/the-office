@@ -1,13 +1,8 @@
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ToolCallRefused, type ToolCall } from "../../domain/tool-call.js";
 import type { ToolEvent } from "../../domain/tool-event.js";
 import { ContainersUnavailable } from "../../ports/background-containers.js";
-import { BOOTSTRAP } from "./background-runner.js";
-import { converse, RUN_LIMITS, type RunLimits } from "./runner-conversation.js";
+import { runInNode, type NodeRun } from "./runner-conversation.fixtures.js";
 
 const DONE: ToolEvent = {
   id: "event-1",
@@ -18,58 +13,9 @@ const DONE: ToolEvent = {
   to: "done",
 };
 
-let folder: string;
-beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "background-run-"));
-});
-afterEach(() => rm(folder, { recursive: true, force: true }));
-
-/** Runs the files in a Node of this computer, with the runner a container would get. */
-async function run(
-  files: Readonly<Record<string, string>>,
-  {
-    answer = () => Promise.resolve({}),
-    limits = {},
-    signal = new AbortController().signal,
-    events = [DONE],
-    command = process.execPath,
-  }: {
-    answer?: (call: ToolCall) => Promise<unknown>;
-    limits?: Partial<RunLimits>;
-    signal?: AbortSignal;
-    events?: readonly ToolEvent[];
-    command?: string;
-  } = {},
-) {
-  const log: string[] = [];
-  const child = spawn(command, ["--max-old-space-size=64", "-e", BOOTSTRAP], {
-    cwd: folder,
-    stdio: "pipe",
-  });
-  const ended = new Promise((resolve) => child.once("close", resolve));
-  const end = await converse(
-    child,
-    {
-      runId: "run-1",
-      file: "background.js",
-      events,
-      files: Object.entries(files).map(([path, text]) => ({
-        path,
-        content: new TextEncoder().encode(text),
-        fetchedFrom: null,
-      })),
-    },
-    { answer, log: (line) => log.push(line) },
-    signal,
-    () => {
-      child.kill("SIGKILL");
-      return Promise.resolve();
-    },
-    { ...RUN_LIMITS, ...limits },
-  );
-  await ended;
-  return { end, log };
-}
+/** Runs the files for one Task that is Done, unless the test gives other events. */
+const run = (files: Readonly<Record<string, string>>, options: Partial<NodeRun> = {}) =>
+  runInNode(files, { events: [DONE], ...options });
 
 describe("a background run", () => {
   it("gives the tool each event in turn, waits for its work and keeps what it logs", async () => {

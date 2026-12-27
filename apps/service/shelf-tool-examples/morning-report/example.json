@@ -1,0 +1,6 @@
+{
+  "name": "Morning report",
+  "whatItDoes": "Asks a person at 7:00 to sum up yesterday's Tasks, keeps each report as a document and tells you when it is there.",
+  "icon": "coffee",
+  "colour": "amber"
+}

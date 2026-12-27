@@ -1,0 +1,60 @@
+body {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+p {
+  margin: 0;
+}
+
+label {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#person {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+#status:empty {
+  display: none;
+}
+
+#reports {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#reports li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.report-words {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-words small {
+  display: block;
+}
+
+.problem {
+  color: var(--danger-fg);
+}
+
+.quiet {
+  color: var(--fg-2);
+}

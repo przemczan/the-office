@@ -1,0 +1,70 @@
+body {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+p {
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.row > p,
+.row > div {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#status:empty {
+  display: none;
+}
+
+#apps {
+  display: grid;
+  gap: 12px;
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.card h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.card small {
+  display: block;
+}
+
+.problem {
+  color: var(--danger-fg);
+}
+
+.quiet {
+  color: var(--fg-2);
+}

@@ -13,7 +13,7 @@ import {
   type BackgroundOffice,
   type BackgroundProgram,
 } from "../../ports/background-containers.js";
-import { BOOTSTRAP } from "./background-runner.js";
+import { BOOTSTRAP, officeClock } from "./background-runner.js";
 import { converse, RUN_LIMITS } from "./runner-conversation.js";
 
 const execute = promisify(execFile);
@@ -70,6 +70,7 @@ export function containerArguments(
     "--log-driver=none",
     "--hostname=tool",
     ...PROXY_VARIABLES.map((variable) => `--env=${variable}=`),
+    `--env=TZ=${officeClock().TZ}`,
     // The container's first process, which the tool can't end. As the first itself, Node out of
     // memory would end as if it crashed, since the system ignores its abort there.
     "--entrypoint=timeout",

@@ -1,7 +1,9 @@
+import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 import type { Declaration } from "../../domain/declaration.js";
 import type { ShelfTool } from "../../domain/shelf-tool.js";
 import { EVERYWHERE, inProjects } from "../../shelf-tools.fixtures.js";
+import { codeWords, GUIDE_CODE } from "./guide-code.js";
 import { guideWords, recordWords, toolWords } from "./words-for-agents.js";
 
 const AT = new Date("2026-12-24T09:00:00Z");
@@ -89,6 +91,14 @@ describe("the guide", () => {
     expect(guide).toContain('"Prices key": { "site": "api.example.com", "header": "Authorization"');
     expect(guide).toContain("await office.fetch(address, { method, headers, body, secret })");
     expect(guide).toContain("the tool gets [secret <name>]");
+  });
+
+  it("has a short example of each power, in code that parses", () => {
+    const guide = guideWords();
+    for (const [name, code] of Object.entries(GUIDE_CODE)) {
+      expect(guide).toContain(codeWords(name as keyof typeof GUIDE_CODE));
+      expect(() => new Script(`(async () => {${code}\n})`)).not.toThrow();
+    }
   });
 });
 

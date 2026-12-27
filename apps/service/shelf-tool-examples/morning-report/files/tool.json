@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "page": "index.html",
+  "access": {
+    "read-projects": "To name the Project of each Task in the report.",
+    "read-tasks": "To find the Tasks created, Done or Dropped yesterday.",
+    "ask-people": "To have a person you pick sum them up.",
+    "own-folder": { "setting": "read-and-write", "why": "To keep each report as a document." },
+    "send-notifications": "To tell you when a report is there."
+  },
+  "sites": {},
+  "background": {
+    "file": "background.js",
+    "events": ["question.answered"],
+    "why": "To save the report once the person answers.",
+    "schedule": {
+      "times": ["07:00"],
+      "why": "To have yesterday's report every morning."
+    }
+  }
+}

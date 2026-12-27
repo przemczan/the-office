@@ -305,9 +305,11 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
 
   it("adds an example as a tool of the user's own, listed again once that is removed", async () => {
     const listed = async () =>
-      shelfToolListSchema.parse(await (await send("GET", "/shelf-tools")).json()).examples;
-    const add = "/example-shelf-tools/release-radar/add";
-    expect((await listed()).map(({ key }) => key)).toEqual(["release-radar"]);
+      shelfToolListSchema
+        .parse(await (await send("GET", "/shelf-tools")).json())
+        .examples.map(({ key }) => key);
+    const add = "/example-shelf-tools/project-release-radar/add";
+    expect(await listed()).toEqual(["app-watch", "morning-report", "project-release-radar"]);
 
     const added = await send("POST", add);
 
@@ -315,12 +317,14 @@ describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => 
     const tool = shelfToolSchema.parse(await added.json());
     expect(tool).toMatchObject({ name: "Release radar", versionInUse: null, waitingVersion: 1 });
     expect(tool.versions[0]).toMatchObject({ madeBy: "Ann Lee", thread: null, waitsFor: [] });
-    expect(await listed()).toEqual([]);
+    expect(await listed()).toEqual(["app-watch", "morning-report"]);
     expect((await send("POST", add)).status).toBe(422);
 
     await send("DELETE", `/shelf-tools/${tool.id}`);
-    expect((await call("list_shelf_tools", {})).text).toContain("key release-radar");
-    expect(await call("add_example_shelf_tool", { example: "release-radar" })).toMatchObject({
+    expect((await call("list_shelf_tools", {})).text).toContain("key project-release-radar");
+    expect(
+      await call("add_example_shelf_tool", { example: "project-release-radar" }),
+    ).toMatchObject({
       isError: false,
     });
     expect(chat.cards.at(-1)).toMatchObject({ toolName: "Release radar", version: 1 });

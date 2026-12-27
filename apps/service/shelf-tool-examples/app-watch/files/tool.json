@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "page": "index.html",
+  "access": {
+    "read-installed-app-status": "To see which app is unhealthy.",
+    "read-installed-app-logs": "To look for errors in the logs.",
+    "create-tasks": "To make a Bug Task for each new problem, in the app's Project.",
+    "open-records": "To open a problem's Task."
+  },
+  "sites": {},
+  "background": {
+    "file": "background.js",
+    "events": ["request.answered"],
+    "why": "To know which Tasks you let it make when it asks you first.",
+    "schedule": {
+      "every": 30,
+      "why": "To notice an error soon after it appears."
+    }
+  }
+}

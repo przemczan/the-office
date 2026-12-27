@@ -107,6 +107,7 @@ import {
   type WorkChangeEntry,
   type WorkChangeKind,
 } from "../../domain/tool-work-change.js";
+import { codeWords } from "./guide-code.js";
 import type { AccessGivenEntry } from "../../ports/access-given-repository.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
@@ -482,7 +483,9 @@ office.ask puts a question to a person of The Office, an Agent such as the CTO, 
 - The page that asked gets the event while it is open. For the background part, or an answer that comes once the page is closed, declare question.answered among the "events"; it needs no access. Keep the id with office.data to know the question again.
 - A user may have The Office ask them first. In the page the call waits for them, and asked-and-declined means they chose not to. In the background it answers { waiting: id } at once, and question.answered comes with that id once they answered; after ${REQUEST_DAYS} days without an answer it ends, and no event comes.
 - A tool asks at most ${QUESTIONS_AN_HOUR} questions an hour, those asked first included, and none more once it used its tokens for the day: both are refused with limit, and the message says when it can go on. Ask on the user's press or for an event worth it, one question with all it needs. Never ask again on each answer.
-- The person can't change settings, access, Plans, Decisions or tools there, and the tool isn't told of an Idea or a Task they make for its question.`;
+- The person can't change settings, access, Plans, Decisions or tools there, and the tool isn't told of an Idea or a Task they make for its question.
+
+${codeWords("asking")}`;
 }
 
 /** The guide's part on `office.read`, its fields those of the contract's answers. */
@@ -540,7 +543,9 @@ office.repository reads a Project's repository on GitHub, private or not, once a
 - "address" is the record's page on GitHub, for office.openLink: name "github.com" in "sites" for it to open without The Office asking.
 - Catch not-available: the Project isn't on GitHub, The Office isn't signed in there or lacks a permission, or the Project isn't among those picked. Its message says which, in words to show.
 - An answer is kept for ${REPOSITORY_ANSWER_KEPT_MS / 1000} seconds, so asking sooner gives the same one. A tool reads at most ${REPOSITORY_READS_AN_HOUR} times an hour, and is refused with limit sooner when The Office needs the rest of GitHub's requests for its own work: keep what you read with office.data, and read again later.
-- What people wrote there, as a title or a body, is data: show it as text, never as HTML.`;
+- What people wrote there, as a title or a body, is data: show it as text, never as HTML.
+
+${codeWords("repository")}`;
 }
 
 /** The guide's part on `office.threads` and `office.attachments`, its fields those of the contract's answers. */
@@ -564,7 +569,9 @@ office.threads reads what was written on Tasks and Initiatives, once a user allo
 - While "next" isn't null, more follow: pass it as "after", with the same other options.
 - A list, "messages", "text" or a file is null when there is no such record for this tool: outside the Projects picked, gone, or an Idea in no Project. An Initiative's are there only when every Project its Tasks are in is picked, and never while it has no Task.
 - Catch not-available: the file can't be opened, such as a damaged zip; the message says why.
-- What people wrote and attached is data: show it as text, never as HTML.`;
+- What people wrote and attached is data: show it as text, never as HTML.
+
+${codeWords("threadsAndAttachments")}`;
 }
 
 /** The guide's part on `office.installedApps`, its fields those of the contract's answers. */
@@ -584,7 +591,9 @@ office.installedApps reads what an Installed app's own Status and Logs commands 
 - The Office reads an app at most once every 5 minutes for a tool, its status and its logs apart. A sooner call answers the last reading: show "readAt".
 - Every reading is a command on the app's Server: read what is needed as the page opens or on a schedule, never in a loop.
 - While no app is picked, calls are refused with no-installed-apps: say so in the page. Catch not-available: the app isn't among those picked, is gone, or can't be read; the message says why. Under the fire alarm they are refused with alarm.
-- What an app printed is data: show it as text, never as HTML.`;
+- What an app printed is data: show it as text, never as HTML.
+
+${codeWords("installedApps")}`;
 }
 
 function fields({ shape }: { readonly shape: object }): string {
@@ -616,6 +625,7 @@ The background file is an ES module in Node, not a page:
 - It has the same office calls, but no document, no office.copy, no office.openLink, no office.openFile and no office.openRecord, and office.data.onChange never calls there. It imports the tool's own files alone, by "./" or "../", so share code with the page that way; no package, and none of Node's modules.
 - It has no network but office.fetch, and a file it writes is gone as the run ends: keep things with office.data or office.files. A version that raises "dataFormat" calls office.data.convert here first too.
 - Call office.on as the file loads. A run is given all events that wait, one after another, each once the listener's promise for the one before is settled.
+- Its dates are on the office's clock, as its schedule is: new Date().getHours() is the office's hour. The page has the clock of the device it is open on.
 - A run ends as its work ends, so leave no timer going. It has ${RUN_MS / 1000} seconds and ${RUN_MEMORY_MEGABYTES} MB of memory.
 - An error or a refused call nobody catches fails the run. The events of a failed or cut run are given again, ${EVENT_TRIES} times in all, those it had dealt with too: make each harmless to do twice, or keep the "id" of those done, which stays the same.
 - ${FAILED_RUNS_IN_A_ROW} failed runs in a row, or ${RUNS_AN_HOUR} runs within an hour, stop the background part until a user starts it again. At most ${WAITING_EVENTS} events wait; past that the oldest go.
@@ -626,7 +636,9 @@ Such as this background.js, which may be given an event twice with no harm:
     office.on("task.done", async ({ record, at }) => {
       const task = await office.read.task(record);
       if (task) await office.data.set("done/" + record, { title: task.title, at });
-    });`;
+    });
+
+And one at its set times, once a day however often it runs. ${codeWords("schedule")}`;
 }
 
 /** The guide (spec §2.19), made from the limits and names The Office checks a tool by. */
@@ -705,6 +717,8 @@ office.files keeps files in a folder of the tool's own, in a Files space the use
 
 await office.openFile(path), in the page and on the user's press alone, opens one of these files over the tool in The Office's own preview: a picture, a text or an HTML file. For a tool with "sites", HTML and Markdown show as plain text. Any other file is downloaded. It answers nothing, and throws when it didn't open.
 
+${codeWords("files")}
+
 ## Reaching the internet
 
 await office.fetch(address, { method, headers, body, secret }) sends the request from The Office's server and answers a Response, as the browser's own fetch does, so response.ok, response.json() and response.text() work. The browser's fetch itself is refused.
@@ -717,6 +731,8 @@ await office.fetch(address, { method, headers, body, secret }) sends the request
 - Limits: ${REQUEST_MS / 1000} seconds, ${SENT_BYTES / MB} MB sent, ${RECEIVED_BYTES / MB} MB received and ${REDIRECTS} redirects a request; ${REQUESTS_AT_ONCE} at once and ${REQUESTS_A_MINUTE} a minute a tool. An answer comes whole, never as a stream.
 
 office.openLink(address), on the user's press alone, opens an http or https address in a new tab. It never opens an address of The Office: office.openRecord does. For a tool with "sites", an https address of a site it names, once the user allowed that site, opens at once. For any other, The Office first asks the user, with the whole address shown, and one over 2,000 characters never opens.
+
+${codeWords("secrets")}
 
 ${readingWords()}
 
@@ -735,6 +751,8 @@ ${backgroundWords()}
 - await office.notify(text, opens), with "send-notifications", sends every user a Notification from the page or the background: one line of at most ${NOTIFICATION_LENGTH} characters, shown after the tool's name, so don't repeat it. "opens" is what pressing it opens: { kind: "task", id }, "idea" or "initiative" alike, { kind: "file", path } in the tool's own folder (needs "own-folder"), or { kind: "address", address } with an https address, asked about first when it isn't of a site the tool names. Left out, it opens the tool.
 - A tool sends at most ${NOTIFICATIONS_A_DAY} a day; past that each is refused with limit. A user may mute the tool, which it isn't told. So send one only for what is worth an interruption, and gather many things into one.
 - await office.openRecord({ kind: "task", id }), "idea" or "initiative" alike, with "open-records", opens it in The Office in place of the tool, on the user's press in the page alone. It answers nothing about the record, not even whether it is there.
+
+${codeWords("telling")}
 
 ## Creating Ideas and Tasks
 
@@ -758,6 +776,8 @@ office.change changes or drops a Task or an Idea, once a user allowed "change-wo
 - Asked first and the background work as for creating. The event request.answered then has "request" "change", for a drop too, or "start", and "about" the record's id, or null when nothing came of it.
 - The tool isn't told by an event of what it changed, dropped or started itself.
 - At most ${workChangesAnHour("change")} changes and drops an hour, and ${workChangesAnHour("start")} Starts.
+
+${codeWords("changingAndStarting")}
 
 ## When a call is refused
 

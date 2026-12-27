@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Morning report</title>
+    <link rel="stylesheet" href="office.css" />
+    <link rel="stylesheet" href="report.css" />
+    <script src="office.js"></script>
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <div>
+      <label for="person">Who sums it up</label>
+      <div class="row">
+        <select id="person"></select>
+        <button id="make" type="button" class="primary">Make yesterday's report now</button>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+    <p id="empty" class="quiet" hidden>No report yet. The first one comes in the morning.</p>
+    <ul id="reports" aria-label="Reports"></ul>
+  </body>
+</html>

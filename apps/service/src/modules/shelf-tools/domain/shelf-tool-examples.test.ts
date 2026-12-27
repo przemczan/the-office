@@ -27,4 +27,9 @@ describe("the example tools", () => {
     expect(readDeclaration(files)).not.toHaveProperty("problems");
     expect(referenceProblems(files)).toEqual([]);
   });
+
+  it("lists Release radar made anew beside a copy of the earlier one, whose key it doesn't take", () => {
+    expect(readdirSync(EXAMPLES)).toContain("project-release-radar");
+    expect(readdirSync(EXAMPLES)).not.toContain("release-radar");
+  });
 });

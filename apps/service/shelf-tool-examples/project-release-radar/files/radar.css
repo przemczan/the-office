@@ -21,7 +21,7 @@ p {
   margin-bottom: 4px;
 }
 
-#repository {
+#project {
   flex: 1 1 200px;
   min-width: 0;
 }
@@ -30,7 +30,7 @@ p {
   display: none;
 }
 
-#repositories {
+#projects {
   display: grid;
   gap: 12px;
 }
@@ -48,11 +48,6 @@ p {
   flex: 1 1 200px;
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.card select {
-  flex: 1 1 160px;
-  min-width: 0;
 }
 
 .card ul {

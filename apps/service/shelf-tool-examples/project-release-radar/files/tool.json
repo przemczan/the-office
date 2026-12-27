@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "page": "index.html",
+  "access": {
+    "read-projects": "To let you pick the Projects to follow.",
+    "read-repository": "To look for new releases of the Projects you follow.",
+    "read-installed-app-status": "To show which version each Installed app runs.",
+    "send-notifications": "To tell you of a new release."
+  },
+  "sites": { "github.com": "To open a release's notes." },
+  "background": {
+    "file": "background.js",
+    "schedule": {
+      "times": ["03:00"],
+      "why": "To look for new releases every night."
+    }
+  }
+}

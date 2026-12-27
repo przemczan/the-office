@@ -8,7 +8,7 @@ import {
   type BackgroundOffice,
   type BackgroundProgram,
 } from "../../ports/background-containers.js";
-import { BOOTSTRAP } from "./background-runner.js";
+import { BOOTSTRAP, officeClock } from "./background-runner.js";
 import { converse } from "./runner-conversation.js";
 
 /**
@@ -29,7 +29,7 @@ export class UnisolatedBackgroundContainers extends BackgroundContainers {
     try {
       const child = spawn(process.execPath, ["-e", BOOTSTRAP], {
         cwd: folder,
-        env: {},
+        env: officeClock(),
         stdio: "pipe",
       });
       return await converse(child, program, office, signal, () => {

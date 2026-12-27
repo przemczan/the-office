@@ -1,0 +1,6 @@
+{
+  "name": "Release radar",
+  "whatItDoes": "New releases of the Projects you follow, private ones too, looked for every night, beside the version each Installed app runs.",
+  "icon": "radar",
+  "colour": "green"
+}

@@ -29,8 +29,10 @@ describe("a background run's container", () => {
     expect(
       given.filter((each) => /^(-v|--volume|--mount|--privileged|--device)/.test(each)),
     ).toEqual([]);
-    // Each variable it gets is an empty one, over what the docker CLI would set.
-    for (const variable of given.filter((each) => each.startsWith("--env"))) {
+    // Each variable but the office's clock is an empty one, over what the docker CLI would set.
+    const clock = `--env=TZ=${Intl.DateTimeFormat().resolvedOptions().timeZone}`;
+    expect(given).toContain(clock);
+    for (const variable of given.filter((each) => each.startsWith("--env") && each !== clock)) {
       expect(variable).toMatch(/^--env=\w+=$/);
     }
   });

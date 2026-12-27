@@ -16,6 +16,7 @@ const LOGS_OUTPUT = [
   "2026-01-01 10:00:01 Listening on port 8470",
   "2026-01-01 10:00:02 Signed in with password=not-for-the-page",
 ].join("\n");
+const LOGGED_ERROR = "2026-01-01 10:00:03 ERROR Can't reach the sensor hub";
 
 /** How long a change takes, a line of its output at a time. */
 const CHANGE_LINE_MS = 400;
@@ -25,7 +26,8 @@ const CHANGE_LINES = ["Stopping it", "Starting it", "Checking it"];
  * The Servers of the end-to-end tests, by how their address starts: "unreachable" never answers,
  * "set-up" has the setup of each app's commands as they are now and Full access's account, and any other has none.
  * A change, or any command, prints a few lines over about a second; one whose command line holds "fail" exits with
- * 1, and one that holds "drop" loses the connection after its first line, until it is followed.
+ * 1, and one that holds "drop" loses the connection after its first line, until it is followed. A Logs command
+ * line that holds "with-an-error" prints an error too.
  */
 export class ScriptedServerConnections extends ServerConnections {
   constructor(
@@ -63,7 +65,7 @@ export class ScriptedServerConnections extends ServerConnections {
       const line = (await this.commandsOf(installedAppId))[operation]?.line ?? "";
       return change(line, isFollowing, signal, onOutput);
     }
-    const output = request.startsWith("logs ") ? LOGS_OUTPUT : STATUS_OUTPUT;
+    const output = request.startsWith("logs ") ? await this.logsOf(installedAppId) : STATUS_OUTPUT;
     return answered("started", `${output}\nthe-office-guard ended 0\n`);
   }
 
@@ -73,6 +75,11 @@ export class ScriptedServerConnections extends ServerConnections {
       const command = commands[operation];
       return command === undefined ? [] : [`${operation} ${fingerprintOf(command)}\n`];
     }).join("");
+  }
+
+  private async logsOf(installedAppId: string): Promise<string> {
+    const { logs } = await this.commandsOf(installedAppId);
+    return logs?.line.includes("with-an-error") ? `${LOGS_OUTPUT}\n${LOGGED_ERROR}` : LOGS_OUTPUT;
   }
 
   private async commandsOf(installedAppId: string): Promise<Commands> {

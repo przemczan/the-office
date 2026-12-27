@@ -149,11 +149,12 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### adapters/containers/
 
-- `background-runner.ts`: BOOTSTRAP, startMessage, RunnerMessage, runnerMessage, placeIn
+- `background-runner.ts`: officeClock, BOOTSTRAP, startMessage, RunnerMessage, runnerMessage, placeIn
 - `docker-background-containers.ts`: BACKGROUND_IMAGE, BACKGROUND_RUN_LABEL, OfficeLabels, containerArguments, DockerBackgroundContainers
+- `runner-conversation.fixtures.ts`: NodeRun, runInNode
 - `runner-conversation.ts`: RunLimits, RUN_LIMITS, converse
 - `unisolated-background-containers.ts`: UnisolatedBackgroundContainers
-- Tests: docker-background-containers-runtime.test.ts, docker-background-containers.test.ts, runner-conversation.test.ts
+- Tests: docker-background-containers-runtime.test.ts, docker-background-containers.test.ts, example-tools-in-background.test.ts, runner-conversation.test.ts
 
 ### adapters/conversations/
 
@@ -222,6 +223,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### adapters/office-tools/
 
+- `guide-code.ts`: GUIDE_CODE, codeWords
 - `shelf-tool-access-tool.ts`: ShelfToolAccessTool
 - `shelf-tool-making-tools.ts`: ShelfToolMakingTools
 - `shelf-tool-reading-tools.ts`: ShelfToolReadingTools

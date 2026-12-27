@@ -58,11 +58,15 @@ export async function setChangeCommands(
   expect(checked.ok(), await checked.text()).toBe(true);
 }
 
-/** An app that is set up, with Status and Logs read and Notes written; answers its id. */
+/**
+ * An app that is set up, with Status and Logs read and Notes written; answers its id. A Logs line
+ * that holds "with-an-error" prints an error too.
+ */
 export async function addInstalledAppRead(
   request: APIRequestContext,
   projectId: string,
   name: string,
+  logsLine = "journalctl -u nothomealone -n 500 --no-pager",
 ): Promise<string> {
   const { id } = await addInstalledApp(request, projectId, name, "set-up.lan");
   const app = `/api/installed-apps/${id}`;
@@ -82,7 +86,7 @@ export async function addInstalledAppRead(
       request.put(`${app}/commands/logs`, {
         data: {
           command: {
-            line: "journalctl -u nothomealone -n 500 --no-pager",
+            line: logsLine,
             runAs: "root",
             timeLimitSeconds: 30,
           },

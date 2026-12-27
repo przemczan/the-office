@@ -1,0 +1,6 @@
+{
+  "name": "App watch",
+  "whatItDoes": "Reads the status and logs of the Installed apps you pick, and makes a Bug Task when errors appear, once per problem.",
+  "icon": "heart-pulse",
+  "colour": "red"
+}

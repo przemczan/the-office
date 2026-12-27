@@ -10,6 +10,11 @@ import type { BackgroundProgram } from "../../ports/background-containers.js";
 /** The most of an error's stack that is read. */
 const STACK_LENGTH = 10_000;
 
+/** Has a run's dates be on the office's clock, as its schedule is: a container's own clock is UTC. */
+export function officeClock(): { readonly TZ: string } {
+  return { TZ: Intl.DateTimeFormat().resolvedOptions().timeZone };
+}
+
 /** What `node -e` starts with: everything else comes in over its standard input. */
 export const BOOTSTRAP = `const lines = require("node:readline").createInterface({ input: process.stdin });
 lines.once("line", (line) => {

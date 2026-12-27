@@ -31,7 +31,7 @@ function toolPage(page: Page, name: string): FrameLocator {
   return page.frameLocator(`iframe[title="${name}"]`);
 }
 
-function button(page: Page | Locator, name: string): Locator {
+function button(page: Page | Locator, name: string | RegExp): Locator {
   return page.getByRole("button", { name, exact: true });
 }
 
@@ -611,6 +611,20 @@ test(
   },
 );
 
+/** A Planner's Thread on the Task, of one message. */
+async function seedThread(taskId: string, title: string, text: string): Promise<void> {
+  const threadId = crypto.randomUUID();
+  await queryOfficeDatabase(
+    `insert into threads (id, home_kind, home_id, role_key, title, state, tokens, started_at)
+     values ($1, 'task', $2, 'planner', $3, 'waiting', $4, now())`,
+    [threadId, taskId, title, { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 }],
+  );
+  await queryOfficeDatabase(
+    `insert into thread_messages (id, thread_id, body, at) values ($1, $2, $3, now())`,
+    [crypto.randomUUID(), threadId, { roleKey: "planner", kind: "person", text }],
+  );
+}
+
 const THREAD_LIST_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,
@@ -632,7 +646,10 @@ const THREAD_LIST_FILES: ToolFiles = {
 document.querySelector("#read").addEventListener("click", async () => {
   const of = { kind: "task", id: document.querySelector("#task").value };
   document.querySelector("#outcome").textContent = [
-    await told(office.threads.list(of)),
+    await told(office.threads.list(of).then(async (threads) => {
+      const [first] = threads ?? [];
+      return first ? office.threads.messages(first.id) : threads;
+    })),
     await told(office.attachments.list(of).then((all) => all?.map(({ name }) => name) ?? null)),
   ].join(" ");
 });`,
@@ -665,11 +682,22 @@ test(
     await expect(button(page, "Read Threads: In no Project yet")).toBeVisible();
     await screenshotScenario(page, "access-threads-and-attachments");
 
-    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    const openTool = page.getByRole("tab", { name: "Tool", exact: true });
+    await openTool.click();
     const tool = toolPage(page, name);
+    const read = tool.getByRole("button", { name: "Read" });
     await tool.getByLabel("Task").fill(taskId);
-    await tool.getByRole("button", { name: "Read" }).click();
+    await read.click();
     await expect(tool.locator("#outcome")).toHaveText('no-projects ["Radar board"]');
+
+    await seedThread(taskId, "Which widget", "The blue one is enough.");
+    await page.getByRole("tab", { name: "Access" }).click();
+    await button(page, "Read Threads: In no Project yet").click();
+    await pickAndSave(page, projectId);
+    await openTool.click();
+    await tool.getByLabel("Task").fill(taskId);
+    await read.click();
+    await expect(tool.locator("#outcome")).toContainText("The blue one is enough.");
     await repository.remove();
   },
 );
@@ -1227,31 +1255,6 @@ test(
   },
 );
 
-/** A release as GitHub's API lists it. */
-const gitHubRelease = (repository: string, version: string, publishedAt: string) => ({
-  tag_name: `v${version}`,
-  published_at: publishedAt,
-  html_url: `https://github.com/${repository}/releases/tag/v${version}`,
-  draft: false,
-  prerelease: false,
-});
-
-/** Has the stand-in for GitHub list these as the repository's releases; the real one is never asked. */
-async function gitHubLists(
-  page: Page,
-  repository: string,
-  releases: readonly ReturnType<typeof gitHubRelease>[],
-): Promise<void> {
-  const set = await page.request.post("/api/e2e/internet", {
-    data: {
-      address: `https://api.github.com/repos/${repository}/releases?per_page=30`,
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(releases),
-    },
-  });
-  expect(set.status(), await set.text()).toBe(204);
-}
-
 /** Makes the Task Ready on a Pipeline of one Script Stage, so no Agent is needed. */
 async function makeReady(page: Page, projectId: string, taskId: string): Promise<void> {
   const send = async (method: "post" | "put", path: string, data?: unknown): Promise<string> => {
@@ -1278,110 +1281,6 @@ async function makeReady(page: Page, projectId: string, taskId: string): Promise
   await send("put", `${task}/pipeline`, { pipelineId: pipeline.id });
   await send("post", `${task}/ready`);
 }
-
-async function workToDone(page: Page, projectId: string, taskId: string): Promise<void> {
-  await makeReady(page, projectId, taskId);
-  const task = `/api/tasks/${taskId}`;
-  const started = await page.request.post(`${task}/start`, { data: { onLimits: "start-anyway" } });
-  expect(started.ok(), await started.text()).toBe(true);
-  await expect
-    .poll(async () => taskSchema.parse(await (await page.request.get(task)).json()).state, {
-      timeout: 20_000,
-    })
-    .toBe("done");
-}
-
-test(
-  "Release radar, added from Examples, makes the update Task of a new release and ticks it off once the Task is Done, while closed",
-  { tag: "@smoke" },
-  async ({ page }) => {
-    test.setTimeout(BACKGROUND_TEST_MS);
-    const example = page
-      .getByRole("list", { name: "Examples" })
-      .getByRole("listitem")
-      .filter({ hasText: "Release radar" });
-    const removeFromShelf = async (): Promise<void> => {
-      const { tools } = shelfToolListSchema.parse(
-        await (await page.request.get("/api/shelf-tools")).json(),
-      );
-      const left = tools.find(({ name }) => name === "Release radar");
-      if (!left) return;
-      await page.goto(`/tools/${left.id}`);
-      await button(page, "More actions").click();
-      await page.getByRole("menuitem", { name: "Remove from the shelf" }).click();
-      await button(page.getByRole("dialog", { name: "Remove Release radar?" }), "Remove").click();
-      await expect(page).toHaveURL(/\/tools$/);
-    };
-    const repository = await createTemporaryRepository();
-    try {
-      const projectId = await addProject(page, repository.path);
-      const library = `widget-${crypto.randomUUID().slice(0, 8)}`;
-      const followed = `acme/${library}`;
-      const first = gitHubRelease(followed, "1.2.2", "2026-10-01T08:00:00Z");
-      await gitHubLists(page, followed, [first]);
-
-      // A retry finds the tool an earlier try left.
-      await removeFromShelf();
-      await page.goto("/tools");
-      await button(example, "Add to the shelf").click();
-      const review = page.getByRole("dialog", { name: "Allow access" });
-      await expect(review.getByText("To make an update Task when you press")).toBeVisible();
-      await button(review, "Pick Projects for all rows").click();
-      await pickAndSave(page, "every");
-      await button(review, "Allow 4 and use version 1").click();
-      await expect(review).toBeHidden();
-      const toolId = /\/tools\/([^/?]+)/.exec(page.url())?.[1] ?? "";
-
-      const radar = toolPage(page, "Release radar");
-      await radar.getByLabel("GitHub repository").fill(`https://github.com/${followed}`);
-      await radar.getByRole("button", { name: "Follow", exact: true }).click();
-      const card = radar.getByRole("region", { name: followed });
-      await expect(card.getByRole("link", { name: "1.2.2" })).toBeVisible();
-      await expect(card.getByText("New", { exact: true })).toHaveCount(0);
-
-      const second = gitHubRelease(followed, "1.2.3", "2026-11-01T08:00:00Z");
-      await gitHubLists(page, followed, [second, first]);
-      await radar.getByRole("button", { name: "Check now" }).click();
-      const release = card.getByRole("listitem").filter({ hasText: "1.2.3" });
-      await expect(release.getByText("New", { exact: true })).toBeVisible();
-
-      await card.getByLabel(`Project for ${followed}'s updates`).selectOption(projectId);
-      await release.getByRole("button", { name: "Make the Task: 1.2.3" }).click();
-      const title = `Update ${library} to 1.2.3`;
-      const asks = page.getByRole("dialog", { name: "Release radar asks to create a Task" });
-      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
-      await button(asks, "Create the Task").click();
-      await expect(release.getByText(`Task made: ${title}`)).toBeVisible();
-
-      const [made] = await queryOfficeDatabase(
-        "select id, project_id from tasks where title = $1",
-        [title],
-      );
-      expect(made).toMatchObject({ project_id: projectId });
-      const taskId = String(made?.["id"]);
-
-      // The tool is closed as the Task ends, so only its background part can tick the release off.
-      await page.goto("/now");
-      await workToDone(page, projectId, taskId);
-      await backgroundRunDone(toolId, taskId);
-      const saved = await queryOfficeDatabase(
-        "select name from shelf_tool_values where tool_id = $1 and name like 't%' order by name",
-        [toolId],
-      );
-      expect(saved).toEqual([{ name: `ticked/${followed}` }]);
-
-      await page.goto(`/tools/${toolId}`);
-      await expect(card.getByText("Nothing new.")).toBeVisible();
-      await card.getByText("Ticked off (1)").click();
-      await expect(release.getByText(/^Ticked off on /)).toBeVisible();
-
-      await removeFromShelf();
-      await expect(example).toBeVisible();
-    } finally {
-      await repository.remove();
-    }
-  },
-);
 
 const TASK_KEEPER_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
@@ -1514,6 +1413,239 @@ test("a tool asks before it changes, drops and starts Tasks, and its record keep
     await page.getByRole("link", { name: `Changed the Task “${title}”` }).click();
     await expect(page.getByRole("group", { name: "Priority" })).toContainText("High");
     await screenshotScenario(page, "tool-record-change");
+  } finally {
+    await repository.remove();
+  }
+});
+
+/** Adds the example to the shelf and opens its review; one an earlier try left goes first. */
+async function addExample(page: Page, name: string): Promise<Locator> {
+  await removeExample(page, name);
+  await page.goto("/tools");
+  const example = page
+    .getByRole("list", { name: "Examples" })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+  await button(example, "Add to the shelf").click();
+  const review = page.getByRole("dialog", { name: "Allow access" });
+  await expect(review).toBeVisible();
+  return review;
+}
+
+async function removeExample(page: Page, name: string): Promise<void> {
+  const { tools } = shelfToolListSchema.parse(
+    await (await page.request.get("/api/shelf-tools")).json(),
+  );
+  const left = tools.find((tool) => tool.name === name);
+  if (!left) return;
+  await page.goto(`/tools/${left.id}`);
+  await button(page, "More actions").click();
+  await page.getByRole("menuitem", { name: "Remove from the shelf" }).click();
+  await button(page.getByRole("dialog", { name: `Remove ${name}?` }), "Remove").click();
+  await expect(page).toHaveURL(/\/tools$/);
+}
+
+/** Taken again in Dark once opened in it, as an open tool keeps the Palette it was opened with. */
+async function screenshotExample(page: Page, name: string): Promise<void> {
+  await screenshotScenario(page, name);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.reload();
+  await expect(page.frameLocator("iframe").getByRole("button").first()).toBeVisible();
+  await screenshotScenario(page, `${name}-opened-in-dark`);
+  await page.reload();
+}
+
+const openToolId = (page: Page): string => /\/tools\/([^/?]+)/.exec(page.url())?.[1] ?? "";
+
+/** Picks the Installed app on a row of the review. */
+async function pickInstalledApp(
+  page: Page,
+  review: Locator,
+  row: string,
+  appId: string,
+): Promise<void> {
+  await button(review, `${row}: No Installed app yet`).click();
+  await pickAndSave(page, appId);
+  await expect(button(review, `${row}: 1 Installed app`)).toBeVisible();
+}
+
+test(
+  "App watch, added from Examples, makes one Bug Task of an error in an app's log and opens it",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const repository = await createTemporaryRepository();
+    try {
+      const projectId = await addProject(page, repository.path);
+      const appName = uniqueName("Home");
+      const appId = await addInstalledAppRead(
+        page.request,
+        projectId,
+        appName,
+        "print-the-log with-an-error",
+      );
+      const review = await addExample(page, "App watch");
+      await button(review, "Create Tasks: In no Project yet").click();
+      await pickAndSave(page, projectId);
+      await pickInstalledApp(page, review, "Read the status of Installed apps", appId);
+      await pickInstalledApp(page, review, "Read the logs of Installed apps", appId);
+      await button(review, /^Allow \d+ and use version 1$/).click();
+      await expect(review).toBeHidden();
+
+      const watch = toolPage(page, "App watch");
+      const card = watch.getByRole("region", { name: appName });
+      await expect(card.getByText("Not checked yet.")).toBeVisible();
+      const checkNow = watch.getByRole("button", { name: "Check now" });
+      await checkNow.click();
+      const asks = page.getByRole("dialog", { name: "App watch asks to create a Task" });
+      const title = `${appName}: ERROR Can't reach the sensor hub`;
+      await expect(asks.getByRole("group", { name: "The tool's words" })).toContainText(title);
+      await button(asks, "Create the Task").click();
+      await expect(asks).toBeHidden();
+      await expect(card.getByText(/^Healthy · version 1\.4\.2 · checked /)).toBeVisible();
+      const openTask = card.getByRole("button", { name: /^Open the Task: / });
+      await expect(openTask).toBeVisible();
+      await screenshotExample(page, "app-watch");
+
+      // The same error again is the same problem, which has its Task.
+      await expect(checkNow).toBeEnabled();
+      await checkNow.click();
+      await expect(watch.getByText("Checking…")).toBeHidden();
+      await expect(checkNow).toBeEnabled();
+      await expect(asks).toBeHidden();
+      const made = await queryOfficeDatabase("select kind from tasks where project_id = $1", [
+        projectId,
+      ]);
+      expect(made).toEqual([{ kind: "bug" }]);
+
+      await openTask.click();
+      await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+      await removeExample(page, "App watch");
+    } finally {
+      await repository.remove();
+    }
+  },
+);
+
+/** A release as Release radar saves it. */
+const savedRelease = (version: string, publishedAt: string) => ({
+  tag: `v${version}`,
+  publishedAt,
+  address: `https://github.com/acme/widget/releases/tag/v${version}`,
+});
+
+test("Release radar, added from Examples, follows a picked Project and lets the user tick a release off", async ({
+  page,
+}) => {
+  const repository = await createTemporaryRepository();
+  try {
+    const projectId = await addProject(page, repository.path);
+    const { name: projectName } = projectSchema.parse(
+      await (await page.request.get(`/api/projects/${projectId}`)).json(),
+    );
+    const appName = uniqueName("Home");
+    const appId = await addInstalledAppRead(page.request, projectId, appName);
+    const review = await addExample(page, "Release radar");
+    await button(review, "Pick Projects for all rows").click();
+    await pickAndSave(page, projectId);
+    await pickInstalledApp(page, review, "Read the status of Installed apps", appId);
+    await button(review, /^Allow \d+ and use version 1$/).click();
+    await expect(review).toBeHidden();
+
+    // The Project's repository isn't on GitHub, so it can't be followed.
+    const radar = toolPage(page, "Release radar");
+    await expect(radar.getByText("You follow no Project yet.")).toBeVisible();
+    await radar.getByLabel("Project").selectOption({ label: projectName });
+    await radar.getByRole("button", { name: "Follow", exact: true }).click();
+    await expect(radar.getByRole("status")).toHaveText(
+      "This Project's repository isn't on GitHub.",
+    );
+    await expect(radar.getByText("You follow no Project yet.")).toBeVisible();
+
+    // As a night's look leaves it: followed since 1.4.1, with 1.4.2 and 1.5.0 released since.
+    const first = "2026-10-01T08:00:00Z";
+    await seedToolValue(openToolId(page), `project/${projectId}`, {
+      name: projectName,
+      since: first,
+      looked: "2026-11-01T08:00:00Z",
+      told: "2026-12-01T08:00:00Z",
+    });
+    await seedToolValue(openToolId(page), `releases/${projectId}`, {
+      readAt: new Date().toISOString(),
+      releases: [
+        savedRelease("1.5.0", "2026-12-01T08:00:00Z"),
+        savedRelease("1.4.2", "2026-11-01T08:00:00Z"),
+        savedRelease("1.4.1", first),
+      ],
+    });
+    await page.reload();
+    const card = radar.getByRole("region", { name: projectName });
+    await expect(card.getByText(`${appName} (Production) runs 1.4.2`)).toBeVisible();
+    await expect(card.getByRole("listitem")).toHaveCount(2);
+    const newest = card.getByRole("listitem").filter({ hasText: "1.5.0" });
+    await expect(newest.getByText("New", { exact: true })).toBeVisible();
+    await card.getByRole("button", { name: "Tick off: 1.4.2" }).click();
+    await expect(card.getByRole("listitem")).toHaveCount(1);
+    await card.getByText("Ticked off (1)").click();
+    await expect(card.getByText(/^Ticked off on /)).toBeVisible();
+    await screenshotExample(page, "release-radar");
+    // Reopened for the screenshots, it is folded again.
+    await card.getByText("Ticked off (1)").click();
+    await card.getByRole("button", { name: "Put back: 1.4.2" }).click();
+    await expect(card.getByText("Ticked off (1)")).toBeHidden();
+    await expect(card.getByRole("listitem")).toHaveCount(2);
+
+    await radar.getByRole("button", { name: `Unfollow ${projectName}` }).click();
+    await expect(radar.getByText("You follow no Project yet.")).toBeVisible();
+    await removeExample(page, "Release radar");
+  } finally {
+    await repository.remove();
+  }
+});
+
+/** Saves a value of the tool as its page would; a page open meanwhile isn't told. */
+async function seedToolValue(toolId: string, name: string, value: unknown): Promise<void> {
+  const json = JSON.stringify(value);
+  await queryOfficeDatabase(
+    `insert into shelf_tool_values (tool_id, name, json, bytes, revision)
+     values ($1, $2, $3, $4, 1)`,
+    [toolId, name, json, Buffer.byteLength(json)],
+  );
+}
+
+test("Morning report, added from Examples, says why no report can be made and lists those there are", async ({
+  page,
+}) => {
+  const repository = await createTemporaryRepository();
+  try {
+    const projectId = await addProject(page, repository.path);
+    const review = await addExample(page, "Morning report");
+    await button(review, "Pick Projects for all rows").click();
+    await pickAndSave(page, projectId);
+    await button(review, /^Allow \d+ and use version 1$/).click();
+    await expect(review).toBeHidden();
+
+    const report = toolPage(page, "Morning report");
+    await expect(report.getByText("No report yet.")).toBeVisible();
+    await expect(report.getByLabel("Who sums it up")).toHaveText("Nobody can be asked now");
+    await report.getByRole("button", { name: "Make yesterday's report now" }).click();
+    await expect(report.getByRole("listitem")).toContainText(
+      "No Task was created, Done or Dropped.",
+    );
+
+    await seedToolValue(openToolId(page), "report/2026-12-01", {
+      state: "ready",
+      path: "2026-12-01.md",
+    });
+    await seedToolValue(openToolId(page), "report/2026-12-02", {
+      state: "not-asked",
+      problem: "The person couldn't answer.",
+    });
+    await page.reload();
+    await expect(report.getByRole("listitem")).toHaveCount(3);
+    await expect(report.getByRole("button", { name: /^Open: / })).toBeVisible();
+    await expect(report.getByRole("button", { name: /^Ask again: / })).toBeVisible();
+    await screenshotExample(page, "morning-report");
+    await removeExample(page, "Morning report");
   } finally {
     await repository.remove();
   }
