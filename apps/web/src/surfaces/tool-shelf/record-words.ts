@@ -19,6 +19,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
       : `Refused: ${entry.site}, a site it didn't name`;
   }
   if (entry.kind === "files") return "Changed its files";
+  if (entry.kind === "secret") return `Used the secret ${entry.name} for ${entry.site}`;
   if (entry.kind === "notification") return `Told everyone “${entry.text}”`;
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
@@ -38,7 +39,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
 /** The line under it: who answered, or why it was refused. */
 export function entryLine(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return runLine(entry);
-  if (entry.kind === "refused-site") {
+  if (entry.kind === "refused-site" || entry.kind === "secret") {
     return [`Version ${entry.version}, open by ${entry.openedBy}.`, timesWords(entry)]
       .filter((words) => words !== undefined)
       .join(" ");
@@ -95,6 +96,7 @@ export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return "zap";
   if (entry.kind === "refused-site") return "ban";
   if (entry.kind === "files") return "folder";
+  if (entry.kind === "secret") return "key";
   if (entry.kind === "notification") return "bell";
   switch (entry.state) {
     case "created":

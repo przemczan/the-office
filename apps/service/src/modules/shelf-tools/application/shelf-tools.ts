@@ -45,6 +45,7 @@ import {
   type ShelfTool,
   type ShelfToolAuthor,
   type ShelfToolDetails,
+  type UserMention,
 } from "../domain/shelf-tool.js";
 import {
   changeFiles,
@@ -60,11 +61,20 @@ import {
   type AccessKey,
   type AccessSetting,
 } from "../domain/tool-access.js";
+import {
+  declaredSecret,
+  secretValueProblem,
+  unusableSecrets,
+  type SecretsChange,
+  type SetSecret,
+} from "../domain/tool-secret.js";
 import { chosenSchedule, type ToolSchedule } from "../domain/tool-schedule.js";
 import {
   makerLacks,
   withOlderData,
   withoutOlderData,
+  withoutSecretsLack,
+  withSecretsLack,
   type MakerRights,
   type WaitReason,
 } from "../domain/version-review.js";
@@ -278,7 +288,7 @@ export class ShelfTools implements OnModuleInit {
   ): Promise<ShelfTool> {
     return this.saved(toolId, () =>
       this.repository.addVersion(toolId, (now, filesBefore) => {
-        const { tool, data } = now;
+        const { tool, data, secrets } = now;
         refuseRemoved(tool);
         refuseUnlessNewest(tool, madeFrom);
         const saved = checkedVersion(filesBefore, change);
@@ -291,9 +301,11 @@ export class ShelfTools implements OnModuleInit {
             ? [{ kind: "made-from-waiting", version: madeFrom } as const]
             : []),
         ];
-        const waitsFor = needsOlderData(data, declaration.dataFormat)
-          ? withOlderData(reasons, author)
-          : reasons;
+        const waitsFor = withSecretsSet(
+          needsOlderData(data, declaration.dataFormat) ? withOlderData(reasons, author) : reasons,
+          secrets,
+          author,
+        );
         const placed = putInUseOrWaiting(
           { ...now, tool: { ...tool, lastVersion: number } },
           number,
@@ -340,11 +352,15 @@ export class ShelfTools implements OnModuleInit {
    */
   useVersion(toolId: string, version: number, by: ShelfToolAuthor): Promise<ShelfTool> {
     return this.updated(toolId, (now) => {
-      const { tool, versions, data } = now;
+      const { tool, versions, data, secrets } = now;
       const kept = keptVersion(versions, version);
       if (version === tool.versionInUse) return { tool };
       const older = needsOlderData(data, kept.declaration.dataFormat);
-      const waitsFor = older ? withOlderData(kept.waitsFor, by) : withoutOlderData(kept.waitsFor);
+      const waitsFor = withSecretsSet(
+        older ? withOlderData(kept.waitsFor, by) : withoutOlderData(kept.waitsFor),
+        secrets,
+        by,
+      );
       const change = putInUseOrWaiting(now, version, { ...kept, waitsFor }, this.schedule.now());
       if (change.tool.waitingVersion !== version) return change;
       if (by.kind === "user") {
@@ -491,6 +507,33 @@ export class ShelfTools implements OnModuleInit {
     });
   }
 
+  /**
+   * Keeps the value a user typed for a secret of `version`, the one they read, for that version's
+   * site and header alone (spec §2.19.1, "Secrets"). It counts from the tool's next request on.
+   */
+  setSecret(
+    toolId: string,
+    version: number,
+    { name, value }: { readonly name: string; readonly value: string },
+    by: UserMention,
+  ): Promise<ShelfTool> {
+    const problem = secretValueProblem(value);
+    if (problem !== undefined) return Promise.reject(new ShelfToolRefused([problem]));
+    return this.updated(toolId, ({ tool, versions }) => {
+      refuseUnlessInUse(tool, version);
+      const named = declaredSecret(keptVersion(versions, version).declaration.secrets, name);
+      if (!named) throw new ShelfToolRefused([`Version ${version} names no secret ${name}.`]);
+      const { site, header, before } = named;
+      const kept = { name, site, header, before, value, setBy: by, setAt: this.schedule.now() };
+      return { tool, secrets: { deleted: [], kept } };
+    });
+  }
+
+  /** Deletes a secret's value; one that isn't set stays so. */
+  removeSecret(toolId: string, name: string): Promise<ShelfTool> {
+    return this.updated(toolId, ({ tool }) => ({ tool, secrets: { deleted: [name] } }));
+  }
+
   /** Sets the times it runs at, counted from now; the access to run at them stays as it is. */
   setSchedule(toolId: string, schedule: ToolSchedule): Promise<ShelfTool> {
     return this.updated(toolId, ({ tool, versions }) => ({
@@ -561,9 +604,10 @@ export class ShelfTools implements OnModuleInit {
     }));
   }
 
-  /** A removed tool loses its access, so one restored is allowed anew. */
+  /** A removed tool loses its access and its secrets, so one restored is allowed anew. */
   async remove(toolId: string, by: ShelfToolAuthor): Promise<void> {
-    await this.updated(toolId, ({ tool }) => ({
+    await this.updated(toolId, ({ tool, secrets }) => ({
+      secrets: { deleted: secrets.map(({ name }) => name) },
       tool: {
         ...tool,
         access: {},
@@ -673,6 +717,19 @@ function declarationInUse(tool: ShelfTool, versions: ToolToChange["versions"]): 
   return keptVersion(versions, tool.versionInUse).declaration;
 }
 
+/**
+ * With a secret set, a version a person puts forward waits, whoever they are, as none may use it
+ * themselves; a user's own choice of version isn't held back by it.
+ */
+function withSecretsSet(
+  reasons: readonly WaitReason[],
+  set: readonly SetSecret[],
+  by: ShelfToolAuthor,
+): readonly WaitReason[] {
+  if (set.length === 0) return withoutSecretsLack(reasons);
+  return by.kind === "person" ? withSecretsLack(reasons) : reasons;
+}
+
 /** The version in use, or waiting when it has a reason to or asks for more access or sites than allowed. */
 function putInUseOrWaiting(
   now: ToolToChange,
@@ -689,11 +746,11 @@ function putInUseOrWaiting(
 
 /** The version in use, with no more access than it asks for, and none waiting. */
 function inUse(
-  { tool, versions, data }: ToolToChange,
+  { tool, versions, data, secrets }: ToolToChange,
   version: number,
-  { access, dataFormat, sites }: Declaration,
+  { access, dataFormat, sites, secrets: declared }: Declaration,
   at: Date,
-): ToolChange {
+): ToolChange & { readonly secrets: SecretsChange } {
   const before = tool.versionInUse === null ? undefined : declarationInUse(tool, versions);
   const narrowed = narrowedTo(access, tool.access);
   return {
@@ -707,6 +764,7 @@ function inUse(
       sites: sitesInUse(sites, tool.sites),
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),
+    secrets: { deleted: unusableSecrets(declared, secrets) },
   };
 }
 

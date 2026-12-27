@@ -1,6 +1,7 @@
-import { validateHeaderName, validateHeaderValue } from "node:http";
 import { SENT_BYTES } from "../../domain/internet-limits.js";
+import { isSetByTheOffice, isValidHeader } from "../../domain/request-headers.js";
 import { ToolCallRefused, type ToolRequest } from "../../domain/tool-call.js";
+import type { RequestSecret } from "../../domain/tool-secret.js";
 
 /** One request as it is sent: the tool's own, or the one a redirect asks for. */
 export interface OutgoingRequest {
@@ -15,20 +16,6 @@ const METHOD = /^[!#$%&'*+.^_`|~0-9A-Z-]+$/;
 const REFUSED_METHODS = new Set(["CONNECT", "TRACE"]);
 const METHODS_WITH_BODY = new Set(["POST", "PUT", "PATCH"]);
 
-/** The connection's own headers, and those The Office sets by the address and the body it sends. */
-const DROPPED_HEADERS = new Set([
-  "host",
-  "connection",
-  "keep-alive",
-  "transfer-encoding",
-  "te",
-  "trailer",
-  "upgrade",
-  "http2-settings",
-  "content-length",
-  "expect",
-  "accept-encoding",
-]);
 const SIGN_IN_HEADERS = new Set(["authorization", "cookie"]);
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
@@ -66,18 +53,18 @@ export function redirectedRequest(
   };
 }
 
-/** All the headers to send but `Host`, which Node sets by the address. */
-export function headersToSend({
-  method,
-  headers,
-  body,
-}: OutgoingRequest): Record<string, string | string[]> {
+/** All the headers to send but `Host`, which Node sets by the address; the secret's own wins over the tool's. */
+export function headersToSend(
+  { method, headers, body }: OutgoingRequest,
+  secret?: RequestSecret,
+): Record<string, string | string[]> {
   const sent = new Map<string, string[]>([["user-agent", ["Mozilla/5.0 (compatible; ShelfTool)"]]]);
   const setByTool = new Set<string>();
   for (const [name, value] of headers) {
     sent.set(name, setByTool.has(name) ? [...(sent.get(name) ?? []), value] : [value]);
     setByTool.add(name);
   }
+  if (secret) sent.set(secret.header.toLowerCase(), [`${secret.before}${secret.value}`]);
   sent.set("accept-encoding", ["gzip, deflate, br"]);
   if (body !== null || METHODS_WITH_BODY.has(method)) {
     sent.set("content-length", [String(body?.byteLength ?? 0)]);
@@ -144,17 +131,7 @@ function checkedHeaders(headers: ToolRequest["headers"]): readonly (readonly [st
       }
       return [name.toLowerCase(), value];
     })
-    .filter(([name]) => !DROPPED_HEADERS.has(name) && !name.startsWith("proxy-"));
-}
-
-function isValidHeader(name: string, value: string): boolean {
-  try {
-    validateHeaderName(name);
-    validateHeaderValue(name, value);
-    return true;
-  } catch {
-    return false;
-  }
+    .filter(([name]) => !isSetByTheOffice(name));
 }
 
 function checkedBody({ address, headers, body }: ToolRequest): Uint8Array | null {

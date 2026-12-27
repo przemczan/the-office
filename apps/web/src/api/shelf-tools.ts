@@ -23,6 +23,7 @@ import {
   type SetShelfToolInstalledApps,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
+  type SetShelfToolSecret,
   type SetShelfToolSites,
   type UseReviewedShelfToolVersion,
   type ShelfTool,
@@ -40,6 +41,7 @@ import {
 } from "@the-office/contracts";
 import {
   deleteFromApi,
+  deleteFromApiReturning,
   getFileFromApi,
   getFromApi,
   sendToApi,
@@ -196,6 +198,19 @@ export function setShelfToolInstalledApps(
 /** Allows these sites and no others, a user's alone to choose, from the tool's next request on. */
 export function setShelfToolSites(toolId: string, sites: SetShelfToolSites): Promise<ShelfTool> {
   return sendToApi("PUT", `${toolPath(toolId)}/sites`, sites, shelfToolSchema);
+}
+
+/** Keeps what the user typed for a secret, which The Office never sends back. */
+export function setShelfToolSecret(toolId: string, secret: SetShelfToolSecret): Promise<ShelfTool> {
+  return sendToApi("PUT", `${toolPath(toolId)}/secrets`, secret, shelfToolSchema);
+}
+
+/** Deletes a secret's value, so the tool's requests for it are refused until one is typed. */
+export function removeShelfToolSecret(toolId: string, name: string): Promise<ShelfTool> {
+  return deleteFromApiReturning(
+    `${toolPath(toolId)}/secrets?${new URLSearchParams({ name })}`,
+    shelfToolSchema,
+  );
 }
 
 /** Sets the times it runs at, counted from now; whether it runs at them is its access. */

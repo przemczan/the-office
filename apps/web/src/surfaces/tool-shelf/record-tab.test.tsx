@@ -3,6 +3,7 @@ import type {
   ShelfToolRecordCreate,
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
+  ShelfToolRecordSecret,
 } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -156,6 +157,26 @@ describe("the Record tab", () => {
     );
     expect(open(page)).toContain("3 written, 1 deleted");
     expect(open(page)).toMatch(/the last change since .*10:05/);
+  });
+
+  it("says which secret an open tool used, and for which site", async () => {
+    const used: ShelfToolRecordSecret = {
+      kind: "secret",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c07",
+      name: "Prices key",
+      site: "api.example.com",
+      version: 7,
+      openedBy: "Ada",
+      at: new Date("2025-12-25T10:40:00").toISOString(),
+      firstAt: new Date("2025-12-25T10:05:00").toISOString(),
+      times: 3,
+    };
+    stubService({ [RECORD]: () => ({ status: 200, body: { entries: [used], next: null } }) });
+    const { page } = await openRecord();
+    await until(() =>
+      expect(open(page)).toContain("Used the secret Prices key for api.example.com"),
+    );
+    expect(open(page)).toMatch(/the last of 3 times since .*10:05/);
   });
 
   it.each<[ShelfToolNotificationOpens, string, string | undefined]>([

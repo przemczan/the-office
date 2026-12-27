@@ -21,9 +21,9 @@ import {
   SiteNotNamed,
   ToolCallRefused,
   type ToolCall,
-  type ToolRequest,
   type ToolRequestAnswer,
 } from "../domain/tool-call.js";
+import type { RequestSecret } from "../domain/tool-secret.js";
 import { isReadingFiles, type FileToOpen, type ToolFilesCall } from "../domain/tool-file.js";
 import { Internet } from "../ports/internet.js";
 import {
@@ -44,6 +44,7 @@ import { ToldCauses } from "./told-causes.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolFileCalls } from "./tool-file-calls.js";
 import { ToolNotifications } from "./tool-notifications.js";
+import { ToolSecrets } from "./tool-secrets.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
 export interface OpenedTool {
@@ -56,6 +57,8 @@ export interface OpenedTool {
   readonly openedBy: UserMention | null;
   /** The tools behind the events a background run has; an open page's are what it was told of lately. */
   readonly causes?: readonly string[];
+  /** Told of each request that leaves with a secret; for a background run, which keeps its own. */
+  readonly onSecretUsed?: (secret: Pick<RequestSecret, "name" | "site">) => void;
 }
 
 type CallOf<Name extends ToolCall["call"]> = Extract<ToolCall, { readonly call: Name }>;
@@ -78,6 +81,7 @@ export class ToolCalls {
     private readonly installedApps: InstalledAppReads,
     private readonly creates: ToolCreates,
     private readonly refusedSites: RefusedSites,
+    private readonly secrets: ToolSecrets,
     private readonly files: ToolFileCalls,
     private readonly notifications: ToolNotifications,
     private readonly toldCauses: ToldCauses,
@@ -103,7 +107,7 @@ export class ToolCalls {
       case "data.convert":
         return { saved: await this.convert(opened, call) };
       case "fetch":
-        return this.fetch(opened, call.request);
+        return this.fetch(opened, call);
       case "create": {
         const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
         return this.creates.create({ toolId, version, openedBy, causes }, call.content);
@@ -231,16 +235,23 @@ export class ToolCalls {
   }
 
   private async fetch(
-    { toolId, version, openedBy }: OpenedTool,
-    request: ToolRequest,
+    { toolId, version, openedBy, onSecretUsed }: OpenedTool,
+    { request, secret: name }: CallOf<"fetch">,
   ): Promise<ToolRequestAnswer> {
     const tool = runningTool(await this.tools.find(toolId));
+    const { secret, secretsSet } = await this.secrets.forRequest(tool, name);
+    let wasSecretSent = false;
     try {
       return await this.requestLimits.within(toolId, () =>
         this.internet.send(request, {
           homeNetwork: tool.access["reach-home-network"] === "allowed",
           sites: tool.sites,
           receivedBytes: RECEIVED_BYTES,
+          secret,
+          secretsSet,
+          onSecretSent: () => {
+            wasSecretSent = true;
+          },
         }),
       );
     } catch (error) {
@@ -248,6 +259,13 @@ export class ToolCalls {
         await this.refusedSites.record({ toolId, version, openedBy, site: error.site });
       }
       throw error;
+    } finally {
+      if (secret && wasSecretSent) {
+        const { name: used, site } = secret;
+        if (openedBy) {
+          await this.secrets.recordUse({ toolId, version, openedBy, name: used, site });
+        } else onSecretUsed?.({ name: used, site });
+      }
     }
   }
 

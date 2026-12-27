@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { ShelfTool as ShelfToolResponse } from "@the-office/contracts";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolRuns } from "../../application/tool-runs.js";
+import { ToolSecrets } from "../../application/tool-secrets.js";
 import { ToolThreads } from "../../ports/tool-threads.js";
 import { toToolResponse } from "./shelf-tool-responses.js";
 
@@ -12,14 +13,22 @@ export class OpenTools {
     private readonly tools: ShelfTools,
     private readonly threads: ToolThreads,
     private readonly runs: ToolRuns,
+    private readonly secrets: ToolSecrets,
   ) {}
 
   async response(toolId: string): Promise<ShelfToolResponse> {
-    const [tool, versions] = await Promise.all([
+    const [tool, versions, secrets] = await Promise.all([
       this.tools.get(toolId),
       this.tools.versions(toolId),
+      this.secrets.set(toolId),
     ]);
-    return toToolResponse(tool, versions, await this.chatsOf(versions), this.runs.waitsWhy(toolId));
+    return toToolResponse(
+      tool,
+      versions,
+      secrets,
+      await this.chatsOf(versions),
+      this.runs.waitsWhy(toolId),
+    );
   }
 
   private async chatsOf(

@@ -63,6 +63,21 @@ export function RunDetails({
             </ul>
           )}
         </dd>
+        {run.secrets.length > 0 && (
+          <>
+            <dt>Secrets used</dt>
+            <dd>
+              <ul className="tool-run-lines">
+                {run.secrets.map(({ name, site, requests }) => (
+                  <li key={`${name} ${site}`}>
+                    <bdi>{name}</bdi> for <bdi>{site}</bdi>,{" "}
+                    {requests === 1 ? "1 request" : `${requests} requests`}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
         {changedFiles !== "" && (
           <>
             <dt>Its files</dt>

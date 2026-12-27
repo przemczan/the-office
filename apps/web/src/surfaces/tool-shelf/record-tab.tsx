@@ -8,6 +8,7 @@ import type {
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
   ShelfToolRecordRefusedSite,
+  ShelfToolRecordSecret,
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
@@ -154,6 +155,8 @@ function EntryDetails({
       return <FilesDetails entry={entry} />;
     case "notification":
       return <NotificationDetails entry={entry} />;
+    case "secret":
+      return <SecretDetails entry={entry} />;
   }
 }
 
@@ -223,6 +226,30 @@ function RefusedSiteDetails({ entry }: { readonly entry: ShelfToolRecordRefusedS
       <dl className="tool-facts">
         <dt>Why it was refused</dt>
         <dd>The tool names the sites it uses, and may reach no other. Nothing was sent there.</dd>
+        <dt>When</dt>
+        <dd>
+          {momentWords(at)}
+          {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{openedBy}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function SecretDetails({ entry }: { readonly entry: ShelfToolRecordSecret }): ReactNode {
+  const { at, firstAt, times, version, openedBy } = entry;
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>How it was sent</dt>
+        <dd>The Office added it to the request. The tool never saw it.</dd>
         <dt>When</dt>
         <dd>
           {momentWords(at)}

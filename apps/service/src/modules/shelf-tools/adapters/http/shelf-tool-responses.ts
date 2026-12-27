@@ -5,12 +5,14 @@ import {
   type RemovedShelfTool,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
+  type ShelfToolNamedSecret,
   type ShelfToolRowProjects,
   type ShelfToolSchedule,
   type ShelfToolScheduleState,
   type ShelfToolSite,
   type ShelfToolSummary,
   type ShelfToolVersion,
+  type ShelfToolVersionSecret,
   type ShelfToolWaitReason,
   type ShelfToolAskedAccess,
   type ShelfToolsReadingApp,
@@ -36,6 +38,12 @@ import {
   settingAsked,
   type AskedAccess,
 } from "../../domain/tool-access.js";
+import {
+  isSentInTheOpen,
+  unusableSecrets,
+  type DeclaredSecrets,
+  type SetSecret,
+} from "../../domain/tool-secret.js";
 import type { ToolSchedule } from "../../domain/tool-schedule.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { ToolReadingApp } from "../../application/shelf-tools.js";
@@ -92,6 +100,7 @@ function backgroundStateOf(tool: ShelfTool): ShelfToolSummary["backgroundState"]
 export function toToolResponse(
   tool: ShelfTool,
   versions: readonly KeptVersion[],
+  secretsSet: readonly SetSecret[],
   chats: ReadonlyMap<string, string>,
   waitsWhy: string | null,
 ): ShelfToolResponse {
@@ -114,6 +123,10 @@ export function toToolResponse(
         : null,
     })),
     sites: toSites(inUse?.sites ?? null, tool.sites),
+    secrets: toNamedSecrets(inUse?.secrets ?? {}).map((secret) => {
+      const set = secretsSet.find(({ name }) => name === secret.name);
+      return { ...secret, set: set ? { by: set.setBy.name, at: set.setAt.toISOString() } : null };
+    }),
     background: inUse?.background
       ? {
           events: [...inUse.background.events],
@@ -122,7 +135,7 @@ export function toToolResponse(
         }
       : null,
     schedule: toScheduleState(tool, inUse?.background?.schedule ?? null),
-    versions: versions.map((version) => toVersionResponse(version, chats)),
+    versions: versions.map((version) => toVersionResponse(version, secretsSet, chats)),
   };
 }
 
@@ -156,12 +169,34 @@ function toSites(named: NamedSites, allowed: AllowedSites): ShelfToolSite[] | nu
   }));
 }
 
+function toNamedSecrets(secrets: DeclaredSecrets): ShelfToolNamedSecret[] {
+  return Object.entries(secrets).map(([name, secret]) => ({
+    name,
+    site: secret.site,
+    reason: secret.why,
+    sentInTheOpen: isSentInTheOpen(secret),
+  }));
+}
+
+function toVersionSecrets(
+  declared: DeclaredSecrets,
+  secretsSet: readonly SetSecret[],
+): ShelfToolVersionSecret[] {
+  const unusable = unusableSecrets(declared, secretsSet);
+  const usable = secretsSet.map(({ name }) => name).filter((name) => !unusable.includes(name));
+  return toNamedSecrets(declared).map((secret) => ({
+    ...secret,
+    set: usable.includes(secret.name),
+  }));
+}
+
 function toRowProjects({ projects, officeWide }: RowProjects): ShelfToolRowProjects {
   return { projects: projects && [...projects], officeWide };
 }
 
 function toVersionResponse(
   version: KeptVersion,
+  secretsSet: readonly SetSecret[],
   chats: ReadonlyMap<string, string>,
 ): ShelfToolVersion {
   const { number, changed, filesChanged, author, madeAt, madeFrom, threadId, files, bytes } =
@@ -183,6 +218,7 @@ function toVersionResponse(
     sites:
       version.declaration.sites &&
       Object.entries(version.declaration.sites).map(([site, reason]) => ({ site, reason })),
+    secrets: toVersionSecrets(version.declaration.secrets, secretsSet),
     backgroundEvents: [...(version.declaration.background?.events ?? [])],
     suggestedSchedule: suggested ? toSchedule(suggested) : null,
     waitsFor: version.waitsFor.map(toWaitReasonResponse),

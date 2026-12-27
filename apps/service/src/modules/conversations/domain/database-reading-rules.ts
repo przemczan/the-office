@@ -42,6 +42,7 @@ export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   "installed_app_command_chats",
   "experiment_final_checks",
   "shelf_tool_values",
+  "shelf_tool_secrets",
   "shelf_tool_data_copies",
   "shelf_tool_copy_values",
 ]);

@@ -71,6 +71,8 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
     headers: z.array(z.tuple([z.string(), z.string()])).default([]),
     /** The body in base64; null for none. */
     body: z.base64().nullable().default(null),
+    /** The name of one of the version's secrets, which The Office adds; the tool never has its value. */
+    secret: z.string().optional(),
   }),
   ...shelfToolReadCallSchemas,
   ...shelfToolRepositoryCallSchemas,
@@ -129,6 +131,10 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "not-available",
   /** The tool names its sites, and this one isn't among those it may reach. */
   "site-not-named",
+  /** The request names a secret that is for another site. */
+  "secret-not-for-site",
+  /** The user typed no value for the secret yet. */
+  "secret-not-set",
   /** The user answered Don't create it, or didn't answer. */
   "asked-and-declined",
   /** An address no tool ever reaches, whatever it is allowed. */

@@ -674,6 +674,103 @@ test(
   },
 );
 
+const PRICE_LIST_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: { "reach-home-network": "To read the meter." },
+    sites: { "prices.example.com": "To read your prices." },
+    secrets: {
+      "Prices key": {
+        site: "prices.example.com",
+        header: "Authorization",
+        before: "Bearer ",
+        why: "To read your prices.",
+      },
+      "Meter key": {
+        site: "http://192.168.1.20:8123",
+        header: "X-Key",
+        why: "To read the meter.",
+      },
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Price list</title>
+<script src="office.js"></script>
+<button id="read">Read the prices</button>
+<pre id="outcome"></pre>
+<script type="module" src="prices.js"></script>`,
+  "prices.js": `const outcome = document.querySelector("#outcome");
+document.querySelector("#read").addEventListener("click", async () => {
+  outcome.textContent = await office
+    .fetch("https://prices.example.com/today", { secret: "Prices key" })
+    .then((answer) => answer.text(), ({ code }) => code);
+});`,
+};
+
+test(
+  "the user types a tool's secret on its Access tab, and the record says where it was used",
+  { tag: "@full" },
+  async ({ page }) => {
+    const name = uniqueName("Price list");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Shows today's prices.",
+      versions: [{ changed: "Shows the prices.", files: PRICE_LIST_FILES }],
+      sites: ["prices.example.com"],
+      lastWaits: true,
+    });
+    const answers = await page.request.post("/api/e2e/internet", {
+      data: {
+        address: "https://prices.example.com/today",
+        headers: { "content-type": "text/plain" },
+        body: "bread 4.20",
+      },
+    });
+    expect(answers.status(), await answers.text()).toBe(204);
+
+    await page.goto(`/tools/${toolId}`);
+    await button(page, "Review").click();
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    const secrets = review.getByRole("heading", { name: "Its secrets" });
+    await expect(review.getByText("Not set: you type it on its Access tab.")).toHaveCount(2);
+    await screenshotScenario(page, "review-secrets", { inView: secrets });
+    await button(review, "Use without it").click();
+    await expect(review).toBeHidden();
+
+    const tool = toolPage(page, name);
+    await tool.getByRole("button", { name: "Read the prices" }).click();
+    await expect(tool.locator("#outcome")).toHaveText("secret-not-set");
+
+    await page.getByRole("tab", { name: "Access" }).click();
+    const prices = page.getByRole("group", { name: "Prices key" });
+    await expect(prices).toContainText("Not set");
+    await button(page.getByRole("group", { name: "Meter key" }), "Set").click();
+    const meterWindow = page.getByRole("dialog", { name: "Set Meter key" });
+    await expect(meterWindow.getByText("It is sent without encryption")).toBeVisible();
+    await screenshotScenario(page, "type-a-secret-over-http");
+    await button(meterWindow, "Close").click();
+
+    await button(prices, "Set").click();
+    const typing = page.getByRole("dialog", { name: "Set Prices key" });
+    await typing.getByLabel("Prices key").fill("pr1ces-k3y");
+    await typing.getByLabel("Prices key").press("Enter");
+    await expect(typing).toBeHidden();
+    await expect(prices).toContainText("Set by ");
+    await screenshotScenario(page, "access-secrets", { inView: prices });
+
+    await page.getByRole("tab", { name: "Tool", exact: true }).click();
+    await tool.getByRole("button", { name: "Read the prices" }).click();
+    await expect(tool.locator("#outcome")).toHaveText("bread 4.20");
+    await page.getByRole("tab", { name: "Record" }).click();
+    await expect(
+      page.getByRole("region", { name: "Used the secret Prices key for prices.example.com" }),
+    ).toBeVisible();
+    await screenshotScenario(page, "record-secret");
+    await expect(page.locator("body")).not.toContainText("pr1ces-k3y");
+  },
+);
+
 const APP_WATCH_FILES: ToolFiles = {
   "tool.json": JSON.stringify({
     format: 1,

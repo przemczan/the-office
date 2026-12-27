@@ -52,6 +52,7 @@ import {
   ScriptedContainers,
   SwitchedAlarm,
   untilStopped,
+  TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { OfficeReads } from "./office-reads.js";
@@ -134,6 +135,7 @@ async function startOffice(at = NOW, isTestInstance = false): Promise<Office> {
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+      ...TOOL_SECRETS_PROVIDERS,
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       { provide: BackgroundContainers, useValue: containers },
       { provide: OfficeAlarm, useValue: alarm },

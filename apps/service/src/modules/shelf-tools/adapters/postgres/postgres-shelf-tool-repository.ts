@@ -34,7 +34,9 @@ import {
   shelfTools,
   shelfToolVersions,
 } from "./shelf-tools.schema.js";
+import { secretsSetOf } from "./postgres-tool-secrets-repository.js";
 import { applyDataChange, savedDataOf, type Transaction } from "./stored-data.js";
+import { applySecretsChange } from "./stored-secrets.js";
 import { declarationOf, rowOf, toolOf } from "./tool-rows.js";
 
 const FILE_COLUMNS = {
@@ -288,6 +290,7 @@ async function locked(transaction: Transaction, toolId: string): Promise<ToolToC
       ]),
     ),
     data: await savedDataOf(transaction, row),
+    secrets: await secretsSetOf(transaction, toolId),
   };
 }
 
@@ -296,7 +299,7 @@ async function saveChange(
   change: ToolChange,
   everyProject: readonly string[],
 ): Promise<ToolChange> {
-  const { tool, data, waits } = change;
+  const { tool, data, secrets, waits } = change;
   await transaction
     .update(shelfTools)
     .set(rowOf(tool, everyProject))
@@ -310,6 +313,7 @@ async function saveChange(
       );
   }
   if (data) await applyDataChange(transaction, tool.id, data);
+  if (secrets) await applySecretsChange(transaction, tool.id, secrets);
   return change;
 }
 

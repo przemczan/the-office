@@ -146,7 +146,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### The Access tab with the rest of the new powers
 
-> **Built in part** ([the design](../../design/tool-powers.html)): **Tells and opens**, the [schedule](#its-schedule) in **When it runs**, and nothing else here. It adds to the tab above.
+> **Built in part** ([the design](../../design/tool-powers.html)): **Tells and opens**, the [schedule](#its-schedule) in **When it runs** and [Secrets](#its-secrets), and nothing else here. It adds to the tab above.
 
 - **More groups,** in this order among the others:
   - in **Creates, changes and starts:** changes and starts;
@@ -173,9 +173,11 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 #### Its secrets
 
-- A row per secret the version names: its name, "for api.example.com", the tool's reason, and **Not set** with **Set**, or "Set by Ana on 24 Dec" with **Change** and **Remove**.
-- **Set** opens a small window of The Office's with a password field: "Sent only to api.example.com, by The Office. The tool and Agents never see it."
-- Note under them: "From now on each version a person makes waits for you."
+- A row per secret the version names: its name, "for api.example.com", the tool's reason, and **Not set** with **Set**, or "Set by Ana on 24 Dec" with **Change** and **Remove**. The card's head counts them: "1 set, 1 not set".
+- **Set** opens a small window of The Office's with a password field: "Sent only to api.example.com, by The Office. The tool and Agents never see it." **Change** opens the same, empty, as the old one is never shown.
+  - For a device reached over http, a warning in it: "It is sent without encryption", "This device is reached over http, so anybody on your home network could read the secret on its way."
+- **Remove** asks first, in a small window: "The tool can't use it for api.example.com any more, until you type it again. The Office doesn't keep it."
+- Note under them: "From now on each version a person makes waits for you.", or before any is set "Once one is set, each version a person makes waits for you."
 
 ### Data tab
 
@@ -216,11 +218,11 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Allow access with the rest of the new powers
 
-> **Built in part:** **When it runs** alone.
+> **Built in part:** **When it runs** and **Its secrets** alone.
 
 - **Daily token limit** shows, with 200,000 in it, once Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty.
 - **When it runs:** the suggested times, changed in place.
-- **Its secrets** show as "Not set: you type them on its Access tab."
+- **Its secrets**, under Where it can send things: each with its name, its site and the tool's reason, and "Not set: you type it on its Access tab.", or "Set already." when the version may use the one typed before.
 - **A person who gives access** has no window: the record and the row name them.
 
 ### A site the tool didn't name
@@ -260,7 +262,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Elsewhere with the new powers
 
-> **Built in part:** the Notification, and Notifications in the record.
+> **Built in part:** the Notification, and Notifications and secrets used in the record.
 
 - **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and what waits in a Thread the tool started, under "In a Thread the tool Morning report started with Andy", with **Open the Thread**.
 - **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line as plain text, the site's name under it when it opens one, and **Mute this tool**. Muting says "Release radar is muted for you. Unmute it in Account › Notifications." A file that doesn't open says why in a toast ([2.7](../2.7-notifications.md#a-tools-own-notifications)).

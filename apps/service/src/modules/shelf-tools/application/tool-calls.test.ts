@@ -41,7 +41,12 @@ import { OfficeAlarm } from "../ports/office-alarm.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
-import { EchoingInternet, officeRecordStandIns, SwitchedAlarm } from "../shelf-tools.fixtures.js";
+import {
+  EchoingInternet,
+  officeRecordStandIns,
+  SwitchedAlarm,
+  TOOL_SECRETS_PROVIDERS,
+} from "../shelf-tools.fixtures.js";
 import {
   ChosenToolsFolder,
   FilesInMemory,
@@ -118,6 +123,7 @@ beforeAll(async () => {
       { provide: SavedDataRepository, useClass: PostgresSavedDataRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+      ...TOOL_SECRETS_PROVIDERS,
       { provide: Internet, useValue: internet },
       ...officeRecordStandIns(),
       ...toolFilesProviders(files, toolsFolder),

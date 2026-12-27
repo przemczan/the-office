@@ -9,6 +9,7 @@ import {
   Param,
   Post,
   Put,
+  Query,
   StreamableFile,
   UseFilters,
 } from "@nestjs/common";
@@ -17,20 +18,24 @@ import {
   setShelfToolInstalledAppsSchema,
   setShelfToolProjectsSchema,
   setShelfToolScheduleSchema,
+  setShelfToolSecretSchema,
   setShelfToolSitesSchema,
+  shelfToolSecretQuerySchema,
   useReviewedShelfToolVersionSchema,
   type GiveShelfToolAccess,
   type SetShelfToolInstalledApps,
   type SetShelfToolProjects,
   type SetShelfToolSchedule,
+  type SetShelfToolSecret,
   type SetShelfToolSites,
   type ShelfTool as ShelfToolResponse,
   type ShelfToolData,
+  type ShelfToolSecretQuery,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
-import { SignedIn } from "../../../../platform/http/signed-in-requests.js";
+import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolData } from "../../application/tool-data.js";
 import { OpenTools } from "./open-tools.js";
@@ -96,6 +101,29 @@ export class ShelfToolDataController {
   ): Promise<ShelfToolResponse> {
     this.usersOwnTab.refuseShared(signedInDeviceId);
     await this.tools.setSites(toolId, version, sites);
+    return this.openTools.response(toolId);
+  }
+
+  /** The value is never answered back, told of by an event or logged. */
+  @Put("secrets")
+  async setSecret(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Body(new ContractPipe(setShelfToolSecretSchema)) { version, ...typed }: SetShelfToolSecret,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.setSecret(toolId, version, typed, userOf(signedIn));
+    return this.openTools.response(toolId);
+  }
+
+  @Delete("secrets")
+  async removeSecret(
+    @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
+    @Query(new ContractPipe(shelfToolSecretQuerySchema)) { name }: ShelfToolSecretQuery,
+    @SignedIn() { signedInDeviceId }: SignedIn,
+  ): Promise<ShelfToolResponse> {
+    this.usersOwnTab.refuseShared(signedInDeviceId);
+    await this.tools.removeSecret(toolId, name);
     return this.openTools.response(toolId);
   }
 

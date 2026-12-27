@@ -2,6 +2,7 @@ import type { BackgroundPart } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
 import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
 import type { ListedFile, ToolFile } from "../domain/tool-files.js";
+import type { SecretsChange, SetSecret } from "../domain/tool-secret.js";
 import type { WaitReason } from "../domain/version-review.js";
 
 /** A version with how much it holds. */
@@ -31,12 +32,15 @@ export interface ToolToChange {
   /** The versions kept, by number. */
   readonly versions: ReadonlyMap<number, VersionToUse>;
   readonly data: SavedData;
+  /** The secrets a user typed, without their values. */
+  readonly secrets: readonly SetSecret[];
 }
 
 /** What a change makes of the tool, and does to its saved data. */
 export interface ToolChange {
   readonly tool: ShelfTool;
   readonly data?: DataChange | undefined;
+  readonly secrets?: SecretsChange | undefined;
   /** The new reasons a kept version has to wait. */
   readonly waits?: { readonly version: number; readonly for: readonly WaitReason[] };
 }

@@ -28,7 +28,7 @@ interface Office {
     delete(path: string, options?: object): Promise<void>;
   };
   openFile(path: string): Promise<void>;
-  fetch(address: string, options?: RequestInit): Promise<Response>;
+  fetch(address: string, options?: RequestInit & { readonly secret?: string }): Promise<Response>;
   readonly read: {
     projects(): Promise<unknown>;
     tasks(options?: object): Promise<unknown>;
@@ -216,6 +216,16 @@ describe("office.fetch", () => {
     });
     expect([response.status, response.url]).toEqual([201, "https://example.com/after"]);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+  });
+
+  it("names the secret The Office adds, and none when the tool names none", async () => {
+    const { office, calls } = opened(
+      answerOf(204, new Uint8Array()),
+      answerOf(204, new Uint8Array()),
+    );
+    await office.fetch("https://example.com/", { secret: "Prices key" });
+    await office.fetch("https://example.com/");
+    expect(calls.map(({ secret }) => secret)).toEqual(["Prices key", undefined]);
   });
 
   it("answers a status that takes no body, and refuses one HTTP doesn't have", async () => {

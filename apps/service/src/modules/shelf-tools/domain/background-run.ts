@@ -1,6 +1,7 @@
 import { FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR } from "./background-limits.js";
 import type { BackgroundStopReason } from "./shelf-tool.js";
 import type { ToolEvent } from "./tool-event.js";
+import type { SecretCount } from "./tool-secret.js";
 
 /** How a background run stands: `cut` by a restart of The Office, `switched-off` with its tool or access. */
 export type BackgroundRunState =
@@ -62,6 +63,7 @@ export interface RunWork {
   readonly repositories: readonly RepositoryCount[];
   readonly installedApps: readonly InstalledAppCount[];
   readonly requests: readonly RequestCount[];
+  readonly secrets: readonly SecretCount[];
   readonly files: FileCounts;
 }
 

@@ -24,6 +24,7 @@ import {
   officeRecordStandIns,
   pickedForAll,
   RecordedCreates,
+  TOOL_SECRETS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
 import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
@@ -79,6 +80,7 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
       { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+      ...TOOL_SECRETS_PROVIDERS,
       ...toolFilesProviders(),
       { provide: BackgroundRepository, useClass: PostgresBackgroundRepository },
       ...officeRecordStandIns(undefined, office),

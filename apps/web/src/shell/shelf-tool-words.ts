@@ -17,7 +17,14 @@ export function shelfToolAccessLabel(key: ShelfToolAccessKey): string {
 
 /** What a version could do that its maker may not, as it fits after "may not": "reach the internet". */
 export function shelfToolLackWords(lack: ShelfToolMakerLack): string {
-  return lack === "web" ? "reach the internet" : SHELF_TOOL_ACCESS_LIST[lack].maker.lacks;
+  switch (lack) {
+    case "web":
+      return "reach the internet";
+    case "secrets":
+      return "use your secrets";
+    default:
+      return SHELF_TOOL_ACCESS_LIST[lack].maker.lacks;
+  }
 }
 
 /** The most sites a sentence names one by one. */

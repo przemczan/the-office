@@ -16,6 +16,8 @@ export type ToolCallRefusalCode =
   | "no-installed-apps"
   | "not-available"
   | "site-not-named"
+  | "secret-not-for-site"
+  | "secret-not-set"
   | "asked-and-declined"
   | "address-refused"
   | "limit"
@@ -100,7 +102,12 @@ export type ToolCall =
       readonly revision: number;
       readonly values: Readonly<Record<string, unknown>>;
     }
-  | { readonly call: "fetch"; readonly request: ToolRequest }
+  | {
+      readonly call: "fetch";
+      readonly request: ToolRequest;
+      /** The name of the secret it goes with. */
+      readonly secret?: string | undefined;
+    }
   | OfficeRead
   | RepositoryRead
   | ThreadOrAttachmentRead

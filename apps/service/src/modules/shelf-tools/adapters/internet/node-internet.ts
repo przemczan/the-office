@@ -18,6 +18,8 @@ import {
   type AllowedSites,
 } from "../../domain/named-sites.js";
 import { REDIRECTS, REQUEST_MS } from "../../domain/internet-limits.js";
+import { secretMask, type SecretMask } from "../../domain/secret-mask.js";
+import { isForDevice, isSecretFor, type RequestSecret } from "../../domain/tool-secret.js";
 import {
   SiteNotNamed,
   ToolCallRefused,
@@ -77,16 +79,30 @@ export class NodeInternet extends Internet {
 
   async send(request: ToolRequest, rules: RequestRules): Promise<ToolRequestAnswer> {
     const first = outgoingRequest(request);
+    if (rules.secret && !isSecretFor(rules.secret, first.address)) {
+      throw secretNotForSite(rules.secret);
+    }
+    // The sites asked, each of which may repeat a secret of its own.
+    const asked: URL[] = [];
+    const mask = (): SecretMask =>
+      secretMask([
+        ...(rules.secret ? [rules.secret] : []),
+        ...(rules.secretsSet ?? []).filter(
+          (secret) =>
+            secret.name !== rules.secret?.name &&
+            asked.some((address) => isSecretFor(secret, address)),
+        ),
+      ]);
     const time = new AbortController();
     const timer = setTimeout(() => time.abort(), this.#requestMilliseconds);
     try {
-      return await this.#follow(first, rules, time.signal);
+      return maskedAnswer(await this.#follow(first, rules, asked, time.signal), mask());
     } catch (error) {
       if (time.signal.aborted) {
         const seconds = this.#requestMilliseconds / 1000;
         throw new ToolCallRefused("limit", `The request took longer than ${seconds} seconds.`);
       }
-      throw error;
+      throw maskedRefusal(error, mask());
     } finally {
       clearTimeout(timer);
     }
@@ -95,14 +111,21 @@ export class NodeInternet extends Internet {
   async #follow(
     first: OutgoingRequest,
     rules: RequestRules,
+    asked: URL[],
     signal: AbortSignal,
   ): Promise<ToolRequestAnswer> {
     let request = first;
+    let { secret } = rules;
     for (let redirects = 0; redirects <= REDIRECTS; redirects += 1) {
-      const addresses = await this.#checkedAddresses(request.address, rules, signal);
-      const answer = await answerOf(request, addresses, rules.receivedBytes, signal);
+      const { addresses, place } = await this.#checkedAddresses(request.address, rules, signal);
+      if (secret && isForDevice(secret) && place !== "home-network") throw secretNotForSite(secret);
+      if (secret && redirects === 0) rules.onSecretSent?.();
+      asked.push(request.address);
+      const answer = await answerOf(request, secret, addresses, rules.receivedBytes, signal);
       if (!("redirectTo" in answer)) return answer;
       request = answer.redirectTo;
+      // Once elsewhere it stays away: where a redirect from there leads is that site's choice.
+      if (secret && !isSecretFor(secret, request.address)) secret = undefined;
     }
     throw new ToolCallRefused(
       "no-answer",
@@ -118,7 +141,7 @@ export class NodeInternet extends Internet {
     address: URL,
     rules: RequestRules,
     signal: AbortSignal,
-  ): Promise<readonly string[]> {
+  ): Promise<{ readonly addresses: readonly string[]; readonly place: AddressPlace }> {
     const { hostname } = address;
     const name = plainHostname(hostname);
     if (name === this.#publicHostname || name === "localhost" || name.endsWith(".localhost")) {
@@ -137,7 +160,7 @@ export class NodeInternet extends Internet {
       throw new ToolCallRefused("not-allowed", "This tool may not reach your home network.");
     }
     if (!isNamed && place !== "home-network") throw siteNotNamed(address, rules.sites);
-    return addresses;
+    return { addresses, place };
   }
 
   async #addressesOf(hostname: string, signal: AbortSignal): Promise<readonly string[]> {
@@ -166,11 +189,12 @@ export class NodeInternet extends Internet {
 /** Sends one request to one of the addresses, and reads its answer or where it redirects to. */
 async function answerOf(
   request: OutgoingRequest,
+  secret: RequestSecret | undefined,
   addresses: readonly string[],
   receivedBytes: number,
   signal: AbortSignal,
 ): Promise<ToolRequestAnswer | { readonly redirectTo: OutgoingRequest }> {
-  const sent = openRequest(request, addresses, signal);
+  const sent = openRequest(request, secret, addresses, signal);
   try {
     const answer = await headOf(sent, request.body);
     const status = answer.statusCode ?? 0;
@@ -192,6 +216,7 @@ async function answerOf(
 
 function openRequest(
   request: OutgoingRequest,
+  secret: RequestSecret | undefined,
   addresses: readonly string[],
   signal: AbortSignal,
 ): ClientRequest {
@@ -203,7 +228,7 @@ function openRequest(
     port: address.port,
     path: `${address.pathname}${address.search}`,
     method,
-    headers: headersToSend(request),
+    headers: headersToSend(request, secret),
     lookup: answeringOnly(addresses),
     maxHeaderSize: MOST_HEADER_BYTES,
     signal,
@@ -284,6 +309,37 @@ function beforeAbort<Value>(work: Promise<Value>, signal: AbortSignal): Promise<
     signal.addEventListener("abort", stop, { once: true });
     work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
   });
+}
+
+function maskedAnswer(answer: ToolRequestAnswer, mask: SecretMask): ToolRequestAnswer {
+  const body = mask.bytes(answer.body);
+  return {
+    ...answer,
+    headers: answer.headers
+      .filter(([name]) => body === answer.body || name !== "content-length")
+      // A name can't hold what the mask shows, so a header with a secret in its name is left out.
+      .filter(([name]) => mask.text(name) === name)
+      .map(([name, value]) => [name, mask.header(value)]),
+    body,
+    address: mask.text(answer.address),
+  };
+}
+
+/** A site may redirect to an address with the secret in its name, which a refusal would repeat. */
+function maskedRefusal(error: unknown, mask: SecretMask): unknown {
+  if (error instanceof SiteNotNamed) {
+    return new SiteNotNamed(mask.text(error.site), mask.text(error.message));
+  }
+  return error instanceof ToolCallRefused
+    ? new ToolCallRefused(error.code, mask.text(error.message))
+    : error;
+}
+
+function secretNotForSite({ name, site }: RequestSecret): ToolCallRefused {
+  return new ToolCallRefused(
+    "secret-not-for-site",
+    `The secret ${name} is for ${site} alone, so the request wasn't sent.`,
+  );
 }
 
 function siteNotNamed(address: URL, named: AllowedSites): SiteNotNamed {

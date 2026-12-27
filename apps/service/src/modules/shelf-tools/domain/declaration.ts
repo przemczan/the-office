@@ -20,6 +20,7 @@ import {
   SCHEDULE_DUE,
   type ToolEventKind,
 } from "./tool-event.js";
+import { secretProblems, type DeclaredSecret, type DeclaredSecrets } from "./tool-secret.js";
 import { textOf, type ToolFile } from "./tool-files.js";
 import { EVERY_DAY, inOrder, scheduleProblems, type ToolSchedule } from "./tool-schedule.js";
 
@@ -50,6 +51,8 @@ export interface Declaration {
   readonly background: BackgroundPart | null;
   /** The internet sites it names, which hold the tool to them (spec §2.19.1, "Named sites"). */
   readonly sites: NamedSites;
+  /** The secrets the user types for it, by name (spec §2.19.1, "Secrets"). */
+  readonly secrets: DeclaredSecrets;
 }
 
 /** What a `tool.json` that leaves a field out declares. */
@@ -58,6 +61,7 @@ export const DECLARATION_DEFAULTS = {
   access: {},
   background: null,
   sites: null,
+  secrets: {},
 } as const satisfies Partial<Declaration>;
 
 export type DeclarationRead =
@@ -68,7 +72,15 @@ const REASON_LENGTH = 200;
 /** The most a whole number of the database holds. */
 const HIGHEST_DATA_FORMAT = 2 ** 31 - 1;
 
-const FIELDS: readonly string[] = ["format", "page", "dataFormat", "access", "background", "sites"];
+const FIELDS: readonly string[] = [
+  "format",
+  "page",
+  "dataFormat",
+  "access",
+  "background",
+  "sites",
+  "secrets",
+];
 const FILES_FIELDS: readonly string[] = ["setting", "why"];
 const BACKGROUND_FIELDS: readonly string[] = ["file", "events", "why", "schedule"];
 const SCHEDULE_FIELDS: readonly string[] = ["times", "weekdays", "every", "why"];
@@ -95,6 +107,7 @@ export function readDeclaration(
     access = DECLARATION_DEFAULTS.access,
     background,
     sites,
+    secrets = DECLARATION_DEFAULTS.secrets,
   } = given;
   const problems = Object.keys(given)
     .filter((field) => !FIELDS.includes(field))
@@ -120,6 +133,7 @@ export function readDeclaration(
       `A tool that reads private things names the sites it uses. Give ${DECLARATION_FILE} "sites", {} for none.`,
     );
   }
+  problems.push(...declaredSecretProblems(secrets, sites, access));
   if (background === undefined) {
     return problems.length > 0
       ? { problems }
@@ -131,6 +145,7 @@ export function readDeclaration(
             access,
             background: null,
             sites: sites ?? null,
+            secrets: writtenSecrets(secrets),
           } as Declaration,
         };
   }
@@ -149,6 +164,7 @@ export function readDeclaration(
       },
       background: { file: script, events, schedule: schedule ? scheduleOf(schedule) : null },
       sites: sites ?? null,
+      secrets: writtenSecrets(secrets),
     } as Declaration,
   };
 }
@@ -318,6 +334,35 @@ function sitesProblems(sites: unknown): string[] {
           ],
     ),
   ];
+}
+
+function declaredSecretProblems(secrets: unknown, sites: unknown, access: unknown): string[] {
+  if (!isObject(secrets)) {
+    return [`"secrets" in ${DECLARATION_FILE} is an object of each secret by its name.`];
+  }
+  return [
+    ...secretProblems(
+      secrets,
+      isObject(sites) ? Object.keys(sites) : undefined,
+      isObject(access) && access["reach-home-network"] !== undefined,
+    ),
+    ...Object.entries(secrets).flatMap(([name, secret]) =>
+      isObject(secret) && !isReason(secret["why"])
+        ? [
+            `The secret ${JSON.stringify(name)} needs "why", its reason, one line of at most ${REASON_LENGTH} characters.`,
+          ]
+        : [],
+    ),
+  ];
+}
+
+/** `secrets` with what they leave out, once they have no problem. */
+function writtenSecrets(secrets: unknown): DeclaredSecrets {
+  return Object.fromEntries(
+    Object.entries(
+      secrets as Readonly<Record<string, Omit<DeclaredSecret, "before"> & { before?: string }>>,
+    ).map(([name, secret]) => [name, { ...secret, before: secret.before ?? "" }]),
+  );
 }
 
 function isReason(reason: unknown): reason is string {

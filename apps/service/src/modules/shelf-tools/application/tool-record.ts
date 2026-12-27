@@ -7,8 +7,10 @@ import type { RefusedSiteEntry } from "../domain/refused-site.js";
 import type { RecordPlace, ToolCreateEntry } from "../domain/tool-create.js";
 import type { ToolFilesEntry } from "../domain/tool-folder.js";
 import type { ToolNotificationEntry } from "../domain/tool-notification.js";
+import type { SecretUseEntry } from "../domain/tool-secret.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
+import { SecretUsesRepository } from "../ports/secret-uses-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { ToolFileChangesRepository } from "../ports/tool-file-changes-repository.js";
@@ -23,7 +25,8 @@ export type RecordEntry =
   | { readonly kind: "files"; readonly changes: ToolFilesEntry }
   | { readonly kind: "notification"; readonly notification: ToolNotificationEntry }
   | { readonly kind: "refused-site"; readonly refusedSite: RefusedSiteEntry }
-  | { readonly kind: "run"; readonly run: ToolRun };
+  | { readonly kind: "run"; readonly run: ToolRun }
+  | { readonly kind: "secret"; readonly use: SecretUseEntry };
 
 /** What a tool did, newest first, which nobody edits (spec §2.19, "The record"). */
 @Injectable()
@@ -32,6 +35,7 @@ export class ToolRecord implements OnModuleInit {
     private readonly tools: ShelfToolRepository,
     private readonly creates: ToolCreatesRepository,
     private readonly refusedSites: RefusedSitesRepository,
+    private readonly secretUses: SecretUsesRepository,
     private readonly fileChanges: ToolFileChangesRepository,
     private readonly notifications: ToolNotificationsRepository,
     private readonly background: BackgroundRepository,
@@ -53,16 +57,20 @@ export class ToolRecord implements OnModuleInit {
   ): Promise<{ readonly entries: readonly RecordEntry[]; readonly next: RecordPlace | null }> {
     await this.refuseUnlessOnShelf(toolId);
     // One past the page tells whether another follows, whichever of them it is.
-    const [creates, refusedSites, fileChanges, notifications, runs] = await Promise.all([
-      this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
-      this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
-      this.fileChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
-      this.notifications.newest(toolId, after, ENTRIES_A_PAGE + 1),
-      this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
-    ]);
+    const [creates, refusedSites, secretUses, fileChanges, notifications, runs] = await Promise.all(
+      [
+        this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
+        this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
+        this.secretUses.newest(toolId, after, ENTRIES_A_PAGE + 1),
+        this.fileChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
+        this.notifications.newest(toolId, after, ENTRIES_A_PAGE + 1),
+        this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      ],
+    );
     const read: RecordEntry[] = [
       ...creates.map((create) => ({ kind: "create", create }) as const),
       ...refusedSites.map((refusedSite) => ({ kind: "refused-site", refusedSite }) as const),
+      ...secretUses.map((use) => ({ kind: "secret", use }) as const),
       ...fileChanges.map((changes) => ({ kind: "files", changes }) as const),
       ...notifications.map((notification) => ({ kind: "notification", notification }) as const),
       ...runs.map((run) => ({ kind: "run", run }) as const),
@@ -99,6 +107,8 @@ function placeOf(entry: RecordEntry): RecordPlace {
       return { at: entry.notification.at, id: entry.notification.id };
     case "run":
       return { at: entry.run.startedAt, id: entry.run.id };
+    case "secret":
+      return { at: entry.use.at, id: entry.use.id };
   }
 }
 

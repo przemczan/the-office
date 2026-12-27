@@ -23,7 +23,7 @@ export interface MakerRights extends Readonly<
 type NeededRight = NonNullable<ReturnType<typeof shelfToolAccessEntry>["maker"]>["needs"];
 
 /** What a version could do that its maker may not do themselves. */
-export type MakerLack = "web" | ShelfToolMakerLackKey;
+export type MakerLack = "web" | "secrets" | ShelfToolMakerLackKey;
 
 /**
  * Why a version isn't used before a user reviewed it (spec §2.19, "A version that waits for you").
@@ -63,6 +63,24 @@ export function makerLacks(
     }),
   ];
   return lacks.length === 0 ? [] : [{ kind: "maker-lacks", lacks }];
+}
+
+/** The reasons for a tool with a secret set, which no person's version uses before a user reviewed it. */
+export function withSecretsLack(reasons: readonly WaitReason[]): readonly WaitReason[] {
+  const lacks = reasons.flatMap((reason) => (reason.kind === "maker-lacks" ? reason.lacks : []));
+  return [
+    { kind: "maker-lacks", lacks: [...new Set<MakerLack>([...lacks, "secrets"])] },
+    ...reasons.filter(({ kind }) => kind !== "maker-lacks"),
+  ];
+}
+
+/** The reasons once the tool has no secret set. */
+export function withoutSecretsLack(reasons: readonly WaitReason[]): readonly WaitReason[] {
+  return reasons.flatMap((reason): readonly WaitReason[] => {
+    if (reason.kind !== "maker-lacks") return [reason];
+    const lacks = reason.lacks.filter((lack) => lack !== "secrets");
+    return lacks.length === 0 ? [] : [{ ...reason, lacks }];
+  });
 }
 
 /** The reasons with `by` as who left the version waiting for its data. */

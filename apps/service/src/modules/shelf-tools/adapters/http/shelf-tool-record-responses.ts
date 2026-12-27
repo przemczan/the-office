@@ -4,6 +4,7 @@ import type {
   ShelfToolRecordNotification,
   ShelfToolRecordRefusedSite,
   ShelfToolRecordRun,
+  ShelfToolRecordSecret,
   ShelfToolRun,
 } from "@the-office/contracts";
 import type { RecordEntry } from "../../application/tool-record.js";
@@ -11,6 +12,7 @@ import type { RefusedSiteEntry } from "../../domain/refused-site.js";
 import type { ToolRun, WholeToolRun } from "../../domain/background-run.js";
 import type { ToolFilesEntry } from "../../domain/tool-folder.js";
 import type { ToolNotificationEntry } from "../../domain/tool-notification.js";
+import type { SecretUseEntry } from "../../domain/tool-secret.js";
 import { toRecordCreate } from "./shelf-tool-create-responses.js";
 
 /** The record's entries as the web and the Agents both read them. */
@@ -26,7 +28,19 @@ export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
       return toRecordNotification(entry.notification);
     case "run":
       return toRecordRun(entry.run);
+    case "secret":
+      return toRecordSecret(entry.use);
   }
+}
+
+function toRecordSecret(use: SecretUseEntry): ShelfToolRecordSecret {
+  return {
+    ...use,
+    kind: "secret",
+    openedBy: use.openedBy.name,
+    at: use.at.toISOString(),
+    firstAt: use.firstAt.toISOString(),
+  };
 }
 
 function toRecordRefusedSite(refused: RefusedSiteEntry): ShelfToolRecordRefusedSite {
@@ -84,6 +98,7 @@ function toRecordRun(run: ToolRun): ShelfToolRecordRun {
     repositories: [...run.repositories],
     installedApps: [...run.installedApps],
     requests: run.requests.map((request) => ({ ...request, refused: request.refused ?? 0 })),
+    secrets: [...run.secrets],
     files: run.files,
     logLines: run.logLines,
     logLinesLeftOut: run.logLinesLeftOut,

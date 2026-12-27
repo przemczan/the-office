@@ -1,17 +1,21 @@
+import type { ShelfToolAccess } from "@the-office/contracts";
 import { Badge, Card, FoldButton, usePhone } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { settingCountWords, type AccessGroupRows } from "./access-groups.ts";
+import { settingCountWords } from "./access-groups.ts";
 import { rowsWithNothingPicked } from "./own-choice.ts";
 
 /** One group of the Access tab, a card, which a phone folds under its head. */
 export function AccessGroup({
-  group: { title, rows },
+  title,
+  rows = [],
   also,
   unfolded,
   onFold,
   children,
 }: {
-  readonly group: AccessGroupRows;
+  readonly title: string;
+  /** What it asks for in this group, which its head counts. */
+  readonly rows?: readonly ShelfToolAccess[];
   /** What its head counts beside the rows, such as "2 sites". */
   readonly also?: string | undefined;
   /** Whether a phone shows what is in it; a wider window always does. */

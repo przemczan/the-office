@@ -2010,6 +2010,13 @@
       "when": 1798324494531,
       "tag": "0286_shelf_tool_installed_apps",
       "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1798328246320,
+      "tag": "0287_shelf_tool_secrets",
+      "breakpoints": true
     }
   ]
 }

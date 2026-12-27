@@ -50,9 +50,10 @@ function toToolCall(call: ShelfToolCall): ToolCall {
     return { ...call, content: Buffer.from(call.content, "base64") };
   }
   if (call.call !== "fetch") return call;
-  const { address, method, headers, body } = call;
+  const { address, method, headers, body, secret } = call;
   return {
     call: "fetch",
+    ...(secret !== undefined && { secret }),
     request: { address, method, headers, body: body === null ? null : Buffer.from(body, "base64") },
   };
 }

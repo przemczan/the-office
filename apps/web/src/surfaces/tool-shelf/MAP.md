@@ -9,6 +9,7 @@
 - Picking a row's Projects (`projects-picker.tsx`), a window on the Access tab (`pick-projects-dialog.tsx`) and a step of the review; `row-projects.ts` has its words and rules.
 - Picking a row's Installed apps (`installed-apps-picker.tsx`), a window (`pick-installed-apps-dialog.tsx`) or a step of the review, worded by `row-installed-apps.ts`; `own-choice.ts` says what either kind of row has picked.
 - A held tool's named sites: on the Access tab `where-it-can-send.tsx`, in the review `site-rows.tsx`, worded by `named-sites.ts`.
+- The secrets of the version in use: the card (`secrets.tsx`), and the windows to type or remove one (`secret-dialogs.tsx`).
 - The question before a held tool opens a site it didn't name (`use-tool-links.ts`), over the shell's `shelf-tools/`.
 - The times it runs at (`tool-schedule.tsx`, `schedule-editor.tsx`, `schedule-words.ts`), on the Access tab and in the review.
 - The record a tool opens on the user's press (`opened-record.ts`).
@@ -36,6 +37,7 @@
 
 ## Traps
 
+- A typed secret stays in its window alone: its mutation is dropped as the window closes (`useToolChange`'s `forgets`), and no query holds one.
 - `removed` is a static route of its own, so it never reads as a tool's id.
 - The frame's `sandbox` never gets `allow-same-origin`, `allow-popups`, `allow-modals` or `allow-top-navigation`: the first alone would give a tool the user's sign-in.
 - Moving a frame in the document, or changing its place among React's children, loads it again and loses what the user typed: Full screen hides the shell with `data-page-fills-window` on `<html>` instead.
@@ -110,6 +112,8 @@
 - `saved-data-words.ts`: takenBeforeWords, valuesWords
 - `schedule-editor.tsx`: ScheduleEditor
 - `schedule-words.ts`: TimesOfDay, Weekday, EVERY_DAY, TOO_CLOSE, scheduleProblem, hasTimesTooClose, isSameSchedule, everyWords, scheduleWords, dueWords
+- `secret-dialogs.tsx`: TypeSecretDialog, RemoveSecretDialog
+- `secrets.tsx`: Secrets, SecretsOfVersion, secretCountWords
 - `setting-row.tsx`: SettingRow, ToolSays
 - `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
 - `start-again.tsx`: StartAgain
@@ -131,4 +135,4 @@
 - `waiting-requests.tsx`: WaitingRequests
 - `where-it-can-send.tsx`: WhereItCanSend
 - `where-its-files-are.tsx`: WhereItsFilesAre
-- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx
+- Tests: access-and-data.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, secrets.test.tsx, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx

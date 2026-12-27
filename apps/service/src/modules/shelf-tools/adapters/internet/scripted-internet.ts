@@ -35,6 +35,7 @@ export class ScriptedInternet extends Internet {
       ? this.#answers.get(new URL(request.address).href)
       : undefined;
     if (answer === undefined) return this.#nameless.send(request, rules);
+    if (rules.secret) rules.onSecretSent?.();
     return {
       status: answer.status,
       headers: Object.entries(answer.headers),

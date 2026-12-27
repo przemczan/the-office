@@ -107,8 +107,17 @@ interface DeclaredBackground {
 function storedDeclaration(text: string): object {
   const declared = JSON.parse(text) as {
     readonly access?: Readonly<Record<string, string>>;
+    readonly secrets?: Readonly<Record<string, object>>;
     readonly background?: DeclaredBackground;
   };
+  if (declared.secrets) {
+    return {
+      ...declared,
+      secrets: Object.fromEntries(
+        Object.entries(declared.secrets).map(([name, secret]) => [name, { before: "", ...secret }]),
+      ),
+    };
+  }
   if (!declared.background) return declared;
   const { file, events = [], why, schedule } = declared.background;
   return {

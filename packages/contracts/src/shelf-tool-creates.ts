@@ -129,6 +129,24 @@ export const shelfToolRecordRefusedSiteSchema = z.object({
 export type ShelfToolRecordRefusedSite = z.infer<typeof shelfToolRecordRefusedSiteSchema>;
 
 /**
+ * An open tool's requests that went out with one secret, each within an hour of the last. A
+ * background run's are its own `secrets`.
+ */
+export const shelfToolRecordSecretSchema = z.object({
+  kind: z.literal("secret"),
+  id: z.uuid(),
+  name: z.string(),
+  site: z.string(),
+  version: z.int().positive(),
+  openedBy: z.string(),
+  /** The last time. */
+  at: z.iso.datetime(),
+  firstAt: z.iso.datetime(),
+  times: z.int().positive(),
+});
+export type ShelfToolRecordSecret = z.infer<typeof shelfToolRecordSecretSchema>;
+
+/**
  * What an open tool changed in its own folder, each change within an hour of the last. A background
  * run's are its own `files`.
  */
@@ -150,6 +168,7 @@ export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
   shelfToolRecordNotificationSchema,
   shelfToolRecordRefusedSiteSchema,
   shelfToolRecordRunSchema,
+  shelfToolRecordSecretSchema,
 ]);
 export type ShelfToolRecordEntry = z.infer<typeof shelfToolRecordEntrySchema>;
 

@@ -89,6 +89,7 @@ describe("readDeclaration", () => {
         access: {},
         background: null,
         sites: null,
+        secrets: {},
       },
     });
     const access = { "reach-home-network": "To read the meter." };
@@ -100,6 +101,7 @@ describe("readDeclaration", () => {
         access,
         background: null,
         sites: null,
+        secrets: {},
       },
     });
   });

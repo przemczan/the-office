@@ -170,8 +170,25 @@ export const shelfToolNamedSiteSchema = z.object({
 });
 export type ShelfToolNamedSite = z.infer<typeof shelfToolNamedSiteSchema>;
 
+/** A secret a version names, which a user types and the tool never sees (spec 2.19.1, "Secrets"). */
+export const shelfToolNamedSecretSchema = z.object({
+  name: z.string(),
+  /** The one site it is sent to: a named site, or a device of the home network by its `http` or `https` address. */
+  site: z.string(),
+  reason: z.string(),
+  /** Whether it goes without encryption, as it does to a device over `http`. */
+  sentInTheOpen: z.boolean(),
+});
+export type ShelfToolNamedSecret = z.infer<typeof shelfToolNamedSecretSchema>;
+
+export const shelfToolVersionSecretSchema = shelfToolNamedSecretSchema.extend({
+  /** Whether a value is set that this version may use; false for one it makes the user type again. */
+  set: z.boolean(),
+});
+export type ShelfToolVersionSecret = z.infer<typeof shelfToolVersionSecretSchema>;
+
 /** What a version's maker may not do themselves, though the version could (spec 2.19, "Authority and tools"). */
-export const shelfToolMakerLackSchema = z.enum(["web", ...SHELF_TOOL_MAKER_LACK_KEYS]);
+export const shelfToolMakerLackSchema = z.enum(["web", "secrets", ...SHELF_TOOL_MAKER_LACK_KEYS]);
 export type ShelfToolMakerLack = z.infer<typeof shelfToolMakerLackSchema>;
 
 /**
@@ -206,6 +223,8 @@ export const shelfToolVersionSchema = z.object({
   asksFor: z.array(shelfToolAskedAccessSchema),
   /** The sites it names, which hold a tool to them; null for one that names none, `[]` for no site. */
   sites: z.array(shelfToolNamedSiteSchema).nullable(),
+  /** The secrets it names; empty for none. */
+  secrets: z.array(shelfToolVersionSecretSchema),
   /** The events that set its background part off; empty for none. */
   backgroundEvents: z.array(shelfToolEventKindSchema),
   /** The times it suggests its background part runs at; null for none. */
@@ -301,6 +320,26 @@ export const setShelfToolSitesSchema = z.object({
 });
 export type SetShelfToolSites = z.infer<typeof setShelfToolSitesSchema>;
 
+/** A secret the version in use names, with who typed it and when; its value never leaves the service. */
+export const shelfToolSecretSchema = shelfToolNamedSecretSchema.extend({
+  /** Null while nobody typed one. */
+  set: z.object({ by: z.string(), at: z.iso.datetime() }).nullable(),
+});
+export type ShelfToolSecret = z.infer<typeof shelfToolSecretSchema>;
+
+/** PUT /shelf-tools/:id/secrets, its body: a secret's value, in place of the one set before. */
+export const setShelfToolSecretSchema = z.object({
+  /** The version whose site and reason the user read, which must be the one in use. */
+  version: z.int().positive(),
+  name: z.string().min(1),
+  value: z.string(),
+});
+export type SetShelfToolSecret = z.infer<typeof setShelfToolSecretSchema>;
+
+/** `?name=` of DELETE /shelf-tools/:id/secrets, which removes a secret's value. */
+export const shelfToolSecretQuerySchema = z.object({ name: z.string().min(1) });
+export type ShelfToolSecretQuery = z.infer<typeof shelfToolSecretQuerySchema>;
+
 /**
  * GET /shelf-tools/:id/refused-sites: the sites the tool was refused in the last 7 days as it didn't
  * name them, the most refused first, by its page and in the background together.
@@ -318,6 +357,8 @@ export const shelfToolSchema = shelfToolSummarySchema.extend({
   access: z.array(shelfToolAccessSchema),
   /** The sites it is held to; null for a tool that reaches any address on the internet. */
   sites: z.array(shelfToolSiteSchema).nullable(),
+  /** The secrets the version in use names, each with whether it is set. */
+  secrets: z.array(shelfToolSecretSchema),
   /** The background part of the version in use; null for one without. */
   background: shelfToolBackgroundSchema.nullable(),
   /** Null when the version in use suggests no times. */

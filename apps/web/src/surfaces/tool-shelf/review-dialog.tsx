@@ -48,6 +48,7 @@ import {
   type PickTarget,
 } from "./row-projects.ts";
 import { scheduleProblem } from "./schedule-words.ts";
+import { SecretsOfVersion } from "./secrets.tsx";
 import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
 import {
   allowedAlready,
@@ -455,6 +456,7 @@ function ReviewDialog({
             )}
           </section>
         )}
+        <SecretsOfVersion secrets={version.secrets} />
         <p className="tool-hint">
           {sites === null && !wholeInternet && "It may reach any address on the internet. "}
           It reaches your home network only if you allow it, and The Office and its workstation

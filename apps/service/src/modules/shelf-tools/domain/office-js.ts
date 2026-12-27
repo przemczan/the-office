@@ -107,7 +107,7 @@ ${channel}
 
   const STATUSES_WITHOUT_BODY = [204, 205, 304];
 
-  const fetchByOffice = async (address, { method = "GET", headers, body = null } = {}) => {
+  const fetchByOffice = async (address, { method = "GET", headers, body = null, secret } = {}) => {
     const sent = new Headers(headers);
     let bytes = null;
     if (body !== null) {
@@ -123,6 +123,7 @@ ${channel}
       method: String(method),
       headers: [...sent],
       body: bytes && toBase64(bytes),
+      secret,
     });
     const { status } = answer;
     if (status < 200 || status > 599) {

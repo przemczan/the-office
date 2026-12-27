@@ -1,3 +1,9 @@
+import type { Provider } from "@nestjs/common";
+import { PostgresSecretUsesRepository } from "./adapters/postgres/postgres-secret-uses-repository.js";
+import { PostgresToolSecretsRepository } from "./adapters/postgres/postgres-tool-secrets-repository.js";
+import { ToolSecrets } from "./application/tool-secrets.js";
+import { SecretUsesRepository } from "./ports/secret-uses-repository.js";
+import { ToolSecretsRepository } from "./ports/tool-secrets-repository.js";
 import {
   BackgroundContainers,
   ContainersUnavailable,
@@ -126,6 +132,7 @@ export class EchoingInternet extends Internet {
   send(request: ToolRequest, rules: RequestRules): Promise<ToolRequestAnswer> {
     if (this.refusal) return Promise.reject(this.refusal);
     this.sent.push({ request, rules });
+    if (rules.secret) rules.onSecretSent?.();
     return Promise.resolve({
       status: this.status,
       headers: [["content-type", "text/plain"]],
@@ -512,6 +519,13 @@ export class RecordedInstalledApps extends OfficeInstalledApps {
     });
   }
 }
+
+/** What a request takes a tool's secrets by, and what the record keeps of it. */
+export const TOOL_SECRETS_PROVIDERS: Provider[] = [
+  { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
+  { provide: SecretUsesRepository, useClass: PostgresSecretUsesRepository },
+  ToolSecrets,
+];
 
 export function officeRecordStandIns(
   given?: OfficeStats,

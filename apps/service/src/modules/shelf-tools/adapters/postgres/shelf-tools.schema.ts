@@ -38,6 +38,7 @@ import type { CreateContent, CreatedRecord, CreateState } from "../../domain/too
 import type { ToolEventKind } from "../../domain/tool-event.js";
 import type { NotificationOpens } from "../../domain/tool-notification.js";
 import type { ToolSchedule } from "../../domain/tool-schedule.js";
+import type { SecretCount } from "../../domain/tool-secret.js";
 import type { WaitReason } from "../../domain/version-review.js";
 import type { OneChoice, StoredRowProjects } from "./previous-release-projects.js";
 
@@ -170,6 +171,27 @@ export const shelfToolValues = pgTable(
   (table) => [primaryKey({ columns: [table.toolId, table.name] })],
 );
 
+/**
+ * The secrets users typed for tools (spec §2.19.1, "Secrets"), each with where and as what it was
+ * typed for. Only a request on its way reads a value, and `query_database` never does.
+ */
+export const shelfToolSecrets = pgTable(
+  "shelf_tool_secrets",
+  {
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    site: text("site").notNull(),
+    header: text("header").notNull(),
+    before: text("before").notNull(),
+    value: text("value").notNull(),
+    setBy: jsonb("set_by").$type<UserMention>().notNull(),
+    setAt: timestamp("set_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.toolId, table.name] })],
+);
+
 export const shelfToolDataCopies = pgTable(
   "shelf_tool_data_copies",
   {
@@ -252,6 +274,26 @@ export const shelfToolRefusedSites = pgTable(
   (table) => [index("shelf_tool_refused_sites_tool").on(table.toolId, table.at, table.id)],
 );
 
+/** The requests of open tools that went out with a secret (spec §2.19, "The record"). */
+export const shelfToolSecretUses = pgTable(
+  "shelf_tool_secret_uses",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    site: text("site").notNull(),
+    version: integer("version").notNull(),
+    openedBy: jsonb("opened_by").$type<UserMention>().notNull(),
+    /** The last time. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    times: integer("times").notNull().default(1),
+  },
+  (table) => [index("shelf_tool_secret_uses_tool").on(table.toolId, table.at, table.id)],
+);
+
 /** The background runs in the tools' records (spec §2.19, "Runs"). */
 export const shelfToolRuns = pgTable(
   "shelf_tool_runs",
@@ -277,6 +319,7 @@ export const shelfToolRuns = pgTable(
       .notNull()
       .default([]),
     requests: jsonb("requests").$type<readonly RequestCount[]>().notNull().default([]),
+    secrets: jsonb("secrets").$type<readonly SecretCount[]>().notNull().default([]),
     files: jsonb("files")
       .$type<FileCounts>()
       .notNull()

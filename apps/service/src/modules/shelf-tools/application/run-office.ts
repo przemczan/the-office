@@ -17,6 +17,7 @@ import {
   type ThreadOrAttachmentRead,
 } from "../domain/thread-and-attachment-read.js";
 import { SiteNotNamed, type ToolCall, type ToolRequestAnswer } from "../domain/tool-call.js";
+import type { SecretCount } from "../domain/tool-secret.js";
 import { CreateAskedFirst } from "../domain/tool-create.js";
 import { changeMade, isFilesCall } from "../domain/tool-file.js";
 import type { BackgroundOffice } from "../ports/background-containers.js";
@@ -50,12 +51,16 @@ export class RunOffice implements BackgroundOffice {
   private readonly repositories = new Map<string, number>();
   private readonly installedApps = new Map<string, number>();
   private readonly requests = new Map<string, RequestCount>();
+  private readonly secrets = new Map<string, SecretCount>();
   private files: FileCounts = NO_FILE_CHANGES;
+  private readonly run: OpenedTool;
 
   constructor(
     private readonly calls: ToolCalls,
-    private readonly run: OpenedTool,
-  ) {}
+    run: OpenedTool,
+  ) {
+    this.run = { ...run, onSecretUsed: (secret) => this.countSecret(secret) };
+  }
 
   get work(): RunWork {
     return {
@@ -65,6 +70,7 @@ export class RunOffice implements BackgroundOffice {
       repositories: [...this.repositories].map(([name, reads]) => ({ name, reads })),
       installedApps: [...this.installedApps].map(([name, reads]) => ({ name, reads })),
       requests: [...this.requests.values()],
+      secrets: [...this.secrets.values()],
       files: this.files,
     };
   }
@@ -120,6 +126,13 @@ export class RunOffice implements BackgroundOffice {
       }
       throw error;
     }
+  }
+
+  /** By site too, as another version may be used while the run goes on, with the name for another. */
+  private countSecret({ name, site }: Omit<SecretCount, "requests">): void {
+    const key = JSON.stringify([name, site]);
+    const requests = (this.secrets.get(key)?.requests ?? 0) + 1;
+    this.secrets.set(key, { name, site, requests });
   }
 
   private countRequest(

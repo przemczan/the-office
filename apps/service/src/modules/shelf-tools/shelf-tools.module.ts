@@ -32,6 +32,8 @@ import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-readin
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
 import { PostgresBackgroundRepository } from "./adapters/postgres/postgres-background-repository.js";
 import { PostgresRefusedSitesRepository } from "./adapters/postgres/postgres-refused-sites-repository.js";
+import { PostgresSecretUsesRepository } from "./adapters/postgres/postgres-secret-uses-repository.js";
+import { PostgresToolSecretsRepository } from "./adapters/postgres/postgres-tool-secrets-repository.js";
 import { PostgresSavedDataRepository } from "./adapters/postgres/postgres-saved-data-repository.js";
 import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-tool-repository.js";
 import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
@@ -52,6 +54,7 @@ import { InstalledAppReads } from "./application/installed-app-reads.js";
 import { OfficeReads } from "./application/office-reads.js";
 import { OfficeStatsRegistry } from "./application/office-stats-registry.js";
 import { RefusedSites } from "./application/refused-sites.js";
+import { ToolSecrets } from "./application/tool-secrets.js";
 import { RepositoryReads } from "./application/repository-reads.js";
 import { ShelfTools } from "./application/shelf-tools.js";
 import { ThreadAndAttachmentReads } from "./application/thread-and-attachment-reads.js";
@@ -84,6 +87,8 @@ import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OfficeThreads } from "./ports/office-threads.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { RefusedSitesRepository } from "./ports/refused-sites-repository.js";
+import { SecretUsesRepository } from "./ports/secret-uses-repository.js";
+import { ToolSecretsRepository } from "./ports/tool-secrets-repository.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
 import { SessionMakers } from "./ports/session-makers.js";
 import { ShelfToolRepository } from "./ports/shelf-tool-repository.js";
@@ -151,6 +156,8 @@ export class ShelfToolsModule {
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
+        { provide: SecretUsesRepository, useClass: PostgresSecretUsesRepository },
+        { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
         { provide: ToolFileChangesRepository, useClass: PostgresToolFileChangesRepository },
         { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
         { provide: ToolFolderRepository, useClass: PostgresToolFolderRepository },
@@ -176,6 +183,7 @@ export class ShelfToolsModule {
         OfficeStatsRegistry,
         OpenTools,
         RefusedSites,
+        ToolSecrets,
         RepositoryReads,
         ShelfToolMakingTools,
         ShelfToolMentions,

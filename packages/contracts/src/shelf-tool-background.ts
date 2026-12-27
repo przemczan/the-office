@@ -114,6 +114,8 @@ export const shelfToolRecordRunSchema = z.object({
   repositories: z.array(z.object({ name: z.string(), reads: z.int().positive() })),
   /** How often it read each Installed app, by its name: its status and its logs together. */
   installedApps: z.array(z.object({ name: z.string(), reads: z.int().positive() })),
+  /** How many of its requests went out with each secret, by its name and the one site it is for. */
+  secrets: z.array(z.object({ name: z.string(), site: z.string(), requests: z.int().positive() })),
   /** Its requests, by the site or the device of the home network they went to. */
   requests: z.array(
     z.object({

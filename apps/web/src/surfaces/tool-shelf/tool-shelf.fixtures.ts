@@ -18,6 +18,7 @@ export const TOOL: ShelfTool = {
   switchedOff: null,
   access: [],
   sites: null,
+  secrets: [],
   versions: [],
 };
 
@@ -35,6 +36,7 @@ export function toolVersion(number: number, dataFormat = 1): ShelfToolVersion {
     dataFormat,
     asksFor: [],
     sites: null,
+    secrets: [],
     backgroundEvents: [],
     suggestedSchedule: null,
     waitsFor: [],

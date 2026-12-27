@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ShelfToolAccess } from "@the-office/contracts";
 import { Alert, Button, Card, Icon } from "@the-office/ui";
-import { useRef, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { installedAppQueries } from "../../api/installed-apps.ts";
 import { AccessGroup } from "./access-group.tsx";
@@ -16,11 +16,12 @@ import { PickInstalledAppsDialog } from "./pick-installed-apps-dialog.tsx";
 import { PickProjectsDialog } from "./pick-projects-dialog.tsx";
 import { takesInstalledApps, withAppsThere } from "./row-installed-apps.ts";
 import { rowsToPickFor, type PickTarget } from "./row-projects.ts";
+import { secretCountWords, Secrets } from "./secrets.tsx";
 import { isReading, stopOf, useOpenReview } from "./version-review.ts";
 import { WhereItsFilesAre } from "./where-its-files-are.tsx";
 import { WhereItCanSend } from "./where-it-can-send.tsx";
 
-type GroupKey = AccessGroupRows["key"];
+type GroupKey = AccessGroupRows["key"] | "secrets";
 
 /** The Access tab: what the version in use asks for, in groups, each change counting at once. */
 export function AccessTab(): ReactNode {
@@ -35,7 +36,8 @@ export function AccessTab(): ReactNode {
     const toFix = groups.find(
       (group) => hasNothingPicked(group) || (group.key === "runs" && stopOf(tool) !== undefined),
     );
-    return toFix ? [toFix.key] : [];
+    if (toFix) return [toFix.key];
+    return tool.secrets.some(({ set }) => set === null) ? ["secrets"] : [];
   });
   const [picking, setPicking] = useState<PickTarget>();
   const [pickingApps, setPickingApps] = useState<ShelfToolAccess>();
@@ -47,6 +49,8 @@ export function AccessTab(): ReactNode {
     if (first) flushSync(() => setUnfolded((now) => [...now, first.key]));
     focusFirstNothingPicked(shown.current);
   };
+  const fold = (key: GroupKey): void =>
+    setUnfolded((now) => (now.includes(key) ? now.filter((each) => each !== key) : [...now, key]));
   const toPickFor = rowsToPickFor(access);
   return (
     <div className="tool-tab-body" ref={shown}>
@@ -84,35 +88,41 @@ export function AccessTab(): ReactNode {
       )}
       {tool.sites === null && <SendsAnywhere rows={access} />}
       {groups.map((group) => (
-        <AccessGroup
-          key={group.key}
-          group={group}
-          also={group.key === "sends" ? siteCountWords(tool) : undefined}
-          unfolded={unfolded.includes(group.key)}
-          onFold={() =>
-            setUnfolded((now) =>
-              now.includes(group.key)
-                ? now.filter((key) => key !== group.key)
-                : [...now, group.key],
-            )
-          }
-        >
-          {group.key === "runs" && <WhyItDoesntRun tool={tool} />}
-          {group.key === "sends" && <WhereItCanSend tool={tool} />}
-          {versionInUse !== null && group.rows.length > 0 && (
-            <AccessRows
-              tool={tool}
-              version={versionInUse}
-              rows={group.rows}
-              onPick={(row) =>
-                takesInstalledApps(row.key)
-                  ? setPickingApps(row)
-                  : setPicking({ rows: [row], allRows: false })
-              }
-            />
+        <Fragment key={group.key}>
+          {group.key === "sends" && versionInUse !== null && tool.secrets.length > 0 && (
+            <AccessGroup
+              title="Secrets"
+              also={secretCountWords(tool.secrets)}
+              unfolded={unfolded.includes("secrets")}
+              onFold={() => fold("secrets")}
+            >
+              <Secrets tool={tool} version={versionInUse} />
+            </AccessGroup>
           )}
-          {group.key === "files" && <WhereItsFilesAre toolId={tool.id} />}
-        </AccessGroup>
+          <AccessGroup
+            title={group.title}
+            rows={group.rows}
+            also={group.key === "sends" ? siteCountWords(tool) : undefined}
+            unfolded={unfolded.includes(group.key)}
+            onFold={() => fold(group.key)}
+          >
+            {group.key === "runs" && <WhyItDoesntRun tool={tool} />}
+            {group.key === "sends" && <WhereItCanSend tool={tool} />}
+            {versionInUse !== null && group.rows.length > 0 && (
+              <AccessRows
+                tool={tool}
+                version={versionInUse}
+                rows={group.rows}
+                onPick={(row) =>
+                  takesInstalledApps(row.key)
+                    ? setPickingApps(row)
+                    : setPicking({ rows: [row], allRows: false })
+                }
+              />
+            )}
+            {group.key === "files" && <WhereItsFilesAre toolId={tool.id} />}
+          </AccessGroup>
+        </Fragment>
       ))}
       {picking && (
         <PickProjectsDialog

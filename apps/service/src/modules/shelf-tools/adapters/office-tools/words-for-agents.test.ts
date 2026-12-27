@@ -20,6 +20,7 @@ const DECLARATION: Declaration = {
   },
   background: null,
   sites: null,
+  secrets: {},
 };
 
 const TOOL: ShelfTool = {
@@ -78,6 +79,13 @@ describe("the guide", () => {
       expect(guide).toContain(`await office.files.${call}(`);
     }
     expect(guide).toContain("await office.openFile(path)");
+  });
+
+  it("tells how a tool uses a secret it never sees", () => {
+    const guide = guideWords();
+    expect(guide).toContain('"Prices key": { "site": "api.example.com", "header": "Authorization"');
+    expect(guide).toContain("await office.fetch(address, { method, headers, body, secret })");
+    expect(guide).toContain("the tool gets [secret <name>]");
   });
 });
 

@@ -607,6 +607,62 @@ describe("a tool's Installed apps over HTTP", { timeout: 30_000 }, () => {
   });
 });
 
+describe("a tool's secrets over HTTP", { timeout: 30_000 }, () => {
+  it("are typed and removed by a user, their value never answered, and refused from a shared tab", async () => {
+    const toolId = await made("Meter");
+    const site = "http://192.168.1.20:8123";
+    const declaration = {
+      format: 1,
+      page: "index.html",
+      sites: {},
+      access: { "reach-home-network": "To ask the meter." },
+      secrets: { Meter: { site, header: "X-Key", why: "To read the meter." } },
+    };
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 1,
+      changed: "Names a secret.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    await send("POST", `/shelf-tools/${toolId}/versions/2/use-reviewed`, {});
+    const named = { name: "Meter", site, reason: "To read the meter.", sentInTheOpen: true };
+    expect(await read(toolId)).toMatchObject({
+      secrets: [{ ...named, set: null }],
+      versions: [{ secrets: [{ ...named, set: false }] }, { secrets: [] }],
+    });
+
+    const path = `/shelf-tools/${toolId}/secrets`;
+    const body = { version: 2, name: "Meter", value: "k3y-of-the-meter" };
+    tabs.operated = true;
+    expect((await send("PUT", path, body)).status).toBe(422);
+    tabs.operated = false;
+    const put = await send("PUT", path, body);
+    expect(put.status).toBe(200);
+    const answered = await put.text();
+    expect(answered).not.toContain(body.value);
+    expect(shelfToolSchema.parse(JSON.parse(answered)).secrets).toMatchObject([
+      { ...named, set: { by: expect.any(String) } },
+    ]);
+
+    // The next version sends it in another header, so its review says that the user types it again.
+    declaration.secrets.Meter.header = "X-Other";
+    await call("change_shelf_tool", {
+      toolId,
+      madeFrom: 2,
+      changed: "Sends it in another header.",
+      write: [{ path: "tool.json", text: JSON.stringify(declaration) }],
+    });
+    expect((await read(toolId)).versions.map(({ secrets }) => secrets[0]?.set)).toEqual([
+      false,
+      true,
+      undefined,
+    ]);
+
+    const removed = await send("DELETE", `${path}?name=Meter`);
+    expect(shelfToolSchema.parse(await removed.json()).secrets).toEqual([{ ...named, set: null }]);
+  });
+});
+
 describe("a tool's sites over HTTP", { timeout: 30_000 }, () => {
   it("are allowed for the version in use, never from a shared tab", async () => {
     const toolId = await made("Sites");

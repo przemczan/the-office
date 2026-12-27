@@ -38,6 +38,7 @@ const TOOL: ShelfTool = {
   switchedOff: null,
   access: [],
   sites: [{ site: "named.example", reason: "To read.", allowed: true }],
+  secrets: [],
   versions: [],
 };
 const MESSAGE_ID = "0b6a4f1e-6a55-4c1c-9d51-2f0d5a1c7e10";
