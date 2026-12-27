@@ -1,12 +1,17 @@
 import {
   SHELF_TOOL_OTHER_SITES,
+  shelfToolAccessEntry,
+  type Role,
   type ShelfToolFileCounts,
+  type ShelfToolGiver,
+  type ShelfToolRecordAccess,
   type ShelfToolRecordCreate,
   type ShelfToolRecordEntry,
   type ShelfToolRecordQuestion,
   type ShelfToolRecordWorkChange,
 } from "@the-office/contracts";
 import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
+import { roleFirstName } from "../../shell/person-name.ts";
 import { momentWords, sameDay } from "../../shell/time.ts";
 import { runLine, runTitle } from "./run-words.ts";
 
@@ -22,6 +27,7 @@ export const WORK_CHANGE_VERBS = {
 /** What happened, as "Created the Task “Update vite”". */
 export function entryTitle(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "run") return runTitle(entry);
+  if (entry.kind === "access") return accessTitle(entry);
   if (entry.kind === "refused-site") {
     return entry.site === SHELF_TOOL_OTHER_SITES
       ? "Refused: other sites it didn't name"
@@ -91,8 +97,41 @@ function questionTitle(entry: ShelfToolRecordQuestion): string {
   }
 }
 
-/** The line under it: who answered, or why it was refused. */
-export function entryLine(entry: ShelfToolRecordEntry): string {
+/** What was given, as "Gave access: Read Tasks, api.example.com". */
+function accessTitle(entry: ShelfToolRecordAccess): string {
+  const given = givenWords(entry);
+  if (entry.allowedVersion) return `Allowed version ${entry.version}`;
+  return `Gave access: ${given.join(", ")}`;
+}
+
+/** Each row and site given, by its title or name. */
+export function givenWords({ rows, sites }: ShelfToolRecordAccess): readonly string[] {
+  return [
+    ...rows.map(({ key }) => shelfToolAccessEntry(key).title),
+    ...(sites === "whole-internet" ? ["the whole internet"] : sites),
+  ];
+}
+
+/** Who gave it: a user by their name, a person by theirs. */
+export function giverName(
+  { roleKey, user }: ShelfToolGiver,
+  roles: readonly Role[] | undefined,
+): string {
+  return roleKey === null ? (user ?? "a user") : roleFirstName(roleKey, roles);
+}
+
+/** Who gave it, with the user who asked a person to: "Andy, asked by Ann". */
+export function giverWords(giver: ShelfToolGiver, roles: readonly Role[] | undefined): string {
+  const name = giverName(giver, roles);
+  return giver.roleKey !== null && giver.user !== null ? `${name}, asked by ${giver.user}` : name;
+}
+
+/** The line under it: who answered, or why it was refused. `roles` names the person who gave access. */
+export function entryLine(entry: ShelfToolRecordEntry, roles: readonly Role[] | undefined): string {
+  if (entry.kind === "access") {
+    const by = `By ${giverWords(entry.givenBy, roles)}.`;
+    return entry.allowedVersion ? `${by} ${givenWords(entry).join(", ") || "Nothing more"}` : by;
+  }
   if (entry.kind === "run") return runLine(entry);
   if (entry.kind === "refused-site" || entry.kind === "secret") {
     return [`Version ${entry.version}, open by ${entry.openedBy}.`, timesWords(entry)]
@@ -219,6 +258,7 @@ export function entryIcon(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "refused-site") return "ban";
   if (entry.kind === "files") return "folder";
   if (entry.kind === "secret") return "key";
+  if (entry.kind === "access") return "shield-check";
   if (entry.kind === "notification") return "bell";
   if (entry.kind === "question") return QUESTION_ICONS[entry.state];
   switch (entry.state) {

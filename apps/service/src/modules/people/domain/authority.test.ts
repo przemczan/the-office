@@ -173,6 +173,18 @@ describe("authorityProblems", () => {
     expect(authorityProblems("developer", { postLinkCard: ALLOWED }, CONSULTABLE)).toEqual([]);
   });
 
+  it.each(["developer", CARETAKER])(
+    "takes only Allowed or Never on Give tools access of %s",
+    (key) => {
+      for (const value of [ASK_ME, PROPOSAL, consult("cto")]) {
+        expect(authorityProblems(key, { giveToolsAccess: value }, CONSULTABLE)).toEqual([
+          "Give tools access takes Allowed or Never only.",
+        ]);
+      }
+      expect(authorityProblems(key, { giveToolsAccess: ALLOWED }, CONSULTABLE)).toEqual([]);
+    },
+  );
+
   it("takes own and others' values on a record row only", () => {
     expect(
       authorityProblems("developer", { taskRecords: ownAllowedOthersAskMe }, CONSULTABLE),
@@ -274,8 +286,9 @@ describe("Propose commands and Notes", () => {
 
 describe("the Caretaker's Authority", () => {
   // Spec §2.2 › Caretaker: Allowed on every row until the user changes one, past every cap.
-  it("is Allowed by default on every row but the one that only drafts", () => {
-    for (const group of RUNNING_GROUPS) {
+  it("is Allowed by default on every row but the one that only drafts and Give tools access", () => {
+    expect(authorityInEffect(CARETAKER, {}).giveToolsAccess).toEqual(NEVER);
+    for (const group of RUNNING_GROUPS.filter((each) => each !== "giveToolsAccess")) {
       expect(authorityInEffect(CARETAKER, {})[group]).toEqual(
         group === "writeFiles" ? placesAndElsewhere(ALLOWED, ALLOWED) : ALLOWED,
       );

@@ -20,7 +20,7 @@ import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf
 import { ShelfToolFoldersChanged } from "../domain/shelf-tool-events.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import type { FolderPlace } from "../ports/tool-file-store.js";
-import { officeRecordStandIns } from "../shelf-tools.fixtures.js";
+import { A_USER, officeRecordStandIns } from "../shelf-tools.fixtures.js";
 import {
   ChosenToolsFolder,
   CLOUD,
@@ -130,7 +130,7 @@ async function aTool(name: string, isAllowed = true): Promise<string> {
     BY_CTO,
   );
   if (isAllowed) {
-    await office.tools.useReviewed(id, 1, { access: { "own-folder": "read-and-write" } });
+    await office.tools.useReviewed(id, 1, { access: { "own-folder": "read-and-write" } }, A_USER);
   }
   return id;
 }

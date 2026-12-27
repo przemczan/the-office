@@ -4,7 +4,9 @@ import {
   type ExampleShelfTool,
   type RemovedShelfTool,
   type ShelfTool as ShelfToolResponse,
+  type ShelfToolAccess,
   type ShelfToolData,
+  type ShelfToolGiver,
   type ShelfToolNamedSecret,
   type ShelfToolRowProjects,
   type ShelfToolSchedule,
@@ -24,6 +26,7 @@ import {
   runsWhileClosed,
   type DoneBy,
   type ShelfTool,
+  type ShelfToolAuthor,
   type ShelfToolDetails,
 } from "../../domain/shelf-tool.js";
 import type { AllowedSites, NamedSites } from "../../domain/named-sites.js";
@@ -37,6 +40,7 @@ import {
   SCHEDULE_ACCESS,
   reasonFor,
   settingAsked,
+  type AccessKey,
   type AskedAccess,
 } from "../../domain/tool-access.js";
 import {
@@ -88,6 +92,17 @@ export function toReadingAppResponse(tools: readonly ToolReadingApp[]): ShelfToo
   };
 }
 
+export function toGiver(by: ShelfToolAuthor): ShelfToolGiver {
+  return by.kind === "user"
+    ? { roleKey: null, user: by.user.name }
+    : { roleKey: by.roleKey, user: by.askedBy?.name ?? null };
+}
+
+function toRowGiver({ accessGivers }: ShelfTool, key: AccessKey): ShelfToolAccess["givenBy"] {
+  const giver = accessGivers[key];
+  return giver ? { ...toGiver(giver.by), at: giver.at.toISOString() } : null;
+}
+
 function backgroundStateOf(tool: ShelfTool): ShelfToolSummary["backgroundState"] {
   const { [BACKGROUND_ACCESS]: onEvents, [SCHEDULE_ACCESS]: onSchedule } = tool.access;
   if (onEvents !== "allowed" && onSchedule !== "allowed") return "off";
@@ -123,6 +138,7 @@ export function toToolResponse(
         ? [...(tool.installedApps[each.key] ?? [])]
         : null,
       people: ROWS_WITH_PEOPLE.includes(each.key) ? [...(tool.people[each.key] ?? [])] : null,
+      givenBy: toRowGiver(tool, each.key),
     })),
     sites: toSites(inUse?.sites ?? null, tool.sites),
     secrets: toNamedSecrets(inUse?.secrets ?? {}).map((secret) => {
@@ -193,7 +209,7 @@ function toVersionSecrets(
   }));
 }
 
-function toRowProjects({ projects, officeWide }: RowProjects): ShelfToolRowProjects {
+export function toRowProjects({ projects, officeWide }: RowProjects): ShelfToolRowProjects {
   return { projects: projects && [...projects], officeWide };
 }
 

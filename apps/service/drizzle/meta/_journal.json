@@ -2059,6 +2059,13 @@
       "when": 1798338119439,
       "tag": "0293_tool_work_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1798340756170,
+      "tag": "0294_shelf_tool_access_givers",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import {
   and,
@@ -29,6 +29,7 @@ import {
   type ToolWithWaiting,
 } from "../../ports/shelf-tool-repository.js";
 import {
+  shelfToolAccessGiven,
   shelfToolFileContents,
   shelfToolFiles,
   shelfTools,
@@ -37,7 +38,7 @@ import {
 import { secretsSetOf } from "./postgres-tool-secrets-repository.js";
 import { applyDataChange, savedDataOf, type Transaction } from "./stored-data.js";
 import { applySecretsChange } from "./stored-secrets.js";
-import { declarationOf, rowOf, toolOf } from "./tool-rows.js";
+import { declarationOf, doneBy, rowOf, toolOf } from "./tool-rows.js";
 
 const FILE_COLUMNS = {
   path: shelfToolFiles.path,
@@ -129,7 +130,12 @@ export class PostgresShelfToolRepository extends ShelfToolRepository {
   }
 
   async versions(toolId: string): Promise<readonly KeptVersion[]> {
-    const { toolId: _toolId, ...columns } = getTableColumns(shelfToolVersions);
+    const {
+      toolId: _toolId,
+      allowedBy: _by,
+      allowedAt: _at,
+      ...columns
+    } = getTableColumns(shelfToolVersions);
     const kept = await this.database
       .select({
         ...columns,
@@ -278,15 +284,23 @@ async function locked(transaction: Transaction, toolId: string): Promise<ToolToC
       number: shelfToolVersions.number,
       declaration: shelfToolVersions.declaration,
       waitsFor: shelfToolVersions.waitsFor,
+      author: shelfToolVersions.author,
+      madeFrom: shelfToolVersions.madeFrom,
+      allowedBy: shelfToolVersions.allowedBy,
+      allowedAt: shelfToolVersions.allowedAt,
     })
     .from(shelfToolVersions)
     .where(eq(shelfToolVersions.toolId, toolId));
   return {
     tool: toolOf(row),
     versions: new Map(
-      versions.map(({ number, declaration, waitsFor }) => [
+      versions.map(({ number, declaration, allowedBy, allowedAt, ...version }) => [
         number,
-        { declaration: declarationOf(declaration), waitsFor },
+        {
+          ...version,
+          declaration: declarationOf(declaration),
+          allowed: doneBy(allowedBy, allowedAt),
+        },
       ]),
     ),
     data: await savedDataOf(transaction, row),
@@ -299,7 +313,7 @@ async function saveChange(
   change: ToolChange,
   everyProject: readonly string[],
 ): Promise<ToolChange> {
-  const { tool, data, secrets, waits } = change;
+  const { tool, data, secrets, waits, given } = change;
   await transaction
     .update(shelfTools)
     .set(rowOf(tool, everyProject))
@@ -311,6 +325,19 @@ async function saveChange(
       .where(
         and(eq(shelfToolVersions.toolId, tool.id), eq(shelfToolVersions.number, waits.version)),
       );
+  }
+  if (given) {
+    await transaction
+      .insert(shelfToolAccessGiven)
+      .values({ id: randomUUID(), toolId: tool.id, ...given });
+    if (given.allowedVersion) {
+      await transaction
+        .update(shelfToolVersions)
+        .set({ allowedBy: given.by, allowedAt: given.at })
+        .where(
+          and(eq(shelfToolVersions.toolId, tool.id), eq(shelfToolVersions.number, given.version)),
+        );
+    }
   }
   if (data) await applyDataChange(transaction, tool.id, data);
   if (secrets) await applySecretsChange(transaction, tool.id, secrets);

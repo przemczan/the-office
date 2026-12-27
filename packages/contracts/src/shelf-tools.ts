@@ -250,6 +250,15 @@ export const shelfToolRowInstalledAppsSchema = z.array(z.uuid());
 /** The people a user picked for one access row, by the keys of their Roles: none at first, and never "everyone". */
 export const shelfToolRowPeopleSchema = z.array(z.string().min(1));
 
+/** Who gave a tool an access, or widened it last (spec 2.19, "A person who gives access"). */
+export const shelfToolGiverSchema = z.object({
+  /** The person's Role; null when a user gave it. */
+  roleKey: z.string().nullable(),
+  /** The user's name: the one who gave it, or who asked the person to. */
+  user: z.string().nullable(),
+});
+export type ShelfToolGiver = z.infer<typeof shelfToolGiverSchema>;
+
 /** One access the version in use asks for: the tool's own reason, and what the users set. */
 export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   setting: shelfToolAccessSettingSchema,
@@ -259,6 +268,8 @@ export const shelfToolAccessSchema = shelfToolAskedAccessSchema.extend({
   installedApps: shelfToolRowInstalledAppsSchema.nullable(),
   /** Null for a row that is about no person; nobody is picked while it is Off. */
   people: shelfToolRowPeopleSchema.nullable(),
+  /** Who gave or widened it last; null while it is Off, and for one given before The Office kept who. */
+  givenBy: shelfToolGiverSchema.extend({ at: z.iso.datetime() }).nullable(),
 });
 export type ShelfToolAccess = z.infer<typeof shelfToolAccessSchema>;
 
@@ -668,12 +679,12 @@ export const SWITCH_OFF_SHELF_TOOL_ACTION = officeAction({
   subject: ({ toolId }) => ({ kind: "shelf-tool", id: toolId }),
 });
 
-/** Office action: a tool loses one access, which only a user gives again (spec 2.19, "Who gives access"). */
+/** Office action: a tool loses one access, given again as any access is (spec 2.19, "Who gives access"). */
 export const TAKE_BACK_SHELF_TOOL_ACCESS_ACTION = officeAction({
   name: "take_back_shelf_tool_access",
   title: "Take back a tool's access",
   description:
-    "Takes back one access a tool on the Tool shelf was allowed, such as reading Tasks: the tool's next call for it is refused. Only the user allows it again.",
+    "Takes back one access a tool on the Tool shelf was allowed, such as reading Tasks: the tool's next call for it is refused. The user allows it again, or a person they let give tools access.",
   input: z.object({
     toolId: toolIdInput,
     key: shelfToolAccessKeySchema.describe("The access to take back."),
@@ -707,7 +718,7 @@ export const RESTORE_SHELF_TOOL_ACTION = officeAction({
   name: "restore_shelf_tool",
   title: "Restore a removed tool",
   description:
-    "Brings a removed tool back to the Tool shelf with its versions and its saved data, while it is still kept under Removed tools. It has no access until the user allows it again.",
+    "Brings a removed tool back to the Tool shelf with its versions and its saved data, while it is still kept under Removed tools. It has no access until it is allowed again.",
   input: z.object({ toolId: toolIdInput }),
   answer: shelfToolSchema,
   route: { method: "POST", path: "/removed-shelf-tools/:toolId/restore" },

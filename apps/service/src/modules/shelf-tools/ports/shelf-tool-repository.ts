@@ -1,6 +1,7 @@
+import type { AccessGiven } from "../domain/access-given.js";
 import type { BackgroundPart } from "../domain/declaration.js";
 import type { DataChange, SavedData } from "../domain/saved-data.js";
-import type { ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
+import type { DoneBy, ShelfTool, ToolVersion } from "../domain/shelf-tool.js";
 import type { ListedFile, ToolFile } from "../domain/tool-files.js";
 import type { SecretsChange, SetSecret } from "../domain/tool-secret.js";
 import type { WaitReason } from "../domain/version-review.js";
@@ -24,7 +25,13 @@ export interface ListeningTool {
 }
 
 /** What putting a version in use goes by. */
-export type VersionToUse = Pick<ToolVersion, "declaration" | "waitsFor">;
+export interface VersionToUse extends Pick<
+  ToolVersion,
+  "author" | "declaration" | "madeFrom" | "waitsFor"
+> {
+  /** Who allowed it on its review; null when nobody did, or did before The Office kept it. */
+  readonly allowed: DoneBy | null;
+}
 
 /** A tool as a change finds it. */
 export interface ToolToChange {
@@ -43,6 +50,8 @@ export interface ToolChange {
   readonly secrets?: SecretsChange | undefined;
   /** The new reasons a kept version has to wait. */
   readonly waits?: { readonly version: number; readonly for: readonly WaitReason[] };
+  /** The access someone gave with it, kept in the record, and on the version when they allowed one. */
+  readonly given?: AccessGiven | undefined;
 }
 
 export interface NewVersion extends ToolChange {

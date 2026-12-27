@@ -666,6 +666,7 @@ describe("the whole app, signed out", () => {
         "add_shelf_tool_file_from_address",
         "change_shelf_tool",
         "create_shelf_tool",
+        "give_shelf_tool_access",
         "list_shelf_tools",
         "read_shelf_tool",
         "read_shelf_tool_file",

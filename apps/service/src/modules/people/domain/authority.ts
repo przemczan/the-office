@@ -62,6 +62,7 @@ export const AUTHORITY_GROUPS = [
   "lookAtTools",
   "makeAndChangeTools",
   "switchOffAndRemoveTools",
+  "giveToolsAccess",
   "fireAlarm",
   "checks",
   "updatesAndRestarts",
@@ -467,6 +468,11 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
           "Switching a tool off, removing it from the shelf and restoring a removed one.",
         onlyValues: NO_PROPOSAL,
       }),
+      row("giveToolsAccess", "Give tools access", {
+        description:
+          "Gives a tool what this person's own card allows, never one they made. Only you set this, by hand on the card.",
+        onlyValues: ALLOWED_OR_NEVER,
+      }),
     ],
   },
   {
@@ -607,6 +613,7 @@ export const FROM_SCRATCH_AUTHORITY: AuthorityInEffect = {
   showOfficeStatus: NEVER,
   readThePage: NEVER,
   operateThePage: NEVER,
+  giveToolsAccess: NEVER,
   branchesAndWorktrees: NEVER,
   writeFiles: placesAndElsewhere(ASK_ME, ASK_ME),
 };
@@ -757,7 +764,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
 
 /**
  * The Caretaker's defaults (spec §2.2 › Caretaker): Allowed on every row, which no cap holds,
- * but Proposal on the row that only drafts. In some areas a row at its default offers only the Caretaker's usual tools, so a row the user sets
+ * but Proposal on the row that only drafts and Never on Give tools access. In some areas a row at its default offers only the Caretaker's usual tools, so a row the user sets
  * to Allowed isn't the same as one left at its default, and is kept as set.
  */
 export const CARETAKER_AUTHORITY: AuthorityInEffect = {
@@ -767,6 +774,7 @@ export const CARETAKER_AUTHORITY: AuthorityInEffect = {
   >),
   writeFiles: placesAndElsewhere(ALLOWED, ALLOWED),
   proposeCommandsAndNotes: PROPOSAL,
+  giveToolsAccess: NEVER,
 };
 
 /** Where the Role's rows stand at its preset's default; a Role no preset has is from scratch's. */
@@ -942,6 +950,26 @@ export function authorityProblems(
     }
     return [...new Set(problems)];
   });
+}
+
+/**
+ * Why an Agent's call or Proposal can't take the card from `before` to `after`: only a user sets
+ * Give tools access, by hand on the card, or a person could let themselves in (spec §6 › Tool shelf
+ * by Agents). Empty when the row stays as it is.
+ */
+export function usersAloneRowProblems(
+  roleKey: string,
+  before: Authority,
+  after: Authority,
+): string[] {
+  const [was, becomes] = [before, after].map(
+    (authority) => authorityInEffect(roleKey, authority).giveToolsAccess,
+  ) as [AuthoritySetting, AuthoritySetting];
+  if (sameAuthoritySetting(was, becomes)) return [];
+  const { label } = authorityRow("giveToolsAccess");
+  return [
+    `Only a user sets ${label}, by hand on the Role card. Leave it at ${valuesWords(valuesOf(was).map(({ kind }) => kind))}.`,
+  ];
 }
 
 /** Values in the UI's words, as a list: "Proposal, Ask me or Never". */

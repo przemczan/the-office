@@ -4,12 +4,17 @@ import { RUNS_KEPT_DAYS } from "../domain/background-limits.js";
 import type { ToolRun, WholeToolRun } from "../domain/background-run.js";
 import { ShelfToolNotFound } from "../domain/shelf-tool-refused.js";
 import type { RefusedSiteEntry } from "../domain/refused-site.js";
-import type { RecordPlace, ToolCreateEntry } from "../domain/tool-create.js";
+import {
+  oldestRefusalKept,
+  type RecordPlace,
+  type ToolCreateEntry,
+} from "../domain/tool-create.js";
 import type { ToolFilesEntry } from "../domain/tool-folder.js";
 import type { ToolNotificationEntry } from "../domain/tool-notification.js";
 import type { ToolQuestionEntry } from "../domain/tool-question.js";
 import type { SecretUseEntry } from "../domain/tool-secret.js";
 import type { WorkChangeEntry } from "../domain/tool-work-change.js";
+import { AccessGivenRepository, type AccessGivenEntry } from "../ports/access-given-repository.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { SecretUsesRepository } from "../ports/secret-uses-repository.js";
@@ -21,10 +26,12 @@ import { ToolQuestionsRepository } from "../ports/tool-questions-repository.js";
 import { ToolWorkChangesRepository } from "../ports/tool-work-changes-repository.js";
 
 export const OLD_RUNS_SWEEP = "delete old background runs from the tools' records";
+export const ACCESS_GIVEN_SWEEP = "delete old access given from the tools' records";
 const ENTRIES_A_PAGE = 50;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type RecordEntry =
+  | { readonly kind: "access"; readonly given: AccessGivenEntry }
   | { readonly kind: "create"; readonly create: ToolCreateEntry }
   | { readonly kind: "files"; readonly changes: ToolFilesEntry }
   | { readonly kind: "notification"; readonly notification: ToolNotificationEntry }
@@ -39,6 +46,7 @@ export type RecordEntry =
 export class ToolRecord implements OnModuleInit {
   constructor(
     private readonly tools: ShelfToolRepository,
+    private readonly accessGiven: AccessGivenRepository,
     private readonly creates: ToolCreatesRepository,
     private readonly refusedSites: RefusedSitesRepository,
     private readonly secretUses: SecretUsesRepository,
@@ -56,6 +64,9 @@ export class ToolRecord implements OnModuleInit {
         new Date(this.schedule.now().getTime() - RUNS_KEPT_DAYS * DAY_MS),
       ),
     );
+    this.schedule.daily(ACCESS_GIVEN_SWEEP, () =>
+      this.accessGiven.deleteBefore(oldestRefusalKept(this.schedule.now())),
+    );
   }
 
   /** A page of it, from after `after`. */
@@ -66,6 +77,7 @@ export class ToolRecord implements OnModuleInit {
     await this.refuseUnlessOnShelf(toolId);
     // One past the page tells whether another follows, whichever of them it is.
     const [
+      accessGiven,
       creates,
       refusedSites,
       secretUses,
@@ -75,6 +87,7 @@ export class ToolRecord implements OnModuleInit {
       workChanges,
       runs,
     ] = await Promise.all([
+      this.accessGiven.newest(toolId, after, ENTRIES_A_PAGE + 1),
       this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
       this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
       this.secretUses.newest(toolId, after, ENTRIES_A_PAGE + 1),
@@ -85,6 +98,7 @@ export class ToolRecord implements OnModuleInit {
       this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
     ]);
     const read: RecordEntry[] = [
+      ...accessGiven.map((given) => ({ kind: "access", given }) as const),
       ...creates.map((create) => ({ kind: "create", create }) as const),
       ...refusedSites.map((refusedSite) => ({ kind: "refused-site", refusedSite }) as const),
       ...secretUses.map((use) => ({ kind: "secret", use }) as const),
@@ -116,6 +130,8 @@ export class ToolRecord implements OnModuleInit {
 
 function placeOf(entry: RecordEntry): RecordPlace {
   switch (entry.kind) {
+    case "access":
+      return { at: entry.given.at, id: entry.given.id };
     case "create":
       return { at: entry.create.at, id: entry.create.id };
     case "refused-site":

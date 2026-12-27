@@ -2,23 +2,24 @@
 
 ## Owns
 
-- The rules of a Tool version's files, in `domain/`: `changeFiles`, the declaration `tool.json` (`readDeclaration`) and what they load (`referenceProblems`).
+- The rules of a Tool version's files: `changeFiles`, `tool.json` (`readDeclaration`) and what they load (`referenceProblems`).
 - The tools, their versions and files (`ShelfTools`), and the sweep of removed ones.
 - The one way in from a tool (`ToolCalls`, behind `POST /shelf-tools/:toolId/calls` for an open page and `RunOffice` for a run): each call is checked first. `office.js` (`domain/office-js.ts`) is the tool's end.
 - What a tool reads of The Office (`OfficeReads`): narrowed to its access row's Projects (`domain/row-projects.ts`), mapped field by field.
-- What it reads of a repository (`RepositoryReads`), of Threads and Attachments (`ThreadAndAttachmentReads`, a record only when all its Projects are picked) and of Installed apps (`InstalledAppReads`).
+- Its reads of a repository (`RepositoryReads`), Threads and Attachments (`ThreadAndAttachmentReads`, a record only when all its Projects are picked) and Installed apps (`InstalledAppReads`).
 - The people picked for a tool to ask (`domain/row-people.ts`) and its questions to them (`ToolQuestions` on `shelf_tool_questions`), told by `question.answered`.
 - The tokens of its office day (`ToolTokens` on `shelf_tool_day_use`, `shelf_tool_thread_counts` and `shelf_tool_started_tasks`): its questions, and the Tasks started in their Threads or by the tool.
 - What a tool creates (`ToolCreates` on `shelf_tool_creates`), and changes, drops and starts (`ToolWorkChanges` on `shelf_tool_work_changes`): checked, asked first where set, limited an hour, made by Work and kept in the record.
 - What tools are told of (`ToolEvents`), to the open pages by `ShelfToolTold` and, kept in `shelf_tool_events`, to the background part.
 - The background runs (`ToolRuns` on `shelf_tool_runs`): when one starts, waits, is stopped or cut. `BackgroundContainers` runs each in Docker, `background-runner.ts` inside.
-- The due times of its schedule (`ToolScheduleClock`). What it tells every user (`ToolNotifications`), and the record (`ToolRecord`), with the open pages' file changes (`FileChanges`).
+- The due times of its schedule (`ToolScheduleClock`). Its Notifications (`ToolNotifications`), and the record (`ToolRecord`), with the open pages' file changes (`FileChanges`).
 - Each tool's own folder (`ToolFolders`): used by `ToolFileCalls`, seen by `ToolFolderViews`, moved by `ToolFolderMoves`.
-- A tool's saved data and its copies (`SavedDataRepository`), and `ToolData` for the Data tab.
-- The internet and the home network for tools (`NodeInternet`, `domain/address-rules.ts`), and files fetched for an Agent (`FetchedFiles`).
+- A tool's saved data and its copies (`SavedDataRepository`, `ToolData`).
+- The internet and the home network (`NodeInternet`, `domain/address-rules.ts`), and files fetched for an Agent (`FetchedFiles`).
 - The named sites (`domain/named-sites.ts`), those refused to an open page (`RefusedSites`), and what closes the ways round them: `domain/tool-page-policy.ts`, `domain/peer-connections.ts` and `domain/scripts-in-html.ts`.
 - The secrets a user types (`domain/tool-secret.ts`, `ToolSecrets` on `shelf_tool_secrets` and `shelf_tool_secret_uses`): `NodeInternet` sends and masks one.
-- The page passes, in memory, and what they open (`ToolPages`): a version's files and The Office's own, below `/tool-pages/` by `ToolPagesController`.
+- The page passes, in memory, and what they open (`ToolPages`), below `/tool-pages/` by `ToolPagesController`.
+- Who gave each access (`AccessGivenRepository`), and what a person may give (`domain/access-by-person.ts`).
 - The example tools (`ToolExamples`) and the Agents' guide (`guideWords`).
 
 ## Talks to
@@ -60,12 +61,12 @@
 - A run's tool code may write any line of the runner's conversation: check each as the tool's own. Read it in linear time.
 - A tool's events and runs change under its row lock. `AFTERWARDS` says what becomes of a run's events as it ends; a new end state needs its line there and in `recent`, which counts the failures.
 - A run The Office's own stop ends stays `running` in the database: `cutRunning` ends it at the next start, before any new one.
-- Whether a version waits is decided in one place, `putInUseOrWaiting`; only `useReviewed`, behind a users-alone route, puts one that waits in use. `waits_for` keeps the reasons, but "asks for more" is worked out each time, as what is allowed changes.
+- Whether a version waits is decided in one place, `putInUseOrWaiting`; only `useReviewed` (a users-alone route) and `giveAsPerson` put one that waits in use. `waits_for` keeps the reasons, but "asks for more" is worked out each time, as what is allowed changes.
 - The data's format is the shape the values have, not the version in use's `dataFormat`: they differ until the version converts it, and calls are refused with `convert-first` meanwhile.
 - No row in `shelf_tool_folders`: a folder is made on the next occasion. A row whose folder `locate` doesn't find: it is gone, and only `makeAnew` makes another.
 - Making, renaming and moving a folder run under `ToolFolders.holding`; a write passes `FolderWriteGate`, which a move closes. Making one and setting the tools' folder run under `choosing`.
 - Folder work on an event runs detached: its publisher may hold a lock of Files.
-- A failed query's error holds its parameters, so `stored-secrets.ts` drops them: one is a secret's value.
+- A failed query's error holds its parameters, a secret's value among them: `stored-secrets.ts` drops them.
 - The words of a Files refusal name the whole path: never give them to a tool (`files-refusals.ts`).
 - A new field of `tool.json`, call of `office.js` or limit goes into the guide (`words-for-agents.ts`) in the same change.
 
@@ -136,13 +137,13 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ## Tables
 
-- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_file_contents, shelf_tool_files, shelf_tool_values, shelf_tool_secrets, shelf_tool_data_copies, shelf_tool_copy_values, shelf_tool_creates, shelf_tool_work_changes, shelf_tool_questions, shelf_tool_started_tasks, shelf_tool_day_use, shelf_tool_thread_counts, shelf_tool_refused_sites, shelf_tool_secret_uses, shelf_tool_runs, shelf_tool_events, shelf_tool_folders, shelf_tool_folder_leftovers, shelf_tool_file_changes, shelf_tool_notifications
+- `adapters/postgres/shelf-tools.schema.ts`: shelf_tools, shelf_tool_versions, shelf_tool_access_given, shelf_tool_file_contents, shelf_tool_files, shelf_tool_values, shelf_tool_secrets, shelf_tool_data_copies, shelf_tool_copy_values, shelf_tool_creates, shelf_tool_work_changes, shelf_tool_questions, shelf_tool_started_tasks, shelf_tool_day_use, shelf_tool_thread_counts, shelf_tool_refused_sites, shelf_tool_secret_uses, shelf_tool_runs, shelf_tool_events, shelf_tool_folders, shelf_tool_folder_leftovers, shelf_tool_file_changes, shelf_tool_notifications
 
 ## Files
 
 ### ./
 
-- `shelf-tools.fixtures.ts`: CTO_CHAT, EVERYWHERE, inProjects, pickedForAll, CtosSession, CtosChat, SwitchedTabs, EchoingInternet, RECORDS, aTaskRecord, RecordedStats, officeRecords, RecordedRepositories, THREADS, RecordedThreads, MESSAGES, ATTACHMENTS, RecordedAttachments, INSTALLED_APPS, RecordedInstalledApps, RecordedPeople, RecordedQueue, TOOL_QUESTIONS_PROVIDERS, TOOL_SECRETS_PROVIDERS, officeRecordStandIns, RecordedCreates, RecordedWorkChanges, ScriptedRun, ScriptedContainers, untilStopped, SwitchedAlarm, shelfToolStandIns
+- `shelf-tools.fixtures.ts`: CTO_CHAT, EVERYWHERE, A_USER, inProjects, pickedForAll, UNASKED_SESSION, CtosSession, CtosChat, SwitchedTabs, EchoingInternet, RECORDS, aTaskRecord, RecordedStats, officeRecords, RecordedRepositories, THREADS, RecordedThreads, MESSAGES, ATTACHMENTS, RecordedAttachments, INSTALLED_APPS, RecordedInstalledApps, RecordedPeople, RecordedQueue, TOOL_QUESTIONS_PROVIDERS, TOOL_SECRETS_PROVIDERS, officeRecordStandIns, RecordedCreates, RecordedWorkChanges, ScriptedRun, ScriptedContainers, untilStopped, SwitchedAlarm, shelfToolStandIns
 - `shelf-tools.module.ts`: ShelfToolsModuleOptions, ShelfToolsModule
 - `tool-files.fixtures.ts`: NAS, CLOUD, NAS_TOOLS, CLOUD_TOOLS, FilesInMemory, ChosenToolsFolder, toolFilesProviders
 
@@ -194,7 +195,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `shelf-tool-record-responses.ts`: toRecordEntry, toWholeRun
 - `shelf-tool-record.controller.ts`: ShelfToolRecordController
 - `shelf-tool-refusals.filter.ts`: ShelfToolRefusalsFilter
-- `shelf-tool-responses.ts`: toExampleResponse, toSummaryResponse, toReadingAppResponse, toToolResponse, toRemovedResponse, toDataResponse
+- `shelf-tool-responses.ts`: toExampleResponse, toSummaryResponse, toReadingAppResponse, toGiver, toToolResponse, toRowProjects, toRemovedResponse, toDataResponse
 - `shelf-tool-work-change-responses.ts`: toWorkChangeRequest, toWaitingWorkChange, toRecordWorkChange
 - `shelf-tools-folder.controller.ts`: ShelfToolsFolderController
 - `shelf-tools.controller.ts`: ShelfToolsController
@@ -221,10 +222,11 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### adapters/office-tools/
 
+- `shelf-tool-access-tool.ts`: ShelfToolAccessTool
 - `shelf-tool-making-tools.ts`: ShelfToolMakingTools
 - `shelf-tool-reading-tools.ts`: ShelfToolReadingTools
 - `tool-answers.ts`: postVersion, answered
-- `words-for-agents.ts`: toolLine, versionStateWords, toolWords, fileWords, recordWords, runWords, guideWords
+- `words-for-agents.ts`: toolLine, versionStateWords, toolWords, accessNowWords, fileWords, recordWords, runWords, guideWords
 - Tests: words-for-agents.test.ts
 
 ### adapters/page-bridge/
@@ -233,6 +235,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### adapters/postgres/
 
+- `postgres-access-given-repository.ts`: PostgresAccessGivenRepository
 - `postgres-background-repository.ts`: PostgresBackgroundRepository
 - `postgres-refused-sites-repository.ts`: PostgresRefusedSitesRepository
 - `postgres-saved-data-repository.ts`: PostgresSavedDataRepository
@@ -247,10 +250,10 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `postgres-tool-tokens-repository.ts`: PostgresToolTokensRepository, usedOn
 - `postgres-tool-work-changes-repository.ts`: PostgresToolWorkChangesRepository
 - `previous-release-projects.ts`: OneChoice, StoredRowProjects, oneChoiceOf, rowProjectsOf
-- `shelf-tools.schema.ts`: StoredDeclaration, shelfTools, shelfToolVersions, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolSecrets, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolWorkChanges, shelfToolQuestions, shelfToolStartedTasks, shelfToolDayUse, shelfToolThreadCounts, shelfToolRefusedSites, shelfToolSecretUses, shelfToolRuns, shelfToolEvents, shelfToolFolders, shelfToolFolderLeftovers, shelfToolFileChanges, shelfToolNotifications
+- `shelf-tools.schema.ts`: StoredDeclaration, StoredAccessGivers, shelfTools, shelfToolVersions, shelfToolAccessGiven, shelfToolFileContents, shelfToolFiles, shelfToolValues, shelfToolSecrets, shelfToolDataCopies, shelfToolCopyValues, shelfToolCreates, shelfToolWorkChanges, shelfToolQuestions, shelfToolStartedTasks, shelfToolDayUse, shelfToolThreadCounts, shelfToolRefusedSites, shelfToolSecretUses, shelfToolRuns, shelfToolEvents, shelfToolFolders, shelfToolFolderLeftovers, shelfToolFileChanges, shelfToolNotifications
 - `stored-data.ts`: Transaction, ToolRow, NEXT_REVISION, sizeOf, savedDataOf, applyDataChange
 - `stored-secrets.ts`: applySecretsChange
-- `tool-rows.ts`: rowOf, toolOf, declarationOf
+- `tool-rows.ts`: rowOf, toolOf, declarationOf, doneBy
 
 ### adapters/projects/
 
@@ -310,7 +313,7 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `tool-notifications.ts`: OLD_NOTIFICATIONS_SWEEP, ToolNotifications
 - `tool-pages.ts`: GivenPass, PageFile, ToolPages
 - `tool-questions.ts`: OLD_QUESTIONS_SWEEP, AskedQuestion, PutQuestion, WaitingToolQuestion, ToolQuestions
-- `tool-record.ts`: OLD_RUNS_SWEEP, RecordEntry, ToolRecord
+- `tool-record.ts`: OLD_RUNS_SWEEP, ACCESS_GIVEN_SWEEP, RecordEntry, ToolRecord
 - `tool-requests.ts`: WaitingToolRequest, ToolRequests
 - `tool-runs.ts`: TRIED_AGAIN_MS, ToolRuns
 - `tool-schedule-clock.ts`: ToolScheduleClock
@@ -321,6 +324,8 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 
 ### domain/
 
+- `access-by-person.ts`: RowToGive, AccessToGive, GivingPerson, GivenByPerson, givenByPerson
+- `access-given.ts`: AccessGivers, GivenRow, AccessGiven, giversOfAllowed, accessGiven, withGiver
 - `address-rules.ts`: AddressPlace, WorkstationNetworks, placeOf, strictestPlace, isSameAddress
 - `author-words.ts`: authorWords
 - `background-limits.ts`: RUN_MS, RUN_MEMORY_MEGABYTES, RUN_PROCESSORS, RUN_PROCESSES, RUN_FILES_MEGABYTES, LOG_LINES, LOG_LINE_LENGTH, MESSAGE_BYTES, RUN_OUTPUT_BYTES, RUN_OUTPUT_LINES, BETWEEN_STARTS_MS, RUNS_AT_ONCE, WAITING_EVENTS, EVENT_TRIES, RUNS_KEPT_DAYS, FAILED_RUNS_IN_A_ROW, RUNS_AN_HOUR
@@ -366,10 +371,11 @@ UnisolatedBackgroundContainers, ScriptedInternet, TelemetryOfficeStats, OfficeSt
 - `tool-tokens.ts`: TokenSource, ThreadCount, UsedByEntry, heldAtTokenLimitWords, startAtTokenLimitWords, tokenLimitWords
 - `tool-work-change.ts`: WorkChangeKind, ChangedRecord, FieldChange, ChangedFields, AskedWorkChange, OfficeWorkChange, WorkChangeContent, accessToChange, kindsLimitedWith, workChangesAnHour, isEmptyChange, storableWorkChange, WorkChangeAskedFirst, WorkChangeState, NewWorkChange, RefusedWorkChange, WorkChangeEntry, WaitingWorkChange
 - `version-review.ts`: MakerRights, MakerLack, WaitReason, makerLacks, withSecretsLack, withoutSecretsLack, withOlderData, withoutOlderData
-- Tests: address-rules.test.ts, file-references.test.ts, named-sites.test.ts, office-js.test.ts, peer-connections.test.ts, repository-address.test.ts, row-people.test.ts, scripts-in-html.test.ts, secret-mask.test.ts, shelf-tool-examples.test.ts, tool-access.test.ts, tool-files.test.ts, tool-page-policy.test.ts, tool-schedule.test.ts, tool-secret.test.ts
+- Tests: access-by-person.test.ts, address-rules.test.ts, file-references.test.ts, named-sites.test.ts, office-js.test.ts, peer-connections.test.ts, repository-address.test.ts, row-people.test.ts, scripts-in-html.test.ts, secret-mask.test.ts, shelf-tool-examples.test.ts, tool-access.test.ts, tool-files.test.ts, tool-page-policy.test.ts, tool-schedule.test.ts, tool-secret.test.ts
 
 ### ports/
 
+- `access-given-repository.ts`: AccessGivenEntry, AccessGivenRepository
 - `background-containers.ts`: BackgroundProgram, BackgroundOffice, BackgroundEnd, ContainersUnavailable, BackgroundContainers
 - `background-repository.ts`: WaitingTool, RunToStart, StartedRun, EndedRun, RunningTool, BackgroundRepository
 - `example-tools.ts`: ExampleTool, ExampleTools

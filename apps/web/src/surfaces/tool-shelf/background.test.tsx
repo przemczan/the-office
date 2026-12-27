@@ -37,7 +37,16 @@ const RUNS: ShelfTool = {
   ...TOOL,
   backgroundState: "on",
   background: { events: ["task.done"], stopped: null, waitsWhy: null },
-  access: [{ ...ACCESS, setting: "allowed", projects: null, installedApps: null, people: null }],
+  access: [
+    {
+      ...ACCESS,
+      setting: "allowed",
+      projects: null,
+      installedApps: null,
+      people: null,
+      givenBy: null,
+    },
+  ],
 };
 const STOPPED: ShelfTool = {
   ...RUNS,
@@ -157,6 +166,7 @@ describe("an open tool", () => {
           projects: { projects: null, officeWide: false },
           installedApps: null,
           people: null,
+          givenBy: null,
         },
       ],
     };

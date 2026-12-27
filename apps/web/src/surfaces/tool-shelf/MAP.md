@@ -108,10 +108,11 @@
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
-- `record-words.ts`: RECORD_NAMES, WORK_CHANGE_VERBS, entryTitle, questionStart, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
+- `record-words.ts`: RECORD_NAMES, WORK_CHANGE_VERBS, entryTitle, questionStart, givenWords, giverName, giverWords, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
+- `row-giver.tsx`: RowGiverMark, GivenByPerson
 - `row-installed-apps.ts`: takesInstalledApps, pickedAppsWords, pickingAppsTitle, withAppsThere, closedToAgentsWords
 - `row-people.ts`: PICKING_PEOPLE_TITLE, takesPeople, pickedPeopleWords, withPeopleThere
 - `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, isNothing, pickedWords, pickingTitle, pickedNow
@@ -132,7 +133,7 @@
 - `tool-notice.tsx`: ToolNotice
 - `tool-schedule.tsx`: ToolSchedule, ReviewedSchedule
 - `tool-shelf-page.tsx`: ToolShelfPage
-- `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion, projectsNamed
+- `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion, projectsNamed, CTO_ROLE
 - `tool-tab.tsx`: ToolTab
 - `use-create-asks.ts`: CreateAsks, useCreateAsks
 - `use-opened-file.ts`: useOpenedFile

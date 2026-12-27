@@ -1,8 +1,9 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import type {
   ShelfTool,
   ShelfToolNotificationOpens,
+  ShelfToolRecordAccess,
   ShelfToolRecordCreate,
   ShelfToolRecordEntry,
   ShelfToolRecordFiles,
@@ -14,6 +15,7 @@ import type {
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
+import { roleQueries } from "../../api/people.ts";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { ThreadLink } from "../../shell/conversation/thread-link.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
@@ -31,6 +33,8 @@ import {
   entryLine,
   entryTitle,
   fileCountWords,
+  givenWords,
+  giverWords,
   questionEndWords,
   RECORD_NAMES,
 } from "./record-words.ts";
@@ -114,6 +118,7 @@ function EntryList({
   readonly entries: readonly ShelfToolRecordEntry[];
   readonly openId: string | undefined;
 }): ReactNode {
+  const roles = useQuery(roleQueries.list()).data;
   return entriesByDay(entries).map((day) => {
     const words = dayLineWords(day[0].at);
     return (
@@ -134,7 +139,7 @@ function EntryList({
                 <Icon name={entryIcon(entry)} size={16} />
                 <bdi>{entryTitle(entry)}</bdi>
                 <time dateTime={entry.at}>{clockOf(entry.at)}</time>
-                <small>{entryLine(entry)}</small>
+                <small>{entryLine(entry, roles)}</small>
               </Link>
             </li>
           ))}
@@ -152,6 +157,8 @@ function EntryDetails({
   readonly entry: ShelfToolRecordEntry;
 }): ReactNode {
   switch (entry.kind) {
+    case "access":
+      return <AccessDetails entry={entry} />;
     case "run":
       return <RunDetails key={entry.id} tool={tool} run={entry} />;
     case "refused-site":
@@ -250,6 +257,28 @@ function RefusedSiteDetails({ entry }: { readonly entry: ShelfToolRecordRefusedS
         <dd>{version}</dd>
         <dt>Who had it open</dt>
         <dd>{openedBy}</dd>
+      </dl>
+    </section>
+  );
+}
+
+function AccessDetails({ entry }: { readonly entry: ShelfToolRecordAccess }): ReactNode {
+  const roles = useQuery(roleQueries.list()).data;
+  const given = givenWords(entry);
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>What it was given</dt>
+        <dd>{given.length === 0 ? "Nothing more than it had" : given.join(", ")}</dd>
+        <dt>Given by</dt>
+        <dd>{giverWords(entry.givenBy, roles)}</dd>
+        <dt>When</dt>
+        <dd>{momentWords(entry.at)}</dd>
+        <dt>Version</dt>
+        <dd>{entry.version}</dd>
       </dl>
     </section>
   );

@@ -1,5 +1,6 @@
 import type {
   ShelfToolNotificationOpens,
+  ShelfToolRecordAccess,
   ShelfToolRecordCreate,
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
@@ -19,7 +20,7 @@ import {
 } from "../../shell/page.fixtures.tsx";
 import { tabOf, tell } from "./open-tool.fixtures.tsx";
 import { ToolRecordTab } from "./record-tab.tsx";
-import { TOOL, TOOL_ID } from "./tool-shelf.fixtures.ts";
+import { CTO_ROLE, TOOL, TOOL_ID } from "./tool-shelf.fixtures.ts";
 
 afterEach(() => {
   closePage();
@@ -111,6 +112,42 @@ function onAPhone(): void {
 }
 
 describe("the Record tab", () => {
+  it("shows an access given, with who gave it and who asked them to", async () => {
+    const access: ShelfToolRecordAccess = {
+      kind: "access",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c06",
+      at: new Date("2025-12-24T10:00:00").toISOString(),
+      givenBy: { roleKey: "cto", user: "Ann" },
+      version: 7,
+      allowedVersion: true,
+      rows: [
+        {
+          key: "read-tasks",
+          setting: "allowed",
+          projects: { projects: ["one"], officeWide: false },
+          installedApps: null,
+          people: null,
+        },
+      ],
+      sites: ["api.example.com"],
+    };
+    stubService({
+      [RECORD]: () => ({ status: 200, body: { entries: [access], next: null } }),
+      "GET /api/roles": () => ({
+        status: 200,
+        body: [CTO_ROLE],
+      }),
+    });
+    const { page } = await openRecord();
+
+    await until(() => expect(open(page)).toContain("Andy, asked by Ann"));
+    expect(open(page)).toContain("Allowed version 7");
+    expect(open(page)).toContain("api.example.com");
+    expect(page.querySelector(".tool-record-item small")?.textContent).toMatch(
+      /^By Andy, asked by Ann\. .+, api\.example\.com$/,
+    );
+  });
+
   it("lists what the tool created by day, the newest open beside it with a link to it", async () => {
     stubService(answersWith(() => [CREATED, ASKED, REFUSED, DECLINED]));
     const { page } = await openRecord();

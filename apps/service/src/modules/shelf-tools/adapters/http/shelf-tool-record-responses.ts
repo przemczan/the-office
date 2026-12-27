@@ -1,4 +1,5 @@
 import type {
+  ShelfToolRecordAccess,
   ShelfToolRecordEntry,
   ShelfToolRecordFiles,
   ShelfToolRecordNotification,
@@ -13,6 +14,8 @@ import type { ToolRun, WholeToolRun } from "../../domain/background-run.js";
 import type { ToolFilesEntry } from "../../domain/tool-folder.js";
 import type { ToolNotificationEntry } from "../../domain/tool-notification.js";
 import type { SecretUseEntry } from "../../domain/tool-secret.js";
+import type { AccessGivenEntry } from "../../ports/access-given-repository.js";
+import { toGiver, toRowProjects } from "./shelf-tool-responses.js";
 import { toRecordCreate } from "./shelf-tool-create-responses.js";
 import { toRecordQuestion } from "./shelf-tool-question-responses.js";
 import { toRecordWorkChange } from "./shelf-tool-work-change-responses.js";
@@ -20,6 +23,8 @@ import { toRecordWorkChange } from "./shelf-tool-work-change-responses.js";
 /** The record's entries as the web and the Agents both read them. */
 export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
   switch (entry.kind) {
+    case "access":
+      return toRecordAccess(entry.given);
     case "create":
       return toRecordCreate(entry.create);
     case "refused-site":
@@ -37,6 +42,25 @@ export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
     case "work-change":
       return toRecordWorkChange(entry.workChange);
   }
+}
+
+function toRecordAccess(given: AccessGivenEntry): ShelfToolRecordAccess {
+  const { id, at, by, version, allowedVersion, rows, sites } = given;
+  return {
+    kind: "access",
+    id,
+    at: at.toISOString(),
+    givenBy: toGiver(by),
+    version,
+    allowedVersion,
+    rows: rows.map(({ projects, installedApps, people, ...row }) => ({
+      ...row,
+      projects: projects && toRowProjects(projects),
+      installedApps: installedApps && [...installedApps],
+      people: people && [...people],
+    })),
+    sites: sites === "whole-internet" ? sites : [...sites],
+  };
 }
 
 function toRecordSecret(use: SecretUseEntry): ShelfToolRecordSecret {

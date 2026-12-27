@@ -25,6 +25,7 @@ import { OfficeAlarm } from "../ports/office-alarm.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolWorkChangesRepository } from "../ports/tool-work-changes-repository.js";
 import {
+  A_USER,
   inProjects,
   officeRecordStandIns,
   RECORDS,
@@ -130,10 +131,10 @@ async function aTool(setting: "asked" | "allowed"): Promise<string> {
     },
     BY_CTO,
   );
-  await tools.useReviewed(id, 1, { access: {} });
+  await tools.useReviewed(id, 1, { access: {} }, A_USER);
   for (const key of ["change-work", "start-tasks"] as const) {
-    await tools.giveAccess(id, 1, key, setting, 10_000);
-    await tools.setProjects(id, [key], inProjects("shown"));
+    await tools.giveAccess(id, 1, key, setting, A_USER, 10_000);
+    await tools.setProjects(id, [key], inProjects("shown"), A_USER);
   }
   return id;
 }

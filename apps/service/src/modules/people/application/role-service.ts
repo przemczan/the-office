@@ -20,6 +20,7 @@ import {
 import {
   AUTHORITY_AREAS,
   FROM_SCRATCH_AUTHORITY,
+  usersAloneRowProblems,
   valuesTakenBy,
   type AuthorityInEffect,
   type AuthorityRow,
@@ -419,6 +420,20 @@ export class RoleService {
     );
     const engine = await this.engineProblems(key, edit.engineId, role.card.engineId);
     return [...new Set([...reasons, ...engine])];
+  }
+
+  /** Why no Agent may give the Role `key`, or one hired on `card`, this card, whoever approves it. */
+  async usersAloneProblems(
+    key: string | undefined,
+    card: IncomingRoleCard,
+  ): Promise<readonly string[]> {
+    const before = key === undefined ? {} : (await this.read(key)).role.card.authority;
+    const roleKey = key ?? roleKeyFor(card.title);
+    return usersAloneRowProblems(
+      roleKey,
+      before,
+      cardWithAuthority(roleKey, card, before).authority,
+    );
   }
 
   /**

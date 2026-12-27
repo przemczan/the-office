@@ -77,6 +77,7 @@ const allowed = (
   projects: null,
   installedApps,
   people: null,
+  givenBy: null,
 });
 
 const WATCH: ShelfTool = {

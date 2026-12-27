@@ -31,6 +31,7 @@ const row = (setting: ShelfToolAccess["setting"], people: string[]): ShelfToolAc
   projects: null,
   installedApps: null,
   people,
+  givenBy: null,
 });
 const report = (access: ShelfToolAccess, tokenLimit: number | null = 200_000): ShelfTool => ({
   ...TOOL,

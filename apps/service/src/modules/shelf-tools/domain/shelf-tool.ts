@@ -1,3 +1,4 @@
+import type { AccessGivers } from "./access-given.js";
 import type { Declaration } from "./declaration.js";
 import type { AllowedSites } from "./named-sites.js";
 import type { ToolInstalledApps } from "./row-installed-apps.js";
@@ -63,6 +64,7 @@ export interface ShelfTool extends ShelfToolDetails {
   readonly projects: ToolProjects;
   readonly installedApps: ToolInstalledApps;
   readonly people: ToolPeople;
+  readonly accessGivers: AccessGivers;
   /** The tokens it may use on an office day; null while no user set any. */
   readonly tokenLimit: number | null;
   /** The internet sites it may reach. */

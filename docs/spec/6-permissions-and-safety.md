@@ -161,7 +161,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Servers and Installed apps: adding, changing and removing one, confirming a host key, its commands, Texts to hide and keys, Production or Test, and its permissions, Full access among them:** each decides what The Office and Agents reach on a machine outside it; an Agent proposes commands and Notes, never permissions ([2.18](2.18-installed-apps.md#who-may-do-what), [Installed apps by Agents](#installed-apps-by-agents)).
 - **An approval an Installed app's own permissions ask for:** the user's click on its card, which `answer_decision` never gives, the Caretaker's included ([2.18](2.18-installed-apps.md#approvals)).
 - **Tools on the Tool shelf: giving one access or widening it, putting a version that waits in use, switching one on, choosing which saved data an earlier version starts with, starting its stopped background part again, answering what it asks first, and deleting one for good:** each decides what code written by an Agent may do or read, or loses it for good; none is ever a Proposal, and the Caretaker with Allow changes on is no exception ([2.19](2.19-tool-shelf.md#who-gives-access), [Tool shelf by Agents](#tool-shelf-by-agents)).
-  - Designed, not built yet: giving access, widening it and putting a version that waits for it in use leave this list for a person whose Give tools access a user set to Allowed. The rest stays, with a tool's [secrets](2.19.1-tool-access.md#secrets), its [daily token limit](2.19.1-tool-access.md#the-daily-token-limit) and the [tools' folder](2.19.1-tool-access.md#files).
+  - Giving access, widening it and putting a version that waits for it in use leave this list for a person whose Give tools access a user set to Allowed. The rest stays, with a tool's [secrets](2.19.1-tool-access.md#secrets), its [daily token limit](2.19.1-tool-access.md#the-daily-token-limit) and the [tools' folder](2.19.1-tool-access.md#files).
 - **Removing an Attachment:** only the user who added it removes it, and an Agent is never that user ([2.1.2](2.1.2-ideas-and-attachments.md#removing-an-attachment)).
 - **Allow changes on a Caretaker Thread:** a Thread switch with no Office tool, which would widen the Caretaker's reach past Office tools, left out of scope; the user turns it on in the Thread ([2.4.1](2.4.1-threads.md#allow-changes)).
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
@@ -207,7 +207,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | Page bridge | Read the page; Operate the page |
   | Files space | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Installed apps | Look at apps; Operate apps; Any command; Propose commands and Notes ([Installed apps by Agents](#installed-apps-by-agents)) |
-  | Tool shelf | Look at tools; Make and change tools; Switch off and remove tools; Give tools access, designed ([Tool shelf by Agents](#tool-shelf-by-agents)) |
+  | Tool shelf | Look at tools; Make and change tools; Switch off and remove tools; Give tools access (Allowed or Never) ([Tool shelf by Agents](#tool-shelf-by-agents)) |
   | Operations | Fire alarm; Checks; Updates and restarts; Workstation commands |
   | Followed (no area) | Run installs; Publish outside the Pipeline ([Hard switches](#hard-switches)) |
   | No area | Approve held calls and apply Proposals ([trust anchor](#the-trust-anchor)) |
@@ -361,7 +361,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 ## Tool shelf by Agents
 
 - What an Agent does on the [Tool shelf](2.19-tool-shelf.md) is ruled by the person's Authority; what a tool itself does, by the tool's own access, which the users give ([2.19 Authority and tools](2.19-tool-shelf.md#authority-and-tools)).
-- The Tool shelf area holds three groups: **Look at tools**, **Make and change tools** and **Switch off and remove tools**; 2.19 lists each one's Office tools. A fourth, **Give tools access**, is designed, not built yet.
+- The Tool shelf area holds four groups: **Look at tools**, **Make and change tools**, **Switch off and remove tools** and **Give tools access**; 2.19 lists each one's Office tools.
 - **Give tools access** takes Never or Allowed alone, and is Never on every card, the Caretaker's too, until a user sets it: a person at Allowed gives a tool what their own card has at Allowed, never to a version they made ([2.19 A person who gives access](2.19-tool-shelf.md#a-person-who-gives-access)). **No Office tool sets it,** the Caretaker's with Change Roles at Allowed among them, and no Proposal holds it: a user sets it by hand on the card, or a person could let themselves in.
 - `list_shelf_tools` and the `read_shelf_tool…` tools are in this area, not in Core.
 - No Office tool opens, runs or calls a tool, or gives an Agent its saved data.
@@ -702,7 +702,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | **Tool shelf** › Look at tools | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Ask me |
 | Tool shelf › Make and change tools | Never | Allowed | Never | Allowed | Allowed | Never | Ask me |
 | Tool shelf › Switch off and remove tools | Never | Ask me | Never | Ask me | Ask me | Ask me | Ask me |
-| Tool shelf › Give tools access (designed; Never or Allowed) | Never | Never | Never | Never | Never | Never | Never |
+| Tool shelf › Give tools access (Never or Allowed) | Never | Never | Never | Never | Never | Never | Never |
 | **Operations** › Fire alarm | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Checks | Never | Never | Never | Allowed | Allowed | Allowed | Ask me |
 | Operations › Updates and restarts | Never | Never | Never | Never | Ask me | Ask me | Ask me |

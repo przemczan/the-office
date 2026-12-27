@@ -88,6 +88,7 @@ async function asked(): Promise<ToolBehind & { readonly thread: Thread }> {
     projects: {},
     installedApps: {},
     people: { "ask-people": ["cto"] },
+    accessGivers: {},
     tokenLimit: 1_000_000,
     sites: [],
     switchedOff: null,

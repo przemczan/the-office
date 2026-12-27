@@ -398,6 +398,14 @@
   font-weight: 600;
 }
 
+.tool-access-giver {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: middle;
+  color: var(--fg-muted);
+  cursor: help;
+}
+
 .tool-access-words > p {
   margin: 0;
   color: var(--fg-2);

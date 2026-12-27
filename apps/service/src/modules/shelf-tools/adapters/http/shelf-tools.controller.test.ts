@@ -61,6 +61,7 @@ import {
   RECORDS,
   shelfToolStandIns,
   SwitchedTabs,
+  UNASKED_SESSION,
 } from "../../shelf-tools.fixtures.js";
 import { CLOUD_TOOLS, FilesInMemory, NAS, NAS_TOOLS } from "../../tool-files.fixtures.js";
 import { shelfToolRuns } from "../postgres/shelf-tools.schema.js";
@@ -172,6 +173,60 @@ async function statusAt({ address }: ShelfToolPagePass): Promise<number> {
 }
 
 describe("the Tool shelf's routes and Office tools", { timeout: 30_000 }, () => {
+  it("lets a person give a tool of another's access, named on its row and in its record", async () => {
+    const { text } = await call("create_shelf_tool", {
+      name: "Radar",
+      whatItDoes: "Reads Tasks.",
+      icon: "receipt",
+      colour: "teal",
+      files: [
+        {
+          path: "tool.json",
+          text: JSON.stringify({
+            format: 1,
+            page: "index.html",
+            sites: { "api.example.com": "Prices." },
+            access: { "read-tasks": "To count them.", "read-installed-app-status": "Health." },
+          }),
+        },
+        { path: "index.html", text: "<p>Radar</p>" },
+      ],
+    });
+    const toolId = /id ([0-9a-f-]{36})/.exec(text)![1]!;
+    const tasks = { key: "read-tasks", setting: "allowed", projects: ["shown"] };
+    const give = (input: object, sessionId = "planner-session") =>
+      call("give_shelf_tool_access", { toolId, version: 1, rows: [tasks], ...input }, sessionId);
+
+    expect((await give({}, "cto-session")).text).toContain("You made version 1");
+    expect((await give({}, UNASKED_SESSION)).text).toContain("only when a user asks you to");
+    const status = { key: "read-installed-app-status", setting: "allowed" };
+    const unknown = await give({
+      rows: [
+        { ...tasks, projects: ["gone"] },
+        { ...status, installedApps: [PAGE] },
+      ],
+    });
+    expect(unknown).toMatchObject({ isError: true });
+    expect(unknown.text).toContain("no Project gone");
+    expect(unknown.text).toContain(`no Installed app ${PAGE}`);
+    expect(await read(toolId)).toMatchObject({ versionInUse: null });
+
+    expect(await give({ sites: ["api.example.com"] })).toEqual({
+      isError: false,
+      text: "Version 1 is in use. The access it has now: read-tasks is allowed in 1 Project. The internet sites it may reach: api.example.com alone.",
+    });
+    const byPlanner = { roleKey: "planner", user: "Ann Lee" };
+    const given = await read(toolId);
+    expect(given.access.map(({ key, setting, givenBy }) => [key, setting, givenBy])).toEqual([
+      ["read-tasks", "allowed", { ...byPlanner, at: expect.any(String) }],
+      ["read-installed-app-status", "off", null],
+    ]);
+    const { entries } = shelfToolRecordSchema.parse(
+      await (await send("GET", `/shelf-tools/${toolId}/record`)).json(),
+    );
+    expect(entries).toMatchObject([{ kind: "access", givenBy: byPlanner, allowedVersion: true }]);
+  });
+
   it("shows a tool an Agent made and changed, with its versions, files and cards", async () => {
     const toolId = await made("Tip splitter");
 
@@ -492,6 +547,7 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     expect(record).toMatchObject({
       entries: [
         { kind: "create", record: "task", title: "Update Vite", state: "created", recordId },
+        { kind: "access", givenBy: { roleKey: null }, allowedVersion: true },
       ],
       next: null,
     });
@@ -544,6 +600,7 @@ describe("a tool's calls and data over HTTP", { timeout: 30_000 }, () => {
     const record = shelfToolRecordSchema.parse(await (await send("GET", `${tool}/record`)).json());
     expect(record.entries).toMatchObject([
       { kind: "question", id: asked.asked.id, state: "answering", person: { name: "Andy" } },
+      { kind: "access", givenBy: { roleKey: null }, allowedVersion: true },
     ]);
     const today = await (await send("GET", `${tool}/tokens-today`)).json();
     expect(shelfToolTokensTodaySchema.parse(today)).toMatchObject({ used: 0, usedBy: [] });
@@ -907,6 +964,7 @@ describe("a tool's files over HTTP", { timeout: 30_000 }, () => {
     const record = shelfToolRecordSchema.parse(await (await send("GET", `${tool}/record`)).json());
     expect(record.entries).toMatchObject([
       { kind: "files", version: 2, files: { written: 1, moved: 0, deleted: 1 } },
+      { kind: "access", givenBy: { roleKey: null }, allowedVersion: true },
     ]);
     const marks = await (await send("GET", `${SETTING}/marks`)).json();
     expect(shelfToolFolderMarksSchema.parse(marks)).toMatchObject({

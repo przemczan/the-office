@@ -22,6 +22,7 @@ import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
 import {
+  A_USER,
   EchoingInternet,
   officeRecordStandIns,
   SwitchedAlarm,
@@ -40,7 +41,7 @@ import { ToldCauses } from "./told-causes.js";
 import { ToolCalls } from "./tool-calls.js";
 import { ToolCreates } from "./tool-creates.js";
 import { ToolNotifications } from "./tool-notifications.js";
-import { ToolRecord } from "./tool-record.js";
+import { ACCESS_GIVEN_SWEEP, ToolRecord } from "./tool-record.js";
 import { SECRET_USES_SWEEP, ToolSecrets } from "./tool-secrets.js";
 
 const ANN = { userId: "f1b7a0de-3c0a-4d57-9a55-0f6c4f7f0c01", name: "Ann" };
@@ -252,7 +253,7 @@ describe("a tool's secret", { timeout: 30_000 }, () => {
       waitingVersion: 2,
     });
     expect(await waitsForOf(id, 2)).toEqual(SECRETS_LACK);
-    await tools.useReviewed(id, 2, { access: {} });
+    await tools.useReviewed(id, 2, { access: {} }, A_USER);
     expect(await tools.useVersion(id, 1, BY_CTO.author)).toMatchObject({
       versionInUse: 2,
       waitingVersion: 1,
@@ -267,7 +268,7 @@ describe("a tool's secret", { timeout: 30_000 }, () => {
   it("stays with a version that uses it the same way", async () => {
     const id = await aToolWithItsSecret();
     await tools.change(id, 1, naming({ "Prices key": { ...KEY, why: "Better words." } }), BY_CTO);
-    await tools.useReviewed(id, 2, { access: {} });
+    await tools.useReviewed(id, 2, { access: {} }, A_USER);
     expect(await secrets.set(id)).toHaveLength(1);
   });
 
@@ -279,7 +280,7 @@ describe("a tool's secret", { timeout: 30_000 }, () => {
     const id = await aToolWithItsSecret();
     await tools.change(id, 1, naming(named), BY_CTO);
     expect(await secrets.set(id)).toHaveLength(1);
-    await tools.useReviewed(id, 2, { access: {} });
+    await tools.useReviewed(id, 2, { access: {} }, A_USER);
     expect(await secrets.set(id)).toEqual([]);
     await expect(call(id, Object.keys(named)[0])).rejects.toMatchObject({ code: "secret-not-set" });
   });
@@ -290,5 +291,42 @@ describe("a tool's secret", { timeout: 30_000 }, () => {
     expect(await secrets.set(id)).toEqual([]);
     await tools.restore(id);
     await expect(call(id)).rejects.toMatchObject({ code: "secret-not-set" });
+  });
+});
+
+describe("the access given, in the record", { timeout: 30_000 }, () => {
+  it("names who gave what, and goes after 90 days", async () => {
+    const { id } = await tools.create(
+      { name: "Radar", whatItDoes: "Watches.", icon: "radar", colour: "blue" },
+      {
+        changed: "The first version.",
+        files: {
+          write: [
+            {
+              path: "tool.json",
+              text: '{"format":1,"page":"index.html","sites":{},"access":{"read-tasks":"Tasks."}}',
+            },
+            { path: "index.html", text: "<p></p>" },
+          ],
+          edit: [],
+          remove: [],
+        },
+      },
+      BY_CTO,
+    );
+    await tools.useReviewed(id, 1, { access: { "read-tasks": "allowed" } }, A_USER);
+
+    const { entries } = await record.page(id, undefined);
+    expect(entries).toMatchObject([
+      {
+        kind: "access",
+        given: { by: A_USER, version: 1, allowedVersion: true, rows: [{ key: "read-tasks" }] },
+      },
+    ]);
+
+    schedule.setTime(new Date(schedule.now().getTime() + 91 * DAY_MS));
+    await schedule.runDaily(ACCESS_GIVEN_SWEEP);
+    expect((await record.page(id, undefined)).entries).toEqual([]);
+    schedule.followSystemTime();
   });
 });

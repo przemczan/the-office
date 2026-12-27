@@ -21,6 +21,7 @@ import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
+  A_USER,
   inProjects,
   officeRecordStandIns,
   pickedForAll,
@@ -136,7 +137,7 @@ async function aTool(setting?: "asked" | "allowed"): Promise<string> {
     BY_CTO,
   );
   const access = setting ? { "create-ideas": setting, "create-tasks": setting } : {};
-  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) });
+  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) }, A_USER);
   return id;
 }
 
@@ -278,7 +279,7 @@ describe("what a tool creates", { timeout: 30_000 }, () => {
 
   it("stays in the Projects chosen for the tool, and one outside answers as an unknown one", async () => {
     const id = await aTool("allowed");
-    await tools.setProjects(id, ["create-ideas", "create-tasks"], inProjects("shown"));
+    await tools.setProjects(id, ["create-ideas", "create-tasks"], inProjects("shown"), A_USER);
 
     await expect(create(id, { ...TASK, projectId: "outside" })).rejects.toThrow(
       /^There is no Project "outside"\.$/,

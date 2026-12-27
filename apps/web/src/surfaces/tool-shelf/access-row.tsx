@@ -7,15 +7,17 @@ import {
 } from "@the-office/contracts";
 import { Icon } from "@the-office/ui";
 import type { ReactNode } from "react";
+import { roleQueries } from "../../api/people.ts";
 import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { setOffWords } from "./background-words.ts";
 import { settingsToGive } from "./access-groups.ts";
 import { ownChoiceOf, type OwnChoice } from "./own-choice.ts";
+import { GivenByPerson, RowGiverMark } from "./row-giver.tsx";
 import { SettingRow, ToolSays } from "./setting-row.tsx";
 
 /**
  * One access a version asks for: The Office's words, the tool's own reason, its setting and, while
- * it isn't Off, the Projects, Installed apps or people picked for it.
+ * it isn't Off, who gave it and the Projects, Installed apps or people picked for it.
  */
 export function AccessRow({
   row,
@@ -38,10 +40,16 @@ export function AccessRow({
     ...shelfToolQueries.people(),
     enabled: (row.people?.length ?? 0) > 0,
   });
+  const giver = row.setting === "off" ? null : row.givenBy;
+  const { data: roles } = useQuery({
+    ...roleQueries.list(),
+    enabled: giver !== null && giver.roleKey !== null,
+  });
   const choice = ownChoiceOf(row, known?.people);
   return (
     <SettingRow
       title={title}
+      mark={giver && <RowGiverMark giver={giver} roles={roles} />}
       words={
         <>
           <p>{letsTheTool}</p>
@@ -51,6 +59,7 @@ export function AccessRow({
             </p>
           )}
           <ToolSays reason={row.reason} />
+          {giver && <GivenByPerson giver={giver} roles={roles} />}
         </>
       }
       settings={settingsToGive(row)}

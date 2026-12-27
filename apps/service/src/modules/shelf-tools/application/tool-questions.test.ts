@@ -38,6 +38,7 @@ import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
 import {
+  A_USER,
   officeRecordStandIns,
   RecordedPeople,
   SwitchedAlarm,
@@ -160,10 +161,10 @@ async function aTool(setting?: "asked" | "allowed", picked = ["cto"]): Promise<s
     },
     BY_CTO,
   );
-  await tools.useReviewed(id, 1, { access: {} });
+  await tools.useReviewed(id, 1, { access: {} }, A_USER);
   if (setting) {
-    await tools.giveAccess(id, 1, "ask-people", setting, 10_000);
-    await tools.setPeople(id, "ask-people", picked);
+    await tools.giveAccess(id, 1, "ask-people", setting, A_USER, 10_000);
+    await tools.setPeople(id, "ask-people", picked, A_USER);
   }
   return id;
 }
@@ -411,8 +412,8 @@ describe("a question asked first", { timeout: 60_000 }, () => {
     const [first, second] = [await askedFirst(id, null), await askedFirst(id, null)];
     await tools.takeBackAccess(id, "ask-people");
     expect(await questions.waitingRequests(id)).toEqual([]);
-    await tools.giveAccess(id, 1, "ask-people", "asked");
-    await tools.setPeople(id, "ask-people", ["cto"]);
+    await tools.giveAccess(id, 1, "ask-people", "asked", A_USER);
+    await tools.setPeople(id, "ask-people", ["cto"], A_USER);
 
     await schedule.advanceBy(DAY_MS);
     expect(await codeOf(questions.answer(id, byPage, true, ANN))).toBe("asked-and-declined");
@@ -429,11 +430,11 @@ describe("a question asked first", { timeout: 60_000 }, () => {
       await askedFirst(id, null),
       await askedFirst(id, null),
     ];
-    await tools.setPeople(id, "ask-people", ["developer"]);
+    await tools.setPeople(id, "ask-people", ["developer"], A_USER);
     expect(await codeOf(questions.answer(id, person, true, ANN))).toBe("not-available");
     expect(told).toMatchObject([{ questionId: person, ending: { outcome: "failed" } }]);
 
-    await tools.setPeople(id, "ask-people", ["cto"]);
+    await tools.setPeople(id, "ask-people", ["cto"], A_USER);
     alarm.on = true;
     expect(await codeOf(questions.answer(id, sounded, true, ANN))).toBe("alarm");
     expect(told).toHaveLength(1);
@@ -441,7 +442,7 @@ describe("a question asked first", { timeout: 60_000 }, () => {
     await questions.tellEnded();
     expect(told).toHaveLength(2);
 
-    await tools.giveAccess(id, 1, "ask-people", "allowed");
+    await tools.giveAccess(id, 1, "ask-people", "allowed", A_USER);
     const { id: put } = await ask(id);
     await use(id, put, 10_000);
     expect(await codeOf(questions.answer(id, used, true, ANN))).toBe("limit");

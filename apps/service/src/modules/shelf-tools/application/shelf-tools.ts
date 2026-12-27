@@ -15,6 +15,7 @@ import { authorWords } from "../domain/author-words.js";
 import {
   ShelfToolChanged,
   ShelfToolDataChanged,
+  ShelfToolRecordChanged,
   ShelfToolTokenLimitRaised,
 } from "../domain/shelf-tool-events.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
@@ -64,6 +65,12 @@ import {
   type ToolFile,
 } from "../domain/tool-files.js";
 import {
+  givenByPerson,
+  type AccessToGive,
+  type GivenByPerson,
+} from "../domain/access-by-person.js";
+import { accessGiven, giversOfAllowed, withGiver } from "../domain/access-given.js";
+import {
   askedBeyond,
   narrowedTo,
   withAccess,
@@ -101,6 +108,10 @@ import {
 
 /** The line saying what changed in a version 1. */
 export const FIRST_VERSION = "The first version.";
+/** A change of the version in use, which allows no version that waited. */
+const NO_VERSION = { allowsVersion: false } as const;
+/** A review, which allows the version it puts in use. */
+const WAITING_VERSION = { allowsVersion: true } as const;
 export const REMOVED_TOOLS_SWEEP = "delete removed tools for good";
 
 /** Who makes a version, and in which Thread. */
@@ -266,6 +277,7 @@ export class ShelfTools implements OnModuleInit {
       projects: {},
       installedApps: {},
       people: {},
+      accessGivers: {},
       tokenLimit: null,
       sites: waits ? null : sitesInUse(saved.declaration.sites, null),
       switchedOff: null,
@@ -397,72 +409,38 @@ export class ShelfTools implements OnModuleInit {
     });
   }
 
-  /** Puts a version in use as the user chose on its review; nothing is left to wait for in it. */
+  /** Puts a version in use as `by` chose on its review; nothing is left to wait for in it. */
   async useReviewed(
     toolId: string,
     version: number,
-    {
-      access: set,
-      projects: picked = {},
-      installedApps: apps = {},
-      people: pickedPeople = {},
-      tokenLimit,
-      sites,
-      schedule,
-      data: chosen,
-    }: VersionReview,
+    review: VersionReview,
+    by: ShelfToolAuthor,
   ): Promise<ShelfTool> {
     const askable = await this.askableKeys();
+    return this.giving(toolId, by, WAITING_VERSION, (now) =>
+      this.reviewed(now, version, review, askable),
+    );
+  }
+
+  /**
+   * Gives the version in use, or the one that waits and is then put in use, what a person may give
+   * it (spec §2.19, "A person who gives access"). The caller checked that the Projects and the
+   * Installed apps are there.
+   */
+  async giveAsPerson(
+    toolId: string,
+    version: number,
+    toGive: AccessToGive,
+    { author, rights }: Pick<MadeIn, "author" | "rights">,
+  ): Promise<ShelfTool> {
+    if (author.kind !== "person") throw new Error("A user gives access with useReviewed.");
+    const { roleKey } = author;
     return this.updated(toolId, (now) => {
-      const { tool, versions, data } = now;
-      const { declaration } = keptVersion(versions, version);
-      if (version === tool.versionInUse) {
-        throw new ShelfToolRefused([
-          `Version ${version} is in use already. Change what it may do on its Access tab.`,
-        ]);
-      }
-      let { access } = tool;
-      for (const [key, setting] of Object.entries(set) as [AccessKey, AccessSetting][]) {
-        if (declaration.access[key] === undefined) throw notAskedFor(version);
-        access = withAccess(access, declaration.access, key, setting);
-      }
-      let projects: ToolProjects = projectsOfAllowed(tool.projects, access);
-      for (const [key, ofRow] of Object.entries(picked) as [AccessKey, RowProjects][]) {
-        projects = withRowProjects(projects, access, key, ofRow);
-      }
-      let installedApps: ToolInstalledApps = installedAppsOfAllowed(tool.installedApps, access);
-      for (const [key, ofRow] of Object.entries(apps) as [AccessKey, readonly string[]][]) {
-        installedApps = withRowInstalledApps(installedApps, access, key, ofRow);
-      }
-      let people: ToolPeople = peopleOfAllowed(tool.people, access);
-      for (const [key, ofRow] of Object.entries(pickedPeople) as [AccessKey, readonly string[]][]) {
-        refuseUnlessAskable(ofRow, tool.people[key], askable);
-        people = withRowPeople(people, access, key, ofRow);
-      }
-      const limited = { access, tokenLimit: tokenLimit ?? tool.tokenLimit };
-      refuseWithoutTokenLimit(limited);
-      const change = inUse(
-        { ...now, tool: { ...tool, ...limited, projects, installedApps, people } },
-        version,
-        declaration,
-        this.schedule.now(),
-      );
-      const reviewed: ShelfTool =
-        sites === undefined
-          ? change.tool
-          : {
-              ...change.tool,
-              sites: chosenSites(declaration.sites, change.tool.sites, sites, version),
-            };
-      return {
-        ...change,
-        tool: withTimes(
-          schedule === undefined ? reviewed : withChosenTimes(reviewed, declaration, schedule),
-          declaration,
-        ),
-        ...this.dataChosen(data, version, declaration.dataFormat, chosen),
-        waits: { version, for: [] },
-      };
+      const given = givenByPerson(now, version, toGive, { roleKey, rights });
+      return version === now.tool.waitingVersion
+        ? // They pick no people, so none need to be askable.
+          this.recorded(now, this.reviewed(now, version, given, new Set()), author, WAITING_VERSION)
+        : this.recorded(now, withMoreAccess(now, version, given), author, NO_VERSION);
     });
   }
 
@@ -485,17 +463,22 @@ export class ShelfTools implements OnModuleInit {
     version: number,
     key: AccessKey,
     setting: Exclude<AccessSetting, "off">,
+    by: ShelfToolAuthor,
     tokenLimit?: number,
   ): Promise<ShelfTool> {
-    return this.withTokenLimit(toolId, ({ tool, versions }) => {
-      refuseUnlessInUse(tool, version);
-      const { declaration } = keptVersion(versions, version);
-      if (declaration.access[key] === undefined) throw notAskedFor(version);
-      const access = withAccess(tool.access, declaration.access, key, setting);
-      const given = { ...tool, access, tokenLimit: tokenLimit ?? tool.tokenLimit };
-      refuseWithoutTokenLimit(given);
-      return { tool: withTimes(given, declaration) };
-    });
+    return this.withTokenLimit(
+      toolId,
+      (raise) => this.giving(toolId, by, NO_VERSION, raise),
+      ({ tool, versions }) => {
+        refuseUnlessInUse(tool, version);
+        const { declaration } = keptVersion(versions, version);
+        if (declaration.access[key] === undefined) throw notAskedFor(version);
+        const access = withAccess(tool.access, declaration.access, key, setting);
+        const given = { ...tool, access, tokenLimit: tokenLimit ?? tool.tokenLimit };
+        refuseWithoutTokenLimit(given);
+        return { tool: withTimes(given, declaration) };
+      },
+    );
   }
 
   /** Takes an access back, whichever version is in use; the next call for it is refused. */
@@ -509,14 +492,20 @@ export class ShelfTools implements OnModuleInit {
           projects: projectsOfAllowed(tool.projects, access),
           installedApps: installedAppsOfAllowed(tool.installedApps, access),
           people: peopleOfAllowed(tool.people, access),
+          accessGivers: giversOfAllowed(tool.accessGivers, access),
         },
       };
     });
   }
 
   /** Picks the same Projects for each of these rows, counting from the tool's next call on. */
-  setProjects(toolId: string, keys: readonly AccessKey[], picked: RowProjects): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool }) => ({
+  setProjects(
+    toolId: string,
+    keys: readonly AccessKey[],
+    picked: RowProjects,
+    by: ShelfToolAuthor,
+  ): Promise<ShelfTool> {
+    return this.giving(toolId, by, NO_VERSION, ({ tool }) => ({
       tool: {
         ...tool,
         projects: keys.reduce(
@@ -528,8 +517,13 @@ export class ShelfTools implements OnModuleInit {
   }
 
   /** Picks the Installed apps of this row, counting from the tool's next call on. */
-  setInstalledApps(toolId: string, key: AccessKey, picked: readonly string[]): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool }) => ({
+  setInstalledApps(
+    toolId: string,
+    key: AccessKey,
+    picked: readonly string[],
+    by: ShelfToolAuthor,
+  ): Promise<ShelfTool> {
+    return this.giving(toolId, by, NO_VERSION, ({ tool }) => ({
       tool: {
         ...tool,
         installedApps: withRowInstalledApps(tool.installedApps, tool.access, key, picked),
@@ -541,9 +535,14 @@ export class ShelfTools implements OnModuleInit {
    * Picks the people of this row, each one a tool may ask, counting from the tool's next call on. One
    * picked before who can't be asked now may stay picked.
    */
-  async setPeople(toolId: string, key: AccessKey, picked: readonly string[]): Promise<ShelfTool> {
+  async setPeople(
+    toolId: string,
+    key: AccessKey,
+    picked: readonly string[],
+    by: ShelfToolAuthor,
+  ): Promise<ShelfTool> {
     const askable = await this.askableKeys();
-    return this.updated(toolId, ({ tool }) => {
+    return this.giving(toolId, by, NO_VERSION, ({ tool }) => {
       refuseUnlessAskable(picked, tool.people[key], askable);
       return {
         tool: { ...tool, people: withRowPeople(tool.people, tool.access, key, picked) },
@@ -553,12 +552,21 @@ export class ShelfTools implements OnModuleInit {
 
   /** Sets the tokens it may use on an office day, today included. */
   setTokenLimit(toolId: string, tokenLimit: number): Promise<ShelfTool> {
-    return this.withTokenLimit(toolId, ({ tool }) => ({ tool: { ...tool, tokenLimit } }));
+    return this.withTokenLimit(
+      toolId,
+      (raise) => this.updated(toolId, raise),
+      ({ tool }) => ({ tool: { ...tool, tokenLimit } }),
+    );
   }
 
   /** Allows these sites and no others, of those `version`, the one the user read, names or goes on with. */
-  setSites(toolId: string, version: number, chosen: AllowedSites): Promise<ShelfTool> {
-    return this.updated(toolId, ({ tool, versions }) => {
+  setSites(
+    toolId: string,
+    version: number,
+    chosen: AllowedSites,
+    by: ShelfToolAuthor,
+  ): Promise<ShelfTool> {
+    return this.giving(toolId, by, NO_VERSION, ({ tool, versions }) => {
       refuseUnlessInUse(tool, version);
       const { sites: named } = keptVersion(versions, version).declaration;
       return { tool: { ...tool, sites: chosenSites(named, tool.sites, chosen, version) } };
@@ -672,6 +680,7 @@ export class ShelfTools implements OnModuleInit {
         projects: {},
         installedApps: {},
         people: {},
+        accessGivers: {},
         tokenLimit: null,
         sites: tool.sites && [],
         removed: { by, at: this.schedule.now() },
@@ -736,10 +745,11 @@ export class ShelfTools implements OnModuleInit {
   /** A change that may give the tool a higher daily token limit, which is told. */
   private async withTokenLimit(
     toolId: string,
+    save: (change: (now: ToolToChange) => ToolChange) => Promise<ShelfTool>,
     change: (now: ToolToChange) => ToolChange,
   ): Promise<ShelfTool> {
     let before: number | null = null;
-    const tool = await this.updated(toolId, (now) => {
+    const tool = await save((now) => {
       before = now.tool.tokenLimit;
       return change(now);
     });
@@ -747,6 +757,94 @@ export class ShelfTools implements OnModuleInit {
       await this.events.publish(new ShelfToolTokenLimitRaised(toolId));
     }
     return tool;
+  }
+
+  /** The tool with a version in use as its review chose. */
+  private reviewed(
+    now: ToolToChange,
+    version: number,
+    {
+      access: set,
+      projects: picked = {},
+      installedApps: apps = {},
+      people: pickedPeople = {},
+      tokenLimit,
+      sites,
+      schedule,
+      data: chosen,
+    }: VersionReview,
+    askable: ReadonlySet<string>,
+  ): ToolChange {
+    const { tool, versions, data } = now;
+    const { declaration } = keptVersion(versions, version);
+    if (version === tool.versionInUse) {
+      throw new ShelfToolRefused([
+        `Version ${version} is in use already. Change what it may do on its Access tab.`,
+      ]);
+    }
+    let { access } = tool;
+    for (const [key, setting] of Object.entries(set) as [AccessKey, AccessSetting][]) {
+      if (declaration.access[key] === undefined) throw notAskedFor(version);
+      access = withAccess(access, declaration.access, key, setting);
+    }
+    let projects: ToolProjects = projectsOfAllowed(tool.projects, access);
+    for (const [key, ofRow] of Object.entries(picked) as [AccessKey, RowProjects][]) {
+      projects = withRowProjects(projects, access, key, ofRow);
+    }
+    let installedApps: ToolInstalledApps = installedAppsOfAllowed(tool.installedApps, access);
+    for (const [key, ofRow] of Object.entries(apps) as [AccessKey, readonly string[]][]) {
+      installedApps = withRowInstalledApps(installedApps, access, key, ofRow);
+    }
+    let people: ToolPeople = peopleOfAllowed(tool.people, access);
+    for (const [key, ofRow] of Object.entries(pickedPeople) as [AccessKey, readonly string[]][]) {
+      refuseUnlessAskable(ofRow, tool.people[key], askable);
+      people = withRowPeople(people, access, key, ofRow);
+    }
+    const limited = { access, tokenLimit: tokenLimit ?? tool.tokenLimit };
+    refuseWithoutTokenLimit(limited);
+    const change = inUse(
+      { ...now, tool: { ...tool, ...limited, projects, installedApps, people } },
+      version,
+      declaration,
+      this.schedule.now(),
+    );
+    const reviewed: ShelfTool =
+      sites === undefined
+        ? change.tool
+        : {
+            ...change.tool,
+            sites: chosenSites(declaration.sites, change.tool.sites, sites, version),
+          };
+    return {
+      ...change,
+      tool: withTimes(
+        schedule === undefined ? reviewed : withChosenTimes(reviewed, declaration, schedule),
+        declaration,
+      ),
+      ...this.dataChosen(data, version, declaration.dataFormat, chosen),
+      waits: { version, for: [] },
+    };
+  }
+
+  /** A change that may give the tool more, which its record and its rows name `by` for. */
+  private giving(
+    toolId: string,
+    by: ShelfToolAuthor,
+    allows: { readonly allowsVersion: boolean },
+    change: (now: ToolToChange) => ToolChange,
+  ): Promise<ShelfTool> {
+    return this.updated(toolId, (now) => this.recorded(now, change(now), by, allows));
+  }
+
+  private recorded(
+    now: ToolToChange,
+    changed: ToolChange,
+    by: ShelfToolAuthor,
+    { allowsVersion }: { readonly allowsVersion: boolean },
+  ): ToolChange {
+    const giver = { by, at: this.schedule.now() };
+    const given = accessGiven(now.tool, changed.tool, giver, allowsVersion);
+    return given ? { ...changed, tool: withGiver(changed.tool, given), given } : changed;
   }
 
   private updated(toolId: string, change: (now: ToolToChange) => ToolChange): Promise<ShelfTool> {
@@ -766,6 +864,7 @@ export class ShelfTools implements OnModuleInit {
     const change = await save();
     if (!change) throw new ShelfToolNotFound(toolId);
     await this.events.publish(new ShelfToolChanged(toolId));
+    if (change.given) await this.events.publish(new ShelfToolRecordChanged(toolId));
     if (change.data) await this.events.publish(new ShelfToolDataChanged(toolId, null, null));
     return change.tool;
   }
@@ -782,6 +881,24 @@ function refuseUnlessInUse({ versionInUse }: ShelfTool, version: number): void {
       ? "No version is in use yet. Review the one that waits."
       : `Version ${versionInUse} is in use now. Look at what it asks for, then allow it.`,
   ]);
+}
+
+/** The version in use with what a person gave it, on top of what it has. */
+function withMoreAccess(
+  { tool, versions }: ToolToChange,
+  version: number,
+  { access, projects, installedApps, sites }: GivenByPerson,
+): ToolChange {
+  const { declaration } = keptVersion(versions, version);
+  const given: ShelfTool = {
+    ...tool,
+    access: { ...tool.access, ...access },
+    projects: { ...tool.projects, ...projects },
+    installedApps: { ...tool.installedApps, ...installedApps },
+    sites:
+      sites === undefined ? tool.sites : chosenSites(declaration.sites, tool.sites, sites, version),
+  };
+  return { tool: withTimes(given, declaration) };
 }
 
 function keptVersion(versions: ToolToChange["versions"], version: number): VersionToUse {
@@ -814,7 +931,7 @@ function withSecretsSet(
 function putInUseOrWaiting(
   now: ToolToChange,
   version: number,
-  { declaration, waitsFor }: VersionToUse,
+  { declaration, waitsFor }: Pick<VersionToUse, "declaration" | "waitsFor">,
   at: Date,
 ): ToolChange {
   return waitsFor.length > 0 ||
@@ -842,6 +959,7 @@ function inUse(
       projects: projectsOfAllowed(tool.projects, narrowed),
       installedApps: installedAppsOfAllowed(tool.installedApps, narrowed),
       people: peopleOfAllowed(tool.people, narrowed),
+      accessGivers: giversOfAllowed(tool.accessGivers, narrowed),
       sites: sitesInUse(sites, tool.sites),
     },
     data: dataAsVersionStarts(data, before, { number: version, dataFormat }, at),

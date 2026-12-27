@@ -65,6 +65,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   lookAtTools: ["A", "A", "A", "A", "A", "A", "Q"],
   makeAndChangeTools: ["N", "A", "N", "A", "A", "N", "Q"],
   switchOffAndRemoveTools: ["N", "Q", "N", "Q", "Q", "Q", "Q"],
+  giveToolsAccess: ["N", "N", "N", "N", "N", "N", "N"],
   fireAlarm: ["N", "N", "N", "A", "A", "A", "Q"],
   checks: ["N", "N", "N", "A", "A", "A", "Q"],
   updatesAndRestarts: ["N", "N", "N", "N", "Q", "Q", "Q"],

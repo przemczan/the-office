@@ -65,6 +65,7 @@ import {
 } from "../../domain/saved-data.js";
 import { KEPT_VERSIONS, versionToChange, type ShelfTool } from "../../domain/shelf-tool.js";
 import {
+  ACCESS_KEYS,
   DECLARED_ACCESS_KEYS,
   askedKeys,
   type AccessKey,
@@ -106,6 +107,7 @@ import {
   type WorkChangeEntry,
   type WorkChangeKind,
 } from "../../domain/tool-work-change.js";
+import type { AccessGivenEntry } from "../../ports/access-given-repository.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
 const KB = 1024;
@@ -173,7 +175,7 @@ export function versionStateWords({ versionInUse, waitingVersion }: ShelfTool): 
   if (waitingVersion === null) return `Version ${versionInUse} is in use.`;
   const meanwhile =
     versionInUse === null ? "None is in use yet." : `Version ${versionInUse} is in use meanwhile.`;
-  return `Version ${waitingVersion} waits for the user to review it on the tool's page. ${meanwhile}`;
+  return `Version ${waitingVersion} waits for the user to review it on the tool's page, or for a person they let give tools access. ${meanwhile}`;
 }
 
 /** A tool as `read_shelf_tool` answers it: the files are those of `versionToChange`. */
@@ -206,7 +208,17 @@ function accessWords(asked: AskedAccess, tool: ShelfTool): string {
   const keys = askedKeys(asked);
   return keys.length === 0
     ? "none."
-    : `${keys.map((key) => `${key} is ${settingWords(key, tool)}`).join(", ")}. Only a user allows it and picks its Projects, Installed apps or people.`;
+    : `${keys.map((key) => `${key} is ${settingWords(key, tool)}`).join(", ")}. Only a user allows it and picks its Projects, Installed apps or people, or a person they let give tools access.`;
+}
+
+/** What the tool may do now, for the one who just gave it some of it. */
+export function accessNowWords(tool: ShelfTool): string {
+  const allowed = ACCESS_KEYS.filter((key) => tool.access[key] !== undefined);
+  const access =
+    allowed.length === 0
+      ? "none"
+      : allowed.map((key) => `${key} is ${settingWords(key, tool)}`).join(", ");
+  return `The access it has now: ${access}. The internet sites it may reach: ${sitesWords(tool)}`;
 }
 
 /** "allowed in 2 Projects": with none picked a row's calls answer `no-projects`. */
@@ -263,6 +275,8 @@ export function recordWords(entries: readonly RecordEntry[], next: string | null
 
 function entryLine(entry: RecordEntry): string {
   switch (entry.kind) {
+    case "access":
+      return accessLine(entry.given);
     case "create":
       return createLine(entry.create);
     case "files":
@@ -280,6 +294,15 @@ function entryLine(entry: RecordEntry): string {
     case "secret":
       return secretLine(entry.use);
   }
+}
+
+function accessLine({ at, by, version, allowedVersion, rows, sites }: AccessGivenEntry): string {
+  const given = [
+    ...rows.map(({ key, setting }) => `${key} ${setting}`),
+    ...(sites === "whole-internet" ? ["the whole internet"] : sites.map((site) => `site ${site}`)),
+  ];
+  const allowed = allowedVersion ? `allowed version ${version}` : `gave version ${version} access`;
+  return `- ${at.toISOString()}, by ${authorWords(by)}: ${allowed}, with ${given.length === 0 ? "nothing more" : given.join(", ")}.`;
 }
 
 function secretLine({ name, site, version, openedBy, at, firstAt, times }: SecretUseEntry): string {
@@ -625,7 +648,7 @@ ${DECLARED_ACCESS_KEYS.map(accessListLine).join("\n")}
 - "secrets" names what a user types for the tool and it never sees, such as an API key: { "Prices key": { "site": "api.example.com", "header": "Authorization", "before": "Bearer ", "why": "To read your prices." } }. The user types the value on the tool's Access tab, and office.fetch takes the name as "secret". Never ask for the value, in the page or in the Thread. "site" is one of "sites", or a device of the home network as "http://192.168.1.20:8123", which needs "reach-home-network". "before" comes before the value in the header, left out for nothing. At most ${SECRETS}, and a tool with one names its "sites", {} for none. Another site, header or name asks the user for the value again. Once one is set, every version you make waits for the user's review.
 - A tool with "sites", {} too, has no script written inside its HTML, no on… attribute such as onclick and no javascript: address: put every script in a .js file, and use addEventListener. A version that has one is refused.
 - "background" is what the tool is told of and what runs while it is closed (below). Leave it out when it needs neither.
-- Only a user allows access. A version that asks for more than is allowed now waits for their review, and the one in use goes on meanwhile; the next change is then made from the version that waits. A version also waits when it could do what you may not do yourself, as reaching the home network or reading Stats. Tell the user when a version waits. A call for what they didn't allow is refused with not-allowed, so have the tool work without it.
+- Only a user allows access, or a person whose Role card they let give tools access, never to their own version. A version that asks for more than is allowed now waits for that review, and the one in use goes on meanwhile; the next change is then made from the version that waits. A version also waits when it could do what you may not do yourself, as reaching the home network or reading Stats. Tell the user when a version waits. A call for what they didn't allow is refused with not-allowed, so have the tool work without it.
 
 ## Files
 

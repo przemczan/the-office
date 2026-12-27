@@ -1,4 +1,5 @@
-import type { Project, ShelfTool, ShelfToolVersion } from "@the-office/contracts";
+import type { Project, Role, ShelfTool, ShelfToolVersion } from "@the-office/contracts";
+import { NEVER_EVERYWHERE } from "../../shell/authority.fixtures.ts";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 export const TOOL_ID = "5b0e8a52-6a51-4c1e-9d3f-0f4a4a7f2b11";
@@ -96,4 +97,43 @@ const PROJECT: Omit<Project, "id" | "name"> = {
     closeOnDrop: false,
   },
   ciFailureSettings: { createTasks: false, autoMode: false },
+};
+
+/** The CTO, Andy, as the list of Roles names them. */
+export const CTO_ROLE: Role = {
+  key: "cto",
+  card: {
+    name: "Andy",
+    title: "CTO",
+    responsibilities: "",
+    instructions: "",
+    engineId: null,
+    engineSettings: {},
+    capabilities: {
+      sharedMemory: false,
+      chat: true,
+      consultant: false,
+      runEnvironment: false,
+    },
+    permissionProfile: { edit: false, run: "read-only-git", web: false, mcpTools: {} },
+    hardSwitches: {
+      runInstalls: { kind: "ask-me" },
+      publishOutsideThePipeline: { kind: "ask-me" },
+      changeRoles: { kind: "never" },
+      changeProjectSettings: { kind: "never" },
+    },
+    authority: {},
+    taskLimit: 1,
+    sessionDefault: "context-policy",
+    skills: [],
+  },
+  presetAuthority: NEVER_EVERYWHERE,
+  cardVersion: 1,
+  hiredAt: "2026-11-01T10:00:00.000Z",
+  cardSavedAt: "2026-11-01T10:00:00.000Z",
+  letGoAt: null,
+  avatar: null,
+  builtIn: false,
+  askingYouUntilHired: [],
+  mcpServers: [],
 };

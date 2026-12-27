@@ -12,7 +12,7 @@ import {
 import { AccessTab } from "./access-tab.tsx";
 import { DataTab } from "./data-tab.tsx";
 import { OpenToolContext } from "./open-tool-context.ts";
-import { TOOL, TOOL_ID, toolVersion } from "./tool-shelf.fixtures.ts";
+import { CTO_ROLE, TOOL, TOOL_ID, toolVersion } from "./tool-shelf.fixtures.ts";
 import { VersionsTab } from "./versions-tab.tsx";
 
 afterEach(() => {
@@ -80,8 +80,17 @@ const asks = (setting: "off" | "allowed"): ShelfTool => ({
       projects: null,
       installedApps: null,
       people: null,
+      givenBy: null,
     },
   ],
+});
+
+const givenBy = (roleKey: string | null, setting: "off" | "allowed" = "allowed"): ShelfTool => ({
+  ...TOOL,
+  access: asks(setting).access.map((row) => ({
+    ...row,
+    givenBy: { roleKey, user: "Ann", at: "2025-12-24T10:00:00" },
+  })),
 });
 
 const useVersion = async (data: ShelfToolData, version: number) => {
@@ -95,6 +104,7 @@ const useVersion = async (data: ShelfToolData, version: number) => {
         projects: null,
         installedApps: null,
         people: null,
+        givenBy: null,
       },
     ] as const,
   };
@@ -117,6 +127,27 @@ describe("the Access tab", () => {
 
     expect(page.textContent).toContain("Version 1 doesn't ask for your home network");
     expect(page.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("says who gave an access and when, naming a person in the row too", async () => {
+    stubService({
+      "GET /api/roles": () => ({
+        status: 200,
+        body: [CTO_ROLE],
+      }),
+    });
+    const { page } = await opened(givenBy("cto"), <AccessTab />);
+    await until(() => expect(page.textContent).toContain("Given by Andy, asked by Ann."));
+    expect(page.querySelector('[aria-label="Given by Andy on 24 Dec 2025"]')).not.toBeNull();
+
+    closePage();
+    const { page: byUser } = await opened(givenBy(null), <AccessTab />);
+    expect(byUser.querySelector('[aria-label="Given by Ann on 24 Dec 2025"]')).not.toBeNull();
+    expect(byUser.textContent).not.toContain("asked by");
+
+    closePage();
+    const { page: off } = await opened(givenBy("cto", "off"), <AccessTab />);
+    expect(off.querySelector('[aria-label^="Given by"]')).toBeNull();
   });
 
   it("allows the home network at once, with the tool's own reason and the warning", async () => {

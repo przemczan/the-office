@@ -92,6 +92,9 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - A **question**: "Asked Andy “<its start>”", "Asked to put a question to Andy: “<its start>”" while it isn't allowed or once declined, or "Refused: the question to Andy “<its start>”", an empty one as "Refused: an empty question to Andy".
   - Under it: "Being answered", "Answered", "Stopped", "Failed" or "Not allowed yet", each with "Version N, open by <user>" (or "in the background"); "Declined by <user>"; or why it was refused, with "N times." when more than once.
   - Its details: Person, the Question whole (a refused one's start), Why it was refused, How it went ("Andy answered, and the tool got the answer"), Its Thread (**Open the Thread**, or "It is gone"), Tokens, When, Version, Who had it open, and Asked first with who allowed or declined it and when.
+- An **access given**: "Gave access: Read Tasks, api.example.com", or "Allowed version 8" when that put it in use. Taking access back gives nothing, so it has none.
+  - Under it: "By Ann." or "By Andy, asked by Ann.", and for a version allowed, what it was given or "Nothing more".
+  - Its details: What it was given, Given by, When and Version.
 - A **refused site**: "Refused: objects.example.com, a site it didn't name", or "Refused: other sites it didn't name".
   - Its details: Why it was refused, When, with how many times, Version and Who had it open.
 - **Changed files**, by an open tool: "Changed its files", under it "3 written, 1 deleted. Version 8, open by Ana".
@@ -151,7 +154,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### The Access tab with the rest of the new powers
 
-> **Built** ([the design](../../design/tool-powers.html)), but for who gave an access and the requests of the last 7 days, which are designed, not built yet. It adds to the tab above.
+> **Built** ([the design](../../design/tool-powers.html)), but for the requests of the last 7 days, which are designed, not built yet. It adds to the tab above.
 
 - **More groups,** in this order among the others:
   - in **Creates, changes and starts:** changes and starts;
@@ -160,8 +163,8 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
   - in **When it runs:** a [schedule](#its-schedule);
   - **[Secrets](#its-secrets)**, before Where it can send things.
 - **A row's own choice** may be people: "Andy", and in amber "Nobody yet". The rows with nothing picked count these too.
-  - "Given by <name> on <date>" is on its info mark; a person's shows their name in the row too.
   - Up to 3 people are named, "Andy and Jim"; more are counted, "4 people".
+- **Who gave it:** "Given by <name> on <date>" is on an info mark beside the title of a row that isn't Off; one a person gave says "Given by Andy, asked by Ann." in the row too. One given before The Office kept who has neither.
 - **Picking people,** in the same small window, **People it may ask**: "They answer with their own Office tools and Authority. Someone you hire later isn't picked by itself.", then each as a checkbox with their Avatar, name and Role; the Caretaker isn't listed.
   - With nobody to ask: "Nobody can be asked yet. Chat is turned on in a person's Role card."
 - **Where it can send things** also shows the requests of the last 7 days, to each named site, or to each site and device of a tool that names none, a device marked "at home".
@@ -227,7 +230,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Allow access with the rest of the new powers
 
-> **Built,** but for a person who gives access, which is designed, not built yet.
+> **Built.**
 
 - **Daily token limit** shows, with the tool's own or 200,000 in it, while Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty, or with what else is wrong with it.
 - **Picking people** is a step of the window, as picking Projects is.

@@ -9,7 +9,7 @@ import {
   type EngineModel,
 } from "../../engine/index.domain.js";
 import { authorityMovedOver, instructionsMovedOver } from "./authority-move-over.js";
-import { authorityInEffect, PROPOSAL } from "./authority.js";
+import { authorityInEffect, PROPOSAL, usersAloneRowProblems } from "./authority.js";
 import { jobSettingsOfDutiesMissingOn } from "./duty-jobs.js";
 import type { Avatar } from "./avatar.js";
 import { isBuiltIn } from "./caretaker.js";
@@ -94,7 +94,7 @@ export function hire(
 /**
  * Hires the person on `card` into a new Role keyed `roleKey`, which the card's title makes, as the
  * user `savedBy` wrote the card or applied a Proposal of it by the person `proposedBy`. Refuses with every
- * reason: a card that breaks a rule, a key the presets or the Caretaker keep, or a Role `filledBy`
+ * reason: a card that breaks a rule, a row only a user sets that `proposedBy` set, a key the presets or the Caretaker keep, or a Role `filledBy`
  * someone already.
  */
 export function hireFromScratch(
@@ -108,6 +108,9 @@ export function hireFromScratch(
 ): RoleChange<RoleHired> {
   const card = trimmedRoleCard(edit);
   const problems = roleCardProblems(roleKey, card, context);
+  if (proposedBy !== undefined) {
+    problems.push(...usersAloneRowProblems(roleKey, {}, card.authority));
+  }
   const presetsOwnTitle = presetTitle(roleKey);
   if (roleKey === "" && card.title !== "") {
     problems.push("Give the Role a title with letters or digits.");
@@ -169,7 +172,7 @@ export function hireBack(role: Role, hiredBackAt: Date): RoleChange<RoleHiredBac
  * Saves the edit as the card's next version, as the user `savedBy` wrote it or applied a Proposal
  * of it by the person `proposedBy`, or as that person changed it on their own (`savedBy` null).
  * Undefined when nothing would change; refuses with every reason when the
- * card would break a rule.
+ * card would break a rule, or change a row only a user sets for `proposedBy`.
  */
 export function changeRoleCard(
   role: Role,
@@ -186,6 +189,9 @@ export function changeRoleCard(
   }
   const card = trimmedRoleCard(edit);
   const problems = roleCardProblems(role.key, card, context);
+  if (proposedBy !== undefined) {
+    problems.push(...usersAloneRowProblems(role.key, role.card.authority, card.authority));
+  }
   if (problems.length > 0) throw new RoleRefused(problems);
   const changes = roleCardChanges(role.card, card, mcpToolDefault(context.mcpConsultant));
   if (changes.length === 0) return undefined;

@@ -148,7 +148,8 @@ export class ShelfToolOfficeActions implements OnModuleInit {
       handler({
         action: TAKE_BACK_SHELF_TOOL_ACCESS_ACTION,
         handle: ({ toolId, key }) => this.tools.takeBackAccess(toolId, key),
-        words: (tool) => `${tool?.name} no longer has this access. Only the user allows it again.`,
+        words: (tool) =>
+          `${tool?.name} no longer has this access. The user allows it again, or a person they let give tools access.`,
       }),
       handler({
         action: REMOVE_SHELF_TOOL_ACTION,

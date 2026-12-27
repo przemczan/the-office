@@ -160,6 +160,7 @@ function ReviewDialog({
     projects: takesProjects(access.key) ? (projects[access.key] ?? NOTHING_PICKED) : null,
     installedApps: takesInstalledApps(access.key) ? [...(installedApps[access.key] ?? [])] : null,
     people: takesPeople(access.key) ? [...(people[access.key] ?? [])] : null,
+    givenBy: null,
   }));
   // Someone picked here may have stopped being askable since, which would refuse the whole review.
   const asked = askable ? withPeopleThere(chosenRows, askable.people) : chosenRows;

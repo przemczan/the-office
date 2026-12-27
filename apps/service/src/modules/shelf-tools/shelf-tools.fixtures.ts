@@ -1,7 +1,9 @@
 import type { Provider } from "@nestjs/common";
+import { PostgresAccessGivenRepository } from "./adapters/postgres/postgres-access-given-repository.js";
 import { PostgresSecretUsesRepository } from "./adapters/postgres/postgres-secret-uses-repository.js";
 import { PostgresToolSecretsRepository } from "./adapters/postgres/postgres-tool-secrets-repository.js";
 import { ToolSecrets } from "./application/tool-secrets.js";
+import { AccessGivenRepository } from "./ports/access-given-repository.js";
 import { SecretUsesRepository } from "./ports/secret-uses-repository.js";
 import { ToolSecretsRepository } from "./ports/tool-secrets-repository.js";
 import {
@@ -15,6 +17,7 @@ import { OfficeAlarm } from "./ports/office-alarm.js";
 import { toolBehind, type ToolBehind } from "../../platform/events/tool-behind.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
+import type { ShelfToolAuthor } from "./domain/shelf-tool.js";
 import type { AppReading, OfficeInstalledApp } from "./domain/installed-app-read.js";
 import type { RepositoryRead } from "./domain/repository-read.js";
 import { ROWS_WITH_PROJECTS, type RowProjects, type ToolProjects } from "./domain/row-projects.js";
@@ -63,6 +66,12 @@ export const CTO_CHAT = "0b0f7a52-6a3e-4f0c-9b1e-3f5a2f0c7d11";
 
 export const EVERYWHERE: RowProjects = { projects: null, officeWide: true };
 
+/** The user who gives a tool its access. */
+export const A_USER = {
+  kind: "user",
+  user: { userId: "user-ann", name: "Ann Lee" },
+} as const satisfies ShelfToolAuthor;
+
 export function inProjects(...projects: string[]): RowProjects {
   return { projects, officeWide: false };
 }
@@ -80,7 +89,18 @@ export function pickedForAll(
   );
 }
 
-/** The session "cto-session" is the CTO's, on Ann's word, in the chat Thread `CTO_CHAT`. */
+/** A session of the Planner's that no user asked for anything in. */
+export const UNASKED_SESSION = "unasked-session";
+const SESSION_ROLES: Readonly<Record<string, string>> = {
+  "cto-session": "cto",
+  "planner-session": "planner",
+  [UNASKED_SESSION]: "planner",
+};
+
+/**
+ * The session "cto-session" is the CTO's, on Ann's word, in the chat Thread `CTO_CHAT`;
+ * "planner-session" is the Planner's alike, for what nobody does on their own work.
+ */
 export class CtosSession extends SessionMakers {
   mayUseWeb = true;
   mayRunAnything = false;
@@ -93,11 +113,13 @@ export class CtosSession extends SessionMakers {
   mayLookAtApps = true;
 
   makerIn(sessionId: string): Promise<SessionMaker | undefined> {
+    const roleKey = SESSION_ROLES[sessionId];
     return Promise.resolve(
-      sessionId === "cto-session"
+      roleKey !== undefined
         ? {
-            roleKey: "cto",
-            askedBy: { userId: "user-ann", name: "Ann Lee" },
+            roleKey,
+            askedBy:
+              sessionId === UNASKED_SESSION ? undefined : { userId: "user-ann", name: "Ann Lee" },
             threadId: CTO_CHAT,
             mayUseWeb: this.mayUseWeb,
             mayRunAnything: this.mayRunAnything,
@@ -602,10 +624,11 @@ export const TOOL_QUESTIONS_PROVIDERS: Provider[] = [
   ToolWorkChanges,
 ];
 
-/** What a request takes a tool's secrets by, and what the record keeps of it. */
+/** What a request takes a tool's secrets by, and what the record keeps of it, and of the access given. */
 export const TOOL_SECRETS_PROVIDERS: Provider[] = [
   { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
   { provide: SecretUsesRepository, useClass: PostgresSecretUsesRepository },
+  { provide: AccessGivenRepository, useClass: PostgresAccessGivenRepository },
   ToolSecrets,
 ];
 

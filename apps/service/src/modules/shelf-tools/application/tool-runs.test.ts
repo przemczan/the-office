@@ -42,6 +42,7 @@ import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
+  A_USER,
   aTaskRecord,
   EchoingInternet,
   EVERYWHERE,
@@ -236,11 +237,16 @@ async function aTool(
     },
     BY_CTO,
   );
-  await tools.useReviewed(id, 1, {
-    access,
-    projects: pickedForAll(access, picked),
-    tokenLimit: 50_000,
-  });
+  await tools.useReviewed(
+    id,
+    1,
+    {
+      access,
+      projects: pickedForAll(access, picked),
+      tokenLimit: 50_000,
+    },
+    A_USER,
+  );
   return id;
 }
 
@@ -254,8 +260,8 @@ async function aToolThatAsks(
 ): Promise<string> {
   const id = await aTool(events, { ...EVERYTHING, "ask-people": "allowed" });
   const tools = office.app.get(ShelfTools);
-  await tools.giveAccess(id, 1, "ask-people", setting);
-  await tools.setPeople(id, "ask-people", ["cto"]);
+  await tools.giveAccess(id, 1, "ask-people", setting, A_USER);
+  await tools.setPeople(id, "ask-people", ["cto"], A_USER);
   return id;
 }
 
@@ -378,7 +384,7 @@ describe("the background runs", { timeout: 60_000 }, () => {
     const access = Object.fromEntries(rows.map((key) => [key, "allowed" as const]));
     const id = await aTool(["task.created"], { ...EVERYTHING, ...access });
     for (const key of rows) {
-      await office.app.get(ShelfTools).setInstalledApps(id, key, [INSTALLED_APPS.open]);
+      await office.app.get(ShelfTools).setInstalledApps(id, key, [INSTALLED_APPS.open], A_USER);
     }
     await taskCreated();
 
@@ -897,10 +903,15 @@ describe("a schedule", { timeout: 60_000 }, () => {
       },
       BY_CTO,
     );
-    await tools.useReviewed(id, 1, {
-      access,
-      projects: access["read-tasks"] ? pickedForAll({ "read-tasks": "allowed" }, EVERYWHERE) : {},
-    });
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access,
+        projects: access["read-tasks"] ? pickedForAll({ "read-tasks": "allowed" }, EVERYWHERE) : {},
+      },
+      A_USER,
+    );
     return id;
   }
 

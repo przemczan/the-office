@@ -42,6 +42,7 @@ import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ShelfTools } from "../../application/shelf-tools.js";
 import { ToolData } from "../../application/tool-data.js";
+import type { ShelfToolAuthor } from "../../domain/shelf-tool.js";
 import { OpenTools } from "./open-tools.js";
 import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
 import { toDataResponse } from "./shelf-tool-responses.js";
@@ -51,7 +52,11 @@ const toolParams = z.object({ toolId: z.uuid() });
 const copyParams = toolParams.extend({ copyId: z.uuid() });
 const versionParams = toolParams.extend({ version: z.coerce.number().int().positive() });
 
-/** A tool's access and its saved data, the users' alone (spec §2.19, "Who gives access"). */
+/**
+ * A tool's access and its saved data as the users give and change them. A person a user lets gives
+ * access with `give_shelf_tool_access` alone (spec §2.19, "Who gives access"); the rest is the users'
+ * alone.
+ */
 @Controller("shelf-tools/:toolId")
 @UseFilters(ShelfToolRefusalsFilter)
 export class ShelfToolDataController {
@@ -67,10 +72,10 @@ export class ShelfToolDataController {
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(giveShelfToolAccessSchema))
     { version, key, setting, tokenLimit }: GiveShelfToolAccess,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.giveAccess(toolId, version, key, setting, tokenLimit);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.giveAccess(toolId, version, key, setting, authorOf(signedIn), tokenLimit);
     return this.openTools.response(toolId);
   }
 
@@ -78,10 +83,10 @@ export class ShelfToolDataController {
   async setProjects(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(setShelfToolProjectsSchema)) { keys, ...picked }: SetShelfToolProjects,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setProjects(toolId, keys, picked);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.setProjects(toolId, keys, picked, authorOf(signedIn));
     return this.openTools.response(toolId);
   }
 
@@ -90,10 +95,10 @@ export class ShelfToolDataController {
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(setShelfToolInstalledAppsSchema))
     { key, installedApps }: SetShelfToolInstalledApps,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setInstalledApps(toolId, key, installedApps);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.setInstalledApps(toolId, key, installedApps, authorOf(signedIn));
     return this.openTools.response(toolId);
   }
 
@@ -101,10 +106,10 @@ export class ShelfToolDataController {
   async setPeople(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(setShelfToolPeopleSchema)) { key, people }: SetShelfToolPeople,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setPeople(toolId, key, people);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.setPeople(toolId, key, people, authorOf(signedIn));
     return this.openTools.response(toolId);
   }
 
@@ -123,10 +128,10 @@ export class ShelfToolDataController {
   async setSites(
     @Param(new ContractPipe(toolParams)) { toolId }: z.infer<typeof toolParams>,
     @Body(new ContractPipe(setShelfToolSitesSchema)) { version, sites }: SetShelfToolSites,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.setSites(toolId, version, sites);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.setSites(toolId, version, sites, authorOf(signedIn));
     return this.openTools.response(toolId);
   }
 
@@ -219,10 +224,10 @@ export class ShelfToolDataController {
     @Param(new ContractPipe(versionParams)) { toolId, version }: z.infer<typeof versionParams>,
     @Body(new ContractPipe(useReviewedShelfToolVersionSchema))
     review: z.output<typeof useReviewedShelfToolVersionSchema>,
-    @SignedIn() { signedInDeviceId }: SignedIn,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<ShelfToolResponse> {
-    this.usersOwnTab.refuseShared(signedInDeviceId);
-    await this.tools.useReviewed(toolId, version, review);
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    await this.tools.useReviewed(toolId, version, review, authorOf(signedIn));
     return this.openTools.response(toolId);
   }
 
@@ -235,6 +240,10 @@ export class ShelfToolDataController {
     await this.tools.keepUnused(toolId, version);
     return this.openTools.response(toolId);
   }
+}
+
+function authorOf(signedIn: SignedIn): ShelfToolAuthor {
+  return { kind: "user", user: userOf(signedIn) };
 }
 
 function jsonFile(json: string, name: string): StreamableFile {

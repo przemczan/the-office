@@ -42,6 +42,7 @@ const heldWith = (sites: ShelfToolVersion["sites"]): ShelfTool => ({
       projects: { projects: null, officeWide: true },
       installedApps: null,
       people: null,
+      givenBy: null,
     },
   ],
   sites: [{ ...NPM, allowed: true }],

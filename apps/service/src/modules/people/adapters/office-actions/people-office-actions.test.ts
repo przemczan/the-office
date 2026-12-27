@@ -238,6 +238,37 @@ describe("change_role_card", () => {
     ]);
   });
 
+  it("leaves Give tools access to a user: set on the route, never by a tool or a Proposal", async () => {
+    const role = await hired();
+    const allowed = aCard(role.card.title, {
+      authority: { ...role.card.authority, giveToolsAccess: { kind: "allowed" } },
+    });
+    const words = "Only a user sets Give tools access, by hand on the Role card.";
+    const input = { key: role.key, ...allowed };
+    const tool = toolOf(CHANGE_ROLE_CARD_ACTION.name);
+
+    const called = await call(CHANGE_ROLE_CARD_ACTION.name, input, "caretaker");
+    const applied = await tool.applyFor?.(tool.input.parse(input), {
+      user: { userId: "00000000-0000-4000-8000-000000000001", name: "Ann" },
+      proposedBy: "office-manager",
+    });
+    const checked = await tool.authority?.check?.(tool.input.parse(input), {
+      sessionId: "any",
+    } as never);
+
+    expect(called.text).toContain(words);
+    expect(applied?.text).toContain(words);
+    expect(checked).toContain(words);
+    expect((await send("PUT", `/roles/${role.key}/card`, allowed)).status).toBe(200);
+    // Once a user set it, a person can't put it back at its default either.
+    const back = await call(
+      CHANGE_ROLE_CARD_ACTION.name,
+      { key: role.key, ...aCard(role.card.title, { authority: role.card.authority }) },
+      "caretaker",
+    );
+    expect(back.text).toContain(words);
+  });
+
   it("is held to the trust anchor's cap: Allowed on Change Roles is refused, on a route and a tool", async () => {
     const role = await hired();
     const allowed = aCard(role.card.title, {

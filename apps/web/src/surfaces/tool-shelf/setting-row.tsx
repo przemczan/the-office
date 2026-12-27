@@ -13,6 +13,7 @@ const SETTING_LABELS: Readonly<Record<ShelfToolAccessSetting, string>> = {
 /** One thing a user allows a tool: what it is, the words under it, its setting and its own choice. */
 export function SettingRow({
   title,
+  mark,
   words,
   settings,
   value,
@@ -20,6 +21,8 @@ export function SettingRow({
   children,
 }: {
   readonly title: string;
+  /** What stands beside the title. */
+  readonly mark?: ReactNode;
   readonly words: ReactNode;
   readonly settings: readonly ShelfToolAccessSetting[];
   readonly value: ShelfToolAccessSetting;
@@ -29,7 +32,10 @@ export function SettingRow({
   return (
     <li className="tool-access">
       <div className="tool-access-words">
-        <b>{title}</b>
+        <b>
+          {title}
+          {mark}
+        </b>
         {words}
       </div>
       <div className="tool-access-setting" role="group" aria-label={title}>

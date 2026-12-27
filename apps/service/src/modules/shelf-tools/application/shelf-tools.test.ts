@@ -14,13 +14,19 @@ import { Schedule } from "../../../platform/schedule/schedule.js";
 import type { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
 import { ScheduleModule } from "../../../platform/schedule/schedule.module.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
-import { shelfToolFileContents, shelfTools } from "../adapters/postgres/shelf-tools.schema.js";
+import {
+  shelfToolAccessGiven,
+  shelfToolFileContents,
+  shelfTools,
+} from "../adapters/postgres/shelf-tools.schema.js";
 import { ShelfToolNotFound, ShelfToolRefused } from "../domain/shelf-tool-refused.js";
 import { LINE_LIMITS } from "../domain/shelf-tool.js";
-import type { ToolAccess } from "../domain/tool-access.js";
+import type { RowToGive } from "../domain/access-by-person.js";
+import type { AccessKey, ToolAccess } from "../domain/tool-access.js";
 import { textOf, type FilesChange } from "../domain/tool-files.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import {
+  A_USER,
   EVERYWHERE,
   inProjects,
   officeRecordStandIns,
@@ -140,11 +146,11 @@ describe("the sites a version names", { timeout: 30_000 }, () => {
     expect(
       (await tools.waitingVersions()).find(({ tool }) => tool.id === id)?.asksForSites,
     ).toEqual(["b.example"]);
-    expect(await tools.useReviewed(id, 3, { access: {} })).toMatchObject({
+    expect(await tools.useReviewed(id, 3, { access: {} }, A_USER)).toMatchObject({
       versionInUse: 3,
       sites: ["a.example"],
     });
-    expect((await tools.setSites(id, 3, ["a.example", "b.example"])).sites).toHaveLength(2);
+    expect((await tools.setSites(id, 3, ["a.example", "b.example"], A_USER)).sites).toHaveLength(2);
     expect(await next(B)).toMatchObject({ versionInUse: 4, sites: ["b.example"] });
   });
 
@@ -152,10 +158,12 @@ describe("the sites a version names", { timeout: 30_000 }, () => {
     const { id, next } = await namingSites(A);
     expect(await next(undefined)).toMatchObject({ versionInUse: 1, waitingVersion: 2 });
     expect((await tools.waitingVersions()).at(-1)?.asksForSites).toBe("whole-internet");
-    expect((await tools.useReviewed(id, 2, { access: {} })).sites).toEqual(["a.example"]);
-    expect((await tools.setSites(id, 2, null)).sites).toBeNull();
+    expect((await tools.useReviewed(id, 2, { access: {} }, A_USER)).sites).toEqual(["a.example"]);
+    expect((await tools.setSites(id, 2, null, A_USER)).sites).toBeNull();
 
-    await tools.useReviewed(id, 1, { access: {} }).catch(() => tools.useVersion(id, 1, ANN));
+    await tools
+      .useReviewed(id, 1, { access: {} }, A_USER)
+      .catch(() => tools.useVersion(id, 1, ANN));
     await tools.remove(id, ANN);
     expect((await tools.restore(id)).sites).toEqual([]);
   });
@@ -389,9 +397,14 @@ describe("a tool's background part", { timeout: 30_000 }, () => {
       access: { ...access, "run-in-background": background.why },
       background: { file: background.file, events: ["task.done"] },
     });
-    const { access: given } = await tools.useReviewed(id, 1, {
-      access: { "run-in-background": "allowed" },
-    });
+    const { access: given } = await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { "run-in-background": "allowed" },
+      },
+      A_USER,
+    );
     expect(given).toEqual({ "run-in-background": "allowed" });
   });
 
@@ -434,10 +447,15 @@ describe("a tool's background part", { timeout: 30_000 }, () => {
         schedule: { kind: "times-of-day", times: ["06:00", "18:00"], weekdays },
       },
     });
-    const used = await tools.useReviewed(id, 1, {
-      access: { "run-on-schedule": "allowed" },
-      schedule: { kind: "times-of-day", times: ["07:00"], weekdays: [5, 1] },
-    });
+    const used = await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { "run-on-schedule": "allowed" },
+        schedule: { kind: "times-of-day", times: ["07:00"], weekdays: [5, 1] },
+      },
+      A_USER,
+    );
     expect(used.schedule).toEqual({ kind: "times-of-day", times: ["07:00"], weekdays: [1, 5] });
     expect(used.scheduleNextDueAt).toBeInstanceOf(Date);
   });
@@ -467,7 +485,9 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
       waitingVersion: 2,
       access: {},
     });
-    expect(await tools.useReviewed(id, 2, { access: { "read-tasks": "allowed" } })).toMatchObject({
+    expect(
+      await tools.useReviewed(id, 2, { access: { "read-tasks": "allowed" } }, A_USER),
+    ).toMatchObject({
       versionInUse: 2,
       waitingVersion: null,
       access: { "read-tasks": "allowed" },
@@ -484,7 +504,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
       access: { "read-tasks": "allowed" },
     });
     // Used without it: what was allowed stays, and the new part stays Off.
-    expect(await tools.useReviewed(id, 4, { access: {} })).toMatchObject({
+    expect(await tools.useReviewed(id, 4, { access: {} }, A_USER)).toMatchObject({
       versionInUse: 4,
       access: { "read-tasks": "allowed" },
     });
@@ -495,10 +515,12 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     const { id, versionInUse, waitingVersion } = await tools.create(DETAILS, asking(TASKS), BY_CTO);
     expect([versionInUse, waitingVersion]).toEqual([null, 1]);
     await expect(tools.keepUnused(id, 1)).rejects.toThrow("No version of this tool is in use yet");
-    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed", A_USER)).rejects.toThrow(
       "No version is in use yet",
     );
-    expect(await tools.useReviewed(id, 1, { access: {} })).toMatchObject({ versionInUse: 1 });
+    expect(await tools.useReviewed(id, 1, { access: {} }, A_USER)).toMatchObject({
+      versionInUse: 1,
+    });
   });
 
   it("waits for what its maker may not do, and so does one made from it", async () => {
@@ -531,7 +553,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     // Kept unused, it still needs the review: a person leaves it waiting, a user is told so.
     await expect(tools.useVersion(id, 3, ANN)).rejects.toThrow("once you reviewed it");
     expect(await tools.useVersion(id, 3, BY_CTO.author)).toMatchObject({ waitingVersion: 3 });
-    await tools.useReviewed(id, 3, { access: {} });
+    await tools.useReviewed(id, 3, { access: {} }, A_USER);
     expect(await waitsForOf(id, 3)).toEqual([]);
   });
 
@@ -553,9 +575,14 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
       },
     };
     const { id } = await tools.create(DETAILS, asking(access), inAChat);
-    await tools.useReviewed(id, 1, {
-      access: { "reach-home-network": "allowed", "read-stats": "allowed" },
-    });
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { "reach-home-network": "allowed", "read-stats": "allowed" },
+      },
+      A_USER,
+    );
 
     expect(await tools.change(id, 1, asking(access), inAChat)).toMatchObject({ waitingVersion: 2 });
     expect(await waitsForOf(id, 2)).toEqual([
@@ -569,7 +596,9 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     const { id } = await tools.create(DETAILS, asking(access), asksForIdeas);
     expect(await waitsForOf(id, 1)).toEqual([{ kind: "maker-lacks", lacks: ["create-tasks"] }]);
 
-    await expect(tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } })).rejects.toThrow(
+    await expect(
+      tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } }, A_USER),
+    ).rejects.toThrow(
       "Only creating, changing and starting work and asking people can be set to Asked first.",
     );
     const set = {
@@ -577,7 +606,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
       "create-ideas": "asked",
       "create-tasks": "asked",
     } as const;
-    expect(await tools.useReviewed(id, 1, { access: set })).toMatchObject({ access: set });
+    expect(await tools.useReviewed(id, 1, { access: set }, A_USER)).toMatchObject({ access: set });
     // Asked first is given already, so the next version asks for nothing more.
     expect(await tools.change(id, 1, asking(access), BY_CTO)).toMatchObject({ versionInUse: 2 });
   });
@@ -600,7 +629,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     expect(await listed()).toEqual([]);
     await tools.useVersion(id, 3, BY_CTO.author);
     expect(await listed()).toHaveLength(1);
-    await tools.useReviewed(id, 3, { access: { "read-tasks": "allowed" } });
+    await tools.useReviewed(id, 3, { access: { "read-tasks": "allowed" } }, A_USER);
     expect(await listed()).toEqual([]);
 
     await tools.change(id, 3, asking({ ...TASKS, "read-ideas": "To list them." }), BY_CTO);
@@ -613,9 +642,9 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     const { id } = await aTool("<p>one</p>");
     await tools.change(id, 1, asking(TASKS), BY_CTO);
 
-    await expect(tools.useReviewed(id, 2, { access: { "read-ideas": "allowed" } })).rejects.toThrow(
-      "Version 2 doesn't ask for this access.",
-    );
+    await expect(
+      tools.useReviewed(id, 2, { access: { "read-ideas": "allowed" } }, A_USER),
+    ).rejects.toThrow("Version 2 doesn't ask for this access.");
     expect(await accessOf(id)).toEqual({});
     for (const key of ["read-secrets", "read-sign-ins", "read-users"]) {
       await expect(tools.change(id, 2, asking({ [key]: "Why not." }), BY_CTO)).rejects.toThrow(
@@ -640,7 +669,7 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
 
   async function allowedTool(): Promise<string> {
     const { id } = await tools.create(DETAILS, asking(ASKED), BY_CTO);
-    await tools.useReviewed(id, 1, { access: ALLOWED });
+    await tools.useReviewed(id, 1, { access: ALLOWED }, A_USER);
     return id;
   }
 
@@ -648,12 +677,12 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
     const id = await allowedTool();
     expect((await tools.get(id)).projects).toEqual({});
 
-    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE, A_USER);
     expect((await tools.get(id)).projects).toEqual({
       "read-tasks": { projects: null, officeWide: false },
       "read-ideas": EVERYWHERE,
     });
-    await tools.setProjects(id, ["read-tasks"], inProjects("shown"));
+    await tools.setProjects(id, ["read-tasks"], inProjects("shown"), A_USER);
     expect((await tools.get(id)).projects).toEqual({
       "read-tasks": inProjects("shown"),
       "read-ideas": EVERYWHERE,
@@ -662,19 +691,21 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
 
   it("are refused for a row that is Off or is about no Project", async () => {
     const { id } = await tools.create(DETAILS, asking(ASKED), BY_CTO);
-    await tools.useReviewed(id, 1, { access: { "reach-home-network": "allowed" } });
+    await tools.useReviewed(id, 1, { access: { "reach-home-network": "allowed" } }, A_USER);
 
-    await expect(tools.setProjects(id, ["read-tasks"], EVERYWHERE)).rejects.toThrow("is Off");
-    await expect(tools.setProjects(id, ["reach-home-network"], EVERYWHERE)).rejects.toThrow(
+    await expect(tools.setProjects(id, ["read-tasks"], EVERYWHERE, A_USER)).rejects.toThrow(
+      "is Off",
+    );
+    await expect(tools.setProjects(id, ["reach-home-network"], EVERYWHERE, A_USER)).rejects.toThrow(
       "Projects aren't picked",
     );
   });
 
   it("go with the access, so a row allowed again starts with none", async () => {
     const id = await allowedTool();
-    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE, A_USER);
     await tools.takeBackAccess(id, "read-tasks");
-    await tools.giveAccess(id, 1, "read-tasks", "allowed");
+    await tools.giveAccess(id, 1, "read-tasks", "allowed", A_USER);
     expect((await tools.get(id)).projects).toEqual({ "read-ideas": EVERYWHERE });
 
     // A version that asks for less takes the rest away, its Projects too.
@@ -703,7 +734,7 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
     });
     // What was one choice for the rows of then isn't one for a row allowed later.
     await tools.takeBackAccess(id, "read-ideas");
-    await tools.giveAccess(id, 1, "read-ideas", "allowed");
+    await tools.giveAccess(id, 1, "read-ideas", "allowed", A_USER);
     expect((await tools.get(id)).projects).toEqual({ "read-tasks": inProjects("shown") });
   });
 
@@ -711,11 +742,11 @@ describe("the Projects of each access row", { timeout: 30_000 }, () => {
     const id = await allowedTool();
     // An empty list would fail that release's whole shelf.
     expect((await columnsOf(id)).projects).toEqual(["no-project"]);
-    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE);
+    await tools.setProjects(id, ["read-tasks", "read-ideas"], EVERYWHERE, A_USER);
     expect((await columnsOf(id)).projects).toBeNull();
-    await tools.setProjects(id, ["read-ideas"], { projects: null, officeWide: false });
+    await tools.setProjects(id, ["read-ideas"], { projects: null, officeWide: false }, A_USER);
     expect((await columnsOf(id)).projects).toEqual(["shown", "outside"]);
-    await tools.setProjects(id, ["read-tasks"], inProjects("shown"));
+    await tools.setProjects(id, ["read-tasks"], inProjects("shown"), A_USER);
     expect((await columnsOf(id)).projects).toEqual(["shown"]);
 
     await app
@@ -748,14 +779,14 @@ describe("the Installed apps of an access", () => {
 
   it("start with none, tell which tools read an app, and go with the access", async () => {
     const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
-    await expect(tools.setInstalledApps(id, "read-installed-app-logs", [ONE])).rejects.toThrow(
-      "is Off",
-    );
-    await tools.useReviewed(id, 1, { access: { "read-installed-app-logs": "allowed" } });
+    await expect(
+      tools.setInstalledApps(id, "read-installed-app-logs", [ONE], A_USER),
+    ).rejects.toThrow("is Off");
+    await tools.useReviewed(id, 1, { access: { "read-installed-app-logs": "allowed" } }, A_USER);
     expect((await tools.get(id)).installedApps).toEqual({});
     expect(await tools.readingApp(ONE)).toEqual([]);
 
-    await tools.setInstalledApps(id, "read-installed-app-logs", [ONE, ONE]);
+    await tools.setInstalledApps(id, "read-installed-app-logs", [ONE, ONE], A_USER);
     expect((await tools.get(id)).installedApps).toEqual({ "read-installed-app-logs": [ONE] });
     expect(await tools.readingApp(ONE)).toMatchObject([
       { tool: { id }, readings: { status: false, logs: true } },
@@ -771,24 +802,39 @@ describe("the Installed apps of an access", () => {
     const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
     const access = { "read-installed-app-logs": "allowed" } as const;
     await expect(
-      tools.useReviewed(id, 1, { access, projects: { "read-installed-app-logs": EVERYWHERE } }),
+      tools.useReviewed(
+        id,
+        1,
+        { access, projects: { "read-installed-app-logs": EVERYWHERE } },
+        A_USER,
+      ),
     ).rejects.toThrow("Projects aren't picked");
-    await tools.useReviewed(id, 1, {
-      access,
-      installedApps: { "read-installed-app-logs": [ONE] },
-    });
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access,
+        installedApps: { "read-installed-app-logs": [ONE] },
+      },
+      A_USER,
+    );
     expect((await tools.get(id)).installedApps).toEqual({ "read-installed-app-logs": [ONE] });
-    await expect(tools.setInstalledApps(id, "read-tasks", [ONE])).rejects.toThrow(
+    await expect(tools.setInstalledApps(id, "read-tasks", [ONE], A_USER)).rejects.toThrow(
       "Installed apps aren't picked",
     );
   });
 
   it("leave a version waiting when its maker may not read one of them", async () => {
     const { id } = await tools.create(DETAILS, askingLogs(), BY_CTO);
-    await tools.useReviewed(id, 1, {
-      access: { "read-installed-app-logs": "allowed" },
-      installedApps: { "read-installed-app-logs": [ONE] },
-    });
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { "read-installed-app-logs": "allowed" },
+        installedApps: { "read-installed-app-logs": [ONE] },
+      },
+      A_USER,
+    );
     const closedApps = { status: [], logs: [ONE] };
     const changed = await tools.change(id, 1, askingLogs(), {
       ...BY_CTO,
@@ -815,16 +861,21 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
     expect(versionInUse).toBeNull();
     const access = { [KEY]: "asked" } as const;
     const people = { [KEY]: ["cto"] };
-    await expect(tools.useReviewed(id, 1, { access, people })).rejects.toThrow(NO_LIMIT);
+    await expect(tools.useReviewed(id, 1, { access, people }, A_USER)).rejects.toThrow(NO_LIMIT);
     await expect(
-      tools.useReviewed(id, 1, { access, people: { [KEY]: ["caretaker"] }, tokenLimit: 50_000 }),
+      tools.useReviewed(
+        id,
+        1,
+        { access, people: { [KEY]: ["caretaker"] }, tokenLimit: 50_000 },
+        A_USER,
+      ),
     ).rejects.toThrow("A tool can't ask");
-    await tools.useReviewed(id, 1, { access, people, tokenLimit: 50_000 });
+    await tools.useReviewed(id, 1, { access, people, tokenLimit: 50_000 }, A_USER);
     expect(await tools.get(id)).toMatchObject({ access, people, tokenLimit: 50_000 });
 
     await tools.takeBackAccess(id, KEY);
     expect(await tools.get(id)).toMatchObject({ access: {}, people: {}, tokenLimit: 50_000 });
-    await tools.giveAccess(id, 1, KEY, "allowed");
+    await tools.giveAccess(id, 1, KEY, "allowed", A_USER);
     expect((await tools.get(id)).people).toEqual({});
 
     await tools.remove(id, ANN);
@@ -834,19 +885,19 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
 
   it("are changed later, by people a tool may ask, and the access waits for a limit", async () => {
     const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
-    await tools.useReviewed(id, 1, { access: { [KEY]: "off" } });
-    await expect(tools.setPeople(id, KEY, ["cto"])).rejects.toThrow("is Off");
-    await expect(tools.giveAccess(id, 1, KEY, "asked")).rejects.toThrow(NO_LIMIT);
-    await tools.giveAccess(id, 1, KEY, "asked", 20_000);
+    await tools.useReviewed(id, 1, { access: { [KEY]: "off" } }, A_USER);
+    await expect(tools.setPeople(id, KEY, ["cto"], A_USER)).rejects.toThrow("is Off");
+    await expect(tools.giveAccess(id, 1, KEY, "asked", A_USER)).rejects.toThrow(NO_LIMIT);
+    await tools.giveAccess(id, 1, KEY, "asked", A_USER, 20_000);
     await tools.setTokenLimit(id, 30_000);
 
-    await expect(tools.setPeople(id, KEY, ["cto", "caretaker"])).rejects.toThrow(
+    await expect(tools.setPeople(id, KEY, ["cto", "caretaker"], A_USER)).rejects.toThrow(
       'A tool can\'t ask "caretaker".',
     );
-    await expect(tools.setPeople(id, "read-tasks", ["cto"])).rejects.toThrow(
+    await expect(tools.setPeople(id, "read-tasks", ["cto"], A_USER)).rejects.toThrow(
       "People aren't picked",
     );
-    await tools.setPeople(id, KEY, ["developer"]);
+    await tools.setPeople(id, KEY, ["developer"], A_USER);
     expect(await tools.get(id)).toMatchObject({
       access: { [KEY]: "asked" },
       people: { [KEY]: ["developer"] },
@@ -857,14 +908,14 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
   it("keep a person picked before who can't be asked now, and take no new one", async () => {
     const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
     const limits = { tokenLimit: 50_000, access: { [KEY]: "asked" } } as const;
-    await tools.useReviewed(id, 1, { ...limits, people: { [KEY]: ["cto"] } });
+    await tools.useReviewed(id, 1, { ...limits, people: { [KEY]: ["cto"] } }, A_USER);
     const everyone = officePeople.people;
     officePeople.people = everyone.filter(({ roleKey }) => roleKey !== "cto");
 
-    await tools.setPeople(id, KEY, ["cto", "developer"]);
+    await tools.setPeople(id, KEY, ["cto", "developer"], A_USER);
     expect((await tools.get(id)).people).toEqual({ [KEY]: ["cto", "developer"] });
-    await tools.setPeople(id, KEY, ["developer"]);
-    await expect(tools.setPeople(id, KEY, ["cto", "developer"])).rejects.toThrow(
+    await tools.setPeople(id, KEY, ["developer"], A_USER);
+    await expect(tools.setPeople(id, KEY, ["cto", "developer"], A_USER)).rejects.toThrow(
       'A tool can\'t ask "cto".',
     );
     officePeople.people = everyone;
@@ -872,11 +923,16 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
 
   it("lose the people, not the limit, with a version that asks nobody", async () => {
     const { id } = await tools.create(DETAILS, askingPeople(), BY_CTO);
-    await tools.useReviewed(id, 1, {
-      access: { [KEY]: "allowed" },
-      people: { [KEY]: ["cto"] },
-      tokenLimit: 50_000,
-    });
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { [KEY]: "allowed" },
+        people: { [KEY]: ["cto"] },
+        tokenLimit: 50_000,
+      },
+      A_USER,
+    );
     await tools.change(id, 1, askingPeople({}), BY_CTO);
     expect(await tools.get(id)).toMatchObject({
       versionInUse: 2,
@@ -884,5 +940,238 @@ describe("the people of an access and the daily token limit", { timeout: 30_000 
       people: {},
       tokenLimit: 50_000,
     });
+  });
+});
+
+/** A tool that reads Ideas and Tasks, whose version 1 waits. */
+async function readingIdeas() {
+  const { id } = await tools.create(
+    DETAILS,
+    {
+      changed: "Reads Ideas.",
+      files: writes({
+        "tool.json": JSON.stringify({
+          format: 1,
+          page: "index.html",
+          access: { "read-ideas": "To list them.", "read-tasks": "To count them." },
+        }),
+        "index.html": "<p></p>",
+      }),
+    },
+    BY_CTO,
+  );
+  return id;
+}
+
+describe("who gave a tool its access", { timeout: 30_000 }, () => {
+  const BOB = { kind: "user", user: { userId: "user-bob", name: "Bob Ray" } } as const;
+
+  it("is who last widened each row, goes with it, and is in the record", async () => {
+    const id = await readingIdeas();
+    await tools.useReviewed(
+      id,
+      1,
+      {
+        access: { "read-ideas": "allowed", "read-tasks": "allowed" },
+        projects: { "read-ideas": inProjects("one", "two") },
+      },
+      A_USER,
+    );
+    await tools.setProjects(id, ["read-tasks"], inProjects("one"), BOB);
+    await tools.setProjects(id, ["read-ideas"], inProjects("one"), BOB);
+
+    expect((await tools.get(id)).accessGivers).toEqual({
+      "read-ideas": { by: A_USER, at: expect.any(Date) },
+      "read-tasks": { by: BOB, at: expect.any(Date) },
+    });
+    await tools.takeBackAccess(id, "read-ideas");
+    expect(Object.keys((await tools.get(id)).accessGivers)).toEqual(["read-tasks"]);
+
+    const kept = await app
+      .get<Database>(DATABASE)
+      .select()
+      .from(shelfToolAccessGiven)
+      .where(eq(shelfToolAccessGiven.toolId, id));
+    expect(
+      kept.map(({ by, allowedVersion, rows }) => [by, allowedVersion, rows.map(({ key }) => key)]),
+    ).toEqual(
+      // Narrowing Read Ideas gave nothing, so it has no entry.
+      expect.arrayContaining([
+        [A_USER, true, ["read-tasks", "read-ideas"]],
+        [BOB, false, ["read-tasks"]],
+      ]),
+    );
+    expect(kept).toHaveLength(2);
+  });
+
+  it("is kept on the version they allowed, for the changes after it", async () => {
+    const id = await readingIdeas();
+    await tools.useReviewed(id, 1, { access: {} }, BOB);
+    let allowed: unknown;
+    await app.get(ShelfToolRepository).update(id, ({ tool, versions }) => {
+      allowed = versions.get(1)?.allowed?.by;
+      return { tool };
+    });
+    expect(allowed).toEqual(BOB);
+  });
+});
+
+const row = (key: AccessKey, more: Partial<RowToGive> = {}): RowToGive => ({
+  key,
+  setting: "allowed",
+  projects: [],
+  installedApps: [],
+  ...more,
+});
+const giving = (...rows: RowToGive[]) => ({ rows, sites: [] });
+const declaringAsked = (declared: object) => ({
+  changed: "Asks.",
+  files: writes({
+    "tool.json": JSON.stringify({ format: 1, page: "index.html", ...declared }),
+    "index.html": "<p></p>",
+  }),
+});
+const refusal = async (given: Promise<unknown>): Promise<string> => {
+  const error: unknown = await given.then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+  if (!(error instanceof ShelfToolRefused)) throw new Error("It wasn't refused.");
+  return error.reasons.join(" ");
+};
+
+const sitesInRecord = async (id: string) => {
+  const kept = await app
+    .get<Database>(DATABASE)
+    .select()
+    .from(shelfToolAccessGiven)
+    .where(eq(shelfToolAccessGiven.toolId, id));
+  return kept.map(({ sites }) => sites);
+};
+
+describe("a person who gives access", { timeout: 30_000 }, () => {
+  const { rights } = BY_CTO;
+  const asked = { ...ANN.user };
+  const PLANNER = {
+    author: { kind: "person", roleKey: "planner", askedBy: asked },
+    rights,
+  } as const;
+  const waiting = async (declared: object) =>
+    (await tools.create(DETAILS, declaringAsked({ sites: {}, ...declared }), BY_CTO)).id;
+
+  it("puts a waiting version in use with the rows and Projects they name, the rest Off", async () => {
+    const id = await waiting({ access: { "read-tasks": "Tasks.", "read-ideas": "Ideas." } });
+
+    const tool = await tools.giveAsPerson(
+      id,
+      1,
+      giving(row("read-tasks", { projects: ["one"] })),
+      PLANNER,
+    );
+
+    expect(tool).toMatchObject({ versionInUse: 1, waitingVersion: null });
+    expect(tool.access).toEqual({ "read-tasks": "allowed" });
+    expect(tool.projects).toEqual({ "read-tasks": inProjects("one") });
+    expect(tool.accessGivers["read-tasks"]?.by).toEqual(PLANNER.author);
+  });
+
+  it("lets a first version reach only the sites they name, which the record keeps", async () => {
+    const sites = { "a.example": "Prices.", "b.example": "News." };
+
+    const one = await waiting({ sites, access: { "open-records": "Links." } });
+    const given = { rows: [], sites: ["a.example"] };
+    expect((await tools.giveAsPerson(one, 1, given, PLANNER)).sites).toEqual(["a.example"]);
+    expect(await sitesInRecord(one)).toEqual([["a.example"]]);
+
+    const none = await waiting({ sites, access: { "open-records": "Links." } });
+    expect((await tools.giveAsPerson(none, 1, giving(), PLANNER)).sites).toEqual([]);
+    expect(await sitesInRecord(none)).toEqual([[]]);
+  });
+
+  it("widens the version in use, and never narrows it", async () => {
+    const id = await waiting({ access: { "read-tasks": "Tasks.", "create-tasks": "Tasks." } });
+    await tools.useReviewed(
+      id,
+      1,
+      { access: { "create-tasks": "allowed" }, projects: { "create-tasks": inProjects("one") } },
+      A_USER,
+    );
+
+    const tool = await tools.giveAsPerson(
+      id,
+      1,
+      giving(row("create-tasks", { setting: "asked", projects: ["two"] })),
+      PLANNER,
+    );
+
+    expect(tool.access).toEqual({ "create-tasks": "allowed" });
+    expect(tool.projects).toEqual({ "create-tasks": inProjects("one", "two") });
+    expect(await refusal(tools.giveAsPerson(id, 1, giving(row("read-tasks")), PLANNER))).toContain(
+      "Name the Projects",
+    );
+  });
+
+  it("never gives to their own version, nor to one built on it until a user allowed one", async () => {
+    const access = { access: { "read-tasks": "Tasks." } };
+    const id = await waiting(access);
+    const tasks = giving(row("read-tasks", { projects: ["one"] }));
+    expect(await refusal(tools.giveAsPerson(id, 1, tasks, BY_CTO))).toContain("You made version 1");
+
+    await tools.change(id, 1, declaringAsked({ sites: {}, ...access }), {
+      ...PLANNER,
+      threadId: null,
+    });
+    expect(await refusal(tools.giveAsPerson(id, 2, tasks, BY_CTO))).toContain(
+      "built on version 1, which you made",
+    );
+
+    await tools.useReviewed(id, 2, { access: {} }, A_USER);
+    const tool = await tools.giveAsPerson(id, 2, tasks, BY_CTO);
+    expect(tool.access).toEqual({ "read-tasks": "allowed" });
+  });
+
+  it("leaves a version that needs what only a user gives to them, whole", async () => {
+    const tasks = giving(row("read-tasks", { projects: ["one"] }));
+    for (const [key, title] of [
+      ["read-stats", "Stats"],
+      ["ask-people", "Ask"],
+      ["start-tasks", "Start"],
+      ["reach-home-network", "home network"],
+    ] as const) {
+      const id = await waiting({ access: { "read-tasks": "Tasks.", [key]: "Why." } });
+      const words = await refusal(tools.giveAsPerson(id, 1, tasks, PLANNER));
+      expect(words).toContain("only the user gives");
+      expect(words).toContain(title);
+      expect((await tools.get(id)).versionInUse).toBeNull();
+    }
+  });
+
+  it("gives only what their own card allows, for the setting they give", async () => {
+    const files = { setting: "read-and-write", why: "Reports." };
+    const id = await waiting({ access: { "own-folder": files, "create-tasks": "Tasks." } });
+    const readsOnly = {
+      ...PLANNER,
+      rights: { ...rights, writeFiles: false, createTasks: false },
+    };
+    const folder = (setting: RowToGive["setting"]) => giving(row("own-folder", { setting }));
+
+    expect(await refusal(tools.giveAsPerson(id, 1, folder("read-and-write"), readsOnly))).toContain(
+      "by your Role card",
+    );
+    expect(
+      await refusal(
+        tools.giveAsPerson(id, 1, giving(row("create-tasks", { projects: ["one"] })), readsOnly),
+      ),
+    ).toContain("You may not create Tasks yourself");
+    const tool = await tools.giveAsPerson(id, 1, folder("read-only"), readsOnly);
+    expect(tool.access).toEqual({ "own-folder": "read-only" });
+    expect(
+      await refusal(
+        tools.giveAsPerson(id, 1, folder("read-only"), {
+          ...PLANNER,
+          rights: { ...rights, web: false },
+        }),
+      ),
+    ).toContain("reach the internet");
   });
 });

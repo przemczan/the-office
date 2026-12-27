@@ -42,6 +42,7 @@ import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
+  A_USER,
   EchoingInternet,
   officeRecordStandIns,
   RecordedPeople,
@@ -275,17 +276,17 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
     };
 
     await expect(homeNetwork()).rejects.toMatchObject({ code: "switched-off" });
-    await tools.useReviewed(id, 1, { access: {} });
+    await tools.useReviewed(id, 1, { access: {} }, A_USER);
     expect(await homeNetwork()).toBe(false);
-    await tools.giveAccess(id, 1, "reach-home-network", "allowed");
+    await tools.giveAccess(id, 1, "reach-home-network", "allowed", A_USER);
     expect(await homeNetwork()).toBe(true);
     await tools.takeBackAccess(id, "reach-home-network");
     expect(await homeNetwork()).toBe(false);
 
-    await tools.giveAccess(id, 1, "reach-home-network", "allowed");
+    await tools.giveAccess(id, 1, "reach-home-network", "allowed", A_USER);
     await tools.change(id, 1, declaring({}), BY_CTO);
     expect(await homeNetwork()).toBe(false);
-    await expect(tools.giveAccess(id, 2, "reach-home-network", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 2, "reach-home-network", "allowed", A_USER)).rejects.toThrow(
       "Version 2 doesn't ask for this access.",
     );
   });
@@ -294,12 +295,12 @@ describe("a tool's calls", { timeout: 30_000 }, () => {
     const asking = { access: { "reach-home-network": "To read the meter." } };
     const id = await aTool(asking);
     await tools.change(id, 1, declaring(asking), BY_CTO);
-    await tools.useReviewed(id, 2, { access: {} });
+    await tools.useReviewed(id, 2, { access: {} }, A_USER);
 
-    await expect(tools.giveAccess(id, 1, "reach-home-network", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 1, "reach-home-network", "allowed", A_USER)).rejects.toThrow(
       "Version 2 is in use now.",
     );
-    await tools.giveAccess(id, 2, "reach-home-network", "allowed");
+    await tools.giveAccess(id, 2, "reach-home-network", "allowed", A_USER);
     expect(await tools.takeBackAccess(id, "reach-home-network")).toMatchObject({ access: {} });
   });
 
@@ -318,19 +319,19 @@ describe("the people a tool may ask", { timeout: 30_000 }, () => {
   it("are those picked who can be asked now, at Asked first too, and none while it is Off", async () => {
     const access = { "ask-people": "To sum up the day." };
     const id = await aTool({ access, sites: {} });
-    await tools.useReviewed(id, 1, { access: {} });
+    await tools.useReviewed(id, 1, { access: {} }, A_USER);
     const list = () => call(id, { call: "people.list" });
     await expect(list()).rejects.toMatchObject({
       code: "not-allowed",
       message: "This tool may not ask people.",
     });
 
-    await tools.giveAccess(id, 1, "ask-people", "asked", 50_000);
+    await tools.giveAccess(id, 1, "ask-people", "asked", A_USER, 50_000);
     await expect(list()).rejects.toMatchObject({ code: "no-people" });
-    await tools.setPeople(id, "ask-people", ["cto", "developer"]);
+    await tools.setPeople(id, "ask-people", ["cto", "developer"], A_USER);
     const andy = { id: "cto", name: "Andy" };
     expect(await list()).toEqual({ people: [andy, { id: "developer", name: "Jim" }] });
-    await tools.giveAccess(id, 1, "ask-people", "allowed");
+    await tools.giveAccess(id, 1, "ask-people", "allowed", A_USER);
     people.people = people.people.filter(({ roleKey }) => roleKey === "cto");
     expect(await list()).toEqual({ people: [andy] });
   });
@@ -347,10 +348,12 @@ describe("the sites a tool may reach", { timeout: 30_000 }, () => {
     };
     expect(await sites()).toEqual(["a.example", "b.example"]);
 
-    await tools.setSites(id, 1, ["b.example"]);
+    await tools.setSites(id, 1, ["b.example"], A_USER);
     expect(await sites()).toEqual(["b.example"]);
-    await expect(tools.setSites(id, 1, ["c.example"])).rejects.toThrow("doesn't name c.example");
-    await expect(tools.setSites(id, 1, null)).rejects.toThrow("names its sites");
+    await expect(tools.setSites(id, 1, ["c.example"], A_USER)).rejects.toThrow(
+      "doesn't name c.example",
+    );
+    await expect(tools.setSites(id, 1, null, A_USER)).rejects.toThrow("names its sites");
   });
 
   it("are refused an open page by name, joined within the hour and capped", async () => {
@@ -411,10 +414,12 @@ describe("saved data in a new shape", { timeout: 30_000 }, () => {
     expect((await tools.versions(id)).at(-1)?.waitsFor).toEqual([
       { kind: "older-data", by: BY_CTO.author },
     ]);
-    await expect(tools.useReviewed(id, 1, { access: {} })).rejects.toThrow("Choose which data");
+    await expect(tools.useReviewed(id, 1, { access: {} }, A_USER)).rejects.toThrow(
+      "Choose which data",
+    );
     const [copy] = (await data.saved(id)).copies;
 
-    await tools.useReviewed(id, 1, { access: {}, data: { copyId: copy!.id } });
+    await tools.useReviewed(id, 1, { access: {}, data: { copyId: copy!.id } }, A_USER);
     expect(await get(id, "bins")).toMatchObject({ value: ["glass"] });
     // Version 2, still open somewhere, never converts the data under version 1.
     await expect(call(id, { call: "data.read-to-convert" }, 2)).rejects.toMatchObject({
@@ -435,7 +440,7 @@ describe("saved data in a new shape", { timeout: 30_000 }, () => {
 
   it("goes back with the data as it is now, when the user says so", async () => {
     const id = await converted();
-    await tools.useReviewed(id, 1, { access: {}, data: { copyId: null } });
+    await tools.useReviewed(id, 1, { access: {}, data: { copyId: null } }, A_USER);
     expect(await get(id, "bins")).toMatchObject({ value: { glass: true } });
   });
 });
@@ -479,7 +484,7 @@ async function keepingFiles(setting: "read-only" | "read-and-write"): Promise<st
     access: { "own-folder": { setting, why: "To keep reports." } },
     sites: {},
   });
-  await tools.useReviewed(id, 1, { access: { "own-folder": setting } });
+  await tools.useReviewed(id, 1, { access: { "own-folder": setting } }, A_USER);
   return id;
 }
 
@@ -578,8 +583,8 @@ describe("the files in a tool's own folder", { timeout: 30_000 }, () => {
     await change("d");
 
     const counts = async () =>
-      (await app.get(ToolRecord).page(id, undefined)).entries.map((entry) =>
-        entry.kind === "files" ? entry.changes : undefined,
+      (await app.get(ToolRecord).page(id, undefined)).entries.flatMap((entry) =>
+        entry.kind === "files" ? [entry.changes] : [],
       );
     expect(await counts()).toMatchObject([
       { files: { written: 1, moved: 0, deleted: 1 } },
@@ -635,7 +640,7 @@ describe("telling the users, and opening records", { timeout: 30_000 }, () => {
   async function tellingTool(access: ToolAccess = { "send-notifications": "allowed" }) {
     told.length = 0;
     const id = await aTool({ sites: {}, access: { ...TELL, "open-records": "To show it." } });
-    await tools.useReviewed(id, 1, { access });
+    await tools.useReviewed(id, 1, { access }, A_USER);
     return id;
   }
   it("sends one line, told with the tool's name and mark and kept in its record", async () => {
@@ -652,6 +657,7 @@ describe("telling the users, and opening records", { timeout: 30_000 }, () => {
     const { entries } = await app.get(ToolRecord).page(id, undefined);
     expect(entries).toMatchObject([
       { kind: "notification", notification: { text: "vite 9 is out", opens, openedBy: ANN.user } },
+      { kind: "access" },
     ]);
   });
 

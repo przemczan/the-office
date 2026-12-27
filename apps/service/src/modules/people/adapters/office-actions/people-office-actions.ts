@@ -17,6 +17,7 @@ import {
   officeActionDraft,
   officeActionTool,
   OfficeToolRegistry,
+  type OfficeTool,
   type OfficeToolChangedField,
   type OfficeToolDraft,
   type OfficeToolResult,
@@ -65,6 +66,8 @@ function handler<Action extends OfficeAction, Outcome extends Result>(
 ): AnyPeopleActionHandler {
   return each as unknown as AnyPeopleActionHandler;
 }
+
+type OfficeToolCheck = NonNullable<NonNullable<OfficeTool["authority"]>["check"]>;
 
 /** The actions only a person's own Memory and Avatar are acted on by a person. */
 const OWN_ONLY: ReadonlySet<string> = new Set([
@@ -140,24 +143,49 @@ export class PeopleOfficeActions implements OnModuleInit {
             ),
         },
       );
+      const check = this.checkOf(each.action);
+      // Refused up front, so nobody is asked to approve or apply what is never allowed.
       this.registry.register(
-        OWN_ONLY.has(each.action.name) && tool.authority
-          ? {
-              ...tool,
-              authority: {
-                ...tool.authority,
-                // Refused up front, so nobody is asked to approve or apply what is never allowed.
-                check: async (input, call) => {
-                  const roleKey = await this.sessionPeople.personInSession(call.sessionId);
-                  const { key } = input as { key: string };
-                  return roleKey !== undefined && roleKey !== key
-                    ? ownOnlyWords(roleKey)
-                    : undefined;
-                },
-              },
-            }
-          : tool,
+        check && tool.authority ? { ...tool, authority: { ...tool.authority, check } } : tool,
       );
+    }
+  }
+
+  /** What an Agent's call of the action is refused for before its person's Authority is read. */
+  private checkOf(action: OfficeAction): OfficeToolCheck | undefined {
+    if (OWN_ONLY.has(action.name)) {
+      return async (input, call) => {
+        const roleKey = await this.sessionPeople.personInSession(call.sessionId);
+        const { key } = input as { key: string };
+        return roleKey !== undefined && roleKey !== key ? ownOnlyWords(roleKey) : undefined;
+      };
+    }
+    if (action.name === CHANGE_ROLE_CARD_ACTION.name) {
+      return async (input) => {
+        const { key, ...card } = input as { key: string } & RoleCard;
+        return this.usersAloneWords(key, card);
+      };
+    }
+    if (action.name === HIRE_ROLE_ACTION.name) {
+      return async (input) => {
+        const { card } = input as { card?: RoleCard };
+        return card && this.usersAloneWords(undefined, card);
+      };
+    }
+    return undefined;
+  }
+
+  /** Undefined for a Role that isn't there too, which the call itself refuses. */
+  private async usersAloneWords(
+    key: string | undefined,
+    card: RoleCard,
+  ): Promise<string | undefined> {
+    try {
+      const problems = await this.roles.usersAloneProblems(key, cardAndSkills(card)[0]);
+      return problems.length === 0 ? undefined : problems.join(" ");
+    } catch (error) {
+      if (error instanceof RoleNotFound) return undefined;
+      throw error;
     }
   }
 

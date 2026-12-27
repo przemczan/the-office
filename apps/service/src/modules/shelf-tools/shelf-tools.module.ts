@@ -29,11 +29,13 @@ import { GitHubOfficeRepositories } from "./adapters/github/github-office-reposi
 import { InstalledAppsOfficeInstalledApps } from "./adapters/installed-apps/installed-apps-office-installed-apps.js";
 import { NodeInternet } from "./adapters/internet/node-internet.js";
 import { ShelfToolOfficeActions } from "./adapters/office-actions/shelf-tool-office-actions.js";
+import { ShelfToolAccessTool } from "./adapters/office-tools/shelf-tool-access-tool.js";
 import { ShelfToolMakingTools } from "./adapters/office-tools/shelf-tool-making-tools.js";
 import { ShelfToolReadingTools } from "./adapters/office-tools/shelf-tool-reading-tools.js";
 import { PageBridgeOperatedTabs } from "./adapters/page-bridge/page-bridge-operated-tabs.js";
 import { PostgresBackgroundRepository } from "./adapters/postgres/postgres-background-repository.js";
 import { PostgresRefusedSitesRepository } from "./adapters/postgres/postgres-refused-sites-repository.js";
+import { PostgresAccessGivenRepository } from "./adapters/postgres/postgres-access-given-repository.js";
 import { PostgresSecretUsesRepository } from "./adapters/postgres/postgres-secret-uses-repository.js";
 import { PostgresToolQuestionsRepository } from "./adapters/postgres/postgres-tool-questions-repository.js";
 import { PostgresToolTokensRepository } from "./adapters/postgres/postgres-tool-tokens-repository.js";
@@ -101,6 +103,7 @@ import { OfficeThreads } from "./ports/office-threads.js";
 import { OfficeWorkChanges } from "./ports/office-work-changes.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { RefusedSitesRepository } from "./ports/refused-sites-repository.js";
+import { AccessGivenRepository } from "./ports/access-given-repository.js";
 import { SecretUsesRepository } from "./ports/secret-uses-repository.js";
 import { ToolSecretsRepository } from "./ports/tool-secrets-repository.js";
 import { SavedDataRepository } from "./ports/saved-data-repository.js";
@@ -179,6 +182,7 @@ export class ShelfToolsModule {
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
         { provide: SecretUsesRepository, useClass: PostgresSecretUsesRepository },
+        { provide: AccessGivenRepository, useClass: PostgresAccessGivenRepository },
         { provide: ToolSecretsRepository, useClass: PostgresToolSecretsRepository },
         { provide: ToolFileChangesRepository, useClass: PostgresToolFileChangesRepository },
         { provide: ToolNotificationsRepository, useClass: PostgresToolNotificationsRepository },
@@ -209,6 +213,7 @@ export class ShelfToolsModule {
         RefusedSites,
         ToolSecrets,
         RepositoryReads,
+        ShelfToolAccessTool,
         ShelfToolMakingTools,
         ShelfToolMentions,
         ShelfToolOfficeActions,

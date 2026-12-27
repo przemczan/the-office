@@ -13,6 +13,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { AccessGiven } from "../../domain/access-given.js";
 import type { RequestOutcome } from "../../domain/shelf-tool-events.js";
 import type {
   ChangedFields,
@@ -43,7 +44,7 @@ import type { TokenSource } from "../../domain/tool-tokens.js";
 import type { ToolQuestionOutcome, ToolQuestionState } from "../../domain/tool-question.js";
 import type { FolderLanding, FolderMoveState } from "../../domain/tool-folder.js";
 import type { AllowedSites } from "../../domain/named-sites.js";
-import type { ToolAccess } from "../../domain/tool-access.js";
+import type { AccessKey, ToolAccess } from "../../domain/tool-access.js";
 import type { ToolCallRefusalCode } from "../../domain/tool-call.js";
 import type { CreateContent, CreatedRecord, CreateState } from "../../domain/tool-create.js";
 import type { ToolEventKind } from "../../domain/tool-event.js";
@@ -59,6 +60,11 @@ export type StoredDeclaration = Pick<Declaration, "format" | "page"> &
     readonly background?:
       (Omit<BackgroundPart, "schedule"> & Partial<Pick<BackgroundPart, "schedule">>) | null;
   };
+
+/** Who gave each row, with when as its JSON keeps it. */
+export type StoredAccessGivers = Readonly<
+  Partial<Record<AccessKey, { readonly by: ShelfToolAuthor; readonly at: string }>>
+>;
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => "bytea",
@@ -89,6 +95,8 @@ export const shelfTools = pgTable(
     installedApps: jsonb("installed_apps").$type<ToolInstalledApps>().notNull().default({}),
     /** The people picked for each row that takes them, by the keys of their Roles. */
     people: jsonb("people").$type<ToolPeople>().notNull().default({}),
+    /** Who gave each row; a row the release before gave has none. */
+    accessGivers: jsonb("access_givers").$type<StoredAccessGivers>().notNull().default({}),
     /** The tokens it may use on an office day; null while no user set any. */
     tokenLimit: integer("token_limit"),
     /** The last office day the user was told it had used its limit. */
@@ -139,8 +147,29 @@ export const shelfToolVersions = pgTable(
     madeFrom: integer("made_from"),
     declaration: jsonb("declaration").$type<StoredDeclaration>().notNull(),
     waitsFor: jsonb("waits_for").$type<readonly WaitReason[]>().notNull().default([]),
+    /** Who allowed it on its review; null when nobody did, or did before it was kept. */
+    allowedBy: jsonb("allowed_by").$type<ShelfToolAuthor>(),
+    allowedAt: timestamp("allowed_at", { withTimezone: true }),
   },
   (table) => [primaryKey({ columns: [table.toolId, table.number] })],
+);
+
+/** The access given in the tools' records, and by whom (spec §2.19, "The record"). */
+export const shelfToolAccessGiven = pgTable(
+  "shelf_tool_access_given",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    by: jsonb("by").$type<ShelfToolAuthor>().notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    version: integer("version").notNull(),
+    allowedVersion: boolean("allowed_version").notNull(),
+    rows: jsonb("rows").$type<AccessGiven["rows"]>().notNull(),
+    sites: jsonb("sites").$type<AccessGiven["sites"]>().notNull(),
+  },
+  (table) => [index("shelf_tool_access_given_tool").on(table.toolId, table.at, table.id)],
 );
 
 /** Each file's bytes, kept once however many versions hold it, by their SHA-256. */

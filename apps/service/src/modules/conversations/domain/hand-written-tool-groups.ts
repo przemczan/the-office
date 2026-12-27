@@ -184,10 +184,11 @@ export function offeredToPerson(
   return roleKey === CARETAKER ? withoutLeftOutAtDefault(offered, groupOf, setRows) : offered;
 }
 
-/** The groups that make, change, switch off or remove a tool on the Tool shelf (spec 2.19). */
+/** The groups that make, change, switch off, remove or give access to a tool on the Tool shelf (spec 2.19). */
 const CHANGES_THE_TOOL_SHELF: ReadonlySet<AuthorityGroup> = new Set([
   "makeAndChangeTools",
   "switchOffAndRemoveTools",
+  "giveToolsAccess",
 ]);
 
 function isLeftOutOfConsultations(name: string, group: AuthorityGroup | undefined): boolean {

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { webEventSchema } from "./events.js";
+import { shelfToolRecordAccessSchema } from "./shelf-tool-access-given.js";
 import { shelfToolFileCountsSchema, shelfToolRecordRunSchema } from "./shelf-tool-background.js";
 import { shelfToolRecordNotificationSchema } from "./shelf-tool-notifications.js";
 import { shelfToolRecordQuestionSchema } from "./shelf-tool-questions.js";
@@ -146,6 +147,7 @@ export const shelfToolRecordFilesSchema = z.object({
 export type ShelfToolRecordFiles = z.infer<typeof shelfToolRecordFilesSchema>;
 
 export const shelfToolRecordEntrySchema = z.discriminatedUnion("kind", [
+  shelfToolRecordAccessSchema,
   shelfToolRecordCreateSchema,
   shelfToolRecordFilesSchema,
   shelfToolRecordNotificationSchema,

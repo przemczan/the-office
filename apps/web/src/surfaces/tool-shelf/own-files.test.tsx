@@ -79,6 +79,7 @@ const withFiles = (
       projects: null,
       installedApps: null,
       people: null,
+      givenBy: null,
     },
   ],
 });

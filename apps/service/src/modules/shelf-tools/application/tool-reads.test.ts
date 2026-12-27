@@ -19,6 +19,7 @@ import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import {
+  A_USER,
   aTaskRecord,
   EchoingInternet,
   officeRecords,
@@ -145,7 +146,7 @@ async function aTool(
   const details = { name: "Overview", whatItDoes: "Shows it.", icon: "table", colour: "teal" };
   const { id } = await tools.create(details, declaring(asked), BY_CTO);
   const access = Object.fromEntries(allowed.map((key) => [key, "allowed" as const]));
-  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) });
+  await tools.useReviewed(id, 1, { access, projects: pickedForAll(access) }, A_USER);
   return id;
 }
 
@@ -159,7 +160,7 @@ const opened = (toolId: string) => ({ toolId, version: 1, page: PAGE, openedBy: 
 /** A tool allowed every reading, kept to these Projects. */
 async function narrowed(projects: readonly string[] = ["shown"]): Promise<string> {
   const id = await aTool();
-  await tools.setProjects(id, READING, inProjects(...projects));
+  await tools.setProjects(id, READING, inProjects(...projects), A_USER);
   return id;
 }
 
@@ -168,7 +169,7 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
     const id = await narrowed([]);
     await expect(read(id, { call: "read.ideas" })).rejects.toMatchObject({ code: "no-projects" });
 
-    await tools.setProjects(id, ["read-ideas"], { projects: [], officeWide: true });
+    await tools.setProjects(id, ["read-ideas"], { projects: [], officeWide: true }, A_USER);
     expect(await read(id, { call: "read.ideas" })).toMatchObject({
       ideas: [{ id: RECORDS.officeWideIdea }],
     });
@@ -177,7 +178,7 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
 
   it("leaves the whole Office's figures out of Every Project without Office-wide", async () => {
     const id = await aTool();
-    await tools.setProjects(id, ["read-stats"], { projects: null, officeWide: false });
+    await tools.setProjects(id, ["read-stats"], { projects: null, officeWide: false }, A_USER);
     expect(await read(id, { call: "read.stats" })).toMatchObject({ stats: { days: null } });
   });
 
@@ -219,7 +220,7 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
       { changed: "Made it.", files: { ...files, write } },
       BY_CTO,
     );
-    await tools.useReviewed(id, 1, { access: {}, projects: {} });
+    await tools.useReviewed(id, 1, { access: {}, projects: {} }, A_USER);
     await expect(calls.answer(opened(id), tagsOf("shown"))).rejects.toMatchObject({
       code: "not-allowed",
       message: "This tool may not read a Project's repository.",
@@ -231,10 +232,15 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
       { changed: "Made it.", files: { ...files, write } },
       BY_CTO,
     );
-    await tools.useReviewed(allowed, 1, {
-      access,
-      projects: pickedForAll(access, inProjects("shown")),
-    });
+    await tools.useReviewed(
+      allowed,
+      1,
+      {
+        access,
+        projects: pickedForAll(access, inProjects("shown")),
+      },
+      A_USER,
+    );
     expect(await calls.answer(opened(allowed), tagsOf("shown"))).toMatchObject({
       repository: "a/b",
       content: { nextPage: 2 },
@@ -243,7 +249,7 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
       code: "not-available",
     });
 
-    await tools.setProjects(allowed, ["read-repository"], inProjects());
+    await tools.setProjects(allowed, ["read-repository"], inProjects(), A_USER);
     await expect(calls.answer(opened(allowed), tagsOf("shown"))).rejects.toMatchObject({
       code: "no-projects",
     });
@@ -264,7 +270,7 @@ describe("the access a read needs", { timeout: 30_000 }, () => {
   it("never passes what the tool declared, even when a user would give it", async () => {
     const id = await aTool(["read-projects"]);
 
-    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed")).rejects.toThrow(
+    await expect(tools.giveAccess(id, 1, "read-tasks", "allowed", A_USER)).rejects.toThrow(
       "Version 1 doesn't ask for this access.",
     );
     await expect(read(id, { call: "read.tasks" })).rejects.toMatchObject({ code: "not-allowed" });

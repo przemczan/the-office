@@ -175,6 +175,7 @@ export const AUTHORITY_ROW_LABELS: Readonly<Record<AuthorityGroup, string>> = {
   lookAtTools: "Look at tools",
   makeAndChangeTools: "Make and change tools",
   switchOffAndRemoveTools: "Switch off and remove tools",
+  giveToolsAccess: "Give tools access",
   fireAlarm: "Fire alarm",
   checks: "Checks",
   updatesAndRestarts: "Updates and restarts",
