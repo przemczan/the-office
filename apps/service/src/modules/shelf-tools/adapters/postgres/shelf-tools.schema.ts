@@ -13,6 +13,13 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { RequestOutcome } from "../../domain/shelf-tool-events.js";
+import type {
+  ChangedFields,
+  ChangedRecord,
+  WorkChangeKind,
+  WorkChangeState,
+} from "../../domain/tool-work-change.js";
 import type { BackgroundPart, Declaration } from "../../domain/declaration.js";
 import type { CopyBefore } from "../../domain/saved-data.js";
 import type {
@@ -265,6 +272,39 @@ export const shelfToolCreates = pgTable(
   ],
 );
 
+/** What tools asked to change, drop and start, each with how it ended (spec §2.19.1, "Changing work"). */
+export const shelfToolWorkChanges = pgTable(
+  "shelf_tool_work_changes",
+  {
+    id: uuid("id").primaryKey(),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => shelfTools.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    /** Null for one made in the background. */
+    openedBy: jsonb("opened_by").$type<UserMention>(),
+    causes: jsonb("causes").$type<readonly string[]>().notNull().default([]),
+    record: text("record").$type<WorkChangeKind>().notNull(),
+    of: text("of").$type<ChangedRecord>().notNull(),
+    /** Whatever id the tool gave, for one refused. */
+    recordId: text("record_id").notNull(),
+    title: text("title"),
+    projectId: text("project_id"),
+    /** The fields before and after, kept for the record; null for one refused at once. */
+    change: jsonb("change").$type<ChangedFields>(),
+    state: text("state").$type<WorkChangeState>().notNull(),
+    /** The last time, for one refused more than once. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    firstAt: timestamp("first_at", { withTimezone: true }).notNull(),
+    times: integer("times").notNull().default(1),
+    answeredBy: jsonb("answered_by").$type<UserMention>(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    refusalCode: text("refusal_code").$type<ToolCallRefusalCode>(),
+    refusal: text("refusal"),
+  },
+  (table) => [index("shelf_tool_work_changes_tool").on(table.toolId, table.at, table.id)],
+);
+
 /** The questions tools put to people (spec §2.19.1, "Asking a person"). */
 export const shelfToolQuestions = pgTable(
   "shelf_tool_questions",
@@ -303,7 +343,7 @@ export const shelfToolQuestions = pgTable(
   (table) => [index("shelf_tool_questions_tool").on(table.toolId, table.at, table.id)],
 );
 
-/** The Tasks people started in Threads tools started, whose Stages count toward the tool's day. */
+/** The Tasks tools started, and people in Threads tools started, whose Stages count toward the tool's day. */
 export const shelfToolStartedTasks = pgTable(
   "shelf_tool_started_tasks",
   {
@@ -311,7 +351,8 @@ export const shelfToolStartedTasks = pgTable(
       .notNull()
       .references(() => shelfTools.id, { onDelete: "cascade" }),
     taskId: uuid("task_id").notNull(),
-    questionId: uuid("question_id").notNull(),
+    /** Null for one the tool started itself. */
+    questionId: uuid("question_id"),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
     /** While it waits in the queue: taken out, it was never started. */
     queued: boolean("queued").notNull(),
@@ -458,6 +499,9 @@ export const shelfToolEvents = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull(),
     from: text("from"),
     to: text("to"),
+    /** What a `request.answered` was for, and the record it changed or started; null request for a create. */
+    request: text("request").$type<RequestOutcome["request"]>(),
+    about: text("about"),
     created: text("created"),
     /** How the question ended and its answer; for `question.answered` alone. */
     outcome: text("outcome").$type<ToolQuestionOutcome>(),

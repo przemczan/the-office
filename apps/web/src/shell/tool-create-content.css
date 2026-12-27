@@ -59,3 +59,8 @@
   font: var(--type-caption);
   color: var(--fg-3);
 }
+
+.tool-create-tokens {
+  margin: 0;
+  font: var(--type-body-sm);
+}

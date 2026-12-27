@@ -10,6 +10,7 @@ import type {
   ShelfToolRecordQuestion,
   ShelfToolRecordRefusedSite,
   ShelfToolRecordSecret,
+  ShelfToolRecordWorkChange,
 } from "@the-office/contracts";
 import { EmptyState, Icon, usePhone } from "@the-office/ui";
 import { useEffect, type ReactNode } from "react";
@@ -17,7 +18,9 @@ import { shelfToolQueries } from "../../api/shelf-tools.ts";
 import { ThreadLink } from "../../shell/conversation/thread-link.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { pageOfRecord } from "../../shell/shelf-tools/page-of-record.ts";
+import { tokenCountWords } from "../../shell/shelf-tool-words.ts";
 import { ShowMore } from "../../shell/show-more.tsx";
+import { ToolFieldChanges } from "../../shell/tool-field-changes.tsx";
 import { clockOf, dayLineWords, momentWords } from "../../shell/time.ts";
 import { useOpenTool } from "./open-tool-context.ts";
 import {
@@ -32,7 +35,6 @@ import {
   RECORD_NAMES,
 } from "./record-words.ts";
 import { RunDetails } from "./run-details.tsx";
-import { tokenCountWords } from "./token-limit-words.ts";
 import { WaitingRequests } from "./waiting-requests.tsx";
 
 /**
@@ -164,13 +166,16 @@ function EntryDetails({
       return <QuestionDetails entry={entry} />;
     case "secret":
       return <SecretDetails entry={entry} />;
+    case "work-change":
+      return <WorkChangeDetails entry={entry} />;
   }
 }
 
 function isRefused(entry: ShelfToolRecordEntry): boolean {
   return (
     entry.kind === "refused-site" ||
-    ((entry.kind === "create" || entry.kind === "question") && entry.state === "refused")
+    ((entry.kind === "create" || entry.kind === "question" || entry.kind === "work-change") &&
+      entry.state === "refused")
   );
 }
 
@@ -402,6 +407,61 @@ function CreateDetails({ entry }: { readonly entry: ShelfToolRecordCreate }): Re
           </>
         )}
       </dl>
+    </section>
+  );
+}
+
+function WorkChangeDetails({ entry }: { readonly entry: ShelfToolRecordWorkChange }): ReactNode {
+  const { of, recordId, title, change, state, at, firstAt, times, version, openedBy, refusal } =
+    entry;
+  const answer = answerWords(entry);
+  return (
+    <section aria-label={entryTitle(entry)}>
+      <h3>
+        <bdi>{entryTitle(entry)}</bdi>
+      </h3>
+      <dl className="tool-facts">
+        <dt>{RECORD_NAMES[of]}</dt>
+        <dd>
+          <bdi>
+            {title === null ? (
+              recordId
+            ) : (
+              <Link {...pageOfRecord({ kind: of, id: recordId })}>{title}</Link>
+            )}
+          </bdi>
+        </dd>
+        {refusal !== null && (
+          <>
+            <dt>Why it was refused</dt>
+            <dd>{refusal}</dd>
+          </>
+        )}
+        <dt>When</dt>
+        <dd>
+          {momentWords(at)}
+          {times > 1 && `, the last of ${times} times since ${momentWords(firstAt)}`}
+        </dd>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+        <dt>Who had it open</dt>
+        <dd>{openedBy ?? "Nobody: it ran in the background"}</dd>
+        {answer !== undefined && (
+          <>
+            <dt>Asked first</dt>
+            <dd>{answer}</dd>
+          </>
+        )}
+      </dl>
+      {change && (
+        <div className="tool-record-changes">
+          <ToolFieldChanges
+            change={change}
+            before="Before"
+            after={state === "made" ? "After" : "As it would be"}
+          />
+        </div>
+      )}
     </section>
   );
 }

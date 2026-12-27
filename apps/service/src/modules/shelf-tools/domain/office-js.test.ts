@@ -73,6 +73,13 @@ interface Office {
     idea(idea: object): Promise<string>;
     task(task: object): Promise<string>;
   };
+  readonly change: {
+    task(task: object, change: object): Promise<unknown>;
+    idea(idea: object, change: object): Promise<unknown>;
+    dropTask(id: string): Promise<unknown>;
+    dropIdea(id: string): Promise<unknown>;
+  };
+  start(id: string): Promise<unknown>;
 }
 
 const ports: MessagePort[] = [];
@@ -373,6 +380,40 @@ describe("office.create", () => {
       { call: "create.idea", title: "Export", project: null },
       { call: "create.task", title: "Fix", project: "p1" },
     ]);
+  });
+});
+
+describe("office.change and office.start", () => {
+  it("names each field as the tool read it, and answers the record's id, or that it waits for the user", async () => {
+    const { office, calls } = opened(
+      { answer: { id: "t1" } },
+      { answer: { waiting: "r1" } },
+      { answer: { id: "i1" } },
+      { answer: { id: "t1" } },
+    );
+    const task = { id: "t1", title: "Fix", priority: "normal", tags: ["late"] };
+
+    expect(await office.change.task(task, { priority: "high", tags: [], title: undefined })).toBe(
+      "t1",
+    );
+    expect(await office.change.dropTask("t1")).toEqual({ waiting: "r1" });
+    expect(await office.change.dropIdea("i1")).toBe("i1");
+    expect(await office.start("t1")).toBe("t1");
+    const change = { priority: { from: "normal", to: "high" }, tags: { from: ["late"], to: [] } };
+    expect(calls).toEqual([
+      { call: "change.task", id: "t1", change },
+      { call: "drop.task", id: "t1" },
+      { call: "drop.idea", id: "i1" },
+      { call: "start.task", id: "t1" },
+    ]);
+  });
+
+  it("sends no change of a field the record it was given doesn't have", async () => {
+    const { office, calls } = opened();
+    await expect(
+      office.change.idea({ id: "i1", title: "Export" }, { notes: "All" }),
+    ).rejects.toThrow('it has no "notes"');
+    expect(calls).toEqual([]);
   });
 });
 

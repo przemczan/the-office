@@ -15,10 +15,10 @@ describe("the access list", () => {
     expect(source).not.toMatch(/^import\b|\bimport\s*\(|\bfrom\s*["']/m);
   });
 
-  it("guards every call that reads, creates, asks, keeps files, tells or opens a record, each by one entry", () => {
+  it("guards every call that reads, creates, changes, starts, asks, keeps files, tells or opens a record, each by one entry", () => {
     const guarded = SHELF_TOOL_ACCESS_KEYS.flatMap((key) => shelfToolAccessEntry(key).calls);
     const ofTheOffice = callNames.filter((call) =>
-      /^(?:(?:read|repository|threads|attachments|installed-apps|create|files|people)\.|notify$|open-record$|ask$)/.test(
+      /^(?:(?:read|repository|threads|attachments|installed-apps|create|change|drop|start|files|people)\.|notify$|open-record$|ask$)/.test(
         call,
       ),
     );

@@ -6,7 +6,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ## Not built yet
 
-- On the [Record tab](#record-tab), the filter, openings and changes.
+- On the [Record tab](#record-tab), the filter, openings and changes to the tool itself.
 - **Open the record** where a tool left its page.
 - On the Access tab, the requests of the last 7 days to each site and device; the refused sites are there.
 - The last error in the notice of a stop, which says only why it was stopped.
@@ -80,13 +80,15 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Record tab
 
-- A card **Waits for you** over everything, while the tool asked first from the background: a row per request, "Asks to create the Task “<title>”" or "Asks to put a question to Andy: “<its start>”", "In the background, <when>. You can answer it until <when>." and **Answer**.
+- A card **Waits for you** over everything, while the tool asked first from the background: a row per request, "Asks to create the Task “<title>”", "Asks to change the Task “<title>”" (or "to drop", "to start") or "Asks to put a question to Andy: “<its start>”", "In the background, <when>. You can answer it until <when>." and **Answer**.
   - Answer opens the window [Asked first](#asked-first). Closing it there leaves the request waiting.
 - A filter, **Everything**, **Runs**, **Openings**, **Creates and changes** and **Errors and refusals**; a failed run is in Runs and in the last.
 - A [list and details](../4.1-ui-rules.md#list-and-details): the entries by day, newest first, each with an icon, what happened, its time and a line under it; everything about the one picked on the right.
 - A **create**: "Created the Task “<title>”", "Asked to create the Task “<title>”" or "Refused: the Task “<title>”", an Idea alike.
   - Under it: "Allowed by <user>", "Declined by <user>", "Not answered", "Version N, open by <user>" (or "in the background"), or why it was refused, with "N times." when more than once.
   - Its details: the Task or Idea (a link to the one made), Why it was refused, When, Version, Who had it open ("Nobody: it ran in the background"), and Asked first with who answered and when.
+- A **change**, a **drop** or a **start**: "Changed the Task “<title>”", "Dropped the Idea “<title>”", "Started the Task “<title>”"; "Asked to change the Task “<title>”" while it isn't allowed or once declined; or "Refused: changing the Task “<title>”", "Refused: changing a Task it can't reach" for one it may not see.
+  - Under it and in its details: as for a create, with the Task or Idea as a link, and a change's fields each **Before** and **After**, or **As it would be** when it wasn't made.
 - A **question**: "Asked Andy “<its start>”", "Asked to put a question to Andy: “<its start>”" while it isn't allowed or once declined, or "Refused: the question to Andy “<its start>”", an empty one as "Refused: an empty question to Andy".
   - Under it: "Being answered", "Answered", "Stopped", "Failed" or "Not allowed yet", each with "Version N, open by <user>" (or "in the background"); "Declined by <user>"; or why it was refused, with "N times." when more than once.
   - Its details: Person, the Question whole (a refused one's start), Why it was refused, How it went ("Andy answered, and the tool got the answer"), Its Thread (**Open the Thread**, or "It is gone"), Tokens, When, Version, Who had it open, and Asked first with who allowed or declined it and when.
@@ -149,7 +151,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### The Access tab with the rest of the new powers
 
-> **Built** ([the design](../../design/tool-powers.html)), but for changes and starts, who gave an access, and the requests of the last 7 days, which are designed, not built yet. It adds to the tab above.
+> **Built** ([the design](../../design/tool-powers.html)), but for who gave an access and the requests of the last 7 days, which are designed, not built yet. It adds to the tab above.
 
 - **More groups,** in this order among the others:
   - in **Creates, changes and starts:** changes and starts;
@@ -166,7 +168,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 #### Daily token limit
 
-- Before the tool has one: "Allowing it, or having it asked first, sets a daily token limit of 200,000 tokens, which you can change here."
+- Before the tool has one: "Allowing Ask people or Start Tasks, or having it asked first, sets a daily token limit of 200,000 tokens, which you can change here.", naming only those of the two its version asks for.
 - A field with its unit, "200,000 tokens a day", under it "For answering its questions and the Tasks started for it: input, output and cache writes.", **Save** once it is changed, and today's use on a bar: "124,000 of 200,000 used today · resets 00:00".
 - Under it what used it, the most first: a question or a Task, a link, with its tokens; "Started yesterday" on one of an earlier day. One whose Thread is deleted is plain words, and a Task no longer there "A Task that is gone".
 - An empty field says "Set a daily token limit.", and one under the least "A daily token limit is 10,000 tokens or more."
@@ -225,7 +227,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Allow access with the rest of the new powers
 
-> **Built,** but for Start Tasks and a person who gives access, which are designed, not built yet.
+> **Built,** but for a person who gives access, which is designed, not built yet.
 
 - **Daily token limit** shows, with the tool's own or 200,000 in it, while Ask people or Start Tasks isn't Off; the main button is disabled with "Set a daily token limit." while it is empty, or with what else is wrong with it.
 - **Picking people** is a step of the window, as picking Projects is.
@@ -249,9 +251,11 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 - **A question,** in the same window: "Morning report asks to put a question to Andy", the Person, then the question and the material apart, each as plain text in a frame of its own, the material folded over 12 lines with **Show it whole**, or "It has no material."
   - Above the bar: "These are the tool's words. Andy works with their own Office tools. Settings, access and Plans stay refused. To stop being asked, set Ask people to Allowed on the tool's Access tab."
   - **Ask Andy** (primary) and **Don't ask**; the toast says "The question was put.", or "The question wasn't put." with why.
-- **For changing and starting work** (designed, not built yet), the same window:
-  - **a change:** "Release radar asks to change a Task", the Task as a link, then each field **Now** and **As it would be**; **Change it** and **Don't change it**; a drop is "asks to drop a Task", with **Drop it** in red;
-  - **a start:** "Release radar asks to start a Task", the Task with its Project, Pipeline and Usage estimate, and "Its tokens count toward the tool's 200,000 a day."; **Start it** and **Don't start it**.
+- **For changing and starting work,** the same window, with the Task or Idea as a link that opens in a new tab, as leaving the open tool declines what it asks, and its Project:
+  - **a change:** "Release radar asks to change a Task", then each field **Now** and **As it would be**; **Change it** and **Don't change it**; a drop is "asks to drop a Task", with **Drop it** in red and **Don't drop it**;
+  - **a start:** "Release radar asks to start a Task", its Pipeline and Usage estimate, and "Its tokens count toward the tool's 200,000 a day."; **Start it** and **Don't start it**.
+  - Above the bar: "These are the tool's words. To stop being asked, set Change Tasks and Ideas to Allowed on the tool's Access tab.", or Start Tasks;
+  - the toast says "The Task was changed.", "The Task was dropped." or "The Task was started, or waits in the queue.", or "The Task wasn't changed." with why.
 
 ### Name and icon
 
@@ -272,7 +276,7 @@ Covers: the Tool shelf page (its tiles, New tool, Examples, Removed tools, the e
 
 ### Elsewhere with the new powers
 
-> **Built,** but for changes and starts, and the filter, which are designed, not built yet.
+> **Built,** but for the filter, which is designed, not built yet.
 
 - **In Needs you:** a change, a start and a question asked first from the background, each as [Asked first](#asked-first) shows it; and [what waits in a Thread the tool started](now.md#needs-you).
 - **As a Notification:** the toast has the tool's mark, "The tool Release radar", its line as plain text, the site's name under it when it opens one, and **Mute this tool**. Muting says "Release radar is muted for you. Unmute it in Account › Notifications." A file that doesn't open says why in a toast ([2.7](../2.7-notifications.md#a-tools-own-notifications)).

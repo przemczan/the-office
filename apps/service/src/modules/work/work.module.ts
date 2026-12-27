@@ -153,6 +153,7 @@ import { UsageEstimates } from "./application/usage-estimates.js";
 import { TaskConnectedDevices } from "./application/task-connected-devices.js";
 import { TaskRecords } from "./application/task-records.js";
 import { TaskStageEdits } from "./application/task-stage-edits.js";
+import { ToolStartHolds } from "./application/tool-start-holds.js";
 import { TaskStartOvers } from "./application/task-start-overs.js";
 import { TaskWorktreeReleases } from "./application/task-worktree-releases.js";
 import { TaskGitState } from "./application/task-git-state.js";
@@ -483,6 +484,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskConnectedDevices,
         TaskRecords,
         TaskStageEdits,
+        ToolStartHolds,
         TaskStartOvers,
         TaskWorktreeReleases,
         TaskGitState,
@@ -537,6 +539,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         FireAlarmService,
         IdeaService,
         InitiativeService,
+        StartService,
         TaskService,
         RoutineTasks,
         RoutineTaskStandings,
@@ -562,6 +565,7 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskConnectedDevices,
         TaskRecords,
         TaskStageEdits,
+        ToolStartHolds,
         TaskStartOvers,
         TaskWorktreeReleases,
         TaskParks,

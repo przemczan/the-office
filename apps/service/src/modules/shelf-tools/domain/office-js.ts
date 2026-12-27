@@ -237,6 +237,28 @@ ${channel}
     task: async (task) => made(await create("task", task)),
   });
 
+  // A change names each field as the tool read it, so The Office refuses one somebody changed since.
+  const change = async (of, record, given) => {
+    const change = {};
+    for (const [field, to] of Object.entries(given ?? {})) {
+      if (to === undefined) continue;
+      if (record?.[field] === undefined) {
+        throw new TypeError("Give the record as office.read answered it: it has no " + JSON.stringify(field) + ".");
+      }
+      change[field] = { from: record[field], to };
+    }
+    return made(await send({ call: "change." + of, id: String(record?.id), change: asJson(change) }));
+  };
+
+  const changeOffice = Object.freeze({
+    task: async (task, given) => change("task", task, given),
+    idea: async (idea, given) => change("idea", idea, given),
+    dropTask: async (id) => made(await send({ call: "drop.task", id: String(id) })),
+    dropIdea: async (id) => made(await send({ call: "drop.idea", id: String(id) })),
+  });
+
+  const start = async (id) => made(await send({ call: "start.task", id: String(id) }));
+
   const ask = async ({ person, question, material = "" }) =>
     made(await send({ call: "ask", person: String(person), question: String(question), material: String(material) }));
 
@@ -257,7 +279,7 @@ ${channel}
 
 ${calls}
 
-  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, threads, attachments, installedApps, create: createOffice, ask, people, notify, on, ${names.join(", ")} });
+  globalThis.office = Object.freeze({ data, files, fetch: fetchByOffice, read: readOffice, repository, threads, attachments, installedApps, create: createOffice, change: changeOffice, start, ask, people, notify, on, ${names.join(", ")} });
 })();
 `;
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ShelfToolAccess } from "@the-office/contracts";
+import { shelfToolAccessEntry, type ShelfToolAccess } from "@the-office/contracts";
 import { Alert, Button, Card, Icon } from "@the-office/ui";
 import { Fragment, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -32,9 +32,11 @@ export function AccessTab(): ReactNode {
   const tool = useOpenTool();
   const { versionInUse } = tool;
   const access = useRowsAsThere(tool.access);
-  // Where it can send things always shows, as every tool may reach the internet.
+  const usesTokens = access.some(({ key }) => shelfToolAccessEntry(key).needsTokenLimit);
+  // Where it can send things always shows, as every tool may reach the internet, and the daily token
+  // limit with any row that needs it.
   const groups = accessGroupsOf(access).filter(
-    ({ key, rows }) => rows.length > 0 || key === "sends",
+    ({ key, rows }) => rows.length > 0 || key === "sends" || (key === "asks" && usesTokens),
   );
   const [unfolded, setUnfolded] = useState<readonly GroupKey[]>(() => {
     const toFix = groups.find(

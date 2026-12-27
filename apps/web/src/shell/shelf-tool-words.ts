@@ -10,6 +10,11 @@ export function filesChangedWords(count: number): string {
   return `${count === 1 ? "1 file" : `${count} files`} changed`;
 }
 
+/** "200,000". */
+export function tokenCountWords(tokens: number): string {
+  return tokens.toLocaleString("en-US");
+}
+
 /** One access as it fits after "It asks for": "your Tasks". */
 export function shelfToolAccessLabel(key: ShelfToolAccessKey): string {
   return shelfToolAccessEntry(key).label;

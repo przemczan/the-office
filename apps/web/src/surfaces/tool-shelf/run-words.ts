@@ -39,7 +39,7 @@ export function runTimeWords({ at, endedAt }: ShelfToolRecordRun): string {
   return `${momentWords(at)}, for ${long}`;
 }
 
-const EVENT_NAMES: Readonly<Record<ShelfToolEventKind, string>> = {
+const EVENT_NAMES: Readonly<Record<Exclude<ShelfToolEventKind, "request.answered">, string>> = {
   "task.created": "Task created",
   "task.state-changed": "Task state changed",
   "task.done": "Task Done",
@@ -48,21 +48,44 @@ const EVENT_NAMES: Readonly<Record<ShelfToolEventKind, string>> = {
   "idea.captured": "Idea captured",
   "idea.shaped": "Idea shaped",
   "idea.dropped": "Idea dropped",
-  "request.answered": "Request answered",
   "question.answered": "Question answered",
   "schedule.due": "Schedule due",
 };
 
-export const eventName = ({ kind }: ShelfToolRunEvent): string => EVENT_NAMES[kind];
+/** A drop is told as a change. */
+const REQUEST_WORDS = {
+  create: { name: "Request to create answered", made: "created", nothing: "nothing created" },
+  change: {
+    name: "Request to change answered",
+    made: "changed or dropped",
+    nothing: "nothing changed",
+  },
+  start: { name: "Request to start answered", made: "started", nothing: "nothing started" },
+} as const;
+
+/** An event kept from before tools could change work names no request, as each was a create. */
+const requestOf = ({ request = "create" }: ShelfToolRunEvent) => REQUEST_WORDS[request];
+
+export function eventName(event: ShelfToolRunEvent): string {
+  return event.kind === "request.answered" ? requestOf(event).name : EVENT_NAMES[event.kind];
+}
 
 /** What follows its name: "from Ready to In progress, 14:02". */
-export function eventLine({ kind, from, to, at }: ShelfToolRunEvent): string {
+export function eventLine(event: ShelfToolRunEvent): string {
+  const { kind, from, to, at } = event;
+  if (kind === "request.answered") return `${requestEndWords(event)}, ${momentWords(at)}`;
   const changes = kind === "task.state-changed" || kind === "initiative.state-changed";
   const states = [
     ...(changes && from !== undefined ? [`from ${stateName(from)}`] : []),
     ...(changes && to !== undefined ? [`to ${stateName(to)}`] : []),
   ].join(" ");
   return [states, momentWords(at)].filter((words) => words !== "").join(", ");
+}
+
+/** What came of a request: what it created, or what it changed, dropped or started, or nothing. */
+function requestEndWords(event: ShelfToolRunEvent): string {
+  const { made, nothing } = requestOf(event);
+  return (event.created ?? event.about ?? null) === null ? nothing : made;
 }
 
 /** A state's key as its name reads: "in-progress" as "In progress". */

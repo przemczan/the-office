@@ -9,7 +9,7 @@ import { SavedDropReasonService } from "./saved-drop-reason-service.js";
 import { TaskLocks } from "./task-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { EngineModels, EngineReferenceLock, type EngineId } from "../../engine/index.js";
-import type { Author, Creator, UserRef } from "../domain/author.js";
+import type { Author, Creator, ToolCreator, UserRef } from "../domain/author.js";
 import type { LeftToCheck } from "../domain/check-yourself.js";
 import { boardOrder, orderAfter } from "../domain/manual-order.js";
 import { BY_THE_PIPELINE, type PersonAuthor, type StateChange } from "../domain/state-change.js";
@@ -89,6 +89,7 @@ import {
   refuseRewriteAfterTool,
 } from "../domain/task-description.js";
 import { changeTags } from "../domain/task-tags.js";
+import { changeTaskByTool, dropTaskByTool, type ToolTaskChange } from "../domain/tool-changes.js";
 import {
   changeTaskEngine,
   onTask,
@@ -563,9 +564,43 @@ export class TaskService {
     return this.update(id, (task) => publishCommitMessage(task, new Date()));
   }
 
-  /** Sets the Task's Tags, in any state: the user's or the Planner's. */
-  async changeTags(id: string, tags: readonly string[]): Promise<Task> {
-    return this.update(id, (task) => changeTags(task, tags));
+  /** Sets the Task's Tags, in any state, by `by`, kept in the Task's History. */
+  async changeTags(id: string, tags: readonly string[], by: Author): Promise<Task> {
+    return this.update(id, (task) => withTaskEdits(changeTags(task, tags), task, by));
+  }
+
+  /**
+   * What a Shelf tool changes of the Task, all of it or nothing (spec 2.19.1, "Changing work"), kept
+   * in its History as the tool's. Throws `ChangedSince` when a field isn't as the tool read it.
+   */
+  async changeByTool(id: string, change: ToolTaskChange, tool: ToolCreator): Promise<Task> {
+    let events: readonly DomainEvent[] = [];
+    const { task } = await this.repository.update(id, (held) => {
+      const changed = changeTaskByTool(held, change, tool);
+      events = changed?.events ?? [];
+      return changed;
+    });
+    for (const event of events) await this.events.publish(event);
+    return task;
+  }
+
+  /** The Task as it is, refused as `changeByTool` would refuse the change now; it saves nothing. */
+  async checkChangeByTool(id: string, change: ToolTaskChange, tool: ToolCreator): Promise<Task> {
+    const task = await this.read(id);
+    changeTaskByTool(task, change, tool);
+    return task;
+  }
+
+  /** Drops the Task for a Shelf tool, only while it is in Backlog. */
+  async dropByTool(id: string, tool: ToolCreator): Promise<Task> {
+    return this.updateHoldingTheTask(id, (task) => dropTaskByTool(task, tool));
+  }
+
+  /** The Task as it is, refused as `dropByTool` would refuse its drop now. */
+  async checkDropByTool(id: string, tool: ToolCreator): Promise<Task> {
+    const task = await this.read(id);
+    dropTaskByTool(task, tool);
+    return task;
   }
 
   /** Places a Task that hasn't started between its neighbours in its column of the board. */

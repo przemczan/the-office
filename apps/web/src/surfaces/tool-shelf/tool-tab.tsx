@@ -166,7 +166,7 @@ function ToolFrame({
         // Each its own window, so the next one holds off presses afresh.
         <AskToCreateDialog
           key={first.id}
-          toolName={tool.name}
+          tool={tool}
           content={first.content}
           answer={(allow) => answer(first, allow)}
         />

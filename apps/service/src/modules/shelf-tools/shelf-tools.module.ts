@@ -43,13 +43,16 @@ import { PostgresShelfToolRepository } from "./adapters/postgres/postgres-shelf-
 import { PostgresToolCreatesRepository } from "./adapters/postgres/postgres-tool-creates-repository.js";
 import { PostgresToolFileChangesRepository } from "./adapters/postgres/postgres-tool-file-changes-repository.js";
 import { PostgresToolNotificationsRepository } from "./adapters/postgres/postgres-tool-notifications-repository.js";
+import { PostgresToolWorkChangesRepository } from "./adapters/postgres/postgres-tool-work-changes-repository.js";
 import { PostgresToolFolderRepository } from "./adapters/postgres/postgres-tool-folder-repository.js";
 import { ProjectsOfficeProjects } from "./adapters/projects/projects-office-projects.js";
 import { ShelfToolWebEvents } from "./adapters/websocket/shelf-tool-web-events.js";
 import { WorkOfficeAlarm } from "./adapters/work/work-office-alarm.js";
 import { WorkOfficeAttachments } from "./adapters/work/work-office-attachments.js";
+import { WorkOfficeQueue } from "./adapters/work/work-office-queue.js";
 import { WorkOfficeCreates } from "./adapters/work/work-office-creates.js";
 import { WorkOfficeWork } from "./adapters/work/work-office-work.js";
+import { WorkOfficeWorkChanges } from "./adapters/work/work-office-work-changes.js";
 import { WorkToolEvents } from "./adapters/work/work-tool-events.js";
 import { FetchedFiles } from "./application/fetched-files.js";
 import { FileChanges } from "./application/file-changes.js";
@@ -80,6 +83,7 @@ import { ToolRecord } from "./application/tool-record.js";
 import { ToolRuns } from "./application/tool-runs.js";
 import { ToolScheduleClock } from "./application/tool-schedule-clock.js";
 import { ToolTokens } from "./application/tool-tokens.js";
+import { ToolWorkChanges } from "./application/tool-work-changes.js";
 import { BackgroundContainers } from "./ports/background-containers.js";
 import { BackgroundRepository } from "./ports/background-repository.js";
 import { ExampleTools } from "./ports/example-tools.js";
@@ -90,9 +94,11 @@ import { OfficeCreates } from "./ports/office-creates.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficePeople } from "./ports/office-people.js";
+import { OfficeQueue } from "./ports/office-queue.js";
 import { OfficeProjects, OfficeStats, OfficeWork } from "./ports/office-records.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
 import { OfficeThreads } from "./ports/office-threads.js";
+import { OfficeWorkChanges } from "./ports/office-work-changes.js";
 import { OperatedTabs } from "./ports/operated-tabs.js";
 import { RefusedSitesRepository } from "./ports/refused-sites-repository.js";
 import { SecretUsesRepository } from "./ports/secret-uses-repository.js";
@@ -107,6 +113,7 @@ import { ToolNotificationsRepository } from "./ports/tool-notifications-reposito
 import { ToolFolderRepository } from "./ports/tool-folder-repository.js";
 import { ToolQuestionsRepository } from "./ports/tool-questions-repository.js";
 import { ToolTokensRepository } from "./ports/tool-tokens-repository.js";
+import { ToolWorkChangesRepository } from "./ports/tool-work-changes-repository.js";
 import { ToolThreads } from "./ports/tool-threads.js";
 import { ToolsFolderSetting } from "./ports/tools-folder-setting.js";
 
@@ -115,7 +122,7 @@ export interface ShelfToolsModuleOptions {
    * Conversations' `SessionThreads`, `ThreadService`, `AllowChanges`, `ThreadCards` and `ShelfToolMentionRegistry`,
    * Page bridge's `SharedTabs`, People's `RoleCards` and the Engine's `OfficeToolRegistry`; for what tools read,
    * Projects' `ProjectService` and Work's `TaskService`, `InitiativeService`, `RoadmapService` and
-   * `IdeaService`, with its `FireAlarmService` for what they create and for their background runs;
+   * `IdeaService`, with its `StartService`, `QueueService` and `ToolStartHolds` for the Tasks tools start and its `FireAlarmService` for what they create and for their background runs;
    * for the Threads and Attachments they read, Conversations' `WorkThreadReadings` and Work's `AttachmentReadings`;
    * for the people they ask, Conversations' `ToolQuestionThreads` and `ToolDayLimit`;
    * for the repositories they read, GitHub's `GitHubRepositoryReads`; for the apps they read, Installed apps' `InstalledAppsForTools`; for the files tools keep, Files' `KeptFolders`, `ToolsFolder`, `FilesSpaces` and `FilesSpaceCopies`. The composition root registers Stats with `OfficeStatsRegistry`.
@@ -162,10 +169,13 @@ export class ShelfToolsModule {
         { provide: OfficeWork, useClass: WorkOfficeWork },
         { provide: OfficeRepositories, useClass: GitHubOfficeRepositories },
         { provide: OfficePeople, useClass: ConversationsOfficePeople },
+        { provide: OfficeQueue, useClass: WorkOfficeQueue },
         { provide: OfficeThreads, useClass: ConversationsOfficeThreads },
         { provide: OfficeAttachments, useClass: WorkOfficeAttachments },
         { provide: OfficeInstalledApps, useClass: InstalledAppsOfficeInstalledApps },
         { provide: OfficeCreates, useClass: WorkOfficeCreates },
+        { provide: OfficeWorkChanges, useClass: WorkOfficeWorkChanges },
+        { provide: ToolWorkChangesRepository, useClass: PostgresToolWorkChangesRepository },
         { provide: ToolCreatesRepository, useClass: PostgresToolCreatesRepository },
         { provide: RefusedSitesRepository, useClass: PostgresRefusedSitesRepository },
         { provide: SecretUsesRepository, useClass: PostgresSecretUsesRepository },
@@ -225,6 +235,7 @@ export class ShelfToolsModule {
         ToolRuns,
         ToolScheduleClock,
         ToolTokens,
+        ToolWorkChanges,
         UsersOwnTab,
         WorkToolEvents,
       ],

@@ -12,6 +12,7 @@ import {
   type BackgroundProgram,
 } from "./ports/background-containers.js";
 import { OfficeAlarm } from "./ports/office-alarm.js";
+import { toolBehind, type ToolBehind } from "../../platform/events/tool-behind.js";
 import type { ProviderOverride } from "../../../test/test-application.js";
 import { ShelfToolMentions } from "./adapters/conversations/shelf-tool-mentions.js";
 import type { AppReading, OfficeInstalledApp } from "./domain/installed-app-read.js";
@@ -21,9 +22,11 @@ import type { AttachmentHome, ThreadHome } from "./domain/thread-and-attachment-
 import type { AccessKey, AccessSetting } from "./domain/tool-access.js";
 import type { ToolCallRefused, ToolRequest, ToolRequestAnswer } from "./domain/tool-call.js";
 import type { CreateContent } from "./domain/tool-create.js";
+import type { WorkChangeContent, WorkChangeKind } from "./domain/tool-work-change.js";
 import { Internet, type RequestRules } from "./ports/internet.js";
 import { OfficeAttachments, type OwnedAttachment } from "./ports/office-attachments.js";
 import { OfficeCreates, type CreatingTool } from "./ports/office-creates.js";
+import { OfficeWorkChanges } from "./ports/office-work-changes.js";
 import { OfficeFonts } from "./ports/office-fonts.js";
 import {
   OfficeProjects,
@@ -35,12 +38,16 @@ import {
   type WholeTaskRecord,
 } from "./ports/office-records.js";
 import { PostgresToolQuestionsRepository } from "./adapters/postgres/postgres-tool-questions-repository.js";
+import { PostgresToolWorkChangesRepository } from "./adapters/postgres/postgres-tool-work-changes-repository.js";
 import { PostgresToolTokensRepository } from "./adapters/postgres/postgres-tool-tokens-repository.js";
 import { ToolQuestions } from "./application/tool-questions.js";
+import { ToolWorkChanges } from "./application/tool-work-changes.js";
 import { ToolTokens } from "./application/tool-tokens.js";
 import type { AskablePerson, QuestionEnding } from "./domain/tool-question.js";
 import { OfficePeople, type QuestionToPut, type RefusalOfStart } from "./ports/office-people.js";
+import { OfficeQueue, type HoldOfStarts } from "./ports/office-queue.js";
 import { ToolQuestionsRepository } from "./ports/tool-questions-repository.js";
+import { ToolWorkChangesRepository } from "./ports/tool-work-changes-repository.js";
 import { ToolTokensRepository } from "./ports/tool-tokens-repository.js";
 import { OfficeInstalledApps } from "./ports/office-installed-apps.js";
 import { OfficeRepositories } from "./ports/office-repositories.js";
@@ -79,6 +86,8 @@ export class CtosSession extends SessionMakers {
   mayRunAnything = false;
   mayCaptureIdeas = true;
   mayCreateTasks = true;
+  mayChangeWork = true;
+  mayMoveWork = true;
   mayReadFiles = true;
   mayWriteFiles = true;
   mayLookAtApps = true;
@@ -94,6 +103,8 @@ export class CtosSession extends SessionMakers {
             mayRunAnything: this.mayRunAnything,
             mayCaptureIdeas: this.mayCaptureIdeas,
             mayCreateTasks: this.mayCreateTasks,
+            mayChangeWork: this.mayChangeWork,
+            mayMoveWork: this.mayMoveWork,
             mayReadFiles: this.mayReadFiles,
             mayWriteFiles: this.mayWriteFiles,
             mayLookAtApps: this.mayLookAtApps,
@@ -566,12 +577,29 @@ export class RecordedPeople extends OfficePeople {
   }
 }
 
-/** The questions a tool puts and the tokens of its day, kept in Postgres; they need an `OfficeAlarm`. */
+/** Work's queue: asks what holds a tool's Tasks, and counts how often it was released. */
+export class RecordedQueue extends OfficeQueue {
+  holdOf: ((toolId: string) => Promise<HoldOfStarts | undefined>) | undefined;
+  releases = 0;
+
+  holdStartsBy(hold: (toolId: string) => Promise<HoldOfStarts | undefined>): void {
+    this.holdOf = hold;
+  }
+
+  release(): Promise<void> {
+    this.releases += 1;
+    return Promise.resolve();
+  }
+}
+
+/** The questions a tool puts, what it changes and starts, and the tokens of its day, kept in Postgres; they need an `OfficeAlarm`. */
 export const TOOL_QUESTIONS_PROVIDERS: Provider[] = [
   { provide: ToolQuestionsRepository, useClass: PostgresToolQuestionsRepository },
   { provide: ToolTokensRepository, useClass: PostgresToolTokensRepository },
+  { provide: ToolWorkChangesRepository, useClass: PostgresToolWorkChangesRepository },
   ToolQuestions,
   ToolTokens,
+  ToolWorkChanges,
 ];
 
 /** What a request takes a tool's secrets by, and what the record keeps of it. */
@@ -587,6 +615,8 @@ export function officeRecordStandIns(
   repositories: OfficeRepositories = new RecordedRepositories(),
   installedApps: OfficeInstalledApps = new RecordedInstalledApps(),
   people: OfficePeople = new RecordedPeople(),
+  queue: OfficeQueue = new RecordedQueue(),
+  workChanges: OfficeWorkChanges = new RecordedWorkChanges(),
 ) {
   const { projects, work, stats } = officeRecords(given);
   return [
@@ -597,6 +627,8 @@ export function officeRecordStandIns(
     { provide: OfficeRepositories, useValue: repositories },
     { provide: OfficeInstalledApps, useValue: installedApps },
     { provide: OfficePeople, useValue: people },
+    { provide: OfficeQueue, useValue: queue },
+    { provide: OfficeWorkChanges, useValue: workChanges },
     { provide: OfficeThreads, useValue: new RecordedThreads() },
     { provide: OfficeAttachments, useValue: new RecordedAttachments() },
   ];
@@ -622,6 +654,37 @@ export class RecordedCreates extends OfficeCreates {
     this.failure = undefined;
     if (failure) return Promise.reject(failure);
     this.made.push({ content, recordId, by });
+    return Promise.resolve();
+  }
+}
+
+/** Work, for what a tool changes and starts: keeps each, with the tool behind it as it was made. */
+export class RecordedWorkChanges extends OfficeWorkChanges {
+  readonly made: {
+    readonly content: WorkChangeContent;
+    readonly by: CreatingTool;
+    readonly behind: ToolBehind | undefined;
+  }[] = [];
+  readonly stopped = new Set<WorkChangeKind>();
+  /** What the next check, or the next change, fails with. */
+  checkFailure: Error | undefined;
+  failure: Error | undefined;
+
+  isStoppedByAlarm(record: WorkChangeKind): Promise<boolean> {
+    return Promise.resolve(this.stopped.has(record));
+  }
+
+  check(): Promise<void> {
+    const { checkFailure } = this;
+    this.checkFailure = undefined;
+    return checkFailure ? Promise.reject(checkFailure) : Promise.resolve();
+  }
+
+  make(content: WorkChangeContent, by: CreatingTool): Promise<void> {
+    const { failure } = this;
+    this.failure = undefined;
+    if (failure) return Promise.reject(failure);
+    this.made.push({ content, by, behind: toolBehind() });
     return Promise.resolve();
   }
 }

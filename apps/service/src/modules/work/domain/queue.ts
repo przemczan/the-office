@@ -21,7 +21,7 @@ import {
   type StartConditions,
 } from "./task-start.js";
 import { overlapsOf, overlapWords } from "./task-overlap.js";
-import { DESK_STATES, STARTED_STATES } from "./task-states.js";
+import { DESK_STATES, STARTED_STATES, TASK_STATE_NAMES } from "./task-states.js";
 import {
   heldByOtherWork,
   reasonsOf,
@@ -120,6 +120,11 @@ export function startOrQueue(
     readonly by: Starter;
   },
 ): Starting {
+  if (by.kind === "tool" && task.state !== "ready") {
+    throw new TaskRefused([
+      `A tool starts only a Ready Task; this one is in ${TASK_STATE_NAMES[task.state]}.`,
+    ]);
+  }
   const { refusals, waits } = startReasons(task, conditions, held, usageCaps, limits);
   if (refusals.length > 0) throw new TaskRefused([...refusals, ...reasonsOf(waits)]);
   const queued = queue.find(({ taskId }) => taskId === task.id);
@@ -141,7 +146,13 @@ export function startOrQueue(
   if (usageCaps === "start-anyway" || limits === "start-anyway")
     throw new TaskRefused(reasonsOf(allWaits));
   if (queued) {
-    return { kind: "queued", queued: { ...queued, ...heldBy(allWaits), behind }, replaced: [] };
+    // Started by a user, it no longer waits for the tokens of the tool that queued it.
+    const queuedBy = queued.queuedBy.kind === "tool" && by.kind === "user" ? by : queued.queuedBy;
+    return {
+      kind: "queued",
+      queued: { ...queued, ...heldBy(allWaits), queuedBy, behind },
+      replaced: [],
+    };
   }
   const last = {
     taskId: task.id,
@@ -170,7 +181,7 @@ function startedBy(task: Task, by: Starter): StateChangeCause {
   if (by.kind === "routine") {
     return { kind: "office", reason: `for ${routineStarterWords(by)}` };
   }
-  if (task.state !== "parked") return by;
+  if (task.state !== "parked" || by.kind === "tool") return by;
   const { user, person } = wayBackTakenBy(by);
   return byWayBack(user, { kind: "unpark" }, person);
 }
@@ -233,8 +244,17 @@ export interface Release {
   readonly waiting: readonly QueuedTask[];
   /** The ids of those held by other reasons, of any kind, than at their last turn. */
   readonly reasonsChanged: readonly string[];
-  /** When each cap holding a waiting Task resets, or a Stand-in Engine that could take it frees. */
+  /**
+   * When each cap holding a waiting Task resets, a Stand-in Engine that could take it frees, or the
+   * tool that queued it has tokens again.
+   */
   readonly capResets: readonly Date[];
+}
+
+/** Why the Tasks a Shelf tool queued wait, whatever else holds them, and until when at most. */
+export interface ToolStartHold {
+  readonly wait: Wait;
+  readonly until: Date;
 }
 
 /**
@@ -254,11 +274,14 @@ export function releaseQueue(
     fireAlarmOn,
     pausedInitiativeIds,
     initiativeWaits,
+    toolHolds = new Map(),
   }: {
     readonly tasks: readonly Task[];
     readonly fireAlarmOn: boolean;
     readonly pausedInitiativeIds: ReadonlySet<string>;
     readonly initiativeWaits: ReadonlyMap<string, readonly Wait[]>;
+    /** What holds the Tasks each Shelf tool queued, by the tool's id. */
+    readonly toolHolds?: ReadonlyMap<string, ToolStartHold>;
   },
   conditionsOf: (taskId: string) => StartConditions | undefined,
 ): Release {
@@ -293,13 +316,20 @@ export function releaseQueue(
         task.initiativeId === undefined ? [] : (initiativeWaits.get(task.initiativeId) ?? []),
     };
     const { refusals, waits } = startReasons(task, conditions, held);
-    const allWaits = [...waits, ...behindWaits(queued.behind, tasks)];
+    const { queuedBy } = queued;
+    const toolHold = queuedBy.kind === "tool" ? toolHolds.get(queuedBy.tool.toolId) : undefined;
+    const allWaits = [
+      ...waits,
+      ...behindWaits(queued.behind, tasks),
+      ...(toolHold ? [toolHold.wait] : []),
+    ];
     if (refusals.length > 0) refused.push({ taskId: task.id, refusals });
     else if (allWaits.length > 0) {
       const stillQueued = { ...queued, ...heldBy(allWaits) };
       waiting.push(stillQueued);
       if (!sameReasons(queued, stillQueued)) reasonsChanged.push(task.id);
       capResets.push(...usageOnStandIns(conditions).resets);
+      if (toolHold) capResets.push(toolHold.until);
     } else {
       started.push(
         startTask(task, conditions, held, startedByQueue(task, blockers, queued.queuedBy)),

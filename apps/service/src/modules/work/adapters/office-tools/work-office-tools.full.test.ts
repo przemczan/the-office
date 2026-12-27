@@ -211,7 +211,7 @@ describe("capture_idea into a Roadmap", () => {
   it("refuses an unknown Roadmap, an unknown or Dropped wait with every reason, saving nothing", async () => {
     const ideas = work.app.get(IdeaService);
     const dropped = await ideas.capture({ title: "Old plan", notes: "", projectId }, ANN_LEE);
-    await ideas.drop(dropped.id);
+    await ideas.drop(dropped.id, { kind: "user", user: null });
     const unknownRoadmap = randomUUID();
     const unknownRecord = randomUUID();
     const waitsBefore = (await work.app.get(WaitService).waits()).waits.length;
@@ -848,7 +848,7 @@ describe("list_roadmaps and read_roadmap", () => {
     const initiative = await work.app.get(InitiativeService).shape(shaped.id, ANN_LEE);
     await waits.addWait(later.id, initiative.id, ANN_LEE);
     await waits.addWait(initiative.id, outside.id, ANN_LEE);
-    await ideas.drop(dropped.id);
+    await ideas.drop(dropped.id, { kind: "user", user: null });
 
     const list = await call(LIST_ROADMAPS, {});
     const one = await call(READ_ROADMAP, { roadmapId: roadmap.id });

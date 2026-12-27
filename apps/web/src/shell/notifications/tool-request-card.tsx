@@ -9,14 +9,14 @@ import { RefusalAlert } from "../refusal-alert.tsx";
 import { momentWords } from "../time.ts";
 import { useToast } from "../toasts.tsx";
 import { ToolCreateContent } from "../tool-create-content.tsx";
-import { allowWords, asksWords, declineWords, requestOutcomeWords } from "../tool-create-words.ts";
+import { requestOutcomeWords, requestWords } from "../tool-create-words.ts";
 import { ToolMark } from "../tool-mark.tsx";
 
 type ToolRequestItem = Extract<NeedsYouItem, { kind: "tool-request" }>;
 
 /**
- * What a tool asks first from the background (spec §2.19, "Creating Ideas and Tasks"): the whole
- * Idea, Task or question as it would be made, answered here.
+ * What a tool asks first from the background (spec §2.19, "Creating Ideas and Tasks", and §2.19.1,
+ * "Asking a person", "Changing work" and "Starting work"), whole and answered here.
  */
 export function ToolRequestCard({
   item,
@@ -25,7 +25,8 @@ export function ToolRequestCard({
   readonly item: ToolRequestItem;
   readonly projects: readonly Project[] | undefined;
 }): ReactNode {
-  const title = `The tool ${item.tool.name} ${asksWords(item.content)}`;
+  const words = requestWords(item.content);
+  const title = `The tool ${item.tool.name} ${words.asks}`;
   const queryClient = useQueryClient();
   const showToast = useToast();
   const answering = useMutation({
@@ -49,20 +50,20 @@ export function ToolRequestCard({
             {momentWords(item.waitingSince)}
           </time>
         </div>
-        <ToolCreateContent content={item.content} projects={projects} />
+        <ToolCreateContent toolId={item.tool.id} content={item.content} projects={projects} />
         <p className="tool-create-note">A request nobody answers ends after 7 days.</p>
         {answering.error && (
           <RefusalAlert title="Your answer wasn't taken" error={answering.error} />
         )}
         <div className="tool-request-actions">
           <Button
-            variant="primary"
+            variant={item.content.record === "drop" ? "danger" : "primary"}
             size="sm"
             loading={chosen === true}
             disabled={answered}
             onClick={() => answering.mutate(true)}
           >
-            {allowWords(item.content)}
+            {words.allow}
           </Button>
           <Button
             variant="secondary"
@@ -71,7 +72,7 @@ export function ToolRequestCard({
             disabled={answered}
             onClick={() => answering.mutate(false)}
           >
-            {declineWords(item.content)}
+            {words.decline}
           </Button>
         </div>
       </div>

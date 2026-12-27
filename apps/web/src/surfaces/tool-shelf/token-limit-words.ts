@@ -8,11 +8,6 @@ import {
 } from "@the-office/contracts";
 import { dayLineWords } from "../../shell/time.ts";
 
-/** "200,000". */
-export function tokenCountWords(tokens: number): string {
-  return tokens.toLocaleString("en-US");
-}
-
 /** The limit a field starts at: the tool's own, or the usual one before it has any. */
 export function startingLimit({ tokenLimit }: Pick<ShelfTool, "tokenLimit">): number {
   return tokenLimit ?? SHELF_TOOL_TOKEN_LIMIT_START;
@@ -51,4 +46,16 @@ export function startedEarlierWords(startedAt: string): string {
   // The office's day may have turned while the browser's hasn't.
   if (day === "Today") return "Started before the day turned";
   return day === "Yesterday" ? "Started yesterday" : `Started on ${day}`;
+}
+
+const EITHER_WORDS = new Intl.ListFormat("en", { type: "disjunction" });
+
+/** The rows that use tokens, as "Ask people or Start Tasks", in a sentence on allowing them. */
+export function tokenUsersWords(rows: readonly { readonly key: ShelfToolAccessKey }[]): string {
+  return EITHER_WORDS.format(
+    rows.flatMap(({ key }) => {
+      const { needsTokenLimit, title } = shelfToolAccessEntry(key);
+      return needsTokenLimit ? [title] : [];
+    }),
+  );
 }

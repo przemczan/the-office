@@ -13,12 +13,14 @@ import { TokensCounted, TurnEnded } from "../../conversations/index.js";
 import { ToolQuestionEvents, sourceOf } from "../adapters/conversations/tool-question-events.js";
 import { PostgresShelfToolRepository } from "../adapters/postgres/postgres-shelf-tool-repository.js";
 import type { ShelfTool } from "../domain/shelf-tool.js";
+import { ShelfToolTokenLimitRaised } from "../domain/shelf-tool-events.js";
 import { OfficeAlarm } from "../ports/office-alarm.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import {
   officeRecordStandIns,
   RECORDS,
   RecordedPeople,
+  RecordedQueue,
   SwitchedAlarm,
   TOOL_QUESTIONS_PROVIDERS,
 } from "../shelf-tools.fixtures.js";
@@ -35,6 +37,7 @@ const NONE = { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 };
 const TASK: string = RECORDS.shownTask;
 
 const people = new RecordedPeople();
+const queue = new RecordedQueue();
 let app: INestApplication;
 let database: FreshTestDatabase;
 let schedule: ManualSchedule;
@@ -50,7 +53,7 @@ beforeAll(async () => {
       { provide: ShelfToolRepository, useClass: PostgresShelfToolRepository },
       { provide: OfficeAlarm, useValue: new SwitchedAlarm() },
       ...TOOL_QUESTIONS_PROVIDERS,
-      ...officeRecordStandIns(undefined, undefined, undefined, undefined, people),
+      ...officeRecordStandIns(undefined, undefined, undefined, undefined, people, queue),
       ToolQuestionEvents,
     ],
   }));
@@ -168,6 +171,34 @@ const startedThere = ({ toolId, questionId, name, version }: ToolBehind, taskId 
   runWithToolBehind({ toolId, questionId, name, version }, () => tokens.taskStarted(taskId, NOON));
 
 describe("the tokens of a tool's day", { timeout: 60_000 }, () => {
+  it("hold the Tasks the tool queued itself once they are used up, until the day turns", async () => {
+    const { thread: _thread, ...tool } = await asked();
+    const { toolId } = tool;
+    await runWithToolBehind({ ...tool, questionId: null }, () => tokens.taskQueued(TASK, NOON));
+    await tokens.taskLeftQueue(TASK, true);
+    await tokens.taskStarted(TASK, NOON);
+    expect(await queue.holdOf!(toolId)).toBeUndefined();
+
+    await ended(stageThread(), 1_000_000);
+    expect((await tokens.tokensToday(toolId)).usedBy).toMatchObject([
+      { kind: "task", taskId: TASK, tokens: 1_000_003 },
+    ]);
+    expect(await queue.holdOf!(toolId)).toEqual({
+      reason: "The tool Morning report has used its tokens for today · resets 00:00",
+      short: "Tool's tokens used",
+      until: MIDNIGHT,
+    });
+    schedule.setTime(AFTER_MIDNIGHT);
+    expect(await queue.holdOf!(toolId)).toBeUndefined();
+    await tokens.taskEnded(TASK, NOON);
+  });
+
+  it("have the queue go on once the limit is raised", async () => {
+    const before = queue.releases;
+    await bus.publish(new ShelfToolTokenLimitRaised(randomUUID()));
+    expect(queue.releases).toBe(before + 1);
+  });
+
   it("are a question's input, output and cache writes, however often they are counted", async () => {
     const { toolId, questionId, thread } = await asked();
     await Promise.all([running(thread, 100), running(thread, 100), running(thread, 100)]);

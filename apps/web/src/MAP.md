@@ -213,7 +213,7 @@
 - `section-layout.tsx`: MenuSection, MenuGroup, SectionBack, SectionBackContext, SectionLayoutNarrow, SectionLayout, OpensFirstSection, SectionMenuItem
 - `section-sheet.tsx`: SectionSheetControls, useSectionSheet, SectionPage, useSectionPage, SectionSheet
 - `server-words.ts`: SERVER_STATE_BADGES, testedWords
-- `shelf-tool-words.ts`: filesChangedWords, shelfToolAccessLabel, shelfToolLackWords, SITES_IN_A_SENTENCE, shelfToolAsksWords
+- `shelf-tool-words.ts`: filesChangedWords, tokenCountWords, shelfToolAccessLabel, shelfToolLackWords, SITES_IN_A_SENTENCE, shelfToolAsksWords
 - `shell.tsx`: Shell
 - `show-more.tsx`: ShowMore
 - `showing-page.ts`: useShowingPage
@@ -242,10 +242,12 @@
 - `tone-badge.tsx`: ToneBadge
 - `tone-words.ts`: Tone, ToneWords
 - `tool-create-content.tsx`: ToolCreateContent
-- `tool-create-words.ts`: asksWords, allowWords, declineWords, noTextWords, requestOutcomeWords
+- `tool-create-words.ts`: requestWords, WORK_NAMES, requestOutcomeWords
+- `tool-field-changes.tsx`: ToolFieldChanges, ToolTags
 - `tool-mark-by-id.tsx`: ToolMarkById, toolThatStarted
 - `tool-mark.tsx`: ToolMark
 - `tool-material.tsx`: ToolMaterial
+- `tool-work-change-content.tsx`: ToolWorkChangeContent
 - `top-bar.tsx`: TopBar
 - `try-again-words.ts`: tryAgainWords, useTryAgainWords
 - `unified-diff-view.tsx`: UnifiedDiffView

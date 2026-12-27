@@ -6,13 +6,14 @@ import { useState, type ReactNode } from "react";
 import { setShelfToolTokenLimit, shelfToolQueries } from "../../api/shelf-tools.ts";
 import { ThreadLink } from "../../shell/conversation/thread-link.tsx";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
+import { tokenCountWords } from "../../shell/shelf-tool-words.ts";
 import { clockOf } from "../../shell/time.ts";
 import { questionStart } from "./record-words.ts";
 import {
   limitTyped,
   startedEarlierWords,
   startingLimit,
-  tokenCountWords,
+  tokenUsersWords,
 } from "./token-limit-words.ts";
 import { useToolChange } from "./use-tool-change.ts";
 
@@ -49,8 +50,8 @@ export function DailyTokenLimit({ tool }: { readonly tool: ShelfTool }): ReactNo
   if (tool.tokenLimit === null) {
     return (
       <p className="tool-hint">
-        Allowing it, or having it asked first, sets a daily token limit of{" "}
-        {tokenCountWords(startingLimit(tool))} tokens, which you can change here.
+        Allowing {tokenUsersWords(tool.access)}, or having it asked first, sets a daily token limit
+        of {tokenCountWords(startingLimit(tool))} tokens, which you can change here.
       </p>
     );
   }

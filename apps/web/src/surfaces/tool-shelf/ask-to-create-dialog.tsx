@@ -1,23 +1,22 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import type { ShelfToolCallOutcome, ShelfToolRequestContent } from "@the-office/contracts";
+import type {
+  ShelfTool,
+  ShelfToolCallOutcome,
+  ShelfToolRequestContent,
+} from "@the-office/contracts";
 import { Button, Dialog } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { projectQueries } from "../../api/projects.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { useToast } from "../../shell/toasts.tsx";
 import { ToolCreateContent } from "../../shell/tool-create-content.tsx";
-import {
-  allowWords,
-  asksWords,
-  declineWords,
-  requestOutcomeWords,
-} from "../../shell/tool-create-words.ts";
+import { requestOutcomeWords, requestWords } from "../../shell/tool-create-words.ts";
 import { useFocusFromTheTool } from "../../shell/shelf-tools/use-focus-from-the-tool.ts";
 import { useHoldPresses } from "../../shell/shelf-tools/use-hold-presses.ts";
 
-/** What allowing it does, and the access that has the tool ask no more. */
+/** What comes of allowing it, where that needs saying, and the access that has the tool ask no more. */
 function afterwards(content: ShelfToolRequestContent): {
-  readonly comesOfIt: string;
+  readonly comesOfIt?: string;
   readonly access: string;
 } {
   switch (content.record) {
@@ -36,27 +35,33 @@ function afterwards(content: ShelfToolRequestContent): {
         comesOfIt: `${content.person.name} works with their own Office tools. Settings, access and Plans stay refused.`,
         access: "Ask people",
       };
+    case "change":
+    case "drop":
+      return { access: "Change Tasks and Ideas" };
+    case "start":
+      return { access: "Start Tasks" };
   }
 }
 
 /**
- * A tool asks to create an Idea or a Task, or to put a question to a person (spec
+ * A tool asks to create, change, drop or start work, or to put a question to a person (spec
  * screens/tool-shelf.md, "Asked first"): the whole of it, and the user's answer. Closing it
  * declines, but where `onLeave` leaves it waiting.
  */
 export function AskToCreateDialog({
-  toolName,
+  tool,
   content,
   answer,
   onLeave,
 }: {
-  readonly toolName: string;
+  readonly tool: Pick<ShelfTool, "id" | "name">;
   readonly content: ShelfToolRequestContent;
   readonly answer: (allow: boolean) => Promise<ShelfToolCallOutcome>;
   /** Closes it with no answer, for one that can wait: no call of the tool's does. */
   readonly onLeave?: () => void;
 }): ReactNode {
   const { comesOfIt, access } = afterwards(content);
+  const words = requestWords(content);
   const { data: projects } = useQuery(projectQueries.list());
   const showToast = useToast();
   const takesPresses = useHoldPresses();
@@ -74,7 +79,7 @@ export function AskToCreateDialog({
   return (
     <Dialog
       size="medium"
-      title={`${toolName} ${asksWords(content)}`}
+      title={`${tool.name} ${words.asks}`}
       unsavedChanges={false}
       stacksBarOnPhone
       onClose={onLeave ?? (() => choose(false))}
@@ -84,20 +89,20 @@ export function AskToCreateDialog({
             <RefusalAlert title="Your answer wasn't taken" error={answering.error} />
           )}
           <p className="tool-hint">
-            These are the tool's words. {comesOfIt} To stop being asked, set {access} to Allowed on
-            the tool's Access tab.
+            These are the tool's words. {comesOfIt && `${comesOfIt} `}To stop being asked, set{" "}
+            {access} to Allowed on the tool's Access tab.
           </p>
         </div>
       }
       actions={
         <>
           <Button
-            variant="primary"
+            variant={content.record === "drop" ? "danger" : "primary"}
             loading={chosen === true}
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(true)}
           >
-            {allowWords(content)}
+            {words.allow}
           </Button>
           <Button
             variant="secondary"
@@ -105,13 +110,13 @@ export function AskToCreateDialog({
             disabled={!takesPresses || answering.isPending}
             onClick={() => choose(false)}
           >
-            {declineWords(content)}
+            {words.decline}
           </Button>
         </>
       }
     >
       <div ref={body} tabIndex={-1} className="dialog-stack tool-ask">
-        <ToolCreateContent content={content} projects={projects} />
+        <ToolCreateContent toolId={tool.id} content={content} projects={projects} />
       </div>
     </Dialog>
   );

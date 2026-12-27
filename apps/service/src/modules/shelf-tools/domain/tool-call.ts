@@ -9,6 +9,7 @@ import type { OfficeCreate } from "./tool-create.js";
 import type { ToolFilesCall } from "./tool-file.js";
 import type { ToolTellingCall } from "./tool-notification.js";
 import type { ToolPeopleCall } from "./tool-question.js";
+import type { OfficeWorkChange } from "./tool-work-change.js";
 
 /** Why a tool's call is refused, for the tool's code (spec §2.19, "The way in"). */
 export type ToolCallRefusalCode =
@@ -115,6 +116,7 @@ export type ToolCall =
   | ThreadOrAttachmentRead
   | InstalledAppRead
   | OfficeCreate
+  | OfficeWorkChange
   | ToolPeopleCall
   | ToolFilesCall
   | ToolTellingCall;

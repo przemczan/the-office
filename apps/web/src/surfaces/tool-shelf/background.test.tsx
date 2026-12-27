@@ -3,6 +3,7 @@ import type {
   ShelfTool,
   ShelfToolEventWebEvent,
   ShelfToolRequestList,
+  ShelfToolWorkChangeContent,
 } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -235,7 +236,7 @@ describe("a tool's badge", () => {
   });
 });
 
-describe("a create asked first in the background", () => {
+describe("what a tool asked first in the background", () => {
   const REQUEST: ShelfToolRequestList["requests"][number] = {
     id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c02",
     content: { record: "idea", title: "Watch zod", notes: "It broke.", projectId: null },
@@ -243,6 +244,36 @@ describe("a create asked first in the background", () => {
     answerableUntil: "2027-01-02T10:00:00.000Z",
   };
   const ANSWER = `POST ${PATH}/creates/${REQUEST.id}/answer`;
+
+  it("says of a change, a drop and a Start which Task or Idea each is of", async () => {
+    const about = { id: "7c1f2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f", title: "Update vite" };
+    const contents: readonly ShelfToolWorkChangeContent[] = [
+      {
+        record: "change",
+        of: "idea",
+        ...about,
+        projectId: null,
+        change: { notes: { from: "", to: "It broke." } },
+      },
+      { record: "drop", of: "task", ...about, projectId: "the-office" },
+      { record: "start", of: "task", ...about, projectId: "the-office" },
+    ];
+    const requests = contents.map((content, index) => ({
+      ...REQUEST,
+      id: `0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c1${index}`,
+      content,
+    }));
+    const { page } = await opened(RUNS, <WaitingRequests tool={RUNS} />, {
+      [`GET ${PATH}/requests`]: () => ({ status: 200, body: { requests } }),
+    });
+    await until(() =>
+      expect([...page.querySelectorAll("li b")].map((row) => row.textContent)).toEqual([
+        "Asks to change the Idea “Update vite”",
+        "Asks to drop the Task “Update vite”",
+        "Asks to start the Task “Update vite”",
+      ]),
+    );
+  });
 
   it("is left waiting as its window closes, and goes once the user answers it", async () => {
     let requests = [REQUEST];

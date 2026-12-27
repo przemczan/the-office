@@ -547,7 +547,7 @@ function toHistoryEntryResponse(entry: HistoryEntry): HistoryResponse[number] {
     case "captured":
       return { kind: "captured", at, by, ...toolOf(entry.by) };
     case "edit":
-      return { kind: "edit", at, field: entry.field, by };
+      return { kind: "edit", at, field: entry.field, by, ...toolOf(entry.by) };
     case "attachment-removal":
       return { kind: "attachment-removal", at, name: entry.name, by };
     case "auto-mode":

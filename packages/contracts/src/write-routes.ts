@@ -232,6 +232,10 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
     specHeading: "2.19-tool-shelf.md#who-gives-access",
   },
   {
+    route: "POST /shelf-tools/:toolId/work-changes/:changeId/answer",
+    specHeading: "2.19-tool-shelf.md#who-gives-access",
+  },
+  {
     route: "POST /shelf-tools/:toolId/versions/:version/use-reviewed",
     specHeading: "2.19-tool-shelf.md#who-gives-access",
   },

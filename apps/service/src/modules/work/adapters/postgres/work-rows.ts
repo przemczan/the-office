@@ -27,6 +27,7 @@ import type { PullRequestEnd } from "../../domain/task-pull-request.js";
 import type {
   AttachmentRemoval,
   AutoModeChange,
+  EditedField,
   EditedRecord,
   RecordEdit,
 } from "../../domain/record-edits.js";
@@ -44,6 +45,7 @@ import {
   ideas,
   initiativePlanningThreads,
   initiatives,
+  laterRecordEdits,
   recordEdits,
   attachmentRemovals,
   autoModeChanges,
@@ -340,16 +342,25 @@ export async function keepEdits(
   edits: readonly RecordEdit[] | undefined,
 ): Promise<void> {
   if (!edits || edits.length === 0) return;
-  await transaction.insert(recordEdits).values(
-    edits.map(({ field, at, by }) => ({
-      recordKind: record.kind,
-      recordId: record.id,
-      field,
-      editedAt: at,
-      editedBy: toCauseRow(by),
-    })),
-  );
+  for (const table of [recordEdits, laterRecordEdits]) {
+    const kept = edits.filter(
+      ({ field }) => LATER_FIELDS.includes(field) === (table === laterRecordEdits),
+    );
+    if (kept.length === 0) continue;
+    await transaction.insert(table).values(
+      kept.map(({ field, at, by }) => ({
+        recordKind: record.kind,
+        recordId: record.id,
+        field,
+        editedAt: at,
+        editedBy: toCauseRow(by),
+      })),
+    );
+  }
 }
+
+/** The fields whose edits are kept in `later_record_edits`. */
+const LATER_FIELDS: readonly EditedField[] = ["tags", "dropped"];
 
 /** Keeps the Auto mode changes a change of a record made, in the change's transaction. */
 export async function keepAutoModeChanges(
@@ -430,17 +441,23 @@ export async function attachmentRemovalsOf(
   }));
 }
 
-/** The record's kept edits, in the order they were saved. */
+/** The record's kept edits, oldest first, those of each table in the order they were saved. */
 export async function editsOf(
   database: Database | Transaction,
   record: EditedRecord,
 ): Promise<RecordEdit[]> {
   if (!canBeRowId(record.id)) return [];
-  const rows = await database
-    .select()
-    .from(recordEdits)
-    .where(and(eq(recordEdits.recordKind, record.kind), eq(recordEdits.recordId, record.id)))
-    .orderBy(recordEdits.id);
+  const rows = [];
+  for (const table of [recordEdits, laterRecordEdits]) {
+    rows.push(
+      ...(await database
+        .select()
+        .from(table)
+        .where(and(eq(table.recordKind, record.kind), eq(table.recordId, record.id)))
+        .orderBy(table.id)),
+    );
+  }
+  rows.sort((one, other) => one.editedAt.getTime() - other.editedAt.getTime());
   return rows.map((row) => ({ field: row.field, at: row.editedAt, by: causeOf(row.editedBy) }));
 }
 
@@ -463,12 +480,20 @@ export async function stateChangesOf(
 }
 
 function toCauseRow(cause: StateChangeCause): StateChangeCauseRow {
+  if (cause.kind === "queue") {
+    const { queuedBy } = cause;
+    return { ...cause, queuedBy: queuedBy && toStarterRow(queuedBy) };
+  }
   return cause.kind === "tool" ? toCreatorRow(cause) : cause;
 }
 
-/** Who asked for a Start, from its row: Auto mode and a Routine as is, an Author through `authorOf`. */
+export function toStarterRow(starter: Starter): StarterRow {
+  return starter.kind === "tool" ? toCreatorRow(starter) : starter;
+}
+
+/** Who asked for a Start, from its row: Auto mode and a Routine as is, any other through `creatorOf`. */
 export function starterOf(row: StarterRow): Starter {
-  return row.kind === "auto-mode" || row.kind === "routine" ? row : authorOf(row);
+  return row.kind === "auto-mode" || row.kind === "routine" ? row : creatorOf(row);
 }
 
 function causeOf(row: StateChangeCauseRow): StateChangeCause {

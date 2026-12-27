@@ -128,7 +128,12 @@ export class ToolCreates implements OnModuleInit {
   private async tellAnswered(asked: AnsweredCreate, created: string | null): Promise<void> {
     if (asked.openedBy !== null) return;
     await this.events.publish(
-      new ShelfToolRequestAnswered(asked.toolId, asked.id, created, asked.causes),
+      new ShelfToolRequestAnswered(
+        asked.toolId,
+        asked.id,
+        { request: "create", created },
+        asked.causes,
+      ),
     );
   }
 

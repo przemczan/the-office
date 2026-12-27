@@ -1529,7 +1529,10 @@ export const REOPEN_TASK_ACTION = officeAction({
   subject: ({ taskId }) => ({ kind: "task", id: taskId }),
 });
 
-/** A field of a Task, an Idea or an Initiative whose edits its History keeps. */
+/**
+ * A field of a Task, an Idea or an Initiative whose edits its History keeps; `dropped` is an Idea's
+ * drop, as an Idea keeps no moves between states.
+ */
 export const editedFieldSchema = z.enum([
   "title",
   "description",
@@ -1540,6 +1543,8 @@ export const editedFieldSchema = z.enum([
   "notes",
   "project",
   "outcome",
+  "tags",
+  "dropped",
 ]);
 export type EditedField = z.infer<typeof editedFieldSchema>;
 
@@ -1570,6 +1575,7 @@ export const historyEntrySchema = z.discriminatedUnion("kind", [
     at: z.iso.datetime(),
     field: editedFieldSchema,
     by: z.string(),
+    tool: toolRefSchema.optional(),
   }),
   z.object({
     kind: z.literal("attachment-removal"),

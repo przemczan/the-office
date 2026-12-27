@@ -23,6 +23,10 @@ import {
   shelfToolThreadAndAttachmentCallSchemas,
   type ShelfToolThreadAndAttachmentAnswers,
 } from "./shelf-tool-threads-and-attachments.js";
+import {
+  shelfToolWorkChangeCallSchemas,
+  type ShelfToolWorkChangeAnswers,
+} from "./shelf-tool-work-changes.js";
 
 // The one channel between a Shelf tool and The Office (spec 2.19, "The way in"): each call a tool
 // makes, what it answers, and why it may be refused. `office.js` speaks it, and the service checks it.
@@ -80,6 +84,7 @@ export const shelfToolCallSchema = z.discriminatedUnion("call", [
   ...shelfToolThreadAndAttachmentCallSchemas,
   ...shelfToolInstalledAppCallSchemas,
   ...shelfToolCreateCallSchemas,
+  ...shelfToolWorkChangeCallSchemas,
   ...shelfToolQuestionCallSchemas,
   ...shelfToolFilesCallSchemas,
   ...shelfToolTellingCallSchemas,
@@ -94,6 +99,7 @@ export interface ShelfToolCallAnswers
     ShelfToolThreadAndAttachmentAnswers,
     ShelfToolInstalledAppAnswers,
     ShelfToolCreateAnswers,
+    ShelfToolWorkChangeAnswers,
     ShelfToolQuestionAnswers,
     ShelfToolFilesAnswers,
     ShelfToolTellingAnswers {
@@ -140,14 +146,14 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "secret-not-for-site",
   /** The user typed no value for the secret yet. */
   "secret-not-set",
-  /** The user answered Don't create it or Don't ask, or didn't answer. */
+  /** The user chose not to have it done, such as Don't create it, or didn't answer. */
   "asked-and-declined",
   /** An address no tool ever reaches, whatever it is allowed. */
   "address-refused",
   /** Past a limit of size, number or time. */
   "limit",
   "switched-off",
-  /** The fire alarm is on: ASAP nothing is created, and under any way no Installed app is read and nobody asked. */
+  /** The fire alarm is on: ASAP nothing is created or changed, and under any way no Installed app is read, nobody asked and no Task started. */
   "alarm",
   /** This is a test instance of The Office, which connects to no Server and runs no session. */
   "test-instance",
@@ -167,7 +173,7 @@ export const shelfToolCallRefusalCodeSchema = z.enum([
   "files-full",
   /** Its folder is gone, until the user has The Office make a new one; never a path inside it. */
   "files-gone",
-  /** The file isn't as the tool read it, or something is there it didn't know of. */
+  /** The file, Task or Idea isn't as the tool read it, or something is there it didn't know of. */
   "changed-since",
   /** The call itself is wrong: the tool's code needs a fix. */
   "wrong-call",

@@ -23,7 +23,11 @@ import {
 } from "../../api/shelf-tools.ts";
 import { useThisTabsShare } from "../../shell/page-bridge/use-shared-tab.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
-import { filesChangedWords, shelfToolLackWords } from "../../shell/shelf-tool-words.ts";
+import {
+  filesChangedWords,
+  shelfToolLackWords,
+  tokenCountWords,
+} from "../../shell/shelf-tool-words.ts";
 import { momentWords } from "../../shell/time.ts";
 import { useToast } from "../../shell/toasts.tsx";
 import { ToolMark } from "../../shell/tool-mark.tsx";
@@ -52,7 +56,7 @@ import {
 import { scheduleProblem } from "./schedule-words.ts";
 import { SecretsOfVersion } from "./secrets.tsx";
 import { OpenLimitList, SiteList, SiteRow } from "./site-rows.tsx";
-import { limitTyped, needTokenLimit, startingLimit, tokenCountWords } from "./token-limit-words.ts";
+import { limitTyped, needTokenLimit, startingLimit } from "./token-limit-words.ts";
 import { TokenLimitField } from "./token-limit.tsx";
 import {
   allowedAlready,
@@ -412,7 +416,12 @@ function ReviewDialog({
             )}
           </div>
           {accessGroupsOf(asked)
-            .filter(({ key, rows }) => rows.length > 0 || (key === "sends" && newSites.length > 0))
+            .filter(
+              ({ key, rows }) =>
+                rows.length > 0 ||
+                (key === "sends" && newSites.length > 0) ||
+                (key === "asks" && needsLimit),
+            )
             .map((group) => (
               <div key={group.key} className="tool-review-group">
                 <h4>{group.title}</h4>

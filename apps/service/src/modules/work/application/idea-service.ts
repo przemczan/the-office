@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { moveAttachment } from "../domain/attachment-changes.js";
-import type { Author, Creator } from "../domain/author.js";
+import type { Author, Creator, ToolCreator } from "../domain/author.js";
 import { newIdeaProblems, type Idea, type IdeaEdit, type NewIdea } from "../domain/idea.js";
 import {
   captureIdea,
@@ -25,6 +25,7 @@ import {
   type RecordEdit,
 } from "../domain/record-edits.js";
 import type { Task } from "../domain/task.js";
+import { changeIdeaByTool, dropIdeaByTool, type ToolIdeaChange } from "../domain/tool-changes.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
 import { KnownProjects } from "../ports/known-projects.js";
 import { RecordEdits } from "../ports/record-edits.js";
@@ -182,8 +183,36 @@ export class IdeaService {
     return shaped.taskCreated.task;
   }
 
-  async drop(id: string): Promise<Idea> {
-    return this.update(id, (idea) => dropIdea(idea, new Date()));
+  /** Drops the Idea, by `by`, kept in its History. */
+  async drop(id: string, by: Author): Promise<Idea> {
+    return this.update(id, (idea) => withIdeaEdits(dropIdea(idea, new Date()), idea, by));
+  }
+
+  /**
+   * What a Shelf tool changes of the Idea, only while it is new (spec 2.19.1, "Changing work"), kept
+   * in its History as the tool's. Throws `ChangedSince` when a field isn't as the tool read it.
+   */
+  async changeByTool(id: string, change: ToolIdeaChange, tool: ToolCreator): Promise<Idea> {
+    return this.update(id, (idea) => changeIdeaByTool(idea, change, tool, new Date()));
+  }
+
+  /** The Idea as it is, refused as `changeByTool` would refuse the change now; it saves nothing. */
+  async checkChangeByTool(id: string, change: ToolIdeaChange, tool: ToolCreator): Promise<Idea> {
+    const idea = await this.read(id);
+    changeIdeaByTool(idea, change, tool, new Date());
+    return idea;
+  }
+
+  /** Drops the Idea for a Shelf tool, only while it is new. */
+  async dropByTool(id: string, tool: ToolCreator): Promise<Idea> {
+    return this.update(id, (idea) => dropIdeaByTool(idea, tool, new Date()));
+  }
+
+  /** The Idea as it is, refused as `dropByTool` would refuse its drop now. */
+  async checkDropByTool(id: string, tool: ToolCreator): Promise<Idea> {
+    const idea = await this.read(id);
+    dropIdeaByTool(idea, tool, new Date());
+    return idea;
   }
 
   async restore(id: string): Promise<Idea> {

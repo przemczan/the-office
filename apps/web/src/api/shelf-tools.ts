@@ -22,6 +22,7 @@ import {
   shelfToolTokensTodaySchema,
   type AnswerShelfToolCreate,
   type AnswerShelfToolQuestion,
+  type AnswerShelfToolWorkChange,
   type GiveShelfToolAccess,
   type SetShelfToolInstalledApps,
   type SetShelfToolPeople,
@@ -326,8 +327,9 @@ export function callForShelfTool(
 }
 
 /**
- * Answers what the tool asked first, a create or a question, a user's alone to answer, and gives
- * what the tool's waiting call hears. It outlives the page, as leaving the page declines what still waits.
+ * Answers what the tool asked first, a create, a question or a change of work, a user's alone to
+ * answer, and gives what the tool's waiting call hears. It outlives the page, as leaving the page
+ * declines what still waits.
  */
 export function answerShelfToolRequest(
   toolId: string,
@@ -337,6 +339,10 @@ export function answerShelfToolRequest(
   if (content.record === "question") {
     const answer: AnswerShelfToolQuestion = { ask: allow };
     return sendAnswer(`${toolPath(toolId)}/questions/${encodeURIComponent(id)}/answer`, answer);
+  }
+  if (content.record === "change" || content.record === "drop" || content.record === "start") {
+    const answer: AnswerShelfToolWorkChange = { allow };
+    return sendAnswer(`${toolPath(toolId)}/work-changes/${encodeURIComponent(id)}/answer`, answer);
   }
   const answer: AnswerShelfToolCreate = { create: allow };
   return sendAnswer(`${toolPath(toolId)}/creates/${encodeURIComponent(id)}/answer`, answer);

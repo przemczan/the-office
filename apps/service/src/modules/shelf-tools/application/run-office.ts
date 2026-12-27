@@ -20,6 +20,7 @@ import { SiteNotNamed, type ToolCall, type ToolRequestAnswer } from "../domain/t
 import type { SecretCount } from "../domain/tool-secret.js";
 import { CreateAskedFirst } from "../domain/tool-create.js";
 import { QuestionAskedFirst } from "../domain/tool-question.js";
+import { WorkChangeAskedFirst } from "../domain/tool-work-change.js";
 import { changeMade, isFilesCall } from "../domain/tool-file.js";
 import type { BackgroundOffice } from "../ports/background-containers.js";
 import type { OpenedTool, ToolCalls } from "./tool-calls.js";
@@ -85,7 +86,11 @@ export class RunOffice implements BackgroundOffice {
     if (call.call === "fetch") return this.fetch(call);
     const answer = await this.calls.answer(this.run, call);
     // Nobody is there to answer, so it isn't waited for: an event tells of the answer.
-    if (answer instanceof CreateAskedFirst || answer instanceof QuestionAskedFirst) {
+    if (
+      answer instanceof CreateAskedFirst ||
+      answer instanceof QuestionAskedFirst ||
+      answer instanceof WorkChangeAskedFirst
+    ) {
       return { waiting: answer.id };
     }
     if (isRead(call)) this.countReads(READ_KINDS[call.call], recordsIn(answer));

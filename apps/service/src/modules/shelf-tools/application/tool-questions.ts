@@ -272,7 +272,7 @@ export class ToolQuestions implements OnModuleInit {
 
   private async refuseUsedUp(tool: ShelfTool): Promise<never> {
     await this.tokens.tellUsedUp(tool);
-    throw new ToolCallRefused("limit", tokenLimitWords(tool.tokenLimit ?? 0));
+    throw new ToolCallRefused("limit", tokenLimitWords(tool.tokenLimit ?? 0, "asks"));
   }
 
   /** Puts what the tool's record already has as put, and takes that back when it isn't. */

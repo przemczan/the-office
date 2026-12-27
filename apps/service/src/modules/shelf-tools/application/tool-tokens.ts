@@ -4,15 +4,21 @@ import { toolBehind, type ToolBehind } from "../../../platform/events/tool-behin
 import { officeDayBounds, officeDayOf } from "../../../platform/office-day.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { ShelfToolNotFound } from "../domain/shelf-tool-refused.js";
-import { ShelfToolRecordChanged, ShelfToolTokenLimitReached } from "../domain/shelf-tool-events.js";
+import {
+  ShelfToolRecordChanged,
+  ShelfToolTokenLimitRaised,
+  ShelfToolTokenLimitReached,
+} from "../domain/shelf-tool-events.js";
 import type { ShelfTool } from "../domain/shelf-tool.js";
 import { oldestRefusalKept } from "../domain/tool-create.js";
 import {
+  heldAtTokenLimitWords,
   startAtTokenLimitWords,
   type ThreadCount,
   type UsedByEntry,
 } from "../domain/tool-tokens.js";
 import { OfficePeople } from "../ports/office-people.js";
+import { OfficeQueue, type HoldOfStarts } from "../ports/office-queue.js";
 import { OfficeWork } from "../ports/office-records.js";
 import { ShelfToolRepository } from "../ports/shelf-tool-repository.js";
 import { ToolTokensRepository } from "../ports/tool-tokens-repository.js";
@@ -34,8 +40,8 @@ export interface TokensToday {
 
 /**
  * What each tool uses of its day (spec §2.19.1, "The daily token limit"): the questions it puts and
- * the Tasks people start in their Threads, counted on the day they are used. A Task counts from its
- * Start there until it is Done or Dropped, or a user starts it over or reopens it.
+ * the Tasks it starts, or people in their Threads, counted on the day they are used. A Task counts
+ * from that Start until it is Done or Dropped, or a user starts it over or reopens it.
  */
 @Injectable()
 export class ToolTokens implements OnModuleInit {
@@ -47,12 +53,15 @@ export class ToolTokens implements OnModuleInit {
     private readonly tokens: ToolTokensRepository,
     private readonly work: OfficeWork,
     private readonly people: OfficePeople,
+    private readonly queue: OfficeQueue,
     private readonly events: EventBus,
     private readonly schedule: Schedule,
   ) {}
 
   onModuleInit(): void {
     this.people.holdStartsBy((toolId) => this.refusalOfStart(toolId));
+    this.queue.holdStartsBy((toolId) => this.holdOfQueued(toolId));
+    this.events.subscribe(ShelfToolTokenLimitRaised, () => this.queue.release());
     this.schedule.daily(OLD_TOKENS_SWEEP, () => {
       const oldest = oldestRefusalKept(this.schedule.now());
       return this.tokens.deleteBefore(officeDayOf(oldest), oldest);
@@ -83,6 +92,13 @@ export class ToolTokens implements OnModuleInit {
     return startAtTokenLimitWords(tool.name, tool.tokenLimit);
   }
 
+  /** What holds the Tasks the tool queued: it used its tokens for today. One with no limit holds none. */
+  private async holdOfQueued(toolId: string): Promise<HoldOfStarts | undefined> {
+    const tool = await this.tools.find(toolId);
+    if (!tool || tool.tokenLimit === null || !(await this.isUsedUp(tool))) return undefined;
+    return { ...heldAtTokenLimitWords(tool.name), until: this.dayBounds().end };
+  }
+
   /** Tells that the tool used its limit, once an office day, and its page to show it so. */
   async tellUsedUp({ id, name, tokenLimit }: ShelfTool): Promise<void> {
     if (tokenLimit === null || !(await this.tokens.markLimitTold(id, this.today()))) return;
@@ -94,8 +110,7 @@ export class ToolTokens implements OnModuleInit {
     const tool = await this.tools.find(toolId);
     if (!tool || tool.removed) throw new ShelfToolNotFound(toolId);
     const day = this.today();
-    const bounds = officeDayBounds(day);
-    if (!bounds) throw new Error("Today is always an office day.");
+    const bounds = this.dayBounds();
     const usedBy = await this.tokens.usedBy(toolId, day);
     return {
       used: await this.tokens.usedOn(toolId, day),
@@ -111,7 +126,7 @@ export class ToolTokens implements OnModuleInit {
     };
   }
 
-  /** A Task joined the queue: Start asked for in a Thread a tool started counts from here. */
+  /** A Task joined the queue: a Start by a tool, or in a Thread it started, counts from here. */
   async taskQueued(taskId: string, at: Date): Promise<void> {
     const tool = toolBehind();
     if (!tool) return;
@@ -136,6 +151,12 @@ export class ToolTokens implements OnModuleInit {
   /** The Task is Done or Dropped, or a user started it over or reopened it. */
   async taskEnded(taskId: string, at: Date): Promise<void> {
     await this.tokens.endTask(taskId, at);
+  }
+
+  private dayBounds(): NonNullable<ReturnType<typeof officeDayBounds>> {
+    const bounds = officeDayBounds(this.today());
+    if (!bounds) throw new Error("Today is always an office day.");
+    return bounds;
   }
 
   private today(): string {

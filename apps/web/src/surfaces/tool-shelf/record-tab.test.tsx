@@ -5,6 +5,7 @@ import type {
   ShelfToolRecordNotification,
   ShelfToolRecordQuestion,
   ShelfToolRecordSecret,
+  ShelfToolRecordWorkChange,
 } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -235,6 +236,75 @@ describe("the Record tab", () => {
     expect(item?.querySelector("bdi")?.textContent).toContain("“Sum up the day.…”");
     expect(item?.querySelector("small")?.textContent).toContain(line);
     for (const words of details) expect(open(page)).toContain(words);
+  });
+
+  const change = { title: { from: "Update vite", to: "Update vite to 7.2.5" } };
+  it.each<[Partial<ShelfToolRecordWorkChange>, string, string, readonly string[]]>([
+    [
+      { state: "made", change },
+      "Changed the Task “Update vite”",
+      "Version 7, in the background",
+      ["TitleBeforeUpdate viteAfterUpdate vite to 7.2.5"],
+    ],
+    [
+      { state: "asked", change },
+      "Asked to change the Task “Update vite”",
+      "Not answered",
+      ["As it would beUpdate vite to 7.2.5"],
+    ],
+    [
+      { state: "declined", record: "drop", of: "idea", answered: by },
+      "Asked to drop the Idea “Update vite”",
+      "Declined by Marta",
+      ["Marta declined it"],
+    ],
+    [
+      { state: "made", record: "start", answered: by },
+      "Started the Task “Update vite”",
+      "Allowed by Marta",
+      ["Marta allowed it"],
+    ],
+    [
+      { state: "refused", record: "start", refusal: "It isn't Ready.", times: 3 },
+      "Refused: starting the Task “Update vite”",
+      "It isn't Ready. 3 times.",
+      ["It isn't Ready.", "the last of 3 times"],
+    ],
+    [
+      { state: "refused", title: null, recordId: "no-task", refusal: "There is none." },
+      "Refused: changing a Task it can't reach",
+      "There is none.",
+      ["Taskno-task"],
+    ],
+  ])("says how a change of work went: %o", async (over, title, line, details) => {
+    const changed: ShelfToolRecordWorkChange = {
+      kind: "work-change",
+      id: "0d8c7a4e-3f51-4a0e-8b57-6a2f1f0f9c10",
+      record: "change",
+      of: "task",
+      recordId: TASK_ID,
+      title: "Update vite",
+      change: null,
+      state: "made",
+      version: 7,
+      openedBy: null,
+      times: 1,
+      answered: null,
+      refusal: null,
+      ...at("2025-12-24T10:00:00"),
+      ...over,
+    };
+    stubService({ [RECORD]: () => ({ status: 200, body: { entries: [changed], next: null } }) });
+    const { page } = await openRecord();
+    await until(() => expect(open(page)).toContain(title));
+    const item = page.querySelector(".tool-record-item");
+    expect(item?.querySelector("bdi")?.textContent).toBe(title);
+    expect(item?.querySelector("small")?.textContent).toBe(line);
+    expect(item?.hasAttribute("data-refused")).toBe(changed.state === "refused");
+    for (const words of details) expect(open(page)).toContain(words);
+    const link = page.querySelector(".tool-record-entry dd a")?.getAttribute("href");
+    const address = changed.of === "task" ? `/tasks/${TASK_ID}` : `/work/ideas?idea=${TASK_ID}`;
+    expect(link).toBe(changed.title === null ? undefined : address);
   });
 
   it("says that a refused question was empty", async () => {

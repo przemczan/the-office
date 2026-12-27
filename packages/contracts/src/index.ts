@@ -54,6 +54,7 @@ export * from "./shelf-tool-repository.js";
 export * from "./shelf-tool-requests.js";
 export * from "./shelf-tool-schedule.js";
 export * from "./shelf-tool-threads-and-attachments.js";
+export * from "./shelf-tool-work-changes.js";
 export * from "./shelf-tools.js";
 export * from "./skills.js";
 export * from "./stage-context-limits.js";

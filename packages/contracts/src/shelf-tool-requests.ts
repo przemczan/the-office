@@ -1,20 +1,23 @@
 import { z } from "zod";
 import { shelfToolCreateContentSchema } from "./shelf-tool-creates.js";
 import { shelfToolQuestionContentSchema } from "./shelf-tool-questions.js";
+import { shelfToolWorkChangeContentSchema } from "./shelf-tool-work-changes.js";
 
 // What a Shelf tool may do only once the user answered, its access being Asked first (spec 2.19,
-// "The access list"): an Idea or a Task it creates, and a question it puts to a person.
+// "The access list"): an Idea or a Task it creates, changes, drops or starts, and a question it puts
+// to a person.
 
 /** What the tool asks for, whole, by the `record` it is about. */
 export const shelfToolRequestContentSchema = z.discriminatedUnion("record", [
   ...shelfToolCreateContentSchema.options,
   shelfToolQuestionContentSchema,
+  ...shelfToolWorkChangeContentSchema.options,
 ]);
 export type ShelfToolRequestContent = z.infer<typeof shelfToolRequestContentSchema>;
 
 /**
  * A request the user answers first, which The Office's page shows over the tool, never the tool
- * itself. A create is answered at its own route, a question at its own.
+ * itself. A create, a question and a change of work are each answered at a route of their own.
  */
 export const shelfToolRequestSchema = z.object({
   id: z.uuid(),

@@ -1136,7 +1136,7 @@ export class WorkOfficeActions implements OnModuleInit {
   private dropIdea(): AnyWorkActionHandler {
     return handler({
       action: DROP_IDEA_ACTION,
-      handle: ({ ideaId }) => this.ideas.drop(ideaId),
+      handle: ({ ideaId }, by) => this.ideas.drop(ideaId, by),
       response: async (idea: Idea) => toIdeaResponse(idea),
       words: async (idea) => `The Idea "${idea.title}" is Dropped now.`,
     });

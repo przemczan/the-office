@@ -35,8 +35,7 @@ Covers: Now (the home), Needs you (the Off-board Task failed card among it) and 
 - **Ready to publish**: a Routine's Task that waits before publishing, as a Gate, in Auto mode too ([2.20](../2.20-routines.md#the-wait-before-publishing)).
 - A card on a Routine's Task, a failed run's Decision among them, names the Routine beside its Project chip ([2.20](../2.20-routines.md#a-failed-run)).
 - A **Stand-in choice**: The Office's own Decision on the Stages Paused by a used-up usage window whose context is over Settings › Engines' size; one card for all of them, its rows read from `GET /stand-in-choices` and narrowed by each Task's Project. Each row has **Switch now** and, with two or more, **Switch all now**; each run's result shows beside its row while the row is still listed.
-- A **tool's version that waits** and a **tool's request** from the background, to create a Task or an Idea or to put a question to a person, each a card named after the tool, answered here ([tool-shelf.md](tool-shelf.md#elsewhere)); Office-wide, so shown whatever the Project filter.
-  - Designed, not built yet: a tool's request to change or start a Task, alike.
+- A **tool's version that waits** and a **tool's request** from the background, to create, change or drop a Task or an Idea, to start a Task or to put a question to a person, each a card named after the tool, answered here ([tool-shelf.md](tool-shelf.md#elsewhere)); Office-wide, so shown whatever the Project filter.
 - **What waits in a Thread a tool started**, a Decision or a held call: a card "In a Thread the tool <name> started with <person>", since when, and **Open the Thread**, where it is answered. It is here until a user writes in that Thread, and shown whatever the Project filter ([2.7](../2.7-notifications.md#a-decision-in-a-chat-isnt-in-needs-you)).
 - Counted once in the tab and the strip.
 - An Experiment never waits on the user, so it has no item here ([2.21](../2.21-experiments.md#what-ends-it)).

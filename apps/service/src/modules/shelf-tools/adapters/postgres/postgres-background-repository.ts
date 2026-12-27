@@ -20,6 +20,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
+import type { RequestOutcome } from "../../domain/shelf-tool-events.js";
 import {
   EVENT_TRIES,
   FAILED_RUNS_IN_A_ROW,
@@ -476,7 +477,8 @@ function eventsAre(toolId: string, events: readonly Pick<EventRow, "id">[]) {
 }
 
 /** The event as a tool gets it, without the fields its kind has none of. */
-function eventOf({ id, kind, record, at, from, to, created, outcome, answer, dueTimes }: EventRow) {
+function eventOf(row: EventRow) {
+  const { id, kind, record, at, from, to, outcome, answer, dueTimes } = row;
   return {
     id,
     kind,
@@ -484,9 +486,16 @@ function eventOf({ id, kind, record, at, from, to, created, outcome, answer, due
     at,
     ...(from !== null && { from }),
     ...(to !== null && { to }),
-    ...(kind === "request.answered" && { created }),
+    ...(kind === "request.answered" && requestOutcomeOf(row)),
     ...(outcome !== null && { outcome }),
     ...(answer !== null && { answer }),
     ...(dueTimes !== null && { dueTimes }),
   };
+}
+
+/** The release before kept creates alone, with no `request`. */
+function requestOutcomeOf({ request, created, about }: EventRow): RequestOutcome {
+  return request === null || request === "create"
+    ? { request: "create", created }
+    : { request, about };
 }

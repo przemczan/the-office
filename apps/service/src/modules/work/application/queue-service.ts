@@ -21,6 +21,7 @@ import {
   releaseQueue,
   type QueuedTask,
   type QueueReordering,
+  type ToolStartHold,
 } from "../domain/queue.js";
 import type { QueueTarget, QueueTie, TiedInQueue } from "../domain/queue-order.js";
 import {
@@ -44,6 +45,7 @@ import { TaskRepository } from "../ports/task-repository.js";
 import { blockingTasks } from "../domain/task-dependencies.js";
 import { StartService } from "./start-service.js";
 import { StartConditionsReader } from "./start-conditions.js";
+import { ToolStartHolds } from "./tool-start-holds.js";
 import { StartsSinceReading } from "./starts-since-reading.js";
 import { UsageEstimates } from "./usage-estimates.js";
 
@@ -88,6 +90,7 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
     private readonly schedule: Schedule,
     private readonly starts: StartService,
     private readonly usageEstimates: UsageEstimates,
+    private readonly toolStartHolds: ToolStartHolds,
   ) {}
 
   onModuleInit(): void {
@@ -163,10 +166,11 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
    * those whose turn met a reason that refuses Start. While the fire alarm is on, each waits.
    */
   async release(): Promise<void> {
-    const { conditions, estimatesAtStart } = await this.readQueued();
+    const { conditions, estimatesAtStart, toolHolds } = await this.readQueued();
     const { started, startedEstimates, refused, reasonsChanged, capResets } =
       await this.queue.release(
-        (queue, held) => releaseQueue(queue, held, (taskId) => conditions.get(taskId)),
+        (queue, held) =>
+          releaseQueue(queue, { ...held, toolHolds }, (taskId) => conditions.get(taskId)),
         estimatesAtStart,
       );
     const startedAt = this.schedule.now();
@@ -294,16 +298,24 @@ export class QueueService implements OnModuleInit, OnModuleDestroy {
   private async readQueued(): Promise<{
     readonly conditions: Map<string, StartConditions>;
     readonly estimatesAtStart: EstimatesAtStart;
+    readonly toolHolds: ReadonlyMap<string, ToolStartHold>;
   }> {
-    const taskIds = (await this.queue.list()).map(({ taskId }) => taskId);
-    if (taskIds.length === 0) return { conditions: new Map(), estimatesAtStart: new Map() };
+    const queue = await this.queue.list();
+    if (queue.length === 0) {
+      return { conditions: new Map(), estimatesAtStart: new Map(), toolHolds: new Map() };
+    }
+    const taskIds = queue.map(({ taskId }) => taskId);
+    const toolIds = queue.flatMap(({ queuedBy }) =>
+      queuedBy.kind === "tool" ? [queuedBy.tool.toolId] : [],
+    );
     const byId = new Map((await this.tasks.findAll(taskIds)).map((task) => [task.id, task]));
     const queued = taskIds.flatMap((taskId) => byId.get(taskId) ?? []);
-    const [conditions, estimatesAtStart] = await Promise.all([
+    const [conditions, estimatesAtStart, toolHolds] = await Promise.all([
       this.conditions.ofEach(queued),
       // A Parked Task's resume keeps the estimate its Start saved.
       this.usageEstimates.estimatesAtStart(queued.filter(({ state }) => state !== "parked")),
+      this.toolStartHolds.of(new Set(toolIds)),
     ]);
-    return { conditions, estimatesAtStart };
+    return { conditions, estimatesAtStart, toolHolds };
   }
 }

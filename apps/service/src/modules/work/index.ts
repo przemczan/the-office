@@ -79,6 +79,8 @@ export { TaskRecords } from "./application/task-records.js";
 export type { EngineStandIn } from "./domain/stand-ins-at-start.js";
 export { TaskParks, type TaskParkRefusals } from "./application/task-parks.js";
 export { TaskStageEdits, type TaskStageEditLookup } from "./application/task-stage-edits.js";
+export { ToolStartHolds, type ToolStartHoldLookup } from "./application/tool-start-holds.js";
+export type { ToolStartHold } from "./domain/queue.js";
 export {
   TaskWorktreeReleases,
   WorktreeReleaseRefused,
@@ -99,6 +101,14 @@ export {
   type TaskEngineLevels,
   type TaskEngineMove,
 } from "./application/task-engine-checks.js";
+export {
+  ChangedSince,
+  type FieldChange,
+  type ToolIdeaChange,
+  type ToolTaskChange,
+} from "./domain/tool-changes.js";
+export type { ToolCreator } from "./domain/author.js";
+export { StartService } from "./application/start-service.js";
 export { TaskService } from "./application/task-service.js";
 export { WorkEngineLevels } from "./adapters/people/work-engine-levels.js";
 export { ConversationsThreadTurns } from "./adapters/conversations/conversations-thread-turns.js";

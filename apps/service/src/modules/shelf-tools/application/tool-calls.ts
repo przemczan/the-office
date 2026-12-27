@@ -46,6 +46,7 @@ import { ToolFileCalls } from "./tool-file-calls.js";
 import { ToolNotifications } from "./tool-notifications.js";
 import { ToolQuestions } from "./tool-questions.js";
 import { ToolSecrets } from "./tool-secrets.js";
+import { ToolWorkChanges } from "./tool-work-changes.js";
 
 /** Which tool calls, in The Office's own words: nothing a tool sends names a tool. */
 export interface OpenedTool {
@@ -81,6 +82,7 @@ export class ToolCalls {
     private readonly threadsAndAttachments: ThreadAndAttachmentReads,
     private readonly installedApps: InstalledAppReads,
     private readonly creates: ToolCreates,
+    private readonly workChanges: ToolWorkChanges,
     private readonly questions: ToolQuestions,
     private readonly refusedSites: RefusedSites,
     private readonly secrets: ToolSecrets,
@@ -93,7 +95,7 @@ export class ToolCalls {
     this.requestLimits = new RequestLimits(() => schedule.now());
   }
 
-  /** What the user answers first is answered with `CreateAskedFirst` or `QuestionAskedFirst`, which aren't for the tool. */
+  /** What the user answers first is answered with `CreateAskedFirst`, `WorkChangeAskedFirst` or `QuestionAskedFirst`, which aren't for the tool. */
   async answer(opened: OpenedTool, call: ToolCall): Promise<unknown> {
     switch (call.call) {
       case "data.get":
@@ -113,6 +115,10 @@ export class ToolCalls {
       case "create": {
         const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
         return this.creates.create({ toolId, version, openedBy, causes }, call.content);
+      }
+      case "work-change": {
+        const { toolId, version, openedBy, causes = this.toldCauses.of(toolId) } = opened;
+        return this.workChanges.make({ toolId, version, openedBy, causes }, call.asked);
       }
       case "people.list":
         return this.listPeople(opened);

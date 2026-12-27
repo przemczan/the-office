@@ -9,6 +9,7 @@ import type { ToolFilesEntry } from "../domain/tool-folder.js";
 import type { ToolNotificationEntry } from "../domain/tool-notification.js";
 import type { ToolQuestionEntry } from "../domain/tool-question.js";
 import type { SecretUseEntry } from "../domain/tool-secret.js";
+import type { WorkChangeEntry } from "../domain/tool-work-change.js";
 import { BackgroundRepository } from "../ports/background-repository.js";
 import { RefusedSitesRepository } from "../ports/refused-sites-repository.js";
 import { SecretUsesRepository } from "../ports/secret-uses-repository.js";
@@ -17,6 +18,7 @@ import { ToolCreatesRepository } from "../ports/tool-creates-repository.js";
 import { ToolFileChangesRepository } from "../ports/tool-file-changes-repository.js";
 import { ToolNotificationsRepository } from "../ports/tool-notifications-repository.js";
 import { ToolQuestionsRepository } from "../ports/tool-questions-repository.js";
+import { ToolWorkChangesRepository } from "../ports/tool-work-changes-repository.js";
 
 export const OLD_RUNS_SWEEP = "delete old background runs from the tools' records";
 const ENTRIES_A_PAGE = 50;
@@ -29,7 +31,8 @@ export type RecordEntry =
   | { readonly kind: "question"; readonly question: ToolQuestionEntry }
   | { readonly kind: "refused-site"; readonly refusedSite: RefusedSiteEntry }
   | { readonly kind: "run"; readonly run: ToolRun }
-  | { readonly kind: "secret"; readonly use: SecretUseEntry };
+  | { readonly kind: "secret"; readonly use: SecretUseEntry }
+  | { readonly kind: "work-change"; readonly workChange: WorkChangeEntry };
 
 /** What a tool did, newest first, which nobody edits (spec §2.19, "The record"). */
 @Injectable()
@@ -42,6 +45,7 @@ export class ToolRecord implements OnModuleInit {
     private readonly fileChanges: ToolFileChangesRepository,
     private readonly notifications: ToolNotificationsRepository,
     private readonly questions: ToolQuestionsRepository,
+    private readonly workChanges: ToolWorkChangesRepository,
     private readonly background: BackgroundRepository,
     private readonly schedule: Schedule,
   ) {}
@@ -61,16 +65,25 @@ export class ToolRecord implements OnModuleInit {
   ): Promise<{ readonly entries: readonly RecordEntry[]; readonly next: RecordPlace | null }> {
     await this.refuseUnlessOnShelf(toolId);
     // One past the page tells whether another follows, whichever of them it is.
-    const [creates, refusedSites, secretUses, fileChanges, notifications, questions, runs] =
-      await Promise.all([
-        this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.secretUses.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.fileChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.notifications.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.questions.newest(toolId, after, ENTRIES_A_PAGE + 1),
-        this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
-      ]);
+    const [
+      creates,
+      refusedSites,
+      secretUses,
+      fileChanges,
+      notifications,
+      questions,
+      workChanges,
+      runs,
+    ] = await Promise.all([
+      this.creates.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.refusedSites.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.secretUses.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.fileChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.notifications.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.questions.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.workChanges.newest(toolId, after, ENTRIES_A_PAGE + 1),
+      this.background.newest(toolId, after, ENTRIES_A_PAGE + 1),
+    ]);
     const read: RecordEntry[] = [
       ...creates.map((create) => ({ kind: "create", create }) as const),
       ...refusedSites.map((refusedSite) => ({ kind: "refused-site", refusedSite }) as const),
@@ -78,6 +91,7 @@ export class ToolRecord implements OnModuleInit {
       ...fileChanges.map((changes) => ({ kind: "files", changes }) as const),
       ...notifications.map((notification) => ({ kind: "notification", notification }) as const),
       ...questions.map((question) => ({ kind: "question", question }) as const),
+      ...workChanges.map((workChange) => ({ kind: "work-change", workChange }) as const),
       ...runs.map((run) => ({ kind: "run", run }) as const),
     ];
     const newest = read.toSorted((one, other) => newestFirst(placeOf(one), placeOf(other)));
@@ -116,6 +130,8 @@ function placeOf(entry: RecordEntry): RecordPlace {
       return { at: entry.run.startedAt, id: entry.run.id };
     case "secret":
       return { at: entry.use.at, id: entry.use.id };
+    case "work-change":
+      return { at: entry.workChange.at, id: entry.workChange.id };
   }
 }
 

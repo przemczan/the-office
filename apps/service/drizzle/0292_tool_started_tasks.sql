@@ -1,0 +1,1 @@
+ALTER TABLE "shelf_tool_started_tasks" ALTER COLUMN "question_id" DROP NOT NULL;

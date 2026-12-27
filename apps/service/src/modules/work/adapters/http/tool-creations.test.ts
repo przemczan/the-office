@@ -74,3 +74,42 @@ describe("what a Shelf tool creates", () => {
     ]);
   });
 });
+
+describe("what a Shelf tool changes", () => {
+  it("names the tool in the Task's History, its Tags too", async () => {
+    const tasks = work.app.get(TaskService);
+    const { id } = await tasks.create(
+      { title: "Old", description: "", projectId: `project-${randomUUID()}`, priority: "normal" },
+      { kind: "user", user: null },
+    );
+    await tasks.changeByTool(
+      id,
+      { title: { from: "Old", to: "New" }, tags: { from: [], to: ["vite"] } },
+      RADAR,
+    );
+    await tasks.dropByTool(id, RADAR);
+
+    const history = historySchema.parse(await read(`/tasks/${id}/history`));
+    expect(history.slice(1)).toEqual([
+      expect.objectContaining({ kind: "edit", field: "title", by: BY_RADAR, tool: RADAR.tool }),
+      expect.objectContaining({ kind: "edit", field: "tags", by: BY_RADAR, tool: RADAR.tool }),
+      expect.objectContaining({ kind: "state-change", to: "dropped", by: BY_RADAR }),
+    ]);
+  });
+
+  it("names the tool that dropped an Idea in its History", async () => {
+    const ideas = work.app.get(IdeaService);
+    const { id } = await ideas.capture(
+      { title: "Try Bun", notes: "", projectId: undefined },
+      { kind: "user", user: null },
+    );
+    await ideas.dropByTool(id, RADAR);
+
+    expect(historySchema.parse(await read(`/ideas/${id}/history`)).at(-1)).toMatchObject({
+      kind: "edit",
+      field: "dropped",
+      by: BY_RADAR,
+      tool: RADAR.tool,
+    });
+  });
+});

@@ -46,6 +46,8 @@ const EVENTS = [
   event(3, { kind: "initiative.state-changed", from: "active", to: "done" }),
   event(4, { kind: "idea.captured" }),
   event(5, { kind: "request.answered", created: null }),
+  event(6, { kind: "request.answered", request: "change", about: "record-1" }),
+  event(7, { kind: "request.answered", request: "start", about: null }),
 ];
 const RUN: ShelfToolRecordRun = {
   kind: "run",
@@ -112,7 +114,10 @@ describe("a background run in the record", () => {
       "Secrets used",
       "Prices key",
       "12 written, 2 deleted",
-      "The second for 1 of its 5 events",
+      "Request to create answered, nothing created",
+      "Request to change answered, changed or dropped",
+      "Request to start answered, nothing started",
+      "The second for 1 of its 7 events",
       "1 event skipped",
       "2 events dropped",
       "4 events left out",
@@ -128,6 +133,8 @@ describe("a background run in the record", () => {
       "/work/initiatives/record-3",
       "/work/ideas?idea=record-4",
       `/tools/${TOOL_ID}/record/record-5`,
+      `/tools/${TOOL_ID}/record/record-6`,
+      `/tools/${TOOL_ID}/record/record-7`,
     ]);
   });
 

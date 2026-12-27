@@ -93,7 +93,7 @@ export class ToolEvents implements OnModuleInit {
   private async requestAnswered({
     toolId,
     requestId,
-    created,
+    outcome,
     causes,
     occurredAt,
   }: ShelfToolRequestAnswered): Promise<void> {
@@ -104,7 +104,7 @@ export class ToolEvents implements OnModuleInit {
       kind: "request.answered",
       record: requestId,
       at: occurredAt,
-      created,
+      ...outcome,
       projectIds: [],
       causes,
     });
@@ -143,10 +143,12 @@ export class ToolEvents implements OnModuleInit {
     this.runs.wake();
   }
 
-  /** The tools behind a change a person makes in a Thread a tool started. */
+  /** The tools behind a change a tool makes, or a person in a Thread a tool started. */
   private async causesBehind(): Promise<readonly string[]> {
     const behind = toolBehind();
-    return behind ? [behind.toolId, ...(await this.questions.causesOf(behind.questionId))] : [];
+    if (!behind) return [];
+    const { toolId, questionId, causes = [] } = behind;
+    return [toolId, ...(questionId === null ? causes : await this.questions.causesOf(questionId))];
   }
 
   private async tell({ tool }: ListeningTool, event: OfficeEvent): Promise<void> {

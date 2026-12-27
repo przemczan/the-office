@@ -167,7 +167,7 @@ describe("WaitService's ready reads", () => {
     });
     expect(ids(ready)).not.toContain(neverWaited.id);
 
-    await work.app.get(IdeaService).drop(darkMode.id);
+    await work.app.get(IdeaService).drop(darkMode.id, ANN_LEE);
 
     expect(ids(await waits.readyToShape())).not.toContain(darkMode.id);
   });

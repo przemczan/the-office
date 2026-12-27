@@ -246,8 +246,8 @@ export interface WaitingToolVersion extends Omit<ToolVersionWaiting, "madeAt" | 
 }
 
 /**
- * What a Shelf tool asked first from the background, an Idea or a Task to create or a question to a
- * person, which waits for the user's answer (spec §2.19), from the Tool shelf.
+ * What a Shelf tool asked first from the background, an Idea or a Task to create, change, drop or
+ * start, or a question to a person, which waits for the user's answer (spec §2.19), from the Tool shelf.
  */
 export interface ToolRequestWaiting {
   readonly id: string;
@@ -258,6 +258,12 @@ export interface ToolRequestWaiting {
   /** The whole of it as it would be made, which the contracts' schema reads. */
   readonly content:
     | { readonly record: "idea" | "task" }
+    | {
+        readonly record: "change" | "drop" | "start";
+        readonly of: "task" | "idea";
+        /** The record's own title. */
+        readonly title: string;
+      }
     | { readonly record: "question"; readonly person: { readonly name: string } };
   readonly askedAt: Date;
   /** Past it, it can't be answered any more. */

@@ -47,6 +47,8 @@ interface AccessListEntry {
       | "anyCommand"
       | "captureIdeas"
       | "createTasks"
+      | "changeWork"
+      | "moveWork"
       | "readFiles"
       | "lookAtApps"
       | "nothing-is-enough";
@@ -266,6 +268,41 @@ export const SHELF_TOOL_ACCESS_LIST = {
     isReading: false,
     isPrivate: false,
     maker: { needs: "createTasks", lacks: "create Tasks" },
+  },
+  "change-work": {
+    group: "creates",
+    title: "Change Tasks and Ideas",
+    label: "changing Tasks and Ideas",
+    letsTheTool:
+      "Change a Task's title and Description, or drop it, while it is in Backlog, and an Idea's while it is new; a Task's priority and Tags until it ends.",
+    mayNot: "change Tasks and Ideas",
+    askedBy: "access",
+    settings: ["off", "asked", "allowed"],
+    startsAt: "asked",
+    ownChoice: "projects-and-office-wide",
+    calls: ["change.task", "change.idea", "drop.task", "drop.idea"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: { needs: "changeWork", lacks: "change others' Tasks and Ideas" },
+  },
+  "start-tasks": {
+    group: "creates",
+    title: "Start Tasks",
+    label: "starting Tasks",
+    letsTheTool:
+      "Start a Task that is Ready, through the queue and never past a usage cap. Its tokens count toward the tool's daily limit.",
+    mayNot: "start Tasks",
+    askedBy: "access",
+    settings: ["off", "asked", "allowed"],
+    startsAt: "asked",
+    ownChoice: "projects",
+    needsTokenLimit: true,
+    calls: ["start.task"],
+    events: [],
+    isReading: false,
+    isPrivate: false,
+    maker: { needs: "moveWork", lacks: "start others' Tasks" },
   },
   "ask-people": {
     group: "asks",

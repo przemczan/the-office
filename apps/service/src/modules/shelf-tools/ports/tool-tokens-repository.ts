@@ -1,9 +1,10 @@
 import type { ThreadCount, UsedByEntry } from "../domain/tool-tokens.js";
 
-/** A Task a person started in a Thread a tool started. */
+/** A Task a tool started, or a person in a Thread the tool started. */
 export interface StartedTask {
   readonly toolId: string;
-  readonly questionId: string;
+  /** The question that Thread is for; null for one the tool started itself. */
+  readonly questionId: string | null;
   readonly taskId: string;
   readonly at: Date;
   /** Whether it waits in the queue. */

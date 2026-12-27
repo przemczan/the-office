@@ -1,4 +1,4 @@
-/** What uses a tool's tokens: a question it put, or a Task started in a Thread it started. */
+/** What uses a tool's tokens: a question it put, or a Task it started, or a person in a Thread it started. */
 export type TokenSource =
   | { readonly kind: "question"; readonly toolId: string; readonly id: string }
   | { readonly kind: "task"; readonly id: string }
@@ -37,10 +37,19 @@ export type UsedByEntry =
       readonly startedAt: Date;
     };
 
+/** Why the Tasks a tool queued wait, whole and in a few words. */
+export function heldAtTokenLimitWords(name: string): {
+  readonly reason: string;
+  readonly short: string;
+} {
+  const reason = `The tool ${name} has used its tokens for today · resets 00:00`;
+  return { reason, short: "Tool's tokens used" };
+}
+
 export function startAtTokenLimitWords(name: string, tokenLimit: number): string {
   return `The tool ${name} used its ${tokenLimit.toLocaleString("en-US")} tokens for today, so nothing new starts in a Thread it started until 00:00, when the day turns. The user can start it themselves, or raise the tool's limit.`;
 }
 
-export function tokenLimitWords(tokenLimit: number): string {
-  return `This tool used its ${tokenLimit.toLocaleString("en-US")} tokens for today. It asks nothing more until 00:00, when the day turns.`;
+export function tokenLimitWords(tokenLimit: number, doing: "asks" | "starts"): string {
+  return `This tool used its ${tokenLimit.toLocaleString("en-US")} tokens for today. It ${doing} nothing more until 00:00, when the day turns.`;
 }

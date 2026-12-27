@@ -1,0 +1,101 @@
+/* What a tool changes of a Task or an Idea, field by field (tool-field-changes.tsx). */
+.tool-field-changes {
+  container: tool-field-changes / inline-size;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font: var(--type-body-sm);
+}
+
+.tool-field-changes-head,
+.tool-field-change {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.tool-field-changes-head {
+  background: var(--surface-sunken);
+  color: var(--fg-2);
+  font: var(--type-caption);
+  font-weight: 600;
+}
+
+.tool-field-changes-head > span {
+  padding: 7px 12px;
+}
+
+.tool-field-change {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tool-field-change > * {
+  min-width: 0;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+
+.tool-field-change-name,
+.tool-field-change-none {
+  color: var(--fg-3);
+}
+
+.tool-field-change-before {
+  color: var(--fg-2);
+}
+
+.tool-field-change-after {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.tool-field-change p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* The columns' names again for a screen reader, and for everyone once the fields stack. */
+.tool-field-change small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container tool-field-changes (max-width: 480px) {
+  .tool-field-changes-head {
+    display: none;
+  }
+
+  .tool-field-change {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 9px 12px;
+    gap: 6px;
+  }
+
+  .tool-field-change:nth-child(2) {
+    border-top: 0;
+  }
+
+  .tool-field-change > * {
+    padding: 0;
+  }
+
+  .tool-field-change-name {
+    color: var(--fg-1);
+    font-weight: 600;
+  }
+
+  .tool-field-change-after {
+    border-left: 0;
+  }
+
+  .tool-field-change small {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    color: var(--fg-3);
+    font: var(--type-caption);
+  }
+}

@@ -36,6 +36,8 @@ export async function madeInSession(
       anyCommand: maker.mayRunAnything,
       captureIdeas: maker.mayCaptureIdeas,
       createTasks: maker.mayCreateTasks,
+      changeWork: maker.mayChangeWork,
+      moveWork: maker.mayMoveWork,
       readFiles: maker.mayReadFiles,
       writeFiles: maker.mayWriteFiles,
       lookAtApps: maker.mayLookAtApps,

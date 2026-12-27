@@ -1252,8 +1252,8 @@ async function gitHubLists(
   expect(set.status(), await set.text()).toBe(204);
 }
 
-/** Works the Task to Done on a Pipeline of one Script Stage, so no Agent is needed. */
-async function workToDone(page: Page, projectId: string, taskId: string): Promise<void> {
+/** Makes the Task Ready on a Pipeline of one Script Stage, so no Agent is needed. */
+async function makeReady(page: Page, projectId: string, taskId: string): Promise<void> {
   const send = async (method: "post" | "put", path: string, data?: unknown): Promise<string> => {
     const response = await page.request[method](path, { data });
     expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
@@ -1277,7 +1277,13 @@ async function workToDone(page: Page, projectId: string, taskId: string): Promis
   await send("post", `${task}/definition-of-done/confirm`);
   await send("put", `${task}/pipeline`, { pipelineId: pipeline.id });
   await send("post", `${task}/ready`);
-  await send("post", `${task}/start`, { onLimits: "start-anyway" });
+}
+
+async function workToDone(page: Page, projectId: string, taskId: string): Promise<void> {
+  await makeReady(page, projectId, taskId);
+  const task = `/api/tasks/${taskId}`;
+  const started = await page.request.post(`${task}/start`, { data: { onLimits: "start-anyway" } });
+  expect(started.ok(), await started.text()).toBe(true);
   await expect
     .poll(async () => taskSchema.parse(await (await page.request.get(task)).json()).state, {
       timeout: 20_000,
@@ -1376,3 +1382,139 @@ test(
     }
   },
 );
+
+const TASK_KEEPER_FILES: ToolFiles = {
+  "tool.json": JSON.stringify({
+    format: 1,
+    page: "index.html",
+    access: {
+      "read-tasks": "To see the update Tasks.",
+      "change-work": "To name the newest release in each update Task.",
+      "start-tasks": "To start an update once it is Ready.",
+    },
+  }),
+  "index.html": `<!doctype html>
+<title>Task keeper</title>
+<link rel="stylesheet" href="office.css" />
+<script src="office.js"></script>
+<label>Task <input id="task" /></label>
+<button id="change">Change</button>
+<button id="drop">Drop</button>
+<button id="start">Start</button>
+<pre id="outcome"></pre>
+<script type="module" src="keeper.js"></script>`,
+  "keeper.js": `const press = (id, act) =>
+  document.querySelector(id).addEventListener("click", async () => {
+    const outcome = document.querySelector("#outcome");
+    outcome.textContent = "";
+    outcome.textContent = await act(document.querySelector("#task").value)
+      .then((made) => id + " " + made, ({ code }) => id + " " + code);
+  });
+press("#change", async (id) => {
+  const task = await office.read.task(id);
+  return office.change.task(task, {
+    title: task.title + " to 7.2.5",
+    description: "vite 7.2.5 was released on 23 December 2026.\\nIt fixes a slow start on Linux.",
+    priority: "high",
+    tags: ["updates", "web"],
+  });
+});
+press("#drop", (id) => office.change.dropTask(id));
+press("#start", (id) => office.start(id));`,
+};
+
+test("a tool asks before it changes, drops and starts Tasks, and its record keeps each", async ({
+  page,
+}) => {
+  const repository = await createTemporaryRepository();
+  try {
+    const project = await addProject(page, repository.path);
+    const addTask = async (title: string): Promise<string> => {
+      const created = await page.request.post("/api/tasks", {
+        data: { title, projectId: project, priority: "normal" },
+      });
+      expect(created.status(), await created.text()).toBe(201);
+      return taskSchema.parse(await created.json()).id;
+    };
+    const readTask = async (id: string) =>
+      taskSchema.parse(await (await page.request.get(`/api/tasks/${id}`)).json());
+    const title = uniqueName("Update vite");
+    const [changed, dropped, started] = [
+      await addTask(title),
+      await addTask(uniqueName("Update grafana")),
+      await addTask(uniqueName("Update nest")),
+    ];
+    await makeReady(page, project, started);
+
+    const name = uniqueName("Task keeper");
+    const toolId = await seedShelfTool({
+      name,
+      whatItDoes: "Keeps the update Tasks current.",
+      icon: "radar",
+      versions: [{ changed: "Changes and starts Tasks.", files: TASK_KEEPER_FILES }],
+      lastWaits: true,
+    });
+    await page.goto(`/tools/${toolId}?review=1`);
+    const review = page.getByRole("dialog", { name: "Allow access" });
+    await expect(review.getByLabel("Daily token limit")).toHaveValue("200,000");
+    await button(review, "Pick Projects for all rows").click();
+    await pickAndSave(page, project);
+    await button(review, "Allow 3 and use version 1").click();
+    await expect(review).toBeHidden();
+
+    // A toast lies over the windows' buttons on a phone, so each goes once it is read.
+    const readToast = async (words: string): Promise<void> => {
+      const toast = page.getByRole("status").filter({ hasText: words });
+      await button(toast, "Dismiss").click();
+      await expect(toast).toBeHidden();
+    };
+    await readToast(`${name} opens as version 1 now.`);
+    const tool = toolPage(page, name);
+    const outcome = tool.locator("#outcome");
+    await tool.getByLabel("Task").fill(changed);
+    await button(tool.locator("body"), "Change").click();
+    const asksToChange = page.getByRole("dialog", { name: `${name} asks to change a Task` });
+    await expect(asksToChange.getByRole("group", { name: "Title" })).toContainText(
+      `${title} to 7.2.5`,
+    );
+    await expect(button(asksToChange, "Change it")).toBeEnabled();
+    await screenshotScenario(page, "tool-asks-to-change");
+    await button(asksToChange, "Change it").click();
+    await readToast("The Task was changed.");
+    await expect(outcome).toHaveText(`#change ${changed}`);
+    expect(await readTask(changed)).toMatchObject({
+      title: `${title} to 7.2.5`,
+      priority: "high",
+      tags: ["updates", "web"],
+    });
+
+    await tool.getByLabel("Task").fill(dropped);
+    await button(tool.locator("body"), "Drop").click();
+    const asksToDrop = page.getByRole("dialog", { name: `${name} asks to drop a Task` });
+    await expect(button(asksToDrop, "Drop it")).toBeEnabled();
+    await screenshotScenario(page, "tool-asks-to-drop");
+    await button(asksToDrop, "Don't drop it").click();
+    await expect(outcome).toHaveText("#drop asked-and-declined");
+    expect((await readTask(dropped)).state).toBe("backlog");
+
+    await tool.getByLabel("Task").fill(started);
+    await button(tool.locator("body"), "Start").click();
+    const asksToStart = page.getByRole("dialog", { name: `${name} asks to start a Task` });
+    await expect(asksToStart).toContainText("Tests only");
+    await expect(asksToStart).toContainText("Its tokens count toward the tool's 200,000 a day.");
+    await expect(button(asksToStart, "Start it")).toBeEnabled();
+    await screenshotScenario(page, "tool-asks-to-start");
+    await button(asksToStart, "Start it").click();
+    await readToast("The Task was started, or waits in the queue.");
+    await expect(outcome).toHaveText(`#start ${started}`);
+
+    await page.getByRole("tab", { name: "Record" }).click();
+    await expect(page.getByRole("link", { name: /^Started the Task/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Asked to drop the Task/ })).toBeVisible();
+    await page.getByRole("link", { name: `Changed the Task “${title}”` }).click();
+    await expect(page.getByRole("group", { name: "Priority" })).toContainText("High");
+    await screenshotScenario(page, "tool-record-change");
+  } finally {
+    await repository.remove();
+  }
+});

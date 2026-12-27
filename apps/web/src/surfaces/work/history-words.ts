@@ -5,7 +5,7 @@ import { autoModeWords } from "./auto-mode-words.ts";
 import { momentWords } from "../../shell/time.ts";
 
 /** Each field whose edits a History keeps, as the record's blocks name it. */
-export const EDITED_FIELD_NAMES: Readonly<Record<EditedField, string>> = {
+export const EDITED_FIELD_NAMES: Readonly<Record<Exclude<EditedField, "dropped">, string>> = {
   title: "Title",
   description: "Description",
   kind: "Kind",
@@ -15,6 +15,7 @@ export const EDITED_FIELD_NAMES: Readonly<Record<EditedField, string>> = {
   notes: "Notes",
   project: "Project",
   outcome: "Outcome",
+  tags: "Tags",
 };
 
 /**
@@ -23,7 +24,11 @@ export const EDITED_FIELD_NAMES: Readonly<Record<EditedField, string>> = {
  */
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "captured") return `Captured by ${entry.by}`;
-  if (entry.kind === "edit") return `${EDITED_FIELD_NAMES[entry.field]} edited by ${entry.by}`;
+  if (entry.kind === "edit") {
+    return entry.field === "dropped"
+      ? `Dropped by ${entry.by}`
+      : `${EDITED_FIELD_NAMES[entry.field]} edited by ${entry.by}`;
+  }
   if (entry.kind === "attachment-removal")
     return `Attachment “${entry.name}” removed by ${entry.by}`;
   if (entry.kind === "auto-mode") return autoModeWords.historyLine(entry.autoMode, entry.by);

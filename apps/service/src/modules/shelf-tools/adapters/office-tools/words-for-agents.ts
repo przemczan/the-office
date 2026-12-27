@@ -101,6 +101,11 @@ import {
 import { EVERY_MINUTES, MINUTES_APART } from "../../domain/tool-schedule.js";
 import { SECRETS, type SecretUseEntry } from "../../domain/tool-secret.js";
 import type { RefusedSiteEntry } from "../../domain/refused-site.js";
+import {
+  workChangesAnHour,
+  type WorkChangeEntry,
+  type WorkChangeKind,
+} from "../../domain/tool-work-change.js";
 import type { KeptVersion } from "../../ports/shelf-tool-repository.js";
 
 const KB = 1024;
@@ -134,14 +139,13 @@ const REFUSAL_WORDS: Readonly<Record<ShelfToolCallRefusalCode, string>> = {
   "secret-not-set":
     "the user typed no value for the secret yet, on the tool's Access tab. Say so in the page.",
   "address-refused": "an address no tool ever reaches, such as The Office's own.",
-  "asked-and-declined":
-    "the user was asked first and chose not to create or ask it, or didn't answer.",
+  "asked-and-declined": "the user was asked first and chose not to have it done, or didn't answer.",
   limit: "past a limit of size, number or time.",
   "switched-off": "the tool is switched off or removed.",
   alarm:
-    "the fire alarm is on: nothing is created, nobody asked and no Installed app read until the all clear.",
+    "the fire alarm is on: nothing is created or changed, no Task started, nobody asked and no Installed app read until the all clear.",
   "test-instance":
-    "this is a test instance of The Office, which connects to no Server and asks nobody.",
+    "this is a test instance of The Office, which connects to no Server, asks nobody and starts no Task.",
   "reload-first": "another version is in use now. Ask the user to reload the tool.",
   "convert-first":
     "the saved data has an older shape. Call office.data.convert before anything else.",
@@ -269,6 +273,8 @@ function entryLine(entry: RecordEntry): string {
       return notificationLine(entry.notification);
     case "question":
       return questionLine(entry.question);
+    case "work-change":
+      return workChangeLine(entry.workChange);
     case "run":
       return runLine(entry.run);
     case "secret":
@@ -380,6 +386,40 @@ function createStateWords({
       return "was asked for, and no user answered.";
     case "declined":
       return `was asked for, and ${answered?.by.name ?? "the user"} chose not to create it.`;
+    case "refused": {
+      const often = times > 1 ? ` (${times} times since ${firstAt.toISOString()})` : "";
+      return `was refused${often}: ${refusal}`;
+    }
+  }
+}
+
+const WORK_CHANGE_WORDS: Readonly<
+  Record<WorkChangeKind, { readonly made: string; readonly toDo: string }>
+> = {
+  change: { made: "was changed", toDo: "change" },
+  drop: { made: "was dropped", toDo: "drop" },
+  start: { made: "was started, or put in the queue", toDo: "start" },
+};
+
+function workChangeLine(entry: WorkChangeEntry): string {
+  const { record, of, recordId, title, version, openedBy, at } = entry;
+  const kind = of === "idea" ? "Idea" : "Task";
+  const named =
+    title === null ? JSON.stringify(recordId) : `${JSON.stringify(title)} (${recordId})`;
+  const changed = entry.change ? ` Fields: ${Object.keys(entry.change).join(", ")}.` : "";
+  return `- ${at.toISOString()}, version ${version}, ${openedBy ? `opened by ${openedBy.name}` : "in the background"}, to ${WORK_CHANGE_WORDS[record].toDo}: the ${kind} ${named} ${workChangeStateWords(entry)}${changed}`;
+}
+
+function workChangeStateWords(entry: WorkChangeEntry): string {
+  const { record, state, answered, refusal, times, firstAt } = entry;
+  const { made, toDo } = WORK_CHANGE_WORDS[record];
+  switch (state) {
+    case "made":
+      return `${made}${answered ? `, allowed by ${answered.by.name}` : ""}.`;
+    case "asked":
+      return "was asked about, and no user answered.";
+    case "declined":
+      return `was asked about, and ${answered?.by.name ?? "the user"} chose not to ${toDo} it.`;
     case "refused": {
       const often = times > 1 ? ` (${times} times since ${firstAt.toISOString()})` : "";
       return `was refused${often}: ${refusal}`;
@@ -678,15 +718,27 @@ ${backgroundWords()}
 office.create makes an Idea or a Task, once a user allowed "create-ideas" or "create-tasks". Each call answers a promise of the new record's id.
 
 - await office.create.idea({ title, notes, project }): "project" is a Project's id, or left out for an Office-wide Idea.
-- await office.create.task({ title, description, project, priority, kind, tags }): only "title" and "project" are needed. "priority" is ${prioritySchema.options.join(", ")} (normal when left out), "kind" ${taskKindSchema.options.join(", ")} (feature when left out). The Task lands in Backlog; a tool never starts one. "description" is Markdown.
+- await office.create.task({ title, description, project, priority, kind, tags }): only "title" and "project" are needed. "priority" is ${prioritySchema.options.join(", ")} (normal when left out), "kind" ${taskKindSchema.options.join(", ")} (feature when left out). The Task lands in Backlog, and only a person or the user makes it Ready. "description" is Markdown.
 - A user may have The Office ask them first. Then it shows them the whole Idea or Task over the tool, and the call waits for their answer: asked-and-declined means they chose not to. Closing or reloading the tool while it asks declines it too.
-- In the background nobody is there to ask, so the call answers { waiting: id } instead of the new record's id: it waits for the user. Their answer comes as the event request.answered, if you declared it, its "record" that id and its "created" the new record's id, or null for none. After ${REQUEST_DAYS} days without an answer it ends, and no event comes.
+- In the background nobody is there to ask, so the call answers { waiting: id } instead of the new record's id: it waits for the user. Their answer comes as the event request.answered, if you declared it, its "record" that id, its "request" "create" and its "created" the new record's id, or null for none. After ${REQUEST_DAYS} days without an answer it ends, and no event comes.
 - In the page, create on the user's press, not as it opens. A tool creates at most ${CREATES_AN_HOUR} Ideas and Tasks an hour, those asked first included; past that each is refused with limit.
-- The record's History names the tool. Nothing here changes a record afterwards, so keep its id with office.data to find it again.
+- The record's History names the tool. Keep its id with office.data to find it again.
+
+## Changing and starting work
+
+office.change changes or drops a Task or an Idea, once a user allowed "change-work", and office.start starts a Task, once they allowed "start-tasks" with a daily token limit. Both work in the Projects the user picked for that row, and each call answers the record's id.
+
+- await office.change.task(task, { title, description, priority, tags }) and await office.change.idea(idea, { title, notes }): the first is the record as office.read answered it, a Task for its Description by office.read.task, and the second only the fields to change. So the tool needs the reading allowed too. When someone changed one of those fields since, it is refused with changed-since: read the record again and decide anew.
+- await office.change.dropTask(id) and await office.change.dropIdea(id) drop it.
+- A Task's title and Description change, and it is dropped, only while it is in Backlog; an Idea only until it is shaped or Dropped; a Task's priority and Tags until it is Done or Dropped. Nothing else of a record changes.
+- await office.start(id) starts a Task that is Ready as a user's Start does: it may wait in the queue for the limits, the usage caps or other Tasks. One that isn't Ready, or needs the user's answer first, is refused. What the Task uses counts toward the tool's tokens of the day; once they are used, a Start is refused with limit until the next.
+- Asked first and the background work as for creating. The event request.answered then has "request" "change", for a drop too, or "start", and "about" the record's id, or null when nothing came of it.
+- The tool isn't told by an event of what it changed, dropped or started itself.
+- At most ${workChangesAnHour("change")} changes and drops an hour, and ${workChangesAnHour("start")} Starts.
 
 ## When a call is refused
 
-An office.data, office.files, office.fetch, office.read, office.repository, office.installedApps, office.create, office.ask, office.people, office.notify or office.openRecord call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
+An office.data, office.files, office.fetch, office.read, office.repository, office.installedApps, office.create, office.change, office.start, office.ask, office.people, office.notify or office.openRecord call that is refused throws an Error with a "code" and a "message" in words for the user: catch it and show the message. The codes:
 
 ${Object.entries(REFUSAL_WORDS)
   .map(([code, words]) => `- ${code}: ${words}`)
@@ -700,7 +752,7 @@ Run scripts, draw (canvas and SVG, pictures at blob: and data: addresses), use f
 
 - Keep anything in the browser: no localStorage, IndexedDB or cookies. Use office.data or office.files.
 - Send a request itself: no fetch, XMLHttpRequest or WebSocket. Use office.fetch.
-- Change anything of The Office's work, of a repository or of an Installed app, or start a Task: it only reads, by office.read, office.repository and office.installedApps, and creates, by office.create.
+- Change a repository or an Installed app, or anything of The Office's work but by office.create, office.change and office.start.
 - Open a window or a dialog (alert, confirm, prompt), or run text as code (eval).
 - Leave its page: a tool is one page, so a link to another .html file of its own, or location.reload(), stops it as a link to a site does. Show another view by changing what the page shows; a link to a place in the page (#later) is fine.
 

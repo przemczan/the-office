@@ -165,6 +165,26 @@ describe("the daily token limit", () => {
     );
   });
 
+  it("comes with Start Tasks too, for a tool that asks nobody", async () => {
+    const put = `PUT ${PATH}/access`;
+    const start = { ...row("off", []), key: "start-tasks", people: null } as const;
+    const { page, sent } = await opened(report(start, null), {
+      [put]: ok(report({ ...start, setting: "asked" })),
+    });
+    expect(shownText(page)).toContain(
+      "Allowing Start Tasks, or having it asked first, sets a daily token limit of 200,000 tokens",
+    );
+    await press(() => page, "Asked first");
+    await until(() =>
+      expect(changes(sent)[0]?.body).toEqual({
+        version: 1,
+        key: "start-tasks",
+        setting: "asked",
+        tokenLimit: 200_000,
+      }),
+    );
+  });
+
   it("is saved once changed, and never too low", async () => {
     const put = `PUT ${PATH}/token-limit`;
     const { page, sent } = await opened(report(row("asked", ["cto"])), {
@@ -262,6 +282,16 @@ describe("Ask people in a version's review", () => {
         },
       },
     ]);
+  });
+
+  it("is asked for with Start Tasks alone too", async () => {
+    const asksToStart = { key: "start-tasks", reason: "To start updates." } as const;
+    await opened(
+      { ...WAITS, versions: [{ ...toolVersion(1), asksFor: [asksToStart] }] },
+      {},
+      "/?review=1",
+    );
+    await until(() => expect(shownText(dialog())).toContain("Daily token limit"));
   });
 
   it("asks for no limit once it is Off", async () => {

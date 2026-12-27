@@ -71,13 +71,18 @@ export class ShelfToolTold extends DomainEvent {
   }
 }
 
-/** The user answered a create the tool asked first in the background. */
+/** What a tool's request was for, and what the user's answer came to: null for nothing. */
+export type RequestOutcome =
+  | { readonly request: "create"; readonly created: string | null }
+  /** The Idea or Task it changed, dropped or started; a drop is a change. */
+  | { readonly request: "change" | "start"; readonly about: string | null };
+
+/** The user answered a create, a change or a Start the tool asked first in the background. */
 export class ShelfToolRequestAnswered extends DomainEvent {
   constructor(
     readonly toolId: string,
     readonly requestId: string,
-    /** The Idea or Task it made; null for none. */
-    readonly created: string | null,
+    readonly outcome: RequestOutcome,
     /** The tools behind the events of the run that asked. */
     readonly causes: readonly string[],
   ) {

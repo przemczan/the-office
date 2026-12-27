@@ -10,9 +10,11 @@ import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.j
 import { ToolCalls } from "../../application/tool-calls.js";
 import { CreateAskedFirst } from "../../domain/tool-create.js";
 import { QuestionAskedFirst } from "../../domain/tool-question.js";
+import { WorkChangeAskedFirst } from "../../domain/tool-work-change.js";
 import { checkedCall, onTheWire } from "../wire/tool-call-wire.js";
 import { outcomeOf, toCreateRequest } from "./shelf-tool-create-responses.js";
 import { toQuestionRequest } from "./shelf-tool-question-responses.js";
+import { toWorkChangeRequest } from "./shelf-tool-work-change-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const paramsSchema = z.object({ toolId: z.uuid() });
@@ -43,6 +45,7 @@ export class ShelfToolCallsController {
       const answer = await this.calls.answer(opened, checked);
       if (answer instanceof CreateAskedFirst) return { asked: toCreateRequest(answer) };
       if (answer instanceof QuestionAskedFirst) return { asked: toQuestionRequest(answer) };
+      if (answer instanceof WorkChangeAskedFirst) return { asked: toWorkChangeRequest(answer) };
       return { answer: onTheWire(checked, answer) };
     });
   }

@@ -24,7 +24,7 @@
 ## Talks to
 
 - The service through `src/api/shelf-tools.ts`, the Office actions through `callOfficeAction`, and `/tool-pages/<pass>/…`, which only the frame opens.
-- The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`, or `…/questions/:questionId/answer` for a question.
+- The frame: `office.js`, the service's file, says hello by `postMessage` and is handed one end of a `MessageChannel`; its calls go to `POST /shelf-tools/:id/calls`, and the user's answer to what it asks first to `…/creates/:createId/answer`, `…/questions/:questionId/answer` for a question, or `…/work-changes/:changeId/answer` for a change, drop or start of work.
 - The event `shelf-tool.data-changed`: the saved data alone is read again, and an open tool is told, unless its own page changed it.
 - The event `shelf-tool.record-changed`: the record alone is read again, with the runs read whole, the requests that wait and today's tokens, whose keys are under its own.
 - The event `shelf-tool.event`: handed to the open page of its tool. The stream passes on only the types `src/api/shelf-tools.ts` names.
@@ -51,6 +51,8 @@
 - A create asked first in the background has no call waiting, so closing its window leaves it waiting; one asked from the page is declined.
 - Each ask is a window of its own, keyed by the create's id, so the half second starts afresh. It takes the focus from the frame, which would keep Esc, and never puts it on a button.
 - What the tool wrote shows as plain text, never as Markdown.
+- The Task or Idea in an ask's window opens in a browser tab of its own: going there in place would leave the tool, which declines what it asks.
+- Whatever row uses tokens brings the People and tokens group, with no row of its own when the tool asks nobody.
 - `openLink` and `openFile` count a press in the tool alone (`pressedInTool` in `tool-channel.ts`): one just made on The Office's own page is waited out first. What a tool hears of `openFile` is that it opened or why not, never the file's ids.
 - A held tool's HTML file opens as text: the tool wrote it, and a script in the preview could connect past its sites.
 - `ShelfTool.sites` null is the whole internet, an empty list no site at all.
@@ -106,7 +108,7 @@
 - `pick-projects-dialog.tsx`: PickProjectsDialog
 - `projects-picker.tsx`: ProjectsPicker
 - `record-tab.tsx`: ToolRecordTab
-- `record-words.ts`: RECORD_NAMES, entryTitle, questionStart, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
+- `record-words.ts`: RECORD_NAMES, WORK_CHANGE_VERBS, entryTitle, questionStart, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
 - `remove-tool-dialog.tsx`: RemoveToolDialog
 - `removed-tools-page.tsx`: RemovedToolsPage
 - `review-dialog.tsx`: ReviewInAddress
@@ -123,7 +125,7 @@
 - `setting-row.tsx`: SettingRow, ToolSays
 - `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
 - `start-again.tsx`: StartAgain
-- `token-limit-words.ts`: tokenCountWords, startingLimit, needTokenLimit, limitTyped, startedEarlierWords
+- `token-limit-words.ts`: startingLimit, needTokenLimit, limitTyped, startedEarlierWords, tokenUsersWords
 - `token-limit.tsx`: TokenLimitField, DailyTokenLimit
 - `tool-badge.tsx`: ToolBadge
 - `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel

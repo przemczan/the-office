@@ -1,6 +1,6 @@
 import { timeMark } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
-import { BY_AUTO_MODE } from "./state-change.js";
+import { BY_AUTO_MODE, type Starter } from "./state-change.js";
 import type { Task } from "./task.js";
 import { TaskQueued } from "./queue-events.js";
 import { releaseQueue, startOrQueue, type QueuedTask } from "./queue.js";
@@ -119,6 +119,23 @@ describe("startOrQueue", () => {
     });
   });
 
+  it("names a tool as the one who started a Ready Task, and refuses it a Parked one", () => {
+    const by = {
+      kind: "tool",
+      tool: { toolId: "tool-1", name: "Release radar", version: 7 },
+      openedBy: null,
+    } as const;
+    const starting = startOrQueue(ready("a"), developer, NOTHING_HELD, [], { ...NO_CHOICE, by });
+
+    expect(starting.kind === "started" && starting.change.stateChange?.by).toEqual(by);
+    expect(() =>
+      startOrQueue({ ...ready("a"), state: "parked" }, developer, NOTHING_HELD, [], {
+        ...NO_CHOICE,
+        by,
+      }),
+    ).toThrow("A tool starts only a Ready Task");
+  });
+
   it("queues a Task by Auto mode, keeping Auto mode as who queued it, and starts it as its turn comes", () => {
     const held = {
       startedTasks: [started("x", "developer")],
@@ -145,6 +162,38 @@ describe("startOrQueue", () => {
       () => developer,
     );
     expect(release.started[0]?.stateChange?.by).toEqual({ kind: "queue", queuedBy: BY_AUTO_MODE });
+  });
+
+  it("holds the Tasks a tool queued while its tokens are used up, until a user starts one", () => {
+    const radar = {
+      kind: "tool",
+      tool: { toolId: "tool-1", name: "Release radar", version: 7 },
+      openedBy: null,
+    } as const;
+    const byRadar = { ...queued("a", 1), queuedBy: radar };
+    const until = new Date("2026-11-14T00:00:00Z");
+    const usedUp = { wait: { reason: "Used its tokens.", short: "Tokens used" }, until };
+    const held = {
+      tasks: [ready("a"), ready("b")],
+      fireAlarmOn: false,
+      pausedInitiativeIds: new Set<string>(),
+      initiativeWaits: new Map(),
+      toolHolds: new Map([["tool-1", usedUp]]),
+    };
+
+    const release = releaseQueue([byRadar, queued("b", 2)], held, () => developer);
+
+    expect(release.started.map(({ task }) => task.id)).toEqual(["b"]);
+    expect(release.waiting).toMatchObject([{ taskId: "a", reasons: ["Used its tokens."] }]);
+    expect(release.capResets).toEqual([until]);
+    const queuedByAfter = (by: Starter) => {
+      const alarmOn = { ...NOTHING_HELD, fireAlarmOn: true };
+      const again = startOrQueue(ready("a"), developer, alarmOn, [byRadar], { ...NO_CHOICE, by });
+      return again.kind === "queued" && again.queued.queuedBy;
+    };
+    const user = { kind: "user", user: null } as const;
+    expect(queuedByAfter(user)).toEqual(user);
+    expect(queuedByAfter(BY_AUTO_MODE)).toEqual(radar);
   });
 
   it("queues a Task only waits hold, last in the queue, and announces it", () => {

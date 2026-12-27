@@ -47,6 +47,7 @@ import {
 import { toolFilesProviders } from "../tool-files.fixtures.js";
 import { ShelfTools } from "./shelf-tools.js";
 import type { ToolCreates } from "./tool-creates.js";
+import type { ToolWorkChanges } from "./tool-work-changes.js";
 import { OLD_QUESTIONS_SWEEP, ToolQuestions, type AskedQuestion } from "./tool-questions.js";
 import { ToolRecord } from "./tool-record.js";
 import { ToolRequests } from "./tool-requests.js";
@@ -62,6 +63,8 @@ const BY_CTO = {
     anyCommand: true,
     captureIdeas: true,
     createTasks: true,
+    changeWork: true,
+    moveWork: true,
     readFiles: true,
     writeFiles: true,
     lookAtApps: true,
@@ -384,8 +387,13 @@ describe("a question asked first", { timeout: 60_000 }, () => {
     expect(await questions.waitingRequests()).toMatchObject([
       { toolId: id, id: inBackground, toolName: "Morning report", askedAt: NOON },
     ]);
-    const noCreates = { waitingRequests: () => Promise.resolve([]) } as unknown as ToolCreates;
-    expect(await new ToolRequests(noCreates, questions).waitingRequests()).toMatchObject([
+    const none = { waitingRequests: () => Promise.resolve([]) };
+    const requests = new ToolRequests(
+      none as unknown as ToolCreates,
+      questions,
+      none as unknown as ToolWorkChanges,
+    );
+    expect(await requests.waitingRequests()).toMatchObject([
       { id: inBackground, content: { record: "question", person: { roleKey: "cto" } } },
     ]);
     await codeOf(questions.answer(id, inBackground, false, ANN));

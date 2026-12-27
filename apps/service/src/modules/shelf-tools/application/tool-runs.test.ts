@@ -88,6 +88,8 @@ const BY_CTO = {
     anyCommand: true,
     captureIdeas: true,
     createTasks: true,
+    changeWork: true,
+    moveWork: true,
     readFiles: true,
     writeFiles: true,
     lookAtApps: true,
@@ -658,6 +660,18 @@ describe("the background runs", { timeout: 60_000 }, () => {
     ]);
     await aMoment();
     expect(office.containers.programs).toEqual([]);
+  });
+
+  it("never tells a tool, nor those behind its run, of what it changes itself", async () => {
+    const [behind, changing, other] = [await aTool(), await aTool(), await aTool()];
+    office.alarm.on = true;
+
+    await runWithToolBehind(
+      { toolId: changing, questionId: null, causes: [behind], name: "Report", version: 1 },
+      () => taskCreated(),
+    );
+
+    expect(office.told.map(({ toolId }) => toolId)).toEqual([other]);
   });
 
   it("never tells a tool, nor those behind its question, of what the person asked does", async () => {

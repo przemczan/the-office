@@ -93,7 +93,7 @@ export function withAccess(
   if (!settings.includes(setting)) {
     throw new ShelfToolRefused([
       setting === "asked"
-        ? "Only creating Ideas and Tasks and asking people can be set to Asked first."
+        ? "Only creating, changing and starting work and asking people can be set to Asked first."
         : `${title} has no such setting.`,
     ]);
   }

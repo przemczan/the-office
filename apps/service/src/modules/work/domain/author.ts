@@ -37,7 +37,8 @@ export interface ToolRef {
 }
 
 /**
- * A Shelf tool that created a record (spec 2.19, "Creating Ideas and Tasks"), and who had it open:
+ * A Shelf tool that created or changed a record, or started a Task (spec 2.19, "Creating Ideas and
+ * Tasks"; 2.19.1, "Changing work", "Starting work"), and who had it open:
  * null for one that ran in the background.
  */
 export interface ToolCreator {
@@ -46,7 +47,7 @@ export interface ToolCreator {
   readonly openedBy: UserRef | null;
 }
 
-/** Who or what created a record: an Author, or a tool, which creates and changes nothing after. */
+/** Who or what created or changed a record: an Author, or a tool. */
 export type Creator = Author | ToolCreator;
 
 /** The user behind an Author: the user themselves, or the one who asked the person; undefined if none. */

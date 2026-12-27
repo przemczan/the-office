@@ -357,6 +357,10 @@ function asksTo(content: ToolRequestWaiting["content"]): string {
       return "capture an Idea";
     case "question":
       return `put a question to ${content.person.name}`;
+    case "change":
+    case "drop":
+    case "start":
+      return `${content.record} the ${content.of === "task" ? "Task" : "Idea"} “${content.title}”`;
   }
 }
 

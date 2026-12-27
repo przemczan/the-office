@@ -716,8 +716,11 @@ describe("the Files space picker", () => {
       stubService(answers());
       await openPicker(() => attachUse([]));
 
-      await until(() => expect(shownFolder()).toBe("Design docs"));
-      expect(localStorage.getItem(lastFolderStorageKey("attach"))).toBeNull();
+      // The Files space's name shows while the gone folder is still being read, too.
+      await until(() => {
+        expect(localStorage.getItem(lastFolderStorageKey("attach"))).toBeNull();
+        expect(shownFolder()).toBe("Design docs");
+      });
     });
 
     it("waits for the work being read before it starts, never showing another folder first", async () => {

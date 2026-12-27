@@ -15,6 +15,7 @@ import type { ToolNotificationEntry } from "../../domain/tool-notification.js";
 import type { SecretUseEntry } from "../../domain/tool-secret.js";
 import { toRecordCreate } from "./shelf-tool-create-responses.js";
 import { toRecordQuestion } from "./shelf-tool-question-responses.js";
+import { toRecordWorkChange } from "./shelf-tool-work-change-responses.js";
 
 /** The record's entries as the web and the Agents both read them. */
 export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
@@ -33,6 +34,8 @@ export function toRecordEntry(entry: RecordEntry): ShelfToolRecordEntry {
       return toRecordRun(entry.run);
     case "secret":
       return toRecordSecret(entry.use);
+    case "work-change":
+      return toRecordWorkChange(entry.workChange);
   }
 }
 

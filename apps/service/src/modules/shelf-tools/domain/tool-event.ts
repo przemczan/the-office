@@ -5,6 +5,7 @@ import {
 } from "@the-office/contracts/shelf-tool-access-list";
 import { isInRow, NOTHING_PICKED } from "./row-projects.js";
 import type { BackgroundPart } from "./declaration.js";
+import type { RequestOutcome } from "./shelf-tool-events.js";
 import { runsInBackground, runsOnSchedule, type ShelfTool } from "./shelf-tool.js";
 import type { ToolQuestionOutcome } from "./tool-question.js";
 import { ACCESS_KEYS, type AccessKey } from "./tool-access.js";
@@ -33,8 +34,12 @@ export interface ToolEvent {
   /** The state before and after, for a change of state. */
   readonly from?: string;
   readonly to?: string;
-  /** The Idea or Task the user's answer made, null for none; for `request.answered` alone. */
+  /** What the request was for, for `request.answered` alone. */
+  readonly request?: RequestOutcome["request"];
+  /** The Idea or Task the user's answer made, null for none; for a create alone. */
   readonly created?: string | null;
+  /** The Idea or Task it changed, dropped or started, null for none; for those alone. */
+  readonly about?: string | null;
   /** How the question ended, and the person's message when they answered; for `question.answered` alone. */
   readonly outcome?: ToolQuestionOutcome;
   readonly answer?: string;

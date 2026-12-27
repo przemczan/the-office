@@ -73,11 +73,11 @@ export type CreatorRow =
     };
 
 /**
- * Who asked for a Start as jsonb keeps it: an `AuthorRow`, Auto mode on its own, or a Routine. The
+ * Who asked for a Start as jsonb keeps it: a `CreatorRow`, Auto mode on its own, or a Routine. The
  * release before knows no Routine here: its `authorOf` passes the row through and `authorWords` names it
  * "the user", so a rollback never crashes on it.
  */
-export type StarterRow = AuthorRow | AutoModeStarter | RoutineStarter;
+export type StarterRow = CreatorRow | AutoModeStarter | RoutineStarter;
 
 /**
  * A state change's cause as jsonb keeps it: an Author's as `AuthorRow`, a way back's with its step,
@@ -538,6 +538,24 @@ export const recordEdits = pgTable(
     editedBy: jsonb("edited_by").$type<StateChangeCauseRow>().notNull(),
   },
   (table) => [index("record_edits_record").on(table.recordKind, table.recordId)],
+);
+
+/**
+ * The edits of the fields the release before doesn't know (`LATER_FIELDS`), kept as `record_edits`
+ * keeps the others; a table of its own, so that release still reads `record_edits`.
+ */
+export const laterRecordEdits = pgTable(
+  "later_record_edits",
+  {
+    /** In the order they were saved. */
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    recordKind: text("record_kind").$type<EditedRecordKind>().notNull(),
+    recordId: uuid("record_id").notNull(),
+    field: text("field").$type<EditedField>().notNull(),
+    editedAt: timestamp("edited_at", { withTimezone: true }).notNull(),
+    editedBy: jsonb("edited_by").$type<StateChangeCauseRow>().notNull(),
+  },
+  (table) => [index("later_record_edits_record").on(table.recordKind, table.recordId)],
 );
 
 /**

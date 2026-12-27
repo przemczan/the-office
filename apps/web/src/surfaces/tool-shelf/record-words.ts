@@ -4,12 +4,20 @@ import {
   type ShelfToolRecordCreate,
   type ShelfToolRecordEntry,
   type ShelfToolRecordQuestion,
+  type ShelfToolRecordWorkChange,
 } from "@the-office/contracts";
 import { MENTION_KINDS } from "../../shell/mentions/mention-words.ts";
 import { momentWords, sameDay } from "../../shell/time.ts";
 import { runLine, runTitle } from "./run-words.ts";
 
 export const RECORD_NAMES = { idea: "Idea", task: "Task" } as const;
+
+/** Each thing a tool does to a Task or an Idea there: to do, doing and done, before its name. */
+export const WORK_CHANGE_VERBS = {
+  change: { toDo: "change", doing: "changing", done: "Changed" },
+  drop: { toDo: "drop", doing: "dropping", done: "Dropped" },
+  start: { toDo: "start", doing: "starting", done: "Started" },
+} as const;
 
 /** What happened, as "Created the Task “Update vite”". */
 export function entryTitle(entry: ShelfToolRecordEntry): string {
@@ -23,6 +31,7 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
   if (entry.kind === "secret") return `Used the secret ${entry.name} for ${entry.site}`;
   if (entry.kind === "notification") return `Told everyone “${entry.text}”`;
   if (entry.kind === "question") return questionTitle(entry);
+  if (entry.kind === "work-change") return workChangeTitle(entry);
   const { record, title, state } = entry;
   const name = RECORD_NAMES[record];
   // A refused one may have had none.
@@ -35,6 +44,24 @@ export function entryTitle(entry: ShelfToolRecordEntry): string {
       return `Asked to create the ${named}`;
     case "refused":
       return `Refused: the ${named}`;
+  }
+}
+
+function workChangeTitle({ record, of, title, state }: ShelfToolRecordWorkChange): string {
+  const { toDo, doing, done } = WORK_CHANGE_VERBS[record];
+  const name = RECORD_NAMES[of];
+  // The Office found none for the tool, so it was refused.
+  if (title === null)
+    return `Refused: ${doing} ${of === "task" ? "a Task" : "an Idea"} it can't reach`;
+  const named = `the ${name} “${title}”`;
+  switch (state) {
+    case "made":
+      return `${done} ${named}`;
+    case "asked":
+    case "declined":
+      return `Asked to ${toDo} ${named}`;
+    case "refused":
+      return `Refused: ${doing} ${named}`;
   }
 }
 
@@ -130,7 +157,10 @@ export function fileCountWords({ written, moved, deleted }: ShelfToolFileCounts)
 export const NOT_ANSWERED = "Not answered";
 
 /** How the user answered it, when it was asked first. */
-export function answerWords({ state, answered }: ShelfToolRecordCreate): string | undefined {
+export function answerWords({
+  state,
+  answered,
+}: ShelfToolRecordCreate | ShelfToolRecordWorkChange): string | undefined {
   if (state === "asked") return NOT_ANSWERED;
   if (!answered) return undefined;
   const how = state === "declined" ? "declined it" : "allowed it";
@@ -173,6 +203,12 @@ const QUESTION_ICONS: Readonly<Record<ShelfToolRecordQuestion["state"], string>>
   refused: "ban",
 };
 
+const WORK_CHANGE_ICONS: Readonly<Record<ShelfToolRecordWorkChange["record"], string>> = {
+  change: "pencil",
+  drop: "trash-2",
+  start: "play",
+};
+
 /** How often it was refused for the same reason, when more than once. */
 export function timesWords({ times }: { readonly times: number }): string | undefined {
   return times > 1 ? `${times} times.` : undefined;
@@ -188,6 +224,8 @@ export function entryIcon(entry: ShelfToolRecordEntry): string {
   switch (entry.state) {
     case "created":
       return MENTION_KINDS[entry.record].icon;
+    case "made":
+      return WORK_CHANGE_ICONS[entry.record];
     case "asked":
       return "hourglass";
     case "declined":

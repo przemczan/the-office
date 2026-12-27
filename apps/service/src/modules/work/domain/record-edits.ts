@@ -14,7 +14,10 @@ import { TASK_STATE_NAMES } from "./task-states.js";
 import type { RoadmapItemChange } from "./roadmap.js";
 import type { WaitChange } from "./waits-for.js";
 
-/** A field of a Task, an Idea or an Initiative whose edits its History keeps. */
+/**
+ * A field of a Task, an Idea or an Initiative whose edits its History keeps; `dropped` is an Idea's
+ * drop, as an Idea keeps no moves between states.
+ */
 export type EditedField =
   | "title"
   | "description"
@@ -24,7 +27,9 @@ export type EditedField =
   | "definition-of-done"
   | "notes"
   | "project"
-  | "outcome";
+  | "outcome"
+  | "tags"
+  | "dropped";
 
 /** The kind of record an edit was made on. */
 export type EditedRecordKind = "task" | "idea" | "initiative";
@@ -68,6 +73,7 @@ export function taskEditedFields(before: Task, after: Task): EditedField[] {
     ...(sameList(before.definitionOfDone, after.definitionOfDone)
       ? []
       : (["definition-of-done"] as const)),
+    ...(sameList(before.tags, after.tags) ? [] : (["tags"] as const)),
   ];
 }
 
@@ -77,6 +83,7 @@ export function ideaEditedFields(before: Idea, after: Idea): EditedField[] {
     ...(before.title === after.title ? [] : (["title"] as const)),
     ...(before.notes === after.notes ? [] : (["notes"] as const)),
     ...(before.projectId === after.projectId ? [] : (["project"] as const)),
+    ...(before.state !== "dropped" && after.state === "dropped" ? (["dropped"] as const) : []),
   ];
 }
 
@@ -92,7 +99,7 @@ export function initiativeEditedFields(before: Initiative, after: Initiative): E
 export function withEdits<Change extends EditingChange>(
   change: Change | undefined,
   fields: readonly EditedField[],
-  by: Author,
+  by: Creator,
 ): Change | undefined {
   if (!change || fields.length === 0) return change;
   const at = change.event.occurredAt;
@@ -106,7 +113,7 @@ export function withEdits<Change extends EditingChange>(
 export function withTaskEdits<Change extends EditingChange & { readonly task: Task }>(
   change: Change | undefined,
   before: Task,
-  by: Author,
+  by: Creator,
 ): Change | undefined {
   return change && withEdits(change, taskEditedFields(before, change.task), by);
 }
@@ -115,7 +122,7 @@ export function withTaskEdits<Change extends EditingChange & { readonly task: Ta
 export function withIdeaEdits<Change extends EditingChange & { readonly idea: Idea }>(
   change: Change | undefined,
   before: Idea,
-  by: Author,
+  by: Creator,
 ): Change | undefined {
   return change && withEdits(change, ideaEditedFields(before, change.idea), by);
 }
@@ -323,7 +330,7 @@ export function historyOf(
   }
 }
 
-const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
+const FIELD_NAMES: Readonly<Record<Exclude<EditedField, "dropped">, string>> = {
   title: "Title",
   description: "Description",
   kind: "Kind",
@@ -333,12 +340,15 @@ const FIELD_NAMES: Readonly<Record<EditedField, string>> = {
   notes: "Notes",
   project: "Project",
   outcome: "Outcome",
+  tags: "Tags",
 };
 
 /** What a History line says happened: a capture, a move, the creation, or an edit of a field. */
 export function historyEntryWords(entry: HistoryEntry): string {
   if (entry.kind === "captured") return "captured";
-  if (entry.kind === "edit") return `${FIELD_NAMES[entry.field]} edited`;
+  if (entry.kind === "edit") {
+    return entry.field === "dropped" ? "Dropped" : `${FIELD_NAMES[entry.field]} edited`;
+  }
   if (entry.kind === "attachment-removal") return `Attachment “${entry.name}” removed`;
   if (entry.kind === "decision") return decisionWords(entry);
   if (entry.kind === "auto-mode-action") return autoModeActionWords(entry);

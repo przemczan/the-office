@@ -76,12 +76,12 @@ export interface RoutineStarter {
   readonly runNumber: number;
 }
 
-/** Who asked for a Start: the user or a person, Auto mode on its own, or a Routine. */
-export type Starter = Author | AutoModeStarter | RoutineStarter;
+/** Who asked for a Start: the user or a person, a Shelf tool, Auto mode on its own, or a Routine. */
+export type Starter = Creator | AutoModeStarter | RoutineStarter;
 
 /**
  * Who or what moved a Task between states: the user, or a person, as an Author, either by a way
- * back with its step; the Shelf tool that created it; its Pipeline, as a
+ * back with its step; the Shelf tool that created, dropped or started it; its Pipeline, as a
  * Stage waits on the user, completes or drops it; the fire alarm; the queue, starting it as its turn
  * came, with who queued it (null for a start kept before that was); its engine's usage window, used up or reset; auto mode, marking it Ready with what it confirmed first; or The Office itself, for the
  * reason it gives.
@@ -160,7 +160,7 @@ export function starterWords(starter: Starter): string {
     case "routine":
       return routineStarterWords(starter);
     default:
-      return authorWords(starter);
+      return creatorWords(starter);
   }
 }
 

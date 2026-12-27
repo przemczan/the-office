@@ -1,19 +1,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ShelfTool, ShelfToolRequestList } from "@the-office/contracts";
+import type {
+  ShelfTool,
+  ShelfToolRequestContent,
+  ShelfToolRequestList,
+} from "@the-office/contracts";
 import { Button, Card } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { answerShelfToolRequest, shelfToolQueries } from "../../api/shelf-tools.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
 import { momentWords } from "../../shell/time.ts";
 import { AskToCreateDialog } from "./ask-to-create-dialog.tsx";
-import { questionStart, RECORD_NAMES } from "./record-words.ts";
+import { questionStart, RECORD_NAMES, WORK_CHANGE_VERBS } from "./record-words.ts";
 
 type WaitingRequest = ShelfToolRequestList["requests"][number];
 
 /**
  * What the tool asked first in the background, which waits for the user (spec §2.19, "Creating
- * Ideas and Tasks", and §2.19.1, "Asking a person"). No call waits for the answer, so closing the
- * window leaves it waiting.
+ * Ideas and Tasks", and §2.19.1, "Asking a person", "Changing work" and "Starting work"). No call
+ * waits for the answer, so closing the window leaves it waiting.
  */
 export function WaitingRequests({ tool }: { readonly tool: ShelfTool }): ReactNode {
   const queryClient = useQueryClient();
@@ -35,7 +39,7 @@ export function WaitingRequests({ tool }: { readonly tool: ShelfTool }): ReactNo
       {open && (
         <AskToCreateDialog
           key={open.id}
-          toolName={tool.name}
+          tool={tool}
           content={open.content}
           onLeave={() => setOpenId(undefined)}
           answer={async (allow) => {
@@ -63,16 +67,7 @@ function RequestRow({
     <li className="tool-row">
       <span className="tool-row-words">
         <b>
-          {content.record === "question" ? (
-            <>
-              Asks to put a question to {content.person.name}: “
-              <bdi>{questionStart(content.question)}</bdi>”
-            </>
-          ) : (
-            <>
-              Asks to create the {RECORD_NAMES[content.record]} “<bdi>{content.title}</bdi>”
-            </>
-          )}
+          <WhatItAsks content={content} />
         </b>
         <small>
           In the background, {momentWords(askedAt)}. You can answer it until{" "}
@@ -84,4 +79,30 @@ function RequestRow({
       </Button>
     </li>
   );
+}
+
+function WhatItAsks({ content }: { readonly content: ShelfToolRequestContent }): ReactNode {
+  switch (content.record) {
+    case "question":
+      return (
+        <>
+          Asks to put a question to {content.person.name}: “
+          <bdi>{questionStart(content.question)}</bdi>”
+        </>
+      );
+    case "task":
+    case "idea":
+      return (
+        <>
+          Asks to create the {RECORD_NAMES[content.record]} “<bdi>{content.title}</bdi>”
+        </>
+      );
+    default:
+      return (
+        <>
+          Asks to {WORK_CHANGE_VERBS[content.record].toDo} the {RECORD_NAMES[content.of]} “
+          <bdi>{content.title}</bdi>”
+        </>
+      );
+  }
 }

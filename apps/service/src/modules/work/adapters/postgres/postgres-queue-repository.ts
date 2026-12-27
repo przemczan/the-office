@@ -24,6 +24,7 @@ import { queue } from "./queue.schema.js";
 import { initiatives, tasks } from "./work.schema.js";
 import {
   starterOf,
+  toStarterRow,
   heldTask,
   inTaskStates,
   holdStarts,
@@ -296,6 +297,7 @@ async function saveStarted(
 async function saveQueued(transaction: Transaction, queued: QueuedTask): Promise<void> {
   const row = {
     ...queued,
+    queuedBy: toStarterRow(queued.queuedBy),
     reasons: [...queued.reasons],
     shortReasons: [...queued.shortReasons],
     usageShortReasons: [...queued.usageShortReasons],

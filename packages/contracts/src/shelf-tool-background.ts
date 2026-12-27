@@ -23,8 +23,12 @@ export const shelfToolEventSchema = z.object({
   /** The state before and after, for a change of state. */
   from: z.string().optional(),
   to: z.string().optional(),
-  /** What the user's answer made, null for nothing; for `request.answered` alone. */
+  /** What the tool's request was for, a drop being a change; for `request.answered` alone. */
+  request: z.enum(["create", "change", "start"]).optional(),
+  /** The Idea or Task the user's answer made, null for none; for a create's `request.answered` alone. */
   created: z.string().nullable().optional(),
+  /** The Idea or Task it changed, dropped or started, null for none; for a change's and a start's alone. */
+  about: z.string().nullable().optional(),
   /** How the question ended, for `question.answered` alone, and the person's message when they answered. */
   outcome: shelfToolQuestionOutcomeSchema.optional(),
   answer: z.string().optional(),

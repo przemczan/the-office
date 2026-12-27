@@ -33,6 +33,10 @@ export class ConversationsSessionMakers extends SessionMakers {
       mayCaptureIdeas: role?.authority.captureIdea.kind === "allowed",
       mayCreateTasks:
         role !== undefined && sidesOf(role.authority.taskRecords)[0].kind === "allowed",
+      mayChangeWork:
+        role !== undefined &&
+        [role.authority.taskRecords, role.authority.ideas].every(isAllowedOnOthersWork),
+      mayMoveWork: role !== undefined && isAllowedOnOthersWork(role.authority.movingWork),
       mayReadFiles: role?.authority.readFiles.kind === "allowed",
       mayWriteFiles:
         role !== undefined &&
@@ -45,4 +49,8 @@ export class ConversationsSessionMakers extends SessionMakers {
   private async changesAllowedIn(threadId: string): Promise<boolean> {
     return (await this.allowChanges.inThread(await this.threads.read(threadId))) ?? false;
   }
+}
+
+function isAllowedOnOthersWork(setting: Parameters<typeof sidesOf>[0]): boolean {
+  return sidesOf(setting)[1].kind === "allowed";
 }

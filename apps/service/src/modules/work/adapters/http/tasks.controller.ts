@@ -134,8 +134,9 @@ export class TasksController {
   async changeTags(
     @Param("id", ParseUUIDPipe) id: string,
     @Body(new ContractPipe(tagsChangeSchema)) { tags }: TagsChange,
+    @SignedIn() signedIn: SignedIn,
   ): Promise<TaskResponse> {
-    return this.responses.task(await this.tasks.changeTags(id, tags));
+    return this.responses.task(await this.tasks.changeTags(id, tags, authorOf(signedIn)));
   }
 
   /** The "Before Ready" checklist: what Mark Ready waits for, and what is met already. */

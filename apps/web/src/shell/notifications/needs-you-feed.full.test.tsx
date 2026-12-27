@@ -259,6 +259,27 @@ describe("what a tool's question brings, in Needs you", () => {
     ).toEqual(["Ask Andy", "Don't ask"]);
   });
 
+  it("shows a drop whole, its answer that allows it in red", async () => {
+    const page = await shown([
+      {
+        ...TOOL_REQUEST,
+        content: {
+          record: "drop",
+          of: "task",
+          id: "7c1f2d3e-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+          title: "Update OpenSSL",
+          projectId: "billing",
+        },
+      },
+    ]);
+    const card = page.querySelector("[aria-label='The tool Advisory watch asks to drop a Task']");
+    expect(card?.querySelector("dl")?.textContent).toContain("Update OpenSSL");
+    expect(card?.querySelector("dl")?.textContent).toContain("Billing");
+    expect(
+      [...(card?.querySelectorAll("button") ?? [])].map((each) => each.firstChild?.textContent),
+    ).toEqual(["Drop it", "Don't drop it"]);
+  });
+
   it("names the tool and the person of a Thread where something waits", async () => {
     const page = await shown([
       {

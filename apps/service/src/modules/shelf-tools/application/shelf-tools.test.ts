@@ -38,6 +38,8 @@ const BY_CTO = {
     anyCommand: true,
     captureIdeas: true,
     createTasks: true,
+    changeWork: true,
+    moveWork: true,
     readFiles: true,
     writeFiles: true,
     lookAtApps: true,
@@ -508,6 +510,8 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
         anyCommand: false,
         captureIdeas: true,
         createTasks: true,
+        changeWork: true,
+        moveWork: true,
         readFiles: true,
         writeFiles: true,
         lookAtApps: true,
@@ -540,6 +544,8 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
         anyCommand: false,
         captureIdeas: true,
         createTasks: true,
+        changeWork: true,
+        moveWork: true,
         readFiles: true,
         writeFiles: true,
         lookAtApps: true,
@@ -564,7 +570,7 @@ describe("a version that waits for the user", { timeout: 30_000 }, () => {
     expect(await waitsForOf(id, 1)).toEqual([{ kind: "maker-lacks", lacks: ["create-tasks"] }]);
 
     await expect(tools.useReviewed(id, 1, { access: { "read-tasks": "asked" } })).rejects.toThrow(
-      "Only creating Ideas and Tasks and asking people can be set to Asked first.",
+      "Only creating, changing and starting work and asking people can be set to Asked first.",
     );
     const set = {
       "read-tasks": "allowed",

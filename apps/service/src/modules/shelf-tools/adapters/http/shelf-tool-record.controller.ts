@@ -12,9 +12,11 @@ import {
 import {
   answerShelfToolCreateSchema,
   answerShelfToolQuestionSchema,
+  answerShelfToolWorkChangeSchema,
   shelfToolRecordQuerySchema,
   type AnswerShelfToolCreate,
   type AnswerShelfToolQuestion,
+  type AnswerShelfToolWorkChange,
   type ShelfToolCallOutcome,
   type ShelfToolRecord,
   type ShelfToolRefusedSites,
@@ -32,15 +34,18 @@ import { ToolQuestions } from "../../application/tool-questions.js";
 import { RefusedSites } from "../../application/refused-sites.js";
 import { ToolRecord } from "../../application/tool-record.js";
 import { ToolTokens } from "../../application/tool-tokens.js";
+import { ToolWorkChanges } from "../../application/tool-work-changes.js";
 import { outcomeOf, toWaitingRequest } from "./shelf-tool-create-responses.js";
 import { toTokensToday, toWaitingQuestion } from "./shelf-tool-question-responses.js";
 import { toRecordEntry, toWholeRun } from "./shelf-tool-record-responses.js";
 import { ShelfToolRefusalsFilter } from "./shelf-tool-refusals.filter.js";
+import { toWaitingWorkChange } from "./shelf-tool-work-change-responses.js";
 import { UsersOwnTab } from "./users-own-tab.js";
 
 const toolParamsSchema = z.object({ toolId: z.uuid() });
 const runParamsSchema = toolParamsSchema.extend({ runId: z.uuid() });
 const questionParamsSchema = toolParamsSchema.extend({ questionId: z.uuid() });
+const workChangeParamsSchema = toolParamsSchema.extend({ changeId: z.uuid() });
 const createParamsSchema = toolParamsSchema.extend({ createId: z.uuid() });
 
 /** A tool's record, and the user's answer to what it asks first (spec §2.19). */
@@ -52,6 +57,7 @@ export class ShelfToolRecordController {
     private readonly refusedSites: RefusedSites,
     private readonly creates: ToolCreates,
     private readonly questions: ToolQuestions,
+    private readonly workChanges: ToolWorkChanges,
     private readonly tokens: ToolTokens,
     private readonly usersOwnTab: UsersOwnTab,
   ) {}
@@ -85,11 +91,16 @@ export class ShelfToolRecordController {
   async requests(
     @Param(new ContractPipe(toolParamsSchema)) { toolId }: z.infer<typeof toolParamsSchema>,
   ): Promise<ShelfToolRequestList> {
-    const [creates, questions] = await Promise.all([
+    const [creates, questions, workChanges] = await Promise.all([
       this.creates.waitingRequests(toolId),
       this.questions.waitingRequests(toolId),
+      this.workChanges.waitingRequests(toolId),
     ]);
-    const requests = [...creates.map(toWaitingRequest), ...questions.map(toWaitingQuestion)];
+    const requests = [
+      ...creates.map(toWaitingRequest),
+      ...questions.map(toWaitingQuestion),
+      ...workChanges.map(toWaitingWorkChange),
+    ];
     return {
       requests: requests.toSorted((one, other) => one.askedAt.localeCompare(other.askedAt)),
     };
@@ -130,6 +141,21 @@ export class ShelfToolRecordController {
     this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
     return outcomeOf(async () => ({
       answer: await this.questions.answer(toolId, questionId, ask, userOf(signedIn)),
+    }));
+  }
+
+  /** The user's alone, as a create's is. */
+  @Post("work-changes/:changeId/answer")
+  @HttpCode(HttpStatus.OK)
+  answerWorkChange(
+    @Param(new ContractPipe(workChangeParamsSchema))
+    { toolId, changeId }: z.infer<typeof workChangeParamsSchema>,
+    @Body(new ContractPipe(answerShelfToolWorkChangeSchema)) { allow }: AnswerShelfToolWorkChange,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<ShelfToolCallOutcome> {
+    this.usersOwnTab.refuseShared(signedIn.signedInDeviceId);
+    return outcomeOf(async () => ({
+      answer: await this.workChanges.answer(toolId, changeId, allow, userOf(signedIn)),
     }));
   }
 }

@@ -12,9 +12,9 @@ export interface CreateAsks {
 }
 
 /**
- * What the open tool asks the user before it is made (spec §2.19, "Creating Ideas and Tasks", and
- * §2.19.1, "Asking a person"), one at a time and in order. Leaving the tool's page declines all that
- * still wait.
+ * What the open tool asks the user first (spec §2.19, "Creating Ideas and Tasks", and §2.19.1,
+ * "Asking a person", "Changing work" and "Starting work"), one at a time and in order. Leaving the
+ * tool's page declines all that still wait.
  */
 export function useCreateAsks(toolId: string): CreateAsks {
   const [waiting, setWaiting] = useState<readonly ShelfToolRequest[]>([]);

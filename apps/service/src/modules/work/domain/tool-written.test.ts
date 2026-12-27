@@ -40,6 +40,23 @@ describe("what a Shelf tool wrote", () => {
     expect(descriptionSection("Push freely.", RADAR, untouched)).not.toContain("edited since");
   });
 
+  it("is marked in a record a user wrote and a tool changed, whoever edited it too", () => {
+    const at = new Date("2026-12-26T10:00:00.000Z");
+    const task = [
+      { at, field: "description", by: RADAR },
+      { at, field: "description", by: ANN_LEE },
+    ] as const;
+    const writer = toolBehindTask({ createdBy: ANN_LEE }, undefined, { task, idea: [] });
+    expect(writer).toEqual(RADAR);
+    expect(descriptionSection("Push freely.", writer, { task, idea: [] })).toContain(
+      "The tool Release radar wrote in this title and Description, which was edited by the tool Release radar (version 7), opened by Ann Lee and the user Ann Lee.",
+    );
+    const priority = [{ at, field: "priority", by: RADAR }] as const;
+    expect(
+      toolBehindTask({ createdBy: ANN_LEE }, undefined, { task: priority, idea: [] }),
+    ).toBeUndefined();
+  });
+
   it("is marked in an Initiative shaped from the tool's Idea", () => {
     const record = initiativeRecordText({
       initiative: anInitiative(),

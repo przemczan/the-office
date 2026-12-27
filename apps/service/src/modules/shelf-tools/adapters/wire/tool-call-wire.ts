@@ -40,6 +40,18 @@ function toToolCall(call: ShelfToolCall): ToolCall {
     const { call: _call, project, ...task } = call;
     return { call: "create", content: { record: "task", ...task, projectId: project } };
   }
+  if (call.call === "change.task" || call.call === "change.idea") {
+    const { id, change } = call;
+    const of = call.call === "change.task" ? "task" : "idea";
+    return { call: "work-change", asked: { record: "change", of, id, change } };
+  }
+  if (call.call === "drop.task" || call.call === "drop.idea") {
+    const of = call.call === "drop.task" ? "task" : "idea";
+    return { call: "work-change", asked: { record: "drop", of, id: call.id } };
+  }
+  if (call.call === "start.task") {
+    return { call: "work-change", asked: { record: "start", of: "task", id: call.id } };
+  }
   if (call.call === "read.tasks") {
     const { after, ...asked } = call;
     return after === undefined ? asked : { ...asked, after: placeFrom(after) };

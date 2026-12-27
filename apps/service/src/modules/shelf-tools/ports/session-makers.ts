@@ -12,6 +12,9 @@ export interface SessionMaker {
   /** Whether their Authority has `capture_idea`, and Task records on own work, at Allowed. */
   readonly mayCaptureIdeas: boolean;
   readonly mayCreateTasks: boolean;
+  /** Whether it has Task records and Ideas, and Moving work, at Allowed on others' work. */
+  readonly mayChangeWork: boolean;
+  readonly mayMoveWork: boolean;
   /** Whether their Authority has Read files at Allowed, and Write files wherever they write. */
   readonly mayReadFiles: boolean;
   readonly mayWriteFiles: boolean;

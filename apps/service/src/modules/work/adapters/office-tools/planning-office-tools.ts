@@ -220,8 +220,8 @@ export class PlanningOfficeTools implements OnModuleInit {
       }),
       run: ({ taskId, tags }, { sessionId }) =>
         answered(async () => {
-          const { taskId: target } = await this.planningTaskOf(sessionId, taskId);
-          const task = await this.tasks.changeTags(target, tags);
+          const { taskId: target, by } = await this.planningTaskOf(sessionId, taskId);
+          const task = await this.tasks.changeTags(target, tags, by);
           const inUse = (await this.tasks.tagsInUse()).filter((tag) => !task.tags.includes(tag));
           const now =
             task.tags.length > 0

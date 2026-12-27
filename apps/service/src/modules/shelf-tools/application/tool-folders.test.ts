@@ -46,6 +46,8 @@ const BY_CTO = {
     anyCommand: true,
     captureIdeas: true,
     createTasks: true,
+    changeWork: true,
+    moveWork: true,
     readFiles: true,
     writeFiles: true,
     lookAtApps: true,

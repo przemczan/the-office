@@ -672,6 +672,15 @@
   white-space: pre-wrap;
 }
 
+.tool-record-changes {
+  margin-top: 14px;
+}
+
+.tool-record-changes .tool-field-change p {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
 .tool-pick-hint {
   color: var(--fg-3);
   font: var(--type-caption);
