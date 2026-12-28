@@ -57,7 +57,7 @@ export function GetItRunning({ app }: { readonly app: InstalledApp }): ReactNode
             number={2}
             done={isSetUp}
             title="Run the setup on the Server"
-            text={`One command to paste on ${server.name}, with sudo. Until then nothing can sign in.`}
+            text={`One command to paste on ${server.name}, as root or with sudo. Until then nothing can sign in.`}
             action={link(
               "/projects/$projectId/installed-apps/$installedAppId/server-setup",
               SHOW_THE_SETUP_COMMAND,

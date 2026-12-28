@@ -168,6 +168,7 @@ describe("The Full access card", () => {
     const { page, sent } = await openTab(InstalledAppServerSetupTab, WAITING, { [check]: ok(ON) });
     expect(page.textContent).toContain("Full access waits for the Server");
     expect(page.textContent).toContain("sudo bash full-access-setup");
+    expect(page.textContent).toContain("The Server needs sudo even if you sign in as root");
     press(page, "Check it");
     await bodySent(sent, check);
     await until(() =>

@@ -8,10 +8,11 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { ServerPlaces } from "./shell-text.js";
 
 const PROCESS_PATH = process.env["PATH"] ?? "/usr/bin:/bin";
@@ -37,10 +38,17 @@ export interface Connection {
   close(): void;
 }
 
-/** The script a pasted block gives to bash as root, without the block's own first and last line. */
+/** The script a pasted block gives to bash as root, without the block's own first and last lines. */
 export function scriptOf(block: string): string {
-  return block.split("\n").slice(1, -1).join("\n");
+  const lines = block.split("\n");
+  return lines.slice(lines.findIndex((line) => line.includes("<<'")) + 1, -1).join("\n");
 }
+
+/** What the blocks use of this machine; the rest are stubs. */
+const REAL_PROGRAMS =
+  "bash setsid sha256sum env grep stat mkdir chmod mv rm rmdir flock tail head sleep cat".split(
+    " ",
+  );
 
 export class FakeServer {
   readonly root = mkdtempSync(join(tmpdir(), "office-server-"));
@@ -73,13 +81,50 @@ export class FakeServer {
     writeFileSync(join(this.root, "sshd-settings"), settings);
   }
 
-  /** Pastes a block into a shell, its `sudo` a stub. */
-  paste(block: string): Ran {
-    const { status, stdout, stderr } = spawnSync("bash", ["-c", block], {
+  /**
+   * Pastes a block into a shell, its `sudo` a stub, signed in as root or as another user. `shell`
+   * is what stands in for the user's own.
+   */
+  paste(
+    block: string,
+    {
+      as = "user",
+      shell = "bash",
+      searchPath = this.places.searchPath,
+    }: { as?: "root" | "user"; shell?: "bash" | "sh"; searchPath?: string } = {},
+  ): Ran {
+    const { status, stdout, stderr } = spawnSync(`/bin/${shell}`, ["-c", block], {
       encoding: "utf8",
-      env: { PATH: this.places.searchPath, HOME: this.root },
+      env: {
+        PATH: searchPath,
+        HOME: this.root,
+        ...(as === "user" && { SIGNED_IN_USER_ID: "1000" }),
+      },
     });
     return { status, stdout, stderr };
+  }
+
+  /** Takes sudo away, leaving one package manager or none; answers the places its scripts search. */
+  removeSudo(packageManager?: string): ServerPlaces {
+    for (const name of ["sudo", "visudo"]) rmSync(join(this.stubs, name), { force: true });
+    const { places, programs } = this.placesWith(REAL_PROGRAMS);
+    if (packageManager !== undefined) symlinkSync("/bin/true", join(programs, packageManager));
+    return places;
+  }
+
+  /** Takes bash away; answers the places its scripts search. */
+  removeBash(): ServerPlaces {
+    return this.placesWith(REAL_PROGRAMS.filter((name) => name !== "bash")).places;
+  }
+
+  /** The places with only the stubs and these of this machine's programs, linked in `programs`. */
+  private placesWith(names: readonly string[]): { places: ServerPlaces; programs: string } {
+    const programs = mkdtempSync(join(this.root, "programs-"));
+    const { stdout } = spawnSync("bash", ["-c", `type -P ${names.join(" ")}`], {
+      encoding: "utf8",
+    });
+    for (const path of stdout.trim().split("\n")) symlinkSync(path, join(programs, basename(path)));
+    return { places: { ...this.places, searchPath: `${this.stubs}:${programs}` }, programs };
   }
 
   /** `input` is what the connection sends as it opens. */
@@ -137,7 +182,7 @@ export class FakeServer {
     this.stub("uname", "echo Linux");
     this.stub("visudo", `[[ -s $2 ]]`);
     this.stub("sshd", `cat '${join(this.root, "sshd-settings")}'`);
-    this.stub("id", `if [[ $1 == -u ]]; then echo 0; else echo "$2"; fi`);
+    this.stub("id", `if [[ $1 == -u ]]; then echo "\${SIGNED_IN_USER_ID:-0}"; else echo "$2"; fi`);
     this.stub(
       "useradd",
       `account=\${!#}
@@ -160,6 +205,7 @@ echo "$account:x:64999:64999:$comment:$home:/bin/sh" >'${passwd}'`,
     this.stub(
       "sudo",
       `while [[ $1 == -* ]]; do [[ $1 == -l ]] && exit 0; shift; done
+unset SIGNED_IN_USER_ID
 exec "$@"`,
     );
   }

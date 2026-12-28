@@ -129,11 +129,11 @@ describe("the server setup", () => {
       const lines = setupCommandFor(setupOf({ status: command("true") }), server.places).split(
         "\n",
       );
-      for (const kept of [20, 60, 120, lines.length - 2]) {
+      for (const kept of [1, 3, 20, 60, 120, lines.length - 2]) {
         server.paste(lines.slice(0, kept).join("\n"));
       }
 
-      expect(server.calls().filter((call) => !call.startsWith("sudo"))).toEqual([]);
+      expect(server.calls().filter((call) => !/^(sudo|id -u)/.test(call))).toEqual([]);
       expect(existsSync(server.places.programs)).toBe(false);
     });
 
@@ -219,6 +219,81 @@ describe("the server setup", () => {
       }
       expect(existsSync(server.places.programs)).toBe(false);
       expect(server.calls().join("\n")).not.toMatch(/useradd|usermod|userdel|pkill/);
+    });
+
+    describe.each(["bash", "sh"] as const)("pasted into %s", (shell) => {
+      it("runs without sudo for root, and through it for another user", () => {
+        const setup = setupCommandFor(setupOf({ status: command("true") }), server.places);
+        const removal = removalCommandFor(ACCOUNT, server.places);
+        for (const block of [setup, removal]) {
+          expect(server.paste(block, { as: "root", shell })).toMatchObject({
+            status: 0,
+            stderr: "",
+          });
+        }
+        expect(server.calls()).not.toContain("sudo bash");
+
+        for (const block of [setup, removal]) {
+          expect(server.paste(block, { shell })).toMatchObject({ status: 0, stderr: "" });
+        }
+        expect(server.calls().filter((call) => call === "sudo bash")).toHaveLength(2);
+      });
+    });
+
+    it("needs no sudo on the Server while no command runs as root", () => {
+      const places = server.removeSudo();
+      const block = setupCommandFor(setupOf({ status: command("true") }), places);
+      const ran = server.paste(block, { as: "root", searchPath: places.searchPath });
+
+      expect(ran).toMatchObject({ status: 0, stderr: "" });
+    });
+
+    it.each([
+      ["apt-get", "run as root: apt-get update && apt-get install -y sudo"],
+      ["zypper", "run as root: zypper --non-interactive install sudo"],
+      ["dnf", "run as root: dnf install -y sudo"],
+      ["yum", "run as root: yum install -y sudo"],
+      ["pacman", "run as root: pacman -S --noconfirm sudo"],
+      ["apk", "run as root: apk add sudo"],
+      [undefined, "Install the package sudo with the package manager of this Server."],
+    ])("says how to install the sudo it lacks, with %s", (packageManager, words) => {
+      const places = server.removeSudo(packageManager);
+      const block = setupCommandFor(setupOf({ status: command("true", "root") }), places);
+      const { status, stderr } = server.paste(block, {
+        as: "root",
+        searchPath: places.searchPath,
+      });
+
+      expect(status).toBe(1);
+      expect(stderr).toMatch(/^This Server lacks sudo visudo\. /);
+      expect(stderr).toContain(`${words}\nNothing was changed.\n`);
+      expect(existsSync(server.places.programs)).toBe(false);
+    });
+
+    it("tells a user who can't become root what to do", () => {
+      const places = server.removeSudo();
+      for (const block of [setupCommandFor(setupOf({}), places), removalCommandFor(ACCOUNT)]) {
+        const { status, stderr } = server.paste(block, { searchPath: places.searchPath });
+
+        expect(status).toBe(1);
+        expect(stderr).toMatch(/has no sudo\. Sign in as root.*Nothing was changed\.\n$/);
+      }
+      expect(existsSync(server.places.programs)).toBe(false);
+    });
+
+    it("says that bash is missing, whoever pastes it", () => {
+      const places = server.removeBash();
+      const block = setupCommandFor(setupOf({}), places);
+      for (const as of ["root", "user"] as const) {
+        const { status, stderr } = server.paste(block, {
+          as,
+          shell: "sh",
+          searchPath: places.searchPath,
+        });
+
+        expect(status).toBe(1);
+        expect(stderr).toMatch(/^This Server lacks bash\..*Nothing was changed\.\n$/);
+      }
     });
 
     it("says what the ssh server's settings need before the account gets in", () => {

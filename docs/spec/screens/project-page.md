@@ -798,9 +798,9 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ### Server setup
 
-- Card "The setup on <Server>": its state (**Not set up**, **Set up**, **Out of date: <operations>**, **Not known**) and when it was checked, what it does, the whole setup command, **Copy the setup command** and **Check the setup**. The tab carries a dot while the setup is missing or out of date.
+- Card "The setup on <Server>": its state (**Not set up**, **Set up**, **Out of date: <operations>**, **Not known**) and when it was checked, what it does, that the Server needs sudo when a command runs as root, the whole setup command, **Copy the setup command** and **Check the setup**. The tab carries a dot while the setup is missing or out of date.
 - Card **Key**: the account, the key's fingerprint, when it was made and by whom, **Make a new key**, which asks once.
-- Card **Full access**: off, with a link to Permissions; "Full access waits for the Server" (warning) with its command, **Copy the command**, **Check it** and **Turn it off**; or "On, here and on the Server" (danger) with **Check it**, **Turn it off** and the last commands run. Turned off, a window shows the command that removes its account from the Server, which the card keeps showing.
+- Card **Full access**: off, with a link to Permissions; "Full access waits for the Server" (warning), saying that the Server needs sudo, with its command, **Copy the command**, **Check it** and **Turn it off**; or "On, here and on the Server" (danger) with **Check it**, **Turn it off** and the last commands run. Turned off, a window shows the command that removes its account from the Server, which the card keeps showing.
 - Rules: [2.18](../2.18-installed-apps.md#on-the-server).
 
 ### A run of an Installed app

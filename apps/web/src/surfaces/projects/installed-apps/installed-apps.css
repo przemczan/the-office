@@ -441,6 +441,11 @@
   max-height: 340px;
 }
 
+/* A command selected by hand is pasted without the buttons' words. */
+.installed-app-command-box > .installed-app-buttons {
+  user-select: none;
+}
+
 .installed-app-output mark {
   border-radius: 3px;
   background: var(--info-subtle);

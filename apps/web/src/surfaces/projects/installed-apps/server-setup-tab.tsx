@@ -68,9 +68,13 @@ function SetupCard({ app }: { readonly app: InstalledApp }): ReactNode {
           </small>
         </div>
         <p className="installed-app-prose">
-          Paste this on {server.name}, from your own account there. It makes a restricted account
-          for this app, with a key that can start these commands and nothing else. It holds no
-          secret and downloads nothing. Running it again is safe.
+          Paste this on {server.name}, as root or from your own account there with sudo. It makes a
+          restricted account for this app, with a key that can start these commands and nothing
+          else. It holds no secret and downloads nothing. Running it again is safe.
+        </p>
+        <p className="installed-app-prose">
+          {server.name} needs sudo when a command runs as root, even if you sign in as root. Without
+          it, the setup changes nothing and says how to install it.
         </p>
         {checking.error && <RefusalAlert title="The setup wasn't checked" error={checking.error} />}
         <CommandBox

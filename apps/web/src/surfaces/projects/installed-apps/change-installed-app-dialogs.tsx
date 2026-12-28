@@ -121,7 +121,8 @@ export function RemoveInstalledAppDialog({
           {project.name} itself keeps running on the Server. The record stays.
         </p>
         <p className="dialog-text">
-          This clears its account from {app.server.name}. Run it there, from your own account:
+          This clears its account from {app.server.name}. Run it there, as root or from your own
+          account with sudo:
         </p>
         <CommandBox
           label="Removal command"

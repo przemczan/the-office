@@ -276,6 +276,7 @@ describe("An Installed app's setup", () => {
     expect(page.textContent).toContain("Not set up");
     expect(page.textContent).toContain("Never checked");
     expect(page.textContent).toContain(APP.setupCommand);
+    expect(page.textContent).toContain("home-server needs sudo when a command runs as root");
 
     press(page, "Check the setup");
     await until(() => expect(page.textContent).toContain("Nothing answers on port 22."));

@@ -65,7 +65,9 @@ export function FullAccessCards({ app }: { readonly app: InstalledApp }): ReactN
                 the operations work as before.
               </Alert>
               <p className="installed-app-prose">
-                Paste this on {app.server.name}, from your own account there:
+                Paste this on {app.server.name}, as root or from your own account there with sudo.
+                The Server needs sudo even if you sign in as root; without it, the setup changes
+                nothing and says how to install it.
               </p>
               <CommandBox
                 label="Full access setup command"

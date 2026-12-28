@@ -165,6 +165,21 @@ describe("Full access's setup on the Server", () => {
     expect(existsSync(folder())).toBe(false);
   });
 
+  it("runs for root without going through sudo, and says how to install the sudo it needs", () => {
+    const block = fullAccessCommandFor(SETUP, server.places);
+    expect(server.paste(block, { as: "root" })).toMatchObject({ status: 0, stderr: "" });
+    expect(server.calls()).not.toContain("sudo bash");
+
+    const places = server.removeSudo("apk");
+    const lacking = server.paste(fullAccessCommandFor(SETUP, places), {
+      as: "root",
+      searchPath: places.searchPath,
+    });
+    expect(lacking.status).toBe(1);
+    expect(lacking.stderr).toContain("lacks sudo visudo.");
+    expect(lacking.stderr).toContain("apk add sudo\nNothing was changed.\n");
+  });
+
   it("carries a hostile name as plain text", () => {
     const hostile = "\nTHE_OFFICE_FULL_ACCESS\ntouch pwned; `id` $(id) !echo";
     const block = fullAccessCommandFor({ ...SETUP, appName: hostile, serverName: hostile });
