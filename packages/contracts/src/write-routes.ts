@@ -73,6 +73,8 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   },
   { route: "POST /action-runs/:id/stop", specHeading: THE_USERS_ALONE },
   { route: "POST /pull-requests/:id/merge", specHeading: THE_USERS_ALONE },
+  // Clearing the build cache volume loses the Android debug signing key.
+  { route: "POST /projects/:id/build-cache/clear", specHeading: THE_USERS_ALONE },
 
   // Routines: one Confirm stands for every Task a Routine makes.
   { route: "POST /routines/:id/confirmation", specHeading: "2.20-routines.md#confirming" },

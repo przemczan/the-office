@@ -3,6 +3,7 @@ import { asc, eq } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { forgettingReads, readKey, readOnce } from "../../../../platform/database/read-scope.js";
 import type { Project, ProjectCommand, ProjectEngineDefault } from "../../domain/project.js";
+import { DEFAULT_SHARED_CACHE_SETTING } from "../../domain/shared-cache-setting.js";
 import type { ProjectChanges } from "../../domain/project-changes.js";
 import { featureSwitchesOfStored } from "../../domain/project-features.js";
 import { ProjectNotFound } from "../../domain/project-not-found.js";
@@ -121,6 +122,7 @@ function toRow(project: Project): WrittenProjectRow {
     ciFailuresAutoMode: project.ciFailureSettings.autoMode,
     ciFailuresCreateTasksSince: project.ciFailureSettings.createTasksSince,
     ciFailuresSetBy: project.ciFailureSettings.createTasksSetBy,
+    sharedCache: project.sharedCache,
     features: { ...project.features },
   };
 }
@@ -179,6 +181,7 @@ function toProject(row: ProjectRow): Project {
       createTasksSince: row.ciFailuresCreateTasksSince,
       createTasksSetBy: row.ciFailuresSetBy,
     },
+    sharedCache: row.sharedCache ?? DEFAULT_SHARED_CACHE_SETTING,
     features: featureSwitchesOfStored(row.features),
   };
 }

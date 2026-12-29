@@ -1,3 +1,4 @@
+export { BuildCaches } from "./application/build-caches.js";
 export {
   RunEnvironments,
   type RunEnvironmentAttachment,
@@ -17,6 +18,7 @@ export {
   DeviceHelperFiles,
   type DeviceHelperArchitecture,
 } from "./application/device-helper-files.js";
+export { SharedCacheFills } from "./application/shared-cache-fills.js";
 export { ProjectRunEnvironments } from "./application/project-run-environments.js";
 export type { DefinitionWriting } from "./application/definition-files.js";
 export {

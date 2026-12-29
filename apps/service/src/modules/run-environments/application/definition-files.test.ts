@@ -20,6 +20,7 @@ describe("readDefinitionIn", () => {
       serviceImage: { kind: "build", context: ".devcontainer" },
       runServices: ["checks", "postgres", "s3", "smb"],
       volumes: [],
+      sharedCacheVolumes: [],
       overrideCommand: true,
       user: "root",
     });

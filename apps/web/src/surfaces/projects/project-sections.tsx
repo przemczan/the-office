@@ -1,6 +1,7 @@
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { AppearanceBlock } from "./appearance-block.tsx";
+import { BuildCacheBlock } from "./build-cache-block.tsx";
 import { CiFailuresBlock } from "./ci-failures-block.tsx";
 import { CommandsBlock } from "./commands-block.tsx";
 import { DevicesBlock } from "./devices-block.tsx";
@@ -15,6 +16,7 @@ import { useOpenProject } from "./project-page.tsx";
 import { ProjectSpaceBlock } from "./project-space-block.tsx";
 import { RunEnvironmentBlock } from "./run-environment-block.tsx";
 import { ServerValuesBlock } from "./server-values-block.tsx";
+import { SharedCacheBlock } from "./shared-cache-block.tsx";
 import { SkillsBlock } from "./skills-block.tsx";
 import { TestInstancesBlock } from "./test-instances-block.tsx";
 import { TestTargetsBlock } from "./test-targets-block.tsx";
@@ -46,8 +48,15 @@ export function ProjectCiSection(): ReactNode {
   return <CiFailuresBlock project={useOpenProject()} />;
 }
 
+/** Whether checks run in run environments, then the Shared cache those start with. */
 export function ProjectRunEnvironmentSection(): ReactNode {
-  return <RunEnvironmentBlock project={useOpenProject()} />;
+  const project = useOpenProject();
+  return (
+    <>
+      <RunEnvironmentBlock project={project} />
+      <SharedCacheBlock project={project} />
+    </>
+  );
 }
 
 /** The devices kept for the Project, which its Actions and test targets reach. */
@@ -56,8 +65,8 @@ export function ProjectDevicesSection(): ReactNode {
 }
 
 /**
- * The Project's test targets, then its Test instances, launched on any branch; a link to an
- * instance lands on its row.
+ * The Project's test targets, then its Test instances, launched on any branch, then its build
+ * cache volume; a link to an instance lands on its row.
  */
 export function ProjectTestTargetsSection(): ReactNode {
   const project = useOpenProject();
@@ -66,6 +75,7 @@ export function ProjectTestTargetsSection(): ReactNode {
     <>
       <TestTargetsBlock project={project} />
       <TestInstancesBlock project={project} linkedTo={testInstance} />
+      <BuildCacheBlock project={project} />
     </>
   );
 }

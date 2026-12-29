@@ -1,6 +1,7 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { PassThrough } from "node:stream";
+import { parse as parseYaml } from "yaml";
 import { LABEL, type Labels } from "../../domain/run-environment.js";
 import {
   ContainerRuntime,
@@ -15,6 +16,7 @@ import {
   type LabelledResource,
   type Removal,
   type StreamedOutputMask,
+  type VolumeCopy,
 } from "../../ports/container-runtime.js";
 
 /** Masks nothing, for a check whose Project has no Secret variables. */
@@ -30,7 +32,8 @@ export type ScriptedExecution = (execution: Execution) => Promise<{
 }>;
 
 /** A step a test has fail once. */
-type FailingStep = "up" | "build" | "exec" | "down" | "remove";
+type FailingStep =
+  "up" | "create" | "copy" | "remove volumes" | "build" | "exec" | "down" | "remove";
 
 /** What an execution held running ends with. */
 interface ExecutionResult {
@@ -139,7 +142,11 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     readonly end: (result: ExecutionResult) => void;
   }[] = [];
   private readonly followers: Follower[] = [];
-  /** The steps that fail next, by name ("up", "build", "exec", "down", "remove"), each once. */
+  /** What each volume holds, by its name: the names of the volumes copied into it. */
+  readonly copiedInto = new Map<string, string[]>();
+  /** What `volumeSizeBytes` answers for every volume. */
+  volumeBytes = 1024;
+  /** The steps that fail next, by name, each once. */
   readonly failing = new Set<FailingStep>();
   private clock = 0;
   imageExists(image: string): Promise<boolean> {
@@ -163,8 +170,22 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     this.failOnce("up", `The compose project ${project.name} couldn't start.`);
     this.upped.push(project);
     await write(outputFile, masked(mask, `up ${project.name}\n`));
-    if (!this.projects.has(project.name)) this.resources.push(...resourcesOf(project));
+    await this.make(project);
     this.projects.set(project.name, { project, state: "running" });
+  }
+
+  async create(
+    project: ComposeProject,
+    outputFile: string,
+    mask?: StreamedOutputMask,
+  ): Promise<void> {
+    this.steps.push(`create ${project.name}`);
+    this.failOnce("create", `The compose project ${project.name} couldn't be made.`);
+    await write(outputFile, masked(mask, `create ${project.name}\n`));
+    await this.make(project);
+    if (!this.projects.has(project.name)) {
+      this.projects.set(project.name, { project, state: "stopped" });
+    }
   }
 
   stop(projectName: string): Promise<void> {
@@ -222,7 +243,7 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
 
   down(projectName: string, removal: Removal = {}): Promise<void> {
     this.steps.push(
-      `down ${projectName}${removal.builtImages === true ? " with built images" : ""}`,
+      `down ${projectName}${removal.builtImages === true ? " with built images" : ""}${removal.keepVolumes === true ? " keeping volumes" : ""}`,
     );
     if (this.failing.delete("down")) {
       return Promise.reject(
@@ -236,7 +257,10 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     for (const follower of this.followers.filter((each) => each.projectName === projectName)) {
       follower.end();
     }
-    this.removeWhere((resource) => resource.id.startsWith(`${projectName}_`));
+    this.removeWhere(
+      ({ kind, id }) =>
+        id.startsWith(`${projectName}_`) && !(removal.keepVolumes === true && kind === "volume"),
+    );
     return Promise.resolve();
   }
 
@@ -245,6 +269,33 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     if (!this.resources.some((resource) => resource.kind === "volume" && resource.id === name)) {
       this.resources.push({ kind: "volume", id: name, labels });
     }
+    return Promise.resolve();
+  }
+
+  volumeExists(name: string): Promise<boolean> {
+    return Promise.resolve(this.hasVolume(name));
+  }
+
+  copyVolume({ from, to }: VolumeCopy, signal?: AbortSignal): Promise<void> {
+    this.steps.push(`copy ${from} into ${to}`);
+    if (this.failing.delete("copy") || signal?.aborted === true || !this.hasVolume(from)) {
+      return Promise.reject(new ContainerRuntimeFailed(`The volume ${from} couldn't be copied.`));
+    }
+    this.copiedInto.set(to, [...(this.copiedInto.get(to) ?? []), from]);
+    return Promise.resolve();
+  }
+
+  volumeSizeBytes(): Promise<number> {
+    return Promise.resolve(this.volumeBytes);
+  }
+
+  removeVolumes(names: readonly string[]): Promise<void> {
+    if (names.length === 0) return Promise.resolve();
+    this.steps.push(`remove volumes ${names.join(" ")}`);
+    if (this.failing.delete("remove volumes")) {
+      return Promise.reject(new ContainerRuntimeFailed("The volumes couldn't be removed."));
+    }
+    this.removeWhere(({ kind, id }) => kind === "volume" && names.includes(id));
     return Promise.resolve();
   }
 
@@ -399,6 +450,21 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
     }
   }
 
+  /** Makes the project's resources, and the volumes its compose files declare that aren't there. */
+  private async make(project: ComposeProject): Promise<void> {
+    if (!this.projects.has(project.name)) this.resources.push(...resourcesOf(project));
+    for (const volume of await declaredVolumesOf(project)) {
+      const id = `${project.name}_${volume}`;
+      if (!this.hasVolume(id)) {
+        this.resources.push({ kind: "volume", id, labels: labelsOf(project) });
+      }
+    }
+  }
+
+  private hasVolume(name: string): boolean {
+    return this.resources.some(({ kind, id }) => kind === "volume" && id === name);
+  }
+
   private failOnce(step: FailingStep, message: string): void {
     if (this.failing.delete(step)) throw new ContainerRuntimeFailed(message);
   }
@@ -406,7 +472,9 @@ export class ScriptedContainerRuntime extends ContainerRuntime {
   private removeWhere(matches: (resource: LabelledResource) => boolean): void {
     for (let index = this.resources.length - 1; index >= 0; index--) {
       const resource = this.resources[index];
-      if (resource !== undefined && matches(resource)) this.resources.splice(index, 1);
+      if (resource === undefined || !matches(resource)) continue;
+      this.resources.splice(index, 1);
+      if (resource.kind === "volume") this.copiedInto.delete(resource.id);
     }
   }
 }
@@ -421,6 +489,20 @@ function resourcesOf(project: ComposeProject): LabelledResource[] {
       labels: labelsOf(project),
     })),
   ];
+}
+
+/** The project's own volumes, as its compose files declare them; those of other projects left out. */
+async function declaredVolumesOf(project: ComposeProject): Promise<Set<string>> {
+  const names = new Set<string>();
+  for (const file of project.files) {
+    const compose = parseYaml(await readFile(file, "utf8"), { merge: true }) as {
+      readonly volumes?: Readonly<Record<string, { readonly external?: boolean } | null>>;
+    } | null;
+    for (const [name, settings] of Object.entries(compose?.volumes ?? {})) {
+      if (settings?.external !== true) names.add(name);
+    }
+  }
+  return names;
 }
 
 /** The labels The Office put on the project, read back from its name's parts. */

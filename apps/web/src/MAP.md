@@ -88,6 +88,7 @@
 - `api-client.ts`: ApiError, SignedOut, RefusedAs, UnreadableAnswer, shouldRetry, getFromApi, DownloadedFile, getFileFromApi, sendToApi, deleteFromApiReturning, callOfficeAction, sendFileToApi, putBytesToApi, sendToApiWithNoAnswer, sendToApiRefusedAs, sendToApiWithNoAnswerRefusedAs, deleteFromApi
 - `attachment-copies.ts`: AttachmentCopies, attachmentCopiesOf
 - `branch-deletions.ts`: BranchOwnerRef, branchQueries, deleteBranch
+- `build-caches.ts`: buildCacheQuery, clearBuildCache
 - `ci-runs.ts`: ciRunQueries, refreshCiRuns, rerunCiRun, startWorkflow, ciRunEventInvalidations
 - `conversations.ts`: threadQueries, readSubAgentMessages, readProcessOutput, sizeThresholdQuery, changeSizeThreshold, stageContextLimitsQuery, changeStageContextLimits, officeInstructionsQuery, changeOfficeInstructions, decisionQueries, proposalQueries, applyProposal, declineProposal, fireAlarmLiftsQuery, liftTheAlarm, takeTheLiftBack, startChatThread, openPersonsThread, sendMessage, uploadMessageImage, renameThread, chooseContextOverride, allowChanges, markThreadSeen, switchChangesOff, answerDecision, stopThread, deleteChatThreads, threadEventInvalidations, threadEventCacheUpdates, withLaterMessages, dropDeletedThreads, homeThreadsKey
 - `days.ts`: dayQueries, isTodaysQuery, invalidateToday, useDayLiveUpdates
@@ -126,6 +127,7 @@
 - `routines.ts`: routineQueries, addRoutine, changeRoutine, switchRoutine, confirmRoutine, runRoutineNow, removeRoutine, useRoutineChange, routineEventInvalidations
 - `run-environments.ts`: runEnvironmentOfficeLimitsQuery, runEnvironmentsInUseQuery, changeRunEnvironmentOfficeLimits, runEnvironmentEventInvalidations
 - `servers.ts`: serverQueries, addServer, changeServer, removeServer, confirmServerHostKey, testServerConnection, testStaleServerConnections, useTakeAnsweredServer, serverEventInvalidations
+- `shared-caches.ts`: sharedCacheQuery, changeSharedCache, fillSharedCache, clearSharedCache, sharedCacheEventInvalidations
 - `shelf-tools-folder.ts`: shelfToolsFolderQueries, SHELF_TOOL_FOLDER_READS, chooseShelfToolsFolder, moveTheRestOfShelfToolFolders, cancelShelfToolFoldersMove, removeShelfToolLeftover, shelfToolFoldersEventInvalidations
 - `shelf-tools.ts`: SHELF_TOOLS, SHELF_TOOLS_OWN_FILES, SHELF_TOOL_DATA_CHANGED, shelfToolQueries, switchOnShelfTool, startBackgroundAgain, giveShelfToolAccess, setShelfToolProjects, setShelfToolInstalledApps, setShelfToolPeople, setShelfToolTokenLimit, setShelfToolSites, setShelfToolSecret, removeShelfToolSecret, setShelfToolSchedule, startReviewedShelfToolVersion, keepShelfToolVersionUnused, downloadShelfToolValues, clearShelfToolData, bringBackShelfToolDataCopy, makeShelfToolFolder, readShelfToolFileToOpen, callForShelfTool, answerShelfToolRequest, deleteShelfToolForGood, openShelfToolPage, closeShelfToolPage, shelfToolEventInvalidations
 - `skills.ts`: skillQueries, writeSkill, uploadSkill, editSkill, uploadSkillVersion, changeSkillState, changeSkillEveryone, assignSkill, removeSkill, skillEventInvalidations, skillEventCacheUpdates

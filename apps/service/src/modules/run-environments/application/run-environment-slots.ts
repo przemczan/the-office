@@ -6,16 +6,25 @@ interface Waiter {
   readonly resolve: () => void;
 }
 
+/** A Shared cache's fill in a slot nobody needs, and how it is told to stop. */
+interface Guest {
+  readonly id: string;
+  readonly giveWay: () => void;
+}
+
 /**
  * Run environments at once (spec §5.5, "Limits"): a Task's run environment holds a slot while it
  * is running, and one that would pass the setting waits, first come first served, until a slot is
  * released. Kept in memory: at start no run environment is running (the startup sweep stops them).
+ * A Shared cache's fill borrows a slot that is free (`borrow`) and is never counted as holding one:
+ * whoever takes it finds it free, and the fill is told to stop.
  */
 @Injectable()
 export class RunEnvironmentSlots {
   private readonly holders = new Set<string>();
   private readonly waiting: Waiter[] = [];
   private readonly listeners = new Set<() => void>();
+  private guest: Guest | undefined;
 
   constructor(private readonly settings: RunEnvironmentSettings) {}
 
@@ -29,6 +38,7 @@ export class RunEnvironmentSlots {
     const limit = await this.limit();
     if (this.waiting.length === 0 && this.holders.size < limit) {
       this.holders.add(taskId);
+      this.sendGuestAway(limit);
       return;
     }
     onWaiting();
@@ -72,7 +82,24 @@ export class RunEnvironmentSlots {
       this.holders.add(next.taskId);
       next.resolve();
     }
+    this.sendGuestAway(limit);
     this.changed();
+  }
+
+  /**
+   * Lends `id` a slot that is free and nobody waits for, without waiting for one; answers whether
+   * it did. One is lent at a time. `giveWay` is called once, as the slot is taken back for another.
+   */
+  async borrow(id: string, giveWay: () => void): Promise<boolean> {
+    const limit = await this.limit();
+    if (this.guest || this.waiting.length > 0 || this.holders.size >= limit) return false;
+    this.guest = { id, giveWay };
+    return true;
+  }
+
+  /** Gives a borrowed slot back; nothing when it was taken back already. */
+  giveBack(id: string): void {
+    if (this.guest?.id === id) this.guest = undefined;
   }
 
   /**
@@ -98,6 +125,13 @@ export class RunEnvironmentSlots {
 
   holds(taskId: string): boolean {
     return this.holders.has(taskId);
+  }
+
+  private sendGuestAway(limit: number): void {
+    if (this.guest === undefined || this.holders.size < limit) return;
+    const { giveWay } = this.guest;
+    this.guest = undefined;
+    giveWay();
   }
 
   private changed(): void {

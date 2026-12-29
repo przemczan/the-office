@@ -122,7 +122,11 @@ const SECTIONS = [
   { name: "Pipelines", address: "/pipelines", blocks: ["Default Pipeline"] },
   { name: "GitHub issues", address: "/issues", blocks: ["GitHub issues"] },
   { name: "CI", address: "/ci", blocks: ["Failed CI runs"] },
-  { name: "Run environment", address: "/run-environment", blocks: ["Run environment"] },
+  {
+    name: "Run environment",
+    address: "/run-environment",
+    blocks: ["Run environment", "Shared cache"],
+  },
   { name: "Devices", address: "/devices", blocks: ["Devices"] },
   { name: "Test targets", address: "/test-targets", blocks: ["Test targets", "Test instances"] },
   { name: "Actions", address: "/actions", blocks: [] },
@@ -137,7 +141,7 @@ const SECTIONS = [
 ];
 
 const ANY_BLOCK =
-  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Failed CI runs|Run environment|Devices|Test targets|Test instances|(?:.*'s )?Installed apps|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
+  /^(Onboarding|Initiatives|Ideas|CI|Pull requests|Environment|Remote sign-in|Recent activity|Environment variables|Environment check|Work|Commands|Default Pipeline|GitHub issues|Failed CI runs|Run environment|Shared cache|Devices|Test targets|Test instances|(?:.*'s )?Installed apps|Engine|Skills in the repository.*|Server values|Project space|Features|How it looks|Mark|Images)$/;
 
 let repository: TemporaryRepository;
 
@@ -2070,6 +2074,54 @@ test("Features' Run environment switch turns it On at once, with no .devcontaine
   const block = runEnvironmentBlock(page);
   await expect(block.getByRole("tab", { name: "On" })).toHaveAttribute("aria-selected", "true");
   await expect(block.getByRole("button", { name: "Set up run environment" })).toBeVisible();
+});
+
+test("the Shared cache keeps the command and the files that fill it, and can't be filled before", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Shared cache");
+  await switchRunEnvironment(page, project.id, "on");
+  await page.goto(`/projects/${project.id}/run-environment`);
+  const holds = page.getByRole("group", { name: "What the Shared cache holds" });
+  await expect(holds).toContainText(
+    "Empty: new Tasks start with empty caches until a fill passes.",
+  );
+  await expect(holds.getByRole("button", { name: "Fill now" })).toBeDisabled();
+  await expect(holds.getByRole("button", { name: "Clear" })).toBeDisabled();
+
+  const filling = page.getByRole("form", { name: "How the Shared cache is filled" });
+  await filling.getByLabel("Command that fills it").selectOption("test");
+  await filling.getByLabel("Files that start a fill").fill("package-lock.json");
+  await filling.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Shared cache saved.")).toBeVisible();
+
+  await page.reload();
+  await expect(filling.getByLabel("Command that fills it")).toHaveValue("test");
+  await expect(filling.getByLabel("Files that start a fill")).toHaveValue("package-lock.json");
+  await expect(holds.getByRole("button", { name: "Fill now" })).toBeEnabled();
+  await screenshotScenario(page, "shared-cache", { fullPage: true, inView: holds });
+});
+
+test("the build cache volume shows its size, and Clear warns about the signing key", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Build cache volume");
+  // Only a build in a run environment makes a volume, so its size is answered here.
+  await page.route(`**/api/projects/${project.id}/build-cache`, (route) =>
+    route.fulfill({ json: { exists: true, sizeBytes: 2_400_000_000 } }),
+  );
+  await page.goto(`/projects/${project.id}/test-targets`);
+  await expect(page.getByText("2.4 GB")).toBeVisible();
+  const clear = page.getByRole("button", { name: "Clear", exact: true });
+  await screenshotScenario(page, "build-cache-volume", { fullPage: true, inView: clear });
+
+  await clear.click();
+  const window = page.getByRole("dialog", { name: "Clear the build cache volume?" });
+  await expect(window).toContainText("The Android debug signing key goes with it, for good.");
+  await screenshotScenario(page, "build-cache-volume-clear");
+  await window.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page.getByText(`Build cache volume of ${project.name} cleared.`)).toBeVisible();
+  await expect(page.getByText("2.4 GB")).toHaveCount(0);
 });
 
 /**

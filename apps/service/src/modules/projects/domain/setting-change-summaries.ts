@@ -37,6 +37,7 @@ export function recordOf<Stored>(
  */
 
 export const INSTALL_CHANGED = "changed Install";
+export const SHARED_CACHE_CHANGED = "changed how the Shared cache is filled";
 export const INSTALL_INPUTS_CHANGED = "changed Install inputs";
 /** An applied Proposal of commands, which may touch Install, its inputs and any command at once. */
 export const COMMANDS_CHANGED = "changed Commands";

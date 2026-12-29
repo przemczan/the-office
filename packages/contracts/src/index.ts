@@ -1,6 +1,7 @@
 export * from "./activity.js";
 export * from "./api.js";
 export * from "./authority.js";
+export * from "./build-caches.js";
 export * from "./ci-runs.js";
 export * from "./commands.js";
 export * from "./conversations.js";
@@ -41,6 +42,7 @@ export * from "./record-links.js";
 export * from "./roadmaps.js";
 export * from "./run-environments.js";
 export * from "./servers.js";
+export * from "./shared-caches.js";
 export * from "./shelf-tool-access-given.js";
 export * from "./shelf-tool-access-list.js";
 export * from "./shelf-tool-background.js";

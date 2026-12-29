@@ -11,7 +11,11 @@ import {
   handBackScript,
   hostedProjectNameOf,
 } from "../domain/run-environment.js";
-import type { ActionRunStart, RunningActionEnvironment } from "./action-run-environments.js";
+import type {
+  ActionRunStart,
+  FilledSharedCache,
+  RunningActionEnvironment,
+} from "./action-run-environments.js";
 import {
   runEnvironmentsTestbed,
   writeFiles,
@@ -228,6 +232,40 @@ describe("ActionRunEnvironments.run", () => {
     );
     expect(back).toMatchObject({ user: "0:0" });
     expect(back?.script).toBe(handBackScript(start.checkout, { userId: 1001, groupId: 1001 }));
+  });
+
+  it("gives a non-root Office's checkout back before a fill's services go down, then tells of its volumes", async () => {
+    runtime = new ScriptedContainerRuntime();
+    testbed = await runEnvironmentsTestbed(runtime, DEFAULT_RUN_ENVIRONMENT_OPTIONS, {
+      userId: 1001,
+      groupId: 1001,
+    });
+    runtime.userIds = "1000:1000";
+    projectName = actionRunProjectNameOf(testbed.folders.instance, RUN_ID);
+    let stepsBeforeFilled: string[] = [];
+    let filledVolumes: FilledSharedCache["volumes"] = [];
+    const start = await aRun({
+      onSharedCacheFilled: ({ volumes }) => {
+        stepsBeforeFilled = [...runtime.steps];
+        filledVolumes = volumes;
+        return Promise.resolve();
+      },
+    });
+    await writeFiles(start.checkout, {
+      ".devcontainer/compose.yaml":
+        'services:\n  app:\n    image: node:22\n    volumes:\n      - gradle:/root/.gradle\nvolumes:\n  gradle:\n    labels:\n      office.shared-cache: "true"\n',
+    });
+
+    await testbed.actionRunEnvironments.run(start);
+
+    const handedBack = handBackScript(start.checkout, { userId: 1001, groupId: 1001 });
+    expect(runtime.executions.filter(({ script }) => script === handedBack)).toHaveLength(1);
+    expect(runtime.executions.at(-1)?.script).toBe(handedBack);
+    expect(stepsBeforeFilled.slice(-2)).toEqual([
+      `exec ${projectName}`,
+      expect.stringMatching(new RegExp(`^down ${projectName}`)),
+    ]);
+    expect(filledVolumes).toEqual([{ name: "gradle", runtimeName: `${projectName}_gradle` }]);
   });
 });
 

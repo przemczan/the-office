@@ -65,6 +65,7 @@ import { ActionLastRuns } from "./application/action-last-runs.js";
 import { ExperimentWorktrees } from "./application/experiment-worktrees.js";
 import { FinalCheckCheckouts } from "./application/final-check-checkouts.js";
 import { ActionRunCheckouts } from "./application/action-run-checkouts.js";
+import { SharedCacheFillSources } from "./application/shared-cache-fill-sources.js";
 import { ActionRunSettings } from "./application/action-run-settings.js";
 import { ActionWorkflows } from "./application/action-workflows.js";
 import { CommitPages } from "./application/commit-pages.js";
@@ -262,6 +263,7 @@ export class ProjectsModule implements NestModule {
         CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
+        SharedCacheFillSources,
         ExperimentWorktrees,
         FinalCheckCheckouts,
         ActionLastRuns,
@@ -345,6 +347,7 @@ export class ProjectsModule implements NestModule {
         CommitPages,
         ActionRunSettings,
         ActionRunCheckouts,
+        SharedCacheFillSources,
         ExperimentWorktrees,
         FinalCheckCheckouts,
         ActionLastRuns,

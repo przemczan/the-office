@@ -23,6 +23,7 @@ import { ciRunEventInvalidations } from "./api/ci-runs.ts";
 import { pullRequestEventInvalidations } from "./api/pull-requests.ts";
 import { officeUpdateEventInvalidations } from "./api/office-updates.ts";
 import { runEnvironmentEventInvalidations } from "./api/run-environments.ts";
+import { sharedCacheEventInvalidations } from "./api/shared-caches.ts";
 import { installedAppEventInvalidations } from "./api/installed-apps.ts";
 import { serverEventInvalidations } from "./api/servers.ts";
 import { shelfToolEventInvalidations } from "./api/shelf-tools.ts";
@@ -57,6 +58,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...ciRunEventInvalidations,
   ...activityEventInvalidations,
   ...runEnvironmentEventInvalidations,
+  ...sharedCacheEventInvalidations,
   ...testInstanceEventInvalidations,
   ...actionRunEventInvalidations,
   ...routineEventInvalidations,

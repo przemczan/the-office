@@ -13,6 +13,11 @@ import {
   type CiFailureSettingsChange,
 } from "./ci-failure-settings.js";
 import {
+  changedSharedCacheSetting,
+  DEFAULT_SHARED_CACHE_SETTING,
+  type SharedCacheSetting,
+} from "./shared-cache-setting.js";
+import {
   DEFAULT_ISSUE_SETTINGS,
   type IssueSettings,
   type IssueSettingsChange,
@@ -61,6 +66,7 @@ import {
   ProjectDefaultPipelineChanged,
   ProjectFeaturesChanged,
   ProjectCiFailureSettingsChanged,
+  ProjectSharedCacheChanged,
   ProjectIssueSettingsChanged,
   ProjectKindDefaultPipelineChanged,
   ProjectEnvironmentChanged,
@@ -284,6 +290,7 @@ export function addProject(
     pipelineForPublishingABranch: DEFAULT_PIPELINE_FOR_PUBLISHING_A_BRANCH,
     issueSettings: DEFAULT_ISSUE_SETTINGS,
     ciFailureSettings: DEFAULT_CI_FAILURE_SETTINGS,
+    sharedCache: DEFAULT_SHARED_CACHE_SETTING,
     features: newProject.features ?? {},
   };
   return { project, event: new ProjectAdded(project) };
@@ -681,6 +688,20 @@ export function changeCiFailureSettings(
     ciFailureSettings && {
       project: { ...project, ciFailureSettings },
       event: new ProjectCiFailureSettingsChanged(project.id, ciFailureSettings),
+    }
+  );
+}
+
+/** How the Project's Shared cache is filled; undefined when nothing changed. */
+export function changeSharedCache(
+  project: Project,
+  setting: SharedCacheSetting,
+): ProjectChange<ProjectSharedCacheChanged> | undefined {
+  const sharedCache = changedSharedCacheSetting(project, setting);
+  return (
+    sharedCache && {
+      project: { ...project, sharedCache },
+      event: new ProjectSharedCacheChanged(project.id, sharedCache),
     }
   );
 }

@@ -2,18 +2,22 @@ import type { INestApplication } from "@nestjs/common";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../../test/test-application.js";
+import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { DEFAULT_RUN_ENVIRONMENT_OPTIONS } from "../../domain/run-environment.js";
 import { PostgresRunEnvironmentSettings } from "./postgres-run-environment-settings.js";
 import { runEnvironmentSettings } from "./run-environment-settings.schema.js";
 
+// Its own, as the limits' route test changes the one row while this file runs.
+let ownDatabase: FreshTestDatabase;
 let app: INestApplication;
 let settings: PostgresRunEnvironmentSettings;
 let database: Database;
 
 beforeAll(async () => {
+  ownDatabase = await freshTestDatabase();
   ({ app } = await startTestApplication({
-    database: true,
+    database: { url: ownDatabase.url },
     providers: [PostgresRunEnvironmentSettings],
   }));
   settings = app.get(PostgresRunEnvironmentSettings);
@@ -22,9 +26,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
+  await ownDatabase.drop();
 });
 
-// Saves only the defaults: every test file shares the row.
 describe("PostgresRunEnvironmentSettings", () => {
   it("saves the limits and Run environments at once in its one row, and again over it", async () => {
     await settings.change(DEFAULT_RUN_ENVIRONMENT_OPTIONS);

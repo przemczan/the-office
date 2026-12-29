@@ -8,6 +8,7 @@ import type {
   RunEnvironmentSetting,
 } from "./project.js";
 import type { CiFailureSettings } from "./ci-failure-settings.js";
+import type { SharedCacheSetting } from "./shared-cache-setting.js";
 import type { IssueSettings } from "./issue-settings.js";
 import type { ProjectFeatureStates } from "./project-features.js";
 import type { TaskKind } from "./kind-default-pipeline.js";
@@ -224,6 +225,16 @@ export class ProjectCiFailureSettingsChanged extends DomainEvent {
   constructor(
     readonly projectId: string,
     readonly ciFailureSettings: CiFailureSettings,
+  ) {
+    super();
+  }
+}
+
+/** How the Project's Shared cache is filled changed. */
+export class ProjectSharedCacheChanged extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly sharedCache: SharedCacheSetting,
   ) {
     super();
   }

@@ -53,6 +53,7 @@ import { RunEnvironmentCommandVariables } from "./run-environment-command-variab
 import { RunEnvironmentFolders } from "./run-environment-folders.js";
 import { note, RunEnvironmentImages } from "./run-environment-images.js";
 import { RunEnvironmentSlots } from "./run-environment-slots.js";
+import { SharedCacheCopies } from "./shared-cache-copies.js";
 import {
   attachedIn,
   refusingOnRuntimeFailure,
@@ -185,6 +186,7 @@ export class RunEnvironments implements OnModuleInit {
     private readonly busyWork: BusyWork,
     private readonly events: EventBus,
     private readonly experiments: ExperimentsGoingOn,
+    private readonly sharedCacheCopies: SharedCacheCopies,
   ) {
     this.lifecycle = new ComposeProjectLifecycle(runtime, folders.instance, this.logger);
   }
@@ -546,9 +548,17 @@ export class RunEnvironments implements OnModuleInit {
     const worktree = await folderIdentityOf(task.worktree);
     try {
       await note(outputFile, `Starting the run environment ${project.name}.`);
-      await this.failingAsRefused(outputFile, "The run environment couldn't start.", () =>
-        this.runtime.up(project, outputFile),
-      );
+      await this.failingAsRefused(outputFile, "The run environment couldn't start.", async () => {
+        await this.sharedCacheCopies.copyInto({
+          projectId: task.projectId,
+          project,
+          sharedCacheVolumes: definition.sharedCacheVolumes,
+          image,
+          folder,
+          outputFile,
+        });
+        await this.runtime.up(project, outputFile);
+      });
     } catch (error) {
       await this.slots.release(task.taskId);
       throw error;

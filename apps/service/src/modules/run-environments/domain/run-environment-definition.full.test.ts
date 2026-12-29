@@ -75,6 +75,7 @@ describe("readDevcontainer and readDefinition", () => {
         runServices: ["app", "postgres"],
         networks: ["backend"],
         volumes: ["data"],
+        sharedCacheVolumes: [],
         overrideCommand: false,
       },
       problems: [],

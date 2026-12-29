@@ -8,6 +8,7 @@ import {
 } from "../../engine/index.js";
 import { ProjectServerValues, type ProjectMcpServerValues } from "../../mcp-servers/index.js";
 import type { EnvironmentCheck } from "../domain/environment-check.js";
+import type { SharedCacheSetting } from "../domain/shared-cache-setting.js";
 import {
   PUBLISH_A_BRANCH_PIPELINE,
   type ModelEffort,
@@ -196,6 +197,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     `- Pipeline for publishing a branch: ${project.pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE}, Stages unticked by default: ${listed(project.pipelineForPublishingABranch.untickedStages)}`,
     `- Project limit: ${project.projectLimit} Task${project.projectLimit === 1 ? "" : "s"} started at once`,
     `- Run environment: ${RUN_ENVIRONMENT_WORDS[project.runEnvironment]}`,
+    `- Shared cache: ${sharedCacheWords(project.sharedCache)}`,
     `- Project space: ${projectSpaceWords(surroundings.projectSpace)}`,
     `- Features: ${featuresWords(project)}`,
     ...environmentLines(project.environment),
@@ -208,6 +210,11 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     ...deviceLines(devices),
     ...routineLines(surroundings.routines),
   ].join("\n");
+}
+
+function sharedCacheWords({ commandKey, commandsBefore, files }: SharedCacheSetting): string {
+  if (commandKey === null) return "not filled, no command chosen";
+  return `filled by ${[...commandsBefore, commandKey].join(", then ")}, ${files.length === 0 ? "only when asked" : `when these change on the base branch: ${files.join(", ")}`}`;
 }
 
 /** Its Project space's Files space and folder, by name and id, and its state when not there. */

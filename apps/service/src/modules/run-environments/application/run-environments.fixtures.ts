@@ -21,6 +21,8 @@ import {
   HostedServiceReadiness,
   type HostedServiceReadinessOptions,
 } from "./hosted-service-readiness.js";
+import { KnownProjects } from "../ports/known-projects.js";
+import { BuildCaches } from "./build-caches.js";
 import { ActionRunEnvironments } from "./action-run-environments.js";
 import { HostedServices } from "./hosted-services.js";
 import { PairingEnvironments } from "./pairing-environments.js";
@@ -29,6 +31,8 @@ import { RunEnvironmentImages } from "./run-environment-images.js";
 import { RunEnvironmentSlots } from "./run-environment-slots.js";
 import { RunEnvironments } from "./run-environments.js";
 import { ServiceOwner } from "./service-owner.js";
+import { SharedCacheCopies } from "./shared-cache-copies.js";
+import { SharedCacheRepositoryForTests } from "../ports/shared-cache-repository.fixtures.js";
 
 /** The Tasks the sweep weighs, as a test lists them. */
 export class KnownTasksForTests extends KnownTasks {
@@ -41,6 +45,15 @@ export class KnownTasksForTests extends KnownTasks {
   read(id: string): Promise<KnownTask> {
     const task = this.tasks.find((known) => known.id === id);
     return task ? Promise.resolve(task) : Promise.reject(new Error(`No Task ${id}.`));
+  }
+}
+
+/** The Projects the build cache volumes are matched to, as a test lists them. */
+export class KnownProjectsForTests extends KnownProjects {
+  projectIds: string[] = ["shop"];
+
+  ids(): Promise<readonly string[]> {
+    return Promise.resolve(this.projectIds);
   }
 }
 
@@ -73,6 +86,8 @@ export interface RunEnvironmentsTestbed {
   readonly environments: RunEnvironments;
   /** Hosted Test instances on the same runtime, images, folders and settings. */
   readonly hostedServices: HostedServices;
+  readonly buildCaches: BuildCaches;
+  readonly knownProjects: KnownProjectsForTests;
   /** Action runs' Project command runs on the same runtime, images, folders and settings. */
   readonly actionRunEnvironments: ActionRunEnvironments;
   /** Pairing environments on the same runtime, images, folders and settings. */
@@ -86,6 +101,11 @@ export interface RunEnvironmentsTestbed {
   /** The Experiments the sweep keeps the run environments of. */
   readonly experimentsGoingOn: ExperimentsGoingOn;
   readonly events: EventBus;
+  /** The Projects' Shared caches, none filled until a test saves one. */
+  readonly sharedCaches: SharedCacheRepositoryForTests;
+  readonly sharedCacheCopies: SharedCacheCopies;
+  /** Run environments at once, as the Tasks' run environments take their slots. */
+  readonly slots: RunEnvironmentSlots;
   /** Where another module's variables for each check are registered. */
   readonly commandVariables: RunEnvironmentCommandVariables;
   /** A temp folder for the test's worktrees. */
@@ -140,10 +160,13 @@ async function testbedIn(
   const owner =
     serviceOwner instanceof ServiceOwner ? serviceOwner : new ServiceOwner(serviceOwner);
   const experimentsGoingOn = new ExperimentsGoingOn();
+  const sharedCaches = new SharedCacheRepositoryForTests();
+  const sharedCacheCopies = new SharedCacheCopies(runtime, sharedCaches, folders);
+  const slots = new RunEnvironmentSlots(settings);
   const environments = new RunEnvironments(
     runtime,
     images,
-    new RunEnvironmentSlots(settings),
+    slots,
     folders,
     knownTasks,
     settings,
@@ -154,8 +177,11 @@ async function testbedIn(
     busyWork,
     events,
     experimentsGoingOn,
+    sharedCacheCopies,
   );
   await environments.onModuleInit();
+  const knownProjects = new KnownProjectsForTests();
+  const buildCaches = new BuildCaches(runtime, images, folders, knownProjects);
   const hostedServices = new HostedServices(
     runtime,
     images,
@@ -164,6 +190,7 @@ async function testbedIn(
     hostCores,
     new HostedServiceReadiness(readiness),
     owner,
+    buildCaches,
   );
   const actionRunEnvironments = new ActionRunEnvironments(
     runtime,
@@ -172,6 +199,7 @@ async function testbedIn(
     settings,
     hostCores,
     owner,
+    sharedCacheCopies,
   );
   const pairingEnvironments = new PairingEnvironments(
     runtime,
@@ -183,6 +211,8 @@ async function testbedIn(
   return {
     environments,
     hostedServices,
+    buildCaches,
+    knownProjects,
     actionRunEnvironments,
     pairingEnvironments,
     folders,
@@ -193,6 +223,9 @@ async function testbedIn(
     busyWork,
     experimentsGoingOn,
     events,
+    sharedCaches,
+    sharedCacheCopies,
+    slots,
     commandVariables,
     folder,
   };

@@ -92,6 +92,15 @@ export class RunEnvironmentImages {
     }
   }
 
+  /** The Project's newest image; undefined before its first is built. */
+  async newestOf(projectId: string): Promise<string | undefined> {
+    const repository = repositoryOf(imageNameOf(projectId, "any"));
+    const images = await this.runtime.listImages(officeLabels(this.folders.instance));
+    return images
+      .filter(({ name }) => repositoryOf(name) === repository)
+      .toSorted((one, other) => other.createdAt.getTime() - one.createdAt.getTime())[0]?.name;
+  }
+
   private async build(
     task: ImageSource,
     definition: RunEnvironmentDefinition,

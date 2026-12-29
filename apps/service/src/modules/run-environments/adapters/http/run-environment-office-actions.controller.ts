@@ -1,7 +1,8 @@
-import { Controller } from "@nestjs/common";
+import { Controller, UseFilters } from "@nestjs/common";
 import { RUN_ENVIRONMENTS_OFFICE_ACTIONS, type OfficeAction } from "@the-office/contracts";
 import { officeActionRoutes } from "../../../../platform/http/office-action-routes.js";
 import { RunEnvironmentOfficeActions } from "../office-actions/run-environment-office-actions.js";
+import { RunEnvironmentRefusalsFilter } from "./run-environment-refusals.filter.js";
 
 /**
  * The routes of Run environments' Office actions, each derived from its declaration
@@ -9,6 +10,7 @@ import { RunEnvironmentOfficeActions } from "../office-actions/run-environment-o
  * action's Office tool calls too.
  */
 @Controller()
+@UseFilters(RunEnvironmentRefusalsFilter)
 export class RunEnvironmentOfficeActionsController extends officeActionRoutes(
   RUN_ENVIRONMENTS_OFFICE_ACTIONS,
 ) {
