@@ -12,6 +12,7 @@ import { useState, type ReactNode } from "react";
 import { runEnvironmentOfficeLimitsQuery } from "../../../api/run-environments.ts";
 import { testInstanceQueries } from "../../../api/test-instances.ts";
 import { CardProblem } from "../../../shell/card-parts.tsx";
+import { AndroidEmulatorsCard } from "./android-emulators-card.tsx";
 import { InUsePanel, NowFigure } from "./in-use-panel.tsx";
 import { LimitCard, LimitRow } from "./limit-row.tsx";
 import {
@@ -33,13 +34,14 @@ const CHOICES: readonly { readonly value: CpuLimitChoice; readonly label: string
 /** Idle time steps by 5 minutes. */
 const IDLE_STEP = 5;
 
-/** Settings › Office limits › Services: what each run environment and test instance gets. */
+/** Settings › Office limits › Services: what each run environment, test instance and emulator gets. */
 export function ServicesTab(): ReactNode {
   return (
     <div className="limits-body">
       <div className="limits-cards">
         <RunEnvironmentsCard />
         <TestInstancesCard />
+        <AndroidEmulatorsCard />
       </div>
       <ThisComputer />
     </div>
@@ -199,7 +201,7 @@ function TestInstancesCard(): ReactNode {
       >
         {shown && (
           <Stepper
-            label="the Idle time"
+            label="the test instances' Idle time"
             value={shown.idleMinutes}
             min={IDLE_TIME_MINUTES.min}
             max={IDLE_TIME_MINUTES.max}

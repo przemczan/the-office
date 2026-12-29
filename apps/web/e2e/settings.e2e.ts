@@ -162,7 +162,9 @@ test("the Settings menu stays in view beside a long section, and is a row above 
     .toBeGreaterThan(0);
   const column = await page.locator(".section-side").boundingBox();
   const visible = await main.boundingBox();
-  expect(column).toMatchObject({ x: visible?.x, y: visible?.y, height: visible?.height });
+  expect(column).toMatchObject({ x: visible?.x, height: visible?.height });
+  // The section's text can end on a part of a pixel, which the last scroll position rounds.
+  expect(Math.abs((column?.y ?? NaN) - (visible?.y ?? NaN))).toBeLessThan(1);
 
   await page.setViewportSize({ width: 900, height: 900 });
   await main.evaluate((element) => element.scrollTo(0, 0));

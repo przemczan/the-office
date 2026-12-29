@@ -4,9 +4,14 @@ import {
   type RunEnvironmentOfficeLimits,
 } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
+import { deviceQueries } from "../../../api/devices.ts";
 import { runEnvironmentOfficeLimitsQuery } from "../../../api/run-environments.ts";
 import { testInstanceQueries } from "../../../api/test-instances.ts";
-import { runEnvironmentSetFrom, testInstanceSetFrom } from "./whole-set-saves.ts";
+import {
+  androidEmulatorSetFrom,
+  runEnvironmentSetFrom,
+  testInstanceSetFrom,
+} from "./whole-set-saves.ts";
 
 const LIMITS: RunEnvironmentOfficeLimits = {
   runEnvironmentsAtOnce: 2,
@@ -53,10 +58,24 @@ describe("a whole-set save", () => {
     });
   });
 
+  it("sends both of the Android emulators' settings, the other as cached when sent", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(deviceQueries.emulatorSettings().queryKey, {
+      emulatorsAtOnce: 3,
+      idleMinutes: 15,
+    });
+
+    expect(androidEmulatorSetFrom(queryClient, { idleMinutes: 20 })).toEqual({
+      emulatorsAtOnce: 3,
+      idleMinutes: 20,
+    });
+  });
+
   it("sends nothing before the set is read", () => {
     const queryClient = new QueryClient();
 
     expect(runEnvironmentSetFrom(queryClient, { processes: 512 })).toBeUndefined();
     expect(testInstanceSetFrom(queryClient, { idleMinutes: 30 })).toBeUndefined();
+    expect(androidEmulatorSetFrom(queryClient, { idleMinutes: 30 })).toBeUndefined();
   });
 });

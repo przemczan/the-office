@@ -92,8 +92,8 @@ test(
       await expect(atOnce).toHaveText("3");
 
       await page.goto("/settings/office-limits?tab=services");
-      const card = limitsCard(page, "Idle time");
-      const idle = card.getByRole("status", { name: "the Idle time" });
+      const card = limitsCard(page, "Proxy ports");
+      const idle = card.getByRole("status", { name: "the test instances' Idle time" });
       const first = card.getByLabel("First proxy port");
       const last = card.getByLabel("Last proxy port");
       await expect(idle).toHaveText("30 min");
@@ -101,7 +101,7 @@ test(
       await expect(last).toHaveValue("4419");
       await expect(card).toContainText("20 ports");
 
-      await card.getByRole("button", { name: "Raise the Idle time" }).click();
+      await card.getByRole("button", { name: "Raise the test instances' Idle time" }).click();
       await expect(idle).toHaveText("35 min");
       // The count follows the typed ports at once, so wait for each save before going on.
       await first.fill(String(E2E_PROXY_PORTS.firstProxyPort));

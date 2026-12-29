@@ -71,6 +71,7 @@ export const PROJECT: Project = {
     standIns: { useOwnList: false, engineIds: [] },
   },
   runEnvironment: "off",
+  androidVersion: null,
   projectLimit: 1,
   addedAt: "2026-11-01T10:00:00.000Z",
   codeHost: null,

@@ -9,6 +9,7 @@ import {
 import { ProjectServerValues, type ProjectMcpServerValues } from "../../mcp-servers/index.js";
 import type { EnvironmentCheck } from "../domain/environment-check.js";
 import {
+  androidVersionWords,
   PUBLISH_A_BRANCH_PIPELINE,
   type ModelEffort,
   type Project,
@@ -196,6 +197,7 @@ function projectRecord(project: Project, surroundings: ProjectSurroundings): str
     `- Pipeline for publishing a branch: ${project.pipelineForPublishingABranch.pipelineId ?? PUBLISH_A_BRANCH_PIPELINE}, Stages unticked by default: ${listed(project.pipelineForPublishingABranch.untickedStages)}`,
     `- Project limit: ${project.projectLimit} Task${project.projectLimit === 1 ? "" : "s"} started at once`,
     `- Run environment: ${RUN_ENVIRONMENT_WORDS[project.runEnvironment]}`,
+    `- Android version: ${androidVersionWords(project.androidVersion)}`,
     `- Project space: ${projectSpaceWords(surroundings.projectSpace)}`,
     `- Features: ${featuresWords(project)}`,
     ...environmentLines(project.environment),

@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and, not built yet, the Android emulator and its screen among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and the Android emulator, with its screen, not built yet, among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
 
 ## Where it is
 
@@ -575,10 +575,10 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### The Android emulator
 
-- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): Waiting for a turn with Leave the line, when it was used and the warning before it shuts down, Watch the screen with the screen itself, and an Agent's recordings.
+- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): Watch the screen with the screen itself, and an Agent's recordings.
 - **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
   - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
-- A refused start shows under the list, titled **The Android emulator wasn't started**: until turns are built, "An Android emulator already runs for the Task «<title>», and only one runs at a time.", the Task linked, or what the workstation lacks, whole.
+- A refused start shows under the list, titled **The Android emulator wasn't started**, with every reason as the service words it, among them what the workstation lacks, whole.
 - The note "Keep this tab open: closing it disconnects the device." isn't shown while an emulator is the only device.
 - One an Agent started shows the same row, live, with nothing to press first.
 - Its row, first in the list, has its Android version as its name ("API 37.2 · Google APIs"), the badge **Android emulator** and its state:

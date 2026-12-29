@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { androidEmulatorOfDeviceSchema } from "./android-emulators.js";
 import { API_PATH } from "./api.js";
 import { helperNoticeCodeSchema } from "./device-control.js";
 import { webEventSchema } from "./events.js";
@@ -21,8 +22,9 @@ export type ConnectedDeviceKind = z.infer<typeof connectedDeviceKindSchema>;
 export const projectDeviceKindSchema = connectedDeviceKindSchema.exclude(["android-emulator"]);
 export type ProjectDeviceKind = z.infer<typeof projectDeviceKindSchema>;
 
-/** A Connected device's states (spec 2.13, "States"; `starting` is an Android emulator's, 2.13.1). */
+/** A Connected device's states (spec 2.13, "States"); the first two are an Android emulator's (2.13.1). */
 export const connectedDeviceStateSchema = z.enum([
+  "waiting-for-turn",
   "starting",
   "connecting",
   "connected",
@@ -45,6 +47,7 @@ export const disconnectedBecauseSchema = z.enum([
   /** An Android emulator's alone (spec 2.13.1, "What ends it"). */
   "task-parked",
   "office-restarted",
+  "not-used",
 ]);
 export type DisconnectedBecause = z.infer<typeof disconnectedBecauseSchema>;
 
@@ -113,6 +116,8 @@ export const connectedDeviceSchema = z.object({
   roundTripMs: z.number().int().nonnegative().nullable(),
   /** What the Devices section says about it, in this order. */
   notices: z.array(deviceNoticeSchema),
+  /** What an Android emulator adds (spec 2.13.1); null for every other kind. */
+  emulator: androidEmulatorOfDeviceSchema.nullable(),
   /** Who connected it; for a lend by a person, `person` is their Role's key and the user the one who asked. */
   connectedBy: userRefSchema.extend({ person: z.string().optional() }),
   connectedAt: z.iso.datetime(),
@@ -334,33 +339,6 @@ export function taskWirelessDevicesPath(taskId: string): string {
 /** POST /devices/:id/disconnect: Disconnect, by the signed-in user; answers the record. */
 export function disconnectDevicePath(deviceId: string): string {
   return `/devices/${encodeURIComponent(deviceId)}/disconnect`;
-}
-
-/**
- * GET /android-emulators/workstation: what the workstation has to run an Android emulator with
- * (spec 2.13.1, "How installed versions are found" and "What is missing").
- */
-export const androidEmulatorWorkstationSchema = z.object({
-  /** The version the next one starts with, "API 37.2 · Google APIs"; null when something is missing. */
-  version: z.string().nullable(),
-  /** What the workstation lacks, whole; null when an emulator can start. */
-  missing: z.string().nullable(),
-});
-export type AndroidEmulatorWorkstation = z.infer<typeof androidEmulatorWorkstationSchema>;
-
-export const ANDROID_EMULATOR_WORKSTATION_PATH = "/android-emulators/workstation";
-
-/**
- * POST under a Task: start an Android emulator for it. It answers the new record, Starting, or a
- * `connectDeviceRefusalSchema` naming in `otherTask` the Task that holds the one that may run.
- */
-export function taskEmulatorPath(taskId: string): string {
-  return `/tasks/${encodeURIComponent(taskId)}/emulator`;
-}
-
-/** POST: shut an Android emulator down, by the signed-in user; answers the record. */
-export function shutDownEmulatorPath(emulatorId: string): string {
-  return `/emulators/${encodeURIComponent(emulatorId)}/shut-down`;
 }
 
 /** The pattern the service registers its relay socket under. */

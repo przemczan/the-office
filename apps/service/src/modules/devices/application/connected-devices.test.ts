@@ -729,7 +729,7 @@ describe("the open devices", () => {
     );
     await testbed.devices.disconnect(ended.id, "by-user", ANN);
 
-    expect((await testbed.devices.open()).map(({ id }) => id)).toEqual([first.id, other.id]);
+    expect((await testbed.openDevices.open()).map(({ id }) => id)).toEqual([first.id, other.id]);
   });
 });
 

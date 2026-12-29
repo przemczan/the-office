@@ -1,9 +1,10 @@
 import { rm } from "node:fs/promises";
 import type { INestApplication } from "@nestjs/common";
 import {
-  ANDROID_EMULATOR_WORKSTATION_PATH,
+  ANDROID_EMULATORS_IN_USE_PATH,
+  androidEmulatorsInUseSchema,
+  androidEmulatorWorkstationPath,
   androidEmulatorWorkstationSchema,
-  connectDeviceRefusalSchema,
   connectedDeviceListSchema,
   connectedDeviceSchema,
   shutDownEmulatorPath,
@@ -24,10 +25,12 @@ import {
   type RunEnvironmentsTestbed,
 } from "../run-environments/index.fixtures.js";
 import { AndroidEmulatorsController } from "./adapters/http/android-emulators.controller.js";
+import { workstationWithoutSdk } from "./adapters/scripted/scripted-android-emulators.js";
 import { DevicesController } from "./adapters/http/devices.controller.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
+import { EmulatorLine } from "./application/emulator-line.js";
 import { TaskEmulators } from "./application/task-emulators.js";
-import { devicesTestbed, type DevicesTestbed } from "./devices.fixtures.js";
+import { devicesTestbed, PROJECT_ID, type DevicesTestbed } from "./devices.fixtures.js";
 
 const TASK_ID = "00000000-0000-4000-8000-00000000e001";
 const OTHER_TASK_ID = "00000000-0000-4000-8000-00000000e002";
@@ -50,6 +53,7 @@ beforeEach(async () => {
     controllers: [AndroidEmulatorsController, DevicesController],
     providers: [
       { provide: ConnectedDevices, useValue: testbed.devices },
+      { provide: EmulatorLine, useValue: testbed.emulatorLine },
       { provide: TaskEmulators, useValue: testbed.emulators },
     ],
   }));
@@ -72,17 +76,34 @@ async function ask(
 
 describe("the Android emulator's routes", () => {
   it("say what the workstation has, or lacks", async () => {
-    const has = await ask("GET", ANDROID_EMULATOR_WORKSTATION_PATH);
-    expect(androidEmulatorWorkstationSchema.parse(has.body)).toEqual({
+    const has = await ask("GET", androidEmulatorWorkstationPath());
+    expect(androidEmulatorWorkstationSchema.parse(has.body)).toMatchObject({
       version: VERSION,
       missing: null,
+      versions: [VERSION, "API 36 · Google APIs"],
+      memoryGb: 32,
     });
 
-    testbed.androidEmulators.has = { missing: "No Android SDK was found on this workstation." };
-    const lacks = await ask("GET", ANDROID_EMULATOR_WORKSTATION_PATH);
-    expect(androidEmulatorWorkstationSchema.parse(lacks.body)).toEqual({
+    const missing = "No Android SDK was found on this workstation.";
+    testbed.androidEmulators.has = workstationWithoutSdk(missing);
+    const lacks = await ask("GET", androidEmulatorWorkstationPath());
+    expect(androidEmulatorWorkstationSchema.parse(lacks.body)).toMatchObject({
       version: null,
-      missing: "No Android SDK was found on this workstation.",
+      missing,
+      versions: [],
+      checks: [{ what: "sdk", found: null, missing }],
+    });
+  });
+
+  it("say the version a Project chose, or that it is gone", async () => {
+    testbed.androidVersions.chosen.set(PROJECT_ID, "API 36 · Google APIs");
+    const path = androidEmulatorWorkstationPath(PROJECT_ID);
+    expect((await ask("GET", path)).body).toMatchObject({ version: "API 36 · Google APIs" });
+
+    testbed.androidVersions.chosen.set(PROJECT_ID, "API 30 · Google APIs");
+    expect((await ask("GET", path)).body).toMatchObject({
+      version: null,
+      missing: `API 30 · Google APIs isn't installed on this workstation any more. Choose another under ${PROJECT_ID}'s Devices.`,
     });
   });
 
@@ -107,16 +128,23 @@ describe("the Android emulator's routes", () => {
     });
   });
 
-  it("refuse a second one, naming the Task whose emulator runs", async () => {
+  it("put a second one in line, saying its place and whose emulator it waits for", async () => {
     await ask("POST", taskEmulatorPath(TASK_ID));
 
-    const refused = await ask("POST", taskEmulatorPath(OTHER_TASK_ID));
+    const second = await ask("POST", taskEmulatorPath(OTHER_TASK_ID));
 
-    expect(refused.status).toBe(409);
-    expect(connectDeviceRefusalSchema.parse(refused.body).otherTask).toEqual({
-      id: TASK_ID,
-      title: "Try the app",
+    expect(second.status).toBe(201);
+    expect(connectedDeviceSchema.parse(second.body)).toMatchObject({
+      state: "waiting-for-turn",
+      emulator: {
+        turn: {
+          place: 1,
+          waitsFor: { kind: "emulators", tasks: [{ id: TASK_ID, title: "Try the app" }] },
+        },
+      },
     });
+    const inUse = await ask("GET", ANDROID_EMULATORS_IN_USE_PATH);
+    expect(androidEmulatorsInUseSchema.parse(inUse.body)).toEqual({ inUse: 1, waiting: 1 });
   });
 
   it("answer 404 for a Task or an emulator there is none of, and 401 to nobody signed in", async () => {

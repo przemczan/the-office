@@ -120,6 +120,12 @@ export type NewProject = z.infer<typeof newProjectSchema>;
 export const runEnvironmentAnswerSchema = z.enum(["yes", "no"]);
 export type RunEnvironmentAnswer = z.infer<typeof runEnvironmentAnswerSchema>;
 
+/** PUT /projects/:id/android-version: one of those installed on the workstation, or null for Newest installed. */
+export const androidVersionChangeSchema = z.object({
+  androidVersion: z.string().min(1).nullable(),
+});
+export type AndroidVersionChange = z.infer<typeof androidVersionChangeSchema>;
+
 /** The Add a Project window's request (POST /projects): the Project and the window's answers. */
 export const addProjectSchema = newProjectSchema.extend({
   /** Left out, "no". */
@@ -488,6 +494,11 @@ export const projectSchema = newProjectSchema.extend({
   /** The Project's levels of the engine cascade and the model and effort cascade (spec §5.4.5). */
   engine: projectEngineSchema,
   runEnvironment: runEnvironmentSettingSchema,
+  /**
+   * The Android version its emulators start with, by its name, "API 37.2 · Google APIs" (spec
+   * §2.13.1), kept when it is no longer installed; null is Newest installed.
+   */
+  androidVersion: z.string().min(1).nullable(),
   /** How many of the Project's Tasks may be started at once (spec §2.1). */
   projectLimit: z.int(),
   addedAt: z.iso.datetime(),
@@ -933,6 +944,10 @@ export const projectWebEventSchema = z.discriminatedUnion("type", [
     projectId: z.string(),
   }),
   webEventSchema.extend({
+    type: z.literal("project.android-version-changed"),
+    projectId: z.string(),
+  }),
+  webEventSchema.extend({
     type: z.literal("project.project-limit-changed"),
     projectId: z.string(),
   }),
@@ -1085,6 +1100,7 @@ export type TaskChanges = z.infer<typeof taskChangesSchema>;
 /** The Project settings whose changes are recorded (spec §6, "Project settings by Agents"). */
 export const projectSettingSchema = z.enum([
   "run-environment",
+  "android-version",
   "commands",
   "environment",
   "test-targets",

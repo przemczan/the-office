@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ciRunStatusSchema } from "./ci-runs.js";
+import { emulatorTurnSchema } from "./android-emulators.js";
 import { connectedDeviceKindSchema, connectedDeviceStateSchema } from "./devices.js";
 import { webEventSchema } from "./events.js";
 import { environmentCheckStateSchema } from "./projects.js";
@@ -132,6 +133,8 @@ export const activityItemSchema = z.discriminatedUnion("kind", [
     deviceId: z.uuid(),
     deviceKind: connectedDeviceKindSchema,
     state: connectedDeviceStateSchema.exclude(["disconnected"]),
+    /** An Android emulator's while it is Waiting for a turn; null otherwise. */
+    turn: emulatorTurnSchema.nullable(),
     taskId: z.uuid(),
   }),
 ]);

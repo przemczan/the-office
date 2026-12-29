@@ -18,6 +18,7 @@ import {
   PUBLISH_A_BRANCH_PIPELINE,
   RunEnvironmentSwitchRegistry,
   TestTargets,
+  androidVersionWords,
   isFeatureOn,
   switchedOffWords,
   type Action,
@@ -39,7 +40,7 @@ type Project = Awaited<ReturnType<ProjectService["read"]>>;
 const SECRET_VALUES_GROUP = "secretValues";
 const PUBLISHING_SETTINGS_GROUP = "publishingSettings";
 
-const DESCRIPTION = `Changes a Project's everyday settings in one call: give everything a setup needs at once, in the sections it changes, each optional, at least one: environmentVariables, install, installInputs and commands, testTargets, actions, pipelineForPublishingABranch and runEnvironment. They apply in that order, Run environment last; each is changed as the Project page would, recorded in its Recent activity, and if one is refused, those before it stay applied and the answer names them. A Secret variable's value (an environment variable or a test target's) and an Action that leaves the workstation are ruled by their own rows of your Authority, besides this one, and the strictest of the rows the call touches rules it, so it may be held as a Proposal or for approval: a Secret value is shown by its name only on every card. The Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met and GitHub issues write-back, the Server values, the Engine, and the Default Pipeline and Project Pipelines have actions of their own. pipelineForPublishingABranch is the Pipeline Publish a branch runs and the Stages of it left unticked by default, by key; choosing another Pipeline ticks every Stage again, and a Publish Stage always runs.`;
+const DESCRIPTION = `Changes a Project's everyday settings in one call: give everything a setup needs at once, in the sections it changes, each optional, at least one: environmentVariables, install, installInputs and commands, testTargets, actions, pipelineForPublishingABranch, androidVersion and runEnvironment. They apply in that order, Run environment last; each is changed as the Project page would, recorded in its Recent activity, and if one is refused, those before it stay applied and the answer names them. A Secret variable's value (an environment variable or a test target's) and an Action that leaves the workstation are ruled by their own rows of your Authority, besides this one, and the strictest of the rows the call touches rules it, so it may be held as a Proposal or for approval: a Secret value is shown by its name only on every card. The Publishing mode, Before and After publishing, Delete branches once merged, Ask when the Definition of Done isn't reported met and GitHub issues write-back, the Server values, the Engine, and the Default Pipeline and Project Pipelines have actions of their own. pipelineForPublishingABranch is the Pipeline Publish a branch runs and the Stages of it left unticked by default, by key; choosing another Pipeline ticks every Stage again, and a Publish Stage always runs. androidVersion is the Android version the Project's Android emulators run: null is Newest installed, else one installed on the workstation by its name, as the Project page lists it; it applies from the next start.`;
 
 const commandsInput = z
   .object({
@@ -194,6 +195,13 @@ const input = z.object({
   testTargets: testTargetsInput,
   actions: actionsInput,
   pipelineForPublishingABranch: pipelineForPublishingABranchInput,
+  androidVersion: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The Android version of the Project's Android emulators: null is Newest installed; else the version's name as the Project page lists it, such as \"API 37.2 · Google APIs\".",
+    ),
   runEnvironment: z
     .enum(["on", "off"])
     .optional()
@@ -222,6 +230,7 @@ interface Sections {
   readonly testTargets?: TestTargetsInput;
   readonly actions?: ActionsInput;
   readonly pipelineForPublishingABranch?: PublishingABranchSection;
+  readonly androidVersion?: string | null;
   readonly runEnvironment?: "on" | "off";
 }
 
@@ -391,7 +400,7 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
     if (Object.keys(sections).length === 0) {
       return {
         refused:
-          "Nothing to change: give at least one of environmentVariables, install, installInputs, commands, testTargets, actions, pipelineForPublishingABranch and runEnvironment.",
+          "Nothing to change: give at least one of environmentVariables, install, installInputs, commands, testTargets, actions, pipelineForPublishingABranch, androidVersion and runEnvironment.",
       };
     }
     const problems: string[] = [];
@@ -416,6 +425,11 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
             ? { untickedStages: untickedStages.map((key) => key.trim()) }
             : {}),
         })),
+      );
+    }
+    if (sections.androidVersion !== undefined) {
+      problems.push(
+        ...(await this.projects.androidVersionProblems(project, sections.androidVersion)),
       );
     }
     problems.push(...secretNamesProblems(project, sections.environmentVariables));
@@ -446,6 +460,7 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
       testTargets,
       actions,
       pipelineForPublishingABranch,
+      androidVersion,
       runEnvironment,
     } = sections;
     if (environmentVariables) {
@@ -548,6 +563,15 @@ export class ProjectSettingOfficeTools implements OnModuleInit {
             by,
           );
           return "Pipeline for publishing a branch";
+        },
+      });
+    }
+    if (androidVersion !== undefined) {
+      steps.push({
+        setting: "Android version",
+        run: async (by) => {
+          await this.projects.changeAndroidVersion(project.id, androidVersion, by);
+          return `Android version (${androidVersionWords(androidVersion)})`;
         },
       });
     }
@@ -762,6 +786,10 @@ function sectionsOf(given: Input): Sections {
     ...(publishing && (publishing.pipeline !== undefined || publishing.untickedStages !== undefined)
       ? { pipelineForPublishingABranch: publishing }
       : {}),
+    // Null is a choice of its own, Newest installed, so only a section left out is dropped.
+    ...(given.androidVersion !== undefined
+      ? { androidVersion: given.androidVersion?.trim() ?? null }
+      : {}),
     ...(given.runEnvironment ? { runEnvironment: given.runEnvironment } : {}),
   };
 }
@@ -896,6 +924,9 @@ function changeLines(
           : []),
       ].join("; ")}`,
     );
+  }
+  if (sections.androidVersion !== undefined) {
+    lines.push(`Android version: ${androidVersionWords(sections.androidVersion)}`);
   }
   if (sections.runEnvironment) {
     lines.push(`Run environment: ${sections.runEnvironment === "on" ? "On" : "Off"}`);
@@ -1099,6 +1130,15 @@ function draftFields(
       );
     }
   }
+  if (sections.androidVersion !== undefined) {
+    fields.push(
+      field(
+        "Android version",
+        androidVersionWords(project.androidVersion),
+        androidVersionWords(sections.androidVersion),
+      ),
+    );
+  }
   if (sections.runEnvironment) {
     fields.push(
       field(
@@ -1149,6 +1189,7 @@ function fingerprintSource(
     ...(sections.pipelineForPublishingABranch && {
       pipelineForPublishingABranch: project.pipelineForPublishingABranch,
     }),
+    ...(sections.androidVersion !== undefined && { androidVersion: project.androidVersion }),
     ...(sections.runEnvironment && { runEnvironment: project.runEnvironment }),
   };
 }

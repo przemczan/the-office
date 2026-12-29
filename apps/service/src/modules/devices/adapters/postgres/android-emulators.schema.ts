@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import type {
   ConnectedDeviceState,
   DeviceConnector,
@@ -27,6 +38,11 @@ export const androidEmulators = pgTable(
     startedBy: jsonb("started_by").$type<DeviceConnector>().notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
     disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
+    bootedAt: timestamp("booted_at", { withTimezone: true }),
+    /** When bytes last travelled over its adb. */
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    /** When it entered its state; null on a record of the release before. */
+    stateSince: timestamp("state_since", { withTimezone: true }),
   },
   (table) => [
     index("android_emulators_task").on(table.taskId, table.startedAt),
@@ -34,5 +50,20 @@ export const androidEmulators = pgTable(
     uniqueIndex("android_emulators_open_of_task")
       .on(table.taskId)
       .where(sql`${table.state} <> 'disconnected'`),
+  ],
+);
+
+/** Android emulators at once and their Idle time (spec §2.13.1, Defaults), in one row once Settings saves them. */
+export const androidEmulatorSettings = pgTable(
+  "android_emulator_settings",
+  {
+    id: smallint("id").primaryKey().default(1),
+    emulatorsAtOnce: integer("emulators_at_once").notNull().default(1),
+    idleMinutes: integer("idle_minutes").notNull().default(15),
+  },
+  (table) => [
+    check("android_emulator_settings_one_row", sql`${table.id} = 1`),
+    check("android_emulator_settings_at_once", sql`${table.emulatorsAtOnce} between 1 and 4`),
+    check("android_emulator_settings_idle", sql`${table.idleMinutes} between 5 and 120`),
   ],
 );

@@ -138,6 +138,15 @@ export class ProjectRunEnvironmentChanged extends DomainEvent {
   }
 }
 
+export class ProjectAndroidVersionChanged extends DomainEvent {
+  constructor(
+    readonly projectId: string,
+    readonly androidVersion: string | null,
+  ) {
+    super();
+  }
+}
+
 /** A raised limit may start the Project's queued Tasks; a lowered one stops no started Task. */
 export class ProjectLimitChanged extends DomainEvent {
   constructor(

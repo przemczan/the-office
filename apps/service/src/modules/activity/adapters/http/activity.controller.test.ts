@@ -73,7 +73,8 @@ beforeEach(() => {
       kind: "serial-usb",
       name: "ESP32",
       state: "connected",
-      connectedAt: new Date("2026-11-21T08:00:00Z"),
+      since: new Date("2026-11-21T08:00:00Z"),
+      turn: null,
     },
   ];
 });

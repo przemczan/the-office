@@ -70,7 +70,7 @@ ActivityModule, ActivityModuleOptions
 ### domain/
 
 - `activity-events.ts`: ActivityChanged
-- `activity.ts`: ActivityTask, StartedActivityTask, ActivityStage, isOffBoard, ActivityOffBoardTask, ActivityTestInstance, ActivityActionRun, ActivityBackgroundRun, ActivityCiRun, ActivityEnvironmentCheck, ActivityDevice, ActivitySessionSubject, ActivityThreadSession, ActivityParts, ActivityLink, ActivityItem, ActivitySession, ActivitySubject, SubjectActivity, Activity, activityOf
+- `activity.ts`: ActivityTask, StartedActivityTask, ActivityStage, isOffBoard, ActivityOffBoardTask, ActivityTestInstance, ActivityActionRun, ActivityBackgroundRun, ActivityCiRun, ActivityEnvironmentCheck, ActivityDevice, ActivityTurn, ActivitySessionSubject, ActivityThreadSession, ActivityParts, ActivityLink, ActivityItem, ActivitySession, ActivitySubject, SubjectActivity, Activity, activityOf
 - Tests: activity.test.ts
 
 ### ports/

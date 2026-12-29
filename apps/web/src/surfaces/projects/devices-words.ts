@@ -17,7 +17,6 @@ export const USB_NOTE =
   "A device over USB works in Chrome and Edge only. A run that uses it starts from a browser it is plugged into, which remembers it, and that tab stays open until the run lets go of it.";
 export const DIDNT_ANSWER_LINE =
   "Turning wireless debugging off and on changes its Port: change it here, or pair it again.";
-export const NOT_USED_YET = "Not used yet";
 export const PORT_HINT = "The number after the colon on the phone's Wireless debugging screen.";
 
 /** The card's note: "Phones and boards kept for <Project>, …". */

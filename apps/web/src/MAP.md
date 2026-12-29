@@ -93,7 +93,7 @@
 - `days.ts`: dayQueries, isTodaysQuery, invalidateToday, useDayLiveUpdates
 - `deleted-threads.ts`: rememberDeletedThreads, useThreadDeleted
 - `device-relay.ts`: DeviceRelaySink, DeviceTransport, RequestedDevice, UsbDeviceKind, DeviceTransportProvider, registerDeviceTransport, deviceTransportProviders, subscribeToDeviceTransports, DeviceRelayState, DeviceRelay, DeviceRelayOptions, RELAY_HIGH_WATER_BYTES, RELAY_LOW_WATER_BYTES, openDeviceRelay
-- `devices.ts`: deviceQueries, addProjectDevice, changeProjectDevice, pairProjectDevice, removeProjectDevice, lendProjectDevice, connectDevice, pairWirelessDevice, usePairWirelessDevice, disconnectDevice, startEmulator, shutDownEmulator, connectRefusalOf, connectRefusalWords, deviceEventInvalidations, projectDeviceEventInvalidations
+- `devices.ts`: deviceQueries, changeAndroidEmulatorSettings, addProjectDevice, changeProjectDevice, pairProjectDevice, removeProjectDevice, lendProjectDevice, connectDevice, pairWirelessDevice, usePairWirelessDevice, disconnectDevice, startEmulator, shutDownEmulator, connectRefusalOf, connectRefusalWords, deviceEventInvalidations, androidEmulatorEventInvalidations, projectDeviceEventInvalidations
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useEventStreamSubscriptions, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
@@ -117,7 +117,7 @@
 - `people.ts`: ENGINE_CASCADE, taskEngineCascadeKey, DUTIES, roleQueries, roleCardQueries, dutyQueries, changeDuty, hire, changeRoleCard, filledRoleKeys, letGoOfPerson, hirePersonBack, uploadAvatar, removeAvatar, avatarAddress, addMemoryNote, deleteMemoryNote, clearMemory, roleEventInvalidations
 - `pipeline-keys.ts`: PIPELINES_KEY, PROJECT_PIPELINES_KEY, STAGE_TEMPLATES_KEY, staleStaffing
 - `pipelines.ts`: pipelineQueries, standInChoiceQueries, projectPipelineQueries, stageTemplateQueries, STAGE_RUN_ENDED, readStageRunLiveOutput, refreshPipelineList, refreshStageTemplateList, addPipeline, duplicatePipeline, savePipeline, removePipeline, addProjectPipeline, saveProjectPipeline, removeProjectPipeline, addStageTemplate, saveStageTemplate, removeStageTemplate, applyStageTemplateEdit, editTaskStages, continueAtGate, sendBackFromGate, dropAtGate, switchToStandIn, pipelineEventInvalidations
-- `projects.ts`: ISSUE_LINKS, OPEN_ISSUES, REMOTE_NEEDS, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS, projectQueries, taskChangesKey, addProject, startRepositoryClone, changeInstallCommand, changeBeforePublishingCommand, changeAfterPublishingCommand, addCommand, changeCommand, removeCommand, changeInstallInputs, saveEnvironment, startEnvironmentCheck, changePublishingMode, changeDeleteMergedBranches, changeAskWhenNotReportedMet, changeRunEnvironment, setUpRunEnvironment, renameProject, changeMark, changeProjectLimit, ProjectImageVersion, uploadProjectImage, chooseProjectImage, removeProjectImage, projectImageAddress, changeDefaultPipeline, changePipelineForPublishingABranch, changeKindDefaultPipeline, changeIssueSettings, changeCiFailureSettings, changeFeatures, importIssues, changeProjectEngine, useProjectStandInEngines, placeProjectStandInEngine, removeProjectStandInEngine, changeUseProjectSkills, changeProjectSkillUse, changeProjectServerValues, saveTestTargets, askTestTargetsChat, projectEventInvalidations, repositoryCloneEventInvalidations, repositoryFileAddress
+- `projects.ts`: ISSUE_LINKS, OPEN_ISSUES, REMOTE_NEEDS, RUN_ENVIRONMENTS, TEST_TARGETS_SET_UPS, projectQueries, taskChangesKey, addProject, startRepositoryClone, changeInstallCommand, changeBeforePublishingCommand, changeAfterPublishingCommand, addCommand, changeCommand, removeCommand, changeInstallInputs, saveEnvironment, startEnvironmentCheck, changePublishingMode, changeDeleteMergedBranches, changeAskWhenNotReportedMet, changeRunEnvironment, setUpRunEnvironment, changeAndroidVersion, renameProject, changeMark, changeProjectLimit, ProjectImageVersion, uploadProjectImage, chooseProjectImage, removeProjectImage, projectImageAddress, changeDefaultPipeline, changePipelineForPublishingABranch, changeKindDefaultPipeline, changeIssueSettings, changeCiFailureSettings, changeFeatures, importIssues, changeProjectEngine, useProjectStandInEngines, placeProjectStandInEngine, removeProjectStandInEngine, changeUseProjectSkills, changeProjectSkillUse, changeProjectServerValues, saveTestTargets, askTestTargetsChat, projectEventInvalidations, repositoryCloneEventInvalidations, repositoryFileAddress
 - `prompt-templates.ts`: PROMPT_TEMPLATES, promptTemplateQueries, savePromptTemplate, resetPromptTemplate, promptTemplateEventInvalidations
 - `publish-a-branch.ts`: publishBranchQueries, readPublishBranchChoicesAgain, publishBranch
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
@@ -134,7 +134,7 @@
 - `users.ts`: ACCOUNT, USERS, FIRST_RUN_SETUP, userQueries, userEventInvalidations, addUser, newOneTimePassword, removeUser, setFirstPassword, changeProfile, changePassword, saveAppearance, createFirstUser, closeFirstRunSetup, signInWithPassword, signInWithCode, setUpAuthenticator, confirmAuthenticator, turnOffAuthenticator, makeNewRecoveryCodes, signOut, signOutDevice, SIGN_IN_PATH, SIGN_IN_CODE_PATH, returnPathOf
 - `work.ts`: TASKS, PERSON_TASKS, ATTACHMENTS, FIRE_ALARM, ideaQueries, waitQueries, ArchiveAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, usageTodayQuery, changeUsageMeasure, changeEngineCaps, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, dropReasonQueries, addDropReason, renameDropReason, removeDropReason, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, tickCheckYourself, openBugTaskFromStatement, chooseTargetBranch, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, setTaskAutoMode, setInitiativeAutoMode, changeInitiativeEngine, planTask, moveBackToBacklog, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addWait, removeWait, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, moveInQueue, pauseTask, parkTask, unparkTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, FilesSpaceAttachmentOwner, addFilesSpaceLinks, addFilesSpaceCopies, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
 - `workstation.ts`: WORKSTATION_REFRESH_MS, workstationQueries
-- Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream.full.test.ts, notifications.test.ts, projects.full.test.ts, routines.test.ts, skills.full.test.ts, users.full.test.ts
+- Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, devices.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream.full.test.ts, notifications.test.ts, projects.full.test.ts, routines.test.ts, skills.full.test.ts, users.full.test.ts
 
 ### api/device-transports/
 
@@ -152,7 +152,7 @@
 - `authority.fixtures.ts`: NEVER_EVERYWHERE, AUTHORITY_AREAS
 - `block-loader.tsx`: BlockLoaderShape, BlockLoaderProps, BlockLoader, BlockRead, BlockLoaderOrProblem
 - `brand-tone.ts`: useBrandTone
-- `card-parts.tsx`: CardTitle, CardProblem
+- `card-parts.tsx`: CardTitle, SavesCaption, CardProblem
 - `ci-run-status-words.ts`: CI_RUN_STATUS_WORDS
 - `code-answer-field.tsx`: CodeAnswerDraft, NO_CODE_ANSWER, codeAnswerOf, CodeAnswerField, CodeRefusal, useCodeRefusal, CodeRefusalAlert
 - `code-host-words.ts`: ciRunName, shortCommit, ciRunProblemWords, CHECKS_WORDS, MERGEABLE_WORDS, pullRequestName, pullRequestProblemWords, checkedWords
@@ -160,7 +160,7 @@
 - `copy-text.ts`: CopyWords, useCopyText
 - `current-link.tsx`: CurrentLink
 - `desk.tsx`: Desk, PanelHeadingProps, Panel, PanelHeading, Feed
-- `device-state-words.ts`: DEVICE_STATE_WORDS, DEVICE_STATE_TONES
+- `device-state-words.ts`: DEVICE_STATE_WORDS, DEVICE_STATE_TONES, placeInLineWords
 - `duties.fixtures.ts`: aDuty
 - `duty-unheld-note.tsx`: DutyUnheldNote
 - `duty-words.fixtures.ts`: roleFor, CARETAKER, PLANNER, DEVOPS, DEVELOPER_LET_GO, dutyOf
@@ -284,7 +284,7 @@
 - `activity-sessions-words.ts`: SessionStateWords, sessionStateWords, sessionKindWords, sessionTimeWords, sessionQuestionWords
 - `activity-sessions.ts`: PersonActivity, PersonSessions, THE_OFFICE_KEY, personKey, byPerson, bySubject
 - `activity-words.ts`: ActivityGroup, ACTIVITY_GROUPS, GroupedActivity, groupedActivity, StateWords, stateWords, kindWords, inStateWords, spanWords, detailWords, ActivityPlace, placeOfSubject, activityPlaceOf, activityCountWords, NOTHING_RUNNING, NOTHING_RUNNING_HERE, WHAT_SHOWS_HERE
-- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, runningExperiment, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
+- `activity.fixtures.ts`: TASK_ID, INITIATIVE_ID, NOW, subjectActivity, runningExperiment, environmentCheckItem, ciRunItem, testInstanceItem, actionRunItem, backgroundRunItem, connectedDeviceItem, failedTaskItem, OFF_BOARD_TASK_ID, offBoardTaskItem, minutesAgo, sessionOf
 - `use-activity-panel.ts`: ActivityPanelControls, useActivityPanel
 - Tests: activity-feed.test.tsx, activity-figure.test.tsx, activity-grouping-store.test.ts, activity-sessions-words.test.ts, activity-sessions.test.ts, activity-words.full.test.ts
 
@@ -416,7 +416,8 @@
 
 - `device-parts.tsx`: registerBrowserDeviceTransports, usbKindChoice, DevicesNote
 - `device-relays.ts`: keepDeviceRelay, keepsDeviceRelay, deviceNotice, subscribeToDeviceNotices, closeEveryDeviceRelay
-- `device-words.ts`: DEVICE_KIND_WORDS, PAIR_WIRELESS_HINTS, PAIR_WIRELESS_ERRORS, KEEP_TAB_OPEN
+- `device-words.ts`: DEVICE_KIND_WORDS, NOT_USED_YET, PAIR_WIRELESS_HINTS, PAIR_WIRELESS_ERRORS, KEEP_TAB_OPEN
+- `emulator-workstation.fixtures.ts`: READY_WORKSTATION
 - `project-device-over-usb.ts`: notReachedWords, openProjectDeviceOverUsb, isTheDevice
 - `project-device-words.ts`: PROJECT_DEVICE_STATE_WORDS, PROJECT_DEVICE_STATE_TONES, isOverUsb, holderName, projectDeviceChoiceWords, notAProjectDeviceWords, LAST_USE_ENDED_WORDS
 - `run-relays.ts`: RunRelay, RunRelayStart, needsBrowserWords, keepTabOpenWords, useRunRelayStart, useRunRelays

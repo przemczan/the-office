@@ -197,14 +197,12 @@
   min-width: 0;
 }
 
-.limit-saves {
+.limit-card-head {
   display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: center;
-  gap: 5px;
-  padding-top: 4px;
-  font: var(--type-caption);
-  color: var(--fg-3);
-  white-space: nowrap;
+  justify-content: flex-end;
 }
 
 .limit-row {
@@ -283,6 +281,64 @@
 
 .limits-alert {
   padding-bottom: 14px;
+}
+
+/* On this computer: what the workstation has to run an Android emulator with, a line each. */
+.workstation-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workstation-check {
+  display: grid;
+  grid-template-columns: 16px 160px minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: start;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.workstation-check svg {
+  margin-top: 2px;
+  color: var(--fg-3);
+}
+
+.workstation-check[data-state="found"] svg {
+  color: var(--success-fg);
+}
+
+.workstation-check[data-state="missing"] svg {
+  color: var(--warning-fg);
+}
+
+.workstation-check b {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.workstation-check-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.workstation-check-words:nth-child(2) {
+  grid-column: 2 / -1;
+}
+
+@media (max-width: 600px) {
+  .workstation-check {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+
+  .workstation-check-words {
+    grid-column: 2;
+  }
 }
 
 /* "2 of 3" beside a limit's title, its meter amber from 80%: never red, as nothing failed. */

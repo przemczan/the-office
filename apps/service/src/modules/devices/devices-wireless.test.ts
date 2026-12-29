@@ -22,6 +22,7 @@ import {
 } from "../run-environments/index.fixtures.js";
 import { DevicesController } from "./adapters/http/devices.controller.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
+import { EmulatorLine } from "./application/emulator-line.js";
 import { devicesTestbed, PROJECT_ID, type DevicesTestbed } from "./devices.fixtures.js";
 
 const TASK_ID = "00000000-0000-4000-8000-00000000d001";
@@ -56,7 +57,10 @@ beforeEach(async () => {
     imports: [EventsModule, EventStreamModule, devicesForTests()],
     requestAccess: "guarded",
     controllers: [DevicesController],
-    providers: [{ provide: ConnectedDevices, useValue: testbed.devices }],
+    providers: [
+      { provide: ConnectedDevices, useValue: testbed.devices },
+      { provide: EmulatorLine, useValue: testbed.emulatorLine },
+    ],
   }));
   cookie = app.get(DevicesForTests).signIn("browser");
 });

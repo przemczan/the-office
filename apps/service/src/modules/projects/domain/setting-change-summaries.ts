@@ -5,7 +5,7 @@ import {
   type ActionFields,
 } from "./action.js";
 import type { CiFailureSettings } from "./ci-failure-settings.js";
-import type { PipelineForPublishingABranch } from "./project.js";
+import { androidVersionWords, type PipelineForPublishingABranch } from "./project.js";
 import type { ProjectEnvironment, ProjectVariable } from "./project-environment.js";
 import type { SettingChangeToRecord } from "./project-setting-change.js";
 import {
@@ -55,6 +55,10 @@ export function commandRemovedSummary(key: string): string {
 
 export function runEnvironmentSummary(runEnvironment: "on" | "off"): string {
   return `turned Run environment ${onOrOff(runEnvironment === "on")}`;
+}
+
+export function androidVersionSummary(before: string | null, after: string | null): string {
+  return `changed Android version: ${androidVersionWords(before)} → ${androidVersionWords(after)}`;
 }
 
 /** The switch turned; the Tasks' switch turned on names Auto mode when it came on with it. */

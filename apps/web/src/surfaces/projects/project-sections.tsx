@@ -1,5 +1,6 @@
 import { useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { AndroidEmulatorBlock } from "./android-emulator-block.tsx";
 import { AppearanceBlock } from "./appearance-block.tsx";
 import { CiFailuresBlock } from "./ci-failures-block.tsx";
 import { CommandsBlock } from "./commands-block.tsx";
@@ -50,9 +51,15 @@ export function ProjectRunEnvironmentSection(): ReactNode {
   return <RunEnvironmentBlock project={useOpenProject()} />;
 }
 
-/** The devices kept for the Project, which its Actions and test targets reach. */
+/** The devices kept for the Project, then the Android version its Tasks' emulators start with. */
 export function ProjectDevicesSection(): ReactNode {
-  return <DevicesBlock project={useOpenProject()} />;
+  const project = useOpenProject();
+  return (
+    <>
+      <DevicesBlock project={project} />
+      <AndroidEmulatorBlock project={project} />
+    </>
+  );
 }
 
 /**

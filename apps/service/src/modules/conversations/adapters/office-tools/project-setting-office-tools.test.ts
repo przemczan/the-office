@@ -48,6 +48,46 @@ describe("the change_project_settings tool", () => {
     for (const change of changes) expect(change.args.at(-1)).toEqual(BY_NINA);
   });
 
+  it("changes the Android version before the Run environment, null being Newest installed", async () => {
+    const { tool, changes } = toolsWith({
+      project: { ...SHOP, androidVersion: "API 36 · Google APIs" } as typeof SHOP,
+    });
+    const given = { project: "shop", androidVersion: null, runEnvironment: "on", why: "x" };
+
+    const draft = await tool.draft?.(tool.input.parse(given));
+    const result = await runOf(tool, given);
+
+    expect(draft?.fields[0]).toEqual({
+      label: "Android version",
+      before: "API 36 · Google APIs",
+      after: "Newest installed",
+      form: "short",
+    });
+    expect(result).toEqual({
+      text: "Changed: Shop's Android version (Newest installed) and Run environment (On).",
+      isError: false,
+    });
+    expect(changes.map(({ method }) => method)).toEqual([
+      "changeAndroidVersion",
+      "runEnvironments.change",
+    ]);
+    expect(changes[0]?.args).toEqual(["shop", null, BY_NINA]);
+  });
+
+  it("refuses an Android version that isn't installed, changing nothing", async () => {
+    const { tool, changes } = toolsWith();
+
+    const result = await runOf(tool, {
+      project: "shop",
+      androidVersion: "API 30",
+      install: "npm i",
+      why: "x",
+    });
+
+    expect(result).toEqual({ text: '"API 30" isn\'t installed.', isError: true });
+    expect(changes).toEqual([]);
+  });
+
   it("never puts a Secret variable's value in what it changes", async () => {
     const { tool, changes } = toolsWith();
 

@@ -57,6 +57,7 @@ export function toProjectResponse(
     projectSkillsOff: [...project.projectSkillsOff],
     engine: toEngineResponse(project.engine),
     runEnvironment: project.runEnvironment,
+    androidVersion: project.androidVersion,
     projectLimit: project.projectLimit,
     addedAt: project.addedAt.toISOString(),
     codeHost,

@@ -29,7 +29,7 @@
 - A saved default model no longer listed stays as "<model> · No longer offered".
 - Drop reasons: the list's order is the service's (last used first); `drop-reasons.changed` re-reads it, and the Drop window's pick follows a rename and lets go of a removal.
 - Test instance ports are checked with contracts' `testInstanceSettingsSchema` before sending; refusals mark their field.
-- Office limits: the run environments' limits and the test instances' settings are each saved whole by one route, their fields on two tabs (At once, Services); every change builds its set from the query cache as it sends (`whole-set-saves.ts`), never from what its card drew, and both cards wait while either sends.
+- Office limits: the run environments' limits, the test instances' settings and the Android emulators' are each saved whole by one route, their fields on two tabs (At once, Services); every change builds its set from the query cache as it sends (`whole-set-saves.ts`), never from what its card drew, and both cards wait while either sends.
 - Office limits › Usage: a measure saves as it is ticked; each engine's caps save on their own (`engineCapsSaveOf`, only the kinds changed). The drafts live in the section (`useEngineCapsDrafts`), so they stay and mark the tab while another is open; each read rebases them (`rebasedDrafts`), and a Save resets only its engine (`draftsAfterSave`).
 - Settings is a `SectionLayout` that folds on a phone: `showingOpen` is true off `/settings`, and the bare address shows the menu alone (`OpensFirstSection`); tables use `DataTable narrow="stacked-rows"`.
 
@@ -133,6 +133,7 @@
 
 ### office-limits/
 
+- `android-emulators-card.tsx`: AndroidEmulatorsCard
 - `at-once-tab.tsx`: FEWER_RUN_ENVIRONMENTS, useFewerRunEnvironments, AtOnceTab, AtOnceCard
 - `context-policy-tab.tsx`: ContextPolicyTab
 - `engine-caps-card.tsx`: capFieldLabel, EngineCapsCard
@@ -140,7 +141,7 @@
 - `files-spaces-card.tsx`: gbWords, uploadSizeLimitOf, daysWords, FilesSpacesCard
 - `in-use-panel.tsx`: InUsePanel, NowLine, NowFigure
 - `keeping-tab.tsx`: KeepingTab
-- `limit-row.tsx`: SavesCaption, LimitCard, LimitRow
+- `limit-row.tsx`: LimitCard, LimitRow
 - `office-limits-section.tsx`: OfficeLimitsSection
 - `office-limits-tabs.ts`: OFFICE_LIMITS_TABS, OfficeLimitsTab, OFFICE_LIMITS_TAB_LABELS, OfficeLimitsSearch, officeLimitsSearchOf, openTabOf, tabAfterKey
 - `services-tab.tsx`: ServicesTab, TestInstanceProblems
@@ -150,8 +151,8 @@
 - `usage-settings-save.ts`: EngineCapsSave, engineCapsSaveOf, savedCapsOf, rebasedDrafts, draftsAfterSave
 - `usage-tab.tsx`: UsageTab
 - `use-meter.tsx`: nearLimit, fillOf, UseMeter
-- `whole-set-saves.ts`: runEnvironmentSetFrom, testInstanceSetFrom, WholeSetSave, useRunEnvironmentLimitsSave, useTestInstanceSettingsSave
-- Tests: at-once-tab.test.tsx, files-spaces-card.test.tsx, office-limits-tabs.test.ts, test-instance-settings-draft.test.ts, usage-caps-words.test.ts, usage-settings-draft.full.test.ts, usage-settings-save.test.ts, usage-tab.test.tsx, whole-set-saves.test.ts
+- `whole-set-saves.ts`: runEnvironmentSetFrom, testInstanceSetFrom, androidEmulatorSetFrom, WholeSetSave, useRunEnvironmentLimitsSave, useTestInstanceSettingsSave, useAndroidEmulatorSettingsSave
+- Tests: android-emulators-card.test.tsx, at-once-tab.test.tsx, files-spaces-card.test.tsx, office-limits-tabs.test.ts, test-instance-settings-draft.test.ts, usage-caps-words.test.ts, usage-settings-draft.full.test.ts, usage-settings-save.test.ts, usage-tab.test.tsx, whole-set-saves.test.ts
 
 ### pipelines/
 

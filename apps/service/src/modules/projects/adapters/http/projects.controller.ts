@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, UseFilters } from "@nestjs/common";
 import {
   addProjectSchema,
+  androidVersionChangeSchema,
   commandChangeSchema,
   environmentChangeSchema,
   installCommandChangeSchema,
@@ -9,6 +10,7 @@ import {
   projectCommandSchema,
   projectSkillListSchema,
   type AddProject,
+  type AndroidVersionChange,
   type CommandChange,
   type EnvironmentChange,
   type InstallCommandChange,
@@ -125,6 +127,17 @@ export class ProjectsController {
     @SignedIn() signedIn: SignedIn,
   ): Promise<ProjectResponse> {
     return this.respond(await this.projects.changeEnvironment(id, environment, byUser(signedIn)));
+  }
+
+  @Put(":id/android-version")
+  async changeAndroidVersion(
+    @Param("id") id: string,
+    @Body(new ContractPipe(androidVersionChangeSchema)) { androidVersion }: AndroidVersionChange,
+    @SignedIn() signedIn: SignedIn,
+  ): Promise<ProjectResponse> {
+    return this.respond(
+      await this.projects.changeAndroidVersion(id, androidVersion, byUser(signedIn)),
+    );
   }
 
   @Put(":id/pipeline-for-publishing-a-branch")

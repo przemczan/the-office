@@ -72,6 +72,7 @@ import { WorkflowStarts } from "./application/workflow-starts.js";
 import { ProjectFeatures } from "./application/project-features.js";
 import { ProjectRecords } from "./application/project-records.js";
 import { ProjectDeviceLines } from "./application/project-device-lines.js";
+import { InstalledAndroidVersions } from "./application/installed-android-versions.js";
 import { CommittedFiles } from "./application/committed-files.js";
 import { EngineLevelsChecks } from "./application/engine-levels-checks.js";
 import { FirstCommits } from "./application/first-commits.js";
@@ -338,6 +339,7 @@ export class ProjectsModule implements NestModule {
         ProjectOfficeActions,
         ProjectRecords,
         ProjectDeviceLines,
+        InstalledAndroidVersions,
         PullRequestRecords,
       ],
       exports: [
@@ -369,6 +371,7 @@ export class ProjectsModule implements NestModule {
         PairingDefinitionExports,
         ProjectRecords,
         ProjectDeviceLines,
+        InstalledAndroidVersions,
         ProjectRoutineLines,
         ProjectService,
         ProjectFeatures,

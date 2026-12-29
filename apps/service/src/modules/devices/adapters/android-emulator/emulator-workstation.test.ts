@@ -66,26 +66,48 @@ async function everything(): Promise<void> {
 }
 
 const missing = async (change?: Partial<EmulatorWorkstationPlaces>) => {
-  const found = await readEmulatorWorkstation(places(change));
-  return "missing" in found ? found.missing : undefined;
+  const { checks } = await readEmulatorWorkstation(places(change));
+  return checks.find((check) => check.missing !== null)?.missing ?? undefined;
 };
 
 const NETWORK_TOOLS =
   "The emulator's guard needs pasta and nft. Install the passt and nftables packages.";
 
 describe("what the workstation lacks for an Android emulator", () => {
-  it("answers the newest version when nothing is missing", async () => {
+  it("answers each thing found, and the versions, when nothing is missing", async () => {
     await everything();
+    await file(join(sdk, "emulator", "source.properties"), "Pkg.Revision=37.2.4\n");
 
     expect(await readEmulatorWorkstation(places())).toEqual({
-      version: {
-        name: "API 37.2 · Google APIs",
-        platform: "android-37.2",
-        image: "google_apis",
-        processor: "x86_64",
-        sdkFolder: sdk,
-      },
+      checks: [
+        { what: "sdk", found: sdk, missing: null },
+        { what: "emulator", found: "37.2.4", missing: null },
+        { what: "versions", found: "API 37.2 · Google APIs", missing: null },
+        { what: "virtualization", found: kvm, missing: null },
+        { what: "guard", found: "pasta and nft", missing: null },
+      ],
+      versions: [
+        {
+          name: "API 37.2 · Google APIs",
+          platform: "android-37.2",
+          image: "google_apis",
+          processor: "x86_64",
+          sdkFolder: sdk,
+        },
+      ],
     });
+  });
+
+  it("looks for the rest without an SDK, but for no emulator and no version in it", async () => {
+    await file(kvm, "", 0o666);
+
+    const { checks } = await readEmulatorWorkstation(places());
+    expect(checks.slice(1)).toEqual([
+      { what: "emulator", found: null, missing: null },
+      { what: "versions", found: null, missing: null },
+      { what: "virtualization", found: kvm, missing: null },
+      { what: "guard", found: null, missing: NETWORK_TOOLS },
+    ]);
   });
 
   it("says first that a Docker Compose install can't run one", async () => {
@@ -176,9 +198,21 @@ describe("the installed Android versions", () => {
     await image("android-37.2", "google_apis_ps16k", { tag: "Google APIs 16 KB" });
 
     expect(await names()).toEqual([
-      "API 37.2 · Google APIs 16 KB",
+      "API 37.2 · Google APIs 16 KB (google_apis_ps16k)",
       "API 37.2 · Google Play",
       "API 37.2 · Default",
+    ]);
+  });
+
+  it("tells an extension and an image for 16 KB pages apart by their folders", async () => {
+    await image("android-35", "google_apis");
+    await image("android-35", "google_apis_ps16k");
+    await image("android-35-ext15", "google_apis", { apiLevel: "35" });
+
+    expect((await names()).toSorted()).toEqual([
+      "API 35 · Google APIs",
+      "API 35 · Google APIs (android-35-ext15)",
+      "API 35 · Google APIs (google_apis_ps16k)",
     ]);
   });
 

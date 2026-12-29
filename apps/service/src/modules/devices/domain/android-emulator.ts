@@ -1,12 +1,13 @@
 import { ConnectedDeviceChanged } from "./connected-device-events.js";
-import type { OtherTask } from "./connected-device-refused.js";
 import {
   connectingDevice,
   RUN_ENVIRONMENT_OFF,
   TASK_DONE,
   TASK_DROPPED,
   type ConnectedDevice,
+  type ConnectedDeviceChange,
   type DeviceConnector,
+  type EmulatorTimes,
   type TaskOfDevice,
 } from "./connected-device.js";
 
@@ -21,9 +22,55 @@ export interface AndroidVersion {
   readonly sdkFolder: string;
 }
 
-/** The Android version, or the first thing the workstation lacks (spec §2.13.1, "What is missing"). */
-export type EmulatorWorkstation =
-  { readonly version: AndroidVersion } | { readonly missing: string };
+/** One thing the workstation is looked at for; both null when it wasn't, as an earlier one is missing. */
+export interface WorkstationCheck {
+  /** `installation` alone, for an Office installed with Docker Compose, which can't run one. */
+  readonly what: "installation" | "sdk" | "emulator" | "versions" | "virtualization" | "guard";
+  readonly found: string | null;
+  /** What is missing and what to do, in the UI's words. */
+  readonly missing: string | null;
+}
+
+/** What the workstation has to run an emulator with (spec §2.13.1, "What is missing"). */
+export interface EmulatorWorkstation {
+  /** In the order the first missing one is said in. */
+  readonly checks: readonly WorkstationCheck[];
+  /** The versions installed, the newest first. */
+  readonly versions: readonly AndroidVersion[];
+}
+
+/** A Project's choice of Android version. */
+export interface AndroidVersionChoice {
+  readonly projectName: string;
+  /** The version's name; null for Newest installed. */
+  readonly version: string | null;
+}
+
+export const NEWEST_INSTALLED: AndroidVersionChoice = { projectName: "", version: null };
+
+/** The version the next emulator starts with, or the first thing that keeps it from starting. */
+export type VersionToStart = { readonly version: AndroidVersion } | { readonly missing: string };
+
+/** The Project's version comes right after the installed ones in the order of what is missing. */
+export function versionToStart(
+  { checks, versions }: EmulatorWorkstation,
+  choice: AndroidVersionChoice,
+): VersionToStart {
+  const chosen =
+    choice.version === null ? versions[0] : versions.find(({ name }) => name === choice.version);
+  for (const { what, missing } of checks) {
+    if (missing !== null) return { missing };
+    if (what === "versions" && chosen === undefined && choice.version !== null) {
+      return { missing: versionIsGone(choice.version, choice.projectName) };
+    }
+  }
+  if (chosen === undefined) throw new Error("The workstation's versions weren't looked for.");
+  return { version: chosen };
+}
+
+function versionIsGone(version: string, projectName: string): string {
+  return `${version} isn't installed on this workstation any more. Choose another under ${projectName}'s Devices.`;
+}
 
 /** How long Android may take to boot before its start is an error. */
 export const BOOT_TIMEOUT_MS = 3 * 60_000;
@@ -36,11 +83,6 @@ export const TEST_INSTANCE_STARTS_NO_EMULATOR =
 export const TASK_NOT_STARTED = "The Task isn't started.";
 export const TASK_PARKED = "The Task is Parked.";
 export const SHUT_DOWN_BEFORE_IT_STARTED = "It was shut down before it started.";
-
-/** Said while the one emulator that may run is another Task's. */
-export function runningForAnotherTask(task: OtherTask): string {
-  return `An Android emulator already runs for the Task «${task.title}», and only one runs at a time.`;
-}
 
 const STATES_THAT_MAY_START: ReadonlySet<string> = new Set([
   "in-progress",
@@ -69,8 +111,8 @@ export interface NewAndroidEmulator {
   readonly startedAt: Date;
 }
 
-/** An emulator Starting for its Task, whose key no second one of the Task may hold. */
-export function startingEmulator(given: NewAndroidEmulator): {
+/** An emulator Waiting for its turn, whose Task may hold no second one. */
+export function emulatorInLine(given: NewAndroidEmulator): {
   readonly device: ConnectedDevice;
   readonly event: ConnectedDeviceChanged;
 } {
@@ -84,9 +126,67 @@ export function startingEmulator(given: NewAndroidEmulator): {
     connectedBy: given.startedBy,
     connectedAt: given.startedAt,
   });
-  const starting: ConnectedDevice = { ...device, state: "starting" };
-  return {
-    device: starting,
-    event: new ConnectedDeviceChanged(given.taskId, given.id, null, "starting"),
+  const waiting: ConnectedDevice = {
+    ...device,
+    state: "waiting-for-turn",
+    emulator: { bootedAt: null, usedAt: null, stateSince: given.startedAt },
   };
+  return { device: waiting, event: emulatorChanged(waiting) };
+}
+
+export function isEmulator(device: ConnectedDevice): boolean {
+  return device.kind === "android-emulator";
+}
+
+/** Its turn came: Starting, with the version its Project chooses now; nothing once it left the line. */
+export function turnGiven(
+  device: ConnectedDevice,
+  androidVersion: string,
+  at: Date,
+): ConnectedDeviceChange {
+  if (device.state !== "waiting-for-turn") return undefined;
+  const starting: ConnectedDevice = {
+    ...withTimes(device, { stateSince: at }),
+    name: androidVersion,
+    state: "starting",
+  };
+  return { device: starting, event: emulatorChanged(starting) };
+}
+
+/** Android is up, from when its Idle time counts; its new state is told as it is handed over. */
+export function androidBooted(device: ConnectedDevice, at: Date): ConnectedDeviceChange {
+  if (device.state !== "starting") return undefined;
+  const booted = withTimes(device, { bootedAt: at });
+  return { device: booted, event: emulatorChanged(booted) };
+}
+
+/** It was used, at the latest at `at`; nothing when that is known already, or it ended. */
+export function emulatorUsed(device: ConnectedDevice, at: Date): ConnectedDeviceChange {
+  if (device.state === "disconnected") return undefined;
+  const known = device.emulator?.usedAt;
+  if (known != null && known.getTime() >= at.getTime()) return undefined;
+  const used = withTimes(device, { usedAt: at });
+  return { device: used, event: emulatorChanged(used) };
+}
+
+/**
+ * When it is shut down unless it is used before (spec §2.13.1, "What ends it"): its Idle time after
+ * its last use, or after Android was up; undefined before that, and once it ended.
+ */
+export function shutsDownAt(device: ConnectedDevice, idleMinutes: number): Date | undefined {
+  const { bootedAt, usedAt } = device.emulator ?? {};
+  if (bootedAt == null || device.state === "starting" || device.state === "disconnected") {
+    return undefined;
+  }
+  const since = Math.max(bootedAt.getTime(), usedAt?.getTime() ?? 0);
+  return new Date(since + idleMinutes * 60_000);
+}
+
+function withTimes(device: ConnectedDevice, times: Partial<EmulatorTimes>): ConnectedDevice {
+  const kept = device.emulator ?? { bootedAt: null, usedAt: null, stateSince: null };
+  return { ...device, emulator: { ...kept, ...times } };
+}
+
+function emulatorChanged({ taskId, id, state }: ConnectedDevice): ConnectedDeviceChanged {
+  return new ConnectedDeviceChanged(taskId, id, null, state);
 }

@@ -9,7 +9,8 @@ import {
   until,
   type Answers,
 } from "../../../shell/page.fixtures.tsx";
-import { AtOnceCard } from "./at-once-tab.tsx";
+import { READY_WORKSTATION } from "../../../shell/devices/emulator-workstation.fixtures.ts";
+import { AtOnceCard, AtOnceTab } from "./at-once-tab.tsx";
 
 afterEach(closePage);
 
@@ -38,6 +39,13 @@ function answers(more: Answers = {}): Answers {
     "PUT /api/settings/test-instances": (body) => ({ status: 200, body }),
     "GET /api/settings/actions": () => ({ status: 200, body: { actionsAtOnce: 2 } }),
     "PUT /api/settings/actions": (body) => ({ status: 200, body }),
+    "GET /api/settings/android-emulators": () => ({
+      status: 200,
+      body: { emulatorsAtOnce: 2, idleMinutes: 20 },
+    }),
+    "PUT /api/settings/android-emulators": (body) => ({ status: 200, body }),
+    "GET /api/android-emulators/in-use": () => ({ status: 200, body: { inUse: 1, waiting: 0 } }),
+    "GET /api/android-emulators/workstation": () => ({ status: 200, body: READY_WORKSTATION }),
     "GET /api/run-environments/in-use": () => ({ status: 200, body: { inUse: 1 } }),
     "GET /api/test-instances/in-use": () => ({ status: 200, body: { inUse: 0 } }),
     "GET /api/action-runs/in-use": () => ({ status: 200, body: { inUse: 2 } }),
@@ -114,6 +122,85 @@ describe("Settings › Office limits' At once card", () => {
         ...DEFAULT_TEST_INSTANCE_SETTINGS,
         testInstancesAtOnce: DEFAULT_TEST_INSTANCE_SETTINGS.testInstancesAtOnce + 1,
       }),
+    );
+  });
+
+  it("saves Android emulators at once with their Idle time as read", async () => {
+    const sent = stubService(answers());
+    const page = await shown();
+    await until(() => expect(shownValue(page, "Android emulators at once")).toBe("2"));
+    await until(() =>
+      expect(page.textContent).toContain(
+        "Each takes about 5.5 GB of this computer's 18 GB of memory. A Task past them waits its turn. Lowering it shuts none down.",
+      ),
+    );
+    expect(page.textContent).not.toContain("hasn't the memory");
+
+    act(() => buttonNamed(page, "Raise Android emulators at once")?.click());
+
+    await until(() => expect(shownValue(page, "Android emulators at once")).toBe("3"));
+    expect(
+      sent.find(({ request }) => request === "PUT /api/settings/android-emulators")?.body,
+    ).toEqual({ emulatorsAtOnce: 3, idleMinutes: 20 });
+  });
+
+  it("warns when the emulators would need more than all the memory", async () => {
+    stubService(
+      answers({
+        "GET /api/settings/android-emulators": () => ({
+          status: 200,
+          body: { emulatorsAtOnce: 4, idleMinutes: 15 },
+        }),
+      }),
+    );
+    const page = await shown();
+
+    await until(() =>
+      expect(page.textContent).toContain("This computer hasn't the memory for 4 emulators"),
+    );
+    expect(page.textContent).toContain(
+      "They need 22 GB, and it has 18 GB: the last ones would always wait.",
+    );
+  });
+
+  it("warns when even one emulator would need more than all the memory", async () => {
+    stubService(
+      answers({
+        "GET /api/settings/android-emulators": () => ({
+          status: 200,
+          body: { emulatorsAtOnce: 1, idleMinutes: 15 },
+        }),
+        "GET /api/android-emulators/workstation": () => ({
+          status: 200,
+          body: { ...READY_WORKSTATION, memoryGb: 4 },
+        }),
+      }),
+    );
+    const page = await shown();
+
+    await until(() =>
+      expect(page.textContent).toContain("This computer hasn't the memory for 1 emulator"),
+    );
+    expect(page.textContent).toContain(
+      "It needs 5.5 GB, and this computer has 4 GB: it would always wait.",
+    );
+  });
+
+  it("says how many emulators wait, and lists them last In use", async () => {
+    stubService(
+      answers({
+        "GET /api/android-emulators/in-use": () => ({
+          status: 200,
+          body: { inUse: 2, waiting: 1 },
+        }),
+      }),
+    );
+    const { page } = await openPage("/", { "/": AtOnceTab });
+
+    await until(() => expect(page.textContent).toContain("2 of 2running · 1 waiting"));
+    const last = [...page.querySelectorAll("aside .limits-now-line")].at(-1);
+    expect(last?.textContent).toBe(
+      "Android emulators2 of 2Starting, Connected or waiting for the run environment.",
     );
   });
 

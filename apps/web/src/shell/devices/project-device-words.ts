@@ -70,4 +70,5 @@ export const LAST_USE_ENDED_WORDS: Readonly<Record<DisconnectedBecause, string>>
   "run-ended": "run ended",
   "task-parked": "Task parked",
   "office-restarted": "The Office restarted",
+  "not-used": "not used",
 };

@@ -41,6 +41,7 @@ import type { TaskInWorktree } from "../run-environments/index.js";
 import { DevicesController } from "./adapters/http/devices.controller.js";
 import { DeviceRelayRoute } from "./adapters/websocket/device-relay-route.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
+import { EmulatorLine } from "./application/emulator-line.js";
 import { HELPER_NOTICE_CODES, SLOW_ROUND_TRIP_MS } from "./domain/connected-device.js";
 import {
   devicesTestbed,
@@ -73,6 +74,7 @@ beforeEach(async () => {
     controllers: [DevicesController],
     providers: [
       { provide: ConnectedDevices, useValue: testbed.devices },
+      { provide: EmulatorLine, useValue: testbed.emulatorLine },
       { provide: Schedule, useValue: testbed.environments.schedule },
       DeviceRelayRoute,
     ],

@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, ne } from "drizzle-orm";
-import { startingEmulator } from "../../domain/android-emulator.js";
+import { emulatorInLine } from "../../domain/android-emulator.js";
 import type { ConnectedDevice, ConnectedDeviceChange } from "../../domain/connected-device.js";
 import { androidEmulators } from "./android-emulators.schema.js";
 import { isUniqueViolation, type Queries } from "./queries.js";
@@ -89,7 +89,7 @@ export async function allOpenEmulators(database: Queries): Promise<readonly Conn
     .select()
     .from(androidEmulators)
     .where(OPEN)
-    .orderBy(asc(androidEmulators.startedAt));
+    .orderBy(asc(androidEmulators.startedAt), asc(androidEmulators.id));
   return rows.map(emulatorOf);
 }
 
@@ -108,11 +108,14 @@ function emulatorRowOf(emulator: ConnectedDevice): Row {
     startedBy: emulator.connectedBy,
     startedAt: emulator.connectedAt,
     disconnectedAt: emulator.disconnectedAt,
+    bootedAt: emulator.emulator?.bootedAt ?? null,
+    usedAt: emulator.emulator?.usedAt ?? null,
+    stateSince: emulator.emulator?.stateSince ?? null,
   };
 }
 
 function emulatorOf(row: Row): ConnectedDevice {
-  const { device } = startingEmulator({
+  const { device } = emulatorInLine({
     id: row.id,
     taskId: row.taskId,
     projectId: row.projectId,
@@ -128,5 +131,6 @@ function emulatorOf(row: Row): ConnectedDevice {
     problem: row.problem,
     endpoint: row.endpoint,
     disconnectedAt: row.disconnectedAt,
+    emulator: { bootedAt: row.bootedAt, usedAt: row.usedAt, stateSince: row.stateSince },
   };
 }

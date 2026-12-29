@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gatewayIn, processorsFor, processStartedAt } from "./workstation-itself.js";
+import { gatewayIn, memoryIn, processorsFor, processStartedAt } from "./workstation-itself.js";
 
 const HEADER = "Iface\tDestination\tGateway \tFlags";
 
@@ -43,5 +43,17 @@ describe("when a process started", () => {
 
   it("is undefined for a process that isn't there", async () => {
     expect(await processStartedAt(2 ** 31 - 1)).toBeUndefined();
+  });
+});
+
+describe("the workstation's memory", () => {
+  it("is all of it, and what a program can take without swapping", () => {
+    const meminfo =
+      "MemTotal:       32768 kB\nMemFree:          100 kB\nMemAvailable:    2048 kB\n";
+
+    expect(memoryIn(meminfo)).toEqual({
+      memoryBytes: 32_768 * 1024,
+      freeMemoryBytes: 2048 * 1024,
+    });
   });
 });

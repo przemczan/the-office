@@ -1,7 +1,11 @@
 import { constants } from "node:fs";
 import { access, readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { AndroidVersion, EmulatorWorkstation } from "../../domain/android-emulator.js";
+import type {
+  AndroidVersion,
+  EmulatorWorkstation,
+  WorkstationCheck,
+} from "../../domain/android-emulator.js";
 
 /** Where the emulator's programs are looked for, and the only variable its start gets. */
 export const PROGRAM_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
@@ -57,7 +61,10 @@ export interface EmulatorWorkstationPlaces {
   readonly processor?: string;
 }
 
-/** The newest version installed, or the first thing the workstation lacks, in the spec's order. */
+/**
+ * What the workstation has and lacks, in the spec's order. The emulator and the versions are looked
+ * for only in an SDK that is there; the rest is said whatever else is missing.
+ */
 export async function readEmulatorWorkstation({
   officeInContainer,
   namedSdkFolders,
@@ -66,20 +73,62 @@ export async function readEmulatorWorkstation({
   programPath = PROGRAM_PATH,
   processor = process.arch,
 }: EmulatorWorkstationPlaces): Promise<EmulatorWorkstation> {
-  if (officeInContainer) return { missing: NOT_IN_A_CONTAINER };
+  if (officeInContainer) {
+    return { checks: [missing("installation", NOT_IN_A_CONTAINER)], versions: [] };
+  }
   const sdkFolder = await firstFolderOf([...namedSdkFolders, ...usualSdkFolders]);
-  if (sdkFolder === undefined) return { missing: NO_SDK };
-  if (!(await may(join(sdkFolder, "emulator", "emulator"), constants.X_OK))) {
-    return { missing: noEmulatorAt(sdkFolder) };
+  const versions =
+    sdkFolder === undefined ? [] : await installedAndroidVersions(sdkFolder, processor);
+  const ofSdk: readonly WorkstationCheck[] =
+    sdkFolder === undefined
+      ? [missing("sdk", NO_SDK), notLookedFor("emulator"), notLookedFor("versions")]
+      : [
+          found("sdk", sdkFolder),
+          await emulatorCheck(sdkFolder),
+          versions.length === 0
+            ? missing("versions", noVersionAt(sdkFolder))
+            : found("versions", versions.map(({ name }) => name).join(", ")),
+        ];
+  return {
+    checks: [...ofSdk, await virtualizationCheck(kvm), await guardCheck(programPath)],
+    versions,
+  };
+}
+
+async function emulatorCheck(sdkFolder: string): Promise<WorkstationCheck> {
+  const folder = join(sdkFolder, "emulator");
+  if (!(await may(join(folder, "emulator"), constants.X_OK))) {
+    return missing("emulator", noEmulatorAt(sdkFolder));
   }
-  const [version] = await installedAndroidVersions(sdkFolder, processor);
-  if (version === undefined) return { missing: noVersionAt(sdkFolder) };
-  if (!(await may(kvm, constants.F_OK))) return { missing: NO_KVM };
-  if (!(await may(kvm, constants.R_OK | constants.W_OK))) return { missing: KVM_REFUSED };
+  const properties = await propertiesOf(join(folder, "source.properties"));
+  return found("emulator", properties.get("Pkg.Revision") ?? folder);
+}
+
+async function virtualizationCheck(kvm: string): Promise<WorkstationCheck> {
+  if (!(await may(kvm, constants.F_OK))) return missing("virtualization", NO_KVM);
+  if (!(await may(kvm, constants.R_OK | constants.W_OK))) {
+    return missing("virtualization", KVM_REFUSED);
+  }
+  return found("virtualization", kvm);
+}
+
+async function guardCheck(programPath: string): Promise<WorkstationCheck> {
   for (const program of ["pasta", "nft"]) {
-    if (!(await isInstalled(program, programPath))) return { missing: NO_NETWORK_TOOLS };
+    if (!(await isInstalled(program, programPath))) return missing("guard", NO_NETWORK_TOOLS);
   }
-  return { version };
+  return found("guard", "pasta and nft");
+}
+
+function found(what: WorkstationCheck["what"], words: string): WorkstationCheck {
+  return { what, found: words, missing: null };
+}
+
+function missing(what: WorkstationCheck["what"], words: string): WorkstationCheck {
+  return { what, found: null, missing: words };
+}
+
+function notLookedFor(what: WorkstationCheck["what"]): WorkstationCheck {
+  return { what, found: null, missing: null };
 }
 
 /** The versions for a phone and this processor in the SDK, the newest first. */
@@ -90,7 +139,7 @@ export async function installedAndroidVersions(
   const processorFolder = PROCESSOR_FOLDERS[processor];
   if (processorFolder === undefined) return [];
   const images = join(sdkFolder, "system-images");
-  const found: { readonly version: AndroidVersion; readonly apiLevel: string }[] = [];
+  const installed: { readonly version: AndroidVersion; readonly apiLevel: string }[] = [];
   for (const platform of await entriesOf(images)) {
     for (const image of await entriesOf(join(images, platform))) {
       if (preferenceOf(image) === -1) continue;
@@ -100,10 +149,10 @@ export async function installedAndroidVersions(
       const apiLevel = properties.get("AndroidVersion.ApiLevel");
       if (apiLevel === undefined) continue;
       const imageName = properties.get("SystemImage.TagDisplay") ?? image;
-      found.push({
+      installed.push({
         apiLevel,
         version: {
-          name: `API ${apiLevel} · ${imageName}`,
+          name: `API ${apiLevel} · ${imageName}${folderInName(platform, image, apiLevel)}`,
           platform,
           image,
           processor: processorFolder,
@@ -112,7 +161,7 @@ export async function installedAndroidVersions(
       });
     }
   }
-  return found
+  return installed
     .toSorted(
       (one, other) =>
         other.apiLevel.localeCompare(one.apiLevel, "en", { numeric: true }) ||
@@ -120,6 +169,18 @@ export async function installedAndroidVersions(
         one.version.image.localeCompare(other.version.image, "en"),
     )
     .map(({ version }) => version);
+}
+
+/**
+ * An extension's platform and an image for 16 KB pages name themselves as the plain ones do, so
+ * their folder tells them apart.
+ */
+function folderInName(platform: string, image: string, apiLevel: string): string {
+  const folders = [
+    ...(platform === `android-${apiLevel}` ? [] : [platform]),
+    ...(image.endsWith(LARGE_PAGES_SUFFIX) ? [image] : []),
+  ];
+  return folders.length === 0 ? "" : ` (${folders.join("/")})`;
 }
 
 /** The image's place among those for a phone; -1 for any other. */
@@ -142,8 +203,8 @@ async function propertiesOf(file: string): Promise<ReadonlyMap<string, string>> 
 
 async function firstFolderOf(folders: readonly string[]): Promise<string | undefined> {
   for (const folder of folders) {
-    const found = await stat(folder).catch(() => undefined);
-    if (found?.isDirectory() === true) return folder;
+    const entry = await stat(folder).catch(() => undefined);
+    if (entry?.isDirectory() === true) return folder;
   }
   return undefined;
 }

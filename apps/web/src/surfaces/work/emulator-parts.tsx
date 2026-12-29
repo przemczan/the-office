@@ -5,32 +5,31 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ConnectedDevice } from "@the-office/contracts";
-import { Alert, type MenuItem } from "@the-office/ui";
-import type { ReactNode } from "react";
-import {
-  connectRefusalOf,
-  deviceQueries,
-  shutDownEmulator,
-  startEmulator,
-} from "../../api/devices.ts";
+import type { ConnectedDevice, EmulatorTurn } from "@the-office/contracts";
+import { Icon, type MenuItem } from "@the-office/ui";
+import { Fragment, type ReactNode } from "react";
+import { deviceQueries, shutDownEmulator, startEmulator } from "../../api/devices.ts";
 import { nowQueries } from "../../api/notifications.ts";
 import { roleQueries } from "../../api/people.ts";
+import { placeInLineWords } from "../../shell/device-state-words.ts";
 import { ADB_SERIAL } from "../../shell/devices/android-usb/android-usb-words.ts";
 import { roleName } from "../../shell/person-name.ts";
 import { useToast } from "../../shell/toasts.tsx";
-import { ConnectRefused } from "./connect-refused.tsx";
+import { useClock } from "../../shell/use-clock.ts";
 import {
   EMULATOR_SHUT_DOWN,
   EMULATOR_STARTING,
   EMULATOR_WAITS_FOR_RUN_ENVIRONMENT,
+  EMULATORS_AT_ONCE,
+  emulatorUsedWords,
   FIRE_ALARM_IS_ON,
   firstSentence,
+  lineWaitsForWords,
+  OUT_OF_THE_LINE,
   READING_WORKSTATION,
-  RUNS_FOR_ANOTHER_TASK,
+  shutsDownSoonWords,
   START_EMULATOR,
   START_EMULATOR_ABOUT,
-  START_REFUSED,
   TASK_HAS_AN_EMULATOR,
 } from "./device-words.ts";
 
@@ -39,19 +38,24 @@ import {
 
 /**
  * Connect a device's last choice, greyed with why in place of its line. The workstation is read
- * only while the menu is open.
+ * only while the menu is open, for the version the Task's Project chose.
  */
 export function useEmulatorChoice({
+  projectId,
   menuOpen,
   taskHasOne,
   onStart,
 }: {
+  readonly projectId: string;
   readonly menuOpen: boolean;
   readonly taskHasOne: boolean;
   readonly onStart: () => void;
 }): MenuItem {
   const fireAlarm = useQuery({ ...nowQueries.now(), enabled: menuOpen }).data?.fireAlarm ?? null;
-  const workstation = useQuery({ ...deviceQueries.emulatorWorkstation(), enabled: menuOpen });
+  const workstation = useQuery({
+    ...deviceQueries.emulatorWorkstation(projectId),
+    enabled: menuOpen,
+  });
   // A failed read leaves the choice open: the service refuses a start in its own words.
   const why = taskHasOne
     ? TASK_HAS_AN_EMULATOR
@@ -80,36 +84,22 @@ export function useStartEmulator(taskId: string): UseMutationResult<ConnectedDev
   });
 }
 
-/** Shut down asks nothing first: a new one starts clean in about a minute. */
+/** Shut down, or Leave the line, asks nothing first: a new one starts clean in about a minute. */
 export function useShutDownEmulator(): UseMutationResult<ConnectedDevice, Error, ConnectedDevice> {
   const showToast = useToast();
   return useMutation({
     mutationFn: (emulator: ConnectedDevice) => shutDownEmulator(emulator.id),
-    onSuccess: () => showToast(EMULATOR_SHUT_DOWN),
+    onSuccess: (_ended, { state }) =>
+      showToast(state === "waiting-for-turn" ? OUT_OF_THE_LINE : EMULATOR_SHUT_DOWN),
   });
-}
-
-/** A refused start: another Task's emulator names it, linked; the rest reads as any refusal. */
-export function EmulatorRefused({ error }: { readonly error: Error }): ReactNode {
-  const otherTask = connectRefusalOf(error)?.otherTask;
-  if (!otherTask) {
-    return <ConnectRefused error={error} deviceName={START_EMULATOR} title={START_REFUSED} />;
-  }
-  return (
-    <Alert tone="danger" title={START_REFUSED}>
-      <p className="devices-refusal">
-        {RUNS_FOR_ANOTHER_TASK.before}
-        <Link to="/tasks/$taskId" params={{ taskId: otherTask.id }}>
-          {otherTask.title}
-        </Link>
-        {RUNS_FOR_ANOTHER_TASK.after}
-      </p>
-    </Alert>
-  );
 }
 
 /** What an emulator's row says under its name in each state. */
 export function EmulatorLine({ device }: { readonly device: ConnectedDevice }): ReactNode {
+  if (device.state === "waiting-for-turn") {
+    const turn = device.emulator?.turn;
+    return turn ? <TurnLines turn={turn} /> : null;
+  }
   if (device.state === "starting") {
     return <span className="devices-row-state">{EMULATOR_STARTING}</span>;
   }
@@ -120,11 +110,71 @@ export function EmulatorLine({ device }: { readonly device: ConnectedDevice }): 
   return (
     <span className="devices-row-serial">
       {ADB_SERIAL} <code className="devices-row-endpoint">{device.endpoint}</code>
+      {" · "}
+      {emulatorUsedWords(device.emulator?.usedAt ?? null)}
     </span>
   );
 }
 
-/** Who started it: a person by their Role, else the user. */
+const TASKS_LISTED = new Intl.ListFormat("en", { type: "conjunction" });
+
+/** What a turn waits for: its place and the Tasks that hold the emulators, linked, or what is short. */
+function TurnLines({ turn: { place, waitsFor } }: { readonly turn: EmulatorTurn }): ReactNode {
+  if (waitsFor !== null && waitsFor.kind !== "emulators") {
+    return <span className="devices-row-state">{lineWaitsForWords(waitsFor)}</span>;
+  }
+  const tasks = waitsFor?.tasks ?? [];
+  return (
+    <>
+      <span className="devices-row-state">
+        {placeInLineWords(place)}.
+        {tasks.length > 0 && (
+          <>
+            {" In use by "}
+            {TASKS_LISTED.formatToParts(tasks.map(({ id }) => id)).map(({ type, value }, index) => {
+              const task = type === "element" && tasks.find(({ id }) => id === value);
+              return (
+                <Fragment key={index}>
+                  {task ? (
+                    <Link to="/tasks/$taskId" params={{ taskId: task.id }}>
+                      {task.title}
+                    </Link>
+                  ) : (
+                    value
+                  )}
+                </Fragment>
+              );
+            })}
+            .
+          </>
+        )}
+      </span>
+      {waitsFor !== null && (
+        <span className="devices-row-meta">
+          <Link to="/settings/office-limits" search={{ tab: "at-once" }}>
+            {EMULATORS_AT_ONCE}
+          </Link>
+        </span>
+      )}
+    </>
+  );
+}
+
+/** In its last 5 minutes unused, when it is shut down; nothing before. */
+export function EmulatorShutsDownSoon({ device }: { readonly device: ConnectedDevice }): ReactNode {
+  const now = useClock();
+  const words = shutsDownSoonWords(device.emulator?.shutsDownAt ?? null, now);
+  return (
+    words !== undefined && (
+      <span className="devices-row-notice" data-tone="warning">
+        <Icon name="clock" size={14} />
+        {words}
+      </span>
+    )
+  );
+}
+
+/** Who started it, or asked for it while it waits: a person by their Role, else the user. */
 export function EmulatorStartedBy({
   device,
   nameOf,
@@ -135,6 +185,9 @@ export function EmulatorStartedBy({
   const { person } = device.connectedBy;
   const roles = useQuery({ ...roleQueries.list(), enabled: person !== undefined }).data;
   return (
-    <>started by {person === undefined ? nameOf(device.connectedBy) : roleName(person, roles)}</>
+    <>
+      {device.state === "waiting-for-turn" ? "asked for by" : "started by"}{" "}
+      {person === undefined ? nameOf(device.connectedBy) : roleName(person, roles)}
+    </>
   );
 }

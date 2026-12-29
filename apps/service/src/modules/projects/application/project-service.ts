@@ -46,6 +46,8 @@ import {
   changeAskWhenNotReportedMet,
   changeDeleteMergedBranches,
   changeRunEnvironment,
+  changeAndroidVersion,
+  androidVersionProblems,
   changeProjectSkillUse,
   changeUseProjectSkills,
   finishRunEnvironmentSetUp,
@@ -88,6 +90,7 @@ import {
   environmentSummary,
   pipelineForPublishingABranchSummary,
   runEnvironmentSummary,
+  androidVersionSummary,
   ciFailuresSummary,
   type SettingChangeRecording,
 } from "../domain/setting-change-summaries.js";
@@ -96,6 +99,7 @@ import { CLONE_REMOTE, Git } from "../ports/git.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { EngineLevelsChecks } from "./engine-levels-checks.js";
 import { FirstCommits } from "./first-commits.js";
+import { InstalledAndroidVersions } from "./installed-android-versions.js";
 import { ProjectChecks } from "./project-checks.js";
 import { ensureFeatureOn } from "./project-features.js";
 import { RunEnvironmentSetUpRegistry } from "./run-environment-set-up-registry.js";
@@ -124,6 +128,7 @@ export class ProjectService {
     private readonly runEnvironmentSetUp: RunEnvironmentSetUpRegistry,
     private readonly actions: ActionRepository,
     private readonly firstCommits: FirstCommits,
+    private readonly androidVersions: InstalledAndroidVersions,
   ) {}
 
   /**
@@ -393,6 +398,33 @@ export class ProjectService {
       id,
       (project) => changeRunEnvironment(project, runEnvironment),
       recorded("run-environment", runEnvironmentSummary(runEnvironment), by),
+    );
+  }
+
+  /** Why the Project can't change to this Android version now; the one it has is no change. */
+  async androidVersionProblems(
+    project: Project,
+    androidVersion: string | null,
+  ): Promise<readonly string[]> {
+    if (androidVersion === null || androidVersion === project.androidVersion) return [];
+    return androidVersionProblems(androidVersion, await this.androidVersions.read());
+  }
+
+  /** Newest installed (null) or one installed now; it applies from the next emulator's start. */
+  async changeAndroidVersion(
+    id: string,
+    androidVersion: string | null,
+    by: SettingChangedBy,
+  ): Promise<Project> {
+    const installed = androidVersion === null ? [] : await this.androidVersions.read();
+    return this.update(
+      id,
+      (project) => changeAndroidVersion(project, androidVersion, installed),
+      (before, after) => ({
+        setting: "android-version",
+        summary: androidVersionSummary(before.androidVersion, after.androidVersion),
+        by,
+      }),
     );
   }
 

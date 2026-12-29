@@ -7,7 +7,11 @@ import {
   type EventCacheUpdates,
   type EventInvalidations,
 } from "./api/event-stream-provider.tsx";
-import { deviceEventInvalidations, projectDeviceEventInvalidations } from "./api/devices.ts";
+import {
+  androidEmulatorEventInvalidations,
+  deviceEventInvalidations,
+  projectDeviceEventInvalidations,
+} from "./api/devices.ts";
 import { experimentEventInvalidations } from "./api/experiments.ts";
 import { engineEventCacheUpdates, engineEventInvalidations } from "./api/engine.ts";
 import { gitHubEventInvalidations } from "./api/github.ts";
@@ -63,6 +67,7 @@ const EVENT_INVALIDATIONS: EventInvalidations = {
   ...experimentEventInvalidations,
   ...deviceEventInvalidations,
   ...projectDeviceEventInvalidations,
+  ...androidEmulatorEventInvalidations,
   ...engineEventInvalidations,
   ...threadEventInvalidations,
   ...workEventInvalidations,

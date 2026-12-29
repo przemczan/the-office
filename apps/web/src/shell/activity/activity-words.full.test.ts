@@ -1,9 +1,11 @@
 import type { ActivityItemKind } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
+import { placeInLineWords } from "../device-state-words.ts";
 import {
   actionRunItem,
   backgroundRunItem,
   ciRunItem,
+  connectedDeviceItem,
   environmentCheckItem,
   failedTaskItem,
   INITIATIVE_ID,
@@ -98,6 +100,31 @@ describe("an Activity item's words", () => {
     expect(detailWords(failedTaskItem())).toBe("Failed in Tests");
     expect(detailWords(testInstanceItem())).toBe("office/add-a-filter");
     expect(detailWords(ciRunItem())).toBeUndefined();
+  });
+});
+
+describe("an Android emulator's item", () => {
+  it("is amber while Waiting for a turn, with its place under it", () => {
+    const waiting = connectedDeviceItem();
+    expect(stateWords(waiting)).toEqual({ label: "Waiting for a turn", tone: "warning" });
+    expect(detailWords(waiting)).toBe("2nd in line");
+
+    const connected = connectedDeviceItem({ state: "connected", turn: null });
+    expect(stateWords(connected)).toEqual({ label: "Connected", tone: "success" });
+    expect(detailWords(connected)).toBeUndefined();
+  });
+
+  it("words its place as an ordinal", () => {
+    const places = [1, 2, 3, 4, 11, 12, 21].map((place) => placeInLineWords(place));
+    expect(places).toEqual([
+      "1st in line",
+      "2nd in line",
+      "3rd in line",
+      "4th in line",
+      "11th in line",
+      "12th in line",
+      "21st in line",
+    ]);
   });
 });
 

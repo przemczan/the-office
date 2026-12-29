@@ -495,7 +495,8 @@ describe("activityOf, the other work", () => {
       kind: "android-usb",
       name: "Pixel 8",
       state: "connected",
-      connectedAt: hoursAgo(2),
+      since: hoursAgo(2),
+      turn: null,
     };
     const activity = activityOf(
       partsWith({

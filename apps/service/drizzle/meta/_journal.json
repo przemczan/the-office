@@ -2080,6 +2080,13 @@
       "when": 1798538178993,
       "tag": "0296_android_emulators",
       "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1798541701417,
+      "tag": "0297_android_emulator_settings",
+      "breakpoints": true
     }
   ]
 }

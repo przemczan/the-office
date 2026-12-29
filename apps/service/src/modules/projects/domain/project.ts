@@ -139,6 +139,8 @@ export interface Project {
   /** The Project's levels of both cascades (spec §5.4.5), set in the Project page's Engine block. */
   readonly engine: ProjectEngine;
   readonly runEnvironment: RunEnvironmentSetting;
+  /** An installed version's name, such as "API 37.2 · Google APIs"; null is Newest installed. */
+  readonly androidVersion: string | null;
   /**
    * Why the last "Set up the run environment" Task's Done left the setting as it was: each problem
    * of the definition on its branch; empty when it turned On or none has been Done.
@@ -500,4 +502,9 @@ export function projectIdFor(name: string, taken: ReadonlySet<string>): string {
   let id = base;
   for (let suffix = 2; taken.has(id); suffix++) id = `${base}-${suffix}`;
   return id;
+}
+
+/** A Project's Android version in the Project page's words. */
+export function androidVersionWords(androidVersion: string | null): string {
+  return androidVersion ?? "Newest installed";
 }

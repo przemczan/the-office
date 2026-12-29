@@ -76,6 +76,7 @@ import {
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
   ProjectRunEnvironmentChanged,
+  ProjectAndroidVersionChanged,
   ProjectSkillUseChanged,
   ProjectUseProjectSkillsChanged,
 } from "./project-events.js";
@@ -277,6 +278,7 @@ export function addProject(
     projectSkillsOff: [],
     engine: NO_PROJECT_ENGINE,
     runEnvironment: "off",
+    androidVersion: null,
     runEnvironmentSetUpProblems: [],
     projectLimit: DEFAULT_PROJECT_LIMIT,
     addedAt,
@@ -488,6 +490,33 @@ function runEnvironmentChange(
   return {
     project: { ...project, runEnvironment, runEnvironmentSetUpProblems: setUpProblems },
     event: new ProjectRunEnvironmentChanged(project.id, runEnvironment, setUpProblems),
+  };
+}
+
+/** Why a Project can't choose this version, given those installed now; Newest installed always can. */
+export function androidVersionProblems(
+  androidVersion: string | null,
+  installed: readonly string[],
+): string[] {
+  if (androidVersion === null || installed.includes(androidVersion)) return [];
+  if (installed.length === 0) return ["No Android version is installed on this workstation."];
+  return [
+    `"${androidVersion}" isn't installed on this workstation. Installed: ${installed.join(", ")}.`,
+  ];
+}
+
+/** Undefined when the Project already has that version, installed or not. */
+export function changeAndroidVersion(
+  project: Project,
+  androidVersion: string | null,
+  installed: readonly string[],
+): ProjectChange<ProjectAndroidVersionChanged> | undefined {
+  if (project.androidVersion === androidVersion) return undefined;
+  const problems = androidVersionProblems(androidVersion, installed);
+  if (problems.length > 0) throw new ProjectRefused(problems);
+  return {
+    project: { ...project, androidVersion },
+    event: new ProjectAndroidVersionChanged(project.id, androidVersion),
   };
 }
 

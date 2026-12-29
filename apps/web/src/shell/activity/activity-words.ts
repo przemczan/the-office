@@ -8,7 +8,7 @@ import type {
 } from "@the-office/contracts";
 import { CI_RUN_STATUS_WORDS } from "../ci-run-status-words.ts";
 import { tokensShort } from "../conversation/context-words.ts";
-import { DEVICE_STATE_TONES, DEVICE_STATE_WORDS } from "../device-state-words.ts";
+import { DEVICE_STATE_TONES, DEVICE_STATE_WORDS, placeInLineWords } from "../device-state-words.ts";
 import { ENVIRONMENT_CHECK_STATE_WORDS } from "../environment-check-words.ts";
 import {
   TEST_INSTANCE_STATE_TONES,
@@ -161,6 +161,8 @@ export function detailWords(item: ActivityItem): string | undefined {
     case "onboarding":
     case "run-environment-set-up":
       return offBoardDetailWords(item);
+    case "connected-device":
+      return item.turn === null ? undefined : placeInLineWords(item.turn.place);
     default:
       return undefined;
   }

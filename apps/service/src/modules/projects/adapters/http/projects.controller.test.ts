@@ -12,6 +12,7 @@ import {
   createTemporaryRepository,
   type TemporaryRepository,
 } from "../git/temporary-repository.fixtures.js";
+import { InstalledAndroidVersions } from "../../application/installed-android-versions.js";
 import { ProjectSpaceRegistry } from "../../application/project-space-registry.js";
 import { projectsHttp, startProjectsApplication } from "../../projects.controller.fixtures.js";
 
@@ -149,6 +150,57 @@ describe("PUT /api/projects/:id/install-command", () => {
     expect(webEvents()).toEqual([
       { type: "project.install-command-changed", projectId: project.id },
     ]);
+  });
+});
+
+function install(versions: readonly string[]): void {
+  app.get(InstalledAndroidVersions).register(async () => versions);
+}
+
+describe("PUT /api/projects/:id/android-version", () => {
+  const version = "API 36 · Google APIs";
+
+  it("saves an installed version, records it and announces it, and takes Newest installed back", async () => {
+    install([version]);
+    const project = await addProject();
+    expect(project.androidVersion).toBeNull();
+    published = [];
+
+    const response = await send("PUT", `/projects/${project.id}/android-version`, {
+      androidVersion: version,
+    });
+
+    expect(response.status).toBe(200);
+    expect(projectSchema.parse(await response.json()).androidVersion).toBe(version);
+    expect(webEvents()).toEqual([
+      { type: "project.android-version-changed", projectId: project.id },
+    ]);
+    const changes = await (await fetch(`${url}/api/projects/${project.id}/setting-changes`)).json();
+    expect(JSON.stringify(changes)).toContain(
+      `changed Android version: Newest installed → ${version}`,
+    );
+
+    install([]);
+    const cleared = await send("PUT", `/projects/${project.id}/android-version`, {
+      androidVersion: null,
+    });
+    expect(projectSchema.parse(await cleared.json()).androidVersion).toBeNull();
+  });
+
+  it("refuses a version that isn't installed, saving nothing", async () => {
+    install([version]);
+    const project = await addProject();
+
+    const response = await send("PUT", `/projects/${project.id}/android-version`, {
+      androidVersion: "API 30",
+    });
+
+    expect(response.ok).toBe(false);
+    expect(projectRefusalSchema.parse(await response.json()).reasons).toEqual([
+      `"API 30" isn't installed on this workstation. Installed: ${version}.`,
+    ]);
+    const read = await fetch(`${url}/api/projects/${project.id}`);
+    expect(projectSchema.parse(await read.json()).androidVersion).toBeNull();
   });
 });
 

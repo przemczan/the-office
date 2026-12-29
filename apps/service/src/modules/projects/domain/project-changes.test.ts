@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  changeAndroidVersion,
   changePipelineForPublishingABranch,
   changeProjectLimit,
   changePublishingLine,
 } from "./project-changes.js";
 import {
   ProjectAfterPublishingCommandChanged,
+  ProjectAndroidVersionChanged,
   ProjectBeforePublishingCommandChanged,
   ProjectLimitChanged,
   ProjectPipelineForPublishingABranchChanged,
@@ -157,5 +159,40 @@ describe("changePipelineForPublishingABranch", () => {
         pipeline,
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("changeAndroidVersion", () => {
+  const installed = ["API 37.2 · Google APIs", "API 36 · Google APIs"];
+
+  it("chooses an installed version, and announces it", () => {
+    const change = changeAndroidVersion(aProject(), "API 36 · Google APIs", installed);
+
+    expect(change?.project.androidVersion).toBe("API 36 · Google APIs");
+    expect(change?.event).toBeInstanceOf(ProjectAndroidVersionChanged);
+  });
+
+  it("goes back to Newest installed with none installed", () => {
+    const project = aProject({ androidVersion: "API 36 · Google APIs" });
+
+    expect(changeAndroidVersion(project, null, [])?.project.androidVersion).toBeNull();
+  });
+
+  it("changes nothing for the version already set, installed or not", () => {
+    const project = aProject({ androidVersion: "API 30 · Google APIs" });
+
+    expect(changeAndroidVersion(project, "API 30 · Google APIs", installed)).toBeUndefined();
+  });
+
+  it.each([
+    [
+      installed,
+      '"API 30" isn\'t installed on this workstation. Installed: API 37.2 · Google APIs, API 36 · Google APIs.',
+    ],
+    [[], "No Android version is installed on this workstation."],
+  ])("refuses a version that isn't installed (%#)", (versions, reason) => {
+    expect(() => changeAndroidVersion(aProject(), "API 30", versions)).toThrow(
+      new ProjectRefused([reason]),
+    );
   });
 });

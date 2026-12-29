@@ -14,11 +14,17 @@ import {
   type ConnectDevice,
   type ConnectedDevice as ConnectedDeviceResponse,
   type ConnectedDeviceList,
+  type EmulatorTurn,
   type PairWirelessDevice,
 } from "@the-office/contracts";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { ConnectedDevices } from "../../application/connected-devices.js";
+import {
+  EmulatorLine,
+  type EmulatorNow,
+  type TurnOfEmulator,
+} from "../../application/emulator-line.js";
 import { noticesOf, type ConnectedDevice } from "../../domain/connected-device.js";
 import { DeviceRefusalsFilter } from "./device-refusals.filter.js";
 
@@ -29,11 +35,16 @@ import { DeviceRefusalsFilter } from "./device-refusals.filter.js";
 @Controller()
 @UseFilters(DeviceRefusalsFilter)
 export class DevicesController {
-  constructor(private readonly devices: ConnectedDevices) {}
+  constructor(
+    private readonly devices: ConnectedDevices,
+    private readonly line: EmulatorLine,
+  ) {}
 
   @Get("tasks/:taskId/devices")
   async list(@Param("taskId", ParseUUIDPipe) taskId: string): Promise<ConnectedDeviceList> {
-    return { devices: (await this.devices.list(taskId)).map(deviceResponse) };
+    const devices = await this.devices.list(taskId);
+    const now = await this.line.nowOf(devices);
+    return { devices: devices.map((device) => deviceResponse(device, now.get(device.id))) };
   }
 
   @Post("tasks/:taskId/devices")
@@ -64,7 +75,11 @@ export class DevicesController {
   }
 }
 
-export function deviceResponse(device: ConnectedDevice): ConnectedDeviceResponse {
+/** `now` is what an open Android emulator's record doesn't say: its turn, and when it is shut down. */
+export function deviceResponse(
+  device: ConnectedDevice,
+  now?: EmulatorNow,
+): ConnectedDeviceResponse {
   return {
     id: device.id,
     taskId: device.taskId,
@@ -80,8 +95,22 @@ export function deviceResponse(device: ConnectedDevice): ConnectedDeviceResponse
     baudRate: device.baudRate,
     roundTripMs: device.roundTripMs,
     notices: noticesOf(device),
+    emulator: device.emulator && {
+      bootedAt: device.emulator.bootedAt?.toISOString() ?? null,
+      usedAt: device.emulator.usedAt?.toISOString() ?? null,
+      shutsDownAt: now?.shutsDownAt?.toISOString() ?? null,
+      turn: now?.turn === undefined ? null : turnResponse(now.turn),
+    },
     connectedBy: { ...device.connectedBy },
     connectedAt: device.connectedAt.toISOString(),
     disconnectedAt: device.disconnectedAt?.toISOString() ?? null,
+  };
+}
+
+export function turnResponse({ place, waitsFor }: TurnOfEmulator): EmulatorTurn {
+  if (waitsFor?.kind !== "emulators") return { place, waitsFor: waitsFor && { ...waitsFor } };
+  return {
+    place,
+    waitsFor: { kind: waitsFor.kind, tasks: waitsFor.tasks.map((task) => ({ ...task })) },
   };
 }

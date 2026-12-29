@@ -57,6 +57,7 @@ import {
   type InstallCommandChange,
   type IssueImportResult,
   type IssueSettings,
+  type AndroidVersionChange,
   type BeforePublishingCommandChange,
   type AfterPublishingCommandChange,
   type ProjectCommand,
@@ -419,6 +420,12 @@ export function setUpRunEnvironment(id: string): Promise<RunEnvironmentSetUpAnsw
   return callOfficeAction(SET_UP_RUN_ENVIRONMENT_ACTION, { projectId: id });
 }
 
+/** The Android version its Tasks' emulators start with from now on; null is Newest installed. */
+export function changeAndroidVersion(id: string, androidVersion: string | null): Promise<Project> {
+  const change: AndroidVersionChange = { androidVersion };
+  return sendToApi("PUT", `${projectPath(id)}/android-version`, change, projectSchema);
+}
+
 export function renameProject(id: string, name: string): Promise<Project> {
   return callOfficeAction(RENAME_PROJECT_ACTION, { projectId: id, name });
 }
@@ -655,6 +662,7 @@ export const projectEventInvalidations: Readonly<
   "project.delete-merged-branches-changed": () => [PROJECTS],
   "project.ask-when-not-reported-met-changed": () => [PROJECTS],
   "project.run-environment-changed": () => [PROJECTS, RUN_ENVIRONMENTS],
+  "project.android-version-changed": () => [PROJECTS],
   "project.project-limit-changed": () => [PROJECTS],
   "project.renamed": () => [PROJECTS],
   "project.mark-changed": () => [PROJECTS],

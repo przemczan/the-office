@@ -1,27 +1,23 @@
-import { Card, Icon } from "@the-office/ui";
+import { Card } from "@the-office/ui";
 import type { ReactNode } from "react";
-import { CardTitle } from "../../../shell/card-parts.tsx";
+import { CardTitle, SavesCaption } from "../../../shell/card-parts.tsx";
 
-/** In a card's head: the card saves each change as it is made, with no Save. */
-export function SavesCaption(): ReactNode {
-  return (
-    <span className="limit-saves">
-      <Icon name="zap" size={12} />
-      Saves as you change it
-    </span>
-  );
-}
-
-/** A card of Office limits: its icon and title, that it saves as it changes, its rows, its foot. */
+/**
+ * A card of Office limits: its icon and title, a badge when it has one, that it saves as it
+ * changes, its rows, its foot.
+ */
 export function LimitCard({
   icon,
   title,
+  badge,
   foot,
   problems,
   children,
 }: {
   readonly icon: string;
   readonly title: string;
+  /** How what the card is about stands, in its head. */
+  readonly badge?: ReactNode;
   /** What a change does, under the rows. */
   readonly foot?: string;
   /** What couldn't be read or saved, under the foot. */
@@ -29,7 +25,15 @@ export function LimitCard({
   readonly children: ReactNode;
 }): ReactNode {
   return (
-    <Card title={<CardTitle icon={icon}>{title}</CardTitle>} actions={<SavesCaption />}>
+    <Card
+      title={<CardTitle icon={icon}>{title}</CardTitle>}
+      actions={
+        <span className="limit-card-head">
+          {badge}
+          <SavesCaption />
+        </span>
+      }
+    >
       <div className="limit-rows">{children}</div>
       {foot !== undefined && <p className="limit-card-foot">{foot}</p>}
       {problems}

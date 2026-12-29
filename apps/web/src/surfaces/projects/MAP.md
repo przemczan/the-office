@@ -4,7 +4,7 @@
 
 - The Projects page (`projects-page.tsx`: list beside the open Project in the shell's `SectionLayout`, a select in the Project's head at 1224px and under, `NoProjectOpen`), Add a Project (`add-project-dialog.tsx`, `add-project-source.ts`, `repository-clone-step.tsx`, `github-repository-picker.tsx`, `project-details-step.tsx`), and asking Devops to onboard (`AskDevopsButton`).
 - A Project's page and sections: Overview (`overview/`, tiles), Files and the Repository file browser (`repository-files/`, `file-preview.tsx`), onboarding (`onboarding-block.tsx`, `OffBoardTaskStatus`), Commands, Environment (with the Environment check, the Workstation commands block, `workstation-commands-block.tsx`, and the Git operations block, `git-operations-block.tsx`), Run environment.
-- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`), Recent activity.
+- More sections: Engine (`engine-stand-ins.tsx`, `engine-people.tsx`), Pipelines (`pipelines/`, with the Pipeline for publishing a branch), Features (`features-block.tsx`), Devices (`devices-block.tsx`, `android-emulator-block.tsx`), Test targets and Test instances, Actions (`actions/`, `run-window.tsx`), GitHub issues, Appearance, Skills, Server values, Project space (`project-space-block.tsx`).
 - Routines (`routines/`): the list, an open one and its editor (`routine-editor-dialog.tsx`, whose draft is `routine-draft.ts`), its runs and Run now (`routine-runs.tsx`); its Overview tile.
 - Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`).
 - Installed apps, what Agents may do: `permissions-tab.tsx`; the Shelf tools that may read one: `tools-reading-card.tsx`. Full access: its windows (`full-access-dialogs.tsx`) and its cards on Server setup (`full-access-cards.tsx`).
@@ -33,6 +33,7 @@
 - `skill.used` refetches that Project's skills by exact key only.
 - The Action editor keeps one draft across kinds and sends only the chosen kind's; Leaves the workstation is kept as sent.
 - Devices: a pairing's end is learned only from `project-device.changed`, never the Pair answer.
+- Android emulator: the card reads the workstation without its Project and words a gone version itself; the read for a Project says that first and hides what else is missing.
 - The Pull requests tile's Publish a branch… button opens the shell's window with the Project fixed, held by the Overview like the Run window, as crossing a breakpoint re-parents the tiles; the Branch picker lives in the shell (`shell/branch-picker/`).
 - Recent activity reads `projectQueries.settingChanges` under the Projects' key, and merges in `projectQueries.gitStateOperations` by when each started (the Git operations block's read).
 - Installed apps: opening the list, an app or its Logs posts `readings/…` with `onlyIfOld` once per app (`useReadIfOld`), its refusal silent; the tile must read nothing on a Server.
@@ -54,6 +55,8 @@
 
 - `add-project-dialog.tsx`: AddProjectDialog
 - `add-project-source.ts`: WhereItIs, WHERE_IT_IS_OPTIONS, ProjectSource, whereItIsOf, sourceKeyOf, sourceNameOf, NEW_BASE_BRANCH, draftFromSource
+- `android-emulator-block.tsx`: AndroidEmulatorBlock
+- `android-emulator-words.ts`: NEWEST_INSTALLED, VERSION_HINT, EMULATOR_NEEDS_RUN_ENVIRONMENT, emulatorNoteWords, versionChosenWords, notInstalledLabel, versionGoneWords, workstationLacks
 - `appearance-block.tsx`: AppearanceBlock
 - `appearance-preview.tsx`: AppearancePreview
 - `change-port-window.tsx`: ChangePortWindow
@@ -62,7 +65,7 @@
 - `commands-block.tsx`: CommandsBlock
 - `device-pairing-window.tsx`: DevicePairingWindow
 - `devices-block.tsx`: DevicesBlock
-- `devices-words.ts`: ADD_A_DEVICE, PHONE_OVER_WIRELESS, ADD_WIRELESS_TITLE, DEVICE_NOT_SAVED, PHONE_NOT_PAIRED, NEEDS_RUN_ENVIRONMENT, NEEDS_RUN_ENVIRONMENT_WHY, NO_PROJECT_DEVICES, USB_NOTE, DIDNT_ANSWER_LINE, NOT_USED_YET, PORT_HINT, devicesNoteWords, pairingEnvironmentWords, pairAgainTitle, PAIRING_STEP_WORDS, PAIRING_STEPS, changePortTitle, noPairingNeededWords, removeHeldWords, pairedToastWords, addedToastWords, renamedToastWords, portSavedToastWords, removedToastWords, addressWords, PairingProgress, pairingProgressOf
+- `devices-words.ts`: ADD_A_DEVICE, PHONE_OVER_WIRELESS, ADD_WIRELESS_TITLE, DEVICE_NOT_SAVED, PHONE_NOT_PAIRED, NEEDS_RUN_ENVIRONMENT, NEEDS_RUN_ENVIRONMENT_WHY, NO_PROJECT_DEVICES, USB_NOTE, DIDNT_ANSWER_LINE, PORT_HINT, devicesNoteWords, pairingEnvironmentWords, pairAgainTitle, PAIRING_STEP_WORDS, PAIRING_STEPS, changePortTitle, noPairingNeededWords, removeHeldWords, pairedToastWords, addedToastWords, renamedToastWords, portSavedToastWords, removedToastWords, addressWords, PairingProgress, pairingProgressOf
 - `engine-block.fixtures.tsx`: PROJECT, projectWith, ROLES, engineCard, closeCard, savedAs, PUT_ENGINE, STAND_INS, USE_OWN_STAND_INS, refused, selectIn, pick, optionLabels, groupOf, shownDialog, click
 - `engine-block.tsx`: EngineBlock
 - `engine-people.tsx`: EngineGroup, Forced, EnginePeople
@@ -112,7 +115,7 @@
 - `version-tile.tsx`: VersionTile
 - `work-block.tsx`: WorkBlock
 - `workstation-commands-block.tsx`: NO_WORKSTATION_COMMANDS, WorkstationCommandsBlock
-- Tests: add-project-dialog.test.tsx, ci-failures-block.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, project-space-block.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
+- Tests: add-project-dialog.test.tsx, android-emulator-block.test.tsx, ci-failures-block.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, project-space-block.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
 
 ### actions/
 

@@ -1,4 +1,12 @@
-import type { ConnectedDevice, DeviceNotice } from "@the-office/contracts";
+import {
+  ANDROID_EMULATOR_WARNS_BEFORE_MS,
+  type ConnectedDevice,
+  type DeviceNotice,
+  type EmulatorTurnWaitsFor,
+} from "@the-office/contracts";
+import { placeInLineWords } from "../../shell/device-state-words.ts";
+import { NOT_USED_YET } from "../../shell/devices/device-words.ts";
+import { clockOf, momentWords } from "../../shell/time.ts";
 
 export const NO_DEVICES = "No device connected. Connect one to reach it from the Task's commands.";
 export const CONNECT_REFUSED = "The device wasn't connected";
@@ -17,15 +25,34 @@ export const SHUT_DOWN_EMULATOR = "Shut down";
 export const START_REFUSED = "The Android emulator wasn't started";
 export const SHUT_DOWN_REFUSED = "The Android emulator wasn't shut down";
 export const EMULATOR_SHUT_DOWN = "Android emulator shut down.";
+export const LEAVE_THE_LINE = "Leave the line";
+export const LEAVE_REFUSED = "The Android emulator wasn't taken out of the line";
+export const OUT_OF_THE_LINE = "Out of the line.";
+export const EMULATORS_AT_ONCE = "Android emulators at once";
 export const EMULATOR_STARTING = "Android is booting, which takes about a minute.";
 export const EMULATOR_WAITS_FOR_RUN_ENVIRONMENT =
   "Android is running. Commands reach it once the Task's run environment starts.";
 
-/** A start refused because another Task's emulator runs, around that Task's linked title. */
-export const RUNS_FOR_ANOTHER_TASK = {
-  before: "An Android emulator already runs for the Task «",
-  after: "», and only one runs at a time.",
-} as const;
+/** What the line waits for besides its turn: the all clear, or what the workstation is short of. */
+export function lineWaitsForWords(
+  waitsFor: Exclude<EmulatorTurnWaitsFor, { readonly kind: "emulators" }>,
+): string {
+  return waitsFor.kind === "all-clear"
+    ? "Waits for the all clear."
+    : `Waiting for ${waitsFor.kind}: it needs ${waitsFor.neededGb} GB free, and ${waitsFor.freeGb} GB is.`;
+}
+
+/** When a Connected emulator was last used: "Used 14:02". */
+export function emulatorUsedWords(usedAt: string | null): string {
+  return usedAt === null ? NOT_USED_YET : `Used ${momentWords(usedAt)}`;
+}
+
+/** In its last minutes unused, when it is shut down; undefined before them. */
+export function shutsDownSoonWords(shutsDownAt: string | null, now: Date): string | undefined {
+  if (shutsDownAt === null) return undefined;
+  if (Date.parse(shutsDownAt) - now.getTime() > ANDROID_EMULATOR_WARNS_BEFORE_MS) return undefined;
+  return `Shuts down at ${clockOf(shutsDownAt)} unless a command uses it. Watching isn't use.`;
+}
 
 /**
  * The first sentence of what the workstation lacks. A dot ends one only before a capital: the
@@ -69,10 +96,17 @@ export function wirelessPhoneWords(address: string): string {
   return `The phone at ${address}`;
 }
 
-/** The folded line: "<n> connected", or "None connected"; Disconnected ones aren't counted. */
+/**
+ * The folded line: an Android emulator's place in line or its start, else "<n> connected", or "None
+ * connected"; Disconnected ones aren't counted.
+ */
 export function devicesSummary(devices: readonly ConnectedDevice[] | undefined): string {
   const open = openDevicesOf(devices ?? []);
-  if (open.some(isStartingEmulator)) return "Android emulator starting";
+  const emulator = open.find(isEmulator);
+  if (emulator?.state === "starting") return "Android emulator starting";
+  if (emulator?.emulator?.turn) {
+    return `Android emulator ${placeInLineWords(emulator.emulator.turn.place)}`;
+  }
   return open.length === 0 ? "None connected" : `${open.length} connected`;
 }
 
@@ -86,10 +120,6 @@ export function isEmulator({ kind }: Pick<ConnectedDevice, "kind">): boolean {
   return kind === "android-emulator";
 }
 
-function isStartingEmulator(device: ConnectedDevice): boolean {
-  return isEmulator(device) && device.state === "starting";
-}
-
 export function disconnectedDevicesOf(devices: readonly ConnectedDevice[]): ConnectedDevice[] {
   return devices.filter(({ state }) => state === "disconnected");
 }
@@ -99,7 +129,10 @@ export function disconnectedDevicesOf(devices: readonly ConnectedDevice[]): Conn
  * "device unplugged: …" with the record's problem when it has one.
  */
 export function disconnectedWhy(
-  device: Pick<ConnectedDevice, "kind" | "disconnectedBecause" | "disconnectedBy" | "problem">,
+  device: Pick<
+    ConnectedDevice,
+    "kind" | "disconnectedBecause" | "disconnectedBy" | "disconnectedAt" | "problem" | "emulator"
+  >,
   nameOf: (user: ConnectedDevice["disconnectedBy"]) => string,
 ): string {
   switch (device.disconnectedBecause) {
@@ -124,9 +157,22 @@ export function disconnectedWhy(
       return "Task parked";
     case "office-restarted":
       return "The Office restarted";
+    case "not-used":
+      return notUsedWords(device);
     case null:
       return "";
   }
+}
+
+/** "not used for 15 minutes", counted from its last use, or from Android's start when it had none. */
+function notUsedWords({
+  emulator,
+  disconnectedAt,
+}: Pick<ConnectedDevice, "emulator" | "disconnectedAt">): string {
+  const since = [emulator?.usedAt, emulator?.bootedAt].flatMap((at) => (at ? Date.parse(at) : []));
+  if (disconnectedAt === null || since.length === 0) return "not used";
+  const minutes = Math.floor((Date.parse(disconnectedAt) - Math.max(...since)) / 60_000);
+  return `not used for ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
 export function connectedToastWords(name: string): string {

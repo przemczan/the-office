@@ -89,7 +89,7 @@ import {
   ToolRuns,
 } from "./modules/shelf-tools/index.js";
 import { McpServerOfficeActionsModule, McpServersModule } from "./modules/mcp-servers/index.js";
-import { ConnectedDevices, DevicesModule } from "./modules/devices/index.js";
+import { DevicesModule, OpenDevices } from "./modules/devices/index.js";
 import { PageBridgeModule, SharedTabs } from "./modules/page-bridge/index.js";
 import {
   RunEnvironmentDefinitions,
@@ -441,7 +441,7 @@ export class AppModule {
           backgroundRuns: ToolRuns,
           ciRuns: CiRunWatch,
           environmentChecks: EnvironmentChecks,
-          devices: ConnectedDevices,
+          devices: OpenDevices,
         }),
         conversations,
         DatabaseModule.forRoot({ url: config.databaseUrl }),

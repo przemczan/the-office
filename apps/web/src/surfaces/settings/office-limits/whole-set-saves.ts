@@ -3,22 +3,25 @@ import {
   useMutation,
   useQueryClient,
   type QueryClient,
+  type QueryKey,
   type UseMutationResult,
 } from "@tanstack/react-query";
 import type {
+  AndroidEmulatorSettings,
   RunEnvironmentOfficeLimits,
   RunEnvironmentOfficeLimitsChange,
   TestInstanceSettings,
 } from "@the-office/contracts";
+import { changeAndroidEmulatorSettings, deviceQueries } from "../../../api/devices.ts";
 import {
   changeRunEnvironmentOfficeLimits,
   runEnvironmentOfficeLimitsQuery,
 } from "../../../api/run-environments.ts";
 import { changeTestInstanceSettings, testInstanceQueries } from "../../../api/test-instances.ts";
 
-// The run environments' limits and the test instances' settings are each saved whole by one route,
-// while their fields sit on two tabs (Run environments at once and Test instances at once on At
-// once, the rest on Services). Each card builds the set it sends from the cache as it is when it
+// The run environments' limits, the test instances' settings and the Android emulators' are each saved
+// whole by one route, while their fields sit on two tabs (how many at once on At once, the rest on
+// Services). Each card builds the set it sends from the cache as it is when it
 // sends, never from what it drew, so a change in one card can't send the other's fields stale; and
 // every card's controls wait while either sends.
 
@@ -53,6 +56,15 @@ export function testInstanceSetFrom(
   return cached && { ...cached, ...changed };
 }
 
+/** Both of the Android emulators' settings to send: the cache's, with `changed` over them. */
+export function androidEmulatorSetFrom(
+  queryClient: QueryClient,
+  changed: Partial<AndroidEmulatorSettings>,
+): AndroidEmulatorSettings | undefined {
+  const cached = queryClient.getQueryData(deviceQueries.emulatorSettings().queryKey);
+  return cached && { ...cached, ...changed };
+}
+
 const NOT_READ_YET = "The settings aren't read yet.";
 
 /** A whole-set save, and whether any card is sending this set now. */
@@ -61,26 +73,38 @@ export interface WholeSetSave<Change, Saved> {
   readonly busy: boolean;
 }
 
-const RUN_ENVIRONMENT_SAVE = ["save", ...runEnvironmentOfficeLimitsQuery().queryKey];
-const TEST_INSTANCE_SAVE = ["save", ...testInstanceQueries.settings().queryKey];
+/**
+ * Saves one change of a set, the rest as cached when it is sent; busy while any card sends the set
+ * read under `queryKey`.
+ */
+function useWholeSetSave<Whole, Saved>(
+  queryKey: QueryKey,
+  setFrom: (queryClient: QueryClient, changed: Partial<Whole>) => Whole | undefined,
+  send: (set: Whole) => Promise<Saved>,
+): WholeSetSave<Partial<Whole>, Saved> {
+  const queryClient = useQueryClient();
+  const mutationKey = ["save", ...queryKey];
+  const saving = useMutation({
+    mutationKey,
+    mutationFn: (changed: Partial<Whole>) => {
+      const set = setFrom(queryClient, changed);
+      return set ? send(set) : Promise.reject(new Error(NOT_READ_YET));
+    },
+    onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
+  });
+  return { saving, busy: useIsMutating({ mutationKey }) > 0 };
+}
 
 /** Saves one change of the run environments' limits, the rest as cached. */
 export function useRunEnvironmentLimitsSave(): WholeSetSave<
   Partial<RunEnvironmentOfficeLimitsChange>,
   RunEnvironmentOfficeLimits
 > {
-  const queryClient = useQueryClient();
-  const saving = useMutation({
-    mutationKey: RUN_ENVIRONMENT_SAVE,
-    mutationFn: (changed: Partial<RunEnvironmentOfficeLimitsChange>) => {
-      const set = runEnvironmentSetFrom(queryClient, changed);
-      return set ? changeRunEnvironmentOfficeLimits(set) : Promise.reject(new Error(NOT_READ_YET));
-    },
-    onSuccess: (saved) =>
-      queryClient.setQueryData(runEnvironmentOfficeLimitsQuery().queryKey, saved),
-  });
-  const busy = useIsMutating({ mutationKey: RUN_ENVIRONMENT_SAVE }) > 0;
-  return { saving, busy };
+  return useWholeSetSave(
+    runEnvironmentOfficeLimitsQuery().queryKey,
+    runEnvironmentSetFrom,
+    changeRunEnvironmentOfficeLimits,
+  );
 }
 
 /** Saves one change of the test instances' settings, the rest as cached. */
@@ -88,15 +112,21 @@ export function useTestInstanceSettingsSave(): WholeSetSave<
   Partial<TestInstanceSettings>,
   TestInstanceSettings
 > {
-  const queryClient = useQueryClient();
-  const saving = useMutation({
-    mutationKey: TEST_INSTANCE_SAVE,
-    mutationFn: (changed: Partial<TestInstanceSettings>) => {
-      const set = testInstanceSetFrom(queryClient, changed);
-      return set ? changeTestInstanceSettings(set) : Promise.reject(new Error(NOT_READ_YET));
-    },
-    onSuccess: (saved) => queryClient.setQueryData(testInstanceQueries.settings().queryKey, saved),
-  });
-  const busy = useIsMutating({ mutationKey: TEST_INSTANCE_SAVE }) > 0;
-  return { saving, busy };
+  return useWholeSetSave(
+    testInstanceQueries.settings().queryKey,
+    testInstanceSetFrom,
+    changeTestInstanceSettings,
+  );
+}
+
+/** Saves one change of the Android emulators' settings, the other as cached. */
+export function useAndroidEmulatorSettingsSave(): WholeSetSave<
+  Partial<AndroidEmulatorSettings>,
+  AndroidEmulatorSettings
+> {
+  return useWholeSetSave(
+    deviceQueries.emulatorSettings().queryKey,
+    androidEmulatorSetFrom,
+    changeAndroidEmulatorSettings,
+  );
 }

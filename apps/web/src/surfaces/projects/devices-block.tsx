@@ -25,7 +25,7 @@ import {
   registerBrowserDeviceTransports,
   usbKindChoice,
 } from "../../shell/devices/device-parts.tsx";
-import { DEVICE_KIND_WORDS } from "../../shell/devices/device-words.ts";
+import { DEVICE_KIND_WORDS, NOT_USED_YET } from "../../shell/devices/device-words.ts";
 import {
   isOverUsb,
   holderName,
@@ -48,7 +48,6 @@ import {
   NEEDS_RUN_ENVIRONMENT,
   NEEDS_RUN_ENVIRONMENT_WHY,
   NO_PROJECT_DEVICES,
-  NOT_USED_YET,
   PHONE_OVER_WIRELESS,
   removedToastWords,
   removeHeldWords,

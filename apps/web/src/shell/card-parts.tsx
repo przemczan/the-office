@@ -18,6 +18,16 @@ export function CardTitle({
   );
 }
 
+/** In a card's head: the card saves each change as it is made, with no Save. */
+export function SavesCaption(): ReactNode {
+  return (
+    <span className="card-saves">
+      <Icon name="zap" size={12} />
+      Saves as you change it
+    </span>
+  );
+}
+
 /** What went wrong reading or saving what a card shows, in that card. */
 export function CardProblem({
   title,

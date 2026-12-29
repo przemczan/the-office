@@ -131,7 +131,24 @@ export interface ActivityDevice {
   readonly kind: string;
   readonly name: string;
   readonly state: string;
-  readonly connectedAt: Date;
+  /** When it entered its state, or was connected. */
+  readonly since: Date;
+  /** Null unless it is an Android emulator Waiting for a turn. */
+  readonly turn: ActivityTurn | null;
+}
+
+/** An Android emulator's place in line, and what the line waits for (spec §2.13.1, "A turn"). */
+export interface ActivityTurn {
+  readonly place: number;
+  readonly waitsFor:
+    | { readonly kind: "all-clear" }
+    | {
+        readonly kind: "emulators";
+        readonly tasks: readonly { readonly id: string; readonly title: string }[];
+      }
+    | { readonly kind: "memory" | "disk"; readonly neededGb: number; readonly freeGb: number }
+    /** For the moment its turn is being given. */
+    | null;
 }
 
 /** What an active session is about, as Conversations reads it. */
@@ -257,6 +274,7 @@ export type ActivityItem = ItemFields &
         readonly deviceId: string;
         readonly deviceKind: string;
         readonly state: string;
+        readonly turn: ActivityTurn | null;
         readonly taskId: string;
       }
   );
@@ -687,7 +705,8 @@ function deviceItem(device: ActivityDevice): ActivityItem[] {
       deviceKind: device.kind,
       state: device.state,
       taskId: device.taskId,
-      since: device.connectedAt,
+      turn: device.turn,
+      since: device.since,
     },
   ];
 }

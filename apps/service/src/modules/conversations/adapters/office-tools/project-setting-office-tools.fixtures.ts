@@ -67,6 +67,7 @@ export const SHOP = {
   },
   features: {},
   runEnvironment: "off",
+  androidVersion: null,
   pipelineForPublishingABranch: { pipelineId: null, untickedStages: [] },
 } as unknown as Project;
 
@@ -144,6 +145,10 @@ export function toolsWith(
       { pipelineId }: { pipelineId?: string },
     ) => Promise.resolve(pipelineId === "nope" ? ['There is no Pipeline "nope".'] : []),
     changePipelineForPublishingABranch: record("changePipelineForPublishingABranch"),
+    // Which versions are installed is Projects' check, which has its own tests.
+    androidVersionProblems: (_project: Project, androidVersion: string | null) =>
+      Promise.resolve(androidVersion === "API 30" ? ['"API 30" isn\'t installed.'] : []),
+    changeAndroidVersion: record("changeAndroidVersion"),
     changeCommands: record("changeCommands"),
     changeEnvironment: record("changeEnvironment"),
   } as unknown as ProjectService;

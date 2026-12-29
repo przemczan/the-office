@@ -5,7 +5,10 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import {
-  ANDROID_EMULATOR_WORKSTATION_PATH,
+  ANDROID_EMULATORS_IN_USE_PATH,
+  androidEmulatorSettingsSchema,
+  androidEmulatorsInUseSchema,
+  androidEmulatorWorkstationPath,
   androidEmulatorWorkstationSchema,
   connectDeviceRefusalSchema,
   connectedDeviceListSchema,
@@ -24,6 +27,8 @@ import {
   taskLendDevicePath,
   taskWirelessDevicesPath,
   type AddProjectDevice,
+  type AndroidEmulatorSettings,
+  type AndroidEmulatorSettingsWebEvent,
   type ChangeProjectDevice,
   type ConnectDevice,
   type ConnectDeviceRefusal,
@@ -44,12 +49,15 @@ import {
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 
 const DEVICES = ["devices"] as const;
+const DEVICES_OF_TASKS = [...DEVICES, "task"] as const;
+const EMULATORS_IN_USE = [...DEVICES, "emulators-in-use"] as const;
+const EMULATOR_SETTINGS = ["settings", "android-emulators"] as const;
 
 export const deviceQueries = {
   /** The Task's Connected devices, the newest first, Disconnected ones kept as its history. */
   ofTask: (taskId: string) =>
     queryOptions({
-      queryKey: [...DEVICES, "task", taskId],
+      queryKey: [...DEVICES_OF_TASKS, taskId],
       queryFn: ({ signal }) =>
         getFromApi(apiPathOf(taskDevicesPath(taskId)), connectedDeviceListSchema, signal),
     }),
@@ -64,21 +72,43 @@ export const deviceQueries = {
         getFromApi(apiPathOf(projectDevicesPath(projectId)), projectDeviceListSchema, signal),
     }),
   /**
-   * What the workstation has to run an Android emulator with (spec 2.13.1), never kept as fresh: a
-   * version installed or removed must show as the menu next opens.
+   * What the workstation has to run an Android emulator with (spec 2.13.1), for the Project's own
+   * choice of version when one is given. Never kept as fresh: a version installed or removed must
+   * show as the menu, the card or the tab next opens.
    */
-  emulatorWorkstation: () =>
+  emulatorWorkstation: (projectId?: string) =>
     queryOptions({
-      queryKey: [...DEVICES, "emulator-workstation"],
+      queryKey: [...DEVICES, "emulator-workstation", projectId ?? null],
       queryFn: ({ signal }) =>
         getFromApi(
-          apiPathOf(ANDROID_EMULATOR_WORKSTATION_PATH),
+          apiPathOf(androidEmulatorWorkstationPath(projectId)),
           androidEmulatorWorkstationSchema,
           signal,
         ),
       staleTime: 0,
     }),
+  /** How many emulators count toward Android emulators at once, and how many wait for a turn. */
+  emulatorsInUse: () =>
+    queryOptions({
+      queryKey: EMULATORS_IN_USE,
+      queryFn: ({ signal }) =>
+        getFromApi(apiPathOf(ANDROID_EMULATORS_IN_USE_PATH), androidEmulatorsInUseSchema, signal),
+    }),
+  /** Settings › Office limits: Android emulators at once and their Idle time. */
+  emulatorSettings: () =>
+    queryOptions({
+      queryKey: EMULATOR_SETTINGS,
+      queryFn: ({ signal }) =>
+        getFromApi("/settings/android-emulators", androidEmulatorSettingsSchema, signal),
+    }),
 };
+
+/** Saves both of the Android emulators' settings, as one route takes them. */
+export function changeAndroidEmulatorSettings(
+  settings: AndroidEmulatorSettings,
+): Promise<AndroidEmulatorSettings> {
+  return sendToApi("PUT", "/settings/android-emulators", settings, androidEmulatorSettingsSchema);
+}
 
 /**
  * Adds a device to the Project: one over USB by the device key the browser reached, or a phone
@@ -187,8 +217,8 @@ export function disconnectDevice(deviceId: string): Promise<ConnectedDevice> {
 }
 
 /**
- * Starts a clean Android emulator for the Task; it answers the new record, Starting. Refused as
- * `connectRefusalOf` reads.
+ * Starts a clean Android emulator for the Task; it answers the new record, Starting or Waiting for
+ * a turn. Refused as `connectRefusalOf` reads.
  */
 export function startEmulator(taskId: string): Promise<ConnectedDevice> {
   return sendToApiRefusedAs(
@@ -200,7 +230,10 @@ export function startEmulator(taskId: string): Promise<ConnectedDevice> {
   );
 }
 
-/** Shuts an Android emulator down, by the signed-in user; it answers the record, Disconnected. */
+/**
+ * Shuts an Android emulator down, or takes it out of the line, by the signed-in user; it answers
+ * the record, Disconnected.
+ */
 export function shutDownEmulator(emulatorId: string): Promise<ConnectedDevice> {
   return sendToApi("POST", apiPathOf(shutDownEmulatorPath(emulatorId)), {}, connectedDeviceSchema);
 }
@@ -244,8 +277,21 @@ export const deviceEventInvalidations: Readonly<
     const parsed = connectedDeviceWebEventSchema.safeParse(event);
     if (!parsed.success) return [DEVICES];
     // A run's hold shows on its Project device, which project-device.changed reads again.
-    return parsed.data.taskId === null ? [] : [deviceQueries.ofTask(parsed.data.taskId).queryKey];
+    return parsed.data.taskId === null
+      ? []
+      : [deviceQueries.ofTask(parsed.data.taskId).queryKey, EMULATORS_IN_USE];
   },
+};
+
+export const androidEmulatorEventInvalidations: Readonly<
+  Record<AndroidEmulatorSettingsWebEvent["type"], EventInvalidations[string]>
+> = {
+  // A limit also moves who waits, and when an emulator is shut down, on every Task's page.
+  "android-emulator-settings.changed": () => [
+    EMULATOR_SETTINGS,
+    EMULATORS_IN_USE,
+    DEVICES_OF_TASKS,
+  ],
 };
 
 export const projectDeviceEventInvalidations: Readonly<

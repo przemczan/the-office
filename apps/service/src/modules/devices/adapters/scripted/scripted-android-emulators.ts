@@ -1,17 +1,43 @@
 import { PassThrough, type Duplex } from "node:stream";
 import type { AndroidVersion, EmulatorWorkstation } from "../../domain/android-emulator.js";
+import type { WorkstationRoom } from "../../domain/emulator-turns.js";
 import { AndroidEmulators, type RunningEmulator } from "../../ports/android-emulators.js";
 import type { RelayLink } from "../../ports/relay-link.js";
 import { EmulatorAdbSocket } from "../android-emulator/emulator-adb-socket.js";
-import { DeviceRelayLink } from "../websocket/device-relay-link.js";
+import { DeviceRelayLink, type RelayClock } from "../websocket/device-relay-link.js";
 
-const SCRIPTED_VERSION: AndroidVersion = {
-  name: "API 37.2 · Google APIs",
-  platform: "android-37.2",
-  image: "google_apis",
-  processor: "x86_64",
-  sdkFolder: "/opt/android-sdk",
-};
+const SDK_FOLDER = "/opt/android-sdk";
+const GB = 1024 ** 3;
+
+function scriptedVersion(apiLevel: string): AndroidVersion {
+  return {
+    name: `API ${apiLevel} · Google APIs`,
+    platform: `android-${apiLevel}`,
+    image: "google_apis",
+    processor: "x86_64",
+    sdkFolder: SDK_FOLDER,
+  };
+}
+
+/** A workstation with all an emulator needs, and these versions, the newest first. */
+export function workstationWith(...apiLevels: readonly string[]): EmulatorWorkstation {
+  const versions = apiLevels.map(scriptedVersion);
+  return {
+    versions,
+    checks: [
+      { what: "sdk", found: SDK_FOLDER, missing: null },
+      { what: "emulator", found: "37.2.4", missing: null },
+      { what: "versions", found: versions.map(({ name }) => name).join(", "), missing: null },
+      { what: "virtualization", found: "/dev/kvm", missing: null },
+      { what: "guard", found: "pasta and nft", missing: null },
+    ],
+  };
+}
+
+/** A workstation whose look ends at the SDK, with why. */
+export function workstationWithoutSdk(missing: string): EmulatorWorkstation {
+  return { versions: [], checks: [{ what: "sdk", found: null, missing }] };
+}
 
 /** An emulator that boots and ends as a test says; its adb answers each byte with itself. */
 export class ScriptedEmulator implements RunningEmulator {
@@ -22,12 +48,15 @@ export class ScriptedEmulator implements RunningEmulator {
   /** Ends it by itself, with why. */
   end: (why: string) => void = () => undefined;
   running = true;
+  /** Set by its adb, or by a test. */
+  usedAt: Date | undefined;
   /** Every connection opened to its adb, in order. */
   readonly connections: Duplex[] = [];
 
   constructor(
     readonly id: string,
     readonly version: AndroidVersion,
+    private readonly clock: RelayClock,
   ) {
     this.booted = new Promise((booted) => {
       this.boot = booted;
@@ -46,7 +75,10 @@ export class ScriptedEmulator implements RunningEmulator {
       this.connections.push(connection);
       return connection;
     };
-    return new DeviceRelayLink(new EmulatorAdbSocket(adb), { now: () => new Date() });
+    const socket = new EmulatorAdbSocket(adb, () => {
+      this.usedAt = this.clock.now();
+    });
+    return new DeviceRelayLink(socket, this.clock);
   }
 
   stop(): Promise<void> {
@@ -61,7 +93,13 @@ export class ScriptedEmulator implements RunningEmulator {
  */
 export class ScriptedAndroidEmulators extends AndroidEmulators {
   /** What the workstation has. */
-  has: EmulatorWorkstation = { version: SCRIPTED_VERSION };
+  has: EmulatorWorkstation = workstationWith("37.2", "36");
+  /** What the workstation has free. */
+  hasRoom: WorkstationRoom = {
+    memoryBytes: 32 * GB,
+    freeMemoryBytes: 24 * GB,
+    freeDiskBytes: 200 * GB,
+  };
   /** Why the next starts fail; none do unless set. */
   startProblem: string | undefined;
   /** Whether each boots at once, with nobody to say so. */
@@ -70,13 +108,21 @@ export class ScriptedAndroidEmulators extends AndroidEmulators {
   readonly started: ScriptedEmulator[] = [];
   sweeps = 0;
 
+  constructor(private readonly clock: RelayClock = { now: () => new Date() }) {
+    super();
+  }
+
   workstation(): Promise<EmulatorWorkstation> {
     return Promise.resolve(this.has);
   }
 
+  room(): Promise<WorkstationRoom> {
+    return Promise.resolve(this.hasRoom);
+  }
+
   start(id: string, version: AndroidVersion): Promise<RunningEmulator> {
     if (this.startProblem !== undefined) return Promise.reject(new Error(this.startProblem));
-    const emulator = new ScriptedEmulator(id, version);
+    const emulator = new ScriptedEmulator(id, version, this.clock);
     this.started.push(emulator);
     if (this.bootsAtOnce) emulator.boot();
     return Promise.resolve(emulator);

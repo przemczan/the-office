@@ -202,7 +202,7 @@ describe("holding a Project device for a run", () => {
     ).toBe(true);
     // A run's hold is none of the Task's devices.
     expect(await testbed.devices.list(TASK_ID)).toEqual([]);
-    expect(await testbed.devices.open()).toEqual([]);
+    expect(await testbed.openDevices.open()).toEqual([]);
 
     await testbed.projectDevices.letGo(hold.holdId);
     await testbed.projectDevices.letGo(hold.holdId);

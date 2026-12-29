@@ -1871,6 +1871,17 @@ button.github-repository.selected:hover:not(:disabled) {
   margin-top: 14px;
 }
 
+.project-emulator {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.project-emulator-version {
+  max-width: 420px;
+}
+
 .project-devices-tools {
   display: flex;
   flex-wrap: wrap;

@@ -2278,6 +2278,16 @@ a.person-tag:hover .person-tag-name {
 }
 
 /* ---- What a card holds (card-parts.tsx): its title, a note, a problem */
+.card-saves {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 4px;
+  font: var(--type-caption);
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
 .card-title {
   display: inline-flex;
   align-items: center;

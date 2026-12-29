@@ -29,7 +29,10 @@ interface RunningEmulator {
   stop(): Promise<void>;
 }
 interface AndroidEmulators {
-  workstation(): Promise<{ version: { name: string } } | { missing: string }>;
+  workstation(): Promise<{
+    readonly checks: readonly { readonly missing: string | null }[];
+    readonly versions: readonly { readonly name: string }[];
+  }>;
   start(id: string, version: { name: string }): Promise<RunningEmulator>;
   sweep(): Promise<void>;
 }
@@ -51,10 +54,13 @@ const emulators = new WorkstationAndroidEmulators(
 );
 
 await emulators.sweep();
-const workstation = await emulators.workstation();
-if ("missing" in workstation) throw new Error(workstation.missing);
+const { checks, versions } = await emulators.workstation();
+const missing = checks.find((check) => check.missing !== null)?.missing;
+if (missing) throw new Error(missing);
+const [version] = versions;
+if (version === undefined) throw new Error("No Android version is installed.");
 const began = Date.now();
-const emulator = await emulators.start(id, workstation.version);
+const emulator = await emulators.start(id, version);
 const endedFirst = await Promise.race([emulator.booted, emulator.ended]);
 if (typeof endedFirst === "string") throw new Error(endedFirst);
 const bootSeconds = Math.round((Date.now() - began) / 1000);
@@ -79,7 +85,7 @@ if (opening.kind === "ended") throw new Error(opening.why);
 link.sendState("connected", opening.endpoint);
 console.log(
   JSON.stringify({
-    version: workstation.version.name,
+    version: version.name,
     bootSeconds,
     serial: opening.endpoint,
     helperPid: helper.pid,

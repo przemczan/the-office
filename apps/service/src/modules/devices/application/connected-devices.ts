@@ -50,6 +50,7 @@ import {
   RUN_ENVIRONMENT_NOT_RUNNING,
   STATE_WORDS,
   taskProblemsOf,
+  stampStateSince,
   type ConnectedDevice,
   type ConnectedDeviceChange,
   type ConnectedDeviceKind,
@@ -245,16 +246,6 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   async list(taskId: string): Promise<readonly ConnectedDevice[]> {
     if ((await this.tasks.find(taskId)) === undefined) throw ConnectedDeviceNotFound.task(taskId);
     return this.repository.listOfTask(taskId);
-  }
-
-  /**
-   * Every Task's device not Disconnected, across The Office, the earliest connected first; a run's
-   * hold shows as its run instead.
-   */
-  async open(): Promise<readonly (ConnectedDevice & { readonly taskId: string })[]> {
-    return (await this.repository.allOpen()).filter(
-      (device): device is ConnectedDevice & { readonly taskId: string } => device.taskId !== null,
-    );
   }
 
   /** Every run's hold this process keeps is let go of as the service stops: no run outlives it. */
@@ -1128,7 +1119,9 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
     transition: (device: ConnectedDevice) => ConnectedDeviceChange,
     { tellSocket = true }: { readonly tellSocket?: boolean } = {},
   ): Promise<ConnectedDeviceChange> {
-    const changed = await this.repository.update(id, transition);
+    const changed = await this.repository.update(id, (device) =>
+      stampStateSince(device, transition(device), this.schedule.now()),
+    );
     if (changed === undefined) return undefined;
     if (tellSocket) {
       this.relays.get(id)?.link.sendState(changed.device.state, changed.device.endpoint);

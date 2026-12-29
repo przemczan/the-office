@@ -1,5 +1,7 @@
-import { readFile } from "node:fs/promises";
+import { readFile, statfs } from "node:fs/promises";
 import { networkInterfaces } from "node:os";
+import { dirname } from "node:path";
+import type { WorkstationRoom } from "../../domain/emulator-turns.js";
 
 /** At most this many processors for an emulator, or half the workstation's (spec §2.13.1, "Its size"). */
 const MOST_PROCESSORS = 4;
@@ -29,6 +31,38 @@ export function gatewayIn(routes: string): string | undefined {
       .join(".");
   }
   return undefined;
+}
+
+/** The workstation's memory, and the disk free for the folder, or for the first one above it that exists. */
+export async function workstationRoom(folder: string): Promise<WorkstationRoom> {
+  const [memory, freeDiskBytes] = await Promise.all([
+    readFile("/proc/meminfo", "utf8").then(memoryIn),
+    freeDiskOf(folder),
+  ]);
+  return { ...memory, freeDiskBytes };
+}
+
+/** In `/proc/meminfo`: all of it, and what a program can take without the system swapping. */
+export function memoryIn(
+  meminfo: string,
+): Pick<WorkstationRoom, "memoryBytes" | "freeMemoryBytes"> {
+  const bytesOf = (name: string): number => {
+    const [, kilobytes] = new RegExp(`^${name}:\\s+(\\d+) kB$`, "m").exec(meminfo) ?? [];
+    if (kilobytes === undefined) throw new Error(`/proc/meminfo has no ${name}.`);
+    return Number(kilobytes) * 1024;
+  };
+  return { memoryBytes: bytesOf("MemTotal"), freeMemoryBytes: bytesOf("MemAvailable") };
+}
+
+async function freeDiskOf(folder: string): Promise<number> {
+  try {
+    const { bavail, bsize } = await statfs(folder);
+    return bavail * bsize;
+  } catch (error) {
+    const parent = dirname(folder);
+    if (parent === folder) throw error;
+    return freeDiskOf(parent);
+  }
 }
 
 /** The processors an emulator may use, by their numbers. */

@@ -10,6 +10,7 @@ export type {
   HoldingEnvironment,
   RunHolder,
 } from "./application/device-holds.js";
+export { OpenDevices } from "./application/open-devices.js";
 export { ProjectDevices } from "./application/project-devices.js";
 export { TaskEmulators } from "./application/task-emulators.js";
 export { ConnectedDeviceChanged } from "./domain/connected-device-events.js";

@@ -753,11 +753,11 @@ A device connected to one run environment so the commands run there reach it: an
 _Avoid_: attached device, hardware, peripheral, device session
 
 **Android emulator**:
-An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. Waiting for a turn and an Agent's start are not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
+An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. An Agent's start is not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
 _Avoid_: virtual device, AVD, simulator, test phone
 
 **Android version**:
-Which of the Android system images installed on the workstation a Project's Android emulators run: Newest installed, or one named by its API level and image. A Project's choice is not built yet: each runs the newest. See [2.13.1](docs/spec/2.13.1-android-emulator.md#the-android-version).
+Which of the Android system images installed on the workstation a Project's Android emulators run: Newest installed, or one named by its API level and image. See [2.13.1](docs/spec/2.13.1-android-emulator.md#the-android-version).
 _Avoid_: system image (in the UI), API target
 
 **Project device**:

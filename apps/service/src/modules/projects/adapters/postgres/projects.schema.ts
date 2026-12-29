@@ -95,6 +95,8 @@ export const projects = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    /** The Android version its emulators start with, by its name (spec §2.13.1); null is Newest installed. */
+    androidVersion: text("android_version"),
     projectLimit: integer("project_limit").notNull().default(1),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull(),
     /** Each Kind's own default Pipeline; null follows `default_pipeline`. */

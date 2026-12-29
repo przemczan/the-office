@@ -65,6 +65,8 @@ import {
   givenBackToastWords,
   inUseByWords,
   isEmulator,
+  LEAVE_REFUSED,
+  LEAVE_THE_LINE,
   lentFromWords,
   NO_DEVICES,
   noProjectDevicesWords,
@@ -73,11 +75,13 @@ import {
   serialLineWords,
   SHUT_DOWN_EMULATOR,
   SHUT_DOWN_REFUSED,
+  START_EMULATOR,
+  START_REFUSED,
   USE_PROJECT_DEVICE,
 } from "./device-words.ts";
 import {
   EmulatorLine,
-  EmulatorRefused,
+  EmulatorShutsDownSoon,
   EmulatorStartedBy,
   useEmulatorChoice,
   useShutDownEmulator,
@@ -156,6 +160,7 @@ function DevicesFold({
             <ConnectMenu
               providers={providers}
               busy={connecting.isPending || starting.isPending}
+              projectId={project.id}
               taskHasEmulator={open.some(isEmulator)}
               onConnect={(provider) => {
                 fold.open();
@@ -194,7 +199,7 @@ function DevicesFold({
                         loading={shuttingDown.isPending && shuttingDown.variables?.id === device.id}
                         onClick={() => shuttingDown.mutate(device)}
                       >
-                        {SHUT_DOWN_EMULATOR}
+                        {device.state === "waiting-for-turn" ? LEAVE_THE_LINE : SHUT_DOWN_EMULATOR}
                       </Button>
                     ) : (
                       <Button
@@ -217,9 +222,22 @@ function DevicesFold({
             )}
             {!onlyEmulators && <DevicesNote>{KEEP_TAB_OPEN}</DevicesNote>}
             {connecting.refused}
-            {starting.error && <EmulatorRefused error={starting.error} />}
+            {starting.error && (
+              <ConnectRefused
+                error={starting.error}
+                deviceName={START_EMULATOR}
+                title={START_REFUSED}
+              />
+            )}
             {shuttingDown.error && (
-              <RefusalAlert title={SHUT_DOWN_REFUSED} error={shuttingDown.error} />
+              <RefusalAlert
+                title={
+                  shuttingDown.variables?.state === "waiting-for-turn"
+                    ? LEAVE_REFUSED
+                    : SHUT_DOWN_REFUSED
+                }
+                error={shuttingDown.error}
+              />
             )}
             {lending.error && <RefusalAlert title={CONNECT_REFUSED} error={lending.error} />}
             {disconnecting.error && (
@@ -306,6 +324,7 @@ function DeviceRow({
             </>
           )}
         </span>
+        {!ended && isEmulator(device) && <EmulatorShutsDownSoon device={device} />}
         {!isEmulator(device) &&
           device.state === "connected" &&
           device.endpoint !== null &&
@@ -362,6 +381,7 @@ function DeviceRow({
  */
 function ConnectMenu({
   providers,
+  projectId,
   busy,
   taskHasEmulator,
   onConnect,
@@ -370,6 +390,7 @@ function ConnectMenu({
 }: {
   readonly providers: readonly DeviceTransportProvider[];
   readonly busy: boolean;
+  readonly projectId: string;
   readonly taskHasEmulator: boolean;
   readonly onConnect: (provider: DeviceTransportProvider) => void;
   readonly onPairWireless: () => void;
@@ -377,6 +398,7 @@ function ConnectMenu({
 }): ReactNode {
   const [open, setOpen] = useState(false);
   const emulatorChoice = useEmulatorChoice({
+    projectId,
     menuOpen: open,
     taskHasOne: taskHasEmulator,
     onStart: onStartEmulator,

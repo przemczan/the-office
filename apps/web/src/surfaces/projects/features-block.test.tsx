@@ -51,6 +51,7 @@ const PROJECT: Project = {
   },
   runEnvironment: "on",
   features: ALL_ON,
+  androidVersion: null,
   projectLimit: 1,
   addedAt: "2026-11-01T10:00:00.000Z",
   codeHost: "GitHub",

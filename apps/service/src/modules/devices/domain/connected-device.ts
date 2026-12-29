@@ -13,9 +13,14 @@ export type ConnectedDeviceKind = (typeof CONNECTED_DEVICE_KINDS)[number];
 /** The kinds a Project keeps: an Android emulator belongs to one Task alone (spec §2.13.1). */
 export type ProjectDeviceKind = Exclude<ConnectedDeviceKind, "android-emulator">;
 
-/** Spec §2.13, "States"; `starting` is an Android emulator's, while Android boots (§2.13.1). */
+/** Spec §2.13, "States"; the first two are an Android emulator's (§2.13.1, "States"). */
 export type ConnectedDeviceState =
-  "starting" | "connecting" | "connected" | "waiting-for-run-environment" | "disconnected";
+  | "waiting-for-turn"
+  | "starting"
+  | "connecting"
+  | "connected"
+  | "waiting-for-run-environment"
+  | "disconnected";
 
 /** Why a Connected device is Disconnected (spec §2.13, "States"). */
 export type DisconnectedBecause =
@@ -30,7 +35,18 @@ export type DisconnectedBecause =
   | "run-ended"
   /** An Android emulator's alone (spec §2.13.1, "What ends it"). */
   | "task-parked"
-  | "office-restarted";
+  | "office-restarted"
+  | "not-used";
+
+/** What an Android emulator's record keeps besides (spec §2.13.1). */
+export interface EmulatorTimes {
+  /** When Android was up; null until then. */
+  readonly bootedAt: Date | null;
+  /** When it was last used; null while it wasn't yet. */
+  readonly usedAt: Date | null;
+  /** When it entered its state; null on a record of the release before. */
+  readonly stateSince: Date | null;
+}
 
 /** What the helper notices about a serial board (spec §2.13, "Serial boards"). */
 export const HELPER_NOTICE_CODES = [
@@ -120,6 +136,8 @@ export interface ConnectedDevice {
   readonly roundTripMs: number | null;
   /** What the helper noticed last, since its READY; null when nothing. */
   readonly notice: HelperNoticeCode | null;
+  /** Null for every kind but an Android emulator. */
+  readonly emulator: EmulatorTimes | null;
   readonly connectedBy: DeviceConnector;
   readonly connectedAt: Date;
   readonly disconnectedAt: Date | null;
@@ -210,6 +228,7 @@ export function connectingDevice(given: NewConnectedDevice): {
     baudRate: null,
     roundTripMs: null,
     notice: null,
+    emulator: null,
     disconnectedAt: null,
   };
   return { device, event: changed(device) };
@@ -274,6 +293,7 @@ export function heldDevice(given: NewHeldDevice): {
     baudRate: null,
     roundTripMs: null,
     notice: null,
+    emulator: null,
     disconnectedAt: null,
   };
   return { device, event: changed(device) };
@@ -317,6 +337,19 @@ export function deviceConnected(
     roundTripMs: null,
     notice: null,
   });
+}
+
+/** Keeps when an Android emulator entered the state the change gives it; every other change as it is. */
+export function stampStateSince(
+  before: ConnectedDevice,
+  change: ConnectedDeviceChange,
+  at: Date,
+): ConnectedDeviceChange {
+  const emulator = change?.device.emulator;
+  if (change === undefined || emulator == null || change.device.state === before.state) {
+    return change;
+  }
+  return { ...change, device: { ...change.device, emulator: { ...emulator, stateSince: at } } };
 }
 
 /** The Project's tool set the serial port's baud rate; nothing when it is the one kept. */
@@ -368,13 +401,14 @@ export function noticesOf(device: ConnectedDevice): DeviceNotice[] {
 
 /**
  * The run environment isn't running: from Connecting or Connected, and from Starting for an Android
- * emulator that booted. A phone over wireless debugging keeps its `<address>:<port>`, which its next
- * start connects to again. A run's hold never waits, as the run starts its environment first:
- * nothing for one.
+ * emulator that booted; one Waiting for a turn goes on waiting for it. A phone over wireless
+ * debugging keeps its `<address>:<port>`, which its next start connects to again. A run's hold never
+ * waits, as the run starts its environment first: nothing for one.
  */
 export function deviceWaiting(device: ConnectedDevice): ConnectedDeviceChange {
   if (device.runHolder !== null) return undefined;
   if (!isOpen(device) || device.state === "waiting-for-run-environment") return undefined;
+  if (device.state === "waiting-for-turn") return undefined;
   const endpoint = device.kind === "android-wireless" ? device.endpoint : null;
   return withChange({
     ...device,
@@ -533,6 +567,7 @@ export const KIND_WORDS: Readonly<Record<ConnectedDeviceKind, string>> = {
 };
 
 export const STATE_WORDS: Readonly<Record<ConnectedDeviceState, string>> = {
+  "waiting-for-turn": "Waiting for a turn",
   starting: "Starting",
   connecting: "Connecting",
   connected: "Connected",

@@ -1,4 +1,5 @@
 import { ACTION_SETTINGS_OFFICE_ACTIONS } from "./action-runs.js";
+import { ANDROID_EMULATOR_SETTINGS_OFFICE_ACTIONS } from "./android-emulators.js";
 import { PROJECT_OFFICE_ACTIONS } from "./ci-runs.js";
 import { CONVERSATIONS_SETTINGS_OFFICE_ACTIONS } from "./conversations.js";
 import { DEVICE_OFFICE_ACTIONS } from "./devices.js";
@@ -39,6 +40,7 @@ export const OFFICE_ACTIONS: readonly OfficeAction[] = [
   ...PEOPLE_SETTINGS_OFFICE_ACTIONS,
   ...RUN_ENVIRONMENTS_OFFICE_ACTIONS,
   ...ACTION_SETTINGS_OFFICE_ACTIONS,
+  ...ANDROID_EMULATOR_SETTINGS_OFFICE_ACTIONS,
   ...ROUTINES_OFFICE_ACTIONS,
   ...EXPERIMENTS_OFFICE_ACTIONS,
   ...ENGINES_OFFICE_ACTIONS,

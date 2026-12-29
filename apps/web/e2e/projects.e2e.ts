@@ -2273,6 +2273,61 @@ test(
   },
 );
 
+test("an Android emulator started for a second Task waits 1st in line, and leaves the line", async ({
+  page,
+}) => {
+  const project = await addedProject(page, `Emulator line ${Date.now()}`);
+  await switchRunEnvironment(page, project.id, "on");
+  const switched = await page.request.put(`/api/projects/${project.id}/features`, {
+    data: { features: { "connected-devices": true } },
+  });
+  expect(switched.status(), await switched.text()).toBe(200);
+  const [first, second] = await Promise.all(
+    ["Hold the only emulator", "Wait for an emulator"].map(async (title) => {
+      const created = await page.request.post("/api/tasks", {
+        data: { title, projectId: project.id, priority: "normal" },
+      });
+      expect(created.status()).toBe(201);
+      return taskSchema.parse(await created.json());
+    }),
+  );
+  // Only a started Task starts an emulator: marked so, as a Start would open sessions.
+  const setState = (state: string) =>
+    queryOfficeDatabase(`update tasks set state = $1 where id = any($2)`, [
+      state,
+      [first!.id, second!.id],
+    ]);
+  await setState("in-progress");
+  const emulator = page
+    .getByRole("list", { name: "Devices connected" })
+    .getByRole("listitem", { name: /^API 37\.2/ });
+  const start = async (taskId: string) => {
+    await page.goto(`/tasks/${taskId}`);
+    await page.getByRole("button", { name: "Connect a device" }).click();
+    await page
+      .getByRole("menu")
+      .getByRole("button", { name: /^Start an Android emulator/ })
+      .click();
+  };
+  try {
+    await start(first!.id);
+    // The Task's run environment never runs here, so the booted emulator waits for it.
+    await expect(emulator).toContainText("Android is running.");
+
+    await start(second!.id);
+    await expect(emulator).toContainText("1st in line. In use by Hold the only emulator.");
+    await emulator.getByRole("button", { name: "Leave the line" }).click();
+    await expect(page.getByText("Out of the line.")).toBeVisible();
+    await expect(emulator).toHaveCount(0);
+  } finally {
+    // One emulator runs at once in the whole Office: none is left for another test.
+    await page.goto(`/tasks/${first!.id}`);
+    await emulator.getByRole("button", { name: "Shut down" }).click();
+    await expect(page.getByText("Android emulator shut down.")).toBeVisible();
+    await setState("backlog");
+  }
+});
+
 test(
   "on a wide page the Projects list sits beside the open Project, and switches it",
   { tag: "@smoke" },

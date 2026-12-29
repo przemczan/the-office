@@ -24,6 +24,12 @@ import {
 } from "../run-environments/index.js";
 import { TaskConnectedDevices } from "../work/index.js";
 import type { RelaySocket } from "./adapters/websocket/device-relay-link.js";
+import { AndroidEmulatorLimits } from "./application/android-emulator-limits.js";
+import { EmulatorLine } from "./application/emulator-line.js";
+import { OpenDevices } from "./application/open-devices.js";
+import type { AndroidVersionChoice } from "./domain/android-emulator.js";
+import { AndroidEmulatorSettingsForTests } from "./ports/android-emulator-settings-store.fixtures.js";
+import { ProjectAndroidVersions } from "./ports/project-android-versions.js";
 import { ScriptedAndroidEmulators } from "./adapters/scripted/scripted-android-emulators.js";
 import { AdbKeyFrames } from "./adapters/device-helper/adb-key-frames.js";
 import { ScriptedAdb } from "./adapters/scripted/scripted-adb.js";
@@ -256,6 +262,18 @@ export function framesWrittenTo(process: ScriptedAttachedProcess): DeviceFrame[]
 
 type ScriptedAttachedProcess = ScriptedContainerRuntime["attached"][number];
 
+/** Newest installed for every Project, unless a test chooses. */
+export class AndroidVersionsForTests extends ProjectAndroidVersions {
+  readonly chosen = new Map<string, string>();
+
+  choiceOf(projectId: string): Promise<AndroidVersionChoice> {
+    return Promise.resolve({
+      projectName: projectId,
+      version: this.chosen.get(projectId) ?? null,
+    });
+  }
+}
+
 /** What the testbed takes of Run environments' own (`runEnvironmentsTestbed`, from its fixtures). */
 export interface RunEnvironmentsOfTestbed {
   readonly environments: RunEnvironments;
@@ -272,6 +290,10 @@ export interface DevicesTestbed<Environments extends RunEnvironmentsOfTestbed> {
   readonly devices: ConnectedDevices;
   readonly emulators: TaskEmulators;
   readonly androidEmulators: ScriptedAndroidEmulators;
+  readonly androidVersions: AndroidVersionsForTests;
+  readonly emulatorLimits: AndroidEmulatorLimits;
+  readonly emulatorLine: EmulatorLine;
+  readonly openDevices: OpenDevices;
   readonly fireAlarm: FireAlarmForTests;
   readonly helperFiles: DeviceHelperFiles;
   readonly adb: ScriptedAdb;
@@ -350,8 +372,20 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     projectDeviceRepository,
   );
   devices.onModuleInit();
-  const androidEmulators = new ScriptedAndroidEmulators();
+  const androidEmulators = new ScriptedAndroidEmulators(environments.schedule);
   const fireAlarm = new FireAlarmForTests();
+  const androidVersions = new AndroidVersionsForTests();
+  const emulatorLimits = new AndroidEmulatorLimits(
+    new AndroidEmulatorSettingsForTests(),
+    environments.events,
+  );
+  const emulatorLine = new EmulatorLine(
+    repository,
+    tasks,
+    emulatorLimits,
+    androidEmulators,
+    fireAlarm,
+  );
   const emulators = new TaskEmulators(
     androidEmulators,
     devices,
@@ -361,10 +395,14 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     deviceFeature,
     helperFiles,
     fireAlarm,
+    emulatorLine,
+    emulatorLimits,
+    androidVersions,
     environments.schedule,
     environments.events,
   );
   emulators.onModuleInit();
+  await emulators.sweep();
   const pairingDefinitions = new PairingDefinitionsForTests(join(environments.folder, "pairings"));
   const projectDeviceLines = new ProjectDeviceLines();
   const projectDevices = new ProjectDevices(
@@ -386,6 +424,10 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     devices,
     emulators,
     androidEmulators,
+    androidVersions,
+    emulatorLimits,
+    emulatorLine,
+    openDevices: new OpenDevices(repository, emulatorLine),
     fireAlarm,
     helperFiles,
     adb,

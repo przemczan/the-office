@@ -16,7 +16,8 @@ import {
   type DeviceConnector,
   type RunHolder,
 } from "../../domain/connected-device.js";
-import { startingEmulator } from "../../domain/android-emulator.js";
+import { ConnectedDeviceChanged } from "../../domain/connected-device-events.js";
+import { emulatorInLine } from "../../domain/android-emulator.js";
 import { PostgresConnectedDeviceRepository } from "./postgres-connected-device-repository.js";
 
 let app: INestApplication;
@@ -237,7 +238,7 @@ function anEmulator(
   startedBy: DeviceConnector = { userId: "user-ann", name: "Ann Lee" },
   projectId = "shop",
 ): ConnectedDevice {
-  return startingEmulator({
+  return emulatorInLine({
     id: randomUUID(),
     taskId,
     projectId,
@@ -264,6 +265,23 @@ describe("PostgresConnectedDeviceRepository with Android emulators", () => {
     expect(await rowsOf(sql`connected_devices`, emulator.id)).toBe(0);
     expect(await repository.find(emulator.id)).toEqual(emulator);
     expect(await repository.openOfTask(emulator.taskId ?? "")).toEqual([emulator]);
+  });
+
+  it("reads back when it entered its state, was up and was last used", async () => {
+    const emulator = anEmulator(randomUUID(), new Date("2005-01-02T09:00:00Z"));
+    await repository.insert(emulator);
+    const times = {
+      stateSince: new Date("2005-01-02T09:01:00Z"),
+      bootedAt: new Date("2005-01-02T09:02:00Z"),
+      usedAt: new Date("2005-01-02T09:03:00Z"),
+    };
+
+    await repository.update(emulator.id, (device) => ({
+      device: { ...device, emulator: times },
+      event: new ConnectedDeviceChanged(device.taskId, device.id),
+    }));
+
+    expect((await repository.find(emulator.id))?.emulator).toEqual(times);
   });
 
   it("reads back who started it, a person of The Office or a user", async () => {

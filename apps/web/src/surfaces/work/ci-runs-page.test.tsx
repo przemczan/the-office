@@ -116,6 +116,7 @@ function aProject(id: string, name: string): Project {
       "run-environment": false,
       actions: true,
     },
+    androidVersion: null,
     projectLimit: 1,
     addedAt: "2026-11-01T10:00:00.000Z",
     codeHost: null,

@@ -9,6 +9,7 @@ import {
   type DeviceFrameType,
 } from "@the-office/contracts";
 import type { RelaySocket } from "../websocket/device-relay-link.js";
+import { AdbConnectionUse } from "./adb-connection-use.js";
 
 /** `WebSocket.OPEN` and `WebSocket.CLOSED`. */
 const OPEN = 1;
@@ -18,15 +19,20 @@ const NO_BYTES = new Uint8Array();
 /**
  * The service in the browser's place on an Android emulator's relay (spec §2.13.1, "The way in"):
  * each connection a command's adb opens to the helper is one of its own to the emulator's adb,
- * which `connect` opens. Each side waits for the other, as over a real socket.
+ * which `connect` opens. Each side waits for the other, as over a real socket. `used` is called as
+ * bytes travel, but for those with which adb only connects.
  */
 export class EmulatorAdbSocket extends EventEmitter implements RelaySocket {
   readyState = OPEN;
   private readonly reader = new FrameReader();
   private readonly channels = new Map<number, Duplex>();
+  private readonly uses = new WeakMap<Duplex, AdbConnectionUse>();
   private paused = false;
 
-  constructor(private readonly connect: () => Duplex) {
+  constructor(
+    private readonly connect: () => Duplex,
+    private readonly used: () => void = () => undefined,
+  ) {
     super();
   }
 
@@ -85,6 +91,7 @@ export class EmulatorAdbSocket extends EventEmitter implements RelaySocket {
         break;
       case DEVICE_FRAME_TYPES.data:
         if (channel === undefined) break;
+        if (this.uses.get(channel)?.sentToDevice(frame.payload) === true) this.used();
         channel.write(frame.payload, () => taken());
         return;
       case DEVICE_FRAME_TYPES.close:
@@ -99,9 +106,13 @@ export class EmulatorAdbSocket extends EventEmitter implements RelaySocket {
     this.channels.get(id)?.destroy();
     const channel = this.connect();
     this.channels.set(id, channel);
+    const use = new AdbConnectionUse();
+    this.uses.set(channel, use);
     const isOpen = () => this.channels.get(id) === channel;
     channel.on("data", (chunk: Buffer) => {
-      if (isOpen()) this.toHelper(DEVICE_FRAME_TYPES.data, id, chunk);
+      if (!isOpen()) return;
+      if (use.inUse) this.used();
+      this.toHelper(DEVICE_FRAME_TYPES.data, id, chunk);
     });
     // Its close follows, which is what the helper is told.
     channel.on("error", () => undefined);

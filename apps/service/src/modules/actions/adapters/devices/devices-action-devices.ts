@@ -80,6 +80,7 @@ export class DevicesActionDevices extends ActionDevices {
       // An Android emulator's ends, which no Action run holds.
       case "task-parked":
       case "office-restarted":
+      case "not-used":
         return undefined;
       case "run-environment-turned-off":
         return "Run environment turned Off";

@@ -11,6 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Logger } from "@nestjs/common";
 import { z } from "zod";
 import type { AndroidVersion, EmulatorWorkstation } from "../../domain/android-emulator.js";
+import type { WorkstationRoom } from "../../domain/emulator-turns.js";
 import { AndroidEmulators, type RunningEmulator } from "../../ports/android-emulators.js";
 import { DeviceRelayLink, type RelayClock } from "../websocket/device-relay-link.js";
 import { EmulatorAdbSocket } from "./emulator-adb-socket.js";
@@ -31,6 +32,7 @@ import {
   emulatorProcessors,
   processStartedAt,
   workstationNetworks,
+  workstationRoom,
 } from "./workstation-itself.js";
 
 const GUARD_DIDNT_HOLD_WORDS = "The emulator's guard didn't hold, so it wasn't started.";
@@ -67,6 +69,10 @@ export class WorkstationAndroidEmulators extends AndroidEmulators {
 
   workstation(): Promise<EmulatorWorkstation> {
     return readEmulatorWorkstation(this.options);
+  }
+
+  room(): Promise<WorkstationRoom> {
+    return workstationRoom(this.options.folder);
   }
 
   async start(id: string, version: AndroidVersion): Promise<RunningEmulator> {
@@ -132,6 +138,7 @@ export class WorkstationAndroidEmulators extends AndroidEmulators {
 class EmulatorOnWorkstation implements RunningEmulator {
   readonly booted: Promise<void>;
   readonly ended: Promise<string>;
+  usedAt: Date | undefined;
   private guardHeld = true;
   private lastLine = "";
 
@@ -179,7 +186,13 @@ class EmulatorOnWorkstation implements RunningEmulator {
   openRelay(): DeviceRelayLink {
     // Through the folder's own descriptor, as a Unix socket's path is at most 107 bytes long.
     const path = `/proc/self/fd/${this.folderHandle.fd}/${ADB_SOCKET}`;
-    return new DeviceRelayLink(new EmulatorAdbSocket(() => connect({ path })), this.clock);
+    const socket = new EmulatorAdbSocket(
+      () => connect({ path }),
+      () => {
+        this.usedAt = this.clock.now();
+      },
+    );
+    return new DeviceRelayLink(socket, this.clock);
   }
 
   /** Each process ends with its parent, so ending the first ends them all. */

@@ -33,6 +33,7 @@ import {
   ProjectDeleteMergedBranchesChanged,
   ProjectEngineChanged,
   ProjectRunEnvironmentChanged,
+  ProjectAndroidVersionChanged,
   ProjectSkillUseChanged,
   ProjectTestTargetsChanged,
   ProjectActionsChanged,
@@ -161,6 +162,13 @@ export class ProjectWebEvents implements OnModuleInit {
       ProjectRunEnvironmentChanged,
       (event): WebEventOf<"project.run-environment-changed"> => ({
         type: "project.run-environment-changed",
+        projectId: event.projectId,
+      }),
+    );
+    this.forwarding.forward(
+      ProjectAndroidVersionChanged,
+      (event): WebEventOf<"project.android-version-changed"> => ({
+        type: "project.android-version-changed",
         projectId: event.projectId,
       }),
     );

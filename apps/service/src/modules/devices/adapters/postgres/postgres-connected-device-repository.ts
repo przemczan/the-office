@@ -218,6 +218,7 @@ export function connectedDeviceOf(row: Row): ConnectedDevice {
     baudRate: row.baudRate,
     roundTripMs: row.roundTripMs,
     notice: row.notice,
+    emulator: null,
     connectedBy: row.connectedBy,
     connectedAt: row.connectedAt,
     disconnectedAt: row.disconnectedAt,

@@ -56,6 +56,7 @@ export function aProject(fields: Partial<Project> = {}): Project {
     projectSkillsOff: [],
     engine: NO_PROJECT_ENGINE,
     runEnvironment: "off",
+    androidVersion: null,
     runEnvironmentSetUpProblems: [],
     projectLimit: 1,
     addedAt: new Date("2026-10-25T09:00:00.000Z"),

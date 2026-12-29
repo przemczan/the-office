@@ -432,6 +432,11 @@ const NO_ACTION: readonly NoActionRoute[] = [
     reason:
       "One section of change_project_settings, one held call through the route's own Projects method.",
   },
+  {
+    route: "PUT /projects/:id/android-version",
+    reason:
+      "One section of change_project_settings, one held call through the route's own Projects method.",
+  },
 
   {
     route: "PUT /installed-apps/:id/notes",

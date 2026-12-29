@@ -267,6 +267,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - test targets: add, change by key or remove; Secret variables by name only, their values ruled by Secret values, a value already set kept;
   - Actions: add, change by key or remove; one marked Leaves the workstation is ruled by Publishing settings;
   - Pipeline for publishing a branch: the Pipeline and the Stages ticked by default ([2.1.1](2.1.1-projects.md#project-settings));
+  - Android version: Newest installed or one installed on the workstation, by name ([2.13.1](2.13.1-android-emulator.md#the-android-version));
   - Run environment: On or Off, with no check of the base branch's `.devcontainer/` ([2.3.1](2.3.1-stages.md#script-stages-in-the-run-environment)).
 - The sections apply in that order, Run environment last, each through the Projects method and Project setting change the Project page's save uses; a section refused leaves the ones before it applied, and the answer names them.
 - Every refusal that needs no section applied is made by the tool's check before the call is held, and again on its repeat after Allow once, so no approval is spent on a call refused up front ([5.4.1 One ruling step](5.4.1-engine-kinds.md#one-ruling-step)).
@@ -283,7 +284,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - Project settings: the other settings ([The user's alone](#the-users-alone), "Not the user's alone");
   - Routines: `create_routine`, `change_routine`, `switch_routine` and `remove_routine` ([Tool areas](#tool-areas)).
 - `propose_project_commands`, `propose_test_targets` and `propose_actions` are retired: their sections of `change_project_settings` draft the same changes as one Proposal wherever its group rules Proposal; Proposals of their kinds that are open still apply ([5.4.1](5.4.1-engine-kinds.md#office-actions)).
-- **The record:** every change of a Project's commands, test targets, Actions, Routines, environment, Pipeline for publishing a branch, Run environment or CI failure settings is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and an Agent's call alike.
+- **The record:** every change of a Project's commands, test targets, Actions, Routines, environment, Pipeline for publishing a branch, Android version, Run environment or CI failure settings is kept as a Project setting change, in the same transaction as the change, by the Project page's saves, an applied Proposal and an Agent's call alike.
   - It holds the Project, the setting, a short summary naming what changed by name only (never a Secret variable's value), who made it and when.
   - Who made it is a user; a Proposal a user applied, with the person who proposed it; or a person by Role, name and title, with the Task (none from a chat), the user who asked beside them and, for a call held at Ask me or Consult _person_, the user who allowed it, as History names them ([2.1.3](2.1.3-tasks.md#history)).
   - The "Set up the run environment" Task's Done turning Run environment On ([2.1.3](2.1.3-tasks.md#setting-up-the-run-environment)) records nothing.

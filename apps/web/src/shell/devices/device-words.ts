@@ -11,6 +11,9 @@ export const DEVICE_KIND_WORDS: Readonly<Record<ConnectedDeviceKind, string>> = 
   "android-emulator": "Android emulator",
 };
 
+/** A device nothing has used since it was added, or an emulator since it started. */
+export const NOT_USED_YET = "Not used yet";
+
 /** Each field of pairing a phone over wireless debugging, its hint. */
 export const PAIR_WIRELESS_HINTS = {
   address: "From the phone's Wireless debugging screen, under IP address & Port.",

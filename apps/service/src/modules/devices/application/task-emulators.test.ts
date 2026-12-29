@@ -11,11 +11,16 @@ import {
   type RunEnvironmentsTestbed,
 } from "../../run-environments/index.fixtures.js";
 import { DEVICE_HELPER_NOT_BUILT, type TaskInWorktree } from "../../run-environments/index.js";
-import { TaskStateChanged, type TaskState } from "../../work/index.js";
-import type { ScriptedEmulator } from "../adapters/scripted/scripted-android-emulators.js";
+import { AllClearGiven, TaskStateChanged, type TaskState } from "../../work/index.js";
+import {
+  workstationWith,
+  workstationWithoutSdk,
+  type ScriptedEmulator,
+} from "../adapters/scripted/scripted-android-emulators.js";
 import {
   ANDROID_DIDNT_START,
   BOOT_TIMEOUT_MS,
+  emulatorInLine,
   FIRE_ALARM_IS_ON,
   SHUT_DOWN_BEFORE_IT_STARTED,
   TASK_NOT_STARTED,
@@ -37,7 +42,7 @@ import {
   PROJECT_ID,
   type DevicesTestbed,
 } from "../devices.fixtures.js";
-import { TaskEmulators } from "./task-emulators.js";
+import { EMULATORS_TICK, TaskEmulators } from "./task-emulators.js";
 
 const ANN = { userId: "user-ann", name: "Ann Lee" };
 const BEN = { userId: "user-ben", name: "Ben Ode" };
@@ -192,27 +197,6 @@ describe("a start refused in words", () => {
     expect(await refusal()).toMatchObject({ reasons: [THE_TASK_HAS_ONE] });
   });
 
-  it("names the other Task whose emulator runs, as only one does at a time", async () => {
-    await testbed.emulators.start(TASK_ID, ANN);
-
-    expect(await refusal(OTHER_TASK_ID)).toMatchObject({
-      reasons: [
-        "An Android emulator already runs for the Task «Try the app», and only one runs at a time.",
-      ],
-      otherTask: { id: TASK_ID, title: "Try the app" },
-    });
-  });
-
-  it("lets one of two asked for at once through", async () => {
-    const both = await Promise.allSettled([
-      testbed.emulators.start(TASK_ID, ANN),
-      testbed.emulators.start(OTHER_TASK_ID, BEN),
-    ]);
-
-    expect(both.map(({ status }) => status).toSorted()).toEqual(["fulfilled", "rejected"]);
-    expect(testbed.androidEmulators.started).toHaveLength(1);
-  });
-
   it.each([
     ["ready", TASK_NOT_STARTED],
     ["parked", TASK_PARKED],
@@ -247,7 +231,7 @@ describe("a start refused in words", () => {
 
   it("starts none when it is shut down as its record is told", async () => {
     testbed.environments.events.subscribe(ConnectedDeviceChanged, async ({ deviceId, state }) => {
-      if (state === "starting") await testbed.emulators.shutDown(deviceId, BEN);
+      if (state === "waiting-for-turn") await testbed.emulators.shutDown(deviceId, BEN);
     });
 
     expect(await refusal()).toMatchObject({ reasons: [SHUT_DOWN_BEFORE_IT_STARTED] });
@@ -271,7 +255,7 @@ describe("a start refused in words", () => {
 
   it("says what the workstation lacks", async () => {
     const missing = "This workstation can't run an emulator: /dev/kvm is missing.";
-    testbed.androidEmulators.has = { missing };
+    testbed.androidEmulators.has = workstationWithoutSdk(missing);
 
     expect(await refusal()).toMatchObject({ reasons: [missing] });
   });
@@ -293,6 +277,9 @@ describe("a start refused in words", () => {
       testbed.deviceFeature,
       testbed.helperFiles,
       testbed.fireAlarm,
+      testbed.emulatorLine,
+      testbed.emulatorLimits,
+      testbed.androidVersions,
       environments.schedule,
       environments.events,
       new OfficeTestInstance(true),
@@ -454,13 +441,23 @@ describe("a restart of The Office", () => {
   it("sweeps the workstation and ends the open records as it starts", async () => {
     const { id } = await startAndBoot();
 
+    // The testbed swept once as it started.
     await testbed.emulators.sweep();
 
-    expect(testbed.androidEmulators.sweeps).toBe(1);
+    expect(testbed.androidEmulators.sweeps).toBe(2);
     expect(await testbed.devices.read(id)).toMatchObject({
       state: "disconnected",
       disconnectedBecause: "office-restarted",
     });
+  });
+
+  it("gives turns again after a sweep that failed", async () => {
+    await testbed.emulators.beforeApplicationShutdown();
+    vi.spyOn(testbed.androidEmulators, "sweep").mockRejectedValueOnce(new Error("Disk gone."));
+
+    await expect(testbed.emulators.sweep()).rejects.toThrow("Disk gone.");
+
+    expect(await testbed.emulators.start(TASK_ID, ANN)).toMatchObject({ state: "starting" });
   });
 
   it("shuts each down as the service stops", async () => {
@@ -470,5 +467,215 @@ describe("a restart of The Office", () => {
 
     expect(emulator.running).toBe(false);
     expect((await testbed.devices.read(id)).disconnectedBecause).toBe("office-restarted");
+  });
+});
+
+const GB = 1024 ** 3;
+
+function tick(): Promise<void> {
+  return testbed.environments.schedule.runRepeating(EMULATORS_TICK);
+}
+
+/** The turn as the Task page shows it; undefined for one that doesn't wait. */
+async function turnOf(id: string) {
+  const device = await testbed.devices.read(id);
+  return (await testbed.emulatorLine.nowOf([device])).get(id)?.turn;
+}
+
+describe("a turn", () => {
+  it("is waited for past the limit, and comes by itself as the one before is shut down", async () => {
+    const first = await startAndBoot();
+    const second = await testbed.emulators.start(OTHER_TASK_ID, BEN);
+
+    expect(second.state).toBe("waiting-for-turn");
+    expect(await turnOf(second.id)).toEqual({
+      place: 1,
+      waitsFor: { kind: "emulators", tasks: [{ id: TASK_ID, title: "Try the app" }] },
+    });
+    expect(testbed.androidEmulators.started).toHaveLength(1);
+
+    await testbed.emulators.shutDown(first.id, ANN);
+
+    await untilState(second.id, "starting");
+    expect(testbed.androidEmulators.started).toHaveLength(2);
+  });
+
+  it("goes to one of two asked for at once", async () => {
+    const both = await Promise.all([
+      testbed.emulators.start(TASK_ID, ANN),
+      testbed.emulators.start(OTHER_TASK_ID, BEN),
+    ]);
+
+    const states = await Promise.all(
+      both.map(async ({ id }) => (await testbed.devices.read(id)).state),
+    );
+    expect(states.toSorted()).toEqual(["starting", "waiting-for-turn"]);
+    expect(testbed.androidEmulators.started).toHaveLength(1);
+  });
+
+  it("comes in the order asked for, a place freed as one leaves the line", async () => {
+    const thirdTask = "00000000-0000-4000-8000-00000000a003";
+    await testbed.addTask(thirdTask, "Third");
+    const { schedule } = testbed.environments;
+    schedule.setTime(new Date("2026-12-29T10:00:00Z"));
+    const first = await testbed.emulators.start(TASK_ID, ANN);
+    await schedule.advanceBy(1000);
+    const second = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+    await schedule.advanceBy(1000);
+    const third = await testbed.emulators.start(thirdTask, ANN);
+    expect((await turnOf(third.id))?.place).toBe(2);
+
+    await testbed.emulators.shutDown(second.id, BEN);
+    expect((await turnOf(third.id))?.place).toBe(1);
+
+    await testbed.emulators.shutDown(first.id, BEN);
+    await untilState(third.id, "starting");
+    expect((await testbed.devices.read(second.id)).disconnectedBecause).toBe("by-user");
+  });
+
+  it.each(["done", "dropped", "parked"] as const)(
+    "is no longer waited for once its Task is %s",
+    async (state) => {
+      await testbed.emulators.start(OTHER_TASK_ID, ANN);
+      const { id } = await testbed.emulators.start(TASK_ID, ANN);
+
+      await moveTask(state);
+
+      expect((await testbed.devices.read(id)).state).toBe("disconnected");
+      expect(await testbed.emulatorLine.inUse()).toEqual({ inUse: 1, waiting: 0 });
+    },
+  );
+
+  it("comes as the limit is raised, and lowering it shuts none down", async () => {
+    await testbed.emulators.start(TASK_ID, ANN);
+    const second = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+
+    await testbed.emulatorLimits.change({ emulatorsAtOnce: 2, idleMinutes: 15 });
+    await untilState(second.id, "starting");
+
+    await testbed.emulatorLimits.change({ emulatorsAtOnce: 1, idleMinutes: 15 });
+    expect(await testbed.emulatorLine.inUse()).toEqual({ inUse: 2, waiting: 0 });
+  });
+
+  it.each([
+    ["memory", { freeMemoryBytes: 3.29 * GB }, { neededGb: 6, freeGb: 3.2 }],
+    ["disk", { freeDiskBytes: 5 * GB }, { neededGb: 8, freeGb: 5 }],
+  ] as const)("waits for enough %s, and comes once it is free", async (kind, short, words) => {
+    const enough = testbed.androidEmulators.hasRoom;
+    testbed.androidEmulators.hasRoom = { ...enough, ...short };
+    const { id } = await testbed.emulators.start(TASK_ID, ANN);
+    expect(await turnOf(id)).toEqual({ place: 1, waitsFor: { kind, ...words } });
+
+    testbed.androidEmulators.hasRoom = enough;
+    await tick();
+
+    expect((await testbed.devices.read(id)).state).toBe("starting");
+  });
+
+  it("isn't given under the fire alarm, and comes with the all clear", async () => {
+    const first = await startAndBoot();
+    const { id } = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+    testbed.fireAlarm.on = true;
+    await testbed.emulators.shutDown(first.id, ANN);
+    await tick();
+    expect(await turnOf(id)).toEqual({ place: 1, waitsFor: { kind: "all-clear" } });
+
+    testbed.fireAlarm.on = false;
+    await testbed.environments.events.publish(new AllClearGiven([], [], [], new Date()));
+
+    await untilState(id, "starting");
+  });
+
+  it("starts the version its Project chooses by then, or ends in words when that is gone", async () => {
+    const first = await startAndBoot();
+    const { id } = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+    testbed.androidVersions.chosen.set(PROJECT_ID, "API 36 · Google APIs");
+    await testbed.emulators.shutDown(first.id, ANN);
+    expect(await untilState(id, "starting")).toMatchObject({ name: "API 36 · Google APIs" });
+    expect(lastStarted().version.name).toBe("API 36 · Google APIs");
+
+    const third = await testbed.emulators.start(TASK_ID, ANN);
+    testbed.androidEmulators.has = workstationWith("37.2");
+    await testbed.emulators.shutDown(id, ANN);
+    expect(await untilState(third.id, "disconnected")).toMatchObject({
+      disconnectedBecause: "error",
+      problem: `API 36 · Google APIs isn't installed on this workstation any more. Choose another under ${PROJECT_ID}'s Devices.`,
+    });
+  });
+
+  it("is told again only when its place or its wait changed", async () => {
+    await startAndBoot();
+    const { id } = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+    let told = 0;
+    testbed.environments.events.subscribe(ConnectedDeviceChanged, ({ deviceId }) => {
+      if (deviceId === id) told += 1;
+    });
+
+    await tick();
+    expect(told).toBe(0);
+
+    testbed.fireAlarm.on = true;
+    await tick();
+    expect(told).toBe(1);
+  });
+});
+
+describe("Activity's open devices", () => {
+  it("have the place of one in line, and nothing it waits for while its turn is being given", async () => {
+    const { device } = emulatorInLine({
+      id: "00000000-0000-4000-8000-00000000b001",
+      taskId: TASK_ID,
+      projectId: PROJECT_ID,
+      androidVersion: VERSION,
+      startedBy: ANN,
+      startedAt: new Date(),
+    });
+    await testbed.repository.insert(device);
+
+    expect(await testbed.openDevices.open()).toEqual([
+      expect.objectContaining({ id: device.id, turn: { place: 1, waitsFor: null } }),
+    ]);
+  });
+});
+
+describe("the Idle time", () => {
+  const MINUTE = 60_000;
+
+  it("shuts down one never used, 15 minutes after Android was up", async () => {
+    const { schedule } = testbed.environments;
+    schedule.setTime(new Date("2026-12-29T10:00:00Z"));
+    const { id, emulator } = await startAndBoot();
+
+    await schedule.advanceBy(14 * MINUTE);
+    await tick();
+    expect(emulator.running).toBe(true);
+
+    await schedule.advanceBy(MINUTE);
+    await tick();
+    expect((await testbed.devices.read(id)).disconnectedBecause).toBe("not-used");
+    expect(emulator.running).toBe(false);
+  });
+
+  it("counts from its last use, which it keeps, and lets the next in line start", async () => {
+    const { schedule } = testbed.environments;
+    schedule.setTime(new Date("2026-12-29T10:00:00Z"));
+    const { id, emulator } = await startAndBoot();
+    const next = await testbed.emulators.start(OTHER_TASK_ID, ANN);
+
+    await schedule.advanceBy(10 * MINUTE);
+    const usedAt = schedule.now();
+    emulator.usedAt = usedAt;
+    await schedule.advanceBy(10 * MINUTE);
+    await tick();
+    const used = await testbed.devices.read(id);
+    expect(used.emulator?.usedAt).toEqual(usedAt);
+    expect((await testbed.emulatorLine.nowOf([used])).get(id)?.shutsDownAt).toEqual(
+      new Date(usedAt.getTime() + 15 * MINUTE),
+    );
+
+    await schedule.advanceBy(5 * MINUTE);
+    await tick();
+    expect((await testbed.devices.read(id)).disconnectedBecause).toBe("not-used");
+    expect((await testbed.devices.read(next.id)).state).toBe("starting");
   });
 });

@@ -70,6 +70,7 @@ function serviceWith(used: readonly string[] = []) {
     none,
     none,
     none,
+    none,
   );
   return { service, repository };
 }

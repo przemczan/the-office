@@ -31,7 +31,8 @@ export interface GroupedSelectOption {
 }
 
 export interface GroupedSelectGroup {
-  readonly label: string;
+  /** Left out, its options stand under no heading. */
+  readonly label?: string;
   readonly options: readonly GroupedSelectOption[];
 }
 
@@ -173,10 +174,16 @@ export function GroupedSelect({
           {groups
             .filter((group) => group.options.length > 0)
             .map((group, index) => (
-              <div key={group.label} role="group" aria-labelledby={`${id}-group-${index}`}>
-                <div id={`${id}-group-${index}`} className="grouped-select-group">
-                  {group.label}
-                </div>
+              <div
+                key={group.label ?? ""}
+                role="group"
+                aria-labelledby={group.label === undefined ? undefined : `${id}-group-${index}`}
+              >
+                {group.label !== undefined && (
+                  <div id={`${id}-group-${index}`} className="grouped-select-group">
+                    {group.label}
+                  </div>
+                )}
                 {group.options.map((option) => (
                   <GroupedSelectRow
                     key={option.value}

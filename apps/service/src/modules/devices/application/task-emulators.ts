@@ -11,20 +11,29 @@ import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import { Schedule } from "../../../platform/schedule/schedule.js";
 import { OfficeTestInstance } from "../../../platform/test-instance/office-test-instance.js";
 import { DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles } from "../../run-environments/index.js";
-import { TaskStateChanged } from "../../work/index.js";
+import { AlarmSounded, AllClearGiven, TaskStateChanged } from "../../work/index.js";
 import {
+  androidBooted,
   ANDROID_DIDNT_START,
   BOOT_TIMEOUT_MS,
+  emulatorInLine,
   emulatorTaskProblemsOf,
+  emulatorUsed,
   FIRE_ALARM_IS_ON,
-  runningForAnotherTask,
+  isEmulator,
+  NEWEST_INSTALLED,
   SHUT_DOWN_BEFORE_IT_STARTED,
-  startingEmulator,
+  shutsDownAt,
   TASK_NOT_STARTED,
   TEST_INSTANCE_STARTS_NO_EMULATOR,
   THE_TASK_HAS_ONE,
+  turnGiven,
+  versionToStart,
   type EmulatorWorkstation,
+  type VersionToStart,
 } from "../domain/android-emulator.js";
+import { AndroidEmulatorSettingsChanged } from "../domain/android-emulator-settings.js";
+import { gbOf } from "../domain/emulator-turns.js";
 import { ConnectedDeviceChanged } from "../domain/connected-device-events.js";
 import {
   ConnectedDeviceNotFound,
@@ -35,19 +44,33 @@ import { AndroidEmulators, type RunningEmulator } from "../ports/android-emulato
 import { ConnectedDeviceRepository } from "../ports/connected-device-repository.js";
 import { DeviceTasks, type DeviceTask } from "../ports/device-tasks.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
+import { ProjectAndroidVersions } from "../ports/project-android-versions.js";
 import { ProjectDeviceFeature } from "../ports/project-features.js";
 import { ProjectRunEnvironmentSettings } from "../ports/project-run-environment-settings.js";
+import { AndroidEmulatorLimits } from "./android-emulator-limits.js";
 import { ConnectedDevices } from "./connected-devices.js";
 import { hostHelperArchitecture } from "./device-helper-architecture.js";
+import { EmulatorLine } from "./emulator-line.js";
 
-/** The lock every start takes, so two at once never both find the one place free. */
-const START = "start";
+/** The lock turns are given under, so two at once never both take the last place. */
+const TURNS = "turns";
+/** The job that notices use, ends what wasn't used, and gives turns as memory or disk frees up. */
+export const EMULATORS_TICK = "android-emulators";
+const TICK_MS = 30_000;
+
+/** What the next emulator starts with, or the first thing missing, with all that was looked at. */
+export interface WorkstationFor {
+  readonly workstation: EmulatorWorkstation;
+  readonly next: VersionToStart;
+  /** The workstation's whole memory. */
+  readonly memoryGb: number;
+}
 
 /**
- * The Android emulators of Tasks (spec §2.13.1): starts one clean, one per Task and one in The
- * Office, hands it to `ConnectedDevices` as it boots, and ends its processes as its record ends,
- * whatever ended it. What ends every Connected device ends an emulator there; Park and a restart
- * of The Office end emulators alone, here.
+ * The Android emulators of Tasks (spec §2.13.1): puts one in line, starts it clean at its turn,
+ * hands it to `ConnectedDevices` as it boots, ends it once unused for its Idle time, and ends its
+ * processes as its record ends, whatever ended it. What ends every Connected device ends an
+ * emulator there; Park and a restart of The Office end emulators alone, here.
  */
 @Injectable()
 export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
@@ -55,6 +78,10 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
   private readonly locks = new KeyedLocks();
   /** Each emulator started and not yet wiped, by its record's id. */
   private readonly processes = new Map<string, Promise<RunningEmulator>>();
+  /** Not before the sweep, so none an earlier run left in line starts, nor as the service stops. */
+  private givesTurns = false;
+  /** Each waiting one's turn as last told, so a tick that changes nothing tells nothing. */
+  private toldTurns: ReadonlyMap<string, string> = new Map();
 
   constructor(
     private readonly emulators: AndroidEmulators,
@@ -65,6 +92,9 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     private readonly deviceFeature: ProjectDeviceFeature,
     private readonly helperFiles: DeviceHelperFiles,
     private readonly fireAlarm: OfficeFireAlarm,
+    private readonly line: EmulatorLine,
+    private readonly limits: AndroidEmulatorLimits,
+    private readonly androidVersions: ProjectAndroidVersions,
     private readonly schedule: Schedule,
     private readonly events: EventBus,
     @Optional() private readonly testInstance: OfficeTestInstance = OfficeTestInstance.OFF,
@@ -72,26 +102,37 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
 
   onModuleInit(): void {
     // The bus waits for it, so whoever ended the record finds nothing of the emulator left.
-    this.events.subscribe(ConnectedDeviceChanged, ({ deviceId, state }) =>
-      state === "disconnected" ? this.wipe(deviceId) : undefined,
-    );
+    this.events.subscribe(ConnectedDeviceChanged, async ({ deviceId, state }) => {
+      if (state !== "disconnected") return;
+      await this.wipe(deviceId);
+      this.giveTurnsSoon();
+    });
     this.events.subscribe(TaskStateChanged, async ({ taskId, to }) => {
       if (to !== "parked") return;
       for (const emulator of (await this.repository.openOfTask(taskId)).filter(isEmulator)) {
         await this.devices.disconnect(emulator.id, "task-parked");
       }
     });
+    this.events.subscribe(AndroidEmulatorSettingsChanged, () => this.giveTurnsSoon());
+    this.events.subscribe(AlarmSounded, () => this.giveTurnsSoon());
+    this.events.subscribe(AllClearGiven, () => this.giveTurnsSoon());
   }
 
-  /** What the next one starts with, or what the workstation lacks. */
-  workstation(): Promise<EmulatorWorkstation> {
-    return this.emulators.workstation();
+  /** What the workstation has, and what the Project's next one starts with, or the newest version's. */
+  async workstation(projectId?: string): Promise<WorkstationFor> {
+    const [workstation, choice, { memoryBytes }] = await Promise.all([
+      this.emulators.workstation(),
+      projectId === undefined ? NEWEST_INSTALLED : this.androidVersions.choiceOf(projectId),
+      this.emulators.room(),
+    ]);
+    return { workstation, next: versionToStart(workstation, choice), memoryGb: gbOf(memoryBytes) };
   }
 
   /**
-   * Starts a clean one for the Task, answering its record at once, Starting. Refused with every
-   * reason of the Task's and its Project's, then by the first thing that holds: a test instance,
-   * the fire alarm, what the workstation lacks, the Task's own, another Task's.
+   * Puts a clean one for the Task in line, and answers its record: Starting when its turn came at
+   * once, else Waiting for a turn. Refused with every reason of the Task's and its Project's, then
+   * by the first thing that holds: a test instance, the fire alarm, what the workstation lacks, the
+   * Task's own.
    */
   async start(taskId: string, by: DeviceConnector): Promise<ConnectedDevice> {
     const task = await this.tasks.find(taskId);
@@ -103,37 +144,29 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     if ((await this.helperFiles.executableFor(hostHelperArchitecture())) === undefined) {
       throw new ConnectedDeviceRefused([DEVICE_HELPER_NOT_BUILT]);
     }
-    const workstation = await this.emulators.workstation();
-    if ("missing" in workstation) throw new ConnectedDeviceRefused([workstation.missing]);
-    const { version } = workstation;
+    const { next } = await this.workstation(task.projectId);
+    if ("missing" in next) throw new ConnectedDeviceRefused([next.missing]);
 
-    const { device, event } = startingEmulator({
+    const { device, event } = emulatorInLine({
       id: randomUUID(),
       taskId,
       projectId: task.projectId,
-      androidVersion: version.name,
+      androidVersion: next.version.name,
       startedBy: by,
       startedAt: this.schedule.now(),
     });
-    const starting = await this.locks.run(START, async () => {
-      await this.refuseWhileOneRuns(taskId);
-      // One whose record ended may still be on its way out: it holds its place until it is gone.
-      await Promise.all([...this.processes.keys()].map((id) => this.wipe(id)));
-      const { heldBy } = await this.repository.insert(device);
-      if (heldBy !== undefined) throw new ConnectedDeviceRefused([THE_TASK_HAS_ONE]);
-      await this.events.publish(event);
-      await this.refuseIfEndedMeanwhile(device.id, taskId);
-      const process = this.emulators.start(device.id, version);
-      this.processes.set(device.id, process);
-      return process.catch((error: unknown) => wordsOf(error));
-    });
-    void this.follow(device.id, starting).catch((error: unknown) => {
-      this.logger.error(`The emulator ${device.id} wasn't followed.`, error);
-    });
-    return device;
+    const { heldBy } = await this.repository.insert(device);
+    if (heldBy !== undefined) throw new ConnectedDeviceRefused([THE_TASK_HAS_ONE]);
+    await this.events.publish(event);
+    await this.refuseIfEndedMeanwhile(device.id, taskId);
+    await this.giveTurns();
+    return this.devices.read(device.id);
   }
 
-  /** Shuts it down and wipes it, by a user; one shut down already stays as it ended. */
+  /**
+   * Shuts it down and wipes it, or takes it out of the line, by a user; one that ended already
+   * stays as it ended.
+   */
   async shutDown(id: string, by: DeviceUser): Promise<ConnectedDevice> {
     if (!isEmulator(await this.devices.read(id))) throw ConnectedDeviceNotFound.device(id);
     return this.devices.disconnect(id, "by-user", by);
@@ -141,23 +174,115 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
 
   /**
    * As The Office starts, before it takes a request: ends what an earlier run of it left on the
-   * workstation, then its open records.
+   * workstation, then its open records. Turns are given from then on, after a sweep that failed
+   * too, or every start would wait in line until the next restart.
    */
   async sweep(): Promise<void> {
-    await this.emulators.sweep();
-    for (const emulator of (await this.repository.allOpen()).filter(isEmulator)) {
-      await this.devices.disconnect(emulator.id, "office-restarted");
+    try {
+      await this.emulators.sweep();
+      for (const emulator of (await this.repository.allOpen()).filter(isEmulator)) {
+        await this.devices.disconnect(emulator.id, "office-restarted");
+      }
+    } finally {
+      this.givesTurns = true;
+      this.schedule.every(EMULATORS_TICK, TICK_MS, () => this.tick());
     }
   }
 
   async beforeApplicationShutdown(): Promise<void> {
-    for (const id of this.processes.keys()) {
-      await this.devices
-        .disconnect(id, "office-restarted")
-        .then(() => this.wipe(id))
-        .catch((error: unknown) => {
-          this.logger.warn(`The emulator ${id} wasn't shut down as the service stopped.`, error);
-        });
+    if (!this.givesTurns) return;
+    this.givesTurns = false;
+    try {
+      // A turn being given is given first, so its emulator is among those ended.
+      await this.locks.run(TURNS, () => Promise.resolve());
+      const { running, waiting } = await this.line.read();
+      for (const { id } of [...waiting, ...running]) {
+        await this.devices.disconnect(id, "office-restarted");
+      }
+    } catch (error) {
+      this.logger.warn("The emulators' records weren't ended as the service stopped.", error);
+    }
+    await Promise.all([...this.processes.keys()].map((id) => this.wipe(id)));
+  }
+
+  /** Every 30 seconds: keeps when each was last used, ends those unused too long, gives turns. */
+  private async tick(): Promise<void> {
+    const { idleMinutes } = await this.limits.read();
+    for (const emulator of (await this.line.read()).running) {
+      const used = await this.keepUse(emulator);
+      const until = shutsDownAt(used, idleMinutes);
+      if (until !== undefined && until <= this.schedule.now()) {
+        await this.devices.disconnect(emulator.id, "not-used");
+      }
+    }
+    await this.giveTurns();
+  }
+
+  /** Its record, with its last use kept and told when it moved. */
+  private async keepUse(emulator: ConnectedDevice): Promise<ConnectedDevice> {
+    // One still being started is on its way to its first use.
+    if (emulator.state === "starting") return emulator;
+    const process = await this.processes.get(emulator.id)?.catch(() => undefined);
+    const usedAt = process?.usedAt;
+    if (usedAt === undefined) return emulator;
+    const changed = await this.repository.update(emulator.id, (kept) => emulatorUsed(kept, usedAt));
+    if (changed === undefined) return emulator;
+    await this.events.publish(changed.event);
+    return changed.device;
+  }
+
+  /** Gives turns once whoever called is done, holding nothing up. */
+  private giveTurnsSoon(): void {
+    void this.giveTurns().catch((error: unknown) => {
+      this.logger.error("The next Android emulator in line wasn't started.", error);
+    });
+  }
+
+  /** Starts each one whose turn it is, then tells those still waiting whose place or wait changed. */
+  private giveTurns(): Promise<void> {
+    return this.locks.runDetached(TURNS, async () => {
+      while (this.givesTurns) {
+        const { waiting, waitsFor } = await this.line.read(this.processes.keys());
+        const [next] = waiting;
+        if (next === undefined || waitsFor !== undefined) break;
+        await this.giveTurn(next);
+      }
+      if (this.givesTurns) await this.tellTurns();
+    });
+  }
+
+  /** Takes it out of the line, whatever comes of it: started, ended as an error, or gone already. */
+  private async giveTurn({ id, projectId }: ConnectedDevice): Promise<void> {
+    const { next } = await this.workstation(projectId);
+    if ("missing" in next) {
+      await this.devices.disconnect(id, "error", undefined, next.missing);
+      return;
+    }
+    const { version } = next;
+    const given = await this.repository.update(id, (device) =>
+      turnGiven(device, version.name, this.schedule.now()),
+    );
+    if (given === undefined) return;
+    await this.events.publish(given.event);
+    if ((await this.devices.read(id)).state === "disconnected") return;
+    const process = this.emulators.start(id, version);
+    this.processes.set(id, process);
+    void this.follow(id, process).catch((error: unknown) => {
+      this.logger.error(`The emulator ${id} wasn't followed.`, error);
+    });
+    // Ended between the read and the start, when there was nothing to wipe yet.
+    if ((await this.devices.read(id)).state === "disconnected") await this.wipe(id);
+  }
+
+  private async tellTurns(): Promise<void> {
+    const { waiting } = await this.line.read();
+    const turns = await this.line.nowOf(waiting);
+    const told = new Map([...turns].map(([id, { turn }]) => [id, JSON.stringify(turn)]));
+    const before = this.toldTurns;
+    this.toldTurns = told;
+    for (const { id, taskId, state } of waiting) {
+      if (told.get(id) === before.get(id)) continue;
+      await this.events.publish(new ConnectedDeviceChanged(taskId, id, null, state));
     }
   }
 
@@ -188,20 +313,9 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     }
   }
 
-  private async refuseWhileOneRuns(taskId: string): Promise<void> {
-    const open = (await this.repository.allOpen()).filter(isEmulator);
-    if (open.some((emulator) => emulator.taskId === taskId)) {
-      throw new ConnectedDeviceRefused([THE_TASK_HAS_ONE]);
-    }
-    const otherId = open[0]?.taskId;
-    if (otherId == null) return;
-    const other = await this.tasks.find(otherId);
-    const otherTask = { id: otherId, title: other?.title ?? otherId };
-    throw new ConnectedDeviceRefused([runningForAnotherTask(otherTask)], otherTask);
-  }
-
   /** From its start to its end: hands it over once Android is up, and says why it ended. */
-  private async follow(id: string, started: RunningEmulator | string): Promise<void> {
+  private async follow(id: string, process: Promise<RunningEmulator>): Promise<void> {
+    const started = await process.catch((error: unknown) => wordsOf(error));
     if (typeof started === "string") {
       await this.devices.disconnect(id, "error", undefined, started);
       return;
@@ -218,7 +332,10 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
       started.ended.then(() => true),
     ]);
     wait.cancel();
-    if (!endedFirst) await this.devices.emulatorBooted(id, started.openRelay());
+    if (!endedFirst) {
+      await this.repository.update(id, (device) => androidBooted(device, this.schedule.now()));
+      await this.devices.emulatorBooted(id, started.openRelay());
+    }
     // A record that ended first, which is why it ended, keeps its own reason.
     await this.devices.disconnect(id, "error", undefined, await started.ended);
   }
@@ -231,10 +348,6 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     await running?.stop();
     this.processes.delete(id);
   }
-}
-
-function isEmulator(device: ConnectedDevice): boolean {
-  return device.kind === "android-emulator";
 }
 
 function wordsOf(error: unknown): string {

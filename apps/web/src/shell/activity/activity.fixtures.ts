@@ -154,6 +154,25 @@ export function backgroundRunItem(
   };
 }
 
+export function connectedDeviceItem(
+  overrides: Partial<ItemOf<"connected-device">> = {},
+): ItemOf<"connected-device"> {
+  return {
+    kind: "connected-device",
+    id: "connected-device:1",
+    projectId: "p1",
+    title: "API 37.2 · Google APIs",
+    since: minutesAgo(4),
+    link: { kind: "task", taskId: TASK_ID },
+    deviceId: "9a3f1d5b-6c9e-4d0f-8a2b-0e4f7b9d1f43",
+    deviceKind: "android-emulator",
+    state: "waiting-for-turn",
+    turn: { place: 2, waitsFor: null },
+    taskId: TASK_ID,
+    ...overrides,
+  };
+}
+
 export function failedTaskItem(
   overrides: Partial<ItemOf<"failed-task">> = {},
 ): ItemOf<"failed-task"> {

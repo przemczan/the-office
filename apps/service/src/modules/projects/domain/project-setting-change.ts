@@ -1,6 +1,7 @@
 /** The Project settings whose changes are recorded (spec §6, "Project settings by Agents"). */
 export type ProjectSetting =
   | "run-environment"
+  | "android-version"
   | "commands"
   | "environment"
   | "test-targets"

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ACTIONS_AT_ONCE,
+  ANDROID_EMULATOR_MEMORY_GB,
+  ANDROID_EMULATORS_AT_ONCE,
   OFFICE_WIDE_LIMIT_MAX,
   RUN_ENVIRONMENTS_AT_ONCE,
   TEST_INSTANCES_AT_ONCE,
@@ -8,6 +10,7 @@ import {
 import { Alert, Stepper } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { actionRunQueries, changeActionSettings } from "../../../api/action-runs.ts";
+import { deviceQueries } from "../../../api/devices.ts";
 import { nowQueries } from "../../../api/notifications.ts";
 import {
   runEnvironmentOfficeLimitsQuery,
@@ -24,7 +27,11 @@ import {
   type SettingsProblem as Problem,
 } from "./test-instance-settings-draft.ts";
 import { UseMeter } from "./use-meter.tsx";
-import { useRunEnvironmentLimitsSave, useTestInstanceSettingsSave } from "./whole-set-saves.ts";
+import {
+  useAndroidEmulatorSettingsSave,
+  useRunEnvironmentLimitsSave,
+  useTestInstanceSettingsSave,
+} from "./whole-set-saves.ts";
 
 export const FEWER_RUN_ENVIRONMENTS = "Fewer run environments than running Tasks";
 
@@ -56,9 +63,10 @@ export function AtOnceTab(): ReactNode {
 
 /**
  * The At once card: Running Tasks at once, Run environments at once (with the warning under it
- * while it is the lower), Test instances at once and Actions at once, each saved at each step and
- * each beside how many are in use. The run environments' and the test instances' limits are saved
- * whole with the Services tab's fields (`whole-set-saves.ts`).
+ * while it is the lower), Test instances at once, Actions at once and Android emulators at once (with
+ * the warning under it past the workstation's memory), each saved at each step and each beside how
+ * many are in use. The run environments', the test instances' and the Android emulators' limits are
+ * saved whole with the Services tab's fields (`whole-set-saves.ts`).
  */
 export function AtOnceCard(): ReactNode {
   const queryClient = useQueryClient();
@@ -70,6 +78,10 @@ export function AtOnceCard(): ReactNode {
   const runEnvironmentsInUse = useQuery(runEnvironmentsInUseQuery());
   const testInstancesInUse = useQuery(testInstanceQueries.inUse());
   const actionRunsInUse = useQuery(actionRunQueries.inUse());
+  const emulators = useQuery(deviceQueries.emulatorSettings());
+  const emulatorsInUse = useQuery(deviceQueries.emulatorsInUse()).data;
+  const memoryGb = useQuery(deviceQueries.emulatorWorkstation()).data?.memoryGb;
+  const emulatorSave = useAndroidEmulatorSettingsSave();
   const savingDesks = useMutation({
     mutationFn: changeOfficeWideLimit,
     onSuccess: (saved) => queryClient.setQueryData(officeWideLimitQuery().queryKey, saved),
@@ -105,6 +117,11 @@ export function AtOnceCard(): ReactNode {
           <TestInstanceProblems problems={testInstanceProblems} />
           <CardProblem title="Actions at once can't be read" error={actions.error} />
           <CardProblem title="Actions at once can't be saved" error={savingActions.error} />
+          <CardProblem title="Android emulators at once can't be read" error={emulators.error} />
+          <CardProblem
+            title="Android emulators at once can't be saved"
+            error={emulatorSave.saving.error}
+          />
         </>
       }
     >
@@ -208,7 +225,59 @@ export function AtOnceCard(): ReactNode {
           />
         )}
       </LimitRow>
+      <LimitRow
+        title="Android emulators at once"
+        notes={[
+          `Each takes about ${ANDROID_EMULATOR_MEMORY_GB} GB of this computer's ${memoryGb === undefined ? "" : `${memoryGb} GB of `}memory. A Task past them waits its turn. Lowering it shuts none down.`,
+        ]}
+        use={use(
+          emulatorsInUse?.inUse,
+          emulators.data?.emulatorsAtOnce,
+          emulatorsInUse !== undefined && emulatorsInUse.waiting > 0
+            ? `running · ${emulatorsInUse.waiting} waiting`
+            : "running",
+        )}
+      >
+        {emulators.data && (
+          <Stepper
+            label="Android emulators at once"
+            value={emulators.data.emulatorsAtOnce}
+            min={ANDROID_EMULATORS_AT_ONCE.min}
+            max={ANDROID_EMULATORS_AT_ONCE.max}
+            disabled={emulatorSave.busy}
+            onChange={(emulatorsAtOnce) => emulatorSave.saving.mutate({ emulatorsAtOnce })}
+          />
+        )}
+      </LimitRow>
+      {emulators.data && memoryGb !== undefined && (
+        <EmulatorsPastMemory atOnce={emulators.data.emulatorsAtOnce} memoryGb={memoryGb} />
+      )}
     </LimitCard>
+  );
+}
+
+/** While as many Android emulators as may run at once would need more than all the memory. */
+function EmulatorsPastMemory({
+  atOnce,
+  memoryGb,
+}: {
+  readonly atOnce: number;
+  readonly memoryGb: number;
+}): ReactNode {
+  const neededGb = atOnce * ANDROID_EMULATOR_MEMORY_GB;
+  if (neededGb <= memoryGb) return null;
+  const one = atOnce === 1;
+  return (
+    <div className="limits-alert">
+      <Alert
+        tone="warning"
+        title={`This computer hasn't the memory for ${atOnce} ${one ? "emulator" : "emulators"}`}
+      >
+        {one
+          ? `It needs ${neededGb} GB, and this computer has ${memoryGb} GB: it would always wait.`
+          : `They need ${neededGb} GB, and it has ${memoryGb} GB: the last ones would always wait.`}
+      </Alert>
+    </div>
   );
 }
 
@@ -219,7 +288,7 @@ function use(used: number | undefined, limit: number | undefined, words: string)
   ) : undefined;
 }
 
-/** Beside the At once card: how many desks, run environments, test instances and runs are in use. */
+/** Beside the At once card: what is in use of each limit, in the card's order. */
 function AtOnceInUse(): ReactNode {
   const desks = useQuery(officeWideLimitQuery()).data?.officeWideLimit;
   const runEnvironments = useQuery(runEnvironmentOfficeLimitsQuery()).data?.runEnvironmentsAtOnce;
@@ -229,6 +298,8 @@ function AtOnceInUse(): ReactNode {
   const runEnvironmentsInUse = useQuery(runEnvironmentsInUseQuery()).data?.inUse;
   const testInstancesInUse = useQuery(testInstanceQueries.inUse()).data?.inUse;
   const actionRunsInUse = useQuery(actionRunQueries.inUse()).data?.inUse;
+  const emulators = useQuery(deviceQueries.emulatorSettings()).data?.emulatorsAtOnce;
+  const emulatorsInUse = useQuery(deviceQueries.emulatorsInUse()).data?.inUse;
   return (
     <InUsePanel
       label="In use"
@@ -258,6 +329,12 @@ function AtOnceInUse(): ReactNode {
         used={actionRunsInUse}
         limit={actions}
         sub="Project command runs of Actions."
+      />
+      <NowLine
+        label="Android emulators"
+        used={emulatorsInUse}
+        limit={emulators}
+        sub="Starting, Connected or waiting for the run environment."
       />
     </InUsePanel>
   );
