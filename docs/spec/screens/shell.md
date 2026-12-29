@@ -51,6 +51,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
   - Work: **Tasks** (`/work`), **Ideas** (`/work/ideas`), **Initiatives** (`/work/initiatives`), **Experiments** (`/work/experiments`, [experiments.md](experiments.md#where-it-is)), **Roadmaps** (`/work/roadmaps`), **Pull requests**, **CI runs**, **Days**, **Archived**;
   - People: **People** (`/people`; a person's page and `/hire` belong to it) and **Authority** (`/authority`);
   - Stats: **Tokens and cost** (`/stats`) and **System health** (`/stats/system-health`).
+    - Not built yet: a third, **Pipelines** (`/stats/pipelines`, [stats.md](stats.md#pipeline-heat)).
 - Each is a link to its route, in a list named "<Surface>'s sections" ("Work's sections", "Stats' sections") inside the nav "Surfaces".
 - Only Work's sections have counts, which follow the Project filter and read the same lists as the boards, so their events keep them current:
   - Tasks: those neither Done nor Dropped;

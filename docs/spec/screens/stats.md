@@ -1,10 +1,10 @@
 # Stats
 
-Covers: the Stats page and its two sections (Tokens and cost, System health), the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables, Files spaces block and states.
+Covers: the Stats page and its sections (Tokens and cost, System health, and Pipelines with Pipeline heat, not built yet), Estimates against tokens used, the basic stats, the full stats (Tokens and estimated cost over time, The most expensive, Usage windows over time), the range pickers, the Office-wide badge, the Grafana states and messages, System health's Load now, charts, tables, Files spaces block and states.
 
 ## Where it is
 
-- Routes: `/stats` (**Tokens and cost**) and `/stats/system-health` (**System health**).
+- Routes: `/stats` (**Tokens and cost**) and `/stats/system-health` (**System health**); not built yet, `/stats/pipelines` (**Pipelines**).
 - Open it from the Stats item in the rail (icon `chart-column`), between Projects and the Live view ([shell.md](shell.md)).
 - The page title is "Stats"; its crumb is the open section's label; its sections are listed under Stats in the rail ([shell.md](shell.md#a-surfaces-sections)).
 - The Project filter in the top bar narrows only the Project-bound blocks; the Office-wide blocks say so ([shell.md](shell.md)).
@@ -102,6 +102,35 @@ Covers: the Stats page and its two sections (Tokens and cost, System health), th
 - Block "Usage windows over time", **Office-wide**: control **Engine** (one at a time, the fullest now first) and a line chart of its 5-hour and 7-day windows with guides at **90%** and **100%** on the range's time axis. **Show as a table**.
 - When Grafana holds no reading of the engine: "Not read yet: Grafana holds no reading of this engine's Usage windows."
 - Under it, "What was running on <engine>": a lane with one row per Task of its Stage runs, each bar in its Project's mark colour; a bar's tooltip says when (a stretch such as "Mon 16 Nov, 14:05–14:40", or "still running"), the Task and the Stage, and links to the Task; it has its own table. Empty: "Nothing ran on <engine> in the last <range>."
+
+## Estimates against tokens used
+
+- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.11.2](../2.11.2-tokens-and-cost.md#estimates-against-tokens-used).
+- Block "Estimates against tokens used", the last of Tokens and cost in both layouts, with "28 done Tasks", a range select (**30 d**, **90 d**, **All**), a Pipeline select ("Every Pipeline") and **Show as a table** in its head.
+- Two verdicts, each with its mark: "Learnt from earlier Tasks: about right" and "The Planner's own: too low", with the median and how many came within half to double; "too few to say" under 5 Tasks.
+- The chart: "Estimated tokens" across, "Tokens used" up, on the same scale from 50k to 5M or as far as the Tasks need; a dashed line, a shaded band, and the words "Used more than estimated" and "Used less" in the corners.
+- Under it: "The dashed line is "as estimated"; the shaded band is half to double."
+- It is one tab stop: Left and Right go through the Tasks from the smallest estimate, Home and End to the first and last.
+- The picked Task is ringed and shown in a side panel, under the chart on a narrow page: its title, "4.6 times its estimate" ("As estimated" at 1), Estimated, Used, where the estimate came from, its Pipeline, and **Open the Task**.
+- At the foot, what is left out: "14 done Tasks aren't here: 9 started before 19 Dec 2026, when The Office began keeping estimates, and 5 had no estimate.", then what Used counts.
+- **Show as a table**: Task, Times its estimate, Estimated, Used, Estimate (Learnt or The Planner's own), furthest over first.
+- Empty: "No done Task has an estimate to compare yet", with since when they are kept. A failed read: "Couldn't read the estimates" with **Try again**.
+
+## Pipeline heat
+
+- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.11.4](../2.11.4-pipeline-heat.md).
+- The one block of the section **Pipelines**; the page's head has its range picker: **30 d**, **90 d** (the default), **All**.
+- Its head: "Pipeline heat", a Pipeline select (the office-wide Pipelines, then each Project's own), "48 Tasks started in the last 90 days", the switch **Only its Stages as now** and **Show as a table**.
+- It opens on the Pipeline most Tasks ran in the range, or the one its link names; the Pipeline and the range are kept in the address.
+- The sentence that names the Stage to look at, then the key: the five steps with their meter, "Under 10 rounds", and "A thicker line was taken more often".
+- The flow stands where the Pipeline editor has it, always at right angles, whatever this browser's Route drawing, as the lines' thickness needs the room.
+- A Stage's card has its kind's icon, its name, its share, the meter and "28 of 74 rounds"; a Gate its median wait; under 10 rounds "Too few to say" in a dashed edge.
+- Pressing a Stage picks it: its routes darken and the side panel (under the flow on a narrow page) shows [its details](../2.11.4-pipeline-heat.md#a-stages-details), with **Open in Settings**. The warmest Stage is picked at first, or the first Stage when none has a colour.
+- The flow is one tab stop: the arrow keys go through the Stages in the Pipeline's order, Home and End to the first and last.
+- Under it, what isn't drawn: "This Pipeline changed since some of these Tasks ran. 6 runs of "Lint", a Stage it no longer has, aren't drawn."
+- **Show as a table**: Stage, Share, Went wrong, Of ended rounds, Caught for others, warmest first.
+- Phone: a list of the Stages in the Pipeline's order, each with its routes in words ("55 to Review & fix, 17 back to Implement"); a press opens the details under it.
+- Empty: "No Task has run this Pipeline in this range", "Pick a longer range, or another Pipeline. The Project filter narrows this too." A failed read: "Couldn't read this Pipeline's runs" with **Try again**.
 
 ## Grafana states of Tokens and cost
 

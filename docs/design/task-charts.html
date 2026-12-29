@@ -1,0 +1,2938 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task charts · The Office design</title>
+    <style>
+      /* ---------- Tokens: design-system/tokens, as test-instances.html draws them ---------- */
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--ember-50);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-300);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-hover: var(--ember-600);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --control-press: var(--gray-100);
+        --switch-off: var(--gray-200);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --backdrop: rgba(15, 15, 14, 0.36);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-label: 500 var(--text-sm) / 1.3 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --type-mono-sm: 400 var(--text-xs) / 1.6 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --radius-control: var(--radius-md);
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+      }
+      :root[data-palette="dark"] {
+        color-scheme: dark;
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --surface-selected: color-mix(in oklab, var(--ember-500) 12%, var(--gray-900));
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --fg-disabled: var(--gray-600);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: var(--gray-850);
+        --control-press: var(--gray-800);
+        --switch-off: var(--gray-700);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --neutral-border: var(--gray-700);
+        --backdrop: rgba(0, 0, 0, 0.56);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      code,
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 0.93em;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .i {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      .i.s16 {
+        width: 16px;
+        height: 16px;
+      }
+      .trunc {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* ---------- The design's frame ---------- */
+      .doc {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 28px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .doc-head h1 {
+        margin: 6px 0 4px;
+        font: 600 22px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .doc-head p {
+        margin: 0;
+        max-width: 84ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .doc-control {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .doc-control-label {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .views {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 4px 0 2px;
+        border-bottom: 1px solid var(--border);
+        background: color-mix(in oklab, var(--bg) 92%, transparent);
+        backdrop-filter: blur(6px);
+      }
+      .views button {
+        position: relative;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        height: 36px;
+        padding: 0 11px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .views button:hover {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"] {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -3px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .views .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 var(--text-2xs) / 1 var(--font-sans);
+        color: var(--fg-3);
+      }
+      .views .notes-tab {
+        margin-left: auto;
+      }
+      .view {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .stage-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .stage-bar .doc-control-label {
+        font-weight: 500;
+      }
+      .stage-caption {
+        flex: 1 1 360px;
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stage-caption b {
+        color: var(--fg-2);
+        font-weight: 600;
+      }
+      /* ---------- packages/ui look-alikes ---------- */
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        min-height: var(--control-sm);
+        padding: 2px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+      }
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow:
+          var(--shadow-1),
+          0 0 0 1px var(--border);
+      }
+      .btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        font: 500 var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background var(--duration-fast) var(--ease-out),
+          border-color var(--duration-fast) var(--ease-out);
+      }
+      .btn-md {
+        height: var(--control-md);
+        padding: 0 12px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--white);
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .btn-secondary:hover {
+        background: var(--control-hover);
+      }
+      .btn-ghost {
+        background: transparent;
+        color: var(--fg-2);
+      }
+      .btn-ghost:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .btn-danger {
+        background: var(--surface);
+        border-color: var(--danger-border);
+        color: var(--danger-fg);
+      }
+      .btn-danger:hover {
+        background: var(--danger-subtle);
+      }
+      .btn-danger-solid {
+        background: var(--danger);
+        color: var(--white);
+      }
+      .btn-danger-solid:hover {
+        background: var(--red-700);
+      }
+      .btn[aria-disabled="true"] {
+        border-color: var(--border);
+        background: var(--surface-sunken);
+        color: var(--fg-disabled);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .icon-btn {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--control-sm);
+        height: var(--control-sm);
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .icon-btn[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        background: transparent;
+        cursor: not-allowed;
+      }
+      .badge {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 6px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge.mono {
+        font-family: var(--font-mono);
+        font-weight: 400;
+      }
+      .badge-info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge-success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .spinner {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+      .switch {
+        position: relative;
+        flex: none;
+        width: 30px;
+        height: 18px;
+        border: 0;
+        border-radius: var(--radius-full);
+        background: var(--switch-off);
+        cursor: pointer;
+        transition: background var(--duration-fast) var(--ease-out);
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--white);
+        box-shadow: var(--shadow-1);
+        transition: left var(--duration-base) var(--ease-out);
+      }
+      .switch[aria-checked="true"] {
+        background: var(--accent);
+      }
+      .switch[aria-checked="true"]::after {
+        left: 14px;
+      }
+      .alert {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--info-border);
+        border-radius: var(--radius-md);
+        background: var(--info-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .alert > .i {
+        margin-top: 2px;
+        color: var(--info-fg);
+      }
+      .alert b {
+        display: block;
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .alert-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+      }
+      .alert-warning > .i {
+        color: var(--warning-fg);
+      }
+      .alert-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+      }
+      .alert-danger > .i,
+      .alert-danger b {
+        color: var(--danger-fg);
+      }
+      .project-mark {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--mark);
+        color: var(--white);
+        font: 700 10px/1 var(--font-sans);
+      }
+
+      /* ---------- Toasts ---------- */
+      .toasts {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(400px, calc(100vw - 40px));
+      }
+      .toast {
+        display: flex;
+        gap: 10px;
+        padding: 12px 12px 12px 14px;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--success);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        animation: toast-in var(--duration-base) var(--ease-out);
+      }
+      .toast .i {
+        margin-top: 2px;
+        color: var(--success-fg);
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      /* ---------- This design's own parts ---------- */
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+      }
+      .stage-bar .seg {
+        flex: 0 1 auto;
+      }
+      .page {
+        min-width: 0;
+        container-type: inline-size;
+        container-name: page;
+      }
+      .decide {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px 22px;
+        padding: 16px 18px;
+        font: var(--type-body-sm);
+        color: var(--fg-2);
+      }
+      .decide .n {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: var(--accent-subtle);
+        color: var(--accent-subtle-fg);
+        font: 600 var(--text-xs) / 1 var(--font-sans);
+      }
+      .decide h3 {
+        margin: 2px 0 5px;
+        color: var(--fg-1);
+        font: var(--type-card-title);
+      }
+      .decide p {
+        margin: 0;
+      }
+      .decide .drawn b,
+      .decide .else b {
+        display: block;
+        margin-bottom: 3px;
+        color: var(--fg-3);
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+      }
+      .decide .else {
+        padding-left: 18px;
+        border-left: 1px solid var(--border);
+      }
+
+
+      /* ---------- The product's own Light and Dark (packages/ui/src/appearance/palettes) ---------- */
+      :root {
+        --teal-500: #14a38b;
+        --violet-500: #7c5cd6;
+        --chart-2: var(--blue-500);
+        --chart-3: var(--teal-500);
+        --chart-5: var(--violet-500);
+        --chart-6: var(--gray-400);
+        --chart-grid: var(--gray-100);
+        --fg-1: var(--gray-800);
+        --fg-2: var(--gray-500);
+        --fg-3: #7b7b75;
+        --border: var(--gray-100);
+        --border-subtle: #efefec;
+        --border-strong: var(--gray-150);
+      }
+      :root[data-palette="dark"] {
+        --bg: #161615;
+        --surface: #1d1d1b;
+        --surface-raised: #242422;
+        --surface-sunken: #131312;
+        --surface-hover: #222220;
+        --surface-selected: #2a2420;
+        --fg-1: #d9d9d5;
+        --fg-2: #9a9a94;
+        --fg-3: #85857f;
+        --border: #262624;
+        --border-subtle: #222220;
+        --border-strong: #33332f;
+        --control-hover: #262624;
+        --control-press: #2e2e2b;
+        --neutral-subtle: #242422;
+        --neutral-fg: #9a9a94;
+        --neutral-border: #2e2e2b;
+        --chart-6: var(--gray-500);
+        --chart-grid: var(--gray-800);
+      }
+
+      /* ---------- The Office around a drawing ---------- */
+      .office {
+        display: grid;
+        grid-template-columns: 56px minmax(0, 1fr);
+        width: 100%;
+        margin: 0 auto;
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+      }
+      .office[data-width="900"] {
+        max-width: 900px;
+      }
+      .office[data-width="390"] {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 390px;
+        border-radius: 26px;
+      }
+      .office .page {
+        grid-column: auto;
+      }
+      .rail {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+        padding: 14px 0;
+        border-right: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--fg-2);
+      }
+      .rail span {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-md);
+      }
+      .rail span.on {
+        background: var(--surface-raised);
+        box-shadow: 0 0 0 1px var(--border-strong);
+        color: var(--fg-1);
+      }
+      .office[data-width="390"] .rail {
+        display: none;
+      }
+      .crumbs {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        height: 44px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--border);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .crumbs b {
+        color: var(--fg-1);
+        font-weight: 500;
+      }
+      .inner {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 20px;
+      }
+      .head-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 16px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .head-row h2 {
+        margin: 0;
+        font: 600 20px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .head-row p {
+        margin: 3px 0 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .pick {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        height: 30px;
+        padding: 0 8px 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      select.pick {
+        padding-right: 6px;
+      }
+      .box {
+        min-width: 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .box-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+      .box-head h3 {
+        margin: 0;
+        font: var(--type-card-title);
+      }
+      .box-head .cap {
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .box-head .tools {
+        margin-left: auto;
+      }
+      .box-body {
+        padding: 16px;
+      }
+      .quiet {
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .lead {
+        margin: 0;
+        max-width: 78ch;
+        font: 500 15px/1.5 var(--font-sans);
+      }
+      .lead + .quiet {
+        margin: 4px 0 0;
+      }
+      .switch-row {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        font: var(--type-body-sm);
+      }
+      .nowrap {
+        white-space: nowrap;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- The window ---------- */
+      .backdrop {
+        padding: 28px 24px;
+        background: var(--backdrop);
+      }
+      .office[data-width="390"] .backdrop {
+        padding: 0;
+      }
+      .window {
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-3);
+      }
+      .office[data-width="390"] .window {
+        border: 0;
+        border-radius: 0;
+      }
+      .window-head,
+      .window-foot {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 18px;
+      }
+      .window-head {
+        border-bottom: 1px solid var(--border);
+      }
+      .window-head h2 {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        font: var(--type-section-title);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .window-foot {
+        justify-content: flex-end;
+        border-top: 1px solid var(--border);
+        background: var(--surface-sunken);
+      }
+      .window-body {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 18px;
+      }
+
+      /* ---------- What a Task was doing: one look per kind ---------- */
+      .k-working {
+        background: var(--info);
+      }
+      .k-retrying {
+        background: repeating-linear-gradient(
+          135deg,
+          var(--info) 0 4px,
+          color-mix(in oklab, var(--info) 38%, var(--surface)) 4px 8px
+        );
+      }
+      .k-you {
+        background: var(--warning);
+        box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--warning) 55%, var(--gray-950));
+      }
+      .k-consultant {
+        background: repeating-linear-gradient(
+          90deg,
+          var(--chart-3) 0 3px,
+          color-mix(in oklab, var(--chart-3) 30%, var(--surface)) 3px 6px
+        );
+      }
+      .k-queued {
+        border: 1.5px dashed var(--fg-3);
+        background: var(--surface);
+      }
+      .k-paused {
+        background: repeating-linear-gradient(
+          0deg,
+          var(--chart-6) 0 2px,
+          color-mix(in oklab, var(--chart-6) 22%, var(--surface)) 2px 5px
+        );
+      }
+      .k-none {
+        border: 1px solid var(--border-strong);
+        background: repeating-linear-gradient(
+          45deg,
+          var(--border-strong) 0 1.5px,
+          transparent 1.5px 6px
+        );
+      }
+      .k-planning {
+        border: 1.5px solid var(--chart-5);
+        background: radial-gradient(var(--chart-5) 1px, transparent 1.4px) 0 0 / 5px 5px var(--surface);
+      }
+      .swatch {
+        display: inline-block;
+        flex: none;
+        width: 16px;
+        height: 12px;
+        border-radius: 3px;
+      }
+
+      /* ---------- Totals ---------- */
+      .totals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .total {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1px 8px;
+        align-items: center;
+        min-width: 132px;
+        padding: 8px 12px 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        text-align: left;
+        cursor: pointer;
+      }
+      .total:hover {
+        background: var(--surface-hover);
+      }
+      .total[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--surface-selected);
+      }
+      .total span:nth-of-type(2) {
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .total b {
+        grid-column: 2;
+        font: 600 15px/1.3 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .total b small {
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+
+      /* ---------- Timeline ---------- */
+      .with-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 292px;
+        gap: 20px;
+        align-items: start;
+      }
+      .lanes {
+        position: relative;
+        min-width: 0;
+      }
+      .lane {
+        display: grid;
+        grid-template-columns: 158px minmax(0, 1fr);
+        align-items: center;
+        min-height: 44px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .lane.whole {
+        min-height: 54px;
+        border-top: 0;
+      }
+      .lane-name {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 0 8px;
+        align-items: center;
+        padding-right: 10px;
+        font: var(--type-label);
+      }
+      .lane-name small {
+        grid-column: 2;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .track {
+        position: relative;
+        align-self: stretch;
+        min-height: 44px;
+      }
+      .axis {
+        display: grid;
+        grid-template-columns: 158px minmax(0, 1fr);
+        height: 26px;
+      }
+      .axis > div {
+        position: relative;
+      }
+      .tick {
+        position: absolute;
+        top: 4px;
+        color: var(--fg-2);
+        font: 400 11px/1.4 var(--font-mono);
+        white-space: nowrap;
+        transform: translateX(-50%);
+      }
+      .tick.first {
+        transform: none;
+      }
+      .tick.last {
+        transform: translateX(-100%);
+      }
+      .tick.day {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .grid {
+        position: absolute;
+        inset: 0 0 0 158px;
+        pointer-events: none;
+      }
+      .grid i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--chart-grid);
+      }
+      .grid i.day {
+        background: var(--fg-3);
+        opacity: 0.55;
+      }
+      .grid i.now {
+        width: 2px;
+        background: var(--accent);
+      }
+      .grid i.picked {
+        width: auto;
+        border-right: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+        border-left: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+        background: color-mix(in oklab, var(--accent) 7%, transparent);
+      }
+      .now-tag {
+        position: absolute;
+        top: 3px;
+        right: 0;
+        padding: 1px 6px;
+        border-radius: var(--radius-sm);
+        background: var(--accent);
+        color: var(--white);
+        font: 600 11px/1.5 var(--font-sans);
+      }
+      .bar {
+        position: absolute;
+        top: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 20px;
+        min-width: 3px;
+        padding: 0;
+        overflow: hidden;
+        border: 0;
+        border-radius: 3px;
+        cursor: pointer;
+        transform: translateY(-50%);
+        transition: opacity var(--duration-fast) var(--ease-out);
+      }
+      .bar.k-queued {
+        border: 1.5px dashed var(--fg-3);
+      }
+      .bar.k-none {
+        border: 1px solid var(--border-strong);
+      }
+      .bar.k-planning {
+        border: 1.5px solid var(--chart-5);
+      }
+      .whole .bar {
+        height: 28px;
+        border-radius: 0;
+      }
+      .whole .bar:first-child {
+        border-radius: 5px 0 0 5px;
+      }
+      .whole .bar:last-child {
+        border-radius: 0 5px 5px 0;
+      }
+      .bar.dim {
+        opacity: 0.22;
+      }
+      .bar.on {
+        z-index: 2;
+        outline: 2px solid var(--fg-1);
+        outline-offset: 1px;
+      }
+      .bar span {
+        padding: 1px 6px;
+        border-radius: 3px;
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 500 11px/1.35 var(--font-sans);
+        white-space: nowrap;
+      }
+      .bar.folded::before,
+      .bar.folded::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        width: 3px;
+        background: var(--surface);
+        transform: skewX(-14deg);
+      }
+      .bar.folded::before {
+        left: 7px;
+      }
+      .bar.folded::after {
+        right: 7px;
+      }
+      .also {
+        position: absolute;
+        bottom: 5px;
+        height: 4px;
+        border-radius: 2px;
+      }
+      .also.k-you {
+        box-shadow: none;
+      }
+      .mark {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--border-strong);
+        border-radius: 50%;
+        background: var(--surface);
+        color: var(--fg-3);
+      }
+      .mark .i {
+        width: 11px;
+        height: 11px;
+        stroke-width: 3;
+      }
+      .mark.gate {
+        width: 17px;
+        height: 17px;
+        margin: 1.5px;
+        border-radius: 4px;
+        transform: rotate(45deg);
+      }
+      .mark.gate .i {
+        transform: rotate(-45deg);
+      }
+      .mark.done {
+        border-color: var(--success);
+        background: var(--success);
+        color: var(--white);
+      }
+      .mark.now {
+        border-color: var(--info);
+        color: var(--info);
+      }
+      .mark.wait {
+        border-color: var(--warning);
+        background: var(--warning);
+        color: var(--gray-950);
+      }
+
+      /* ---------- The panel beside a chart ---------- */
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface-sunken);
+      }
+      .panel h4 {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0;
+        font: var(--type-card-title);
+      }
+      .panel .big {
+        font: 600 22px/1.2 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .panel p {
+        margin: 0;
+        font: var(--type-body-sm);
+      }
+      .panel dl {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 6px 14px;
+        margin: 0;
+        font: var(--type-body-sm);
+      }
+      .panel dt {
+        color: var(--fg-2);
+      }
+      .panel dd {
+        margin: 0;
+      }
+      .panel ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .panel li {
+        display: flex;
+        gap: 10px;
+        justify-content: space-between;
+        padding: 5px 0;
+        border-top: 1px solid var(--border);
+        font: var(--type-body-sm);
+      }
+      .panel .step {
+        flex: none;
+        display: flex;
+        gap: 4px;
+        align-items: center;
+        margin-left: auto;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+
+      /* ---------- Tables ---------- */
+      .table-box {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font: var(--type-body-sm);
+      }
+      th,
+      td {
+        padding: 7px 12px;
+        border-top: 1px solid var(--border-subtle);
+        text-align: left;
+        white-space: nowrap;
+      }
+      thead th {
+        border-top: 0;
+        background: var(--surface-sunken);
+        color: var(--fg-2);
+        font: var(--type-caption);
+        font-weight: 500;
+      }
+      th.r,
+      td.r {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td .swatch {
+        margin-right: 8px;
+        vertical-align: -1px;
+      }
+
+      /* ---------- The Pipeline rail with the strip ---------- */
+      .stages {
+        display: flex;
+        padding: 14px 16px 12px;
+        overflow-x: auto;
+      }
+      .stage {
+        position: relative;
+        flex: 1 0 128px;
+        padding-right: 12px;
+        font: var(--type-caption);
+        color: var(--fg-2);
+      }
+      .stage::before {
+        content: "";
+        position: absolute;
+        top: 9px;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background: var(--success);
+      }
+      .stage.ahead::before {
+        background: repeating-linear-gradient(90deg, var(--border-strong) 0 5px, transparent 5px 9px);
+      }
+      .stage:last-child::before {
+        display: none;
+      }
+      .stage .mark {
+        position: relative;
+        margin-bottom: 8px;
+      }
+      .stage .mark.gate {
+        margin: 1.5px 1.5px 9.5px;
+      }
+      .stage b {
+        display: block;
+        color: var(--fg-1);
+        font: var(--type-label);
+      }
+      .strip {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 9px 16px;
+        align-items: center;
+        padding: 12px 16px 14px;
+        border-top: 1px solid var(--border-subtle);
+        font: var(--type-body-sm);
+      }
+      .strip-words {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 16px;
+        align-items: center;
+      }
+      .strip-words span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .strip-words b {
+        font-weight: 600;
+      }
+      .strip-bar {
+        display: flex;
+        grid-column: 1 / -1;
+        height: 12px;
+        overflow: hidden;
+        border-radius: 4px;
+      }
+      .strip-bar i {
+        min-width: 2px;
+      }
+      .strip-bar .k-queued {
+        border-width: 1px;
+      }
+
+      /* ---------- Phone's list of stretches ---------- */
+      .stretches {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .stretches > li > button {
+        display: grid;
+        grid-template-columns: 44px 12px minmax(0, 1fr) auto;
+        gap: 0 10px;
+        align-items: stretch;
+        width: 100%;
+        min-height: 48px;
+        padding: 0;
+        border: 0;
+        background: none;
+        text-align: left;
+        cursor: pointer;
+      }
+      .stretches .at {
+        padding-top: 7px;
+        color: var(--fg-2);
+        font: 400 11px/1.5 var(--font-mono);
+      }
+      .stretches .pillar {
+        margin: 2px 0;
+        border-radius: 3px;
+      }
+      .stretches .what {
+        align-self: start;
+        padding: 5px 0;
+        font: var(--type-label);
+      }
+      .stretches .what small {
+        display: block;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .stretches .long {
+        padding-top: 5px;
+        font: 600 13px/1.4 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .stretches .day {
+        padding: 10px 0 4px;
+        font: 600 12px/1.4 var(--font-sans);
+      }
+      .stretches [aria-expanded="true"] {
+        border-radius: var(--radius-md);
+        background: var(--surface-selected);
+      }
+      .stretches .panel {
+        margin: 4px 0 10px;
+      }
+
+      /* ---------- Pipeline heat ---------- */
+      .heat-key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .heat-key > span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .h0 {
+        --heat: 0%;
+      }
+      .h1 {
+        --heat: 14%;
+      }
+      .h2 {
+        --heat: 28%;
+      }
+      .h3 {
+        --heat: 46%;
+      }
+      .h4 {
+        --heat: 66%;
+      }
+      .chip {
+        width: 18px;
+        height: 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: 3px;
+        background: color-mix(in oklab, var(--accent) var(--heat, 0%), var(--surface));
+      }
+      .chip.few {
+        border-style: dashed;
+        background: var(--surface);
+      }
+      .flow-box {
+        overflow-x: auto;
+      }
+      .flow {
+        position: relative;
+        width: 924px;
+        height: 424px;
+        margin: 0 auto;
+      }
+      .flow svg.lines {
+        position: absolute;
+        inset: 0;
+      }
+      .flow .route {
+        fill: none;
+        stroke: color-mix(in oklab, var(--fg-2) 62%, var(--surface));
+      }
+      .flow .route.back {
+        stroke: color-mix(in oklab, var(--fg-2) 40%, var(--surface));
+      }
+      .flow .tip {
+        fill: color-mix(in oklab, var(--fg-2) 62%, var(--surface));
+      }
+      .flow .tip.back {
+        fill: color-mix(in oklab, var(--fg-2) 40%, var(--surface));
+      }
+      .flow .route.lit {
+        stroke: var(--fg-1);
+      }
+      .flow .tip.lit {
+        fill: var(--fg-1);
+        stroke: none;
+      }
+      .flow .count {
+        position: absolute;
+        padding: 1px 6px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-full);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 500 11px/1.4 var(--font-sans);
+        white-space: nowrap;
+        transform: translate(-50%, -50%);
+      }
+      .flow .count.bare {
+        border-color: transparent;
+        background: none;
+      }
+      .node {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        width: 140px;
+        height: 96px;
+        padding: 9px 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: color-mix(in oklab, var(--accent) var(--heat, 0%), var(--surface));
+        box-shadow: var(--shadow-1);
+        text-align: left;
+        cursor: pointer;
+      }
+      .node.few {
+        border-style: dashed;
+      }
+      .node.on {
+        outline: 2px solid var(--fg-1);
+        outline-offset: 2px;
+      }
+      .node .name {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        font: 600 12.5px/1.3 var(--font-sans);
+        white-space: nowrap;
+      }
+      .node .name .i {
+        width: 13px;
+        height: 13px;
+      }
+      .node .rate {
+        font: 600 19px/1.2 var(--font-sans);
+        font-variant-numeric: tabular-nums;
+      }
+      .node .rate small,
+      .node .under {
+        color: color-mix(in oklab, var(--fg-1) 82%, transparent);
+        font: 400 11.5px/1.35 var(--font-sans);
+      }
+      .meter {
+        display: inline-flex;
+        gap: 2px;
+      }
+      .meter i {
+        width: 9px;
+        height: 5px;
+        border: 1px solid color-mix(in oklab, var(--fg-1) 55%, transparent);
+        border-radius: 1.5px;
+      }
+      .meter i.full {
+        background: var(--fg-1);
+      }
+      .heat-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .heat-list .node {
+        position: static;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 10px;
+        width: 100%;
+        height: auto;
+        padding: 11px 12px;
+      }
+      .heat-list .node .rate {
+        text-align: right;
+      }
+      .heat-list .node .meter {
+        align-self: center;
+        justify-self: end;
+      }
+      .heat-list .node .routes {
+        grid-column: 1 / -1;
+        margin-top: 4px;
+        font: 400 11.5px/1.5 var(--font-sans);
+      }
+
+      /* ---------- Estimates against tokens used ---------- */
+      .verdicts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .verdict {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 2px 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .verdict svg {
+        margin-top: 3px;
+      }
+      .verdict b {
+        font: var(--type-card-title);
+      }
+      .verdict span {
+        grid-column: 2;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .scatter {
+        position: relative;
+        width: 100%;
+      }
+      .scatter svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .scatter text {
+        fill: var(--fg-2);
+        font: 400 11px/1 var(--font-sans);
+      }
+      .scatter .zone {
+        fill: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+      }
+      .dot {
+        cursor: pointer;
+      }
+      .learnt {
+        fill: var(--chart-2);
+        stroke: var(--surface);
+        stroke-width: 1.5;
+      }
+      .planner {
+        fill: var(--surface);
+        stroke: var(--chart-5);
+        stroke-width: 2.2;
+      }
+      .ring {
+        fill: none;
+        stroke: var(--fg-1);
+        stroke-width: 2;
+      }
+      .ghost {
+        padding: 12px 16px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-card);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 6px 0;
+      }
+      .skeleton i {
+        height: 18px;
+        border-radius: 4px;
+        background: var(--control-press);
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton i {
+          animation: none;
+        }
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        align-items: center;
+        padding: 44px 16px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        text-align: center;
+      }
+      .empty b {
+        color: var(--fg-1);
+        font: var(--type-card-title);
+      }
+      .empty span {
+        max-width: 56ch;
+      }
+
+      /* ---------- How they fit ---------- */
+      .fit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .fit-grid .box-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font: var(--type-body-sm);
+      }
+      .fit-grid p {
+        margin: 0;
+        color: var(--fg-2);
+      }
+      .fit-grid p b {
+        color: var(--fg-1);
+      }
+      .order {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .order li {
+        display: grid;
+        grid-template-columns: 26px 210px minmax(0, 1fr);
+        gap: 4px 12px;
+        padding: 12px 16px;
+        border-top: 1px solid var(--border-subtle);
+        font: var(--type-body-sm);
+      }
+      .order li:first-child {
+        border-top: 0;
+      }
+      .order .n {
+        color: var(--accent-subtle-fg);
+        font-weight: 600;
+      }
+      .order p {
+        margin: 0;
+        color: var(--fg-2);
+      }
+
+      /* ---------- Narrow ---------- */
+      @container page (max-width: 1000px) {
+        .with-panel {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .flow {
+          zoom: 0.8;
+        }
+      }
+      @container page (max-width: 480px) {
+        .inner,
+        .window-body {
+          padding: 14px;
+        }
+        .crumbs {
+          padding: 0 14px;
+        }
+        .total {
+          flex: 1 1 calc(50% - 4px);
+          min-width: 0;
+        }
+        .verdicts {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .box-head .tools {
+          margin-left: 0;
+        }
+        .strip {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        th:first-child,
+        td:first-child {
+          position: sticky;
+          left: 0;
+          min-width: 132px;
+          white-space: normal;
+          border-right: 1px solid var(--border-subtle);
+          background: var(--surface);
+        }
+        .stage {
+          flex-basis: 128px;
+        }
+        .btn,
+        .pick {
+          min-height: 44px;
+        }
+      }
+      @media (max-width: 900px) {
+        .fit-grid,
+        .decide {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .decide .else {
+          padding-left: 0;
+          border-left: 0;
+        }
+        .order li {
+          grid-template-columns: 26px minmax(0, 1fr);
+        }
+        .order p {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </symbol>
+        <symbol id="i-pencil" viewBox="0 0 24 24">
+          <path
+            d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"
+          />
+          <path d="m15 5 4 4" />
+        </symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24">
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 24 24">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </symbol>
+        <symbol id="i-alert-circle" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24">
+          <path d="M5 12h14" />
+          <path d="M12 5v14" />
+        </symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z" />
+        </symbol>
+        <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol>
+        <symbol id="i-list" viewBox="0 0 24 24">
+          <path d="m3 17 2 2 4-4" />
+          <path d="m3 7 2 2 4-4" />
+          <path d="M13 6h8" />
+          <path d="M13 12h8" />
+          <path d="M13 18h8" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24">
+          <path d="M9 5v14" />
+          <path d="M15 5v14" />
+        </symbol>
+        <symbol id="i-flask" viewBox="0 0 24 24">
+          <path
+            d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"
+          />
+          <path d="M6.453 15h11.094" />
+          <path d="M8.5 2h7" />
+        </symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="5" y="5" rx="2" />
+        </symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect width="14" height="14" x="8" y="8" rx="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect width="18" height="11" x="3" y="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path
+            d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+          />
+          <path d="m9 12 2 2 4-4" />
+        </symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24">
+          <path d="M5 22h14" />
+          <path d="M5 2h14" />
+          <path d="M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22" />
+          <path d="M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2" />
+        </symbol>
+        <symbol id="i-siren" viewBox="0 0 24 24">
+          <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+          <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          <path d="M21 12h1" />
+          <path d="M18.5 4.5 18 5" />
+          <path d="M2 12h1" />
+          <path d="M12 2v1" />
+          <path d="m4.93 4.93.71.71" />
+        </symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24">
+          <path d="m12 14 4-4" />
+          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+        </symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24">
+          <path d="M21 4h-7" />
+          <path d="M10 4H3" />
+          <path d="M21 12h-9" />
+          <path d="M8 12H3" />
+          <path d="M21 20h-5" />
+          <path d="M12 20H3" />
+          <path d="M14 2v4" />
+          <path d="M8 10v4" />
+          <path d="M16 18v4" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2" /></symbol>
+        <symbol id="i-board" viewBox="0 0 24 24">
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M8 7v7" />
+          <path d="M12 7v4" />
+          <path d="M16 7v9" />
+        </symbol>
+        <symbol id="i-bulb" viewBox="0 0 24 24">
+          <path
+            d="M15 14c.2-1 .7-1.7 1.5-2.5A5 5 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+          />
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+        </symbol>
+        <symbol id="i-flag" viewBox="0 0 24 24">
+          <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+          <path d="M4 22v-7" />
+        </symbol>
+        <symbol id="i-route" viewBox="0 0 24 24">
+          <circle cx="6" cy="19" r="3" />
+          <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+          <circle cx="18" cy="5" r="3" />
+        </symbol>
+        <symbol id="i-pull" viewBox="0 0 24 24">
+          <circle cx="18" cy="18" r="3" />
+          <circle cx="6" cy="6" r="3" />
+          <path d="M13 6h3a2 2 0 0 1 2 2v7" />
+          <path d="M6 9v12" />
+        </symbol>
+        <symbol id="i-ci" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="m10 8 6 4-6 4z" />
+        </symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24">
+          <path d="M8 2v4" />
+          <path d="M16 2v4" />
+          <rect width="18" height="18" x="3" y="4" rx="2" />
+          <path d="M3 10h18" />
+        </symbol>
+        <symbol id="i-archive" viewBox="0 0 24 24">
+          <rect width="20" height="5" x="2" y="3" rx="1" />
+          <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path
+            d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+          />
+        </symbol>
+        <symbol id="i-people" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        </symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="M8 17v-3" />
+          <path d="M13 17V9" />
+          <path d="M18 17V5" />
+        </symbol>
+      </defs>
+    </svg>
+    <main class="doc">
+      <header class="doc-head">
+        <div>
+          <h1>Three charts: the Timeline, Pipeline heat, Estimates against tokens used</h1>
+          <p>
+            Where a Task’s hours went, which Stage to fix, and whether the Usage estimates can be
+            trusted. The rules are in <code>docs/spec/2.1.8-timeline.md</code>,
+            <code>2.11.4-pipeline-heat.md</code> and <code>2.11.2-tokens-and-cost.md</code>. Where a
+            drawing and a screen page differ, the screen page wins. Names and numbers are made up.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="doc-control">
+            <span class="doc-control-label">Width</span>
+            <div class="seg" role="group" aria-label="Width">
+              <button type="button" data-set="width=wide">Wide</button
+              ><button type="button" data-set="width=900">900</button
+              ><button type="button" data-set="width=390">Phone</button>
+            </div>
+          </div>
+          <div class="doc-control">
+            <span class="doc-control-label">Palette</span>
+            <div class="seg" role="group" aria-label="Palette">
+              <button type="button" data-set="palette=light">Light</button
+              ><button type="button" data-set="palette=dark">Dark</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <nav class="views" role="tablist" aria-label="Charts">
+        <button type="button" role="tab" data-view="timeline"><span class="num">1</span>Timeline</button
+        ><button type="button" role="tab" data-view="heat"><span class="num">2</span>Pipeline heat</button
+        ><button type="button" role="tab" data-view="estimates"><span class="num">3</span>Estimates</button
+        ><button type="button" role="tab" data-view="fit"><span class="num">4</span>How they fit</button
+        ><button type="button" role="tab" class="notes-tab" data-view="notes">To decide</button>
+      </nav>
+      <section class="view" id="view" role="tabpanel"></section>
+    </main>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const state = {
+          view: "timeline",
+          width: "wide",
+          palette: "light",
+          place: "window",
+          case: "day",
+          start: "2",
+          fold: "",
+          planning: "off",
+          table: "off",
+          kind: "",
+          picked: "",
+          heatcase: "many",
+          range: "90",
+          stages: "all",
+          stage: "implement",
+          heattable: "off",
+          estcase: "many",
+          dot: "",
+          esttable: "off",
+        };
+
+        /* ---------- Small pieces ---------- */
+        const icon = (name, size) =>
+          `<svg class="i${size ? ` s${size}` : ""}" aria-hidden="true"><use href="#i-${name}" /></svg>`;
+        const acts = (options) =>
+          `${options.set ? ` data-set="${options.set}"` : ""}${options.toast ? ` data-toast="${options.toast}"` : ""}`;
+        const button = (label, options = {}) =>
+          `<button type="button" class="btn btn-${options.look || "secondary"}"${acts(options)}>${options.icon ? icon(options.icon) : ""}${label}</button>`;
+        const choose = (key, options, label) =>
+          `<div class="seg" role="group" aria-label="${label}">${options.map(([value, text]) => `<button type="button" data-set="${key}=${value}" aria-pressed="${state[key] === value}">${text}</button>`).join("")}</div>`;
+        const stageBar = (caption, controls) =>
+          `<div class="stage-bar">${controls || ""}<p class="stage-caption">${caption}</p></div>`;
+        const pickList = (key, options, label) =>
+          `<select class="pick" data-pick="${key}" aria-label="${label}">${options.map(([value, text]) => `<option value="${value}"${state[key] === value ? " selected" : ""}>${text}</option>`).join("")}</select>`;
+        const flip = (key, label, on = state[key] === "on") =>
+          `<span class="switch-row"><button type="button" class="switch" role="switch" aria-checked="${on}" aria-label="${label}" data-set="${key}=${on ? "off" : "on"}"></button>${label}</span>`;
+        const alert = (tone, title, text, action) =>
+          `<div class="alert alert-${tone}">${icon(tone === "danger" ? "alert-circle" : "info")}<div class="grow"><b>${title}</b>${text}${action ? `<div style="margin-top:9px">${action}</div>` : ""}</div></div>`;
+        const skeleton = (widths) =>
+          `<div class="skeleton" role="status" aria-label="Loading">${widths.map((w) => `<i style="width:${w}%"></i>`).join("")}</div>`;
+        const empty = (title, text) =>
+          `<div class="empty">${icon("chart", 16)}<b>${title}</b><span>${text}</span></div>`;
+        const office = (crumbs, body, on = "board") =>
+          `<div class="office" data-width="${state.width}"><div class="rail" aria-hidden="true">${["activity", "board", "folder", "people", "chart"].map((name) => `<span class="${name === on ? "on" : ""}">${icon(name, 16)}</span>`).join("")}</div><div class="page"><div class="crumbs">${crumbs}</div>${body}</div></div>`;
+        const phone = () => state.width === "390";
+        const tasksWord = (n) => `${n} ${n === 1 ? "Task" : "Tasks"}`;
+        const long = (minutes) => {
+          const m = Math.round(minutes);
+          const days = Math.floor(m / 1440),
+            hours = Math.floor((m % 1440) / 60),
+            rest = m % 60;
+          if (days) return hours ? `${days} d ${hours} h` : `${days} d`;
+          if (hours) return rest ? `${hours} h ${rest} min` : `${hours} h`;
+          return `${rest} min`;
+        };
+        const share = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+        /* ---------- Timeline: the kinds and the Tasks drawn ---------- */
+        const kinds = {
+          planning: "Planning",
+          working: "Working",
+          retrying: "Retrying",
+          you: "Waiting on you",
+          consultant: "With a Consultant",
+          queued: "Queued",
+          paused: "Paused",
+          none: "No record",
+        };
+        const runs = (kind) => kind === "working" || kind === "retrying";
+        const stagesKnown = {
+          queue: ["In the queue", ""],
+          planning: ["Planning", ""],
+          implement: ["Implement", "agent"],
+          tests: ["Tests", "script"],
+          review: ["Review &amp; fix", "agent"],
+          gate: ["Your review", "gate"],
+          publish: ["Publish", "publish"],
+          resolve: ["Resolve", "agent"],
+          again: ["Test after Resolve", "script"],
+        };
+        /* [Stage, kind, minutes, round, what happened, details] */
+        const cases = {
+          day: {
+            title: "Sort the Archived table by when it ended",
+            began: Date.UTC(2026, 11, 22, 9, 12),
+            stretches: [
+              ["queue", "queued", 18, 0, "Two Tasks were ahead of it, and every desk was taken."],
+              ["implement", "working", 14, 1, "Done. Went on to Tests."],
+              ["tests", "working", 3, 1, "Failed: 2 tests. Went back to Implement."],
+              ["implement", "retrying", 5, 2, "Asked you a Decision."],
+              ["implement", "you", 47, 2, "The Decision “Which date does a Dropped Task sort by?”", { open: "Open the Decision" }],
+              ["implement", "retrying", 4, 2, "Went on after your answer. Went on to Tests."],
+              ["tests", "retrying", 3, 2, "Passed. Went on to Review &amp; fix."],
+              ["review", "working", 6, 1, "Done, with 2 fixes. Went on to Your review."],
+              ["gate", "you", 199, 1, "You sent it back to Implement.", { open: "Open run in Stage history" }],
+              ["implement", "retrying", 4, 3, "Its turn was refused: the engine’s 5-hour window was used up."],
+              ["implement", "paused", 30, 3, "The 5-hour window of Claude was used up until 14:45."],
+              ["implement", "retrying", 2, 3, "Went on by itself after the reset. Went on to Tests."],
+              ["tests", "retrying", 3, 3, "Passed. Went on to Review &amp; fix."],
+              ["review", "retrying", 3, 2, "Done, with nothing to fix. Went on to Your review."],
+              ["gate", "you", 28, 2, "You let it continue to Publish."],
+              ["publish", "working", 3, 1, "Published: pull request #318 merged."],
+            ],
+          },
+          nights: {
+            title: "Move the run environments to one network",
+            began: Date.UTC(2026, 11, 14, 15, 50),
+            stretches: [
+              ["implement", "working", 22, 1, "Done. Went on to Tests."],
+              ["tests", "working", 4, 1, "Passed. Went on to Review &amp; fix."],
+              ["review", "working", 9, 1, "Done. Went on to Your review."],
+              ["gate", "you", 1000, 1, "You sent it back to Implement."],
+              ["implement", "retrying", 11, 2, "Done. Went on to Tests."],
+              ["tests", "retrying", 4, 2, "Passed. Went on to Review &amp; fix."],
+              ["review", "retrying", 7, 2, "Done. Went on to Your review."],
+              ["gate", "you", 35, 2, "You sent it back to Implement."],
+              ["implement", "retrying", 8, 3, "Asked you a Decision."],
+              ["implement", "you", 10, 3, "The Decision “Keep the old network for a week?”", { open: "Open the Decision" }],
+              ["implement", "paused", 1320, 3, "You parked it.", { also: ["you", "The Decision was open the whole time."] }],
+              ["implement", "you", 10, 3, "The same Decision, after you unparked it.", { open: "Open the Decision" }],
+              ["implement", "retrying", 12, 3, "Went on after your answer. Went on to Tests."],
+              ["tests", "retrying", 4, 3, "Passed. Went on to Review &amp; fix."],
+              ["review", "retrying", 5, 3, "Done. Went on to Your review."],
+              ["gate", "you", 21, 3, "You let it continue to Publish."],
+              ["publish", "working", 3, 1, "Published to main."],
+            ],
+          },
+          running: {
+            title: "Show a Server’s disk use on its page",
+            began: Date.UTC(2026, 11, 29, 9, 5),
+            now: true,
+            stretches: [
+              ["queue", "queued", 25, 0, "Its Project was at its limit of 2 Tasks."],
+              ["implement", "working", 18, 1, "Done. Went on to Tests."],
+              ["tests", "queued", 6, 1, "It waited for a run environment."],
+              ["tests", "working", 4, 1, "Passed. Went on to Review &amp; fix."],
+              ["review", "working", 7, 1, "Done. Went on to Your review."],
+              ["gate", "you", 26, 1, "You let it continue to Publish."],
+              ["publish", "working", 2, 1, "Conflict with main. Went on to Resolve."],
+              ["resolve", "working", 5, 1, "Asked the CTO which side to keep."],
+              ["resolve", "consultant", 9, 1, "A Consultation with Marta, the CTO.", { open: "Open the Consultation" }],
+              ["resolve", "working", 6, 1, "Went on with the answer. Went on to Test after Resolve."],
+              ["again", "working", 4, 1, "Running now."],
+            ],
+          },
+          "over-1": {
+            title: "Read a Task’s files without its worktree",
+            began: Date.UTC(2026, 11, 27, 13, 20),
+            stretches: [
+              ["implement", "working", 35, 1, "Done. Went on to Tests."],
+              ["tests", "working", 3, 1, "Failed: 6 tests. Went back to Implement."],
+              ["implement", "retrying", 22, 2, "Done. Went on to Tests."],
+              ["tests", "retrying", 3, 2, "Failed: 6 tests. Went back to Implement."],
+              ["implement", "retrying", 19, 3, "You paused it."],
+              ["implement", "paused", 38, 3, "You paused it, then started it over."],
+            ],
+          },
+          "over-2": {
+            title: "Read a Task’s files without its worktree",
+            began: Date.UTC(2026, 11, 27, 15, 20),
+            stretches: [
+              ["implement", "working", 20, 1, "Done. Went on to Tests."],
+              ["tests", "working", 3, 1, "Passed. Went on to Your review."],
+              ["gate", "you", 41, 1, "You let it continue to Publish."],
+              ["publish", "working", 2, 1, "Published to main."],
+            ],
+          },
+          older: {
+            title: "Keep the board’s scroll when a Task opens",
+            began: Date.UTC(2026, 6, 3, 10, 40),
+            stretches: [
+              ["implement", "working", 31, 1, "Done. Went on to Tests."],
+              ["tests", "none", 12, 1, "It stood still between Implement and Tests, and The Office didn’t keep why yet."],
+              ["tests", "working", 4, 1, "Passed. Went on to Review &amp; fix."],
+              ["review", "working", 9, 1, "Done. Went on to Your review."],
+              ["gate", "you", 88, 1, "You let it continue to Publish."],
+              ["publish", "working", 3, 1, "Published to main."],
+            ],
+          },
+        };
+        const planningOf = {
+          day: ["planning", "planning", 48, 0, "You and Olek, the Planner, wrote the Plan. It was Ready 22 min before it was queued.", { open: "Open the Planning Thread" }],
+        };
+        const sceneKey = () => (state.case === "over" ? `over-${state.start}` : state.case);
+        const clock = (at) => new Date(at).toISOString().slice(11, 16);
+        const dayOf = (at) =>
+          new Date(at).toLocaleDateString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+            timeZone: "UTC",
+          }).replace(",", "");
+        const sceneNow = () => {
+          const key = sceneKey();
+          const scene = cases[key] || cases.day;
+          let at = scene.began;
+          let list = scene.stretches.map(([stage, kind, minutes, round, what, more = {}]) => {
+            const stretch = { stage, kind, minutes, round, what, ...more, from: at, to: at + minutes * 60000 };
+            at = stretch.to;
+            return stretch;
+          });
+          const minutes = list.reduce((sum, stretch) => sum + stretch.minutes, 0);
+          if (state.planning === "on" && planningOf[key]) {
+            const [stage, kind, spent, round, what, more] = planningOf[key];
+            const from = scene.began - 70 * 60000;
+            list = [
+              { stage, kind, minutes: spent, round, what, ...more, from, to: from + spent * 60000 },
+              { stage: "", kind: "ready", minutes: 22, from: from + spent * 60000, to: scene.began },
+              ...list,
+            ];
+          }
+          const total = (kind) =>
+            list.filter((stretch) => stretch.kind === kind).reduce((sum, stretch) => sum + stretch.minutes, 0);
+          const fold = state.fold ? state.fold === "on" : minutes > 1440;
+          return { key, scene, list, minutes, total, fold, ended: at };
+        };
+        const foldable = (stretch) => !runs(stretch.kind) && stretch.minutes > 60;
+        const lay = ({ list, fold }) => {
+          const open = list.reduce((sum, s) => sum + (fold && foldable(s) ? 0 : s.minutes), 0);
+          const foldedAs = Math.max(open * 0.15, 8);
+          let at = 0;
+          const wide = list.map((s) => (fold && foldable(s) ? foldedAs : s.minutes));
+          const whole = wide.reduce((a, b) => a + b, 0);
+          list.forEach((s, index) => {
+            s.folded = fold && foldable(s);
+            s.x = (at / whole) * 100;
+            s.w = (wide[index] / whole) * 100;
+            at += wide[index];
+          });
+          return (time) => {
+            const s = list.find((one) => time >= one.from && time <= one.to) || list[list.length - 1];
+            return s.x + ((time - s.from) / (s.to - s.from)) * s.w;
+          };
+        };
+        const says = ({ total, minutes, scene }) => {
+          const ran = total("working") + total("retrying");
+          const waits = ["you", "consultant", "queued", "paused", "none"]
+            .map((kind) => [kind, total(kind)])
+            .sort((a, b) => b[1] - a[1]);
+          const [kind, most] = waits[0];
+          const so = scene.now ? " so far" : "";
+          const words = { you: "waiting on you", consultant: "with a Consultant", queued: "queued", paused: "paused", none: "with no record of why" };
+          return ran > minutes / 2
+            ? `Mostly working: its Stages ran for ${long(ran)} of ${long(minutes)}${so}.`
+            : most > minutes / 2
+              ? `Mostly ${words[kind]}: ${long(most)} of ${long(minutes)}${so}. Its Stages ran for ${long(ran)}.`
+              : `${long(minutes)}${so}. Its Stages ran for ${long(ran)}; it was ${words[kind]} for ${long(most)}${waits[1][1] ? ` and ${words[waits[1][0]]} for ${long(waits[1][1])}` : ""}.`;
+        };
+        const totalsList = ({ total, minutes }, pressable = true) =>
+          `<ul class="totals" aria-label="Where the time went">${Object.keys(kinds)
+            .filter((kind) => kind !== "planning" && total(kind))
+            .map(
+              (kind) =>
+                `<li style="display:contents"><button type="button" class="total" aria-pressed="${state.kind === kind}"${pressable ? ` data-set="kind=${state.kind === kind ? "" : kind}"` : ""}><span class="swatch k-${kind}"></span><span>${kinds[kind]}</span><b>${long(total(kind))} <small>${share(total(kind), minutes)}%</small></b></button></li>`,
+            )
+            .join("")}</ul>`;
+        const mark = (kind, look = "", name = "") =>
+          `<span class="mark ${kind === "gate" ? "gate" : ""} ${look}">${name ? icon(name) : ""}</span>`;
+        const endMark = (stage, now) =>
+          stage === "queue"
+            ? `<span style="color:var(--fg-2);display:grid;place-items:center">${icon("hourglass")}</span>`
+            : stage === "planning"
+              ? `<span style="color:var(--fg-2);display:grid;place-items:center">${icon("chat")}</span>`
+              : now
+                ? mark(stagesKnown[stage][1], "now", "")
+                : mark(stagesKnown[stage][1], "done", "check");
+        const pickedOf = (list) => {
+          const real = list.filter((s) => s.kind !== "ready");
+          const longest = real.reduce((a, b) => (b.minutes > a.minutes ? b : a));
+          const index = state.picked === "" ? real.indexOf(longest) : Math.min(Number(state.picked), real.length - 1);
+          return { real, index, stretch: real[index] };
+        };
+        const stretchPanel = ({ list, scene }) => {
+          const { real, index, stretch: s } = pickedOf(list);
+          const last = scene.now && index === real.length - 1;
+          return `<aside class="panel" aria-label="The stretch picked" aria-live="polite"><h4><span class="swatch k-${s.kind}"></span>${kinds[s.kind]}<span class="step">${index + 1} of ${real.length}<button type="button" class="icon-btn" aria-label="Earlier stretch" data-set="picked=${Math.max(0, index - 1)}">${icon("chev-left")}</button><button type="button" class="icon-btn" aria-label="Later stretch" data-set="picked=${Math.min(real.length - 1, index + 1)}">${icon("chev-right")}</button></span></h4><div class="big">${long(s.minutes)}${last ? " so far" : ""}</div><dl><dt>When</dt><dd>${clock(s.from)} to ${last ? "now" : clock(s.to)}${dayOf(s.from) === dayOf(s.to) ? "" : `, ${dayOf(s.to)}`}</dd><dt>Where</dt><dd>${stagesKnown[s.stage][0]}${s.round ? `, round ${s.round}` : ""}</dd></dl><p>${s.what}</p>${s.also ? `<p style="display:flex;gap:8px;align-items:center"><span class="swatch k-${s.also[0]}"></span><span><b>Also ${kinds[s.also[0]].toLowerCase()}.</b> ${s.also[1]}</span></p>` : ""}${s.stage === "queue" ? "" : `<div>${button(s.open || "Open run in Stage history", { toast: "Closes the Timeline and opens it on the Task page" })}</div>`}</aside>`;
+        };
+        const lanesOf = (view) => {
+          const { list, scene, fold, minutes } = view;
+          const place = lay(view);
+          const { real, stretch: picked } = pickedOf(list);
+          const pixels = state.width === "900" ? 640 : 880;
+          const bar = (s, whole) => {
+            const wide = (s.w / 100) * pixels;
+            const label = wide > 74 || s.folded ? `<span>${long(s.minutes)}</span>` : "";
+            return `<button type="button" tabindex="-1" class="bar k-${s.kind}${s.folded ? " folded" : ""}${state.kind && state.kind !== s.kind ? " dim" : ""}${s === picked && !whole ? " on" : ""}" style="left:${s.x}%;width:${s.w}%" data-set="picked=${real.indexOf(s)}" title="${kinds[s.kind]}, ${long(s.minutes)}, ${clock(s.from)} to ${clock(s.to)}" aria-label="${stagesKnown[s.stage][0]}: ${kinds[s.kind]}, ${long(s.minutes)}">${label}</button>`;
+          };
+          const also = (s) =>
+            s.also ? `<span class="also k-${s.also[0]}" style="left:${s.x}%;width:${s.w}%"></span>` : "";
+          /* Ticks: a round step that leaves room, none inside a folded stretch, days in bold. */
+          const first = list[0].from,
+            last = list[list.length - 1].to;
+          const open = list.reduce((sum, s) => sum + (s.folded ? 0 : s.minutes), 0);
+          const step = [5, 10, 15, 30, 60, 120, 180, 360, 720].find((m) => (m / Math.max(open, 1)) * pixels > 84) || 1440;
+          const ticks = [];
+          const lines = [];
+          const add = (at, text, day) => {
+            const x = place(at);
+            if (ticks.some((tick) => Math.abs(tick.x - x) * pixels < 7600 * (day ? 1 : 0.8))) return;
+            ticks.push({ x, text, day });
+          };
+          const many = dayOf(first) !== dayOf(last);
+          add(first, many ? `${dayOf(first)} ${clock(first)}` : clock(first), many);
+          list.forEach((s) => {
+            if (s.folded && many && dayOf(s.from) !== dayOf(s.to)) add(s.to, `${dayOf(s.to)} ${clock(s.to)}`, true);
+          });
+          if (!scene.now) add(last, clock(last), false);
+          for (let at = Math.ceil(first / (step * 60000)) * step * 60000; at < last; at += step * 60000) {
+            const inside = list.find((s) => at >= s.from && at <= s.to);
+            if (!inside.folded) {
+              if (scene.now && place(at) > 85) continue;
+              lines.push(`<i style="left:${place(at)}%"></i>`);
+              add(at, at % 86400000 ? clock(at) : dayOf(at), at % 86400000 === 0);
+            }
+          }
+          list.forEach((s) => {
+            if (dayOf(s.from) !== dayOf(s.to)) {
+              const midnights = [];
+              for (let at = Math.ceil(s.from / 86400000) * 86400000; at < s.to; at += 86400000) midnights.push(at);
+              midnights.forEach((at) => lines.push(`<i class="day" style="left:${place(at)}%"></i>`));
+            }
+          });
+          const stages = [...new Set(real.map((s) => s.stage))];
+          const lane = (stage) => {
+            const own = real.filter((s) => s.stage === stage);
+            const ran = own.filter((s) => runs(s.kind)).reduce((sum, s) => sum + s.minutes, 0);
+            const rounds = Math.max(...own.map((s) => s.round));
+            const now = scene.now && stage === real[real.length - 1].stage;
+            const under =
+              stage === "queue" || stage === "planning"
+                ? long(own.reduce((sum, s) => sum + s.minutes, 0))
+                : stage === "gate"
+                  ? `${rounds} ${rounds === 1 ? "round" : "rounds"}`
+                  : `${rounds} ${rounds === 1 ? "round" : "rounds"} · ${long(ran)}`;
+            return `<div class="lane"><div class="lane-name">${endMark(stage, now)}<span class="trunc">${stagesKnown[stage][0]}</span><small>${under}</small></div><div class="track">${own.map((s) => bar(s) + also(s)).join("")}</div></div>`;
+          };
+          return `<div class="lanes" tabindex="0" role="group" data-keys="picked" data-most="${real.length - 1}" aria-label="Timeline. Left and Right move between the stretches, Home and End go to the first and the last."><div class="axis"><span></span><div>${ticks
+            .map(
+              (tick) =>
+                `<span class="tick${tick.day ? " day" : ""}${tick.x < 1 ? " first" : tick.x > 96 ? " last" : ""}" style="left:${tick.x}%">${tick.text}</span>`,
+            )
+            .join("")}${scene.now ? '<span class="now-tag">Now 10:57</span>' : ""}</div></div><div style="position:relative"><div class="grid">${lines.join("")}<i class="picked" style="left:${picked.x}%;width:${picked.w}%"></i>${scene.now ? '<i class="now" style="right:0"></i>' : ""}</div><div class="lane whole"><div class="lane-name">${icon("activity", 16)}<span>The whole Task</span><small>${long(minutes)}${scene.now ? " so far" : ""}</small></div><div class="track">${list.map((s) => (s.kind === "ready" ? "" : bar(s, true))).join("")}</div></div>${stages.map(lane).join("")}</div>${fold && list.some((s) => s.folded) ? `<p class="quiet" style="margin:8px 0 0">Waits over an hour are folded and not to scale. A folded bar has two cuts and says how long it was.</p>` : ""}</div>`;
+        };
+        const stretchesOf = (view) => {
+          const { real, index } = pickedOf(view.list);
+          let day = "";
+          return `<ol class="stretches">${real
+            .map((s, at) => {
+              const shown = dayOf(s.from);
+              const heading = shown === day ? "" : `<li class="day">${shown}</li>`;
+              day = shown;
+              const tall = Math.round(30 + 15 * Math.log2(1 + s.minutes / 10));
+              return `${heading}<li><button type="button" aria-expanded="${at === index}" data-set="picked=${at}" style="min-height:${Math.max(48, tall)}px${state.kind && state.kind !== s.kind ? ";opacity:.35" : ""}"><span class="at">${clock(s.from)}</span><span class="pillar k-${s.kind}"></span><span class="what">${kinds[s.kind]}<small>${stagesKnown[s.stage][0]}${s.round > 1 ? `, round ${s.round}` : ""}</small></span><span class="long">${long(s.minutes)}</span></button>${at === index ? stretchPanel(view) : ""}</li>`;
+            })
+            .join("")}</ol>`;
+        };
+        const stretchTable = ({ list, scene }) =>
+          `<div class="table-box"><table><thead><tr><th>From</th><th>What</th><th>Stage</th><th class="r">Round</th><th class="r">How long</th><th>Also</th></tr></thead><tbody>${list
+            .filter((s) => s.kind !== "ready")
+            .map(
+              (s) =>
+                `<tr><td class="num">${dayOf(s.from)} ${clock(s.from)}</td><td><span class="swatch k-${s.kind}"></span>${kinds[s.kind]}</td><td>${stagesKnown[s.stage][0]}</td><td class="r">${s.round || ""}</td><td class="r">${long(s.minutes)}</td><td>${s.also ? kinds[s.also[0]] : ""}</td></tr>`,
+            )
+            .join("")}</tbody></table></div>`;
+        const notesOf = ({ key, scene, minutes }) => {
+          const notes = [];
+          if (state.case === "over")
+            notes.push(
+              `<div class="tools"><span class="quiet">Start</span>${choose("start", [["1", "1 of 2 · 27 Dec 13:20"], ["2", "2 of 2 · 27 Dec 15:20"]], "Start")}<span class="quiet">Started over by Przemek at 15:20. Each start has its own figures.</span></div>`,
+            );
+          if (key === "older")
+            notes.push(alert("info", "Part of this one wasn’t kept", "It ran before The Office kept when a Task joins the queue, so it begins at Start. What stood still for a reason nobody kept shows as No record."));
+          if (key === "day" && state.planning === "off")
+            notes.push(`<p class="quiet" style="margin:0">Planning took 48 min before that. It isn’t in these figures.</p>`);
+          return notes.join("");
+        };
+        const windowBody = () => {
+          if (state.case === "loading") return skeleton([46, 100, 82, 64, 90, 38]);
+          if (state.case === "error")
+            return alert("danger", "Couldn’t read this Task’s Timeline", "The Office didn’t answer. The Task itself isn’t affected.", button("Try again", { toast: "Reads it again" }));
+          const view = sceneNow();
+          const { scene, list, key } = view;
+          const foldOffered = list.some(foldable);
+          const range = scene.now
+            ? `${dayOf(scene.began)}, ${clock(scene.began)} until now`
+            : dayOf(scene.began) === dayOf(view.ended)
+              ? `${dayOf(scene.began)}, ${clock(scene.began)} to ${clock(view.ended)}`
+              : `${dayOf(scene.began)} ${clock(scene.began)} to ${dayOf(view.ended)} ${clock(view.ended)}`;
+          const controls = `<div class="tools">${foldOffered && !phone() ? flip("fold", "Fold long waits", view.fold) : ""}${planningOf[key] ? flip("planning", "Show Planning") : ""}<button type="button" class="btn btn-ghost" data-set="table=${state.table === "on" ? "off" : "on"}">${state.table === "on" ? "Show as a chart" : "Show as a table"}</button></div>`;
+          const chart =
+            state.table === "on"
+              ? stretchTable(view)
+              : phone()
+                ? `${stripBar(view)}${stretchesOf(view)}`
+                : `<div class="with-panel">${lanesOf(view)}${stretchPanel(view)}</div>`;
+          return `<div class="head-row"><div><p class="lead" style="color:var(--fg-1);font:500 15px/1.5 var(--font-sans)">${says(view)}</p><p class="quiet">${range}</p></div>${controls}</div>${notesOf(view)}${totalsList(view)}${chart}`;
+        };
+        const stripBar = ({ list }) =>
+          `<div class="strip-bar" aria-hidden="true">${list.filter((s) => s.kind !== "ready" && s.kind !== "planning").map((s) => `<i class="k-${s.kind}" style="flex:${s.minutes} 0 0"></i>`).join("")}</div>`;
+        const taskPage = () => {
+          const none = state.case === "none";
+          state.start = "2";
+          const view = sceneNow();
+          const { scene, total, minutes, list } = view;
+          const flow = state.case === "over"
+              ? ["implement", "tests", "gate", "publish"]
+              : state.case === "running"
+                ? ["implement", "tests", "review", "gate", "publish", "resolve", "again"]
+                : ["implement", "tests", "review", "gate", "publish"];
+          const last = list[list.length - 1].stage;
+          const stage = (key) => {
+            const [name, kind] = stagesKnown[key];
+            const own = list.filter((s) => s.stage === key);
+            const now = scene.now && key === last;
+            const rounds = own.length ? Math.max(...own.map((s) => s.round)) : 0;
+            const ran = own.filter((s) => runs(s.kind)).reduce((sum, s) => sum + s.minutes, 0);
+            return `<div class="stage${none || now ? " ahead" : ""}">${none ? mark(kind) : now ? mark(kind, "now") : mark(kind, "done", "check")}<b>${name}</b>${none ? "Not started" : now ? "Running" : "Done"}${!none && rounds > 1 ? `<br>Round ${rounds}` : ""}${!none && ran ? `<br>${long(ran)}` : ""}</div>`;
+          };
+          const ran = total("working") + total("retrying");
+          const waits = ["you", "consultant", "queued", "paused", "none"].filter((kind) => total(kind)).sort((a, b) => total(b) - total(a));
+          const strip =
+            none
+              ? ""
+              : state.case === "loading"
+                ? `<div class="strip">${skeleton([60, 100])}</div>`
+                : state.case === "error"
+                  ? `<div class="strip"><span class="quiet">Couldn’t read where its time went.</span>${button("Try again", { look: "ghost", toast: "Reads it again" })}</div>`
+                  : `<div class="strip"><div class="strip-words"><b>${long(minutes)}${scene.now ? " so far" : ""}</b><span><i class="swatch k-working"></i>Its Stages ran ${long(ran)}</span>${waits
+                      .slice(0, 2)
+                      .map((kind) => `<span><i class="swatch k-${kind}"></i>${kinds[kind]} ${long(total(kind))}</span>`)
+                      .join("")}${waits.length > 2 ? `<span class="quiet">and ${long(waits.slice(2).reduce((sum, kind) => sum + total(kind), 0))} more</span>` : ""}</div>${button("Open Timeline", { look: "ghost", icon: "activity", set: "place=window" })}${stripBar(view)}</div>`;
+          return `<div class="inner"><div class="head-row"><div><h2>${scene.title}</h2><p>${none ? "Ready" : scene.now ? "In progress" : "Done"} · the-office</p></div></div><section class="box"><div class="box-head"><h3>Pipeline · Full with a Gate</h3><span class="cap">${none ? "Not started" : scene.now ? "At Test after Resolve: Running" : "All Stages finished"} · select a Stage for its history</span><span class="tools">${button("Open diagram", { look: "ghost", icon: "route", toast: "Opens the Pipeline diagram, as today" })}</span></div><div class="stages">${flow.map(stage).join("")}</div>${strip}</section>${none ? '<p class="quiet">A Task that hasn’t started has no strip: there is nothing to tell yet.</p>' : ""}</div>`;
+        };
+        const timelineView = () => {
+          const which = [
+            ["day", "Done in a day"],
+            ["nights", "Over two nights"],
+            ["running", "Running"],
+            ["over", "Started over"],
+            ["older", "An older Task"],
+            ["loading", "Loading"],
+            ["error", "Couldn’t read"],
+          ];
+          if (state.place === "page") which.push(["none", "Not started"]);
+          const crumbs = "<span>Work</span><span>›</span><span>Tasks</span><span>›</span><b>Task</b>";
+          const drawing =
+            state.place === "page"
+              ? office(crumbs, taskPage())
+              : office(
+                  crumbs,
+                  `<div class="backdrop"><div class="window" role="dialog" aria-label="Timeline"><div class="window-head"><h2>Timeline: ${sceneNow().scene.title}</h2>${phone() ? "" : `<button type="button" class="icon-btn" aria-label="Maximize" title="Maximize">${icon("copy")}</button>`}<button type="button" class="icon-btn" aria-label="Close" data-set="place=page">${icon("x")}</button></div><div class="window-body">${windowBody()}</div><div class="window-foot">${button("Close", { set: "place=page" })}</div></div></div>`,
+                );
+          return (
+            stageBar(
+              state.place === "page"
+                ? "<b>On the Task page</b> the strip is the foot of the Pipeline rail: how long, the time its Stages ran, the two biggest waits, and one thin bar to scale."
+                : "<b>The window.</b> Every minute has one kind, so the totals add up. Press a total to see only its bars, a bar for its details. Arrow keys step through them.",
+              `<div class="doc-control"><span class="doc-control-label">Show</span>${choose("place", [["page", "On the Task page"], ["window", "The window"]], "Place")}</div><div class="doc-control"><span class="doc-control-label">Task</span>${pickList("case", which, "Task")}</div>`,
+            ) + drawing
+          );
+        };
+
+        /* ---------- Pipeline heat: everything follows from how often each route was taken ---------- */
+        const taken = {
+          30: { all: [19, 8, 4, 1, 0, 2, 3, 0], now: [16, 6, 3, 1, 0, 1, 3, 0] },
+          90: { all: [48, 17, 9, 2, 1, 5, 7, 1], now: [31, 14, 5, 1, 0, 2, 4, 0] },
+          all: { all: [112, 37, 19, 4, 3, 9, 14, 3], now: [31, 14, 5, 1, 0, 2, 4, 0] },
+        };
+        const rangeWords = { 30: "the last 30 days", 90: "the last 90 days", all: "all the time The Office kept" };
+        const heat = () => {
+          const [begun, testsBack, gateBack, implementFailed, reviewFailed, publishFailed, conflicts, againBack] =
+            state.heatcase === "few" ? [6, 2, 1, 0, 0, 0, 1, 0] : taken[state.range][state.stages];
+          const implement = begun + testsBack + gateBack;
+          const toTests = implement - implementFailed;
+          const toReview = toTests - testsBack;
+          const review = toReview + publishFailed;
+          const toGate = review - reviewFailed;
+          const toPublish = toGate - gateBack;
+          const resolve = conflicts + againBack;
+          const publish = toPublish + conflicts;
+          const published = publish - conflicts - publishFailed;
+          const node = (key, rounds, wrong, facts, extra = {}) => ({ key, rounds, wrong, facts, rate: share(wrong, rounds), few: rounds < 10, ...extra });
+          const nodes = [
+            node("implement", implement, testsBack + gateBack + implementFailed, [["Sent back by Tests", testsBack], ["Sent back at Your review", gateBack], ["Failed on its own", implementFailed]], { minutes: 11, tokens: 160, again: implement - begun }),
+            node("tests", toTests, 0, [["Failed on its own", 0]], { caught: testsBack, minutes: 3, tokens: 0, again: testsBack + gateBack - implementFailed }),
+            node("review", review, reviewFailed, [["Failed on its own", reviewFailed]], { minutes: 5, tokens: 70, again: gateBack + publishFailed }),
+            node("gate", toGate, 0, [], { gate: true, caught: gateBack }),
+            node("publish", publish, publishFailed, [["Failed to publish", publishFailed]], { minutes: 2, tokens: 0, again: conflicts + publishFailed, note: `${conflicts} ended in a Conflict, which isn’t counted as wrong.` }),
+            node("resolve", resolve, againBack, [["Sent back by Test after Resolve", againBack]], { minutes: 6, tokens: 90, again: againBack }),
+            node("again", resolve, 0, [["Failed on its own", 0]], { caught: againBack, minutes: 4, tokens: 0, again: againBack }),
+          ];
+          const routes = [
+            ["implement", "tests", toTests],
+            ["tests", "review", toReview],
+            ["review", "gate", toGate],
+            ["gate", "publish", toPublish],
+            ["publish", "resolve", conflicts, "Conflict"],
+            ["resolve", "again", resolve],
+            ["again", "publish", conflicts],
+            ["tests", "implement", testsBack, "back"],
+            ["gate", "implement", gateBack, "back"],
+            ["publish", "review", publishFailed, "back"],
+            ["again", "resolve", againBack, "back"],
+          ];
+          return { begun, nodes, routes, published };
+        };
+        const stepOf = ({ rate, few, gate }) =>
+          gate || few ? -1 : rate < 5 ? 0 : rate < 15 ? 1 : rate < 30 ? 2 : rate < 50 ? 3 : 4;
+        const stepWords = ["Under 5%", "5 to 14%", "15 to 29%", "30 to 49%", "50% or more"];
+        const meter = (step) =>
+          `<span class="meter" aria-hidden="true">${[1, 2, 3, 4].map((at) => `<i class="${at <= step ? "full" : ""}"></i>`).join("")}</span>`;
+        const places = { implement: [32, 128], tests: [212, 128], review: [392, 128], gate: [572, 128], publish: [752, 128], resolve: [572, 296], again: [752, 296] };
+        const kindIcon = { agent: "people", script: "ci", gate: "shield", publish: "pull" };
+        const nodeInside = (n) => {
+          const [name, kind] = stagesKnown[n.key];
+          const step = stepOf(n);
+          const top = `<span class="name">${icon(kindIcon[kind])}<span class="trunc">${name}</span></span>`;
+          if (n.gate) return `${top}<span class="rate">3 h 20 min</span><span class="under">median wait on you, ${n.rounds} rounds</span>`;
+          if (n.few) return `${top}<span class="rate"><small>Too few to say</small></span><span class="under">${n.wrong} of ${n.rounds} ${n.rounds === 1 ? "round" : "rounds"} went wrong</span>`;
+          return `${top}<span class="rate">${n.rate}%</span>${meter(step)}<span class="under">${n.wrong} of ${n.rounds} rounds</span>`;
+        };
+        const nodeClass = (n) => `node ${n.few && !n.gate ? "few" : `h${Math.max(0, stepOf(n))}`}${state.stage === n.key ? " on" : ""}`;
+        const flowOf = ({ nodes, routes, begun, published }) => {
+          const most = Math.max(...routes.map((route) => route[2]));
+          const lit = (from, to) => (state.stage === from || state.stage === to ? " lit" : "");
+          const paths = {
+            "implement>tests": ["M172 176H", 212, "right", 192, 158],
+            "tests>review": ["M352 176H", 392, "right", 372, 158],
+            "review>gate": ["M532 176H", 572, "right", 552, 158],
+            "gate>publish": ["M712 176H", 752, "right", 732, 158],
+            "resolve>again": ["M712 344H", 752, "right", 732, 326],
+            "tests>implement": ["M282 128V92Q282 82 272 82H142Q132 82 132 92V", 128, "down", 207, 82],
+            "gate>implement": ["M642 128V44Q642 34 632 34H82Q72 34 72 44V", 128, "down", 357, 34],
+            "publish>review": ["M782 224V242Q782 252 772 252H472Q462 252 462 242V", 224, "up", 600, 252],
+            "publish>resolve": ["M822 224V262Q822 272 812 272H652Q642 272 642 282V", 296, "down", 730, 272],
+            "again>publish": ["M862 296V", 224, "up", 862, 260],
+            "again>resolve": ["M822 392V402Q822 412 812 412H652Q642 412 642 402V", 392, "up", 732, 412],
+          };
+          const drawn = routes
+            .filter((route) => route[2])
+            .sort((a, b) => b[2] - a[2])
+            .map(([from, to, count, how]) => {
+              const [path, end, way] = paths[`${from}>${to}`];
+              const wide = 1.5 + 14 * (count / most);
+              const tip = Math.max(9, Math.min(12, wide + 6));
+              const half = Math.max(5, wide / 2 + 4);
+              const stop = way === "down" || way === "right" ? end - tip + 1 : end + tip - 1;
+              const x = way === "right" ? 0 : Number(path.match(/(\d+) \d+V$/)?.[1] ?? 862);
+              const arrow =
+                way === "right"
+                  ? `M${end} ${path.includes("344") ? 344 : 176}l${-tip} ${-half}v${half * 2}z`
+                  : way === "down"
+                    ? `M${x} ${end}l${-half} ${-tip}h${half * 2}z`
+                    : `M${x} ${end}l${-half} ${tip}h${half * 2}z`;
+              const back = how === "back" ? " back" : "";
+              return `<path class="route${back}${lit(from, to)}" stroke-width="${wide}" d="${path}${stop}"/><path class="tip${back}${lit(from, to)}" d="${arrow}"/>`;
+            })
+            .join("");
+          const counts = routes
+            .filter((route) => route[2])
+            .map(([from, to, count, how]) => {
+              const [, , way, x, y] = paths[`${from}>${to}`];
+              const text = how === "back" ? `${count} back` : how ? `${count} ${how}` : count;
+              return `<span class="count${way === "right" ? " bare" : ""}" style="left:${x}px;top:${y}px">${text}</span>`;
+            })
+            .join("");
+          return `<div class="flow-box"><div class="flow" tabindex="0" role="group" data-keys="stage" aria-label="The Pipeline with its heat. Arrow keys move between the Stages."><svg class="lines" width="924" height="424" aria-hidden="true">${drawn}<path class="route" stroke-width="${1.5 + 14 * (begun / most)}" d="M0 176H20"/><path class="tip" d="M32 176l-12 -11v22z"/><path class="route" stroke-width="${1.5 + 14 * (published / most)}" d="M892 176H912"/><path class="tip" d="M924 176l-12 -11v22z"/></svg>${nodes
+            .map((n) => `<button type="button" tabindex="-1" class="${nodeClass(n)}" style="left:${places[n.key][0]}px;top:${places[n.key][1]}px" data-set="stage=${n.key}" aria-pressed="${state.stage === n.key}">${nodeInside(n)}</button>`)
+            .join("")}${counts}</div></div>`;
+        };
+        const backMost = (n) => {
+          const few = state.heatcase === "few";
+          const most = {
+            implement: few ? [["Sort the Archived table by when it ended", 2], ["Keep a chat’s draft", 1]] : [["Read a Task’s files without its worktree", 4], ["Move the run environments to one network", 2], ["Sort the Archived table by when it ended", 2]],
+            resolve: few || !n.wrong ? [] : [["Show a Server’s disk use on its page", 1]],
+          }[n.key];
+          return most?.length ? `<p class="quiet">The Tasks that went back most</p><ul>${most.map(([title, times]) => `<li><a href="#" onclick="return false">${title}</a><b class="num">${times}</b></li>`).join("")}</ul>` : "";
+        };
+        const heatPanel = ({ nodes, routes, published }) => {
+          const n = nodes.find((one) => one.key === state.stage);
+          const [name] = stagesKnown[n.key];
+          const out = routes.filter((route) => route[0] === n.key && route[2]);
+          const list = (rows) => `<ul>${rows.map(([label, value]) => `<li><span>${label}</span><b class="num">${value}</b></li>`).join("")}</ul>`;
+          const went = out.map(([, to, count, how]) => [`${how === "back" ? "Back to" : "On to"} ${stagesKnown[to][0]}${how === "Conflict" ? " (Conflict)" : ""}`, count]);
+          if (n.key === "publish") went.unshift(["Published", published]);
+          const head = `<h4>${icon(kindIcon[stagesKnown[n.key][1]])}${name}</h4>`;
+          const foot = `<div>${button("Open in Settings", { toast: "Opens this Stage in Settings › Pipelines" })}</div>`;
+          if (n.gate)
+            return `<aside class="panel" aria-live="polite">${head}<div class="big">3 h 20 min</div><p>The median wait on you. The longest was 2 d 4 h. A Gate gets no colour: sending work back there is its job.</p>${list([...went])}${foot}</aside>`;
+          return `<aside class="panel" aria-live="polite">${head}<div class="big">${n.few ? `${n.wrong} of ${n.rounds} ${n.rounds === 1 ? "round" : "rounds"}` : `${n.rate}% went wrong`}</div><p>${n.few ? "It takes 10 ended rounds before a share means much, so it has no colour yet." : `${n.wrong} of ${n.rounds} ended rounds.`}${n.caught ? ` It caught ${n.caught} for an earlier Stage, which counts there.` : ""}${n.note ? ` ${n.note}` : ""}</p>${list(n.facts)}<p class="quiet">Where it went next</p>${list(went)}${n.again ? `<p class="quiet">What its later rounds cost: ${long(n.again * n.minutes)}${n.tokens ? ` and ${((n.again * n.tokens) / 1000).toFixed(1)}M tokens` : ""}</p>` : ""}${backMost(n)}${foot}</aside>`;
+        };
+        const ranked = (nodes) => [...nodes].sort((a, b) => (a.gate || a.few ? -1 : a.rate) < (b.gate || b.few ? -1 : b.rate) ? 1 : -1);
+        const heatTable = ({ nodes }) =>
+          `<div class="table-box"><table><thead><tr><th>Stage</th><th class="r">Share</th><th class="r">Went wrong</th><th class="r">Of ended rounds</th><th class="r">Caught for others</th></tr></thead><tbody>${ranked(nodes)
+            .map((n) => `<tr><td>${stagesKnown[n.key][0]}</td><td class="r">${n.gate ? "A Gate" : n.few ? "Too few" : `${n.rate}%`}</td><td class="r">${n.gate ? "" : n.wrong}</td><td class="r">${n.rounds}</td><td class="r">${n.caught || ""}</td></tr>`)
+            .join("")}</tbody></table></div>`;
+        const heatList = (model) =>
+          `<ul class="heat-list">${model.nodes
+            .map((n) => {
+              const routes = model.routes.filter((route) => route[0] === n.key && route[2]).map(([, to, count, how]) => `${count} ${how === "back" ? "back to" : "to"} ${stagesKnown[to][0]}`);
+              if (n.key === "publish") routes.unshift(`${model.published} published`);
+              return `<li><button type="button" class="${nodeClass(n)}" data-set="stage=${n.key}">${nodeInside(n)}<span class="routes">${routes.join(", ")}</span></button>${state.stage === n.key ? `<div style="margin-top:8px">${heatPanel(model)}</div>` : ""}</li>`;
+            })
+            .join("")}</ul>`;
+        const heatKey = () =>
+          `<div class="heat-key"><span>Rounds that went wrong</span>${stepWords.map((words, step) => `<span><i class="chip h${step}"></i>${meter(step)}${words}</span>`).join("")}<span><i class="chip few"></i>Under 10 rounds</span>${phone() ? "" : "<span>A thicker line was taken more often</span>"}</div>`;
+        const heatSays = ({ nodes }) => {
+          const worst = ranked(nodes)[0];
+          if (worst.gate || worst.few) return "Too few rounds yet to say which Stage to fix.";
+          if (worst.rate < 5) return "No Stage stands out: under 5% of rounds went wrong at each.";
+          const [[cause]] = [...worst.facts].sort((a, b) => b[1] - a[1]);
+          return `Look at ${stagesKnown[worst.key][0]} first: ${worst.rate}% of its rounds went wrong, most of them ${cause[0].toLowerCase()}${cause.slice(1).replace("its own", "their own")}.`;
+        };
+        const statsHead = (picker) =>
+          `<div class="head-row"><div><h2>Stats</h2><p>How The Office performs: what it spends, and how well it runs.</p></div>${picker}</div>`;
+        const heatView = () => {
+          const model = heat();
+          const few = state.heatcase === "few";
+          let inside;
+          if (state.heatcase === "loading") inside = skeleton([54, 100, 100, 76]);
+          else if (state.heatcase === "error") inside = alert("danger", "Couldn’t read this Pipeline’s runs", "The Office didn’t answer.", button("Try again", { toast: "Reads it again" }));
+          else if (state.heatcase === "empty") inside = empty("No Task has run this Pipeline in this range", "Pick a longer range, or another Pipeline. The Project filter narrows this too.");
+          else {
+            const outOfPlace = state.stages === "all" && !few && state.range !== "30";
+            inside = `<div style="display:flex;flex-direction:column;gap:14px"><p class="lead">${heatSays(model)}</p>${heatKey()}${
+              state.heattable === "on"
+                ? heatTable(model)
+                : phone()
+                  ? heatList(model)
+                  : `<div class="with-panel">${flowOf(model)}${heatPanel(model)}</div>`
+            }${outOfPlace ? `<p class="quiet" style="margin:0">This Pipeline changed since some of these Tasks ran. ${state.range === "all" ? 19 : 6} runs of “Lint”, a Stage it no longer has, aren’t drawn.</p>` : ""}</div>`;
+          }
+          const drawn = ["many", "few"].includes(state.heatcase);
+          const body = `<div class="inner">${statsHead(choose("range", [["30", "30 d"], ["90", "90 d"], ["all", "All"]], "Range"))}<section class="box"><div class="box-head"><h3>Pipeline heat</h3><button type="button" class="pick" data-toast="Lists the office-wide Pipelines, then each Project’s own">Full with a Gate${icon("chev-down", 12)}</button><span class="cap">${drawn ? `${tasksWord(model.begun)} started in ${rangeWords[state.range]}` : ""}</span><span class="tools">${drawn && !few ? flip("stagesnow", "Only its Stages as now", state.stages === "now") : ""}${drawn ? `<button type="button" class="btn btn-ghost" data-set="heattable=${state.heattable === "on" ? "off" : "on"}">${state.heattable === "on" ? "Show as a chart" : "Show as a table"}</button>` : ""}</span></div><div class="box-body">${inside}</div></section></div>`;
+          return (
+            stageBar(
+              "<b>A section of Stats, Pipelines.</b> It counts many Tasks, never one Task’s walk: no state colours and no “3×” marks. Change the range, or press a Stage.",
+              `<div class="doc-control"><span class="doc-control-label">State</span>${pickList("heatcase", [["many", "Many Tasks"], ["few", "A few Tasks"], ["empty", "None in the range"], ["loading", "Loading"], ["error", "Couldn’t read"]], "State")}</div>`,
+            ) + office("<span>Stats</span><span>›</span><b>Pipelines</b>", body, "chart")
+          );
+        };
+
+        /* ---------- Estimates against tokens used ---------- */
+        const titles = ["Sort the Archived table by when it ended", "Show a Server’s disk use on its page", "Keep the board’s scroll when a Task opens", "Name the person a queue waits for", "Read a Task’s files without its worktree", "Say why an engine has no windows", "Fold long command output", "Pick a Routine’s Pipeline", "Show who parked a Task", "One loader for the Stats blocks", "Move the run environments to one network", "Mark a Project’s default Pipeline", "Search the Ideas", "Undo a dropped Idea", "Show the queue’s order on Now", "Ask before a second Publish", "Wrap long branch names", "Remember the Thread’s place", "Split the Settings page", "Say when a Gate was opened", "Keep a chat’s draft", "Show a Pipeline’s Project", "Name a new Thread", "Sort Files by size", "Copy a Task’s link", "Hide an empty lane", "Wait for a free desk", "Show the build’s number"];
+        const learnt = [[210, 0.9], [340, 1.2], [180, 1.05], [520, 1.4], [760, 0.8], [1100, 1.1], [430, 1.3], [290, 0.7], [640, 1.15], [880, 1.6], [1500, 1], [250, 2.6], [390, 0.95], [700, 1.25], [1900, 1.35], [560, 0.6], [320, 1.08], [980, 1.2], [2400, 0.42]];
+        const own = [[80, 2.1], [150, 1.4], [120, 3.2], [200, 2.4], [300, 1.8], [100, 4.6], [260, 2.2], [450, 0.9], [180, 1.9]];
+        const pointsOf = () => {
+          const few = state.estcase === "few";
+          const make = (pairs, basis, shift) =>
+            pairs.map(([estimate, ratio], index) => ({ estimate, used: Math.round(estimate * ratio), ratio, basis, title: titles[(index + shift) % titles.length] }));
+          return [...make(few ? learnt.slice(0, 2) : learnt, "learnt", 0), ...make(few ? own.slice(2, 4) : own, "planner", learnt.length)].sort((a, b) => a.estimate - b.estimate);
+        };
+        const tokens = (k) => (k >= 1000 ? `${Number((k / 1000).toFixed(1))}M` : `${Math.round(k)}k`);
+        const times = (ratio) => `${ratio.toFixed(ratio < 1 ? 2 : 1).replace(/0$/, "").replace(/\.$/, "")} times`;
+        const middle = (values) => {
+          const sorted = [...values].sort((a, b) => a - b);
+          const half = Math.floor(sorted.length / 2);
+          return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+        };
+        const shape = (basis, x, y, size = 6) =>
+          basis === "learnt" ? `<circle class="learnt" cx="${x}" cy="${y}" r="${size}"/>` : `<path class="planner" d="M${x} ${y - size}l${size} ${size}l${-size} ${size}l${-size} ${-size}z"/>`;
+        const verdict = (points, basis) => {
+          const own = points.filter((point) => point.basis === basis);
+          const name = basis === "learnt" ? "Learnt from earlier Tasks" : "The Planner’s own";
+          const key = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">${shape(basis, 9, 9)}</svg>`;
+          if (own.length < 5) return `<div class="verdict">${key}<b>${name}: too few to say</b><span>${tasksWord(own.length)} so far. It takes 5.</span></div>`;
+          const ratio = middle(own.map((point) => point.ratio));
+          const within = own.filter((point) => point.ratio >= 0.5 && point.ratio <= 2).length;
+          const word = ratio > 1.25 ? "too low" : ratio < 0.8 ? "too high" : "about right";
+          return `<div class="verdict">${key}<b>${name}: ${word}</b><span>The median Task used ${times(ratio)} its estimate. ${within} of ${own.length} came within half to double.</span></div>`;
+        };
+        const dotAt = (points) => {
+          if (state.dot !== "") return Math.min(Number(state.dot), points.length - 1);
+          const off = points.map((point) => Math.abs(Math.log(point.ratio)));
+          return off.indexOf(Math.max(...off));
+        };
+        const scatter = (points) => {
+          const [width, height] = phone() ? [330, 350] : state.width === "900" ? [790, 480] : [960, 500];
+          const edge = { left: 46, right: 12, top: 26, bottom: 42 };
+          const low = Math.log10(50),
+            high = Math.log10(5000);
+          const x = (k) => edge.left + ((Math.log10(k) - low) / (high - low)) * (width - edge.left - edge.right);
+          const y = (k) => height - edge.bottom - ((Math.log10(k) - low) / (high - low)) * (height - edge.top - edge.bottom);
+          const ticks = phone() ? [100, 500, 2000] : [50, 100, 200, 500, 1000, 2000, 5000];
+          const at = dotAt(points);
+          const picked = points[at];
+          const line = (factor) => `${x(factor < 1 ? 50 / factor : 50)} ${y(factor < 1 ? 50 : 50 * factor)}L${x(factor > 1 ? 5000 / factor : 5000)} ${y(factor > 1 ? 5000 : 5000 * factor)}`;
+          const band = `M${x(50)} ${y(50)}L${x(50)} ${y(100)}L${x(2500)} ${y(5000)}L${x(5000)} ${y(5000)}L${x(5000)} ${y(2500)}L${x(100)} ${y(50)}Z`;
+          return `<div class="scatter" tabindex="0" role="group" data-keys="dot" data-most="${points.length - 1}" aria-label="Each Task’s estimated tokens against the tokens it used. Left and Right move between the Tasks."><svg viewBox="0 0 ${width} ${height}"><path d="${band}" fill="color-mix(in oklab, var(--success) 13%, transparent)"/>${ticks
+            .map((k) => `<path d="M${x(k)} ${edge.top}V${height - edge.bottom}M${edge.left} ${y(k)}H${width - edge.right}" stroke="var(--chart-grid)"/><text x="${x(k)}" y="${height - 24}" text-anchor="${k === 5000 ? "end" : "middle"}">${tokens(k)}</text><text x="${edge.left - 8}" y="${y(k) + 4}" text-anchor="end">${tokens(k)}</text>`)
+            .join("")}<path d="M${line(1)}" stroke="var(--fg-2)" stroke-dasharray="5 4" fill="none"/><text class="zone" x="${edge.left + 12}" y="${edge.top + 20}">Used more than estimated</text><text class="zone" x="${width - edge.right - 10}" y="${height - edge.bottom - 14}" text-anchor="end">Used less</text><text x="${(edge.left + width - edge.right) / 2}" y="${height - 6}" text-anchor="middle">Estimated tokens</text><text x="4" y="12">Tokens used</text><g>${points
+            .map((point, index) => `<g class="dot" data-set="dot=${index}"><circle cx="${x(point.estimate)}" cy="${y(point.used)}" r="13" fill="transparent"/>${shape(point.basis, x(point.estimate), y(point.used))}<title>${point.title}: estimated ${tokens(point.estimate)}, used ${tokens(point.used)}</title></g>`)
+            .join("")}</g><circle class="ring" cx="${x(picked.estimate)}" cy="${y(picked.used)}" r="11"/></svg><p class="quiet" style="margin:2px 0 0 4px">The dashed line is “as estimated”; the shaded band is half to double.</p></div>`;
+        };
+        const dotPanel = (points) => {
+          const at = dotAt(points);
+          const point = points[at];
+          return `<aside class="panel" aria-live="polite"><h4 style="align-items:flex-start"><span>${point.title}</span><span class="step nowrap">${at + 1} of ${points.length}<button type="button" class="icon-btn" aria-label="A smaller estimate" data-set="dot=${Math.max(0, at - 1)}">${icon("chev-left")}</button><button type="button" class="icon-btn" aria-label="A larger estimate" data-set="dot=${Math.min(points.length - 1, at + 1)}">${icon("chev-right")}</button></span></h4><div class="big">${point.ratio === 1 ? "As estimated" : `${times(point.ratio)} its estimate`}</div><dl><dt>Estimated</dt><dd class="num">${tokens(point.estimate)}</dd><dt>Used</dt><dd class="num">${tokens(point.used)}</dd><dt>Estimate</dt><dd>${point.basis === "learnt" ? "Learnt from 14 earlier Tasks" : "The Planner’s own, in the Plan"}</dd><dt>Pipeline</dt><dd>Full with a Gate</dd></dl><div>${button("Open the Task", { toast: "Opens the Task page" })}</div></aside>`;
+        };
+        const pointsTable = (points) =>
+          `<div class="table-box"><table><thead><tr><th>Task</th><th class="r">Times its estimate</th><th class="r">Estimated</th><th class="r">Used</th><th>Estimate</th></tr></thead><tbody>${[...points].sort((a, b) => b.ratio - a.ratio).map((point) => `<tr><td>${point.title}</td><td class="r">${times(point.ratio).replace(" times", "")}</td><td class="r">${tokens(point.estimate)}</td><td class="r">${tokens(point.used)}</td><td>${point.basis === "learnt" ? "Learnt" : "The Planner’s own"}</td></tr>`).join("")}</tbody></table></div>`;
+        const estimatesView = () => {
+          const drawn = ["many", "few"].includes(state.estcase);
+          const points = pointsOf();
+          let inside;
+          if (state.estcase === "loading") inside = skeleton([48, 100, 100, 84]);
+          else if (state.estcase === "error") inside = alert("danger", "Couldn’t read the estimates", "The Office didn’t answer.", button("Try again", { toast: "Reads it again" }));
+          else if (state.estcase === "empty") inside = empty("No done Task has an estimate to compare yet", "The Office keeps each Task’s Usage estimate since 19 Dec 2026. A Task shows here once it is Done.");
+          else
+            inside = `<div style="display:flex;flex-direction:column;gap:16px"><div class="verdicts">${verdict(points, "learnt")}${verdict(points, "planner")}</div>${state.esttable === "on" ? pointsTable(points) : `<div class="with-panel">${scatter(points)}${dotPanel(points)}</div>`}<p class="quiet" style="margin:0">${state.estcase === "few" ? "37 done Tasks aren’t here: 36 started before 19 Dec 2026, when The Office began keeping estimates, and 1 had no estimate." : "14 done Tasks aren’t here: 9 started before 19 Dec 2026, when The Office began keeping estimates, and 5 had no estimate."} Used counts the Stage runs since the latest Start, not Planning or Consultations, which the estimate leaves out too.</p></div>`;
+          const body = `<div class="inner">${statsHead("")}<div class="ghost">Tokens and cost’s other blocks stay as they are, above this one.</div><section class="box"><div class="box-head"><h3>Estimates against tokens used</h3><span class="cap">${drawn ? `${points.length} done Tasks` : ""}</span><span class="tools"><button type="button" class="pick" data-toast="30 d, 90 d or All">90 d${icon("chev-down", 12)}</button><button type="button" class="pick" data-toast="Every Pipeline, or one of them">Every Pipeline${icon("chev-down", 12)}</button>${drawn ? `<button type="button" class="btn btn-ghost" data-set="esttable=${state.esttable === "on" ? "off" : "on"}">${state.esttable === "on" ? "Show as a chart" : "Show as a table"}</button>` : ""}</span></div><div class="box-body">${inside}</div></section></div>`;
+          return (
+            stageBar(
+              "<b>A block of Tokens and cost.</b> A dot per done Task. On the dashed line it used what was estimated; above it, more. Each step along an axis multiplies, so a small Task and a large one can share it.",
+              `<div class="doc-control"><span class="doc-control-label">State</span>${pickList("estcase", [["many", "In a few months"], ["few", "In the first weeks"], ["empty", "None yet"], ["loading", "Loading"], ["error", "Couldn’t read"]], "State")}</div>`,
+            ) + office("<span>Stats</span><span>›</span><b>Tokens and cost</b>", body, "chart")
+          );
+        };
+
+        /* ---------- How they fit ---------- */
+        const fitView = () => {
+          const card = (title, rows, go) =>
+            `<section class="box"><div class="box-head"><h3>${title}</h3><span class="tools">${button("See it", { look: "ghost", set: `view=${go}` })}</span></div><div class="box-body">${rows.map(([label, text]) => `<p><b>${label}.</b> ${text}</p>`).join("")}</div></section>`;
+          const order = [
+            ["Keep what is missing", "When a Task joined the queue, how long a run waited for a run environment, and when an engine retried. First, because it is only there from the day it is kept. Nothing shows yet."],
+            ["The shared chart parts", "The chart’s block (heading, table switch, loader, error), the key, the arrow-key steps and the side panel move into packages/ui. Two new charts go in beside the bar and line charts: lanes on a time axis, and dots on two axes."],
+            ["The Timeline", "The strip on the Pipeline rail, the window, its table and the phone’s list. Needs 1 and 2."],
+            ["Pipeline heat", "The Pipelines section of Stats and the links to and from the Pipeline editor. Needs 2."],
+            ["Estimates against tokens used", "The block in Tokens and cost. Needs 2. The figures gather meanwhile, so it can come last."],
+          ];
+          return (
+            stageBar("<b>Where each one lives and what they share.</b> All three read The Office’s own database, so they work with telemetry Off and never need Grafana.") +
+            `<div class="fit-grid">${card("Timeline", [["Asks", "Why did this Task take so long?"], ["Lives", "On the Task page, as the foot of the Pipeline rail and a window"], ["Counts", "One Task, one start at a time"], ["Older records", "Begins at Start, and shows No record where the reason wasn’t kept"]], "timeline")}${card("Pipeline heat", [["Asks", "Which Stage should I fix?"], ["Lives", "In Stats, as a third section, Pipelines. The Pipeline editor links to it"], ["Counts", "Many Tasks on one Pipeline"], ["Older records", "Runs of a Stage the Pipeline no longer has are counted in a line, not drawn"]], "heat")}${card("Estimates", [["Asks", "Can I trust the Usage estimates?"], ["Lives", "In Stats, as a block of Tokens and cost"], ["Counts", "Done Tasks with an estimate at their latest Start"], ["Older records", "Nothing before 19 Dec 2026. The block says how many it leaves out"]], "estimates")}</div>` +
+            `<section class="box"><div class="box-head"><h3>What they share</h3></div><div class="box-body"><p style="margin:0;color:var(--fg-2);font:var(--type-body-sm);max-width:96ch">Each opens with the answer in a sentence, then the chart, then the details of what you pick. Each can be read as a table. The chart is one stop for Tab, with the arrow keys moving inside it. Colour always comes with a pattern, a shape or a figure. Loading, empty and error look the same in all three.</p></div></section>` +
+            `<section class="box"><div class="box-head"><h3>In what order to build them</h3><span class="cap">Five Tasks</span></div><ol class="order">${order.map(([title, text], index) => `<li><span class="n">${index + 1}</span><b>${title}</b><p>${text}</p></li>`).join("")}</ol></section>`
+          );
+        };
+
+        /* ---------- To decide ---------- */
+        const questions = [
+          ["Where the Timeline sits", "A strip at the foot of the Pipeline rail with the totals, and a window with the whole chart.", "The whole chart on the Task page. Nothing to open, and the page gets much longer for every Task."],
+          ["When the clock starts", "When the Task joined the queue. Planning is told in a line, with a switch to show it.", "At Planning. It then counts the days a planned Task sat waiting for you to queue it."],
+          ["What Retrying means", "A Stage’s second round or later, such as a fix after failed tests. A run that goes on after your answer isn’t one.", "Only an engine trying again after an error. That is rarely long, and The Office doesn’t keep it yet."],
+          ["Two reasons at once", "A minute counts once: working first, then paused, waiting on you, with a Consultant, queued. The other reason shows as a thin line under the bar.", "Count both. Each total is then complete, and together they add up to more than the Task took."],
+          ["Nights and long waits", "Waits over an hour fold to a short bar, by itself once a Task took over a day. Nights aren’t marked as off hours, as The Office doesn’t know yours.", "Always to scale. True to the clock, and the work shrinks to slivers."],
+          ["Where Pipeline heat lives", "A third section of Stats, Pipelines, with links to and from the Pipeline editor.", "On the Pipeline’s own page in Settings. Next to where you fix it, and mixed with the drawing you edit."],
+          ["What makes a Stage warm", "The share of its rounds that went wrong. Work sent back warms the Stage that did it, not the check that caught it.", "Warm the check that failed. Tests would nearly always be the warmest, though they did their job."],
+          ["Failures, or time and tokens", "Failures alone set the colour. The time and tokens its later rounds cost are in the panel.", "A switch between the three. More to compare, and one more thing to read before the answer."],
+          ["How many rounds before colour", "10 ended rounds. Under that the Stage says “Too few to say”.", "5. Colour comes sooner, and one bad round moves it by a fifth."],
+          ["Pipelines edited since", "Runs match the Stages of today. What no longer has a place is counted in a line, and a switch leaves out Tasks whose Stages differed.", "Only Tasks since the last edit. Cleaner, but each edit empties the chart, and The Office doesn’t keep when a Pipeline was edited."],
+          ["What the estimates are compared with", "The tokens of the Stage runs since the latest Start. Planning, Consultations and your own Threads aren’t in the estimate, so they aren’t counted.", "All the tokens the Task used. Every estimate would then look too low."],
+          ["When an estimate is “about right”", "When the median Task used 0.8 to 1.25 times its estimate, over at least 5 Tasks.", "Show the figures with no verdict. Nothing to argue with, and you judge it yourself each time."],
+        ];
+        const found = [
+          ["Learnt estimates count too much after a Start over", "An estimate learnt from earlier Tasks adds up all of a Task’s runs, those before a Start over included. So it can read high, and the chart would show that."],
+          ["Stage retries counts more than its name says", "In Stats, a run that went on after your answer counts as a Stage retry. The glossary’s examples are only routes back, send-backs and failed runs."],
+        ];
+        const notesView = () =>
+          stageBar("<b>Twelve choices</b> the Task left open. The left side is what is drawn and written in the spec, and what I recommend. Say the number at the Gate for any you want the other way.") +
+          `<div class="box">${questions.map(([title, drawn, other], index) => `<div class="decide"${index ? ' style="border-top:1px solid var(--border-subtle)"' : ""}><span class="n">${index + 1}</span><div class="drawn"><h3>${title}</h3><p>${drawn}</p></div><div class="else"><b>The other way</b><p>${other}</p></div></div>`).join("")}</div>` +
+          `<section class="box"><div class="box-head"><h3>Two things I found in The Office</h3><span class="cap">Not changed here, as this Task has no code. Tell me if you want a Bug Task for either.</span></div><ol class="order">${found.map(([title, text]) => `<li><span class="n">${icon("info")}</span><b>${title}</b><p>${text}</p></li>`).join("")}</ol></section>`;
+
+        /* ---------- Drawing it ---------- */
+        const views = { timeline: timelineView, heat: heatView, estimates: estimatesView, fit: fitView, notes: notesView };
+        const area = document.getElementById("view");
+        const focusKey = (element) => element?.dataset?.keys || element?.dataset?.pick || element?.dataset?.set;
+        function draw() {
+          root.dataset.palette = state.palette;
+          const focused = area.contains(document.activeElement) ? focusKey(document.activeElement) : "";
+          const label = document.activeElement?.getAttribute?.("aria-label");
+          area.innerHTML = views[state.view]();
+          document.querySelectorAll(".views button").forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.view === state.view)));
+          document.querySelectorAll(".doc-controls [data-set]").forEach((control) => {
+            const [key, value] = control.dataset.set.split("=");
+            control.setAttribute("aria-pressed", String(state[key] === value));
+          });
+          if (focused) {
+            const all = [...area.querySelectorAll("[data-keys], [data-pick], [data-set]")];
+            (all.find((element) => focusKey(element) === focused) || all.find((element) => label && element.getAttribute("aria-label") === label))?.focus({ preventScroll: true });
+          }
+        }
+        function put(key, value) {
+          if (key === "stagesnow") {
+            state.stages = value === "on" ? "now" : "all";
+            return;
+          }
+          if (key === "case" || key === "start" || key === "planning") {
+            state.picked = "";
+            state.kind = "";
+            if (key === "case") Object.assign(state, { fold: "", planning: "off", start: "2" });
+          }
+          if (key === "estcase") state.dot = "";
+          if (key === "place" && value === "window" && state.case === "none") state.case = "day";
+          state[key] = value;
+        }
+        function toast(said) {
+          const element = document.createElement("div");
+          element.className = "toast";
+          element.innerHTML = `${icon("check")}<span></span>`;
+          element.querySelector("span").textContent = said;
+          document.getElementById("toasts").append(element);
+          setTimeout(() => element.remove(), 3600);
+        }
+        document.addEventListener("click", (event) => {
+          const tab = event.target.closest(".views [data-view]");
+          if (tab) {
+            state.view = tab.dataset.view;
+            draw();
+            return;
+          }
+          const control = event.target.closest("[data-set], [data-toast]");
+          if (!control) return;
+          if (control.dataset.toast) toast(control.dataset.toast);
+          if (!control.dataset.set) return;
+          const view = state.view;
+          const [key, ...value] = control.dataset.set.split("=");
+          put(key, value.join("="));
+          draw();
+          if (view !== state.view) window.scrollTo(0, 0);
+        });
+        document.addEventListener("change", (event) => {
+          const picker = event.target.closest("[data-pick]");
+          if (!picker) return;
+          put(picker.dataset.pick, picker.value);
+          draw();
+        });
+        document.addEventListener("keydown", (event) => {
+          const chart = event.target.closest("[data-keys]");
+          if (!chart || event.target !== chart) return;
+          const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+          if (!step && event.key !== "Home" && event.key !== "End") return;
+          event.preventDefault();
+          const key = chart.dataset.keys;
+          if (key === "stage") {
+            const order = Object.keys(places);
+            const next = event.key === "Home" ? 0 : event.key === "End" ? order.length - 1 : order.indexOf(state.stage) + step;
+            state.stage = order[Math.max(0, Math.min(order.length - 1, next))];
+          } else {
+            const most = Number(chart.dataset.most);
+            const now = key === "picked" ? pickedOf(sceneNow().list).index : dotAt(pointsOf());
+            const next = event.key === "Home" ? 0 : event.key === "End" ? most : now + step;
+            state[key] = String(Math.max(0, Math.min(most, next)));
+          }
+          draw();
+        });
+        draw();
+      })();
+    </script>
+  </body>
+</html>
