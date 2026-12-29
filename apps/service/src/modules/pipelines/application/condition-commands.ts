@@ -90,7 +90,7 @@ export class ConditionCommands {
       ]);
     } finally {
       // The run has ended: a wait stopped before its end is no wait any more.
-      await this.runs.saveWaitingSince(run.id, undefined);
+      await this.runs.saveWaitEnded(run.id, new Date());
     }
   }
 }

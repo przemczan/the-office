@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { boolean, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import type { QueueStayWait } from "../../domain/queue.js";
 import { tasks, type StarterRow } from "./work.schema.js";
 
 /**
@@ -36,3 +46,23 @@ export const queue = pgTable("queue", {
     .notNull()
     .default(sql`'{}'`),
 });
+
+/**
+ * Each time a Task joined the queue, kept once it left, for its Timeline (spec 2.1.8): the queue
+ * itself keeps only who is in it now. A stay the release before ended has no `left_at`; the Task's
+ * state changes then tell when it started.
+ */
+export const queueStays = pgTable(
+  "queue_stays",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    taskId: uuid("task_id")
+      .notNull()
+      .references(() => tasks.id),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull(),
+    leftAt: timestamp("left_at", { withTimezone: true }),
+    /** Why it waited, in order: one more each time its short reasons changed. */
+    waits: jsonb("waits").$type<readonly QueueStayWait[]>().notNull(),
+  },
+  (table) => [index("queue_stays_task").on(table.taskId)],
+);

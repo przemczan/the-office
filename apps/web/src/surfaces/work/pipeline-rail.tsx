@@ -34,6 +34,7 @@ import {
   stageWaitsForRunEnvironment,
   stagesOnRail,
 } from "./stage-rail-words.ts";
+import { TimelineStrip } from "./timeline-strip.tsx";
 import type { ShownStage } from "./use-stage-history.ts";
 import {
   PIPELINE_NOT_CHOSEN,
@@ -62,6 +63,7 @@ export function PipelineRail({
   onSelect,
   onCloseHistory,
   onOpenDiagram,
+  onOpenTimeline,
 }: {
   readonly task: Task;
   readonly pipeline: Pipeline | undefined;
@@ -71,6 +73,8 @@ export function PipelineRail({
   readonly onCloseHistory: () => void;
   /** The page holds whether the diagram window is open. */
   readonly onOpenDiagram: () => void;
+  /** The page holds whether the Timeline's window is open. */
+  readonly onOpenTimeline: () => void;
 }): ReactNode {
   const taskStagesRead = useQuery(pipelineQueries.taskStages(task.id));
   const roles = useQuery(roleQueries.list()).data;
@@ -83,13 +87,14 @@ export function PipelineRail({
   const stages = stagesOnRail(taskStages.stages, pipeline?.stages);
   const finished = task.state === "done" || task.state === "dropped";
   const label = `Pipeline · ${pipelineLabel(pipeline?.name ?? REMOVED_PIPELINE, taskStages.editedForTask)}`;
-  const proposal = (
+  const foot = (
     <>
       <PublishingWait task={task} />
       {!taskStages.editedForTask && (
         <BrokenPipelineFlag task={task} onChooseAnother={() => setEditing(true)} />
       )}
       <PipelineProposal task={task} pipeline={pipeline} />
+      <TimelineStrip task={task} onOpen={onOpenTimeline} />
     </>
   );
   const editAction =
@@ -140,7 +145,7 @@ export function PipelineRail({
         <StageTrack
           label={label}
           action={actions}
-          proposal={proposal}
+          foot={foot}
           stages={stages}
           task={task}
           roles={roles}
@@ -153,7 +158,7 @@ export function PipelineRail({
           <div className="pipeline-rail">
             <RailTop label={label} action={editAction} />
             <p className="pipeline-rail-removed">Its Pipeline was removed from the library.</p>
-            {proposal}
+            {foot}
           </div>
         </section>
       )}
@@ -271,7 +276,7 @@ function RailTop({
 function StageTrack({
   label,
   action,
-  proposal,
+  foot,
   stages,
   task,
   roles,
@@ -281,8 +286,8 @@ function StageTrack({
 }: {
   readonly label: string;
   readonly action: ReactNode;
-  /** The Planner's Pipeline proposal, at the rail's foot. */
-  readonly proposal: ReactNode;
+  /** At the rail's foot, such as the Planner's Pipeline proposal and the Timeline in short. */
+  readonly foot: ReactNode;
   readonly stages: readonly TaskStage[];
   readonly task: Task;
   readonly roles: readonly Role[] | undefined;
@@ -353,7 +358,7 @@ function StageTrack({
             </ol>
           </div>
         </div>
-        {proposal}
+        {foot}
       </div>
       {selected && (
         <StageHistoryWindow

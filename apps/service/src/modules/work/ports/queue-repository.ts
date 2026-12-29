@@ -1,5 +1,5 @@
 import type { HeldAtStart } from "../domain/task-start.js";
-import type { QueuedTask, QueueReordering, Release, Starting } from "../domain/queue.js";
+import type { QueuedTask, QueueReordering, QueueStay, Release, Starting } from "../domain/queue.js";
 import type { QueuedBlockers } from "../domain/queue-order.js";
 import type { Task } from "../domain/task.js";
 import type { UsageEstimate } from "../domain/usage-estimate.js";
@@ -36,6 +36,9 @@ export type EstimatesAtStart = ReadonlyMap<string, UsageEstimate>;
 export abstract class QueueRepository {
   /** The queue, in no particular order. */
   abstract list(): Promise<readonly QueuedTask[]>;
+
+  /** Each time the Task was in the queue since that is kept, the first first. */
+  abstract staysOf(taskId: string): Promise<readonly QueueStay[]>;
 
   /**
    * Start: `decide` weighs the Task with every started Task, the Tasks it waits for, the fire alarm,

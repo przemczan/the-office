@@ -164,6 +164,7 @@ describe("the Pipeline rail's progress", () => {
         onSelect={onSelect}
         onCloseHistory={() => undefined}
         onOpenDiagram={onOpenDiagram}
+        onOpenTimeline={() => undefined}
       />,
     );
 

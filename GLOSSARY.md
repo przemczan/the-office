@@ -1037,7 +1037,7 @@ The full-width line on the Task page that shows every Stage of the Task and wher
 _Avoid_: Timeline (that is the Task's time), progress bar, stepper
 
 **Timeline** (a Task's):
-Where a Task's hours went: each Stage run and each wait as a stretch on a time axis, of one kind (Working, Retrying, Waiting on you, With a Consultant, Queued, Paused or No record), with a total per kind. Short under the Pipeline rail, whole in its window. Not built yet. See [2.1.8](docs/spec/2.1.8-timeline.md).
+Where a Task's hours went: each Stage run and each wait as a stretch on a time axis, of one kind (Working, Retrying, Waiting on you, With a Consultant, Queued, Paused or No record), with a total per kind. Short under the Pipeline rail, whole in its window. See [2.1.8](docs/spec/2.1.8-timeline.md).
 _Avoid_: Gantt, history (that is what was done, not where time went), activity
 
 **Stage history**:

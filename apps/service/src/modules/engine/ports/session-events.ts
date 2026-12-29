@@ -181,6 +181,16 @@ export interface ContextReadEvent {
 }
 
 /**
+ * A model call failed and the engine makes it again by itself, within the same turn: the turn goes
+ * on, only longer.
+ */
+export interface EngineRetryEvent {
+  readonly kind: "engine-retry";
+  /** Why the call failed, in the engine's words. */
+  readonly reason: string;
+}
+
+/**
  * How a turn ended. `usage-window-used-up`: the engine refused it because one of its account's usage
  * windows is used up (spec 5.4), which is no failure; the turn's end names the window.
  */
@@ -270,6 +280,7 @@ export type SessionEvent =
   | ToolRefusedEvent
   | TurnTokensEvent
   | ContextReadEvent
+  | EngineRetryEvent
   | TurnEndedEvent
   | RateLimitEvent
   | McpServerNotStartedEvent

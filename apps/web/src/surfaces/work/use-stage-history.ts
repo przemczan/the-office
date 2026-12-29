@@ -5,7 +5,7 @@ import { useState } from "react";
 import { pipelineQueries } from "../../api/pipelines.ts";
 import { chapterWork } from "./timeline-words.ts";
 
-/** The Stage whose history window is open, and the run the address named, which it opens at. */
+/** The Stage whose history window is open, and the run asked for, which it opens at. */
 export interface ShownStage {
   readonly stageKey: string;
   readonly askedRunId?: string;
@@ -15,7 +15,8 @@ export interface StageHistoryShowing {
   readonly shown: ShownStage | undefined;
   /** What the address names for the conversation; a Stage run is the window's. */
   readonly askedThread: string | undefined;
-  readonly show: (stageKey: string) => void;
+  /** Opens a Stage's history, at `runId` or else at its latest run. */
+  readonly show: (stageKey: string, runId?: string) => void;
   readonly close: () => void;
   /** Closes it for a link that sets the address itself. */
   readonly hide: () => void;
@@ -44,7 +45,8 @@ export function useStageHistory(
     shown,
     // Until the Stages are read, a run's id could be taken for a Thread's.
     askedThread: stages === undefined || asked ? undefined : taskThread,
-    show: (stageKey) => setShown({ stageKey }),
+    show: (stageKey, runId) =>
+      setShown({ stageKey, ...(runId !== undefined && { askedRunId: runId }) }),
     close: () => {
       setShown(undefined);
       if (!asked) return;

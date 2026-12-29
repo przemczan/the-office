@@ -12,6 +12,8 @@ import type {
   StageRunDecision,
   StageSessionMove,
   StageTokens,
+  EngineRetry,
+  RunEnvironmentWait,
   AskedInterruption,
   HoldingUser,
   Restarted,
@@ -102,6 +104,10 @@ export const stageRuns = pgTable(
     choice: jsonb("route_choice").$type<ChosenRoute>(),
     /** Since when a Script Stage's run waits for a free run environment. */
     waitingSince: timestamp("waiting_since", { withTimezone: true }),
+    /** Its waits for a run environment that ended; null for runs kept before they were. */
+    runEnvironmentWaits: jsonb("run_environment_waits").$type<readonly RunEnvironmentWait[]>(),
+    /** Each time its engine tried a model call again; null for runs kept before they were. */
+    engineRetries: jsonb("engine_retries").$type<readonly EngineRetry[]>(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
   },

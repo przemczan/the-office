@@ -72,6 +72,8 @@ export function startStageRun(
     published: undefined,
     choice: given.choice,
     waitingSince: undefined,
+    runEnvironmentWaits: [],
+    engineRetries: [],
     gateAction: undefined,
     outcome: undefined,
     startedAt,
@@ -116,6 +118,13 @@ export function endStageRun(
       outcome,
       endedAt,
       waitingSince: undefined,
+      // A run stopped while it waited keeps that wait too.
+      ...(run.waitingSince && {
+        runEnvironmentWaits: [
+          ...(run.runEnvironmentWaits ?? []),
+          { from: run.waitingSince.toISOString(), to: endedAt.toISOString() },
+        ],
+      }),
     },
     event: new StageRunEnded(run.taskId, run.id, run.stageKey, outcome.status),
   };

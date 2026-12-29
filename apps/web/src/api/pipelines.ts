@@ -23,6 +23,7 @@ import {
   stageTemplateListSchema,
   stageTemplateSchema,
   taskStagesSchema,
+  taskTimelineSchema,
   type DropReason,
   type Pipeline,
   type PipelineCheckRequest,
@@ -50,6 +51,9 @@ import { taskChangesKey } from "./projects.ts";
 import type { EventInvalidations } from "./event-stream-provider.tsx";
 import { PIPELINES_KEY, PROJECT_PIPELINES_KEY, STAGE_TEMPLATES_KEY } from "./pipeline-keys.ts";
 import { ROUTINES } from "./routine-keys.ts";
+
+/** How often a Timeline that goes on is read again. */
+const RUNNING_TIMELINE_REFETCH_MS = 60_000;
 
 /** Apart from the Task's key, or the walk's and Work's events would read a run's whole output again. */
 const COMMAND_OUTPUTS_KEY: readonly unknown[] = ["stage-run-command-outputs"];
@@ -102,6 +106,18 @@ export const pipelineQueries = {
     queryOptions({
       queryKey: taskStagesKey(taskId),
       queryFn: ({ signal }) => getFromApi(stagesPath(taskId), taskStagesSchema, signal),
+    }),
+  /**
+   * Where the Task's hours went. Under its Stages' key, so the walk's events refresh it; while a
+   * start goes on it is read again each minute, as its figures run to now.
+   */
+  taskTimeline: (taskId: string) =>
+    queryOptions({
+      queryKey: [...taskStagesKey(taskId), "timeline"],
+      queryFn: ({ signal }) =>
+        getFromApi(`/tasks/${encodeURIComponent(taskId)}/timeline`, taskTimelineSchema, signal),
+      refetchInterval: ({ state }) =>
+        state.data?.starts.at(-1)?.running ? RUNNING_TIMELINE_REFETCH_MS : false,
     }),
   /** What each of a run's commands printed, saved as they end, so a run's end reads it again. */
   commandOutputs: (taskId: string, runId: string) =>

@@ -1738,10 +1738,11 @@ function outputOf(text: string): Step {
 }
 
 describe("a turn refused for a used-up usage window", () => {
-  it("logs the engine's window and its reset as a notice, and hands the refusal to the Stage", async () => {
+  it("logs the engine's window and its reset as a notice, and hands the refusal and the engine's retries to the Stage", async () => {
     const resetsAt = new Date("2026-11-13T14:00:00.000Z");
     await startWith(
       started(
+        reported({ kind: "engine-retry", reason: "rate limit (429)" }),
         {
           step: "event",
           event: {
@@ -1763,6 +1764,7 @@ describe("a turn refused for a used-up usage window", () => {
     const turn = await stageThread.nextTurn();
 
     expect(turn.usedUpWindow).toEqual({ window: "seven-day", resetsAt });
+    expect(turn.engineRetries).toEqual([{ at: expect.any(String), reason: "rate limit (429)" }]);
     expect(drafts(await repository.messages(stageThread.threadId)).at(-1)).toEqual({
       kind: "usage-window-used-up",
       engineName: "Claude Code",

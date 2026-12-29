@@ -1,0 +1,157 @@
+/* A Task's Timeline: the strip at the Pipeline rail's foot, and what its window adds to the charts. */
+.timeline-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px 16px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--border-subtle);
+  font: var(--type-body-sm);
+}
+
+.timeline-strip-loading {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.timeline-strip-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+
+.timeline-strip-words > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.timeline-strip-words strong {
+  font-weight: 600;
+}
+
+.timeline-strip .chart-strip {
+  grid-column: 1 / -1;
+}
+
+/* The lanes are lower than the rail's Stages. */
+.lanes-chart .stage-mark {
+  --stage-mark-size: 20px;
+}
+
+.timeline-starts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 0;
+}
+
+.timeline-also {
+  display: flex;
+  gap: 8px;
+}
+
+.timeline-also .chart-swatch {
+  flex: none;
+  margin-top: 3px;
+}
+
+.timeline-table-kind {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.timeline-phone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timeline-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline-list-day {
+  padding: 10px 0 4px;
+  font: 600 12px/1.4 var(--font-sans);
+}
+
+.timeline-list > li > button {
+  display: grid;
+  grid-template-columns: 44px 12px minmax(0, 1fr) auto;
+  gap: 0 10px;
+  align-items: stretch;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.timeline-list > li > button.dimmed {
+  opacity: 0.35;
+}
+
+.timeline-list > li > button[aria-expanded="true"] {
+  border-radius: var(--radius-md);
+  background: var(--surface-selected);
+}
+
+.timeline-list-at {
+  padding: 7px 0 0 4px;
+  font: 400 11px/1.5 var(--font-mono);
+  color: var(--fg-2);
+}
+
+.timeline-list-pillar {
+  margin: 2px 0;
+  border-radius: 3px;
+}
+
+.timeline-list-what {
+  align-self: start;
+  padding: 5px 0;
+  font: var(--type-label);
+}
+
+.timeline-list-what small {
+  display: block;
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.timeline-list-length {
+  padding: 5px 4px 0 0;
+  font: 600 13px/1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-list .chart-panel {
+  margin: 4px 0 10px;
+}
+
+@media (max-width: 600px) {
+  .timeline-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .timeline-strip-words {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .timeline-strip > button {
+    justify-self: start;
+  }
+
+  .timeline-starts {
+    overflow-x: auto;
+  }
+}

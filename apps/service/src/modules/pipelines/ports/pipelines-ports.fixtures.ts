@@ -86,6 +86,7 @@ import type {
   StageRunContext,
   StageRunStandIn,
   StageSessionMove,
+  EngineRetry,
 } from "../domain/stage-run.js";
 import type { DecisionAnswer } from "../domain/walk-decisions.js";
 import {
@@ -113,6 +114,9 @@ import { TaskScreenshots, type ScreenshotsAttaching } from "./task-screenshots.j
 import { SessionPeople } from "./session-people.js";
 import { TaskThreadSessions } from "./task-thread-sessions.js";
 import { TaskUsage } from "./task-usage.js";
+import { TimelineDecisions } from "./timeline-decisions.js";
+import { TimelineTimes } from "./timeline-times.js";
+import type { TaskDecisionTimes, TaskTimes } from "../domain/task-timeline.js";
 import { StageContextLimitDefaults } from "./stage-context-limit-defaults.js";
 import type { ContextLimits } from "../domain/stage-context-limits.js";
 import { RUN_EVERY_CALL } from "../../engine/index.fixtures.js";
@@ -173,6 +177,28 @@ export class TaskConsultationsForTests extends TaskConsultations {
   logOfficeLine(threadId: string, decisionId: string, text: string): Promise<void> {
     this.lines.push({ threadId, decisionId, text });
     return Promise.resolve();
+  }
+}
+
+/** Work's times of a Task: a test puts what it needs of them. */
+@Injectable()
+export class TimelineTimesForTests extends TimelineTimes {
+  readonly byTask = new Map<string, TaskTimes>();
+
+  timesOf(taskId: string): Promise<TaskTimes> {
+    return Promise.resolve(
+      this.byTask.get(taskId) ?? { moves: [], queueStays: [], publishingTask: false },
+    );
+  }
+}
+
+/** Conversations' times of a Task's Decisions: a test puts those it needs. */
+@Injectable()
+export class TimelineDecisionsForTests extends TimelineDecisions {
+  readonly byTask = new Map<string, readonly TaskDecisionTimes[]>();
+
+  timesOn(taskId: string): Promise<readonly TaskDecisionTimes[]> {
+    return Promise.resolve(this.byTask.get(taskId) ?? []);
   }
 }
 
@@ -898,10 +924,14 @@ export class StageThreadsForTests extends StageThreads {
     const nextTurn = async (): Promise<StageTurn> => {
       asked ??= this.asksInTurn?.(request);
       await this.whileTurnRuns?.(threadId);
+      const engineRetries: EngineRetry[] = [];
       for (;;) {
         const next = await events.next();
         if (next.done) throw new Error(`Session ${session.id} ended without a turn.`);
         const event = next.value;
+        if (event.kind === "engine-retry") {
+          engineRetries.push({ at: new Date().toISOString(), reason: event.reason });
+        }
         if (event.kind === "turn-ended") {
           turnRunning = false;
           this.messages.logged.push({
@@ -917,6 +947,7 @@ export class StageThreadsForTests extends StageThreads {
             problem,
             tokens: event.usage,
             context: this.contextAfterTurn,
+            engineRetries,
             ...(usedUpWindow && {
               usedUpWindow: { window: usedUpWindow.window, resetsAt: usedUpWindow.resetsAt },
             }),
@@ -1667,6 +1698,8 @@ export class PipelinesPortsForTestsModule {
       RoutineCapsForTests,
       RunEnvironmentDefinitionsForTests,
       TaskConsultationsForTests,
+      TimelineTimesForTests,
+      TimelineDecisionsForTests,
       ProposalAppliers,
       PipelineRoleSources,
       TaskStageEdits,

@@ -202,7 +202,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Timeline
 
-- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.1.8](../2.1.8-timeline.md).
+- Its rules: [2.1.8](../2.1.8-timeline.md). Drawing: [task-charts.html](../../design/task-charts.html).
 
 ### The strip
 

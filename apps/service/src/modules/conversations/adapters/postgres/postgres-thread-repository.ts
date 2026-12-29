@@ -390,6 +390,16 @@ export class PostgresThreadRepository extends ThreadRepository {
     return rows.map(toDecision);
   }
 
+  async decisionsOn(taskId: string): Promise<readonly Decision[]> {
+    const rows = await this.database
+      .select(DECISION_READ)
+      .from(decisions)
+      .innerJoin(threads, eq(threads.id, decisions.threadId))
+      .where(eq(decisions.taskId, taskId))
+      .orderBy(asc(decisions.askedAt), asc(decisions.id));
+    return rows.map(toDecision);
+  }
+
   async answeredOn(taskId: string): Promise<readonly Decision[]> {
     const rows = await this.database
       .select(DECISION_READ)

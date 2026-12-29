@@ -12,6 +12,7 @@ import {
   ProposalService,
   SessionThreads,
   StageDecisions,
+  TaskDecisionTimes,
   StageThreadMessages,
   StageThreads,
   TaskTokens,
@@ -125,6 +126,7 @@ import {
   StageScreenshots,
   TaskRecords,
   TaskService,
+  TaskTimelineTimes,
   WorkEngineLevels,
   WorkEngineLevelsModule,
   WorkModule,
@@ -276,6 +278,8 @@ export class AppModule {
       runEnvironmentDefinitions: RunEnvironmentDefinitions,
       taskConsultations: ConsultationsOnTasks,
       pipelineInitiatives: InitiativeService,
+      timelineTimes: TaskTimelineTimes,
+      timelineDecisions: TaskDecisionTimes,
     });
     // One instance, so Now and Settings › Updates read the same update found.
     const officeUpdates = OfficeUpdatesModule.register({

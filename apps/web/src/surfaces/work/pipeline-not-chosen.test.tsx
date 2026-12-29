@@ -199,6 +199,7 @@ function rail(task: Task, project?: Project): HTMLElement {
       onSelect={() => undefined}
       onCloseHistory={() => undefined}
       onOpenDiagram={() => undefined}
+      onOpenTimeline={() => undefined}
     />,
     project,
   );

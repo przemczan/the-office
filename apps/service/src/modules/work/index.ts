@@ -38,6 +38,7 @@ export {
 export { QueueService } from "./application/queue-service.js";
 export { RoadmapService } from "./application/roadmap-service.js";
 export { RunEnvironmentSetUps } from "./application/run-environment-set-ups.js";
+export { TaskTimelineTimes } from "./application/task-timeline-times.js";
 export { StageScreenshots } from "./application/stage-screenshots.js";
 export { FilesSpaceEntries } from "./application/files-space-entries.js";
 export { FilesSpaceEntriesFound } from "./application/files-space-entries-found.js";

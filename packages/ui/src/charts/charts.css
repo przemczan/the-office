@@ -1,0 +1,488 @@
+/* What a chart fills its parts with: a pattern each, as well as a colour. */
+.chart-look-solid {
+  background: var(--info);
+}
+
+.chart-look-striped {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--info) 0 4px,
+    color-mix(in oklab, var(--info) 38%, var(--surface)) 4px 8px
+  );
+}
+
+.chart-look-footed {
+  background: var(--warning);
+  box-shadow: inset 0 -3px 0 color-mix(in oklab, var(--warning) 55%, var(--gray-950));
+}
+
+.chart-look-upright {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--chart-3) 0 3px,
+    color-mix(in oklab, var(--chart-3) 30%, var(--surface)) 3px 6px
+  );
+}
+
+.chart-look-dashed {
+  border: 1.5px dashed var(--fg-3);
+  background: var(--surface);
+}
+
+.chart-look-level {
+  background: repeating-linear-gradient(
+    0deg,
+    var(--chart-6) 0 2px,
+    color-mix(in oklab, var(--chart-6) 22%, var(--surface)) 2px 5px
+  );
+}
+
+.chart-look-hatched {
+  border: 1px solid var(--border-strong);
+  background: repeating-linear-gradient(45deg, var(--border-strong) 0 1.5px, transparent 1.5px 6px);
+}
+
+.chart-look-dotted {
+  border: 1.5px solid var(--chart-5);
+  background: radial-gradient(var(--chart-5) 1px, transparent 1.4px) 0 0 / 5px 5px var(--surface);
+}
+
+.chart-swatch {
+  display: inline-block;
+  box-sizing: border-box;
+  flex: none;
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.chart-strip {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.chart-strip span {
+  box-sizing: border-box;
+  min-width: 2px;
+}
+
+.chart-strip .chart-look-dashed {
+  border-width: 1px;
+}
+
+.chart-quiet {
+  margin: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+/* The block: its head, its key and the chart or its table. */
+.chart-block {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.chart-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chart-block-words {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chart-block-heading {
+  font: 500 15px/1.5 var(--font-sans);
+  color: var(--fg-1);
+}
+
+.chart-block-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-key button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 8px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 132px;
+  padding: 8px 12px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--fg-1);
+  text-align: left;
+  cursor: pointer;
+}
+
+.chart-key button:hover {
+  background: var(--surface-hover);
+}
+
+.chart-key button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-selected);
+}
+
+.chart-key-name {
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.chart-key strong {
+  grid-column: 2;
+  font: 600 15px/1.3 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-key small {
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+/* The panel stands under the chart where the block, not the page, has no room beside it. */
+.chart-with-panel {
+  container-type: inline-size;
+}
+
+.chart-with-panel-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  gap: 20px;
+  align-items: start;
+}
+
+@container (max-width: 860px) {
+  .chart-with-panel-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.chart-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-sunken);
+}
+
+.chart-panel-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chart-panel h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  font: var(--type-card-title);
+}
+
+.chart-panel-steps {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  font: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.chart-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chart-panel p {
+  margin: 0;
+  font: var(--type-body-sm);
+  overflow-wrap: anywhere;
+}
+
+.chart-panel .chart-panel-figure {
+  font: 600 22px/1.2 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.chart-panel dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font: var(--type-body-sm);
+}
+
+.chart-panel dl > div {
+  display: contents;
+}
+
+.chart-panel dt {
+  color: var(--fg-2);
+}
+
+.chart-panel dd {
+  margin: 0;
+}
+
+/* Lanes on a time axis. The names stand in a column of their own, so every track and the axis share
+   one width, on which the bars are placed by per cent. */
+.lanes-chart {
+  --lanes-chart-names: 158px;
+
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.lanes-chart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.lanes-chart > .chart-quiet {
+  margin-top: 8px;
+}
+
+.lanes-chart-axis {
+  height: 26px;
+  padding-left: var(--lanes-chart-names);
+}
+
+.lanes-chart-axis > div {
+  position: relative;
+  height: 100%;
+}
+
+.lanes-chart-tick {
+  position: absolute;
+  top: 4px;
+  font: 400 11px/1.4 var(--font-mono);
+  color: var(--fg-2);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lanes-chart-tick.day {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.lanes-chart-tick.first {
+  transform: none;
+}
+
+.lanes-chart-tick.last {
+  transform: translateX(-100%);
+}
+
+.lanes-chart-now {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  font: 600 11px/1.5 var(--font-sans);
+  color: var(--white);
+}
+
+.lanes-chart-lanes {
+  position: relative;
+}
+
+.lanes-chart-grid {
+  position: absolute;
+  inset: 0 0 0 var(--lanes-chart-names);
+  pointer-events: none;
+}
+
+.lanes-chart-grid i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--chart-grid);
+}
+
+.lanes-chart-grid .midnight {
+  background: var(--fg-3);
+  opacity: 0.55;
+}
+
+.lanes-chart-grid .picked {
+  box-sizing: border-box;
+  border-right: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  border-left: 1px solid color-mix(in oklab, var(--accent) 45%, transparent);
+  background: color-mix(in oklab, var(--accent) 7%, transparent);
+}
+
+.lanes-chart-grid .now {
+  right: 0;
+  width: 2px;
+  background: var(--accent);
+}
+
+.lanes-chart-lane {
+  display: grid;
+  grid-template-columns: var(--lanes-chart-names) minmax(0, 1fr);
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.lanes-chart-lane.whole {
+  min-height: 54px;
+  border-top: 0;
+}
+
+.lanes-chart-name {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 8px;
+  align-items: center;
+  padding-right: 10px;
+  font: var(--type-label);
+}
+
+.lanes-chart-mark {
+  display: grid;
+  place-items: center;
+  color: var(--fg-2);
+}
+
+.lanes-chart-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lanes-chart-name small {
+  grid-column: 2;
+  font: var(--type-caption);
+  color: var(--fg-2);
+}
+
+.lanes-chart-track {
+  position: relative;
+  align-self: stretch;
+}
+
+.lanes-chart-bar {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 3px;
+  height: 20px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+/* A button's own border goes, unless it is the look's. */
+.lanes-chart-bar:not(.chart-look-dashed, .chart-look-hatched, .chart-look-dotted) {
+  border: 0;
+}
+
+.whole .lanes-chart-bar {
+  height: 28px;
+  border-radius: 0;
+}
+
+.whole .lanes-chart-bar:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.whole .lanes-chart-bar:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.lanes-chart-bar.dimmed,
+.lanes-chart-under.dimmed {
+  opacity: 0.22;
+}
+
+.lanes-chart-bar.picked {
+  z-index: 2;
+  outline: 2px solid var(--fg-1);
+  outline-offset: 1px;
+}
+
+.lanes-chart-bar span {
+  position: relative;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--surface);
+  font: 500 11px/1.35 var(--font-sans);
+  color: var(--fg-1);
+  white-space: nowrap;
+}
+
+/* The two cuts of a bar not to scale. */
+.lanes-chart-bar.folded::before,
+.lanes-chart-bar.folded::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  background: var(--surface);
+  transform: skewX(-14deg);
+}
+
+.lanes-chart-bar.folded::before {
+  left: 7px;
+}
+
+.lanes-chart-bar.folded::after {
+  right: 7px;
+}
+
+.lanes-chart-under {
+  position: absolute;
+  bottom: 5px;
+  box-sizing: border-box;
+  min-width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  box-shadow: none;
+}

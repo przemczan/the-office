@@ -33,6 +33,8 @@ import {
   type TaskStage,
   type TaskSummary,
   type TaskStages,
+  type TaskTimeline,
+  type TimelineStretch,
 } from "@the-office/contracts";
 import { dragByMouse } from "./drag-by-mouse.ts";
 import { taskWorktreePath } from "./office-data.ts";
@@ -3850,6 +3852,139 @@ test(
     await rail.screenshot({ path: path.join(SCREENSHOTS, "dark-420-rail-scrolled.png") });
     await page.emulateMedia({ colorScheme: "light" });
     await page.setViewportSize({ width: 1600, height: 900 });
+  },
+);
+
+function timelineTime(clock: string): string {
+  return new Date(`2026-12-22T${clock}:00`).toISOString();
+}
+
+/** A Task that took 6 h 12 min on Tue 22 Dec 2026, planned before it, and mostly waited on the user. */
+function aTimeline(): TaskTimeline {
+  const stretch = (
+    kind: TimelineStretch["kind"],
+    from: string,
+    to: string,
+    stageKey: string | null,
+    round: number | null,
+    what: string,
+  ): TimelineStretch => ({
+    kind,
+    from: timelineTime(from),
+    to: timelineTime(to),
+    stageKey,
+    round,
+    what,
+    also: [],
+    opens: null,
+  });
+  return {
+    stages: [
+      { key: "implement", name: "Implement", kind: "agent" },
+      { key: "tests", name: "Tests", kind: "script" },
+      { key: "look", name: "Your review", kind: "gate" },
+      { key: "publish", name: "Publish", kind: "publish" },
+    ],
+    starts: [
+      {
+        number: 1,
+        from: timelineTime("09:12"),
+        to: timelineTime("15:24"),
+        running: false,
+        startedOver: null,
+        planning: [{ from: timelineTime("08:00"), to: timelineTime("08:48") }],
+        stretches: [
+          stretch("queued", "09:12", "09:30", null, null, "The Project ran its limit of Tasks."),
+          stretch("working", "09:30", "09:44", "implement", 1, "Jim wrote the change."),
+          stretch("working", "09:44", "09:47", "tests", 1, "2 tests failed."),
+          stretch("retrying", "09:47", "10:39", "implement", 2, "Jim fixed the tests."),
+          stretch("working", "10:39", "10:52", "tests", 1, "All tests passed."),
+          stretch("waiting-on-you", "10:52", "14:11", "look", 1, "You sent it back to Implement."),
+          stretch("retrying", "14:11", "14:15", "implement", 3, "Jim started on your notes."),
+          {
+            ...stretch("paused", "14:15", "14:45", "implement", 3, "You paused it."),
+            also: [
+              {
+                kind: "waiting-on-you",
+                from: timelineTime("14:20"),
+                to: timelineTime("14:40"),
+                what: "Jim asked you something.",
+              },
+            ],
+          },
+          stretch("retrying", "14:45", "14:55", "implement", 3, "Jim made the changes."),
+          stretch("waiting-on-you", "14:55", "15:21", "look", 2, "You approved it."),
+          stretch("working", "15:21", "15:24", "publish", 1, "It landed on main."),
+        ],
+        partlyKept: false,
+      },
+    ],
+  };
+}
+
+test(
+  "the Timeline shows where a Task's hours went, short under the rail and whole in its window",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    const project = await addedProject(page, "Timeline", "TL");
+    const task = await createdTask(page, project, "Sort the Archived table by when it ended");
+    await choosePipeline(page, task);
+    await page.route(`**/api/tasks/${task.id}/timeline`, (route) =>
+      route.fulfill({ json: aTimeline() }),
+    );
+    await page.goto(`/tasks/${task.id}`);
+    const shot = (name: string): Promise<Buffer> =>
+      page.screenshot({ path: path.join(SCREENSHOTS, `${name}.png`) });
+
+    const strip = page.getByRole("group", { name: "Timeline", exact: true });
+    await expect(strip).toContainText("6 h 12 min");
+    await expect(strip).toContainText("Waiting on you 3 h 45 min");
+    await shot("light-1600-timeline-strip");
+    const openTimeline = strip.getByRole("button", { name: "Open Timeline" });
+    await openTimeline.click();
+
+    // The longest stretch is picked at first, and the arrow keys go to the next.
+    const timeline = page.getByRole("dialog", { name: `Timeline: ${task.title}` });
+    await expect(timeline).toContainText("Mostly waiting on you: 3 h 45 min of 6 h 12 min.");
+    const details = timeline.getByRole("complementary", { name: "The stretch picked" });
+    await expect(details).toContainText("6 of 11");
+    await animationsSettled(page);
+    await shot("light-1600-timeline-window");
+    await timeline.getByRole("group", { name: /^Timeline\. Left and Right/ }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(details).toContainText("Also waiting on you");
+    await timeline.getByRole("switch").first().click();
+    await timeline.getByRole("switch").nth(1).click();
+    await expect(timeline.getByRole("group", { name: "Planning", exact: true })).toBeVisible();
+    await expect(timeline).toContainText("Waits over an hour are folded");
+    await animationsSettled(page);
+    await shot("light-1600-timeline-folded-with-planning");
+    await timeline.getByRole("button", { name: "Show as a table" }).click();
+    await expect(timeline.getByRole("table").getByRole("row")).toHaveCount(13);
+    await shot("light-1600-timeline-table");
+    await timeline.getByRole("button", { name: "Close", exact: true }).first().click();
+    await expect(timeline).toHaveCount(0);
+    await expect(openTimeline).toBeFocused();
+
+    // On a phone a list of the stretches stands in the lanes' place, and nothing scrolls sideways.
+    await page.setViewportSize({ width: 420, height: 800 });
+    await strip.scrollIntoViewIfNeeded();
+    await shot("light-420-timeline-strip");
+    await openTimeline.click();
+    await expect(timeline.getByRole("list", { name: "Stretches" })).toBeVisible();
+    await expect
+      .poll(() =>
+        timeline.locator(".dialog-body").evaluate((body) => body.scrollWidth - body.clientWidth),
+      )
+      .toBe(0);
+    await animationsSettled(page);
+    await shot("light-420-timeline-window");
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await animationsSettled(page);
+    await shot("dark-1600-timeline-window");
+    await page.emulateMedia({ colorScheme: "light" });
   },
 );
 

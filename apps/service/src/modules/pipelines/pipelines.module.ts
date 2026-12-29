@@ -57,6 +57,7 @@ import { InitiativeBranchStages } from "./application/initiative-branch-stages.j
 import { StageRunners } from "./application/stage-runners.js";
 import { TaskRoleEngines } from "./application/task-role-engines.js";
 import { TaskStagesService } from "./application/task-stages-service.js";
+import { TaskTimelines } from "./application/task-timelines.js";
 import { TaskRestarts } from "./application/task-restarts.js";
 import { TaskStartOverWork } from "./application/task-start-over-work.js";
 import { TaskParkRefusals } from "./application/task-park-refusals.js";
@@ -81,6 +82,8 @@ import { TaskRecords } from "./ports/task-records.js";
 import { TaskScreenshots } from "./ports/task-screenshots.js";
 import { TaskThreadSessions } from "./ports/task-thread-sessions.js";
 import { TaskUsage } from "./ports/task-usage.js";
+import { TimelineDecisions } from "./ports/timeline-decisions.js";
+import { TimelineTimes } from "./ports/timeline-times.js";
 import { StageContextLimitDefaults } from "./ports/stage-context-limit-defaults.js";
 import { UsageHistoryModule } from "./usage-history.module.js";
 
@@ -117,6 +120,8 @@ export interface PipelinesModuleOptions {
   /** Conversations' Consultations on Tasks, whose Consultants write the definition too. */
   readonly taskConsultations: Type<TaskConsultations>;
   readonly pipelineInitiatives: Type<PipelineInitiatives>;
+  readonly timelineTimes: Type<TimelineTimes>;
+  readonly timelineDecisions: Type<TimelineDecisions>;
 }
 
 /**
@@ -148,6 +153,8 @@ export class PipelinesModule {
     runEnvironmentDefinitions,
     taskConsultations,
     pipelineInitiatives,
+    timelineTimes,
+    timelineDecisions,
   }: PipelinesModuleOptions): DynamicModule {
     return {
       module: PipelinesModule,
@@ -193,9 +200,12 @@ export class PipelinesModule {
         { provide: RunEnvironmentDefinitions, useExisting: runEnvironmentDefinitions },
         { provide: TaskConsultations, useExisting: taskConsultations },
         { provide: PipelineInitiatives, useExisting: pipelineInitiatives },
+        { provide: TimelineTimes, useExisting: timelineTimes },
+        { provide: TimelineDecisions, useExisting: timelineDecisions },
         { provide: StaffingHoldRepository, useClass: PostgresStaffingHoldRepository },
         RoleFillings,
         TaskStagesService,
+        TaskTimelines,
         TaskRoleEngines,
         RolesNamedInStages,
         PipelineLibraryEditor,

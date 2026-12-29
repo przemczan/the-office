@@ -2,6 +2,7 @@ import type { StageCommandRunWithOutput } from "../domain/stage-command-run.js";
 import type {
   EngineSwitch,
   ChosenRoute,
+  EngineRetry,
   PublishedWork,
   StageRun,
   StageRunContext,
@@ -130,8 +131,14 @@ export abstract class StageRunRepository {
   /** Saves the route the run's Agent chose, replacing the one it chose before. */
   abstract saveRouteChoice(runId: string, choice: ChosenRoute): Promise<void>;
 
-  /** Since when the running run waits for a free run environment; undefined once it doesn't. */
-  abstract saveWaitingSince(runId: string, waitingSince: Date | undefined): Promise<void>;
+  /** Saves the engine's retries of a turn after those saved before. */
+  abstract addEngineRetries(runId: string, retries: readonly EngineRetry[]): Promise<void>;
+
+  /** Saves since when the running run waits for a free run environment. */
+  abstract saveWaitingSince(runId: string, waitingSince: Date): Promise<void>;
+
+  /** The run waits no more: keeps its wait, until `endedAt`; nothing when it waited for none. */
+  abstract saveWaitEnded(runId: string, endedAt: Date): Promise<void>;
 
   /**
    * Applies `change` to the run as stored, holding the run until what it changed is saved, so two

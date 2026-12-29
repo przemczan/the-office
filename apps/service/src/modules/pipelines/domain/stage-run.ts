@@ -514,6 +514,18 @@ export interface ChosenRoute {
   readonly reason: string;
 }
 
+/** A run's wait for a free run environment that ended, its times as ISO times: it is kept as JSON. */
+export interface RunEnvironmentWait {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The engine tried a model call again during a run: when, as an ISO time, and why. */
+export interface EngineRetry {
+  readonly at: string;
+  readonly reason: string;
+}
+
 /**
  * One run of one of a Task's Stages. It owns that run's state, so nothing about a Stage's work
  * accretes on the Task or on the walk (research §12).
@@ -630,6 +642,16 @@ export interface StageRun {
    * once allows being in use; undefined while it doesn't, and once its command starts.
    */
   readonly waitingSince: Date | undefined;
+  /**
+   * Its waits for a free run environment that ended, in order. Undefined for a run kept before they
+   * were, whose waits can't be told from its work; optional, as runs made before it carry none.
+   */
+  readonly runEnvironmentWaits?: readonly RunEnvironmentWait[] | undefined;
+  /**
+   * Each time its engine tried a model call again, in order. Undefined for a run kept before they
+   * were; optional, as runs made before it carry none.
+   */
+  readonly engineRetries?: readonly EngineRetry[] | undefined;
   readonly startedAt: Date;
   readonly endedAt: Date | undefined;
 }

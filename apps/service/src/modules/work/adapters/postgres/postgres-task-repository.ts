@@ -51,7 +51,7 @@ import { boardOrderOf } from "./board-order.js";
 import { filesSpaceChanges, workFilesSpaceMentions } from "./files-space-links.schema.js";
 import { idStartingWith } from "./id-prefix.js";
 import { matching, taskSearchVector } from "./search-vector.js";
-import { queue } from "./queue.schema.js";
+import { queue, queueStays } from "./queue.schema.js";
 import { tasks, taskStateChanges } from "./work.schema.js";
 import {
   changeDependenciesHeld,
@@ -105,6 +105,7 @@ export class PostgresTaskRepository extends TaskRepository {
           .where(eq(queue.taskId, id));
         if (queued) return false;
         await transaction.delete(taskStateChanges).where(eq(taskStateChanges.taskId, id));
+        await transaction.delete(queueStays).where(eq(queueStays.taskId, id));
         // Kept by the Task's id alone, with no foreign key: they would count it in Linked from.
         await transaction
           .delete(workFilesSpaceMentions)

@@ -127,6 +127,7 @@ function rail(task: Task, options?: { readonly editedForTask?: boolean }): HTMLE
       onSelect={() => undefined}
       onCloseHistory={() => undefined}
       onOpenDiagram={() => undefined}
+      onOpenTimeline={() => undefined}
     />,
     options,
   );

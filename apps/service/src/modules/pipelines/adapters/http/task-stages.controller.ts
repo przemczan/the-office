@@ -18,13 +18,16 @@ import {
   type StagesCheck,
   type StagesCheckRequest,
   type TaskStages as TaskStagesResponse,
+  type TaskTimeline as TaskTimelineResponse,
 } from "@the-office/contracts";
 import { z } from "zod";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { withGivenLimits } from "../../domain/flow.js";
 import { TaskStagesService } from "../../application/task-stages-service.js";
+import { TaskTimelines } from "../../application/task-timelines.js";
 import { toStageProblemResponse, toTaskStagesResponse } from "./pipeline-responses.js";
 import { StagesEditRefusalsFilter } from "./stages-edit-refusals.filter.js";
+import { toTaskTimelineResponse } from "./task-timeline-responses.js";
 
 const liveOutputQuerySchema = z.object({ from: z.coerce.number().int().min(0).default(0) });
 type LiveOutputQuery = z.infer<typeof liveOutputQuerySchema>;
@@ -32,11 +35,22 @@ type LiveOutputQuery = z.infer<typeof liveOutputQuerySchema>;
 /** A Task's own Stages with their runs, for the Task page's Stages block and its editor. */
 @Controller("tasks")
 export class TaskStagesController {
-  constructor(private readonly taskStages: TaskStagesService) {}
+  constructor(
+    private readonly taskStages: TaskStagesService,
+    private readonly timelines: TaskTimelines,
+  ) {}
 
   @Get(":id/stages")
   async read(@Param("id", ParseUUIDPipe) id: string): Promise<TaskStagesResponse> {
     return toTaskStagesResponse(await this.taskStages.progress(id));
+  }
+
+  /** Where the hours of each of the Task's starts went (spec §2.1.8). */
+  @Get(":id/timeline")
+  async timeline(@Param("id", ParseUUIDPipe) id: string): Promise<TaskTimelineResponse> {
+    const timeline = await this.timelines.of(id);
+    if (!timeline) throw new NotFoundException(`There is no Task "${id}".`);
+    return toTaskTimelineResponse(timeline);
   }
 
   /** What a run's commands printed, for the Stage history; apart from the Stages, read often. */

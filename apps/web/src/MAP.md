@@ -237,7 +237,7 @@
 - `test-target-words.ts`: TEST_TARGET_KIND_LABELS, BUILT_TEST_TARGET_KINDS, ENTRY_POINT_KIND_LABELS, TEST_TARGET_FIELD_LABELS, entryPointWords, testTargetFieldsOf, testTargetFieldWords, commandsBeforeWords, memoryWords
 - `text-diff.ts`: textDiff
 - `theme-menu.tsx`: ThemeChoice, ThemeChoices, useThemeChoices, ThemeMenu
-- `time.ts`: dayOf, dayAndClockOf, clockOf, sameDay, dayLineWords, momentWords, durationWords, shortDurationWords, namedTimeWords, timeMarkWords
+- `time.ts`: dayOf, weekdayOf, dayAndClockOf, clockOf, sameDay, dayLineWords, momentWords, durationWords, shortDurationWords, namedTimeWords, timeMarkWords
 - `toasts.tsx`: Notice, Notices, ToastProvider, useToast, useNotices
 - `token-count.tsx`: TokenCount, TokenFigure, TokenMeter, TokenInfo
 - `token-words.ts`: NO_TOKENS, sumTokens, tokenKindLines
