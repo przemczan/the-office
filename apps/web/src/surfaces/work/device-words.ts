@@ -33,6 +33,19 @@ export const EMULATOR_STARTING = "Android is booting, which takes about a minute
 export const EMULATOR_WAITS_FOR_RUN_ENVIRONMENT =
   "Android is running. Commands reach it once the Task's run environment starts.";
 
+/** The Android emulator's screen, under its row while watched. */
+export const WATCH_SCREEN = "Watch the screen";
+export const HIDE_SCREEN = "Hide the screen";
+export const EMULATOR_SCREEN = "The emulator's screen";
+export const SCREEN_WAITS = "Waiting for the screen…";
+export const SCREEN_SHOWS = "Showing the screen as it changes.";
+export const SCREEN_LOST = "The screen stopped coming. Trying again…";
+export const SCREEN_ENDED = "The emulator shut down, so its screen ended.";
+export const WATCH_ONLY = "To watch only: the Agent's commands work it.";
+export const APP_REACHES = "What the app reaches";
+export const APP_REACHES_WHAT =
+  "The internet, and this Task's run environment. Not the workstation, and not your network.";
+
 /** What the line waits for besides its turn: the all clear, or what the workstation is short of. */
 export function lineWaitsForWords(
   waitsFor: Exclude<EmulatorTurnWaitsFor, { readonly kind: "emulators" }>,
@@ -118,6 +131,14 @@ export function openDevicesOf(devices: readonly ConnectedDevice[]): ConnectedDev
 
 export function isEmulator({ kind }: Pick<ConnectedDevice, "kind">): boolean {
   return kind === "android-emulator";
+}
+
+/** An emulator whose screen can be watched: Android is up in it. */
+export function hasScreen(device: ConnectedDevice): boolean {
+  return (
+    isEmulator(device) &&
+    (device.state === "connected" || device.state === "waiting-for-run-environment")
+  );
 }
 
 export function disconnectedDevicesOf(devices: readonly ConnectedDevice[]): ConnectedDevice[] {

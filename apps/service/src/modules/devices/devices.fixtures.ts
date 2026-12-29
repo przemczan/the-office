@@ -38,6 +38,7 @@ import { AdbInRunEnvironment } from "./application/adb-in-run-environment.js";
 import { AndroidUsbDevices } from "./application/android-usb-devices.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
 import { ProjectDevices } from "./application/project-devices.js";
+import { EmulatorScreens } from "./application/emulator-screens.js";
 import { TaskEmulators } from "./application/task-emulators.js";
 import { WirelessDevices } from "./application/wireless-devices.js";
 import { AdbKeysForTests } from "./ports/adb-key-repository.fixtures.js";
@@ -289,6 +290,7 @@ export interface RunEnvironmentsOfTestbed {
 export interface DevicesTestbed<Environments extends RunEnvironmentsOfTestbed> {
   readonly devices: ConnectedDevices;
   readonly emulators: TaskEmulators;
+  readonly emulatorScreens: EmulatorScreens;
   readonly androidEmulators: ScriptedAndroidEmulators;
   readonly androidVersions: AndroidVersionsForTests;
   readonly emulatorLimits: AndroidEmulatorLimits;
@@ -402,6 +404,7 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     environments.events,
   );
   emulators.onModuleInit();
+  const emulatorScreens = new EmulatorScreens(emulators);
   await emulators.sweep();
   const pairingDefinitions = new PairingDefinitionsForTests(join(environments.folder, "pairings"));
   const projectDeviceLines = new ProjectDeviceLines();
@@ -423,6 +426,7 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
   return {
     devices,
     emulators,
+    emulatorScreens,
     androidEmulators,
     androidVersions,
     emulatorLimits,

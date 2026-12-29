@@ -163,6 +163,15 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     return this.devices.read(device.id);
   }
 
+  /** The emulator itself while Android is up in it and its record is open; undefined otherwise. */
+  async running(id: string): Promise<RunningEmulator | undefined> {
+    const process = this.processes.get(id);
+    const state = process && (await this.devices.read(id)).state;
+    return state === "connected" || state === "waiting-for-run-environment"
+      ? process?.catch(() => undefined)
+      : undefined;
+  }
+
   /**
    * Shuts it down and wipes it, or takes it out of the line, by a user; one that ended already
    * stays as it ended.

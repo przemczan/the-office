@@ -58,8 +58,18 @@ describe("the Android emulator's start", () => {
     expect(emulator).toContain("setpriv --bounding-set -all --inh-caps=-all --no-new-privs");
   });
 
-  it("never opens the emulator's own control", () => {
-    expect(EMULATOR_ARGUMENTS).not.toContain("-grpc");
+  it("lets only the forwarder reach adb and the control, which has no password", () => {
+    const port = EMULATOR_ARGUMENTS[EMULATOR_ARGUMENTS.indexOf("-grpc") + 1];
+    const accepted = guardRules(START.workstationNetworks)
+      .split("\n")
+      .filter((rule) => rule.includes(`${port}`));
+
+    expect(accepted.map((rule) => rule.trim())).toEqual([
+      "ip saddr 127.0.0.2 ip daddr 127.0.0.1 tcp dport { 5555, 8554 } accept",
+      "ip saddr 127.0.0.1 tcp sport { 5555, 8554 } ip daddr 127.0.0.2 accept",
+    ]);
+    const script = guardedEmulatorCommand(START).arguments.find((part) => part.includes("nft -f"));
+    expect(script).toContain('{"adb.sock":5555,"screen.sock":8554}');
   });
 
   it("isn't made without an address to test the guard with", () => {

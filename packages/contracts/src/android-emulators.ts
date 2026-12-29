@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { API_PATH } from "./api.js";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
 
@@ -134,6 +135,26 @@ export function taskEmulatorPath(taskId: string): string {
 export function shutDownEmulatorPath(emulatorId: string): string {
   return `/emulators/${encodeURIComponent(emulatorId)}/shut-down`;
 }
+
+/** The pattern the service registers the screen's socket under. */
+export const EMULATOR_SCREEN_PATH_PATTERN = `${API_PATH}/emulators/:id/screen`;
+
+/**
+ * The signed-in WebSocket that shows an emulator's screen (spec §2.13.1, "Its screen"). Each binary
+ * message is the screen as it is now, a whole PNG, or empty when it didn't change for
+ * `EMULATOR_SCREEN_STILL_MS`. The browser answers each with a message of its own, whatever it holds,
+ * and gets the next only then.
+ */
+export function emulatorScreenPath(emulatorId: string): string {
+  return `${API_PATH}/emulators/${encodeURIComponent(emulatorId)}/screen`;
+}
+
+/** The close code once the emulator ended, or isn't there; after any other, the browser tries again. */
+export const EMULATOR_SCREEN_ENDED_CLOSE_CODE = 4410;
+/** How long without a change until an empty message says the connection still holds. */
+export const EMULATOR_SCREEN_STILL_MS = 5_000;
+/** How long without a message, either way, until a side takes the connection for lost. */
+export const EMULATOR_SCREEN_LOST_MS = 20_000;
 
 /** The two limits changed, so Settings › Office limits and the Task pages read them again. */
 export const androidEmulatorSettingsWebEventSchema = webEventSchema.extend({

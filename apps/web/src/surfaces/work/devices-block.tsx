@@ -63,6 +63,7 @@ import {
   disconnectedToastWords,
   disconnectedWhy,
   givenBackToastWords,
+  hasScreen,
   inUseByWords,
   isEmulator,
   LEAVE_REFUSED,
@@ -87,6 +88,7 @@ import {
   useShutDownEmulator,
   useStartEmulator,
 } from "./emulator-parts.tsx";
+import { EmulatorScreen, WatchScreenButton } from "./emulator-screen.tsx";
 import { openProjectDeviceOverUsb } from "../../shell/devices/project-device-over-usb.ts";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
@@ -120,8 +122,12 @@ function DevicesFold({
   const query = useQuery(deviceQueries.ofTask(task.id));
   const devices = query.data?.devices;
   const open = openDevicesOf(devices ?? []);
-  const fold = useFold({ kind: "task", id: task.id }, "devices", open.length > 0);
-  const disconnected = disconnectedDevicesOf(devices ?? []);
+  const [watchedId, setWatchedId] = useState<string>();
+  // One that ends while watched keeps its row and says so under it, until its screen is hidden.
+  const ended = disconnectedDevicesOf(devices ?? []);
+  const disconnected = ended.filter(({ id }) => id !== watchedId);
+  const rows = [...ended.filter(({ id }) => id === watchedId), ...open];
+  const fold = useFold({ kind: "task", id: task.id }, "devices", rows.length > 0);
   const [historyShown, setHistoryShown] = useState(false);
   const [pairing, setPairing] = useState(false);
   const providers = useSyncExternalStore(
@@ -135,7 +141,7 @@ function DevicesFold({
   const starting = useStartEmulator(task.id);
   const shuttingDown = useShutDownEmulator();
   // The Keep this tab open note is advice for devices a browser tab relays, never an emulator.
-  const onlyEmulators = open.length > 0 && open.every(isEmulator);
+  const onlyEmulators = rows.length > 0 && rows.every(isEmulator);
   const nameOf = useUserNames();
   return (
     <>
@@ -186,13 +192,31 @@ function DevicesFold({
           <BlockLoaderOrProblem shape="rows" count={1} reads={[query]} />
         ) : (
           <div className="devices">
-            {open.length === 0 ? (
+            {rows.length === 0 ? (
               <p className="task-quiet">{NO_DEVICES}</p>
             ) : (
               <ul className="devices-list" aria-label="Devices connected">
-                {open.map((device) => (
-                  <DeviceRow key={device.id} device={device} nameOf={nameOf} project={project}>
-                    {isEmulator(device) ? (
+                {rows.map((device) => (
+                  <DeviceRow
+                    key={device.id}
+                    device={device}
+                    nameOf={nameOf}
+                    project={project}
+                    below={
+                      device.id === watchedId && (
+                        <EmulatorScreen emulator={device} reads={fold.isOpen} />
+                      )
+                    }
+                  >
+                    {(device.id === watchedId || hasScreen(device)) && (
+                      <WatchScreenButton
+                        watched={device.id === watchedId}
+                        onToggle={() =>
+                          setWatchedId(device.id === watchedId ? undefined : device.id)
+                        }
+                      />
+                    )}
+                    {device.state === "disconnected" ? null : isEmulator(device) ? (
                       <Button
                         size="sm"
                         variant="secondary"
@@ -278,11 +302,14 @@ function DeviceRow({
   device,
   nameOf,
   project,
+  below,
   children,
 }: {
   readonly device: ConnectedDevice;
   readonly nameOf: (user: ConnectedDevice["disconnectedBy"]) => string;
   readonly project: Project;
+  /** What the row opens under itself. */
+  readonly below?: ReactNode;
   readonly children?: ReactNode;
 }): ReactNode {
   const ended = device.state === "disconnected";
@@ -371,6 +398,7 @@ function DeviceRow({
         )}
       </div>
       {children !== undefined && <div className="devices-row-side">{children}</div>}
+      {below}
     </li>
   );
 }

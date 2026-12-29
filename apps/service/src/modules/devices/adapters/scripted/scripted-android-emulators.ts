@@ -1,7 +1,11 @@
 import { PassThrough, type Duplex } from "node:stream";
 import type { AndroidVersion, EmulatorWorkstation } from "../../domain/android-emulator.js";
 import type { WorkstationRoom } from "../../domain/emulator-turns.js";
-import { AndroidEmulators, type RunningEmulator } from "../../ports/android-emulators.js";
+import {
+  AndroidEmulators,
+  type RunningEmulator,
+  type ScreenFollower,
+} from "../../ports/android-emulators.js";
 import type { RelayLink } from "../../ports/relay-link.js";
 import { EmulatorAdbSocket } from "../android-emulator/emulator-adb-socket.js";
 import { DeviceRelayLink, type RelayClock } from "../websocket/device-relay-link.js";
@@ -39,6 +43,12 @@ export function workstationWithoutSdk(missing: string): EmulatorWorkstation {
   return { versions: [], checks: [{ what: "sdk", found: null, missing }] };
 }
 
+/** A phone's home screen, 27 × 60, which a scripted emulator shows until a test shows another. */
+export const SCRIPTED_SCREEN: Uint8Array = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAABsAAAA8CAMAAACgozHpAAAAElBMVEUcIjTs7/RegfRAuonwoEviXGjvn+PFAAAAOklEQVR42mNgGAmAER3QWG4UDGnABAIMDMwgwMDAAgIDJkcuYAUBdKMHSI5cAA0JVKMHSG7EA/qUcwCPJAM8aFVNagAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 /** An emulator that boots and ends as a test says; its adb answers each byte with itself. */
 export class ScriptedEmulator implements RunningEmulator {
   readonly booted: Promise<void>;
@@ -52,6 +62,9 @@ export class ScriptedEmulator implements RunningEmulator {
   usedAt: Date | undefined;
   /** Every connection opened to its adb, in order. */
   readonly connections: Duplex[] = [];
+  /** Who follows its screen now. */
+  readonly screenFollowers = new Set<ScreenFollower>();
+  private screen = SCRIPTED_SCREEN;
 
   constructor(
     readonly id: string,
@@ -64,6 +77,7 @@ export class ScriptedEmulator implements RunningEmulator {
     this.ended = new Promise((ended) => {
       this.end = (why) => {
         this.running = false;
+        this.loseScreen();
         ended(why);
       };
     });
@@ -79,6 +93,30 @@ export class ScriptedEmulator implements RunningEmulator {
       this.usedAt = this.clock.now();
     });
     return new DeviceRelayLink(socket, this.clock);
+  }
+
+  followScreen(follower: ScreenFollower): () => void {
+    this.screenFollowers.add(follower);
+    // As the real one's, its first picture comes after the answer.
+    queueMicrotask(() => {
+      if (this.screenFollowers.has(follower)) follower.picture(this.screen);
+    });
+    return () => {
+      this.screenFollowers.delete(follower);
+    };
+  }
+
+  /** Changes its screen. */
+  show(png: Uint8Array): void {
+    this.screen = png;
+    for (const follower of this.screenFollowers) follower.picture(png);
+  }
+
+  /** Ends every stream of its screen. */
+  loseScreen(): void {
+    const followers = [...this.screenFollowers];
+    this.screenFollowers.clear();
+    for (const follower of followers) follower.lost();
   }
 
   stop(): Promise<void> {

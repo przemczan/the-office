@@ -26,6 +26,7 @@ interface RunningEmulator {
   readonly booted: Promise<void>;
   readonly ended: Promise<string>;
   openRelay(): RelayLink;
+  followScreen(follower: { picture(png: Uint8Array): void; lost(): void }): () => void;
   stop(): Promise<void>;
 }
 interface AndroidEmulators {
@@ -83,8 +84,20 @@ const opening = await link.startHelper(
 );
 if (opening.kind === "ended") throw new Error(opening.why);
 link.sendState("connected", opening.endpoint);
+const screen = await new Promise<string>((shown) => {
+  const stop = emulator.followScreen({
+    picture: (png) => {
+      stop();
+      const { buffer, byteOffset } = png;
+      const header = new DataView(buffer, byteOffset);
+      shown(`${header.getUint32(16)} × ${header.getUint32(20)}`);
+    },
+    lost: () => shown("lost"),
+  });
+});
 console.log(
   JSON.stringify({
+    screen,
     version: version.name,
     bootSeconds,
     serial: opening.endpoint,

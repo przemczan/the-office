@@ -2313,6 +2313,10 @@ test("an Android emulator started for a second Task waits 1st in line, and leave
     await start(first!.id);
     // The Task's run environment never runs here, so the booted emulator waits for it.
     await expect(emulator).toContainText("Android is running.");
+    await emulator.getByRole("button", { name: "Watch the screen" }).click();
+    await expect(emulator).toContainText("Showing the screen as it changes.");
+    await expect(emulator.getByRole("img", { name: "The emulator's screen" })).toBeVisible();
+    await emulator.getByRole("button", { name: "Hide the screen" }).click();
 
     await start(second!.id);
     await expect(emulator).toContainText("1st in line. In use by Hold the only emulator.");

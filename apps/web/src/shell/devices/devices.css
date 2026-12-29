@@ -18,6 +18,7 @@
 
 .devices-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
@@ -96,7 +97,17 @@
 }
 
 .devices-row-side {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Two actions leave no room beside them on a phone. */
+@media (max-width: 600px) {
+  .devices-row-side:has(> :nth-child(2)) {
+    flex: 1 0 100%;
+  }
 }
 
 /* An Android phone's endpoint, as `adb devices` lists it. */

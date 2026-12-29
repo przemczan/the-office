@@ -12,9 +12,17 @@ export const EMULATOR_NETWORK = {
   nameServer: "198.18.0.3",
 } as const;
 
-/** The console's port, and adb's beside it, both inside the emulator's own network. */
+/** The console's port, adb's beside it and the control's, all inside the emulator's own network. */
 const CONSOLE_PORT = 5554;
 const ADB_PORT = 5555;
+/** gRPC's: it takes any command with no password, so only the guard keeps the app from it. */
+const CONTROL_PORT = 8554;
+
+/** The sockets in the emulator's folder, its only ways in, each with the port it leads to. */
+export const ADB_SOCKET = "adb.sock";
+export const SCREEN_SOCKET = "screen.sock";
+const WAYS_IN = { [ADB_SOCKET]: ADB_PORT, [SCREEN_SOCKET]: CONTROL_PORT } as const;
+
 /** What the forwarder connects from: an app's traffic never has it, so the guard lets it in. */
 const FORWARDER_ADDRESS = "127.0.0.2";
 
@@ -52,6 +60,7 @@ export interface GuardedEmulatorStart {
 /** The guard's rules, for `nft -f`. */
 export function guardRules(workstationNetworks: readonly string[]): string {
   const refused = [...REFUSED_RANGES, ...workstationNetworks].join(", ");
+  const waysIn = `{ ${Object.values(WAYS_IN).join(", ")} }`;
   const ownAddresses = `{ ${EMULATOR_NETWORK.address}, 127.0.0.1, ${FORWARDER_ADDRESS} }`;
   // A refusal is itself sent out, to the address that tried: dropped, the try would hang instead.
   return `table inet guard {
@@ -69,8 +78,8 @@ export function guardRules(workstationNetworks: readonly string[]): string {
     type filter hook output priority 0; policy drop;
     ip daddr ${ownAddresses} tcp flags & rst == rst accept
     ip daddr ${ownAddresses} icmp type destination-unreachable accept
-    ip saddr ${FORWARDER_ADDRESS} ip daddr 127.0.0.1 tcp dport ${ADB_PORT} accept
-    ip saddr 127.0.0.1 tcp sport ${ADB_PORT} ip daddr ${FORWARDER_ADDRESS} accept
+    ip saddr ${FORWARDER_ADDRESS} ip daddr 127.0.0.1 tcp dport ${waysIn} accept
+    ip saddr 127.0.0.1 tcp sport ${waysIn} ip daddr ${FORWARDER_ADDRESS} accept
     ip daddr ${EMULATOR_NETWORK.nameServer} meta l4proto { tcp, udp } th dport 53 accept
     ip daddr @refused_addresses jump refuse
     meta nfproto ipv4 accept
@@ -139,16 +148,18 @@ for (const place of process.argv.slice(1)) {
   socket.on("error", () => socket.destroy());
 }`;
 
-/** Carries each connection to `adb.sock` to the emulator's adb. */
+/** Carries each connection to a socket of `WAYS_IN` to its port of the emulator. */
 const FORWARDER = `
 const net = require("node:net");
 process.umask(0o177);
-net.createServer({ allowHalfOpen: true }, (client) => {
-  const adb = net.connect({ host: "127.0.0.1", port: ${ADB_PORT}, localAddress: "${FORWARDER_ADDRESS}", allowHalfOpen: true });
-  client.pipe(adb).pipe(client);
-  client.on("error", () => adb.destroy());
-  adb.on("error", () => client.destroy());
-}).listen("adb.sock");`;
+for (const [path, port] of Object.entries(${JSON.stringify(WAYS_IN)})) {
+  net.createServer({ allowHalfOpen: true }, (client) => {
+    const emulator = net.connect({ host: "127.0.0.1", port, localAddress: "${FORWARDER_ADDRESS}", allowHalfOpen: true });
+    client.pipe(emulator).pipe(client);
+    client.on("error", () => emulator.destroy());
+    emulator.on("error", () => client.destroy());
+  }).listen(path);
+}`;
 
 const NO_CAPABILITIES = "setpriv --bounding-set -all --inh-caps=-all --no-new-privs";
 
@@ -212,7 +223,7 @@ ${NO_CAPABILITIES} "$node" -e '${FORWARDER}' &
 unshare --mount bash -c "$emulator_script" emulator "$@" &
 wait -n`;
 
-/** What the emulator itself is told. Never `-grpc`, which opens its full control with no password. */
+/** What the emulator itself is told: with `-grpc`, never outside the guard (`CONTROL_PORT`). */
 export const EMULATOR_ARGUMENTS: readonly string[] = [
   "-avd",
   VIRTUAL_DEVICE,
@@ -225,6 +236,8 @@ export const EMULATOR_ARGUMENTS: readonly string[] = [
   "swiftshader_indirect",
   "-port",
   String(CONSOLE_PORT),
+  "-grpc",
+  String(CONTROL_PORT),
   "-dns-server",
   EMULATOR_NETWORK.nameServer,
 ];

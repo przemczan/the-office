@@ -29,6 +29,7 @@ import { RunEnvironmentsSettings } from "./adapters/run-environments/run-environ
 import { AndroidEmulatorSettingsWebEvents } from "./adapters/websocket/android-emulator-settings-web-events.js";
 import { ConnectedDeviceWebEvents } from "./adapters/websocket/connected-device-web-events.js";
 import { DeviceRelayRoute } from "./adapters/websocket/device-relay-route.js";
+import { EmulatorScreenRoute } from "./adapters/websocket/emulator-screen-route.js";
 import { ProjectDeviceWebEvents } from "./adapters/websocket/project-device-web-events.js";
 import { WorkDeviceTasks } from "./adapters/work/work-device-tasks.js";
 import { WorkFireAlarm } from "./adapters/work/work-fire-alarm.js";
@@ -39,6 +40,7 @@ import { ConnectedDevices } from "./application/connected-devices.js";
 import { OpenDevices } from "./application/open-devices.js";
 import { ProjectDevices } from "./application/project-devices.js";
 import { EmulatorLine } from "./application/emulator-line.js";
+import { EmulatorScreens } from "./application/emulator-screens.js";
 import { TaskEmulators } from "./application/task-emulators.js";
 import { WirelessDevices } from "./application/wireless-devices.js";
 import { AdbKeyInput } from "./ports/adb-key-input.js";
@@ -121,6 +123,7 @@ export class DevicesModule {
         ConnectedDevices,
         AndroidEmulatorLimits,
         EmulatorLine,
+        EmulatorScreens,
         OpenDevices,
         TaskEmulators,
         ProjectDevices,
@@ -130,6 +133,7 @@ export class DevicesModule {
         ConnectedDeviceWebEvents,
         ProjectDeviceWebEvents,
         DeviceRelayRoute,
+        EmulatorScreenRoute,
       ],
       exports: [ConnectedDevices, OpenDevices, ProjectDevices, TaskEmulators],
     };

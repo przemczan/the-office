@@ -1117,6 +1117,51 @@ describe("the Android emulator", () => {
     );
   });
 
+  it("opens its screen under the row, and keeps both once it ends until the screen is hidden", async () => {
+    vi.stubGlobal("WebSocket", OpenSocket);
+    let emulator = connectedEmulator({});
+    stubService({
+      ...answers(PROJECT, []),
+      [`GET /api/tasks/${TASK.id}/devices`]: () => ({ status: 200, body: { devices: [emulator] } }),
+      [`POST /api/emulators/${EMULATOR.id}/shut-down`]: () => ({ status: 200, body: emulator }),
+    });
+    const { page, queryClient } = await openPage("/", { "/": () => <DevicesBlock task={TASK} /> });
+    await until(() => expect(buttonNamed(page, "Watch the screen")).toBeDefined());
+
+    act(() => buttonNamed(page, "Watch the screen")?.click());
+    expect(shownText(page)).toContain("Waiting for the screen…");
+    expect(shownText(page)).toContain("To watch only: the Agent's commands work it.");
+
+    emulator = {
+      ...emulator,
+      state: "disconnected",
+      disconnectedBecause: "not-used",
+      disconnectedAt: minutesFromNow(0),
+    };
+    await act(() => queryClient.invalidateQueries());
+
+    await until(() =>
+      expect(shownText(page)).toContain("The emulator shut down, so its screen ended."),
+    );
+    expect(shownText(page)).toContain("not used for 30 minutes");
+    expect(buttonNamed(page, "Shut down")).toBeUndefined();
+    expect(shownText(page)).not.toContain("Disconnected · 1");
+
+    act(() => buttonNamed(page, "Hide the screen")?.click());
+
+    expect(shownText(page)).not.toContain("its screen ended");
+    expect(shownText(page)).toContain("Disconnected · 1");
+  });
+
+  it.each(["starting", "waiting-for-turn"] as const)(
+    "has no screen to watch while %s",
+    async (state) => {
+      const row = await emulatorRow({ ...EMULATOR, state });
+
+      expect(buttonNamed(row, "Watch the screen")).toBeUndefined();
+    },
+  );
+
   it("says it runs on while the run environment doesn't, and who shut an earlier one down", async () => {
     stubService(
       answers(PROJECT, [

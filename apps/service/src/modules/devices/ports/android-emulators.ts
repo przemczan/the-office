@@ -2,6 +2,14 @@ import type { AndroidVersion, EmulatorWorkstation } from "../domain/android-emul
 import type { WorkstationRoom } from "../domain/emulator-turns.js";
 import type { RelayLink } from "./relay-link.js";
 
+/** Who follows an emulator's screen. */
+export interface ScreenFollower {
+  /** The screen as it is now, a PNG: at once, then as it changes. */
+  picture(png: Uint8Array): void;
+  /** No more pictures come, though the follower didn't stop them. */
+  lost(): void;
+}
+
 /** An emulator whose processes run, from its start to its end. */
 export interface RunningEmulator {
   /** Resolves once Android is up; never when it ends first. */
@@ -12,6 +20,8 @@ export interface RunningEmulator {
   readonly usedAt: Date | undefined;
   /** A relay to its adb, once booted. */
   openRelay(): RelayLink;
+  /** Reads its screen, once booted, until the answer is called. It isn't use. */
+  followScreen(follower: ScreenFollower): () => void;
   /** Ends it and wipes it: once resolved, no process, no socket and no file of it is left. */
   stop(): Promise<void>;
 }

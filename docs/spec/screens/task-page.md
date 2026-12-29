@@ -575,7 +575,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### The Android emulator
 
-- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): Watch the screen with the screen itself, and an Agent's recordings.
+- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): an Agent's recordings.
 - **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
   - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
 - A refused start shows under the list, titled **The Android emulator wasn't started**, with every reason as the service words it, among them what the workstation lacks, whole.
@@ -596,7 +596,8 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - beside it, under it on a phone: "Showing the screen as it changes." with a green dot, "To watch only: the Agent's commands work it.", and **What the app reaches**: "The internet, and this Task's run environment. Not the workstation, and not your network.";
   - before the first picture: the block loader "Waiting for the screen…";
   - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
-  - while an Agent records: a red dot and "Recording, 0:12".
+  - once the emulator ended: the last picture dimmed, "The emulator shut down, so its screen ended.", and in its row why; the row stays out of the Disconnected fold until **Hide the screen**;
+  - while an Agent records (not built yet): a red dot and "Recording, 0:12".
   - It is closed again when the page is opened anew, and nothing is read while it is closed.
 - The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
 - In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."

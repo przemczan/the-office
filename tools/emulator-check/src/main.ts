@@ -32,6 +32,8 @@ interface Host {
   readonly process: ChildProcess;
   readonly version: string;
   readonly bootSeconds: number;
+  /** The size of its first picture, or "lost". */
+  readonly screen: string;
   readonly serial: string;
   /** Every process of the emulator, the helper left out. */
   readonly emulator: readonly KnownProcess[];
@@ -151,6 +153,8 @@ async function checkNetwork(serial: string, officePort: number): Promise<void> {
     ["10.0.2.2", 5554],
     ["10.0.2.2", 5555],
     ["198.18.0.2", 5555],
+    ["10.0.2.2", 8554],
+    ["198.18.0.2", 8554],
   ];
   const gateway = /via (\S+)/.exec(execFileSync("ip", ["route", "show", "default"]).toString());
   if (gateway?.[1] !== undefined) refused.push([gateway[1], 80]);
@@ -192,6 +196,7 @@ try {
   const first = await startHost(officePort, "first");
   console.log(`${first.version} booted in ${first.bootSeconds} s`);
   checkProcesses(first.emulator);
+  check("its screen comes", first.screen === "540 × 1200", first.screen);
   check(
     "nothing listens on the workstation for it but the helper",
     listeners().length === listeningBefore + 1,

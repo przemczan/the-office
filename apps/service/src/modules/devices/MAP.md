@@ -6,6 +6,7 @@
 - Connect, pair over wireless debugging (`WirelessDevices`), disconnect, the relay socket per device (`DEVICE_RELAY_PATH_PATTERN`, `DeviceRelayLink` behind `RelayLink`), the Office device helper's use, the sweep.
 - Project devices (`project_devices`, `ProjectDevices`): add, pair (in a pairing environment), lend to a Task, hold for a run, give back; state words for `list_projects` (`ProjectDeviceLines`).
 - Android emulators (`android_emulators`, `TaskEmulators` with the `AndroidEmulators` port): one per Task, put in line, started clean at its turn, handed to `ConnectedDevices.emulatorBooted`, ended once unused, wiped as its record ends, swept from `office.ts`. The start behind its guard is `adapters/android-emulator/`.
+- An emulator's screen (`EmulatorScreens`, `EMULATOR_SCREEN_PATH_PATTERN`): one stream however many watch, none while nobody does. `EmulatorScreenLink` keeps one message on its way to each browser, so a slow one skips to the newest picture.
 - The line for one (`EmulatorLine`): who waits, in which place and for what, read from the open records each time; the rule is `domain/emulator-turns.ts`. `OpenDevices` is what Activity reads.
 - Android emulators at once and their Idle time (`android_emulator_settings`, `AndroidEmulatorLimits`), with the Office action `set_android_emulator_settings`.
 - Office action `lend_project_device` (`adapters/office-actions/device-office-actions.ts`).
@@ -36,7 +37,7 @@
 - `TaskEmulators` ends an emulator's processes only from `ConnectedDeviceChanged`, so whatever ends the record wipes it; never stop one beside its record.
 - Turns are given under one lock, taken detached and never awaited by a `ConnectedDeviceChanged` handler, and none before `sweep()` or as the service stops; an emulator holds its place until its processes are gone, not only until its record ends.
 - Only bytes past adb's CNXN and AUTH count as use (`adb-connection-use.ts`): the helper's own reconnects would else keep one alive for ever.
-- The emulator is never started with `-grpc` outside its guard, nor the guard's start changed without `npm run emulator-check`: only a real one proves it.
+- The emulator is never started with `-grpc` outside its guard, whose rules let only the forwarder reach it, nor the guard's start changed without `npm run emulator-check`: only a real one proves it.
 - The scripted emulator (`ScriptedAndroidEmulators`) is built, not a fixture: `src/e2e.ts` runs it, each booting at once.
 - One device pairs in one environment at a time (`office-<office>-pairing-<id>`); a cut-off pairing finds itself out of `running` and writes nothing more.
 
@@ -86,17 +87,19 @@ ConnectedDevices, CONNECTED_DEVICES_VARIABLE, DeviceToConnect, DeviceHold, Devic
 
 - `devices.fixtures.ts`: HELPER_VERSION, HELPER_ENDPOINT, PROJECT_ID, DeviceTasksForTests, RunEnvironmentSettingsForTests, DeviceFeatureForTests, FireAlarmForTests, RunEnvironmentStartForTests, PairingDefinitionsForTests, FakeRelaySocket, LoopbackHelperOptions, loopbackHelper, framesWrittenTo, AndroidVersionsForTests, RunEnvironmentsOfTestbed, DevicesTestbed, devicesTestbed
 - `devices.module.ts`: DevicesModuleOptions, DevicesModule
-- Tests: devices-emulator.test.ts, devices-project.test.ts, devices-relay.test.ts, devices-wireless.test.ts
+- Tests: devices-emulator-screen.test.ts, devices-emulator.test.ts, devices-project.test.ts, devices-relay.test.ts, devices-wireless.test.ts
 
 ### adapters/android-emulator/
 
 - `adb-connection-use.ts`: AdbConnectionUse
 - `emulator-adb-socket.ts`: EmulatorAdbSocket
+- `emulator-screen-stream.ts`: followScreenStream
 - `emulator-workstation.ts`: PROGRAM_PATH, EmulatorWorkstationPlaces, readEmulatorWorkstation, installedAndroidVersions
-- `guarded-emulator-start.ts`: EMULATOR_NETWORK, GuardedEmulatorStart, guardRules, virtualDeviceFiles, GUARD_DIDNT_HOLD, BOOT_COMPLETED, EMULATOR_ARGUMENTS, guardedEmulatorCommand
+- `guarded-emulator-start.ts`: EMULATOR_NETWORK, ADB_SOCKET, SCREEN_SOCKET, GuardedEmulatorStart, guardRules, virtualDeviceFiles, GUARD_DIDNT_HOLD, BOOT_COMPLETED, EMULATOR_ARGUMENTS, guardedEmulatorCommand
+- `screenshot-messages.ts`: SCREENSHOT_REQUEST, framed, MessageReader, pngOfImage
 - `workstation-android-emulators.ts`: WorkstationAndroidEmulatorsOptions, WorkstationAndroidEmulators
 - `workstation-itself.ts`: workstationNetworks, defaultGateway, gatewayIn, workstationRoom, memoryIn, emulatorProcessors, processorsFor, processStartedAt
-- Tests: adb-connection-use.test.ts, emulator-adb-socket.test.ts, emulator-workstation.test.ts, guarded-emulator-start.test.ts, workstation-android-emulators.test.ts, workstation-itself.test.ts
+- Tests: adb-connection-use.test.ts, emulator-adb-socket.test.ts, emulator-screen-stream.test.ts, emulator-workstation.test.ts, guarded-emulator-start.test.ts, workstation-android-emulators.test.ts, workstation-itself.test.ts
 
 ### adapters/device-helper/
 
@@ -147,7 +150,7 @@ ConnectedDevices, CONNECTED_DEVICES_VARIABLE, DeviceToConnect, DeviceHold, Devic
 ### adapters/scripted/
 
 - `scripted-adb.ts`: ScriptedAdb
-- `scripted-android-emulators.ts`: workstationWith, workstationWithoutSdk, ScriptedEmulator, ScriptedAndroidEmulators
+- `scripted-android-emulators.ts`: workstationWith, workstationWithoutSdk, SCRIPTED_SCREEN, ScriptedEmulator, ScriptedAndroidEmulators
 
 ### adapters/websocket/
 
@@ -155,6 +158,8 @@ ConnectedDevices, CONNECTED_DEVICES_VARIABLE, DeviceToConnect, DeviceHold, Devic
 - `connected-device-web-events.ts`: ConnectedDeviceWebEvents
 - `device-relay-link.ts`: RelaySocket, SOCKET_HIGH_WATER_BYTES, RelayClock, DeviceRelayLink
 - `device-relay-route.ts`: DeviceRelayRoute
+- `emulator-screen-link.ts`: EmulatorScreenLink
+- `emulator-screen-route.ts`: EmulatorScreenRoute
 - `project-device-web-events.ts`: ProjectDeviceWebEvents
 
 ### adapters/work/
@@ -171,6 +176,7 @@ ConnectedDevices, CONNECTED_DEVICES_VARIABLE, DeviceToConnect, DeviceHold, Devic
 - `device-helper-architecture.ts`: hostHelperArchitecture
 - `device-holds.ts`: HoldingEnvironment, DeviceHoldRequest, DeviceHold, HeldDeviceOf, RunHolder
 - `emulator-line.ts`: LineNow, TurnWaitsForInWords, TurnOfEmulator, EmulatorNow, EmulatorLine
+- `emulator-screens.ts`: ScreenWatcher, EmulatorScreens
 - `open-devices.ts`: OpenDevice, OpenDevices
 - `project-devices.ts`: UsbDeviceToAdd, WirelessDeviceToAdd, ProjectDeviceToAdd, ProjectDeviceEdit, SeenProjectDevice, PAIRING_ENVIRONMENT_START_TIMEOUT_MS, ProjectDevices
 - `task-emulators.ts`: EMULATORS_TICK, WorkstationFor, TaskEmulators
@@ -199,7 +205,7 @@ ConnectedDevices, CONNECTED_DEVICES_VARIABLE, DeviceToConnect, DeviceHold, Devic
 - `adb-key-repository.ts`: AdbKeyRepository
 - `android-emulator-settings-store.fixtures.ts`: AndroidEmulatorSettingsForTests
 - `android-emulator-settings-store.ts`: AndroidEmulatorSettingsStore
-- `android-emulators.ts`: RunningEmulator, AndroidEmulators
+- `android-emulators.ts`: ScreenFollower, RunningEmulator, AndroidEmulators
 - `connected-device-repository.fixtures.ts`: ConnectedDevicesForTests
 - `connected-device-repository.ts`: ConnectedDeviceRepository
 - `device-tasks.ts`: DeviceTask, DeviceTasks

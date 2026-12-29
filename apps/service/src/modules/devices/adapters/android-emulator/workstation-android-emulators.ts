@@ -12,19 +12,26 @@ import { Logger } from "@nestjs/common";
 import { z } from "zod";
 import type { AndroidVersion, EmulatorWorkstation } from "../../domain/android-emulator.js";
 import type { WorkstationRoom } from "../../domain/emulator-turns.js";
-import { AndroidEmulators, type RunningEmulator } from "../../ports/android-emulators.js";
+import {
+  AndroidEmulators,
+  type RunningEmulator,
+  type ScreenFollower,
+} from "../../ports/android-emulators.js";
 import { DeviceRelayLink, type RelayClock } from "../websocket/device-relay-link.js";
 import { EmulatorAdbSocket } from "./emulator-adb-socket.js";
+import { followScreenStream } from "./emulator-screen-stream.js";
 import {
   PROGRAM_PATH,
   readEmulatorWorkstation,
   type EmulatorWorkstationPlaces,
 } from "./emulator-workstation.js";
 import {
+  ADB_SOCKET,
   BOOT_COMPLETED,
   EMULATOR_NETWORK,
   GUARD_DIDNT_HOLD,
   guardedEmulatorCommand,
+  SCREEN_SOCKET,
   virtualDeviceFiles,
 } from "./guarded-emulator-start.js";
 import {
@@ -41,7 +48,6 @@ const STOPPED_BY_ITSELF = "The emulator stopped by itself.";
 /** Names the emulator's first process, so a later run of The Office ends it and no other. */
 const PROCESS_FILE = "process.json";
 const processSchema = z.object({ pid: z.number().int().positive(), startedAt: z.string() });
-const ADB_SOCKET = "adb.sock";
 const LOG = "emulator.log";
 /** How long a process killed as The Office starts may take to be gone. */
 const KILLED_WITHIN_MS = 10_000;
@@ -184,8 +190,7 @@ class EmulatorOnWorkstation implements RunningEmulator {
   }
 
   openRelay(): DeviceRelayLink {
-    // Through the folder's own descriptor, as a Unix socket's path is at most 107 bytes long.
-    const path = `/proc/self/fd/${this.folderHandle.fd}/${ADB_SOCKET}`;
+    const path = this.socketPath(ADB_SOCKET);
     const socket = new EmulatorAdbSocket(
       () => connect({ path }),
       () => {
@@ -193,6 +198,15 @@ class EmulatorOnWorkstation implements RunningEmulator {
       },
     );
     return new DeviceRelayLink(socket, this.clock);
+  }
+
+  followScreen(follower: ScreenFollower): () => void {
+    return followScreenStream(this.socketPath(SCREEN_SOCKET), follower);
+  }
+
+  /** Through the folder's own descriptor, as a Unix socket's path is at most 107 bytes long. */
+  private socketPath(name: string): string {
+    return `/proc/self/fd/${this.folderHandle.fd}/${name}`;
   }
 
   /** Each process ends with its parent, so ending the first ends them all. */
