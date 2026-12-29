@@ -1,4 +1,4 @@
-import type { Attachment } from "@the-office/contracts";
+import { isRecording, type Attachment } from "@the-office/contracts";
 import { Button, Dialog, Icon } from "@the-office/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { dayAndClockOf } from "../time.ts";
@@ -21,7 +21,7 @@ export interface MessageImageShown {
   readonly at: string;
 }
 
-/** An image the viewer steps to, with the round it came in when there are several. */
+/** An image, or a recording, the viewer steps to, with the round it came in when there are several. */
 export interface ViewedImage {
   readonly image: Attachment | MessageImageShown;
   readonly roundName: string | undefined;
@@ -31,10 +31,10 @@ export interface ViewedImage {
 export const IMAGE_REMOVED = "Image removed";
 
 /**
- * One image at full size, stepping through `images` by Previous and Next or the ← → keys; Esc
- * closes it. Opened from its record's list (`removal`), it offers Save to a Files space and ends
- * with Remove: for the signed-in user's own image, which then steps on to the next image or closes
- * after the last.
+ * One image at full size, or a recording in the browser's own player, stepping through `images` by
+ * Previous and Next or the ← → keys; Esc closes it. Opened from its record's list (`removal`), it
+ * offers Save to a Files space and ends with Remove: for the signed-in user's own, which then steps
+ * on to the next or closes after the last.
  */
 export function AttachmentViewer({
   images,
@@ -66,7 +66,9 @@ export function AttachmentViewer({
       ? `Sent by ${image.writer}, ${dayAndClockOf(image.at)}`
       : `Added by ${authors.whoAdded(image)}, ${dayAndClockOf(image.addedAt)}`;
   const copied =
-    image.kind === "image" && image.copiedFrom ? copiedFromWords(image.copiedFrom) : undefined;
+    (image.kind === "image" || image.kind === "file") && image.copiedFrom
+      ? copiedFromWords(image.copiedFrom)
+      : undefined;
   const dialog = ({ removeButton, saveButton, step }: WindowParts): ReactNode => (
     <>
       {/* A step (Save's picker, Remove) takes the window: stepping would throw it away. */}
@@ -107,6 +109,17 @@ export function AttachmentViewer({
               <Icon name="image-off" size={16} />
               {IMAGE_REMOVED}
             </p>
+          ) : image.kind !== "message-image" && isRecording(image) ? (
+            // An emulator's recording has no sound, so there is no speech to caption.
+            <video
+              key={original}
+              className="attachment-viewer-image"
+              src={original}
+              aria-label={image.name}
+              controls
+              playsInline
+              preload="metadata"
+            />
           ) : (
             <img
               className="attachment-viewer-image"
@@ -165,7 +178,7 @@ function ArrowKeySteps({
   useEffect(() => {
     if (!onStep) return;
     const step = (event: KeyboardEvent): void => {
-      // Alt+← is the browser's Back, not a step; in a field the arrows are the field's own.
+      // Alt+← is the browser's Back, not a step; in a field or a player the arrows are its own.
       if (event.altKey || event.ctrlKey || event.metaKey || takesArrows(event.target)) return;
       if (event.key === "ArrowLeft" && index > 0) onStep(index - 1);
       if (event.key === "ArrowRight" && index < count - 1) onStep(index + 1);
@@ -178,5 +191,5 @@ function ArrowKeySteps({
 
 function takesArrows(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || target.matches("input, textarea, select");
+  return target.isContentEditable || target.matches("input, textarea, select, video");
 }

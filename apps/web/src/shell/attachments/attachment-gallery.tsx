@@ -1,4 +1,4 @@
-import type { Attachment } from "@the-office/contracts";
+import { isRecording, type Attachment } from "@the-office/contracts";
 import { Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import { AttachmentChips } from "./attachment-chips.tsx";
@@ -6,14 +6,16 @@ import { roundName, type AttachmentRound } from "./attachment-rounds.ts";
 import type { AttachmentChoice, AttachmentPicking } from "./attachment-selection.ts";
 import { AttachmentViewer, type ViewedImage } from "./attachment-viewer.tsx";
 import { ImageThumbnail } from "./image-thumbnail.tsx";
+import { isPictureOrRecording } from "./pictures-and-recordings.ts";
+import { RecordingThumbnail } from "./recording-thumbnail.tsx";
 import type { AttachmentRemoval } from "./remove-attachment-step.tsx";
 import { useAttachmentAuthors } from "./use-attachment-authors.ts";
 
 /**
- * Attachments by round: each round's images as thumbnails that open the viewer, then its other
- * Attachments as chips. With several rounds, the newest is open at the top and the earlier ones
- * folded under their headings; with one, no heading. The viewer steps through every image shown,
- * oldest first. Nothing when there are no Attachments.
+ * Attachments by round: each round's images and recordings as thumbnails that open the viewer, then
+ * its other Attachments as chips. With several rounds, the newest is open at the top and the earlier
+ * ones folded under their headings; with one, no heading. The viewer steps through every image and
+ * recording shown, oldest first. Nothing when there are no Attachments.
  *
  * Given `selection`, the gallery is a selection instead: a press picks an Attachment the signed-in
  * user added, and another's is dimmed, saying who added it. Given `removal`, it is a record's own
@@ -40,7 +42,7 @@ export function AttachmentGallery({
   const headed = shown.length > 1;
   const images: ViewedImage[] = shown.flatMap((round) =>
     round.attachments
-      .filter(isImage)
+      .filter(isPictureOrRecording)
       .map((image) => ({ image, roundName: headed ? roundName(round) : undefined })),
   );
   const [viewing, setViewing] = useState<number>();
@@ -136,30 +138,29 @@ function RoundContent({
   readonly removal: AttachmentRemoval | undefined;
   readonly onView: (image: Attachment) => void;
 }): ReactNode {
-  const images = attachments.filter(isImage);
+  const images = attachments.filter(isPictureOrRecording);
   return (
     <div className="attachment-round-content">
       {images.length > 0 && (
         <div className="attachment-thumbnails">
-          {images.map((image) => (
-            <ImageThumbnail
-              key={image.id}
-              image={image}
-              {...(choose && { choice: choose(image) })}
-              onView={() => onView(image)}
-            />
-          ))}
+          {images.map((image) => {
+            const pressed = {
+              ...(choose && { choice: choose(image) }),
+              onView: () => onView(image),
+            };
+            return isRecording(image) ? (
+              <RecordingThumbnail key={image.id} recording={image} {...pressed} />
+            ) : (
+              <ImageThumbnail key={image.id} image={image} {...pressed} />
+            );
+          })}
         </div>
       )}
       <AttachmentChips
-        attachments={attachments.filter((attachment) => !isImage(attachment))}
+        attachments={attachments.filter((attachment) => !isPictureOrRecording(attachment))}
         {...(choose && { choose })}
         {...(removal && { removal })}
       />
     </div>
   );
-}
-
-function isImage(attachment: Attachment): boolean {
-  return attachment.kind === "image";
 }

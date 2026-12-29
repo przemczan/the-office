@@ -126,14 +126,14 @@
 - `dependencies-block.tsx`: useDependencies, DependenciesSection, TaskList, TaskPickerDialog
 - `dependency-words.ts`: waitingFor, dependenciesSummary, blockerCandidates
 - `description-block.tsx`: DescriptionBlock
-- `device-words.ts`: NO_DEVICES, CONNECT_REFUSED, DISCONNECT_REFUSED, CONNECT_DEVICE, START_EMULATOR, START_EMULATOR_ABOUT, TASK_HAS_AN_EMULATOR, FIRE_ALARM_IS_ON, READING_WORKSTATION, SHUT_DOWN_EMULATOR, START_REFUSED, SHUT_DOWN_REFUSED, EMULATOR_SHUT_DOWN, LEAVE_THE_LINE, LEAVE_REFUSED, OUT_OF_THE_LINE, EMULATORS_AT_ONCE, EMULATOR_STARTING, EMULATOR_WAITS_FOR_RUN_ENVIRONMENT, WATCH_SCREEN, HIDE_SCREEN, EMULATOR_SCREEN, SCREEN_WAITS, SCREEN_SHOWS, SCREEN_LOST, SCREEN_ENDED, WATCH_ONLY, APP_REACHES, APP_REACHES_WHAT, lineWaitsForWords, emulatorUsedWords, shutsDownSoonWords, firstSentence, PAIR_WIRELESS, PAIRING_STARTS_RUN_ENVIRONMENT, USE_PROJECT_DEVICE, ADD_ONE_UNDER_DEVICES, noProjectDevicesWords, inUseByWords, lentFromWords, givenBackToastWords, wirelessPhoneWords, devicesSummary, openDevicesOf, isEmulator, hasScreen, disconnectedDevicesOf, disconnectedWhy, connectedToastWords, pairingToastWords, disconnectedToastWords, serialLineWords, DEVICE_NOTICE_TONES, deviceNoticeWords
+- `device-words.ts`: NO_DEVICES, CONNECT_REFUSED, DISCONNECT_REFUSED, CONNECT_DEVICE, START_EMULATOR, START_EMULATOR_ABOUT, TASK_HAS_AN_EMULATOR, FIRE_ALARM_IS_ON, READING_WORKSTATION, SHUT_DOWN_EMULATOR, START_REFUSED, SHUT_DOWN_REFUSED, EMULATOR_SHUT_DOWN, LEAVE_THE_LINE, LEAVE_REFUSED, OUT_OF_THE_LINE, EMULATORS_AT_ONCE, EMULATOR_STARTING, EMULATOR_WAITS_FOR_RUN_ENVIRONMENT, WATCH_SCREEN, HIDE_SCREEN, EMULATOR_SCREEN, SCREEN_WAITS, SCREEN_SHOWS, SCREEN_LOST, SCREEN_ENDED, WATCH_ONLY, APP_REACHES, APP_REACHES_WHAT, recordingWords, lineWaitsForWords, emulatorUsedWords, shutsDownSoonWords, firstSentence, PAIR_WIRELESS, PAIRING_STARTS_RUN_ENVIRONMENT, USE_PROJECT_DEVICE, ADD_ONE_UNDER_DEVICES, noProjectDevicesWords, inUseByWords, lentFromWords, givenBackToastWords, wirelessPhoneWords, devicesSummary, openDevicesOf, isEmulator, hasScreen, disconnectedDevicesOf, disconnectedWhy, connectedToastWords, pairingToastWords, disconnectedToastWords, serialLineWords, DEVICE_NOTICE_TONES, deviceNoticeWords
 - `devices-block.tsx`: DevicesBlock
 - `drop-initiative-dialog.tsx`: DropInitiativeDialog
 - `drop-note.tsx`: DropNote
 - `dropped-fold.ts`: DROPPED_FOLD_STORAGE_KEY, DroppedFoldStore, createDroppedFoldStore, DroppedFold, useDroppedFold
 - `edit-idea-dialog.tsx`: EditIdeaDialog
 - `edit-task-stages-dialog.tsx`: EditTaskStagesDialog
-- `emulator-parts.tsx`: useEmulatorChoice, useStartEmulator, useShutDownEmulator, EmulatorLine, EmulatorShutsDownSoon, EmulatorStartedBy
+- `emulator-parts.tsx`: useEmulatorChoice, useStartEmulator, useShutDownEmulator, EmulatorLine, EmulatorShutsDownSoon, useActorNames, EmulatorStartedBy
 - `emulator-screen.tsx`: WatchScreenButton, EmulatorScreen
 - `experiment-budget-card.tsx`: ExperimentBudgetCard
 - `experiment-chart-shape.ts`: ScoresChart, scoresChart, chartTicks

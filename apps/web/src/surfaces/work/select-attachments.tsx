@@ -11,6 +11,7 @@ import {
   type AttachmentSelection,
 } from "../../shell/attachments/attachment-selection.ts";
 import { removeAttachmentsWords } from "../../shell/attachments/files-space-link-attachment-words.ts";
+import { isPictureOrRecording } from "../../shell/attachments/pictures-and-recordings.ts";
 import { useAttachmentAuthors } from "../../shell/attachments/use-attachment-authors.ts";
 import { useRemoveAttachments } from "../../shell/attachments/use-remove-attachments.ts";
 import { RefusalAlert } from "../../shell/refusal-alert.tsx";
@@ -22,11 +23,11 @@ const OWNER_WORDS: Readonly<Record<AttachmentOwner["kind"], string>> = {
   thread: "Thread",
 };
 
-/** The Attachments in the order they are shown, oldest round first, a round's images first. */
+/** The Attachments in the order they are shown, oldest round first, a round's thumbnails first. */
 function inShownOrder(rounds: readonly AttachmentRound[]): Attachment[] {
   return rounds.flatMap(({ attachments }) => [
-    ...attachments.filter(({ kind }) => kind === "image"),
-    ...attachments.filter(({ kind }) => kind !== "image"),
+    ...attachments.filter(isPictureOrRecording),
+    ...attachments.filter((attachment) => !isPictureOrRecording(attachment)),
   ]);
 }
 

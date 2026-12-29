@@ -20,6 +20,7 @@ const DEFINITION: RunEnvironmentDefinition = {
   runServices: ["app", "web", "postgres"],
   networks: ["backend"],
   volumes: ["data"],
+  sharedCacheVolumes: [],
   overrideCommand: true,
 };
 

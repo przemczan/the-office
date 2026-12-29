@@ -72,11 +72,18 @@ function versionIsGone(version: string, projectName: string): string {
   return `${version} isn't installed on this workstation any more. Choose another under ${projectName}'s Devices.`;
 }
 
+/** How long an Agent's start waits in one call for its emulator to be reached. */
+export const START_WAIT_MS = 5 * 60_000;
+
+/** Android's own limit on one recording of its screen. */
+export const RECORDING_LIMIT_SECONDS = 180;
+
 /** How long Android may take to boot before its start is an error. */
 export const BOOT_TIMEOUT_MS = 3 * 60_000;
 
 export const ANDROID_DIDNT_START = "Android didn't start within 3 minutes.";
 export const THE_TASK_HAS_ONE = "This Task has one.";
+export const THE_TASK_HAS_NONE = "This Task has no Android emulator.";
 export const FIRE_ALARM_IS_ON = "The fire alarm is on.";
 export const TEST_INSTANCE_STARTS_NO_EMULATOR =
   "A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't start an Android emulator.";

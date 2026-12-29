@@ -140,4 +140,39 @@ describe("GET /api/attachments/:id/content", () => {
     expect(response.headers.get("content-security-policy")).toContain("sandbox allow-scripts");
     expect(await response.text()).toBe("<h1>Design</h1>");
   });
+
+  it("serves a recording inline as MP4, whole or by the one range a player asks for", async () => {
+    const recording = await uploadToTask("kitchen.mp4", "video/mp4", new Uint8Array([0, 1, 2, 3]));
+    const ranged = (range: string): Promise<Response> =>
+      fetch(`${work.url}/api/attachments/${recording.id}/content`, { headers: { range } });
+
+    const whole = await contentOf(recording);
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("content-type")).toBe("video/mp4");
+    expect(whole.headers.get("content-disposition")).toMatch(/^inline;/);
+    expect(whole.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(whole.headers.get("accept-ranges")).toBe("bytes");
+    expect(await bytesOf(whole)).toEqual(new Uint8Array([0, 1, 2, 3]));
+
+    const middle = await ranged("bytes=1-2");
+    expect(middle.status).toBe(206);
+    expect(middle.headers.get("content-type")).toBe("video/mp4");
+    expect(middle.headers.get("content-range")).toBe("bytes 1-2/4");
+    expect(middle.headers.get("content-length")).toBe("2");
+    expect(await bytesOf(middle)).toEqual(new Uint8Array([1, 2]));
+
+    const open = await ranged("bytes=0-");
+    expect(open.headers.get("content-range")).toBe("bytes 0-3/4");
+    expect(await bytesOf(open)).toEqual(new Uint8Array([0, 1, 2, 3]));
+
+    const past = await ranged("bytes=4-");
+    expect(past.status).toBe(416);
+    expect(past.headers.get("content-range")).toBe("bytes */4");
+    // Several ranges at once are answered with the whole file.
+    expect((await ranged("bytes=0-0,2-3")).status).toBe(200);
+  });
 });
+
+async function bytesOf(response: Response): Promise<Uint8Array> {
+  return new Uint8Array(await response.arrayBuffer());
+}

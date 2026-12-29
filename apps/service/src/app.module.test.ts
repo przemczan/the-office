@@ -662,6 +662,7 @@ describe("the whole app, signed out", () => {
         "type_text",
       ],
       projectsAndSettings: ["change_project_settings", "propose_project"],
+      testInstancesAndDevices: ["record_emulator_screen", "take_emulator_screenshot"],
       toolShelf: [
         "add_shelf_tool_file_from_address",
         "change_shelf_tool",

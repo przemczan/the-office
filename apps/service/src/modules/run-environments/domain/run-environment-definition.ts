@@ -6,6 +6,12 @@ import { parseJsonc } from "./jsonc.js";
 export const DEFINITION_FOLDER = ".devcontainer";
 export const DEFINITION_FILE = `${DEFINITION_FOLDER}/devcontainer.json`;
 
+/**
+ * The label a compose file puts on a volume that starts with a copy of the Project's Shared cache,
+ * as `office.shared-cache: "true"` (spec §5.5, "The Shared cache").
+ */
+export const SHARED_CACHE_LABEL = "office.shared-cache";
+
 /** How the image of the service the checks run in is made, paths relative to the worktree. */
 export type ServiceImage =
   | { readonly kind: "image"; readonly image: string }
@@ -32,6 +38,8 @@ export interface RunEnvironmentDefinition {
   /** The networks and volumes the compose files declare. */
   readonly networks: readonly string[];
   readonly volumes: readonly string[];
+  /** Those of `volumes` that start with the Project's Shared cache (`SHARED_CACHE_LABEL`). */
+  readonly sharedCacheVolumes: readonly string[];
   /** Who the checks run as in the service: devcontainer.json's remoteUser, else the image's. */
   readonly user?: string;
   /**
@@ -292,6 +300,7 @@ export function readDefinition(
   const serviceFolders = new Map<string, string>();
   const networks = new Set<string>();
   const volumes = new Set<string>();
+  const sharedCacheVolumes = new Set<string>();
 
   for (const { path, text } of composeFiles) {
     if (text === undefined) {
@@ -320,6 +329,7 @@ export function readDefinition(
     }
     collectDeclared("network", path, compose["networks"], networks, problems);
     collectDeclared("volume", path, compose["volumes"], volumes, problems);
+    markSharedCacheVolumes(compose["volumes"], sharedCacheVolumes);
   }
   if (problems.length > 0) return { problems };
 
@@ -358,6 +368,7 @@ export function readDefinition(
           : [...new Set([...devcontainer.runServices, devcontainer.service])],
       networks: [...networks],
       volumes: [...volumes],
+      sharedCacheVolumes: [...sharedCacheVolumes],
       ...(devcontainer.user === undefined ? {} : { user: devcontainer.user }),
       overrideCommand: devcontainer.overrideCommand,
     },
@@ -569,6 +580,29 @@ function collectDeclared(
     }
     names.add(name);
   }
+}
+
+/**
+ * Adds to `marked` the volumes the compose file labels for the Shared cache, and takes out those it
+ * labels otherwise: compose takes a later file's label over an earlier one's.
+ */
+function markSharedCacheVolumes(declared: unknown, marked: Set<string>): void {
+  if (!isRecord(declared)) return;
+  for (const [name, settings] of Object.entries(declared)) {
+    const value = isRecord(settings) ? labelIn(settings["labels"], SHARED_CACHE_LABEL) : undefined;
+    if (value === "true") marked.add(name);
+    else if (value !== undefined) marked.delete(name);
+  }
+}
+
+/** The label's value in compose's labels, a mapping or a list of `name=value`. */
+function labelIn(labels: unknown, label: string): string | undefined {
+  if (Array.isArray(labels)) {
+    const entry = labels.find((each) => typeof each === "string" && each.startsWith(`${label}=`));
+    return typeof entry === "string" ? entry.slice(label.length + 1) : undefined;
+  }
+  const value = isRecord(labels) ? labels[label] : undefined;
+  return typeof value === "string" || typeof value === "boolean" ? String(value) : undefined;
 }
 
 /**

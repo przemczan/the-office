@@ -145,7 +145,7 @@ export const STAGE_BRIEF = promptTemplate({
     worktreeBranch: { kind: "text", description: "The Task's branch." },
     screenshotsFolder: {
       kind: "text",
-      description: "The folder screenshots go in, relative to the worktree.",
+      description: "The folder screenshots and recordings go in, relative to the worktree.",
     },
     baseBranch: { kind: "text", description: "The Project's base branch, such as main." },
     inInitiative: {
@@ -258,7 +258,7 @@ The Task's worktree, at {{worktreePath}} on the branch {{worktreeBranch}}, {{#pu
 
 The Task's branch, its Target branch and its Publish are The Office's: never switch the worktree to another branch, merge or rebase the Task's branch, or push it yourself, even when the Plan says to. If the Plan names another branch, follow the Target branch above and say so in your Handover note.
 
-Screenshots go in {{screenshotsFolder}}/ there: git ignores it, and The Office keeps it as you leave it across test runs.
+Screenshots and recordings (.mp4) go in {{screenshotsFolder}}/ there: git ignores it, and The Office keeps it as you leave it across test runs.
 {{#plan}}
 
 ## The Plan

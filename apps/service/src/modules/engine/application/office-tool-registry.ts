@@ -51,13 +51,14 @@ export class OfficeToolRegistry {
 
   /**
    * Every Office action's tool, in the order registered, with the group of the Authority that rules
-   * it, and the groups that may rule a call in its place.
+   * it, the groups that may rule a call in its place, and whether only a Stage's list offers it.
    */
   actionTools(): {
     readonly name: string;
     readonly group: string;
     readonly onOwnWork?: string;
     readonly alsoRuledBy?: readonly string[];
+    readonly stageOnly?: true;
   }[] {
     return [...this.tools.values()].flatMap(({ name, authority }) =>
       authority === undefined
@@ -68,6 +69,7 @@ export class OfficeToolRegistry {
               group: authority.group,
               ...(authority.onOwnWork && { onOwnWork: authority.onOwnWork }),
               ...(authority.alsoRuledBy && { alsoRuledBy: authority.alsoRuledBy }),
+              ...(authority.stageOnly && { stageOnly: authority.stageOnly }),
             },
           ],
     );

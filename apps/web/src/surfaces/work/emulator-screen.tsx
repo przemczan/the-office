@@ -3,6 +3,7 @@ import { Button, Icon } from "@the-office/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { watchEmulatorScreen } from "../../api/emulator-screen.ts";
 import { useTabVisible } from "../../shell/use-tab-visible.ts";
+import { useClock } from "../../shell/use-clock.ts";
 import {
   APP_REACHES,
   APP_REACHES_WHAT,
@@ -14,6 +15,7 @@ import {
   SCREEN_WAITS,
   WATCH_ONLY,
   WATCH_SCREEN,
+  recordingWords,
 } from "./device-words.ts";
 import "./emulator-screen.css";
 
@@ -61,6 +63,7 @@ export function EmulatorScreen({
   const [connection, setConnection] = useState<ScreenState>("waiting");
   const [turned, setTurned] = useState(false);
   const state = emulator.state === "disconnected" ? "ended" : connection;
+  const recordingSince = state === "ended" ? null : (emulator.emulator?.recordingSince ?? null);
   const watching = useTabVisible() && reads && state !== "ended";
 
   useEffect(() => {
@@ -98,6 +101,7 @@ export function EmulatorScreen({
       </div>
       <div className="emulator-screen-facts">
         {state === "showing" && <p className="emulator-screen-live">{SCREEN_SHOWS}</p>}
+        {recordingSince !== null && <Recording since={recordingSince} />}
         {state !== "ended" && <p>{WATCH_ONLY}</p>}
         <div>
           <h4>{APP_REACHES}</h4>
@@ -105,6 +109,15 @@ export function EmulatorScreen({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Counts up while an Agent records the screen. */
+function Recording({ since }: { readonly since: string }): ReactNode {
+  return (
+    <p className="emulator-screen-live" data-recording>
+      {recordingWords(since, useClock(1000))}
+    </p>
   );
 }
 

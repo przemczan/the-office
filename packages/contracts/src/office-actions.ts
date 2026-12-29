@@ -94,6 +94,11 @@ export interface OfficeAction<
    * new action can't be forgotten.
    */
   readonly offLimitsToTools: boolean;
+  /**
+   * Whether only a Stage's session has its tool, by the Stage's own list, so no chat or other Thread
+   * is offered it. Left out, every Thread the user talks in is.
+   */
+  readonly stageOnly?: true;
   /** The subject a call with this input changes, so the ruling tells own work from others'. */
   subject(input: z.output<Input>): OfficeActionSubject;
   /**

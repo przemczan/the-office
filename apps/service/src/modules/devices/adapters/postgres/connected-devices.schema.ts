@@ -15,7 +15,6 @@ import type {
   ConnectedDeviceKind,
   ConnectedDeviceState,
   DeviceConnector,
-  DeviceUser,
   DisconnectedBecause,
   HelperNoticeCode,
 } from "../../domain/connected-device.js";
@@ -49,7 +48,7 @@ export const connectedDevices = pgTable(
     deviceKey: text("device_key").notNull(),
     state: text("state").$type<ConnectedDeviceState>().notNull(),
     disconnectedBecause: text("disconnected_because").$type<DisconnectedBecause>(),
-    disconnectedBy: jsonb("disconnected_by").$type<DeviceUser>(),
+    disconnectedBy: jsonb("disconnected_by").$type<DeviceConnector>(),
     problem: text("problem"),
     endpoint: text("endpoint"),
     /** A serial board's RFC 2217 address while Connected. */

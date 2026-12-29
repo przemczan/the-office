@@ -2,7 +2,7 @@ import { Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
 import type { AttachmentChoice } from "./attachment-selection.ts";
 import { IMAGE_REMOVED } from "./attachment-viewer.tsx";
-import { AddedByTip } from "./remove-attachment-step.tsx";
+import { ThumbnailButton } from "./thumbnail-button.tsx";
 import { useAttachmentContentUrl } from "./use-attachment-content-url.ts";
 
 /**
@@ -33,58 +33,14 @@ export function ImageThumbnail({
       </span>
     );
   }
-  const picture = (
-    <img
-      src={src}
-      alt=""
-      loading="lazy"
-      onError={mayBeRemoved ? () => setFailed(src) : undefined}
-    />
-  );
-  if (choice?.lockedBy !== undefined) {
-    return (
-      <AddedByTip by={choice.lockedBy}>
-        <span
-          className="attachment-thumbnail attachment-pick locked"
-          role="checkbox"
-          aria-checked={false}
-          aria-disabled
-          aria-label={`${image.name}, added by ${choice.lockedBy}`}
-        >
-          {picture}
-          <span className="attachment-thumbnail-by">
-            <Icon name="user" size={11} />
-            {choice.lockedBy}
-          </span>
-        </span>
-      </AddedByTip>
-    );
-  }
-  if (choice) {
-    return (
-      <button
-        type="button"
-        className={`attachment-thumbnail attachment-pick${choice.picked ? " picked" : ""}`}
-        role="checkbox"
-        aria-checked={choice.picked}
-        aria-label={image.name}
-        onClick={(event) => choice.onPick(event.shiftKey)}
-      >
-        {picture}
-        <span className="attachment-pick-box">
-          {choice.picked && <Icon name="check" size={12} strokeWidth={3} />}
-        </span>
-      </button>
-    );
-  }
   return (
-    <button
-      type="button"
-      className="attachment-thumbnail"
-      aria-label={`View ${image.name}`}
-      onClick={onView}
-    >
-      {picture}
-    </button>
+    <ThumbnailButton name={image.name} {...(choice && { choice })} onView={onView}>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={mayBeRemoved ? () => setFailed(src) : undefined}
+      />
+    </ThumbnailButton>
   );
 }

@@ -7,6 +7,7 @@ import { HostCores } from "../../application/host-cores.js";
 import { RunEnvironmentOfficeLimits } from "../../application/run-environment-office-limits.js";
 import { RunEnvironmentSlots } from "../../application/run-environment-slots.js";
 import { RunEnvironmentSettingsForTests } from "../../ports/run-environment-settings.fixtures.js";
+import type { SharedCacheFills } from "../../application/shared-cache-fills.js";
 import { RunEnvironmentOfficeActions } from "./run-environment-office-actions.js";
 
 const HOST_CORES = 10;
@@ -32,7 +33,7 @@ beforeEach(() => {
     new HostCores(HOST_CORES),
     new EventBus(),
   );
-  new RunEnvironmentOfficeActions(registry, limits).onModuleInit();
+  new RunEnvironmentOfficeActions(registry, limits, {} as SharedCacheFills).onModuleInit();
   const [found] = registry.named([SET_RUN_ENVIRONMENT_LIMITS_ACTION.name], RUN_EVERY_CALL);
   if (!found) throw new Error("set_run_environment_limits is not registered.");
   tool = found;

@@ -19,10 +19,11 @@ import {
   STAGE_AUTHORITY_OFFICE_TOOLS,
 } from "./session-instructions.js";
 
-const ACTION_TOOLS = OFFICE_ACTIONS.map(({ name, group, onOwnWork }) => ({
+const ACTION_TOOLS = OFFICE_ACTIONS.map(({ name, group, onOwnWork, stageOnly }) => ({
   name,
   group,
   ...(onOwnWork && { onOwnWork }),
+  ...(stageOnly && { stageOnly }),
 }));
 const ACTION_NAMES = new Set(ACTION_TOOLS.map(({ name }) => name));
 
@@ -467,5 +468,22 @@ describe("the Caretaker's tools", () => {
   it("is never offered a tool that needs a Task's worktree, which a chat hasn't got", () => {
     expect(offered).not.toContain("save_to_files_space");
     expect(offered).not.toContain("copy_to_worktree");
+  });
+});
+
+describe("a tool only a Stage has", () => {
+  const STAGE_ONLY = [
+    { name: "start_android_emulator", group: "androidEmulators", stageOnly: true },
+  ] as const;
+  const offeredIn = (stageThread: boolean, homeTools: readonly string[]) =>
+    offeredToPerson("devops", authorityInEffect("devops", {}), homeTools, STAGE_ONLY, {
+      stageThread,
+      consultation: false,
+      setRows: {},
+    });
+
+  it("is offered by the Stage's own list, and to no other Thread", () => {
+    expect(offeredIn(true, ["start_android_emulator"])).toEqual(["start_android_emulator"]);
+    expect(offeredIn(false, [])).toEqual([]);
   });
 });

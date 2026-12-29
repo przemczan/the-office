@@ -2,7 +2,7 @@ import { ACTION_SETTINGS_OFFICE_ACTIONS } from "./action-runs.js";
 import { ANDROID_EMULATOR_SETTINGS_OFFICE_ACTIONS } from "./android-emulators.js";
 import { PROJECT_OFFICE_ACTIONS } from "./ci-runs.js";
 import { CONVERSATIONS_SETTINGS_OFFICE_ACTIONS } from "./conversations.js";
-import { DEVICE_OFFICE_ACTIONS } from "./devices.js";
+import { ANDROID_EMULATOR_OFFICE_ACTIONS, DEVICE_OFFICE_ACTIONS } from "./devices.js";
 import { GITHUB_OFFICE_ACTIONS } from "./github.js";
 import { ENGINES_OFFICE_ACTIONS } from "./engines.js";
 import { EXPERIMENTS_OFFICE_ACTIONS } from "./experiments.js";
@@ -32,6 +32,7 @@ export const OFFICE_ACTIONS: readonly OfficeAction[] = [
   ...PROMPT_TEMPLATES_OFFICE_ACTIONS,
   ...TEST_INSTANCE_OFFICE_ACTIONS,
   ...DEVICE_OFFICE_ACTIONS,
+  ...ANDROID_EMULATOR_OFFICE_ACTIONS,
   ...OFFICE_UPDATE_OFFICE_ACTIONS,
   ...GITHUB_OFFICE_ACTIONS,
   ...TELEMETRY_OFFICE_ACTIONS,

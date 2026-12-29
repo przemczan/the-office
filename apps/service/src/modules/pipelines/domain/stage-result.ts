@@ -49,7 +49,7 @@ const stageResult = z.object({
     .array(z.string().min(1))
     .optional()
     .describe(
-      "The screenshots you took in this Stage for the user to look at, by their paths inside the screenshots folder the Brief names. The Office attaches exactly these; leave out any you didn't take for this Task.",
+      "The screenshots and recordings (.mp4) you took in this Stage for the user to look at, by their paths inside the screenshots folder the Brief names. The Office attaches exactly these; leave out any you didn't take for this Task.",
     ),
 });
 
@@ -231,10 +231,10 @@ function askedOutcome(asked: StageDecision, output: unknown): StageOutcome {
   };
 }
 
-/** Why the screenshots a result lists weren't attached, as a problem the Agent corrects. */
+/** Why the screenshots and recordings a result lists weren't attached, as a problem the Agent corrects. */
 export function screenshotsRefused(problems: readonly string[]): string {
   const lines = problems.map((problem) => `- ${problem}`).join("\n");
-  return `None of the screenshots you listed was attached, as The Office attaches all or none:\n${lines}\nList only images you wrote in the screenshots folder, each at most 2 MiB.`;
+  return `None of the screenshots and recordings you listed was attached, as The Office attaches all or none:\n${lines}\nList only images of at most 2 MiB and .mp4 recordings of at most 50 MiB that you wrote in the screenshots folder.`;
 }
 
 /**

@@ -39,6 +39,9 @@ import { AndroidUsbDevices } from "./application/android-usb-devices.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
 import { ProjectDevices } from "./application/project-devices.js";
 import { EmulatorScreens } from "./application/emulator-screens.js";
+import { EmulatorCaptures } from "./application/emulator-captures.js";
+import { RecordingsGoingOn } from "./application/recordings-going-on.js";
+import { AwaitedEmulators } from "./application/awaited-emulators.js";
 import { TaskEmulators } from "./application/task-emulators.js";
 import { WirelessDevices } from "./application/wireless-devices.js";
 import { AdbKeysForTests } from "./ports/adb-key-repository.fixtures.js";
@@ -51,6 +54,7 @@ import { ProjectDeviceRepository } from "./ports/project-device-repository.js";
 import { ProjectDevicesForTests } from "./ports/project-device-repository.fixtures.js";
 import { ProjectDeviceFeature } from "./ports/project-features.js";
 import { ProjectRunEnvironmentSettings } from "./ports/project-run-environment-settings.js";
+import { ScreenCaptureFiles, type CaptureOfTask } from "./ports/screen-capture-files.js";
 import { RunEnvironmentStart } from "./ports/run-environment-start.js";
 
 export const HELPER_VERSION = "1.4.0";
@@ -91,6 +95,16 @@ export class DeviceFeatureForTests extends ProjectDeviceFeature {
         ? `Connected devices are switched off for «${projectId}».`
         : undefined,
     );
+  }
+}
+
+/** Keeps what is saved, by its file's name. */
+export class CaptureFilesForTests extends ScreenCaptureFiles {
+  readonly saved = new Map<string, Uint8Array>();
+
+  save(_task: CaptureOfTask, fileName: string, content: Uint8Array): Promise<string> {
+    this.saved.set(fileName, content);
+    return Promise.resolve(`.office/screenshots/${fileName}`);
   }
 }
 
@@ -290,6 +304,9 @@ export interface RunEnvironmentsOfTestbed {
 export interface DevicesTestbed<Environments extends RunEnvironmentsOfTestbed> {
   readonly devices: ConnectedDevices;
   readonly emulators: TaskEmulators;
+  readonly awaitedEmulators: AwaitedEmulators;
+  readonly emulatorCaptures: EmulatorCaptures;
+  readonly captureFiles: CaptureFilesForTests;
   readonly emulatorScreens: EmulatorScreens;
   readonly androidEmulators: ScriptedAndroidEmulators;
   readonly androidVersions: AndroidVersionsForTests;
@@ -381,12 +398,14 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     new AndroidEmulatorSettingsForTests(),
     environments.events,
   );
+  const recordingsGoingOn = new RecordingsGoingOn();
   const emulatorLine = new EmulatorLine(
     repository,
     tasks,
     emulatorLimits,
     androidEmulators,
     fireAlarm,
+    recordingsGoingOn,
   );
   const emulators = new TaskEmulators(
     androidEmulators,
@@ -404,7 +423,24 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     environments.events,
   );
   emulators.onModuleInit();
+  const awaitedEmulators = new AwaitedEmulators(
+    emulators,
+    devices,
+    environments.schedule,
+    environments.events,
+  );
+  awaitedEmulators.onModuleInit();
   const emulatorScreens = new EmulatorScreens(emulators);
+  const captureFiles = new CaptureFilesForTests();
+  const emulatorCaptures = new EmulatorCaptures(
+    emulators,
+    adbInRunEnvironment,
+    captureFiles,
+    recordingsGoingOn,
+    environments.schedule,
+    environments.events,
+  );
+  emulatorCaptures.onModuleInit();
   await emulators.sweep();
   const pairingDefinitions = new PairingDefinitionsForTests(join(environments.folder, "pairings"));
   const projectDeviceLines = new ProjectDeviceLines();
@@ -426,6 +462,9 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
   return {
     devices,
     emulators,
+    awaitedEmulators,
+    emulatorCaptures,
+    captureFiles,
     emulatorScreens,
     androidEmulators,
     androidVersions,

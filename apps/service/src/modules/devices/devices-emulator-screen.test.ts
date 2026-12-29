@@ -174,7 +174,7 @@ describe("an emulator's screen", () => {
     const watching = watch(emulator.id);
     await expectMessages(watching, [HOME]);
 
-    await testbed.emulators.shutDown(emulator.id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
 
     expect(await watching.closed).toBe(EMULATOR_SCREEN_ENDED_CLOSE_CODE);
   });
@@ -194,7 +194,7 @@ describe("an emulator's screen", () => {
     const booting = await started();
     expect(await watch(booting.id).closed).toBe(EMULATOR_SCREEN_ENDED_CLOSE_CODE);
 
-    await testbed.emulators.shutDown(booting.id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
     for (const id of [booting.id, NO_SUCH_ID, "none"]) {
       expect(await watch(id).closed).toBe(EMULATOR_SCREEN_ENDED_CLOSE_CODE);
     }

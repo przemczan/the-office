@@ -190,7 +190,7 @@ describe("AgentStageRunner", () => {
 
     const [correction] = pipelines.stageThreads.sent;
     expect(correction?.text).toContain(
-      "None of the screenshots you listed was attached, as The Office attaches all or none:\n- huge.png is over 2 MB.",
+      "None of the screenshots and recordings you listed was attached, as The Office attaches all or none:\n- huge.png is over 2 MB.",
     );
     expect(pipelines.screenshots.attached).toEqual([
       { taskId, roleKey: "developer", paths: ["dialog/open.png"] },

@@ -28,6 +28,11 @@ export class ScriptedAdb {
   checkStopped = false;
   /** What `adb-key` answers: `written` the first time, `same` after, unless set. */
   keyAnswer: "written" | "same" | undefined;
+  /** Why `screenrecord` can't record; it records until it is interrupted unless set. */
+  recordProblem: string | undefined;
+  /** The bytes of the file `screenrecord` writes, which `exec-out cat` answers. */
+  recording: Buffer = Buffer.from("\0\0\0\x18ftypmp42 a recording");
+  private recorder: ScriptedAttachedProcess | undefined;
   readonly steps: string[] = [];
   /** What each `adb-key` step read on its standard input. */
   readonly keyInputs: Buffer[] = [];
@@ -74,6 +79,17 @@ export class ScriptedAdb {
       process.end(answer.exitCode);
       return true;
     }
+    if (adbArguments[3] === "screenrecord") {
+      if (this.recordProblem === undefined) {
+        this.recorder = process;
+        return true;
+      }
+      process.print(this.recordProblem);
+      process.end(1);
+      return true;
+    }
+    if (adbArguments.includes("pkill")) this.endRecording();
+    if (adbArguments.includes("exec-out")) process.print(this.recording);
     if (adbArguments[0] === "connect" && this.unreachable.has(adbArguments[1] ?? "")) {
       process.print(`failed to connect to '${adbArguments[1]}': No route to host\n`);
       process.end(1);
@@ -83,6 +99,12 @@ export class ScriptedAdb {
     if (adbArguments.includes("getprop")) process.print(`${this.model}\n`);
     process.end(0);
     return true;
+  }
+
+  /** `screenrecord` ends as it does at its limit or interrupted, its file written. */
+  endRecording(exitCode = 0): void {
+    this.recorder?.end(exitCode);
+    this.recorder = undefined;
   }
 
   private pair(process: ScriptedAttachedProcess, target: string): void {

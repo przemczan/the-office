@@ -53,6 +53,7 @@ const TABLE: Readonly<Record<AuthorityGroup, readonly string[]>> = {
   showOfficeStatus: ["N", "N", "N", "N", "N", "A", "N"],
   testInstances: ["N", "A", "A", "A", "A", "N", "Q"],
   projectDevices: ["N", "Q", "N", "N", "Q", "N", "Q"],
+  androidEmulators: ["N", "A", "A", "A", "A", "N", "Q"],
   readThePage: ["N", "N", "N", "N", "N", "N", "N"],
   operateThePage: ["N", "N", "N", "N", "N", "N", "N"],
   readFiles: ["A", "A", "A", "A", "A", "A", "Q"],

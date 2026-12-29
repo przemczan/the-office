@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import yauzl from "yauzl";
 import { describe, expect, it } from "vitest";
-import { RangeNotSatisfiable } from "../domain/byte-ranges.js";
+import { RangeNotSatisfiable } from "../../../platform/files/byte-ranges.js";
 import { filesTestbed } from "./files-application.fixtures.js";
 import { FilesSpaceDownloads } from "./files-space-downloads.js";
 

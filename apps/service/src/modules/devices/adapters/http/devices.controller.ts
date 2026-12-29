@@ -100,6 +100,7 @@ export function deviceResponse(
       usedAt: device.emulator.usedAt?.toISOString() ?? null,
       shutsDownAt: now?.shutsDownAt?.toISOString() ?? null,
       turn: now?.turn === undefined ? null : turnResponse(now.turn),
+      recordingSince: now?.recordingSince?.toISOString() ?? null,
     },
     connectedBy: { ...device.connectedBy },
     connectedAt: device.connectedAt.toISOString(),

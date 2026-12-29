@@ -73,11 +73,13 @@ export type {
   BriefFilesSpaces,
   BriefWorkPlace,
 } from "./ports/brief-files-spaces.js";
+export { BriefAndroidEmulatorRegistry } from "./application/brief-android-emulator-registry.js";
 export { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
 export { BriefRoutineRegistry } from "./application/brief-routine-registry.js";
 export type { BriefRoutineSource } from "./ports/brief-routine.js";
 export type { BriefInstalledAppSource } from "./ports/brief-installed-apps.js";
 export type { BriefWork } from "./ports/brief-work.js";
+export { ANDROID_EMULATOR_STAGE_TOOLS } from "./domain/android-emulator-tool-names.js";
 export { INSTALLED_APP_STAGE_TOOLS } from "./domain/installed-app-tool-names.js";
 export { ShareableThreads, type ShareableThread } from "./application/shareable-threads.js";
 export { ThreadCards } from "./application/thread-cards.js";

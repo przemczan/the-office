@@ -1,5 +1,11 @@
 import type { Readable } from "node:stream";
 
+/** Bytes `start` to `end` of a file, both included. */
+export interface ByteRange {
+  readonly start: number;
+  readonly end: number;
+}
+
 /** A file's new copy, in place of the old one until it is kept or undone. */
 export interface FileReplacement {
   /** Lets the old copy go. */
@@ -25,8 +31,8 @@ export abstract class AttachmentFiles {
     pdfText: string | undefined,
   ): Promise<FileReplacement>;
 
-  /** Throws when there is no such file. */
-  abstract open(attachmentId: string): Promise<Readable>;
+  /** The file, or only `range` of it. Throws when there is no such file. */
+  abstract open(attachmentId: string, range?: ByteRange): Promise<Readable>;
 
   abstract savePdfText(attachmentId: string, text: string): Promise<void>;
 

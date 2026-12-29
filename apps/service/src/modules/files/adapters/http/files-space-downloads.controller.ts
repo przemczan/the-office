@@ -1,9 +1,7 @@
 import {
   BadRequestException,
-  Catch,
   Controller,
   Get,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Query,
@@ -11,8 +9,6 @@ import {
   Res,
   StreamableFile,
   UseFilters,
-  type ArgumentsHost,
-  type ExceptionFilter,
 } from "@nestjs/common";
 import {
   FILES_SPACE_HTML_MEDIA_TYPE,
@@ -21,27 +17,18 @@ import {
   type FilesSpaceBinItemId,
 } from "@the-office/contracts";
 import type { Request, Response } from "express";
+import { parseRangeHeader } from "../../../../platform/files/byte-ranges.js";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
+import {
+  answerRange,
+  RangeNotSatisfiableFilter,
+} from "../../../../platform/http/ranged-content.js";
 import { SANDBOXED_HTML_HEADERS } from "../../../../platform/http/sandboxed-html.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { FilesSpaceDownloads, type FileContent } from "../../application/files-space-downloads.js";
-import { parseRangeHeader, RangeNotSatisfiable } from "../../domain/byte-ranges.js";
 import { FilesSpaceRefusalsFilter } from "./files-space-refusals.filter.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** A range past the file's end answers 416, naming the size so the client can ask again. */
-@Catch(RangeNotSatisfiable)
-class RangeNotSatisfiableFilter implements ExceptionFilter<RangeNotSatisfiable> {
-  catch(error: RangeNotSatisfiable, host: ArgumentsHost): void {
-    host
-      .switchToHttp()
-      .getResponse<Response>()
-      .status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
-      .setHeader("Content-Range", `bytes */${String(error.size)}`)
-      .json({ statusCode: 416, message: error.message });
-  }
-}
 
 /**
  * Downloads (spec §2.17, "Downloads"): a file as it is, whole or by range, a file in the bin (one of
@@ -117,9 +104,7 @@ function served(
   if (range === undefined) {
     response.setHeader("Content-Length", size);
   } else {
-    response.status(HttpStatus.PARTIAL_CONTENT);
-    response.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
-    response.setHeader("Content-Length", range.end - range.start + 1);
+    answerRange(response, range, size);
   }
   return new StreamableFile(stream, serving);
 }

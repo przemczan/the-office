@@ -25,7 +25,8 @@ export type OfficeDataFolder =
   | "action-runs"
   | "files"
   | "final-checks"
-  | "emulators";
+  | "emulators"
+  | "shared-cache-fills";
 
 /** Where The Office keeps its files outside the database: OFFICE_DATA_DIR or the system's default. */
 export class OfficeDataDirectory {

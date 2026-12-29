@@ -37,6 +37,8 @@ export interface ComposeProject {
 
 /** How a compose project is taken down. */
 export interface Removal {
+  /** Leaves its volumes, as when its containers are to be made again. */
+  readonly keepVolumes?: boolean;
   /** Also removes the images compose built for its services, which no other project uses. */
   readonly builtImages?: boolean;
 }
@@ -104,6 +106,14 @@ export interface ExecutionEnd {
   readonly endedBy?: "timeout" | "stop";
 }
 
+/** One volume's files copied into another (spec §5.5, "The Shared cache"). */
+export interface VolumeCopy {
+  readonly from: string;
+  readonly to: string;
+  /** The image whose `cp` copies them, one already here. */
+  readonly image: string;
+}
+
 export type ResourceKind = "container" | "network" | "volume";
 
 /** A container, network or volume, with its labels. */
@@ -141,6 +151,13 @@ export abstract class ContainerRuntime {
     mask?: StreamedOutputMask,
   ): Promise<void>;
 
+  /** Makes the compose project's containers, networks and volumes, starting nothing. */
+  abstract create(
+    project: ComposeProject,
+    outputFile: string,
+    mask?: StreamedOutputMask,
+  ): Promise<void>;
+
   /** Stops its containers, keeping them and their data. */
   abstract stop(projectName: string): Promise<void>;
 
@@ -160,7 +177,7 @@ export abstract class ContainerRuntime {
    */
   abstract userIdsOf(project: ComposeProject, service: string, user?: string): Promise<string>;
 
-  /** Takes the compose project down with its volumes and orphans. */
+  /** Takes the compose project down with its orphans, and its volumes unless `removal` keeps them. */
   abstract down(projectName: string, removal?: Removal): Promise<void>;
 
   /** The port on 127.0.0.1 the runtime published for the service's `containerPort`. */
@@ -186,6 +203,24 @@ export abstract class ContainerRuntime {
 
   /** Makes the named volume with the labels; one that exists already stays as it is. */
   abstract createVolume(name: string, labels: Labels): Promise<void>;
+
+  abstract volumeExists(name: string): Promise<boolean>;
+
+  /**
+   * Copies every file of one volume into another, owners and modes kept, the first mounted
+   * read-only and nothing reaching the network. One that fails or is stopped, which throws, may
+   * leave the second half filled: `removeVolumes` removes it.
+   */
+  abstract copyVolume(copy: VolumeCopy, signal?: AbortSignal): Promise<void>;
+
+  /** How much disk the volume's files take, read with the image's `du`. */
+  abstract volumeSizeBytes(name: string, image: string): Promise<number>;
+
+  /**
+   * Removes the volumes, and first any copy into them still running, as one The Office's stop cut
+   * off; one that isn't there is no failure.
+   */
+  abstract removeVolumes(names: readonly string[]): Promise<void>;
 
   /** The containers, networks and volumes carrying every one of the labels. */
   abstract listByLabel(labels: Labels): Promise<readonly LabelledResource[]>;

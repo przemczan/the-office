@@ -114,7 +114,7 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - A Large window, kept at one height when there are several questions, titled with the Decision badge, who asks and "· N questions". Its bar: **Submit** (closes the window once sent), **Ask me again** and, where allowed, **Dismiss**; each of the two is a step: the field, the button and **Cancel**.
 - Closing keeps the draft and asks nothing first.
 - With several questions: the progress line on top; the list "Questions" on the left, each row its number (check once answered), the question and its answer so far ("IndexedDB (recommended)", for a choice of several the picks joined by ", " ("IndexedDB (recommended), Cookies"), "In words: …", "Needs an answer in words", "Needs an answer"); on the right the context and Attachments, "Question N of M", the question, and **Previous** / **Next**; the last question shows **Submit** in Next's place (not while asking again). Under 900px the list is a row of numbers ("Questions by number", each "Question N", answered or missing) above the question.
-- The fold at the top of the details reads **Context** or "Context and N Attachments", open at first, with the context, the passed-on lines, the Consultation note and the Attachment gallery (images open the viewer).
+- The fold at the top of the details reads **Context** or "Context and N Attachments", open at first, with the context, the passed-on lines, the Consultation note and the Attachment gallery (images and recordings open the viewer).
 - With one question: the context and the question alone, scrolling.
 - The general comment and the hints are at the window's foot.
 - It opens at the question the progress line named, else the first.

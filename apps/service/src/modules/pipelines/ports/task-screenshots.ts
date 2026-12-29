@@ -1,11 +1,11 @@
-/** The screenshots attached, by their names, or why none was. */
+/** The screenshots and recordings attached, by their names, or why none was. */
 export type ScreenshotsAttaching =
   | { readonly kind: "attached"; readonly names: readonly string[] }
   | { readonly kind: "refused"; readonly problems: readonly string[] };
 
 /**
- * The screenshots an Agent lists in its Stage's result, which Work attaches to the Task; the
- * composition root binds it.
+ * The screenshots and recordings an Agent lists in its Stage's result, which Work attaches to the
+ * Task; the composition root binds it.
  */
 export abstract class TaskScreenshots {
   /**

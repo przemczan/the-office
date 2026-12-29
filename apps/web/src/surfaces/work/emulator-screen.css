@@ -114,3 +114,7 @@
   background: var(--success);
   content: "";
 }
+
+.emulator-screen-live[data-recording]::before {
+  background: var(--danger);
+}

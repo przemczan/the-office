@@ -4,12 +4,9 @@
  * here, and the length in four.
  */
 
-/** The box a picture fits in, whichever way the phone is turned. */
-const BOX_PIXELS = 1200;
-
 const FRAME_HEAD_BYTES = 5;
-/** More than any picture of the box takes, even uncompressed. */
-const MESSAGE_MAX_BYTES = 8 * 1024 * 1024;
+/** More than a picture of the whole screen, 1080 × 2400, takes, even uncompressed. */
+const MESSAGE_MAX_BYTES = 16 * 1024 * 1024;
 
 const WIDTH_FIELD = 3;
 const HEIGHT_FIELD = 4;
@@ -21,15 +18,20 @@ const FIXED_64 = 1;
 const LENGTH_DELIMITED = 2;
 const FIXED_32 = 5;
 
-/** `ImageFormat`, framed: a PNG, the format's zero, with both sides (spec §2.13.1). */
-export const SCREENSHOT_REQUEST: Buffer = framed(
-  Buffer.from([
-    (WIDTH_FIELD << 3) | VARINT,
-    ...varint(BOX_PIXELS),
-    (HEIGHT_FIELD << 3) | VARINT,
-    ...varint(BOX_PIXELS),
-  ]),
-);
+/**
+ * `ImageFormat`, framed: a PNG, the format's zero, with both sides (spec §2.13.1) of the box the
+ * picture fits in, whichever way the phone is turned.
+ */
+export function screenshotRequest(boxPixels: number): Buffer {
+  return framed(
+    Buffer.from([
+      (WIDTH_FIELD << 3) | VARINT,
+      ...varint(boxPixels),
+      (HEIGHT_FIELD << 3) | VARINT,
+      ...varint(boxPixels),
+    ]),
+  );
+}
 
 export function framed(message: Buffer): Buffer {
   const head = Buffer.alloc(FRAME_HEAD_BYTES);

@@ -9,7 +9,7 @@
 - Installed apps (`installed-apps/`): the list with its removed apps, Add, and an open app (`installed-app-page.tsx`: head, one note, tabs as routes, `?run=<id>` over any of them); its Overview tile. Back up, Restart and Update ask in `change-dialogs.tsx`, then open their run (`run-window.tsx`).
 - Installed apps, what Agents may do: `permissions-tab.tsx`; the Shelf tools that may read one: `tools-reading-card.tsx`. Full access: its windows (`full-access-dialogs.tsx`) and its cards on Server setup (`full-access-cards.tsx`).
 - CI: the two CI failure settings (`ci-failures-block.tsx`).
-- Run environment words (`run-environment-words.ts`).
+- Run environment words (`run-environment-words.ts`) and, in its section, the Shared cache (`shared-cache-block.tsx`); under Test instances, the build cache volume (`build-cache-block.tsx`).
 
 ## Talks to
 
@@ -59,6 +59,7 @@
 - `android-emulator-words.ts`: NEWEST_INSTALLED, VERSION_HINT, EMULATOR_NEEDS_RUN_ENVIRONMENT, emulatorNoteWords, versionChosenWords, notInstalledLabel, versionGoneWords, workstationLacks
 - `appearance-block.tsx`: AppearanceBlock
 - `appearance-preview.tsx`: AppearancePreview
+- `build-cache-block.tsx`: BuildCacheBlock
 - `change-port-window.tsx`: ChangePortWindow
 - `ci-failures-block.tsx`: CiFailuresBlock
 - `commands-before-field.tsx`: CommandsBeforeField, Marked
@@ -106,6 +107,8 @@
 - `server-values-block.tsx`: ServerValuesBlock
 - `server-values-draft.ts`: ServerValuesDraft, serverValuesDraftOf, serverValuesChangeOf, officeWideWords, projectValueWords, leavesServerOut
 - `set-up-task-line.tsx`: SetUpTaskLine
+- `shared-cache-block.tsx`: SharedCacheBlock
+- `shared-cache-words.ts`: SHARED_CACHE_LABEL, NO_FILL_COMMAND, contentsWords, fillWords, filesFrom
 - `skills-block.tsx`: SkillsBlock
 - `stand-in-changes.ts`: StandInChange, saveStandInChange, standInsAfter
 - `test-instances-block.tsx`: TestInstancesBlock
@@ -115,7 +118,7 @@
 - `version-tile.tsx`: VersionTile
 - `work-block.tsx`: WorkBlock
 - `workstation-commands-block.tsx`: NO_WORKSTATION_COMMANDS, WorkstationCommandsBlock
-- Tests: add-project-dialog.test.tsx, android-emulator-block.test.tsx, ci-failures-block.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, project-space-block.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
+- Tests: add-project-dialog.test.tsx, android-emulator-block.test.tsx, build-cache-block.test.tsx, ci-failures-block.test.tsx, commands-block.test.tsx, devices-block.test.tsx, engine-block.test.tsx, engine-people.test.tsx, environment-labels.full.test.ts, features-block.test.tsx, files-section.full.test.tsx, git-operations-block.test.tsx, github-repository-picker.test.tsx, github-repository-words.full.test.ts, off-board-task-status.test.tsx, onboarding-block.test.tsx, project-details-step.test.tsx, project-item-line.test.ts, project-page.test.tsx, project-space-block.test.tsx, remote-needs-words.full.test.ts, run-environment-block.test.tsx, server-values-draft.full.test.ts, shared-cache-block.test.tsx, skills-block.full.test.tsx, test-instances-block.test.tsx, test-target-words.full.test.ts, test-targets-block.test.tsx, workstation-commands-block.test.tsx
 
 ### actions/
 

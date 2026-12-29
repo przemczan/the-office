@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { Injectable } from "@nestjs/common";
 import yazl from "yazl";
-import { resolveRange, type RangeAsked } from "../domain/byte-ranges.js";
+import { resolveRange, type RangeAsked } from "../../../platform/files/byte-ranges.js";
 import { FilesSpaceNotFound, FilesSpaceRefused } from "../domain/files-space-refused.js";
 import { isInOfficeFolder } from "../domain/office-folder.js";
 import { FileKinds } from "../ports/file-kinds.js";

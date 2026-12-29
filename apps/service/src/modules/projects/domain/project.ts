@@ -5,6 +5,7 @@ import type { ProjectFeatureSwitches } from "./project-features.js";
 import type { KindDefaultPipelines } from "./kind-default-pipeline.js";
 import type { ProjectEnvironment } from "./project-environment.js";
 import type { ProjectImageVersions } from "./project-image.js";
+import type { SharedCacheSetting } from "./shared-cache-setting.js";
 
 /** What a Project command does; a test command also gets the test handling (spec §5.5). */
 export const PROJECT_COMMAND_KINDS = ["build", "lint", "test"] as const;
@@ -161,6 +162,8 @@ export interface Project {
   readonly issueSettings: IssueSettings;
   /** What it does with its failed CI runs. */
   readonly ciFailureSettings: CiFailureSettings;
+  /** How its Shared cache is filled. */
+  readonly sharedCache: SharedCacheSetting;
   /** The feature switches it set; one left out reads as its feature's default (project-features.ts). */
   readonly features: ProjectFeatureSwitches;
 }
@@ -480,7 +483,7 @@ export function installInputsProblems(installInputs: readonly string[]): string[
     .map((input) => `An install input is a path inside the repository; "${input}" is not.`);
 }
 
-function isInsideTheRepository(input: string): boolean {
+export function isInsideTheRepository(input: string): boolean {
   const absolute = input.startsWith("/") || /^[a-z]:/i.test(input);
   return !absolute && !input.split("/").includes("..");
 }

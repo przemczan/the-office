@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -2907,6 +2907,49 @@ async function attachedImage(
   expect(response.status()).toBe(201);
   return attachmentSchema.parse(await response.json());
 }
+
+test("a recording shows among a Task's screenshots with a play mark and its length, and plays in the viewer", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Recordings", "RC");
+  const task = await createdTask(page, project, "Switch the kitchen lights");
+  await attachedImage(page, task, "home-lights.png", aPng([232, 237, 247], 108, 240));
+  // Two seconds of H.264, as screenrecord makes it.
+  const recording = readFileSync(path.join(import.meta.dirname, "recording.mp4"));
+  const uploaded = await page.request.post(
+    `/api/tasks/${task.id}/attachments/files?${new URLSearchParams({ fileName: "kitchen-on.mp4", mediaType: "video/mp4" })}`,
+    { headers: { "content-type": "application/octet-stream" }, data: recording },
+  );
+  expect(uploaded.status()).toBe(201);
+
+  await page.goto(`/tasks/${task.id}?recordTab=attachments`);
+  const attachments = page.getByRole("region", { name: "Attachments", exact: true });
+  const thumbnail = attachments.getByRole("button", {
+    name: "View kitchen-on.mp4, a recording of 0:02",
+  });
+  await expect(thumbnail).toContainText("0:02");
+  expect(await thumbnail.boundingBox()).toMatchObject({ width: 160, height: 100 });
+  await page.screenshot({ path: path.join(OFFICE_SCREENSHOTS, "task-gallery-recording.png") });
+
+  await thumbnail.focus();
+  await page.keyboard.press("Enter");
+  const viewer = page.getByRole("dialog").filter({ hasText: "kitchen-on.mp4" });
+  await expect(viewer).toContainText("2 of 2");
+  const player = viewer.locator("video");
+  await expect(player).toHaveAttribute("controls");
+  // It plays on from the middle, which the browser reaches by asking for a range.
+  await player.evaluate(async (video: HTMLVideoElement) => {
+    video.currentTime = 1;
+    await video.play();
+  });
+  await expect
+    .poll(() => player.evaluate((video: HTMLVideoElement) => video.currentTime))
+    .toBeGreaterThan(1);
+  await player.evaluate((video: HTMLVideoElement) => video.pause());
+  await page.screenshot({ path: path.join(OFFICE_SCREENSHOTS, "recording-viewer.png") });
+  await page.keyboard.press("Escape");
+  await expect(viewer).toHaveCount(0);
+});
 
 test(
   "a Decision form with nothing to look at is answered in place: each choice at its recommendation, the open question in words, each with its comment",

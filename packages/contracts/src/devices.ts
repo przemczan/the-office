@@ -94,8 +94,8 @@ export const connectedDeviceSchema = z.object({
   state: connectedDeviceStateSchema,
   /** Null unless Disconnected. */
   disconnectedBecause: disconnectedBecauseSchema.nullable(),
-  /** Who disconnected it, when `by-user`; null otherwise. */
-  disconnectedBy: userRefSchema.nullable(),
+  /** Who disconnected it, when `by-user`, a person by `person` as in `connectedBy`; null otherwise. */
+  disconnectedBy: userRefSchema.extend({ person: z.string().optional() }).nullable(),
   /** The error in words, when `error`, or what to do, when `device-unplugged`; null otherwise. */
   problem: z.string().nullable(),
   /**
@@ -432,3 +432,46 @@ export const LEND_PROJECT_DEVICE_ACTION = officeAction({
 
 /** Project devices' Office actions, each declared above. */
 export const DEVICE_OFFICE_ACTIONS = [LEND_PROJECT_DEVICE_ACTION] as const;
+
+const emulatorTaskSchema = z.object({
+  taskId: z.uuid().describe("The id of the Task the emulator is for: in a Stage, its own Task."),
+});
+
+/** Office action: start an Android emulator for a Task (spec 2.13.1). */
+export const START_ANDROID_EMULATOR_ACTION = officeAction({
+  name: "start_android_emulator",
+  title: "Start an Android emulator",
+  description:
+    "Starts a clean Android emulator for the Task, or joins the one it has, and answers once commands in the run environment reach it: its adb serial, its Android version and how an app in it reaches the Project's server. It may wait up to 5 minutes for a turn and for Android to boot; still waiting then, it answers with its state and place in line, and calling it again keeps the place. Install, tap, type and read the log with adb.",
+  input: emulatorTaskSchema,
+  answer: connectedDeviceSchema,
+  route: { method: "POST", path: "/tasks/:taskId/emulator" },
+  status: 201,
+  area: "testInstancesAndDevices",
+  group: "androidEmulators",
+  offLimitsToTools: true,
+  stageOnly: true,
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Office action: shut a Task's Android emulator down, or take it out of the line. */
+export const SHUT_DOWN_ANDROID_EMULATOR_ACTION = officeAction({
+  name: "shut_down_android_emulator",
+  title: "Shut an Android emulator down",
+  description:
+    "Shuts the Task's Android emulator down and wipes it, or takes it out of the line while it waits for a turn. Call it once you are done with the emulator, as others may wait for it.",
+  input: emulatorTaskSchema,
+  answer: connectedDeviceSchema,
+  route: { method: "POST", path: "/tasks/:taskId/emulator/shut-down" },
+  area: "testInstancesAndDevices",
+  group: "androidEmulators",
+  offLimitsToTools: true,
+  stageOnly: true,
+  subject: ({ taskId }) => ({ kind: "task", id: taskId }),
+});
+
+/** Android emulators' Office actions, each declared above. */
+export const ANDROID_EMULATOR_OFFICE_ACTIONS = [
+  START_ANDROID_EMULATOR_ACTION,
+  SHUT_DOWN_ANDROID_EMULATOR_ACTION,
+] as const;

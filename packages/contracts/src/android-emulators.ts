@@ -68,6 +68,8 @@ export const androidEmulatorOfDeviceSchema = z.object({
   shutsDownAt: z.iso.datetime().nullable(),
   /** Null unless Waiting for a turn. */
   turn: emulatorTurnSchema.nullable(),
+  /** Since when an Agent records its screen; null while none does. */
+  recordingSince: z.iso.datetime().nullable(),
 });
 export type AndroidEmulatorOfDevice = z.infer<typeof androidEmulatorOfDeviceSchema>;
 
@@ -131,9 +133,12 @@ export function taskEmulatorPath(taskId: string): string {
   return `/tasks/${encodeURIComponent(taskId)}/emulator`;
 }
 
-/** POST: shut an Android emulator down, or take it out of the line; answers the record. */
-export function shutDownEmulatorPath(emulatorId: string): string {
-  return `/emulators/${encodeURIComponent(emulatorId)}/shut-down`;
+/**
+ * POST under a Task: shut its Android emulator down, or take it out of the line; answers the record,
+ * the newest one when none is open.
+ */
+export function shutDownEmulatorPath(taskId: string): string {
+  return `${taskEmulatorPath(taskId)}/shut-down`;
 }
 
 /** The pattern the service registers the screen's socket under. */

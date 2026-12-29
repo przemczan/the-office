@@ -133,6 +133,7 @@ import { ConversationsSettings } from "./ports/conversations-settings.js";
 import { OfficeInstructionsRepository } from "./ports/office-instructions-repository.js";
 import { ProjectBases } from "./ports/project-bases.js";
 import { BriefFilesSpaceRegistry } from "./application/brief-files-space-registry.js";
+import { BriefAndroidEmulatorRegistry } from "./application/brief-android-emulator-registry.js";
 import { BriefInstalledAppRegistry } from "./application/brief-installed-app-registry.js";
 import { BriefRoutineRegistry } from "./application/brief-routine-registry.js";
 import { FilesSpaceMentionRegistry } from "./application/files-space-mention-registry.js";
@@ -234,6 +235,7 @@ export class ConversationsModule implements NestModule {
         Briefs,
         BriefFilesSpaceRegistry,
         BriefInstalledAppRegistry,
+        BriefAndroidEmulatorRegistry,
         BriefRoutineRegistry,
         TaskThreadSetups,
         InitiativeThreadSetups,
@@ -307,6 +309,7 @@ export class ConversationsModule implements NestModule {
       exports: [
         BriefFilesSpaceRegistry,
         BriefInstalledAppRegistry,
+        BriefAndroidEmulatorRegistry,
         BriefRoutineRegistry,
         FilesSpaceMentionRegistry,
         ServerMentionRegistry,

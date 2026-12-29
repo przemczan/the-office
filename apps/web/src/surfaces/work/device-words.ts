@@ -46,6 +46,12 @@ export const APP_REACHES = "What the app reaches";
 export const APP_REACHES_WHAT =
   "The internet, and this Task's run environment. Not the workstation, and not your network.";
 
+/** While an Agent records the screen: "Recording, 0:12". */
+export function recordingWords(since: string, now: Date): string {
+  const seconds = Math.max(0, Math.floor((now.getTime() - Date.parse(since)) / 1000));
+  return `Recording, ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** What the line waits for besides its turn: the all clear, or what the workstation is short of. */
 export function lineWaitsForWords(
   waitsFor: Exclude<EmulatorTurnWaitsFor, { readonly kind: "emulators" }>,

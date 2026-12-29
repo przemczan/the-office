@@ -13,7 +13,12 @@ import { ToolRequests, ToolRuns, ToolScheduleClock } from "./modules/shelf-tools
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
 import { ConnectedDevices, ProjectDevices, TaskEmulators } from "./modules/devices/index.js";
-import { DeviceHelperFiles, RunEnvironments } from "./modules/run-environments/index.js";
+import {
+  BuildCaches,
+  DeviceHelperFiles,
+  RunEnvironments,
+  SharedCacheFills,
+} from "./modules/run-environments/index.js";
 import {
   TestBuildRetention,
   TestInstanceProxy,
@@ -257,6 +262,11 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .sweep()
     .catch((error: unknown) => {
       logger.warn(`The test instances the last run left were not swept: ${String(error)}`);
+    })
+    // After them, as a build cut off still holds its Project's build cache volume.
+    .then(() => app.get(BuildCaches).sweep())
+    .catch((error: unknown) => {
+      logger.warn(`The build cache volumes of Projects gone were not swept: ${String(error)}`);
     });
   // A restart ended every Project command run; Workflow and Test target runs are picked up again.
   void app
@@ -264,6 +274,11 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .sweep()
     .catch((error: unknown) => {
       logger.warn(`The Action runs the last run left were not swept: ${String(error)}`);
+    })
+    // After their environments, as a Shared cache's fill runs as one: its checkout is free then.
+    .then(() => app.get(SharedCacheFills).begin())
+    .catch((error: unknown) => {
+      logger.warn(`The Shared caches' fills didn't begin: ${String(error)}`);
     });
   // A restart cut every background run of a Shelf tool; what they had, and all that waited, is given now.
   void app

@@ -5,7 +5,7 @@
 - The shared plumbing below every module: config (`GitHubSite`, `addressToOpen`), database (pool with a query observer, `DedicatedConnections` outside the pool for SQL The Office didn't write, `drizzle-calls.ts`, the read scope, fan-out, page SQL), domain events (`EventBus`), earlier-records claims.
 - HTTP (`configureHttp`, `OfficeAddresses`, `securityHeaders`, `refuseAmbiguousPaths`, `SignInGuard`, `officeActionRoutes`, `ContractPipe`, `uploadBody`), the event stream and `WebSocketRoutes`.
 - The Office data directory, `OfficeTestInstance` (`test-instance/`), `KeyedLocks`, the `Schedule` (`TimerSchedule`, tests' `ManualSchedule`).
-- Images rules (`images/`, `imageContent`), files (`resolvedInside`), reading a file for an Office tool (`file-reading/`: lines, slices and searches, a PDF's text, a zip's files, the answers' words and budget, shared by `read_attachment` and `read_files_space_file`), the office day (`office-day.ts`), the MCP client (`mcp/`, `McpClient`, `startProgram`, `ProgramStdioTransport`).
+- Images rules (`images/`, `imageContent`), files (`resolvedInside`, `byte-ranges.ts`), reading a file for an Office tool (`file-reading/`: lines, slices and searches, a PDF's text, a zip's files, the answers' words and budget, shared by `read_attachment` and `read_files_space_file`), the office day (`office-day.ts`), the MCP client (`mcp/`, `McpClient`, `startProgram`, `ProgramStdioTransport`).
 - The workstation (`workstation/`), the knowledge base (`knowledge-base/`), OS differences (`os/`), telemetry (`telemetry/`, `BundledGrafana`), System health (`system-health/`), the web app's serving.
 - Patterns other maps point to:
   - Paging (`paging/page.ts`, `http/page-cursors.ts`, `database/page-sql.ts`): newest first by `(at, id)`, `PAGE_SIZE` 30, read one past the page (`pageOf`), opaque base64url cursor as `?after=`, an index on `(…, at desc, id desc)`, `{ rows, next, total }`.
@@ -124,6 +124,7 @@
 
 ### files/
 
+- `byte-ranges.ts`: ByteRange, RangeAsked, RangeNotSatisfiable, resolveRange, parseRangeHeader
 - `owner-only-files.ts`: ownerOnlyFolder, restrictExistingToOwner, writeOwnerOnlyFile, replaceOwnerOnlyFile
 - `read-log-from.ts`: LogSlice, readLogFrom
 - `resolved-inside.ts`: ResolvedInside, resolvedInside
@@ -148,6 +149,7 @@
 - `office-addresses.ts`: OfficeAddresses
 - `page-cursors.ts`: cursorText, toPageResponse, pageRequested, cursorFrom
 - `query-text.ts`: textOrUndefined
+- `ranged-content.ts`: RangeNotSatisfiableFilter, answerRange
 - `reads-per-request.ts`: readOncePerRequest
 - `request-access.module.ts`: RequestAccessOptions, RequestAccessModule
 - `request-access.ts`: refuseNonLocalRequests, refuseAmbiguousPaths, identifySignedIn

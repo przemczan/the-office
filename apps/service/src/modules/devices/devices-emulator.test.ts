@@ -24,9 +24,14 @@ import {
   ScriptedContainerRuntime,
   type RunEnvironmentsTestbed,
 } from "../run-environments/index.fixtures.js";
+import { AndroidEmulatorOfficeActionsController } from "./adapters/http/android-emulator-office-actions.controller.js";
+import { AndroidEmulatorOfficeActions } from "./adapters/office-actions/android-emulator-office-actions.js";
 import { AndroidEmulatorsController } from "./adapters/http/android-emulators.controller.js";
 import { workstationWithoutSdk } from "./adapters/scripted/scripted-android-emulators.js";
 import { DevicesController } from "./adapters/http/devices.controller.js";
+import { AwaitedEmulators } from "./application/awaited-emulators.js";
+import { SessionPeople } from "./ports/session-people.js";
+import { OfficeToolRegistry } from "../engine/index.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
 import { EmulatorLine } from "./application/emulator-line.js";
 import { TaskEmulators } from "./application/task-emulators.js";
@@ -50,11 +55,19 @@ beforeEach(async () => {
   ({ app, url } = await startTestApplication({
     imports: [EventsModule, EventStreamModule, devicesForTests()],
     requestAccess: "guarded",
-    controllers: [AndroidEmulatorsController, DevicesController],
+    controllers: [
+      AndroidEmulatorsController,
+      AndroidEmulatorOfficeActionsController,
+      DevicesController,
+    ],
     providers: [
       { provide: ConnectedDevices, useValue: testbed.devices },
       { provide: EmulatorLine, useValue: testbed.emulatorLine },
       { provide: TaskEmulators, useValue: testbed.emulators },
+      { provide: AwaitedEmulators, useValue: testbed.awaitedEmulators },
+      { provide: SessionPeople, useValue: {} },
+      OfficeToolRegistry,
+      AndroidEmulatorOfficeActions,
     ],
   }));
   cookie = app.get(DevicesForTests).signIn("browser");
@@ -120,7 +133,7 @@ describe("the Android emulator's routes", () => {
     const listed = await ask("GET", taskDevicesPath(TASK_ID));
     expect(connectedDeviceListSchema.parse(listed.body).devices).toEqual([emulator]);
 
-    const shutDown = await ask("POST", shutDownEmulatorPath(emulator.id));
+    const shutDown = await ask("POST", shutDownEmulatorPath(TASK_ID));
     expect(shutDown.status).toBe(200);
     expect(connectedDeviceSchema.parse(shutDown.body)).toMatchObject({
       state: "disconnected",

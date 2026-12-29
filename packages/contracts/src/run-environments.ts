@@ -2,6 +2,7 @@ import { z } from "zod";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
 import { runEnvironmentSettingSchema } from "./projects.js";
+import { CLEAR_SHARED_CACHE_ACTION, FILL_SHARED_CACHE_ACTION } from "./shared-caches.js";
 import { offBoardTaskStartSchema, taskStateSchema } from "./work.js";
 
 /** What the user picks for a Project's Run environment (PUT /projects/:id/run-environment). */
@@ -178,4 +179,8 @@ export const SET_RUN_ENVIRONMENT_LIMITS_ACTION = officeAction({
 });
 
 /** Run environments' Office actions, each declared above. */
-export const RUN_ENVIRONMENTS_OFFICE_ACTIONS = [SET_RUN_ENVIRONMENT_LIMITS_ACTION] as const;
+export const RUN_ENVIRONMENTS_OFFICE_ACTIONS = [
+  SET_RUN_ENVIRONMENT_LIMITS_ACTION,
+  FILL_SHARED_CACHE_ACTION,
+  CLEAR_SHARED_CACHE_ACTION,
+] as const;

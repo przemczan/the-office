@@ -1,5 +1,5 @@
 {
-  "id": "1487fcec-ad2a-4c32-ac0f-3ae759fc86d5",
+  "id": "8a41666e-5312-4e19-b048-08059d0dfbd1",
   "prevId": "ad3d885b-9d08-4811-8b98-abfe12aa975b",
   "version": "7",
   "dialect": "postgresql",
@@ -1649,129 +1649,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.android_emulators": {
-      "name": "android_emulators",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "android_version": {
-          "name": "android_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "disconnected_because": {
-          "name": "disconnected_because",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "disconnected_by": {
-          "name": "disconnected_by",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "problem": {
-          "name": "problem",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "endpoint": {
-          "name": "endpoint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "started_by": {
-          "name": "started_by",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "disconnected_at": {
-          "name": "disconnected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "android_emulators_task": {
-          "name": "android_emulators_task",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "started_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "android_emulators_open_of_task": {
-          "name": "android_emulators_open_of_task",
-          "columns": [
-            {
-              "expression": "task_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"android_emulators\".\"state\" <> 'disconnected'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8740,6 +8617,50 @@
           "value": "\"run_environment_settings\".\"run_environments_at_once\" > 0"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.shared_caches": {
+      "name": "shared_caches",
+      "schema": "",
+      "columns": {
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "contents": {
+          "name": "contents",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempted_digest": {
+          "name": "attempted_digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fill_asked": {
+          "name": "fill_asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "last_failure": {
+          "name": "last_failure",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.shelf_tool_access_given": {

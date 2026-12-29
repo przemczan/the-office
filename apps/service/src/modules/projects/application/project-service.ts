@@ -29,6 +29,7 @@ import {
   changeInstallCommand,
   changeDefaultPipeline,
   changeCiFailureSettings,
+  changeSharedCache,
   changeIssueSettings,
   changeKindDefaultPipeline,
   changeEnvironment,
@@ -58,6 +59,7 @@ import type { PipelineCommands } from "../domain/pipeline-commands.js";
 import { byTheUser } from "../domain/acted-by.js";
 import { defaultPipelineFor, type TaskKind } from "../domain/kind-default-pipeline.js";
 import type { CiFailureSettingsChange } from "../domain/ci-failure-settings.js";
+import type { SharedCacheSetting } from "../domain/shared-cache-setting.js";
 import type { IssueSettingsChange, IssueUser } from "../domain/issue-settings.js";
 import { ProjectNotFound } from "../domain/project-not-found.js";
 import { ProjectRefused } from "../domain/project-refused.js";
@@ -84,6 +86,7 @@ import {
   COMMANDS_CHANGED,
   INSTALL_CHANGED,
   INSTALL_INPUTS_CHANGED,
+  SHARED_CACHE_CHANGED,
   commandAddedSummary,
   commandChangedSummary,
   commandRemovedSummary,
@@ -573,6 +576,19 @@ export class ProjectService {
           ciFailuresSummary(before.ciFailureSettings, after.ciFailureSettings),
           by,
         ),
+    );
+  }
+
+  /** How the Project's Shared cache is filled, recorded as changed `by`. */
+  async changeSharedCache(
+    id: string,
+    setting: SharedCacheSetting,
+    by: SettingChangedBy,
+  ): Promise<Project> {
+    return this.update(
+      id,
+      (project) => changeSharedCache(project, setting),
+      recorded("shared-cache", SHARED_CACHE_CHANGED, by),
     );
   }
 

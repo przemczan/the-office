@@ -7,6 +7,7 @@ import { pdfTextOf } from "../../../platform/file-reading/pdf-text.js";
 import type { LineReading, LinesPart } from "../../../platform/file-reading/text-lines.js";
 import { textPartOf, type TextPart } from "../../../platform/file-reading/text-part.js";
 import { zipEntryLine } from "../../../platform/file-reading/zip-reading.js";
+import { resolveRange, type RangeAsked } from "../../../platform/files/byte-ranges.js";
 import { KeyedLocks } from "../../../platform/locks/keyed-locks.js";
 import {
   ATTACHMENT_SIZE_LIMIT,
@@ -43,7 +44,7 @@ import { InitiativeNotFound } from "../domain/initiative-not-found.js";
 import type { PersonAuthor } from "../domain/state-change.js";
 import { SEARCHED_TEXT_LIMIT, searchedText } from "../domain/search.js";
 import { TaskNotFound } from "../domain/task-not-found.js";
-import { AttachmentFiles } from "../ports/attachment-files.js";
+import { AttachmentFiles, type ByteRange } from "../ports/attachment-files.js";
 import { AttachmentRepository } from "../ports/attachment-repository.js";
 import { FilesSpaceLinkRepository } from "../ports/files-space-link-repository.js";
 import { IdeaRepository } from "../ports/idea-repository.js";
@@ -76,6 +77,8 @@ export interface WorktreeAttaching {
 /** A stored file's Attachment with its bytes to read. */
 export interface OpenedFile {
   readonly attachment: StoredFileAttachment;
+  /** The part `content` holds; undefined when it is the whole file. */
+  readonly range: ByteRange | undefined;
   readonly content: Readable;
 }
 
@@ -195,10 +198,14 @@ export class AttachmentService {
     return wholeOf(await this.files.open(id));
   }
 
-  /** A link has no file: it opens at its address. */
-  async open(id: string): Promise<OpenedFile> {
+  /**
+   * A file, whole or the range `asked` for, as a video's player asks. A link has no file: it opens
+   * at its address. Throws RangeNotSatisfiable for a range past the file's end.
+   */
+  async open(id: string, asked?: RangeAsked): Promise<OpenedFile> {
     const attachment = await this.readFile(id);
-    return { attachment, content: await this.files.open(id) };
+    const range = asked && resolveRange(asked, attachment.size);
+    return { attachment, range, content: await this.files.open(id, range) };
   }
 
   /**

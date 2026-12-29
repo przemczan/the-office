@@ -63,3 +63,10 @@ export class RunEnvironmentSettingsChanged extends DomainEvent {
     super();
   }
 }
+
+/** A Project's Shared cache, its setting left out, or its fill changed; read them anew. */
+export class SharedCacheChanged extends DomainEvent {
+  constructor(readonly projectId: string) {
+    super();
+  }
+}

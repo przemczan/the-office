@@ -9,6 +9,7 @@ import {
   type AuthorityGroup,
   type AuthorityInEffect,
 } from "../../people/index.domain.js";
+import { ANDROID_EMULATOR_TOOL_GROUPS } from "./android-emulator-tool-names.js";
 import {
   COPY_TO_WORKTREE_TOOL,
   FILES_SPACE_TOOL_GROUPS,
@@ -127,6 +128,8 @@ export interface ActionTool {
   readonly onOwnWork?: string;
   /** The groups that may rule a call in place of `group`, by the record it acts on. */
   readonly alsoRuledBy?: readonly string[];
+  /** Whether only a Stage's own list offers it. */
+  readonly stageOnly?: true;
 }
 
 /** The Thread the tools are offered in, and the rows its person's card sets. */
@@ -138,8 +141,8 @@ export interface OfferedIn {
 
 /**
  * The Office tools a person's session is offered (spec 6 › Tool areas): its home's, and for a
- * Thread the user talks in every Office action's tool beside them, all but those their Authority
- * leaves Never, whether an Office action's tool or a hand-written one (`HAND_WRITTEN_TOOL_GROUPS`),
+ * Thread the user talks in every Office action's tool beside them but those only a Stage has, all
+ * but those their Authority leaves Never, whether an Office action's tool or a hand-written one (`HAND_WRITTEN_TOOL_GROUPS`),
  * and for the Caretaker without those its rows leave out at their default
  * (`withoutLeftOutAtDefault`; `setRows` are the rows the card sets). A Stage's fixed list
  * (`stageThread`) is narrowed the same way, never widened (spec 2.3.1). A `consultation` has the
@@ -165,9 +168,10 @@ export function offeredToPerson(
     const leftOutBy = CORE_TOOLS_LEFT_OUT_BY_GROUP[name];
     if (leftOutBy !== undefined && !groupOf.has(name)) groupOf.set(name, leftOutBy);
   }
+  const everywhere = actionTools.filter(({ stageOnly }) => !stageOnly).map(({ name }) => name);
   const named = stageThread
     ? [...homeTools]
-    : [...new Set([...homeTools, ...actionTools.map(({ name }) => name)])].filter(
+    : [...new Set([...homeTools, ...everywhere])].filter(
         (name) => !consultation || !isLeftOutOfConsultations(name, groupOf.get(name)),
       );
   // A tool with a row of its own on own work, or ruled by the record a call acts on, is offered
@@ -200,12 +204,17 @@ function isLeftOutOfConsultations(name: string, group: AuthorityGroup | undefine
 
 /** The groups of the tools of other modules an Agent Stage's list is narrowed by. */
 const NARROWED_STAGE_TOOL_GROUPS: ReadonlyMap<string, AuthorityGroup> = new Map(
-  Object.entries({ ...FILES_SPACE_TOOL_GROUPS, ...INSTALLED_APP_TOOL_GROUPS }),
+  Object.entries({
+    ...FILES_SPACE_TOOL_GROUPS,
+    ...INSTALLED_APP_TOOL_GROUPS,
+    ...ANDROID_EMULATOR_TOOL_GROUPS,
+  }),
 );
 
 /**
- * An Agent Stage's list with its Files space and Installed app tools narrowed by `authority`: each
- * at Never left out (spec 2.3.1 › An Agent Stage's Office tools); its other tools as they are.
+ * An Agent Stage's list with its Files space, Installed app and Android emulator tools narrowed by
+ * `authority`: each at Never left out (spec 2.3.1 › An Agent Stage's Office tools); its other tools
+ * as they are.
  */
 export function narrowedStageTools(
   tools: readonly string[],

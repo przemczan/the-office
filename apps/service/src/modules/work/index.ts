@@ -7,6 +7,7 @@ export {
   type ReadAttachment,
   type RecordWithAttachments,
 } from "./application/attachment-readings.js";
+export { ATTACHMENT_SIZE_LIMIT, SCREENSHOT_SIZE_LIMIT } from "./domain/attachment.js";
 export { AttachmentRefused } from "./domain/attachment-refused.js";
 export { FireAlarmService } from "./application/fire-alarm-service.js";
 export { IdeaService } from "./application/idea-service.js";

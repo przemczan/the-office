@@ -2,7 +2,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import {
+  projectBuildCacheSchema,
   projectSchema,
+  projectSharedCacheSchema,
   type AddProject,
   type Project,
   type ProjectRunEnvironment,
@@ -31,6 +33,7 @@ import {
   KnownPeopleForTestsModule,
   ScriptedContainerRuntime,
 } from "../../index.fixtures.js";
+import { BuildCaches } from "../../application/build-caches.js";
 import { RunEnvironmentsModule } from "../../run-environments.module.js";
 import { newProjectIn, runEnvironmentOf } from "./project-run-environments.controller.fixtures.js";
 
@@ -43,6 +46,8 @@ const INVALID_DEFINITION = {
   ".devcontainer/devcontainer.json": '{ "dockerComposeFile": "compose.yaml" }',
   ".devcontainer/compose.yaml": "services:\n  app:\n    image: node:22\n",
 };
+
+const BUILD_ID = "0b3e2d1c-4a5f-4e6d-8c7b-9a0f1e2d3c4b";
 
 let repository: TemporaryRepository;
 let app: INestApplication;
@@ -155,5 +160,63 @@ describe("PUT /projects/:id/run-environment", REAL_GIT_TEST, () => {
     expect((await runEnvironmentOf(off)).runEnvironment).toBe("off");
     const saved = projectSchema.parse(await (await send("GET", `/projects/${project.id}`)).json());
     expect(saved.runEnvironment).toBe("off");
+  });
+});
+
+describe("/api/projects/:id/shared-cache", REAL_GIT_TEST, () => {
+  it("answers a Project's Shared cache, never filled, before and after Clear", async () => {
+    const never = {
+      setting: { commandKey: null, commandsBefore: [], files: [] },
+      contents: null,
+      fill: { state: "none" },
+      lastFailure: null,
+    };
+
+    const answered = await send("GET", `/projects/${project.id}/shared-cache`);
+    expect(projectSharedCacheSchema.parse(await answered.json())).toEqual(never);
+
+    const cleared = await send("POST", `/projects/${project.id}/shared-cache/clear`);
+    expect(cleared.status).toBe(201);
+    expect(projectSharedCacheSchema.parse(await cleared.json())).toEqual(never);
+  });
+
+  it("refuses Fill now with every reason, and answers 404 for no such Project", async () => {
+    const refused = await send("POST", `/projects/${project.id}/shared-cache/fill`);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      reasons: expect.arrayContaining([expect.stringContaining("Choose the command")]) as unknown,
+    });
+    expect((await send("GET", "/projects/none/shared-cache")).status).toBe(404);
+  });
+});
+
+const readBuildCache = async (): Promise<unknown> =>
+  projectBuildCacheSchema.parse(
+    await (await send("GET", `/projects/${project.id}/build-cache`)).json(),
+  );
+
+describe("/api/projects/:id/build-cache", REAL_GIT_TEST, () => {
+  it("answers the volume a build made, with no size while no image can read it, and clears it", async () => {
+    expect(await readBuildCache()).toEqual({ exists: false, sizeBytes: null });
+
+    const buildCaches = app.get(BuildCaches, { strict: false });
+    await buildCaches.take(BUILD_ID, project.id);
+    expect(await readBuildCache()).toEqual({ exists: true, sizeBytes: null });
+
+    const refused = await send("POST", `/projects/${project.id}/build-cache/clear`);
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      reasons: [expect.stringContaining("A Build to install build uses")],
+    });
+
+    buildCaches.giveBack(BUILD_ID);
+    const cleared = await send("POST", `/projects/${project.id}/build-cache/clear`);
+    expect(cleared.status).toBe(201);
+    expect(await cleared.json()).toEqual({ exists: false, sizeBytes: null });
+    expect(await readBuildCache()).toEqual({ exists: false, sizeBytes: null });
+  });
+
+  it("answers 404 for no such Project", async () => {
+    expect((await send("GET", "/projects/none/build-cache")).status).toBe(404);
   });
 });

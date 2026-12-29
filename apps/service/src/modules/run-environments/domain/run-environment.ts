@@ -170,6 +170,11 @@ export const LABEL = {
   pairing: "office.pairing",
   /** An Action's Project command run's compose project, by the run's id. */
   actionRun: "office.action-run",
+  /**
+   * A Project's Shared cache volume, by the Project's id: never `SHARED_CACHE_LABEL`, which the
+   * volumes of Tasks carry.
+   */
+  sharedCacheOf: "office.shared-cache-of",
 } as const;
 
 export type Labels = Readonly<Record<string, string>>;
@@ -394,7 +399,14 @@ const BUILD_CACHE_VOLUME_KEY = "office-build-cache";
  * it.
  */
 export function buildCacheVolumeOf(instance: string, projectId: string): string {
-  return `office-${instance}-build-cache-${projectId}`.toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+  return `${buildCacheVolumePrefix(instance)}${projectId}`
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-");
+}
+
+/** What the name of every build cache volume of this Office starts with, and no other volume's. */
+export function buildCacheVolumePrefix(instance: string): string {
+  return `office-${instance}-build-cache-`;
 }
 
 /** The labels of a Project's build cache volume: this Office's and the Project's. */

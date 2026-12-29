@@ -467,6 +467,50 @@ describe("the settings and upkeep actions on the Projects module", () => {
     ]);
   });
 
+  it("saves how the Shared cache is filled, its files trimmed, and records who changed it", async () => {
+    const project = await addProject();
+
+    const response = await send("PUT", `/projects/${project.id}/shared-cache`, {
+      commandKey: "test",
+      commandsBefore: [],
+      files: ["./gradle/libs.versions.toml", " "],
+    });
+    const { changes } = projectSettingChangesSchema.parse(
+      await (await fetch(`${url}/api/projects/${project.id}/setting-changes`)).json(),
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      commandKey: "test",
+      commandsBefore: [],
+      files: ["gradle/libs.versions.toml"],
+    });
+    expect(changes).toMatchObject([
+      {
+        setting: "shared-cache",
+        summary: "changed how the Shared cache is filled",
+        by: { kind: "user", user: USER },
+      },
+    ]);
+  });
+
+  it("refuses a Shared cache filled by a command the Project lacks or a file outside it", async () => {
+    const project = await addProject();
+
+    const response = await send("PUT", `/projects/${project.id}/shared-cache`, {
+      commandKey: "gone",
+      commandsBefore: ["missing"],
+      files: ["../other/file"],
+    });
+
+    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBeLessThan(500);
+    const refusal = await response.text();
+    expect(refusal).toContain("gone isn't one of");
+    expect(refusal).toContain("missing, among the commands before it");
+    expect(refusal).toContain("../other/file");
+  });
+
   it("refuses Auto mode for the Tasks of failed CI runs while they create none", async () => {
     const project = await addProject();
 

@@ -9,6 +9,7 @@ import type {
   PublishingMode,
   RunEnvironmentSetting,
 } from "../../domain/project.js";
+import type { SharedCacheSetting } from "../../domain/shared-cache-setting.js";
 import type { IssueUser } from "../../domain/issue-settings.js";
 import type { StoredEnvironment } from "./stored-environment.js";
 import { NO_PROJECT_IMAGE, type ProjectImageVersions } from "../../domain/project-image.js";
@@ -127,6 +128,8 @@ export const projects = pgTable(
       withTimezone: true,
     }),
     ciFailuresSetBy: jsonb("ci_failures_set_by").$type<IssueUser>(),
+    /** How the Shared cache is filled; null while the user never chose. */
+    sharedCache: jsonb("shared_cache").$type<SharedCacheSetting>(),
     /** Only the feature switches the Project set; read through `featureSwitchesOfStored`. */
     features: jsonb("features").$type<Record<string, unknown>>().notNull().default({}),
   },

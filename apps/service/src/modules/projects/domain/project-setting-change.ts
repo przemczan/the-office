@@ -8,7 +8,8 @@ export type ProjectSetting =
   | "actions"
   | "pipeline-for-publishing-a-branch"
   | "ci-failures"
-  | "routines";
+  | "routines"
+  | "shared-cache";
 
 /** A user, as a change records them. */
 export interface SettingChangeUser {

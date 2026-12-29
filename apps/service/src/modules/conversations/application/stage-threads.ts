@@ -29,6 +29,7 @@ import { SessionSkills } from "../../skills/index.js";
 import {
   taskThreadBrief,
   withFilesSpaces,
+  withAndroidEmulator,
   withInstalledApps,
   withRoutine,
   type Brief,
@@ -61,6 +62,7 @@ import type {
 import { handWrittenGroupOf, narrowedStageTools } from "../domain/hand-written-tool-groups.js";
 import { isOffered, offeredTools } from "../domain/office-tool-ruling.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
+import { BriefAndroidEmulatorRegistry } from "./brief-android-emulator-registry.js";
 import { BriefInstalledAppRegistry } from "./brief-installed-app-registry.js";
 import { BriefRoutineRegistry } from "./brief-routine-registry.js";
 import { SessionMemory } from "./session-memory.js";
@@ -433,6 +435,7 @@ export class StageThreads {
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
     @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
     @Optional() private readonly routines?: BriefRoutineRegistry,
+    @Optional() private readonly androidEmulators?: BriefAndroidEmulatorRegistry,
   ) {}
 
   /** The Stage's Brief followed by the parts other modules give, in the order a Thread's has them. */
@@ -449,12 +452,28 @@ export class StageThreads {
     if (home.kind === "experiment") return brief;
     const request = { taskId: home.taskId, roleKey, session };
     const routine = await this.routines?.forTask(request.taskId);
-    return this.withInstalledApps(
+    const withApps = await this.withInstalledApps(
       prompts,
       await this.withFilesSpaces(prompts, withRoutine(prompts, brief, routine), request, authority),
       request,
       authority,
     );
+    return this.withAndroidEmulator(prompts, withApps, request.taskId, authority);
+  }
+
+  /**
+   * `brief` followed by how to use an Android emulator (spec 2.13.1 › The Agent's tools), where the
+   * person's Android emulators isn't Never and one could start for the Task.
+   */
+  private async withAndroidEmulator(
+    prompts: PromptTexts,
+    brief: Brief,
+    taskId: string,
+    authority: AuthorityInEffect,
+  ): Promise<Brief> {
+    if (!isOffered(authority.androidEmulators)) return brief;
+    const couldStart = (await this.androidEmulators?.couldStartFor(taskId)) ?? false;
+    return couldStart ? withAndroidEmulator(prompts, brief) : brief;
   }
 
   /**

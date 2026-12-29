@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   Res,
   StreamableFile,
   UseFilters,
@@ -16,6 +17,8 @@ import {
   attachmentUploadQuerySchema,
   isHtmlFile,
   isPlainTextFile,
+  isRecording,
+  RECORDING_MEDIA_TYPE,
   newFilesSpaceAttachmentsSchema,
   newLinkSchema,
   removeAttachmentsSchema,
@@ -25,9 +28,14 @@ import {
   type NewLink,
   type RemoveAttachments,
 } from "@the-office/contracts";
-import type { Response } from "express";
+import type { Request, Response } from "express";
+import { parseRangeHeader } from "../../../../platform/files/byte-ranges.js";
 import { dispositionOf } from "../../../../platform/http/content-disposition.js";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
+import {
+  answerRange,
+  RangeNotSatisfiableFilter,
+} from "../../../../platform/http/ranged-content.js";
 import { SANDBOXED_HTML_HEADERS } from "../../../../platform/http/sandboxed-html.js";
 import { SignedIn, userOf } from "../../../../platform/http/signed-in-requests.js";
 import { uploadedBytes } from "../../../../platform/http/upload-body.js";
@@ -47,7 +55,7 @@ export const ATTACHMENT_UPLOAD_ROUTES = [
 ] as const;
 
 @Controller()
-@UseFilters(WorkRefusalsFilter)
+@UseFilters(WorkRefusalsFilter, RangeNotSatisfiableFilter)
 export class AttachmentsController {
   constructor(
     private readonly attachments: AttachmentService,
@@ -149,18 +157,23 @@ export class AttachmentsController {
 
   /**
    * A file's bytes, typed by its kind rather than by the media type it was uploaded with, since it
-   * is opened on The Office's own origin: only images, Markdown, other text files as plain text
-   * and sandboxed HTML show in the browser. Never kept by the browser unasked, as an Agent's new
-   * copy keeps the address (spec §2.1).
+   * is opened on The Office's own origin: only images, recordings, Markdown, other text files as
+   * plain text and sandboxed HTML show in the browser. Whole or by one range, which a recording's
+   * player needs to seek. Never kept by the browser unasked, as an Agent's new copy keeps the
+   * address (spec §2.1).
    */
   @Get("attachments/:id/content")
   async content(
     @Param("id", ParseUUIDPipe) id: string,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const { attachment, content } = await this.attachments.open(id);
+    const asked = parseRangeHeader(request.headers.range);
+    const { attachment, range, content } = await this.attachments.open(id, asked);
     response.setHeader("Cache-Control", "no-cache");
     response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Accept-Ranges", "bytes");
+    if (range) answerRange(response, range, attachment.size);
     if (isHtmlFile(attachment)) {
       response.set(SANDBOXED_HTML_HEADERS);
     }
@@ -220,6 +233,12 @@ function servingOf(attachment: Attachment): { type: string; disposition: string 
       if (isPlainTextFile(attachment)) {
         return {
           type: "text/plain; charset=utf-8",
+          disposition: dispositionOf("inline", attachment.name),
+        };
+      }
+      if (isRecording(attachment)) {
+        return {
+          type: RECORDING_MEDIA_TYPE,
           disposition: dispositionOf("inline", attachment.name),
         };
       }

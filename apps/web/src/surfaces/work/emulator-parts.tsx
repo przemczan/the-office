@@ -85,10 +85,12 @@ export function useStartEmulator(taskId: string): UseMutationResult<ConnectedDev
 }
 
 /** Shut down, or Leave the line, asks nothing first: a new one starts clean in about a minute. */
-export function useShutDownEmulator(): UseMutationResult<ConnectedDevice, Error, ConnectedDevice> {
+export function useShutDownEmulator(
+  taskId: string,
+): UseMutationResult<ConnectedDevice, Error, ConnectedDevice> {
   const showToast = useToast();
   return useMutation({
-    mutationFn: (emulator: ConnectedDevice) => shutDownEmulator(emulator.id),
+    mutationFn: (_emulator: ConnectedDevice) => shutDownEmulator(taskId),
     onSuccess: (_ended, { state }) =>
       showToast(state === "waiting-for-turn" ? OUT_OF_THE_LINE : EMULATOR_SHUT_DOWN),
   });
@@ -174,20 +176,31 @@ export function EmulatorShutsDownSoon({ device }: { readonly device: ConnectedDe
   );
 }
 
+/** What a device's record keeps of who connected or disconnected it. */
+type DeviceActor = ConnectedDevice["disconnectedBy"];
+
+/** Names who acted on the device: a person by their Role, else the user as `nameOf` names them. */
+export function useActorNames(
+  { connectedBy, disconnectedBy }: ConnectedDevice,
+  nameOf: (user: DeviceActor) => string,
+): (actor: DeviceActor) => string {
+  const byAPerson = connectedBy.person !== undefined || disconnectedBy?.person !== undefined;
+  const roles = useQuery({ ...roleQueries.list(), enabled: byAPerson }).data;
+  return (actor) => (actor?.person === undefined ? nameOf(actor) : roleName(actor.person, roles));
+}
+
 /** Who started it, or asked for it while it waits: a person by their Role, else the user. */
 export function EmulatorStartedBy({
   device,
   nameOf,
 }: {
   readonly device: ConnectedDevice;
-  readonly nameOf: (user: ConnectedDevice["disconnectedBy"]) => string;
+  readonly nameOf: (actor: DeviceActor) => string;
 }): ReactNode {
-  const { person } = device.connectedBy;
-  const roles = useQuery({ ...roleQueries.list(), enabled: person !== undefined }).data;
   return (
     <>
       {device.state === "waiting-for-turn" ? "asked for by" : "started by"}{" "}
-      {person === undefined ? nameOf(device.connectedBy) : roleName(person, roles)}
+      {nameOf(device.connectedBy)}
     </>
   );
 }

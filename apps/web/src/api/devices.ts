@@ -234,8 +234,8 @@ export function startEmulator(taskId: string): Promise<ConnectedDevice> {
  * Shuts an Android emulator down, or takes it out of the line, by the signed-in user; it answers
  * the record, Disconnected.
  */
-export function shutDownEmulator(emulatorId: string): Promise<ConnectedDevice> {
-  return sendToApi("POST", apiPathOf(shutDownEmulatorPath(emulatorId)), {}, connectedDeviceSchema);
+export function shutDownEmulator(taskId: string): Promise<ConnectedDevice> {
+  return sendToApi("POST", apiPathOf(shutDownEmulatorPath(taskId)), {}, connectedDeviceSchema);
 }
 
 /** Why the service refused a connect, when that is what `error` is. */

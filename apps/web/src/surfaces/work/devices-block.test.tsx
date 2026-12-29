@@ -807,14 +807,20 @@ const EMULATOR: ConnectedDevice = {
   name: "API 37.2 · Google APIs",
   state: "starting",
   endpoint: null,
-  emulator: { bootedAt: null, usedAt: null, shutsDownAt: null, turn: null },
+  emulator: { bootedAt: null, usedAt: null, shutsDownAt: null, turn: null, recordingSince: null },
 };
 
 function waitingFor(waitsFor: EmulatorTurnWaitsFor | null, place = 2): ConnectedDevice {
   return {
     ...EMULATOR,
     state: "waiting-for-turn",
-    emulator: { bootedAt: null, usedAt: null, shutsDownAt: null, turn: { place, waitsFor } },
+    emulator: {
+      bootedAt: null,
+      usedAt: null,
+      shutsDownAt: null,
+      turn: { place, waitsFor },
+      recordingSince: null,
+    },
   };
 }
 
@@ -828,6 +834,7 @@ function connectedEmulator(times: Partial<AndroidEmulatorOfDevice>): ConnectedDe
       usedAt: null,
       shutsDownAt: null,
       turn: null,
+      recordingSince: null,
       ...times,
     },
   };
@@ -1034,7 +1041,7 @@ describe("the Android emulator", () => {
     const waiting = waitingFor(null, 1);
     const sent = stubService({
       ...answers(PROJECT, [waiting]),
-      [`POST /api/emulators/${EMULATOR.id}/shut-down`]: () => ({
+      [`POST /api/tasks/${TASK.id}/emulator/shut-down`]: () => ({
         status: 200,
         body: { ...waiting, state: "disconnected", disconnectedBecause: "by-user" },
       }),
@@ -1047,7 +1054,7 @@ describe("the Android emulator", () => {
 
     await until(() => expect(shownText(document.body)).toContain("Out of the line."));
     expect(sent.map(({ request }) => request)).toContain(
-      `POST /api/emulators/${EMULATOR.id}/shut-down`,
+      `POST /api/tasks/${TASK.id}/emulator/shut-down`,
     );
   });
 
@@ -1071,7 +1078,12 @@ describe("the Android emulator", () => {
   });
 
   it("says for how long it wasn't used, from its last use or Android's start", () => {
-    const times = { bootedAt: "2026-11-20T09:00:00.000Z", shutsDownAt: null, turn: null };
+    const times = {
+      bootedAt: "2026-11-20T09:00:00.000Z",
+      shutsDownAt: null,
+      turn: null,
+      recordingSince: null,
+    };
     const ended = {
       ...EMULATOR,
       disconnectedBecause: "not-used",
@@ -1092,7 +1104,7 @@ describe("the Android emulator", () => {
     };
     const sent = stubService({
       ...answers(PROJECT, [BOARD, connected]),
-      [`POST /api/emulators/${EMULATOR.id}/shut-down`]: () => ({
+      [`POST /api/tasks/${TASK.id}/emulator/shut-down`]: () => ({
         status: 200,
         body: { ...connected, state: "disconnected", disconnectedBecause: "by-user" },
       }),
@@ -1113,7 +1125,7 @@ describe("the Android emulator", () => {
 
     await until(() => expect(shownText(document.body)).toContain("Android emulator shut down."));
     expect(sent.map(({ request }) => request)).toContain(
-      `POST /api/emulators/${EMULATOR.id}/shut-down`,
+      `POST /api/tasks/${TASK.id}/emulator/shut-down`,
     );
   });
 
@@ -1123,7 +1135,7 @@ describe("the Android emulator", () => {
     stubService({
       ...answers(PROJECT, []),
       [`GET /api/tasks/${TASK.id}/devices`]: () => ({ status: 200, body: { devices: [emulator] } }),
-      [`POST /api/emulators/${EMULATOR.id}/shut-down`]: () => ({ status: 200, body: emulator }),
+      [`POST /api/tasks/${TASK.id}/emulator/shut-down`]: () => ({ status: 200, body: emulator }),
     });
     const { page, queryClient } = await openPage("/", { "/": () => <DevicesBlock task={TASK} /> });
     await until(() => expect(buttonNamed(page, "Watch the screen")).toBeDefined());
@@ -1151,6 +1163,16 @@ describe("the Android emulator", () => {
 
     expect(shownText(page)).not.toContain("its screen ended");
     expect(shownText(page)).toContain("Disconnected · 1");
+  });
+
+  it("counts up beside the screen while an Agent records it", async () => {
+    vi.stubGlobal("WebSocket", OpenSocket);
+    const recordingSince = new Date(Date.now() - 12_500).toISOString();
+    const page = await emulatorRow(connectedEmulator({ recordingSince }));
+
+    act(() => buttonNamed(page, "Watch the screen")?.click());
+
+    expect(shownText(document.body)).toMatch(/Recording, 0:1[2-4]/);
   });
 
   it.each(["starting", "waiting-for-turn"] as const)(
@@ -1189,5 +1211,29 @@ describe("the Android emulator", () => {
     const ended = shownText(page.querySelector('[aria-label="API 36 · Google APIs"]')!);
     expect(ended).toContain("shut down by Ann Lee");
     expect(ended).toContain("started by Ann Lee");
+  });
+
+  it("names a person who started one and shut it down by their Role", async () => {
+    const byDeveloper = { ...BY_ANN, person: "developer" };
+    stubService(
+      answers(PROJECT, [
+        {
+          ...EMULATOR,
+          state: "disconnected",
+          connectedBy: byDeveloper,
+          disconnectedBecause: "by-user",
+          disconnectedBy: byDeveloper,
+          disconnectedAt: "2026-11-20T10:00:00.000Z",
+        },
+      ]),
+    );
+    const page = await blockOf();
+    await until(() => expect(buttonNamed(page, "Disconnected · 1")).toBeDefined());
+
+    act(() => buttonNamed(page, "Disconnected · 1")?.click());
+
+    const ended = page.querySelector(`[aria-label="${EMULATOR.name}"]`)!;
+    await until(() => expect(shownText(ended)).toMatch(/shut down by (the )?Developer/i));
+    expect(shownText(ended)).not.toContain("Ann Lee");
   });
 });

@@ -2,6 +2,7 @@ import { flagField, renderedPart, type PromptTexts } from "../../prompt-template
 import {
   BRIEF_ANSWERED_DECISIONS,
   BRIEF_FILES_SPACES,
+  BRIEF_ANDROID_EMULATOR,
   BRIEF_INSTALLED_APPS,
   BRIEF_ROUTINE,
   BRIEF_LATEST_EXCHANGES,
@@ -476,6 +477,11 @@ export function withInstalledApps(
     })),
   });
   return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
+}
+
+/** `brief` followed by how to start and use an Android emulator for the Stage's Task. */
+export function withAndroidEmulator(prompts: PromptTexts, brief: Brief): Brief {
+  return briefOf(`${brief.text.trimEnd()}\n\n${renderedPart(prompts, BRIEF_ANDROID_EMULATOR, {})}`);
 }
 
 /** A Routine's run as its Task's Stages are briefed on it (spec 2.20, "What a run knows of the last one"). */

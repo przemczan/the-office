@@ -19,7 +19,7 @@ import {
 } from "../../ports/android-emulators.js";
 import { DeviceRelayLink, type RelayClock } from "../websocket/device-relay-link.js";
 import { EmulatorAdbSocket } from "./emulator-adb-socket.js";
-import { followScreenStream } from "./emulator-screen-stream.js";
+import { followScreenStream, screenshotWithin } from "./emulator-screen-stream.js";
 import {
   PROGRAM_PATH,
   readEmulatorWorkstation,
@@ -202,6 +202,10 @@ class EmulatorOnWorkstation implements RunningEmulator {
 
   followScreen(follower: ScreenFollower): () => void {
     return followScreenStream(this.socketPath(SCREEN_SOCKET), follower);
+  }
+
+  screenshot(maxBytes: number): Promise<Uint8Array> {
+    return screenshotWithin(this.socketPath(SCREEN_SOCKET), maxBytes);
   }
 
   /** Through the folder's own descriptor, as a Unix socket's path is at most 107 bytes long. */

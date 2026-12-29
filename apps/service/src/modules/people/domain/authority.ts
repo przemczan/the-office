@@ -51,6 +51,7 @@ export const AUTHORITY_GROUPS = [
   "showOfficeStatus",
   "testInstances",
   "projectDevices",
+  "androidEmulators",
   "readThePage",
   "operateThePage",
   "readFiles",
@@ -382,7 +383,7 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
   },
   {
     label: "Test instances and devices",
-    description: "Test instances and Project devices.",
+    description: "Test instances, Project devices and Android emulators.",
     rows: [
       row("testInstances", "Test instances", {
         description:
@@ -390,6 +391,10 @@ export const AUTHORITY_AREAS: readonly AuthorityArea[] = [
       }),
       row("projectDevices", "Project devices", {
         description: "Lending a Project device to a Task.",
+      }),
+      row("androidEmulators", "Android emulators", {
+        description:
+          "In a Stage, starting an Android emulator for its Task, shutting it down, and taking screenshots and recordings of it.",
       }),
     ],
   },
@@ -660,6 +665,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     publishBranch: ASK_ME,
     changeProjectSettings: consult(DEVOPS),
     testInstances: ALLOWED,
+    androidEmulators: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
@@ -678,6 +684,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     experiments: own(ALLOWED, NEVER),
     ideas: own(ALLOWED, NEVER),
     testInstances: ALLOWED,
+    androidEmulators: ALLOWED,
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     runInstalls: consult(DEVOPS),
@@ -697,6 +704,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     routines: PROPOSAL,
     memoryAndAvatar: ASK_ME,
     testInstances: ALLOWED,
+    androidEmulators: ALLOWED,
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,
     operateApps: ASK_ME,
@@ -723,6 +731,7 @@ const PRESET_AUTHORITY: Readonly<Record<string, AuthorityInEffect>> = {
     mcpServers: PROPOSAL,
     pipelinesAndStageTemplates: PROPOSAL,
     testInstances: ALLOWED,
+    androidEmulators: ALLOWED,
     projectDevices: ASK_ME,
     readFiles: ALLOWED,
     lookAtApps: ALLOWED,

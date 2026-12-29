@@ -130,6 +130,10 @@ export {
   type FinalCheckRun,
 } from "./application/final-check-checkouts.js";
 export {
+  SharedCacheFillSources,
+  type SharedCacheFillSource,
+} from "./application/shared-cache-fill-sources.js";
+export {
   ActionRunSettings,
   type ActionRunProject,
   type ProjectCommandRunSettings,
@@ -277,6 +281,7 @@ export {
   ProjectImageChanged,
   ProjectInstallCommandChanged,
   ProjectInstallInputsChanged,
+  ProjectSharedCacheChanged,
   ProjectLimitChanged,
   ProjectMarkChanged,
   ProjectRenamed,

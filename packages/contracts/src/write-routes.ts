@@ -73,6 +73,8 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
   },
   { route: "POST /action-runs/:id/stop", specHeading: THE_USERS_ALONE },
   { route: "POST /pull-requests/:id/merge", specHeading: THE_USERS_ALONE },
+  // Clearing the build cache volume loses the Android debug signing key.
+  { route: "POST /projects/:id/build-cache/clear", specHeading: THE_USERS_ALONE },
 
   // Routines: one Confirm stands for every Task a Routine makes.
   { route: "POST /routines/:id/confirmation", specHeading: "2.20-routines.md#confirming" },
@@ -287,17 +289,6 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
-  // The Android emulator (spec 2.13.1, "The Agent's tools", not built yet).
-  {
-    route: "POST /tasks/:taskId/emulator",
-    reason:
-      "An Agent's own tool for it, start_android_emulator, is made with its group in Authority.",
-  },
-  {
-    route: "POST /emulators/:id/shut-down",
-    reason:
-      "An Agent's own tool for it, shut_down_android_emulator, is made with its group in Authority.",
-  },
   // The Tool shelf: a tool's page, which no Agent opens.
   {
     route: "POST /shelf-tools/:toolId/page-passes",

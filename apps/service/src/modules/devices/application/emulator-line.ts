@@ -7,6 +7,7 @@ import { ConnectedDeviceRepository } from "../ports/connected-device-repository.
 import { DeviceTasks } from "../ports/device-tasks.js";
 import { OfficeFireAlarm } from "../ports/office-fire-alarm.js";
 import { AndroidEmulatorLimits } from "./android-emulator-limits.js";
+import { RecordingsGoingOn } from "./recordings-going-on.js";
 
 /** The emulators of The Office now: those that take a place, and the line behind them. */
 export interface LineNow {
@@ -37,6 +38,8 @@ export interface EmulatorNow {
   readonly shutsDownAt: Date | undefined;
   /** Undefined unless it waits for a turn. */
   readonly turn: TurnOfEmulator | undefined;
+  /** Undefined unless its screen is being recorded. */
+  readonly recordingSince: Date | undefined;
 }
 
 /**
@@ -51,6 +54,7 @@ export class EmulatorLine {
     private readonly limits: AndroidEmulatorLimits,
     private readonly emulators: AndroidEmulators,
     private readonly fireAlarm: OfficeFireAlarm,
+    private readonly recordings: RecordingsGoingOn,
   ) {}
 
   /** The line now; `onTheirWayOut` are emulators whose records may have ended before their processes. */
@@ -91,7 +95,11 @@ export class EmulatorLine {
     return new Map(
       open.map((device) => [
         device.id,
-        { shutsDownAt: shutsDownAt(device, idleMinutes), turn: turns.get(device.id) },
+        {
+          shutsDownAt: shutsDownAt(device, idleMinutes),
+          turn: turns.get(device.id),
+          recordingSince: this.recordings.sinceOf(device.id),
+        },
       ]),
     );
   }

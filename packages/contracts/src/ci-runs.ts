@@ -4,6 +4,7 @@ import { PROJECT_GIT_STATE_OFFICE_ACTIONS } from "./git-state-operations.js";
 import { officeAction } from "./office-actions.js";
 import { PROJECT_SETTINGS_OFFICE_ACTIONS } from "./projects.js";
 import { SET_UP_RUN_ENVIRONMENT_ACTION } from "./run-environments.js";
+import { CHANGE_SHARED_CACHE_ACTION } from "./shared-caches.js";
 
 /** Where a CI run stands, in words no code host owns. */
 export const CI_RUN_STATUSES = [
@@ -283,6 +284,7 @@ export const PROJECT_OFFICE_ACTIONS = [
   START_WORKFLOW_ACTION,
   ...PROJECT_SETTINGS_OFFICE_ACTIONS,
   SET_UP_RUN_ENVIRONMENT_ACTION,
+  CHANGE_SHARED_CACHE_ACTION,
   ...PROJECT_GIT_STATE_OFFICE_ACTIONS,
 ] as const;
 

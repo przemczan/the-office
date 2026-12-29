@@ -26,6 +26,7 @@ import {
   shutsDownAt,
   TASK_NOT_STARTED,
   TEST_INSTANCE_STARTS_NO_EMULATOR,
+  THE_TASK_HAS_NONE,
   THE_TASK_HAS_ONE,
   turnGiven,
   versionToStart,
@@ -39,7 +40,7 @@ import {
   ConnectedDeviceNotFound,
   ConnectedDeviceRefused,
 } from "../domain/connected-device-refused.js";
-import type { ConnectedDevice, DeviceConnector, DeviceUser } from "../domain/connected-device.js";
+import type { ConnectedDevice, DeviceConnector } from "../domain/connected-device.js";
 import { AndroidEmulators, type RunningEmulator } from "../ports/android-emulators.js";
 import { ConnectedDeviceRepository } from "../ports/connected-device-repository.js";
 import { DeviceTasks, type DeviceTask } from "../ports/device-tasks.js";
@@ -141,7 +142,7 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     if (problems.length > 0) throw new ConnectedDeviceRefused(problems);
     if (this.testInstance.on) throw new ConnectedDeviceRefused([TEST_INSTANCE_STARTS_NO_EMULATOR]);
     if (await this.fireAlarm.isOn()) throw new ConnectedDeviceRefused([FIRE_ALARM_IS_ON]);
-    if ((await this.helperFiles.executableFor(hostHelperArchitecture())) === undefined) {
+    if (!(await this.helperIsBuilt())) {
       throw new ConnectedDeviceRefused([DEVICE_HELPER_NOT_BUILT]);
     }
     const { next } = await this.workstation(task.projectId);
@@ -172,13 +173,42 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
       : undefined;
   }
 
+  /** Whether one could start for the Task, at once or at its turn: what a Stage's message says. */
+  async couldStartFor(taskId: string): Promise<boolean> {
+    if (this.testInstance.on) return false;
+    const task = await this.tasks.find(taskId);
+    if (task === undefined || (await this.problemsOf(task)).length > 0) return false;
+    if (!(await this.helperIsBuilt())) return false;
+    return "version" in (await this.workstation(task.projectId)).next;
+  }
+
+  /** Counts a use adb's bytes don't show, such as a screenshot, as now. */
+  async used(id: string): Promise<void> {
+    await this.keepUsedAt(id, this.schedule.now());
+  }
+
+  /** Tells whoever shows it to read it again, its record unchanged. */
+  async tell(id: string): Promise<void> {
+    const { taskId, state } = await this.devices.read(id);
+    await this.events.publish(new ConnectedDeviceChanged(taskId, id, null, state));
+  }
+
   /**
-   * Shuts it down and wipes it, or takes it out of the line, by a user; one that ended already
-   * stays as it ended.
+   * Shuts the Task's down and wipes it, or takes it out of the line, by a user or a person; with
+   * none open, answers the newest, as it ended.
    */
-  async shutDown(id: string, by: DeviceUser): Promise<ConnectedDevice> {
-    if (!isEmulator(await this.devices.read(id))) throw ConnectedDeviceNotFound.device(id);
-    return this.devices.disconnect(id, "by-user", by);
+  async shutDown(taskId: string, by: DeviceConnector): Promise<ConnectedDevice> {
+    if ((await this.tasks.find(taskId)) === undefined) throw ConnectedDeviceNotFound.task(taskId);
+    const open = await this.openOf(taskId);
+    if (open !== undefined) return this.devices.disconnect(open.id, "by-user", by);
+    const newest = (await this.repository.listOfTask(taskId)).find(isEmulator);
+    if (newest === undefined) throw new ConnectedDeviceRefused([THE_TASK_HAS_NONE]);
+    return newest;
+  }
+
+  /** The Task's emulator that isn't Disconnected, one waiting for a turn included. */
+  async openOf(taskId: string): Promise<ConnectedDevice | undefined> {
+    return (await this.repository.openOfTask(taskId)).find(isEmulator);
   }
 
   /**
@@ -233,9 +263,13 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
     if (emulator.state === "starting") return emulator;
     const process = await this.processes.get(emulator.id)?.catch(() => undefined);
     const usedAt = process?.usedAt;
-    if (usedAt === undefined) return emulator;
-    const changed = await this.repository.update(emulator.id, (kept) => emulatorUsed(kept, usedAt));
-    if (changed === undefined) return emulator;
+    return (usedAt && (await this.keepUsedAt(emulator.id, usedAt))) ?? emulator;
+  }
+
+  /** Its record with that use kept and told; undefined when it kept a later one, or ended. */
+  private async keepUsedAt(id: string, usedAt: Date): Promise<ConnectedDevice | undefined> {
+    const changed = await this.repository.update(id, (kept) => emulatorUsed(kept, usedAt));
+    if (changed === undefined) return undefined;
     await this.events.publish(changed.event);
     return changed.device;
   }
@@ -293,6 +327,11 @@ export class TaskEmulators implements OnModuleInit, BeforeApplicationShutdown {
       if (told.get(id) === before.get(id)) continue;
       await this.events.publish(new ConnectedDeviceChanged(taskId, id, null, state));
     }
+  }
+
+  /** Whether there is a device helper to reach the emulator by, which a build without Go lacks. */
+  private async helperIsBuilt(): Promise<boolean> {
+    return (await this.helperFiles.executableFor(hostHelperArchitecture())) !== undefined;
   }
 
   /** Every reason of the Task's and its Project's that it starts none, in the UI's words. */

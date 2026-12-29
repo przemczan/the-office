@@ -73,8 +73,9 @@ export interface DeviceUser {
 }
 
 /**
- * Who connected a device: the user, and for a device a person lent, the person by their Role's key,
- * the user being the one who asked them (or allowed the call), so a record keeps a user as before.
+ * Who connected or disconnected a device: the user, and for a device a person lent, or an emulator a
+ * person started or shut down, the person by their Role's key, the user being the one who asked them
+ * (or allowed the call), so a record keeps a user as before.
  */
 export interface DeviceConnector extends DeviceUser {
   readonly person?: string;
@@ -116,7 +117,7 @@ export interface ConnectedDevice {
   /** Null unless Disconnected. */
   readonly disconnectedBecause: DisconnectedBecause | null;
   /** Who disconnected it, when `by-user`. */
-  readonly disconnectedBy: DeviceUser | null;
+  readonly disconnectedBy: DeviceConnector | null;
   /** The error in words, when `error`; what to do, when a phone over wireless debugging is `device-unplugged`. */
   readonly problem: string | null;
   /**
@@ -441,7 +442,7 @@ export function phonePaired(
 export interface Disconnection {
   readonly because: DisconnectedBecause;
   /** Who, for `by-user`. */
-  readonly by?: DeviceUser;
+  readonly by?: DeviceConnector;
   /** The error, for `error`; what to do, for `device-unplugged`. */
   readonly problem?: string;
   readonly at: Date;
@@ -587,11 +588,15 @@ export const NOTICE_WORDS: Readonly<Record<DeviceNotice, string>> = {
 };
 
 /**
- * What a device's line says after its state and endpoint: its baud rate and round trip once
- * known, then each notice in words.
+ * What a device's line says after its state and endpoint: who started an emulator, its baud rate and
+ * round trip once known, then each notice in words.
  */
 export function detailsOf(device: ConnectedDevice): string[] {
+  const { person } = device.connectedBy;
   return [
+    ...(device.kind === "android-emulator"
+      ? [`started by ${person === undefined ? device.connectedBy.name : `the Role ${person}`}`]
+      : []),
     ...(device.baudRate === null ? [] : [`${device.baudRate} baud`]),
     ...(device.roundTripMs === null ? [] : [`round trip ${device.roundTripMs} ms`]),
     ...noticesOf(device).map((notice) => NOTICE_WORDS[notice]),

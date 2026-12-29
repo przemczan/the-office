@@ -8,6 +8,7 @@ import {
   usageWindowWords,
 } from "../../engine/index.js";
 import {
+  ANDROID_EMULATOR_STAGE_TOOLS,
   FILES_SPACE_STAGE_TOOLS,
   INSTALLED_APP_STAGE_TOOLS,
   READ_STAGE_HISTORY_TOOL,
@@ -123,8 +124,9 @@ import { StageRunners } from "./stage-runners.js";
  * (`propose_bug_task`, Conversations'), never creating a Task itself, or in a Routine's Task opens a
  * finding instead (`open_finding`, Routines'), and reads and writes the Files spaces (Files') and
  * uses the Installed apps (Installed apps', but `propose_installed_app_commands`, which works only in
- * its own chat, and `run_command_on_server`), both narrowed by the person's Authority in
- * Conversations. Never `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
+ * its own chat, and `run_command_on_server`), and starts, watches and shuts down its Task's Android
+ * emulator (Devices'), each narrowed by the person's Authority in Conversations. Never
+ * `read_threads`: it reads Thread messages only through a run's Stage Thread. The names are the
  * tools' own, which the modules they belong to register. A session's person gets each only as their
  * Authority rules it, and a call on another Task than the Stage's is refused (spec 5.4.1).
  */
@@ -142,6 +144,7 @@ export const AGENT_STAGE_OFFICE_TOOLS = [
   "propose_bug_task",
   ...FILES_SPACE_STAGE_TOOLS,
   ...INSTALLED_APP_STAGE_TOOLS,
+  ...ANDROID_EMULATOR_STAGE_TOOLS,
 ] as const;
 
 /** A Routine's Task opens findings itself, as a Bug Task Decision would stop its run (spec 2.20). */

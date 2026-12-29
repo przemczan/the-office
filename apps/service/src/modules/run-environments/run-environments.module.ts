@@ -6,6 +6,8 @@ import { BusyWorkModule } from "../busy-work/index.js";
 import { ComposeCommandLine } from "./adapters/compose/compose-command-line.js";
 import { ProjectRunEnvironmentsController } from "./adapters/http/project-run-environments.controller.js";
 import { EngineModule } from "../engine/index.js";
+import { ProjectBuildCacheController } from "./adapters/http/project-build-cache.controller.js";
+import { ProjectSharedCacheController } from "./adapters/http/project-shared-cache.controller.js";
 import { RunEnvironmentOfficeActionsController } from "./adapters/http/run-environment-office-actions.controller.js";
 import { RunEnvironmentOfficeActions } from "./adapters/office-actions/run-environment-office-actions.js";
 import { RunEnvironmentOfficeLimitsController } from "./adapters/http/run-environment-office-limits.controller.js";
@@ -15,9 +17,14 @@ import { ProjectsDevcontainerServicesRegistration } from "./adapters/projects/pr
 import { ProjectsRunEnvironmentSwitchRegistration } from "./adapters/projects/projects-run-environment-switch-registration.js";
 import { ProjectsSetUpRegistration } from "./adapters/projects/projects-set-up-registration.js";
 import { ProjectsTaskRunEnvironments } from "./adapters/projects/projects-task-run-environments.js";
+import { ProjectsKnownProjects } from "./adapters/projects/projects-known-projects.js";
+import { ProjectsSharedCacheSources } from "./adapters/projects/projects-shared-cache-sources.js";
+import { WorkFireAlarmSignals } from "./adapters/work/work-fire-alarm-signals.js";
 import { WorkSetUpTasks } from "./adapters/work/work-set-up-tasks.js";
+import { PostgresSharedCacheRepository } from "./adapters/postgres/postgres-shared-cache-repository.js";
 import { PostgresRunEnvironmentSettings } from "./adapters/postgres/postgres-run-environment-settings.js";
 import { RunEnvironmentWebEvents } from "./adapters/websocket/run-environment-web-events.js";
+import { BuildCaches } from "./application/build-caches.js";
 import { DeviceHelperFiles, DeviceHelperSource } from "./application/device-helper-files.js";
 import { HostCores } from "./application/host-cores.js";
 import {
@@ -38,14 +45,20 @@ import { RunEnvironmentRoom } from "./application/run-environment-room.js";
 import { RunEnvironmentSlots } from "./application/run-environment-slots.js";
 import { RunEnvironments } from "./application/run-environments.js";
 import { ServiceOwner, serviceOwnerOf } from "./application/service-owner.js";
+import { SharedCacheCopies } from "./application/shared-cache-copies.js";
+import { SharedCacheFills } from "./application/shared-cache-fills.js";
 import type { FileOwnerIds } from "./domain/run-environment.js";
 import { ContainerRuntime } from "./ports/container-runtime.js";
+import { FireAlarmSignals } from "./ports/fire-alarm-signals.js";
 import { KnownPeople } from "./ports/known-people.js";
+import { KnownProjects } from "./ports/known-projects.js";
 import { KnownTasks } from "./ports/known-tasks.js";
 import { ProjectSettings } from "./ports/project-settings.js";
 import { RepositoryFiles } from "./ports/repository-files.js";
 import { RunEnvironmentSettings } from "./ports/run-environment-settings.js";
 import { SetUpTasks } from "./ports/set-up-tasks.js";
+import { SharedCacheSources } from "./ports/shared-cache-sources.js";
+import { SharedCacheRepository } from "./ports/shared-cache-repository.js";
 
 export interface RunEnvironmentsModuleOptions {
   /**
@@ -94,6 +107,8 @@ export class RunEnvironmentsModule {
       imports: [...imports, ScheduleModule, BusyWorkModule, EngineModule],
       controllers: [
         ProjectRunEnvironmentsController,
+        ProjectSharedCacheController,
+        ProjectBuildCacheController,
         RunEnvironmentOfficeLimitsController,
         RunEnvironmentOfficeActionsController,
       ],
@@ -102,6 +117,13 @@ export class RunEnvironmentsModule {
           ? { provide: ContainerRuntime, useClass: ComposeCommandLine }
           : { provide: ContainerRuntime, useValue: containerRuntime },
         { provide: RunEnvironmentSettings, useClass: PostgresRunEnvironmentSettings },
+        { provide: SharedCacheRepository, useClass: PostgresSharedCacheRepository },
+        SharedCacheCopies,
+        { provide: KnownProjects, useClass: ProjectsKnownProjects },
+        BuildCaches,
+        { provide: SharedCacheSources, useClass: ProjectsSharedCacheSources },
+        { provide: FireAlarmSignals, useClass: WorkFireAlarmSignals },
+        SharedCacheFills,
         { provide: HostCores, useValue: new HostCores(hostCores) },
         { provide: ServiceOwner, useValue: serviceOwnerOf(serviceOwner) },
         { provide: KnownTasks, useExisting: knownTasks },
@@ -146,6 +168,8 @@ export class RunEnvironmentsModule {
         RunEnvironmentCommandVariables,
         DeviceHelperFiles,
         ProjectRunEnvironments,
+        BuildCaches,
+        SharedCacheFills,
       ],
     };
   }

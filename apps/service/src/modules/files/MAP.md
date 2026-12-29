@@ -255,7 +255,6 @@ FilesModule, FilesModuleOptions, FilesSpaceBin, FilesSpaceCopies, FilesSpaceChan
 
 - `author-words.ts`: authorWords
 - `bin-item.ts`: EntryBelow, BinItem, binPathOf, binFolderOf, deleteForGoodAt
-- `byte-ranges.ts`: ByteRange, RangeAsked, RangeNotSatisfiable, resolveRange, parseRangeHeader
 - `credential-mask.ts`: CredentialShown, CredentialMask
 - `files-space-copy.ts`: CopyCount, CopyPlace, FilesSpaceCopyRecord, CopyToStart, CopyEnd, COPY_CANCELLED_ERROR, COPY_CUT_BY_RESTART_ERROR, isRunning
 - `files-space-entry.ts`: FilesSpaceEntry, ListedEntry

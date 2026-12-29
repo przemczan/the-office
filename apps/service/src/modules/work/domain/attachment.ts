@@ -79,7 +79,10 @@ export interface NewLink {
 }
 
 export const ATTACHMENT_SIZE_LIMIT = 50 * 1024 * 1024;
-/** A screenshot an Agent lists in its Stage's result may be at most this (research §8). */
+/**
+ * A screenshot an Agent lists in its Stage's result may be at most this (research §8); a recording
+ * may be as large as any Attachment.
+ */
 export const SCREENSHOT_SIZE_LIMIT = 2 * 1024 * 1024;
 const NAME_LENGTH = 200;
 
@@ -117,6 +120,7 @@ const MEDIA_TYPES_BY_EXTENSION: Readonly<Record<string, string>> = {
   gif: "image/gif",
   webp: "image/webp",
   svg: "image/svg+xml",
+  mp4: "video/mp4",
 };
 
 /** A file's media type by its extension; a file of any other kind is plain bytes. */
@@ -167,6 +171,11 @@ export function isTextFile(
 /** A PDF, by its media type or its name, as a browser may upload one as plain bytes. */
 export function isPdf(file: { readonly name: string; readonly mediaType: string }): boolean {
   return file.mediaType.toLowerCase() === "application/pdf" || /\.pdf$/i.test(file.name.trim());
+}
+
+/** A recording, an MP4 video, such as one of an Android emulator's screen. */
+export function isRecording(file: { readonly mediaType: string }): boolean {
+  return file.mediaType === "video/mp4";
 }
 
 /** An Attachment that is a file, kept in the Office data directory. */

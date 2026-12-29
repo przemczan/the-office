@@ -25,6 +25,14 @@ const SCREEN: Attachment = {
   text: false,
 };
 
+const RECORDING: Attachment = {
+  ...SCREEN,
+  kind: "file",
+  id: "77777777-7777-4777-8777-777777777777",
+  name: "kitchen-on.mp4",
+  mediaType: "video/mp4",
+};
+
 let root: Root | undefined;
 
 afterEach(() => {
@@ -155,5 +163,51 @@ describe("AttachmentGallery", () => {
     expect(calls.filter(({ url }) => url.includes("/attachments/remove"))).toEqual([
       { url: "/api/attachments/remove", body: { attachmentIds: [MINE.id] } },
     ]);
+  });
+
+  it("shows a recording beside the screenshots with its length once known, and plays it in the viewer", () => {
+    const page = show([RECORDING, SCREEN]);
+    const thumbnails = [...page.querySelectorAll<HTMLButtonElement>("button.attachment-thumbnail")];
+    expect(thumbnails.map((thumbnail) => thumbnail.ariaLabel)).toEqual([
+      "View kitchen-on.mp4, a recording",
+      "View screen.png",
+    ]);
+    expect(page.querySelector(".attachment-chips")).toBeNull();
+
+    const frame = thumbnails[0]?.querySelector("video");
+    Object.defineProperty(frame, "duration", { value: 42.3 });
+    act(() => void frame?.dispatchEvent(new Event("loadedmetadata")));
+    expect(thumbnails[0]?.textContent).toBe("0:42");
+    expect(thumbnails[0]?.getAttribute("aria-label")).toBe(
+      "View kitchen-on.mp4, a recording of 0:42",
+    );
+
+    act(() => thumbnails[0]?.click());
+    const player = document.querySelector<HTMLVideoElement>(".attachment-viewer video");
+    expect(player?.controls).toBe(true);
+    expect(player?.getAttribute("src")).toContain(`/api/attachments/${RECORDING.id}/content`);
+    expect(document.querySelector(".attachment-viewer-caption")?.textContent).toContain("1 of 2");
+
+    // In the player the arrows seek; elsewhere they step on to the screenshot.
+    const right = { key: "ArrowRight", bubbles: true };
+    act(() => void player?.dispatchEvent(new KeyboardEvent("keydown", right)));
+    expect(document.querySelector(".attachment-viewer video")).not.toBeNull();
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", right)));
+    expect(document.querySelector(".attachment-viewer video")).toBeNull();
+    expect(document.querySelector(".attachment-viewer img")).not.toBeNull();
+  });
+
+  it("lets a recording be picked while selecting", () => {
+    const picks: string[] = [];
+    const mine = { ...RECORDING, addedBy: MINE.addedBy };
+    const page = show([mine], {
+      selection: { picked: new Set(), onPick: (id) => picks.push(id) },
+    });
+    act(() =>
+      page
+        .querySelector<HTMLButtonElement>('[role="checkbox"][aria-label^="kitchen-on.mp4"]')
+        ?.click(),
+    );
+    expect(picks).toEqual([RECORDING.id]);
   });
 });

@@ -1,6 +1,6 @@
 # Project page
 
-Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Experiments, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove, and the Android version its emulators run), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Routines (the Overview tile, the list, an open Routine with its runs, the editor), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
+Covers: a Project's page and its head, the section tabs, Overview (the dashboard: the Actions and Installed apps tiles, Onboarding, Onboard and Onboard again, following an Off-board Task, Work, the Project limit, the tiles for Experiments, Initiatives, Ideas, CI, Pull requests, Test instances, Environment, Remote sign-in and Recent activity), Files, Commands (install, install inputs, commands, Publish, Delete branches once merged), Environment (variables, Secret variables, environment check, Workstation commands, Git operations), Pipelines (Default Pipeline and its rows by Kind, Pipeline for publishing a branch and its ticked Stages, Project Pipelines), the Publish a branch button, GitHub issues (the Import issues window, auto-import, write-back), CI (whether failed CI runs create Tasks, and their Auto mode), Run environment (Set up run environment, the Shared cache with Fill now and Clear), Devices (the Project's devices, Add a device, pairing, Change Port, Pair again, Remove, and the Android version its emulators run), Test targets (the list, the editor, Install on a device, asking for them in a chat, the open Proposal), Test instances (Launch on a branch, instances by branch), the Build cache volume with its size and Clear, the Branch picker, Actions (the list, the editor, the open Proposal, the Run window and its confirm step, an Action's History, a run's log), Routines (the Overview tile, the list, an open Routine with its runs, the editor), Installed apps (the Overview tile, the list, adding and removing, an open app with its Overview, Logs, Record, Commands, Notes, Permissions and Server setup, a run's window), Engine, Skills, Server values, Project space, Features (the switches, the tabs a switched-off feature hides), Appearance (Name, Mark, Icon and Logo, How it looks).
 
 ## Where it is
 
@@ -452,6 +452,23 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - Once that Task is Done and Run environment is On with a valid definition: the success alert "Run environment is On: <name>'s .devcontainer/ is valid." over "Set up in the Off-board Task <title> · Done on <day> · <N> tokens", the title a link to the Task.
 - A refused change shows the service's reasons under the block.
 
+### Shared cache
+
+- Card **Shared cache** under it ([5.5](../5.5-git-and-isolation.md#the-shared-cache)), shown with Run environment Off too, so what it holds can be cleared.
+- Text: "What the Project's tools download, filled from <base branch> alone. Each new Task, Experiment and Action run starts with its own copy of it, in the volumes of the Project's compose file labelled office.shared-cache: "true"."
+- **Command that fills it**: one of the Project's commands, or "None: it is never filled". One the Project no longer has is flagged.
+- **Commands before it**: the commands run first, in order, install among them.
+- **Files that start a fill**: files and folders of the repository, one per line.
+- **Save** (toast "Shared cache saved.") and **Undo changes**.
+- A row for what it holds:
+  - "Empty: new Tasks start with empty caches until a fill passes.";
+  - or its size, its volumes, when it was filled and from which commit;
+  - or "Holds nothing, …" when no service uses a labelled volume.
+- A row for the fill, while there is one: "Waiting: starts once no Stage needs the run environment and no other fill runs." or "Filling since <time>."
+- After a failed fill, an alert "The last fill failed, <when>" with why and the end of its output, until one passes.
+- **Fill now**: disabled, saying why, while changes are unsaved, Run environment is Off, no command is chosen or a fill is running.
+- **Clear** asks first in a small window, "Clear the Shared cache?"; toast "Shared cache of <name> cleared."
+
 ## Devices
 
 - Card **Devices** (smartphone icon) with **Add a device** at its end.
@@ -562,6 +579,15 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 - A Notification of an instance linked to none opens Test targets with `testInstance=<id>`: its branch is picked, an earlier instance's fold opens, and its row scrolls into view ([2.7](../2.7-notifications.md#test-instance-outcomes)).
 - A refusal is a toast "<name> can't launch" with the service's reason, as on the Initiative page; a branch that isn't in the Project or on its remote is refused naming it, and an Install on a device whose device is in use names its holder.
 - Rules: [2.12](../2.12-test-instances.md#test-instance), [2.12](../2.12-test-instances.md#test-instance-states).
+
+### Build cache volume
+
+- Card **Build cache volume** (database icon) after Test instances, in the same section, shown only while the Project has one ([5.5](../5.5-git-and-isolation.md#the-build-cache-volume)).
+- Text: "What Build to install builds in the run environment keep between them: the build tools' caches and the Android debug signing key."
+- **Size**: the size, or "Can't be read until the Project's run environment image is built again." It is read as the section opens, not as builds run.
+- **Clear** asks first in a small window, "Clear the build cache volume?", which says that the signing key goes for good, that an app installed from an earlier build must be uninstalled, with its data, before a new build installs, and that the next build downloads its dependencies again; toast "Build cache volume of <name> cleared.", and the card goes.
+- A refusal shows in the window as the service words it (**It wasn't cleared**), as while a build uses the volume.
+- That it couldn't be read (**The build cache volume wasn't read**) shows only with Run environment On and a Build to install target.
 
 ## The Branch picker
 

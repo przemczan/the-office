@@ -3,7 +3,11 @@ import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { Injectable } from "@nestjs/common";
 import { OfficeDataDirectory } from "../../../../platform/office-data/office-data-directory.js";
-import { AttachmentFiles, type FileReplacement } from "../../ports/attachment-files.js";
+import {
+  AttachmentFiles,
+  type ByteRange,
+  type FileReplacement,
+} from "../../ports/attachment-files.js";
 
 /**
  * `<office-data>/attachments/<attachment id>`: named by the id alone, so what the user called the
@@ -55,8 +59,8 @@ export class FilesystemAttachmentFiles extends AttachmentFiles {
     };
   }
 
-  open(attachmentId: string): Promise<Readable> {
-    return openStream(this.pathOf(attachmentId));
+  open(attachmentId: string, range?: ByteRange): Promise<Readable> {
+    return openStream(this.pathOf(attachmentId), range);
   }
 
   savePdfText(attachmentId: string, text: string): Promise<void> {
@@ -107,7 +111,7 @@ async function setAsidePrevious(path: string): Promise<boolean> {
   }
 }
 
-async function openStream(path: string): Promise<Readable> {
+async function openStream(path: string, range?: ByteRange): Promise<Readable> {
   const file = await open(path);
-  return file.createReadStream();
+  return file.createReadStream(range);
 }

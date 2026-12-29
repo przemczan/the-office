@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { followScreenStream } from "./emulator-screen-stream.js";
-import { framed } from "./screenshot-messages.js";
+import { followScreenStream, screenshotWithin } from "./emulator-screen-stream.js";
+import { framed, screenshotRequest } from "./screenshot-messages.js";
 
 interface Call {
   readonly path: string | undefined;
@@ -138,5 +138,44 @@ describe("following an emulator's screen", () => {
     await closed;
 
     expect(lost).not.toHaveBeenCalled();
+  });
+});
+
+describe("a screenshot of an emulator", () => {
+  it("is asked for as large as the screen, then smaller while it is too large", async () => {
+    const taken = screenshotWithin(socketPath, 250);
+    const small = Buffer.alloc(200, 2);
+
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.stream.write(framed(image(Buffer.alloc(300, 1))));
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.stream.write(framed(image(small)));
+
+    expect(Buffer.from(await taken)).toEqual(small);
+    expect(await Promise.all(calls.map(({ request }) => request))).toEqual([
+      screenshotRequest(2400),
+      screenshotRequest(1800),
+    ]);
+  });
+
+  it("is asked for again, smaller, when it hardly compressed", async () => {
+    const taken = screenshotWithin(socketPath, 250);
+    const wholeScreenUncompressed = Buffer.alloc(1080 * 2400 * 4, 1);
+
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    calls[0]!.stream.write(framed(image(wholeScreenUncompressed)));
+    await vi.waitFor(() => expect(calls).toHaveLength(2));
+    calls[1]!.stream.write(framed(image(Buffer.alloc(200, 2))));
+
+    expect(await taken).toHaveLength(200);
+  });
+
+  it("fails in words when the emulator ends first", async () => {
+    const why = screenshotWithin(socketPath, 250).catch((error: Error) => error.message);
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+
+    calls[0]!.stream.end();
+
+    expect(await why).toMatch(/^The emulator sent no picture of its screen/);
   });
 });

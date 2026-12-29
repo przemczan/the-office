@@ -1,21 +1,28 @@
 import { Injectable } from "@nestjs/common";
-import { mediaTypeOf, SCREENSHOT_SIZE_LIMIT, storedFileKind } from "../domain/attachment.js";
+import {
+  ATTACHMENT_SIZE_LIMIT,
+  isRecording,
+  mediaTypeOf,
+  SCREENSHOT_SIZE_LIMIT,
+  storedFileKind,
+} from "../domain/attachment.js";
 import { AttachmentRefused } from "../domain/attachment-refused.js";
 import { ProjectWorktrees, type TaskWorktree } from "../ports/project-worktrees.js";
 import { WorktreeFiles } from "../ports/worktree-files.js";
 import { AttachmentService, type WorktreeUpload } from "./attachment-service.js";
 import { TaskService } from "./task-service.js";
 
-/** The screenshots attached, by their names, or why none was. */
+/** The screenshots and recordings attached, by their names, or why none was. */
 export type ScreenshotsAttaching =
   | { readonly kind: "attached"; readonly names: readonly string[] }
   | { readonly kind: "refused"; readonly problems: readonly string[] };
 
 /**
- * Attaches the screenshots an Agent lists in its Stage's result (research §8): exactly those, from
- * the screenshots folder of the Task's worktree, each an image of at most 2 MiB, in the name of the
- * person who listed them. All or none, so a list corrected after a refusal attaches nothing twice;
- * one attached again from the same path replaces the earlier copy as `attach_file` does.
+ * Attaches the screenshots and recordings an Agent lists in its Stage's result (research §8): exactly
+ * those, from the screenshots folder of the Task's worktree, each an image of at most 2 MiB or an
+ * MP4 video of at most an Attachment's 50 MiB, in the name of the person who listed them. All or
+ * none, so a list corrected after a refusal attaches nothing twice; one attached again from the same
+ * path replaces the earlier copy as `attach_file` does.
  */
 @Injectable()
 export class StageScreenshots {
@@ -56,13 +63,15 @@ export class StageScreenshots {
     path: string,
   ): Promise<{ readonly file: WorktreeUpload } | { readonly problem: string }> {
     try {
+      const recording = isRecording({ mediaType: mediaTypeOf(path) });
       const file = await this.files.read(worktree.path, path, {
         within: worktree.screenshotsFolder,
-        sizeLimit: SCREENSHOT_SIZE_LIMIT,
+        sizeLimit: recording ? ATTACHMENT_SIZE_LIMIT : SCREENSHOT_SIZE_LIMIT,
       });
       const mediaType = mediaTypeOf(file.name);
-      if (storedFileKind({ name: file.name, mediaType }) !== "image") {
-        return { problem: `${path} is not a PNG, JPEG, GIF or WebP image.` };
+      const image = storedFileKind({ name: file.name, mediaType }) === "image";
+      if (!image && !isRecording({ mediaType })) {
+        return { problem: `${path} is not a PNG, JPEG, GIF or WebP image, or an MP4 recording.` };
       }
       return { file: { ...file, mediaType } };
     } catch (error) {

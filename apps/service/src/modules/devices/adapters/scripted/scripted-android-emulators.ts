@@ -106,6 +106,10 @@ export class ScriptedEmulator implements RunningEmulator {
     };
   }
 
+  screenshot(): Promise<Uint8Array> {
+    return Promise.resolve(this.screen);
+  }
+
   /** Changes its screen. */
   show(png: Uint8Array): void {
     this.screen = png;

@@ -29,6 +29,7 @@ import {
   runEnvironmentSetUpAnswerSchema,
   SET_PROJECT_IMAGE_FROM_REPOSITORY_ACTION,
   SET_UP_RUN_ENVIRONMENT_ACTION,
+  CHANGE_SHARED_CACHE_ACTION,
   START_WORKFLOW_ACTION,
   type OfficeAction,
   type Project as ProjectResponse,
@@ -139,6 +140,7 @@ export class ProjectOfficeActions implements OnModuleInit {
         this.importIssues(),
         this.closePullRequest(),
         this.setUpRunEnvironment(),
+        this.changeSharedCache(),
         ...this.gitState.handlers(),
       ].map((each) => [each.action.name, each]),
     );
@@ -629,6 +631,27 @@ export class ProjectOfficeActions implements OnModuleInit {
         }
         return `The set-up Task "${start.offBoardTask.title}" ${start.outcome === "started" ? "starts" : "is in flight"}.`;
       },
+    });
+  }
+
+  private changeSharedCache(): AnyProjectActionHandler {
+    return handler({
+      action: CHANGE_SHARED_CACHE_ACTION,
+      handle: async ({ projectId, ...setting }, caller) =>
+        this.projectService.changeSharedCache(
+          projectId,
+          setting,
+          settingChangedBy(await caller.actedBy(), await caller.card?.()),
+        ),
+      response: ({ sharedCache: { commandKey, commandsBefore, files } }: Project) => ({
+        commandKey,
+        commandsBefore: [...commandsBefore],
+        files: [...files],
+      }),
+      words: ({ name, sharedCache }) =>
+        sharedCache.commandKey === null
+          ? `Nothing fills the Shared cache of "${name}" now.`
+          : `The command ${sharedCache.commandKey} fills the Shared cache of "${name}" now.`,
     });
   }
 

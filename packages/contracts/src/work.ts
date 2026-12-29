@@ -2263,6 +2263,21 @@ export function isHtmlFile(attachment: {
   return attachment.kind === "file" && essence === "text/html";
 }
 
+/** What a recording, an MP4 video, is attached and served as. */
+export const RECORDING_MEDIA_TYPE = "video/mp4";
+
+/**
+ * Whether an Attachment is a recording, such as one of an Android emulator's screen: an MP4 video,
+ * which shows among the screenshots and plays in the viewer (spec §2.1.2).
+ */
+export function isRecording(attachment: {
+  readonly kind: Attachment["kind"];
+  readonly mediaType?: string;
+}): boolean {
+  const essence = attachment.mediaType?.split(";")[0]?.trim().toLowerCase();
+  return attachment.kind === "file" && essence === RECORDING_MEDIA_TYPE;
+}
+
 /**
  * The query of GET /tasks and GET /search: words, each matched as the start of a word in a
  * record, all of them required. GET /tasks answers every Task when it has no words.

@@ -11,8 +11,6 @@ import { RunEnvironmentRefused } from "../domain/run-environment-refused.js";
 import {
   BUILD_CACHE_FOLDERS,
   BUILD_CACHE_OWNERSHIP_SCRIPT,
-  buildCacheLabels,
-  buildCacheVolumeOf,
   buildOverrideOf,
   carrierOf,
   commandBeforeScript,
@@ -41,6 +39,7 @@ import {
   type StreamedOutputMask,
 } from "../ports/container-runtime.js";
 import { RunEnvironmentSettings } from "../ports/run-environment-settings.js";
+import { BuildCaches } from "./build-caches.js";
 import { CheckoutHandOver } from "./checkout-hand-over.js";
 import { ComposeProjectLifecycle } from "./compose-project-lifecycle.js";
 import { readDefinitionIn } from "./definition-files.js";
@@ -205,6 +204,7 @@ export class HostedServices {
     private readonly hostCores: HostCores,
     private readonly readiness: HostedServiceReadiness,
     serviceOwner: ServiceOwner,
+    private readonly buildCaches: BuildCaches,
   ) {
     this.handOver = new CheckoutHandOver(runtime, serviceOwner, this.logger);
     this.lifecycle = new ComposeProjectLifecycle(runtime, folders.instance, this.logger);
@@ -279,6 +279,7 @@ export class HostedServices {
       await this.stop(start.instanceId).catch((stopError: unknown) => {
         this.logger.warn(`The Test instance ${start.instanceId} wasn't cleaned up.`, stopError);
       });
+      this.buildCaches.giveBack(start.instanceId);
     }
   }
 
@@ -512,10 +513,7 @@ export class HostedServices {
       await this.overrideFileOf(start.instanceId, override.value),
     );
     await this.refusing(start.logFile, "The build cache volume couldn't be made.", () =>
-      this.runtime.createVolume(
-        buildCacheVolumeOf(this.folders.instance, start.projectId),
-        buildCacheLabels(this.folders.instance, start.projectId),
-      ),
+      this.buildCaches.take(start.instanceId, start.projectId),
     );
 
     await note(start.logFile, `Starting ${project.name}.`);

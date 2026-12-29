@@ -753,7 +753,7 @@ A device connected to one run environment so the commands run there reach it: an
 _Avoid_: attached device, hardware, peripheral, device session
 
 **Android emulator**:
-An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. An Agent's start is not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
+An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
 _Avoid_: virtual device, AVD, simulator, test phone
 
 **Android version**:
@@ -869,8 +869,16 @@ The state a Build to install Test instance ends in once its files are ready to d
 _Avoid_: Done, finished, Stopped (for a build)
 
 **Build cache volume**:
-The one named Docker volume per Project that holds the build tools' caches for Build to install builds in the run environment, kept between builds so they stay fast and the Android debug signing key stays the same.
+The one named Docker volume per Project that holds the build tools' caches for Build to install builds in the run environment, kept between builds so they stay fast and the Android debug signing key stays the same. **Clear** removes it, the key with it.
 _Avoid_: cache folder, artifact cache
+
+**Shared cache**:
+A copy of what a Project's tools download, one per Project, which The Office fills from the base branch alone by one of the Project's commands. Each new Task, Experiment and Action run starts with its own copy of it, in the volumes the Project's compose file labels `office.shared-cache: "true"`. Not the Build cache volume, which Build to install builds write.
+_Avoid_: seed, dependency cache, Gradle cache
+
+**Fill** (of a Shared cache):
+One run of the Project's chosen command on the base branch, from empty volumes, whose downloads replace what the Shared cache holds once it passes. It starts when a listed file or `.devcontainer/` changed on the base branch, or by **Fill now**, and gives way to Stages. **Clear** empties the Shared cache.
+_Avoid_: seeding, warm-up, refresh
 
 **Test instances at once**:
 How many Test instances may be Building, Installing or Running together across The Office, 2 by default, 1 to 6, set in Settings › Office limits' At once tab; counted apart from Run environments at once. A launch over it is refused.

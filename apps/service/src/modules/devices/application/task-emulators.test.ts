@@ -26,6 +26,7 @@ import {
   TASK_NOT_STARTED,
   TASK_PARKED,
   TEST_INSTANCE_STARTS_NO_EMULATOR,
+  THE_TASK_HAS_NONE,
   THE_TASK_HAS_ONE,
 } from "../domain/android-emulator.js";
 import { ConnectedDeviceChanged } from "../domain/connected-device-events.js";
@@ -169,7 +170,7 @@ describe("starting an Android emulator", () => {
     ]);
     expect(own["ANDROID_SERIAL"]).toBe(HELPER_ENDPOINT);
     expect(await testbed.taskDevices.linesOf(TASK_ID)).toEqual([
-      `Android emulator «${VERSION}»: Connected, at ${HELPER_ENDPOINT}`,
+      `Android emulator «${VERSION}»: Connected, at ${HELPER_ENDPOINT}; started by Ann Lee`,
     ]);
 
     const other = await variablesOfACommandIn(otherTask);
@@ -230,8 +231,8 @@ describe("a start refused in words", () => {
   });
 
   it("starts none when it is shut down as its record is told", async () => {
-    testbed.environments.events.subscribe(ConnectedDeviceChanged, async ({ deviceId, state }) => {
-      if (state === "waiting-for-turn") await testbed.emulators.shutDown(deviceId, BEN);
+    testbed.environments.events.subscribe(ConnectedDeviceChanged, async ({ taskId, state }) => {
+      if (state === "waiting-for-turn") await testbed.emulators.shutDown(taskId ?? "", BEN);
     });
 
     expect(await refusal()).toMatchObject({ reasons: [SHUT_DOWN_BEFORE_IT_STARTED] });
@@ -301,7 +302,7 @@ describe("the end of an Android emulator", () => {
   it("is a user's Shut down, by whoever asks, and a new one can start clean", async () => {
     const { id, emulator } = await startAndBoot();
 
-    expect(await testbed.emulators.shutDown(id, BEN)).toMatchObject({
+    expect(await testbed.emulators.shutDown(TASK_ID, BEN)).toMatchObject({
       state: "disconnected",
       disconnectedBecause: "by-user",
       disconnectedBy: BEN,
@@ -316,7 +317,7 @@ describe("the end of an Android emulator", () => {
   it("is a Shut down while Android boots", async () => {
     const { id } = await testbed.emulators.start(TASK_ID, ANN);
 
-    await testbed.emulators.shutDown(id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
 
     expect(lastStarted().running).toBe(false);
     expect(await testbed.devices.read(id)).toMatchObject({
@@ -332,9 +333,9 @@ describe("the end of an Android emulator", () => {
       ANN,
     );
 
-    await expect(testbed.emulators.shutDown(phone.id, ANN)).rejects.toBeInstanceOf(
-      ConnectedDeviceNotFound,
-    );
+    await expect(testbed.emulators.shutDown(TASK_ID, ANN)).rejects.toMatchObject({
+      reasons: [THE_TASK_HAS_NONE],
+    });
     expect((await testbed.devices.read(phone.id)).state).not.toBe("disconnected");
   });
 
@@ -484,7 +485,7 @@ async function turnOf(id: string) {
 
 describe("a turn", () => {
   it("is waited for past the limit, and comes by itself as the one before is shut down", async () => {
-    const first = await startAndBoot();
+    await startAndBoot();
     const second = await testbed.emulators.start(OTHER_TASK_ID, BEN);
 
     expect(second.state).toBe("waiting-for-turn");
@@ -494,7 +495,7 @@ describe("a turn", () => {
     });
     expect(testbed.androidEmulators.started).toHaveLength(1);
 
-    await testbed.emulators.shutDown(first.id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
 
     await untilState(second.id, "starting");
     expect(testbed.androidEmulators.started).toHaveLength(2);
@@ -518,17 +519,17 @@ describe("a turn", () => {
     await testbed.addTask(thirdTask, "Third");
     const { schedule } = testbed.environments;
     schedule.setTime(new Date("2026-12-29T10:00:00Z"));
-    const first = await testbed.emulators.start(TASK_ID, ANN);
+    await testbed.emulators.start(TASK_ID, ANN);
     await schedule.advanceBy(1000);
     const second = await testbed.emulators.start(OTHER_TASK_ID, ANN);
     await schedule.advanceBy(1000);
     const third = await testbed.emulators.start(thirdTask, ANN);
     expect((await turnOf(third.id))?.place).toBe(2);
 
-    await testbed.emulators.shutDown(second.id, BEN);
+    await testbed.emulators.shutDown(OTHER_TASK_ID, BEN);
     expect((await turnOf(third.id))?.place).toBe(1);
 
-    await testbed.emulators.shutDown(first.id, BEN);
+    await testbed.emulators.shutDown(TASK_ID, BEN);
     await untilState(third.id, "starting");
     expect((await testbed.devices.read(second.id)).disconnectedBecause).toBe("by-user");
   });
@@ -573,10 +574,10 @@ describe("a turn", () => {
   });
 
   it("isn't given under the fire alarm, and comes with the all clear", async () => {
-    const first = await startAndBoot();
+    await startAndBoot();
     const { id } = await testbed.emulators.start(OTHER_TASK_ID, ANN);
     testbed.fireAlarm.on = true;
-    await testbed.emulators.shutDown(first.id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
     await tick();
     expect(await turnOf(id)).toEqual({ place: 1, waitsFor: { kind: "all-clear" } });
 
@@ -587,16 +588,16 @@ describe("a turn", () => {
   });
 
   it("starts the version its Project chooses by then, or ends in words when that is gone", async () => {
-    const first = await startAndBoot();
+    await startAndBoot();
     const { id } = await testbed.emulators.start(OTHER_TASK_ID, ANN);
     testbed.androidVersions.chosen.set(PROJECT_ID, "API 36 · Google APIs");
-    await testbed.emulators.shutDown(first.id, ANN);
+    await testbed.emulators.shutDown(TASK_ID, ANN);
     expect(await untilState(id, "starting")).toMatchObject({ name: "API 36 · Google APIs" });
     expect(lastStarted().version.name).toBe("API 36 · Google APIs");
 
     const third = await testbed.emulators.start(TASK_ID, ANN);
     testbed.androidEmulators.has = workstationWith("37.2");
-    await testbed.emulators.shutDown(id, ANN);
+    await testbed.emulators.shutDown(OTHER_TASK_ID, ANN);
     expect(await untilState(third.id, "disconnected")).toMatchObject({
       disconnectedBecause: "error",
       problem: `API 36 · Google APIs isn't installed on this workstation any more. Choose another under ${PROJECT_ID}'s Devices.`,

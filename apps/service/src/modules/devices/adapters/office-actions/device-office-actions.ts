@@ -23,6 +23,7 @@ import {
 } from "../../domain/project-device-refused.js";
 import { SessionPeople } from "../../ports/session-people.js";
 import { deviceResponse } from "../http/devices.controller.js";
+import { personInSession } from "./person-in-session.js";
 
 /** What an Agent reads for a phone nobody has named, whose name is its address. */
 const UNNAMED_PHONE = "an unnamed phone";
@@ -90,9 +91,9 @@ export class DeviceOfficeActions implements OnModuleInit {
       this.registry.register(
         officeActionTool(
           each.action,
-          (input, { sessionId, allowedBy }) =>
+          (input, call) =>
             this.answeredFor(input, async () =>
-              each.words(await each.handle(input, await this.personIn(sessionId, allowedBy))),
+              each.words(await each.handle(input, await personInSession(this.sessionPeople, call))),
             ),
           {
             draft: async (input) =>
@@ -127,19 +128,6 @@ export class DeviceOfficeActions implements OnModuleInit {
       response: ({ connected }: LentDevice) => deviceResponse(connected),
       words: lentWords,
     });
-  }
-
-  /** The person in the session as who connects, the user who asked them being the record's user. */
-  private async personIn(
-    sessionId: string,
-    allowedBy?: { readonly userId: string; readonly name: string },
-  ): Promise<DeviceConnector> {
-    const person = await this.sessionPeople.personInSession(sessionId);
-    if (person === undefined) {
-      throw new ProjectDeviceRefused(["The Office doesn't know whose session this is."]);
-    }
-    const user = (await this.sessionPeople.askedByInSession(sessionId)) ?? allowedBy;
-    return { userId: user?.userId ?? "", name: user?.name ?? person, person };
   }
 
   /** What a lend acts on: the device by its name, which a phone named by its address doesn't give. */

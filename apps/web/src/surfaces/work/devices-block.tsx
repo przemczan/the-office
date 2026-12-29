@@ -85,6 +85,7 @@ import {
   EmulatorShutsDownSoon,
   EmulatorStartedBy,
   useEmulatorChoice,
+  useActorNames,
   useShutDownEmulator,
   useStartEmulator,
 } from "./emulator-parts.tsx";
@@ -139,7 +140,7 @@ function DevicesFold({
   const lending = useLend(task.id, providers);
   const disconnecting = useDisconnect(project);
   const starting = useStartEmulator(task.id);
-  const shuttingDown = useShutDownEmulator();
+  const shuttingDown = useShutDownEmulator(task.id);
   // The Keep this tab open note is advice for devices a browser tab relays, never an emulator.
   const onlyEmulators = rows.length > 0 && rows.every(isEmulator);
   const nameOf = useUserNames();
@@ -313,6 +314,7 @@ function DeviceRow({
   readonly children?: ReactNode;
 }): ReactNode {
   const ended = device.state === "disconnected";
+  const actorName = useActorNames(device, nameOf);
   const line = device.kind === "serial-usb" ? serialLineWords(device) : undefined;
   const asks = useSyncExternalStore(subscribeToDeviceNotices, () => deviceNotice(device.id));
   return (
@@ -329,12 +331,12 @@ function DeviceRow({
             {device.state === "starting" && <span className="devices-loader" aria-hidden="true" />}
             {DEVICE_STATE_WORDS[device.state]}
           </Badge>
-          {ended && <span className="devices-row-why">{disconnectedWhy(device, nameOf)}</span>}
+          {ended && <span className="devices-row-why">{disconnectedWhy(device, actorName)}</span>}
         </div>
         {!ended && isEmulator(device) && <EmulatorLine device={device} />}
         <span className="devices-row-meta">
           {isEmulator(device) ? (
-            <EmulatorStartedBy device={device} nameOf={nameOf} />
+            <EmulatorStartedBy device={device} nameOf={actorName} />
           ) : (
             <>connected by {nameOf(device.connectedBy)}</>
           )}{" "}

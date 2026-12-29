@@ -1108,6 +1108,7 @@ export const projectSettingSchema = z.enum([
   "pipeline-for-publishing-a-branch",
   "ci-failures",
   "routines",
+  "shared-cache",
 ]);
 export type ProjectSetting = z.infer<typeof projectSettingSchema>;
 

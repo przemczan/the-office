@@ -14,6 +14,7 @@ import { EventStreamModule } from "../../../../platform/websocket/event-stream.m
 import { WebEventForwarding } from "../../../../platform/websocket/web-event-forwarding.js";
 import { HostCores } from "../../application/host-cores.js";
 import { RunEnvironmentOfficeLimits as OfficeLimits } from "../../application/run-environment-office-limits.js";
+import { SharedCacheFills } from "../../application/shared-cache-fills.js";
 import { RunEnvironmentSlots } from "../../application/run-environment-slots.js";
 import {
   RunEnvironmentSettingsChanged,
@@ -52,6 +53,7 @@ beforeEach(async () => {
       RunEnvironmentOfficeActions,
       { provide: OfficeToolRegistry, useValue: new OfficeToolRegistry() },
       RunEnvironmentSlots,
+      { provide: SharedCacheFills, useValue: {} },
       RunEnvironmentWebEvents,
       { provide: HostCores, useValue: new HostCores(HOST_CORES) },
       { provide: RunEnvironmentSettings, useClass: PostgresRunEnvironmentSettings },

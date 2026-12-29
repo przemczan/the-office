@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and the Android emulator, with its screen, not built yet, among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and the Android emulator, with its screen, among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
 
 ## Where it is
 
@@ -575,7 +575,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### The Android emulator
 
-- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): an Agent's recordings.
+- Its rules are [2.13.1](../2.13.1-android-emulator.md).
 - **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
   - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
 - A refused start shows under the list, titled **The Android emulator wasn't started**, with every reason as the service words it, among them what the workstation lacks, whole.
@@ -597,7 +597,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - before the first picture: the block loader "Waiting for the screen…";
   - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
   - once the emulator ended: the last picture dimmed, "The emulator shut down, so its screen ended.", and in its row why; the row stays out of the Disconnected fold until **Hide the screen**;
-  - while an Agent records (not built yet): a red dot and "Recording, 0:12".
+  - while an Agent records: a red dot and "Recording, 0:12".
   - It is closed again when the page is opened anew, and nothing is read while it is closed.
 - The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
 - In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
@@ -651,7 +651,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - On success the window closes, the selection ends and a toast says "Attachment removed" or "<n> Attachments removed", with no Undo.
 - The viewer, the document window and the HTML preview opened from this tab end their bar with **Remove** (danger label on a secondary button, trash icon, after Previous and Next in the viewer); it is disabled for another's Attachment, its tooltip naming who added it.
 - Remove turns the window's bar into a step: "Remove “<name>” for good? It leaves this Task for everyone. This can't be undone." (an image adds "A message that carried it shows “Image removed”."), **Remove the image** (or **document**, **file**; red) and **Cancel**; Esc cancels the step first.
-- After the removal the document window and the preview close; the viewer steps on to the image now at the same place, or closes after the last; a toast says "Attachment removed".
+- After the removal the document window and the preview close; the viewer steps on to the image or recording now at the same place, or closes after the last; a toast says "Attachment removed".
 
 ### Files space links
 

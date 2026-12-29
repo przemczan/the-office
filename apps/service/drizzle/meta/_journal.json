@@ -2077,15 +2077,29 @@
     {
       "idx": 296,
       "version": "7",
-      "when": 1798538178993,
-      "tag": "0296_android_emulators",
+      "when": 1798545524758,
+      "tag": "0296_shared_caches",
       "breakpoints": true
     },
     {
       "idx": 297,
       "version": "7",
-      "when": 1798541701417,
-      "tag": "0297_android_emulator_settings",
+      "when": 1798545871723,
+      "tag": "0297_project_shared_cache",
+      "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1798545872723,
+      "tag": "0298_android_emulators",
+      "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1798545873723,
+      "tag": "0299_android_emulator_settings",
       "breakpoints": true
     }
   ]

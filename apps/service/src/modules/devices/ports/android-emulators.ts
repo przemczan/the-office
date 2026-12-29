@@ -22,6 +22,11 @@ export interface RunningEmulator {
   openRelay(): RelayLink;
   /** Reads its screen, once booted, until the answer is called. It isn't use. */
   followScreen(follower: ScreenFollower): () => void;
+  /**
+   * The screen now, once booted: a PNG as large as it, or scaled down until it is at most
+   * `maxBytes`. Rejects, with why in words, when none comes. Whoever asks counts it as use.
+   */
+  screenshot(maxBytes: number): Promise<Uint8Array>;
   /** Ends it and wipes it: once resolved, no process, no socket and no file of it is left. */
   stop(): Promise<void>;
 }

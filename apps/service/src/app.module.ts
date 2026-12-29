@@ -136,6 +136,7 @@ import {
 import { WorkstationFigureModule } from "./modules/workstation/index.js";
 import { ProjectSpacesRegistration } from "./project-spaces-registration.js";
 import { BriefFilesSpacesRegistration } from "./brief-files-spaces-registration.js";
+import { BriefAndroidEmulatorsRegistration } from "./brief-android-emulators-registration.js";
 import { BriefInstalledAppsRegistration } from "./brief-installed-apps-registration.js";
 import { FilesSpaceOutputMasksRegistration } from "./files-space-output-masks-registration.js";
 import { ShelfToolStatsRegistration } from "./shelf-tool-stats-registration.js";
@@ -524,11 +525,12 @@ export class AppModule {
       ],
       // Projects reads the Project spaces Files keeps through a port of its own; Work and
       // Conversations read files and folders, and Conversations the credentials it hides and the
-      // Installed apps its Brief names, through registries of their own.
+      // Installed apps and Android emulators its Brief names, through registries of their own.
       providers: [
         ProjectSpacesRegistration,
         BriefFilesSpacesRegistration,
         BriefInstalledAppsRegistration,
+        BriefAndroidEmulatorsRegistration,
         FilesSpaceOutputMasksRegistration,
         FilesSpaceWorkRegistration,
         ShelfToolStatsRegistration,

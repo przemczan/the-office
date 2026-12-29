@@ -13,7 +13,7 @@ import {
   type StartedProcess,
 } from "../../../../platform/os/process-trees.js";
 import { startProgram } from "../../../../platform/os/program.js";
-import { LABEL, type Labels } from "../../domain/run-environment.js";
+import { LABEL, ROOT_USER, type Labels } from "../../domain/run-environment.js";
 import {
   ContainerRuntime,
   ContainerRuntimeFailed,
@@ -28,6 +28,7 @@ import {
   type Removal,
   type ResourceKind,
   type StreamedOutputMask,
+  type VolumeCopy,
 } from "../../ports/container-runtime.js";
 
 const logger = new Logger("ComposeCommandLine");
@@ -39,6 +40,8 @@ const RUNTIME = "docker";
 const SHORT_TIMEOUT_MS = 2 * 60 * 1000;
 /** How long building an image or starting a compose project may take. */
 const LONG_TIMEOUT_MS = 60 * 60 * 1000;
+/** How long copying or measuring a volume may take, however large. */
+const VOLUME_TIMEOUT_MS = 10 * 60 * 1000;
 /** How long `up` waits for the services to be running, or healthy where they have a healthcheck. */
 const UP_WAIT_SECONDS = 600;
 /** The longest a timer runs: following a Hosted Test instance's logs runs until it ends. */
@@ -120,6 +123,21 @@ export class ComposeCommandLine extends ContainerRuntime {
         "--quiet-pull",
         ...project.services,
       ],
+      ...variablesOf(project),
+      timeoutMs: LONG_TIMEOUT_MS,
+      outputFile,
+      ...(mask === undefined ? {} : { mask }),
+      workingFolder: project.projectDirectory,
+    });
+  }
+
+  async create(
+    project: ComposeProject,
+    outputFile: string,
+    mask?: StreamedOutputMask,
+  ): Promise<void> {
+    await this.required(`The compose project ${project.name} couldn't be made`, {
+      arguments: [...composeArguments(project), "create", ...project.services],
       ...variablesOf(project),
       timeoutMs: LONG_TIMEOUT_MS,
       outputFile,
@@ -239,7 +257,7 @@ export class ComposeCommandLine extends ContainerRuntime {
         "--project-name",
         projectName,
         "down",
-        "--volumes",
+        ...(removal.keepVolumes === true ? [] : ["--volumes"]),
         "--remove-orphans",
         ...(removal.builtImages === true ? ["--rmi", "local"] : []),
         "--timeout",
@@ -299,6 +317,50 @@ export class ComposeCommandLine extends ContainerRuntime {
         ...Object.entries(labels).flatMap(([label, value]) => ["--label", `${label}=${value}`]),
         name,
       ],
+      timeoutMs: SHORT_TIMEOUT_MS,
+    });
+  }
+
+  async volumeExists(name: string): Promise<boolean> {
+    const { stdout } = await this.required("The volumes couldn't be listed", {
+      arguments: ["volume", "ls", "--filter", `name=${name}`, "--format", "{{.Name}}"],
+      timeoutMs: SHORT_TIMEOUT_MS,
+    });
+    // The filter answers every volume whose name holds it.
+    return lines(stdout).includes(name);
+  }
+
+  async copyVolume(copy: VolumeCopy, signal?: AbortSignal): Promise<void> {
+    await this.required(`The volume ${copy.from} couldn't be copied into ${copy.to}`, {
+      arguments: volumeCopyArguments(copy),
+      timeoutMs: VOLUME_TIMEOUT_MS,
+      ...(signal === undefined ? {} : { signal }),
+    });
+  }
+
+  async volumeSizeBytes(name: string, image: string): Promise<number> {
+    const what = `The size of the volume ${name} couldn't be read`;
+    const { stdout } = await this.required(what, {
+      arguments: volumeSizeArguments(name, image),
+      timeoutMs: VOLUME_TIMEOUT_MS,
+    });
+    const kilobytes = /^(\d+)\s/.exec(stdout)?.[1];
+    if (kilobytes === undefined) {
+      throw new ContainerRuntimeFailed(`${what}. It printed ${stdout.trim()}`);
+    }
+    return Number(kilobytes) * 1024;
+  }
+
+  async removeVolumes(names: readonly string[]): Promise<void> {
+    if (names.length === 0) return;
+    // Ending the CLI may leave the copying container running, which would hold the volume. Not
+    // required: some versions fail for a container that isn't there.
+    await this.invoke({
+      arguments: ["container", "rm", "--force", ...names.map(copyContainerOf)],
+      timeoutMs: SHORT_TIMEOUT_MS,
+    });
+    await this.required(`The volumes ${names.join(", ")} couldn't be removed`, {
+      arguments: ["volume", "rm", "--force", ...names],
       timeoutMs: SHORT_TIMEOUT_MS,
     });
   }
@@ -494,6 +556,63 @@ export function execArguments(project: ComposeProject, execution: Execution): st
     // The script's $0, then its arguments one by one.
     ...(execution.arguments === undefined ? [] : ["office-entry-point", ...execution.arguments]),
   ];
+}
+
+/** Where a volume copied or measured is mounted: folders no image has files in. */
+const VOLUME_FROM_MOUNT = "/office-volume-from";
+const VOLUME_TO_MOUNT = "/office-volume-to";
+
+/** The container copying into the volume, by a name `removeVolumes` finds it by. */
+function copyContainerOf(volume: string): string {
+  return `${volume}-copy`;
+}
+
+/** `run` of a script as root in the image, whatever its entry point, with no network. */
+function volumeScriptArguments(
+  image: string,
+  mounts: readonly string[],
+  script: string,
+  containerName?: string,
+): string[] {
+  return [
+    "run",
+    "--rm",
+    ...(containerName === undefined ? [] : ["--name", containerName]),
+    "--network",
+    "none",
+    "--pull",
+    "never",
+    "--user",
+    ROOT_USER,
+    ...mounts.flatMap((mount) => ["--mount", mount]),
+    "--entrypoint",
+    "/bin/sh",
+    image,
+    "-c",
+    script,
+  ];
+}
+
+/** `cp -a` of everything in the first volume, its root's own owner and mode too, into the second. */
+export function volumeCopyArguments({ from, to, image }: VolumeCopy): string[] {
+  return volumeScriptArguments(
+    image,
+    [
+      `type=volume,source=${from},target=${VOLUME_FROM_MOUNT},readonly`,
+      `type=volume,source=${to},target=${VOLUME_TO_MOUNT}`,
+    ],
+    `cp -a ${VOLUME_FROM_MOUNT}/. ${VOLUME_TO_MOUNT}/`,
+    copyContainerOf(to),
+  );
+}
+
+/** `du` of the volume, in kilobytes, which busybox's prints too. */
+export function volumeSizeArguments(name: string, image: string): string[] {
+  return volumeScriptArguments(
+    image,
+    [`type=volume,source=${name},target=${VOLUME_FROM_MOUNT},readonly`],
+    `du -sk ${VOLUME_FROM_MOUNT}`,
+  );
 }
 
 /**

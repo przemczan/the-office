@@ -264,6 +264,17 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   }
 
   /**
+   * The phone's record once adb took its steps to it: a relayed phone is Connected as its helper gets
+   * ready, some seconds before adb reaches it, or ends as an error when adb can't.
+   */
+  async readAfterAdb(id: string): Promise<ConnectedDevice> {
+    // The helper's start queues adb's steps under the device's lock, so that lock comes first.
+    await this.locks.run(id, () => Promise.resolve());
+    await this.locks.run(adbLockOf(id), () => Promise.resolve());
+    return this.read(id);
+  }
+
+  /**
    * Keeps a Connecting record for the device the browser reached, whose relay it opens next.
    * Refused, with every reason, unless the Task is open, its Project's Run environment On and
    * Connected devices switched on, the kind relayed and the helper built; then refused naming the
@@ -627,7 +638,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   async disconnect(
     id: string,
     because: DisconnectedBecause,
-    by?: DeviceUser,
+    by?: DeviceConnector,
     problem?: string,
   ): Promise<ConnectedDevice> {
     await this.read(id);
@@ -978,7 +989,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
    */
   private followAndroidUsb(phone: ConnectedAndroidPhone, place: AdbPlace): void {
     void this.locks
-      .runDetached(`adb:${phone.id}`, async () => {
+      .runDetached(adbLockOf(phone.id), async () => {
         const problem = await this.androidUsb.helperReady(phone, place);
         if (problem !== undefined) {
           await this.end(phone.id, "error", undefined, problem);
@@ -1069,7 +1080,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   private end(
     id: string,
     because: DisconnectedBecause,
-    by?: DeviceUser,
+    by?: DeviceConnector,
     problem?: string,
   ): Promise<void> {
     const at = this.schedule.now();
@@ -1170,6 +1181,11 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
       };
     });
   }
+}
+
+/** The lock adb's steps to a relayed phone hold, apart from the device's own. */
+function adbLockOf(id: string): string {
+  return `adb:${id}`;
 }
 
 /** Where commands reach it, in words: a serial board's path and its RFC 2217 address, when known. */

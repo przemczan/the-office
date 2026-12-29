@@ -8,12 +8,15 @@
 - The Run environment routes and Set up (`ProjectRunEnvironments`, `SetUpTasks`), `RunEnvironmentDefinitions` (Pipelines' writes), `DevcontainerServices`.
 - Whether one is free for an Experiment, which gives way to whoever waits for one (`RunEnvironmentRoom`).
 - Hosted and Install on a device test instances' environments (`HostedServices`), Action runs' (`ActionRunEnvironments`), pairing environments (`PairingEnvironments`), `RunEnvironments.attach`, the device helper's files (`DeviceHelperFiles`).
+- The Projects' Shared caches (`shared_caches`): filling, Fill now and Clear (`SharedCacheFills`), and the one copy step Tasks', Experiments' and Action runs' starts share (`SharedCacheCopies`).
+- The Projects' build cache volumes (`BuildCaches`): taken by a build, read, cleared, swept once their Project is gone.
 
 ## Talks to
 
 - The container runtime's compose CLI (`ComposeCommandLine`) behind `ContainerRuntime`; `ScriptedContainerRuntime` is bound by the end-to-end service (`src/e2e.ts`) through `index.ts`.
 - Projects: fills `TaskRunEnvironments`, `RunEnvironmentSetUpRegistry`, `RunEnvironmentSwitchRegistry`, `DevcontainerServices`, `TaskRunEnvironmentRunner`; the switch is saved and recorded by Projects (`ProjectSettings.change(…, by)`).
 - Work: `KnownTasks`→`TaskService` for the sweep; removal on `TaskStateChanged` to done or dropped, in the background. People: `KnownPeople` for who turned it On. Busy work: `BusyWork` (`run-environment`). Bindings in [app.module.ts](../../app.module.ts).
+- Projects' `SharedCacheFillSources` (setting, commands, checkout, digest) behind `SharedCacheSources`; Work's fire alarm behind `FireAlarmSignals`.
 
 ## Traps
 
@@ -38,6 +41,10 @@
 - Readiness counts a connection only once it stays open 300 ms (the port proxy accepts regardless).
 - Limits are read at a run environment's start; Run environments at once applies at once. A slot is never left held (hooks logged, never thrown).
 - Running state, slots and builds are in memory; tests that want the sweep use `restartedTestbed`; idle out with `schedule.advanceBy(IDLE_STOP_MS)`.
+- Shared cache and build cache volumes are found by their name's prefix, never a label: a Task's definition can write any label. The two are never the same volume.
+- `SharedCacheCopies.copyInto` runs before `up` and copies only into volumes not made yet; `shared-cache-copying.json` in the compose project's folder marks a copy cut off. Mounting a missing volume makes it, empty: ask `volumeExists` first.
+- A fill is an Action run with `onSharedCacheFilled`: files are handed back, then its services go down, before its volumes are read. It borrows a slot (`RunEnvironmentSlots.borrow`) and is told to stop when anyone takes it.
+- Only a fill that ended saves `attemptedDigest`; one stopped stays due.
 - Only the device helper's pty mode attaches `asRoot`.
 - `keepExecsRunning()` holds every exec until `endExecs`, `down` or its signal aborts, as the compose CLI ends one; with commands before the entry point, hold only the entry point's.
 - Runtime tests run on the real runtime when one answers (pulling `busybox:1.37.0`, `alpine:3.21`), else skip; `device-helper-runtime.test.ts` needs `npm run build:device-helper`.
@@ -51,22 +58,26 @@
 
 ## Public entry (`index.ts`)
 
-RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, RunEnvironmentRoom, ExperimentsGoingOn, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
+BuildCaches, RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, RunEnvironmentRoom, ExperimentsGoingOn, RunEnvironmentCommandVariables, CommandVariable, CommandVariableSource, DEVICE_HELPER_ARCHITECTURES, DEVICE_HELPER_NOT_BUILT, DeviceHelperFiles, DeviceHelperArchitecture, SharedCacheFills, ProjectRunEnvironments, DefinitionWriting, HostedServices, HostedService, HostedServiceStart, TestBuildEnd, TestBuildStart, TestInstallEnvironment, TestInstallStart, ActionRunEnvironments, ActionRunEnd, ActionRunEnvironmentUse, ActionRunStart, RunningActionEnvironment, PairingEnvironments, PairingEnvironment, PairingEnvironmentStart, HostedServiceReadinessOptions, RunEnvironmentDefinitions, DefinitionCommit, DefinitionFile, Reading, RunEnvironmentDefinition, RunEnvironmentCreated, RunEnvironmentImageBuilt, RunEnvironmentRemoved, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRefused, DEVICE_HELPER_MOUNT, instanceIdOf, officeLabels, TEST_BUILD_FILES_MOUNT, CommandEntryPoint, CommandEnvironment, HostedEntryPoint, InstallVariable, TaskInWorktree, ContainerRuntime, AttachedProcess, Attachment, ComposeProject, Execution, ExecutionEnd, Removal, StreamedOutputMask, ScriptedContainerRuntime, RunEnvironmentsModule, RunEnvironmentsModuleOptions
 
 ## Domain events
 
-- `domain/run-environment-events.ts`: RunEnvironmentCreated, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRemoved, RunEnvironmentImageBuilt, RunEnvironmentSettingsChanged
+- `domain/run-environment-events.ts`: RunEnvironmentCreated, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRemoved, RunEnvironmentImageBuilt, RunEnvironmentSettingsChanged, SharedCacheChanged
 
 ## HTTP routes (under `/api`)
 
+- `GET /projects/:id/build-cache`: ProjectBuildCacheController.read
+- `POST /projects/:id/build-cache/clear`: ProjectBuildCacheController.clear
 - `GET /projects/:id/run-environment`: ProjectRunEnvironmentsController.read
 - `PUT /projects/:id/run-environment`: ProjectRunEnvironmentsController.change
+- `GET /projects/:id/shared-cache`: ProjectSharedCacheController.read
 - `GET /settings/run-environments`: RunEnvironmentOfficeLimitsController.read
 - `GET /run-environments/in-use`: RunEnvironmentOfficeLimitsController.inUse
 
 ## Tables
 
 - `adapters/postgres/run-environment-settings.schema.ts`: run_environment_settings
+- `adapters/postgres/shared-caches.schema.ts`: shared_caches
 
 ## Files
 
@@ -78,14 +89,17 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 ### adapters/compose/
 
 - `compose-command-line.fixtures.ts`: REAL_RUNTIME_TEST, realRuntimeMissing, ContainerLimits, containerLimitsOf
-- `compose-command-line.ts`: ComposeCommandLine, execArguments, attachArguments, userIdsArguments, userIdsFrom, publishedPortOf, buildArguments, runtimeEnvironmentOf
-- Tests: compose-arguments.test.ts, compose-command-line.test.ts, device-helper-runtime.test.ts, hosted-services-runtime.test.ts
+- `compose-command-line.ts`: ComposeCommandLine, execArguments, volumeCopyArguments, volumeSizeArguments, attachArguments, userIdsArguments, userIdsFrom, publishedPortOf, buildArguments, runtimeEnvironmentOf
+- Tests: compose-arguments.test.ts, compose-command-line.test.ts, device-helper-runtime.test.ts, hosted-services-runtime.test.ts, shared-cache-runtime.test.ts
 
 ### adapters/http/
 
+- `project-build-cache.controller.ts`: ProjectBuildCacheController
 - `project-run-environment-response.ts`: toProjectRunEnvironmentResponse
 - `project-run-environments.controller.fixtures.ts`: newProjectIn, runEnvironmentOf
 - `project-run-environments.controller.ts`: ProjectRunEnvironmentsController
+- `project-shared-cache-response.ts`: toProjectSharedCacheResponse
+- `project-shared-cache.controller.ts`: ProjectSharedCacheController
 - `run-environment-office-actions.controller.ts`: RunEnvironmentOfficeActionsController
 - `run-environment-office-limits-responses.ts`: toOptions, toResponse
 - `run-environment-office-limits.controller.ts`: RunEnvironmentOfficeLimitsController
@@ -100,16 +114,20 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 ### adapters/postgres/
 
 - `postgres-run-environment-settings.ts`: PostgresRunEnvironmentSettings
+- `postgres-shared-cache-repository.ts`: PostgresSharedCacheRepository
 - `run-environment-settings.schema.ts`: runEnvironmentSettings
-- Tests: postgres-run-environment-settings.test.ts
+- `shared-caches.schema.ts`: SharedCacheContentsColumn, SharedCacheFailureColumn, sharedCaches
+- Tests: postgres-run-environment-settings.test.ts, postgres-shared-cache-repository.test.ts
 
 ### adapters/projects/
 
 - `projects-devcontainer-services-registration.ts`: ProjectsDevcontainerServicesRegistration
+- `projects-known-projects.ts`: ProjectsKnownProjects
 - `projects-repository-files.ts`: ProjectsRepositoryFiles
 - `projects-run-environment-switch-registration.ts`: ProjectsRunEnvironmentSwitchRegistration
 - `projects-set-up-registration.ts`: ProjectsSetUpRegistration
 - `projects-settings.ts`: ProjectsSettings, refusedInOurWords
+- `projects-shared-cache-sources.ts`: ProjectsSharedCacheSources
 - `projects-task-run-environments.ts`: ProjectsTaskRunEnvironments
 - Tests: projects-task-run-environments-runtime.test.ts, projects-task-run-environments.full.test.ts, projects-task-run-environments.test.ts
 
@@ -123,11 +141,13 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 
 ### adapters/work/
 
+- `work-fire-alarm-signals.ts`: WorkFireAlarmSignals
 - `work-set-up-tasks.ts`: WorkSetUpTasks
 
 ### application/
 
-- `action-run-environments.ts`: ActionRunStart, RunningActionEnvironment, ActionRunEnvironmentUse, ActionRunEnd, ActionRunEnvironments
+- `action-run-environments.ts`: ActionRunStart, FilledSharedCache, RunningActionEnvironment, ActionRunEnvironmentUse, ActionRunEnd, ActionRunEnvironments
+- `build-caches.ts`: ProjectBuildCache, BuildCaches
 - `checkout-hand-over.ts`: CheckoutToHandOver, CheckoutHandOver
 - `compose-project-lifecycle.ts`: OfficeComposeProject, ComposeProjectLifecycle
 - `definition-files.ts`: readDefinitionIn, readDefinitionWith, DefinitionWriting, writeDefinitionIn, imageInputsOf, ownFileIn
@@ -145,31 +165,39 @@ RunEnvironments, RunEnvironmentAttachment, RunEnvironmentCommand, SlotOptions, R
 - `run-environment-office-limits.ts`: OfficeLimitsOnThisComputer, RunEnvironmentOfficeLimits
 - `run-environment-room.ts`: RunEnvironmentRoom
 - `run-environment-slots.ts`: RunEnvironmentSlots
-- `run-environments.fixtures.ts`: KnownTasksForTests, SetUpTasksForTests, RunEnvironmentsTestbed, runEnvironmentsTestbed, restartedTestbed, writeFiles, taskIn
+- `run-environments.fixtures.ts`: KnownTasksForTests, KnownProjectsForTests, SetUpTasksForTests, RunEnvironmentsTestbed, runEnvironmentsTestbed, restartedTestbed, writeFiles, taskIn
 - `run-environments.ts`: NO_VALID_DEFINITION, NO_VALID_EXPERIMENT_DEFINITION, SlotOptions, RunEnvironmentCommand, StageRunsFile, STAGE_RUNS_NOT_MOUNTED, CommandEnd, RunEnvironments, RunEnvironmentAttachment
 - `runtime-steps.ts`: RunEnvironmentAttachment, refusingOnRuntimeFailure, attachedIn
 - `service-owner.ts`: ServiceOwner, serviceOwnerOf
-- Tests: action-run-environments.test.ts, compose-project-lifecycle.test.ts, definition-files.test.ts, device-helper-files.test.ts, hosted-services-build.test.ts, hosted-services-install.test.ts, hosted-services.test.ts, pairing-environments.test.ts, project-run-environments.test.ts, run-environment-definitions.test.ts, run-environment-slots.full.test.ts, run-environments-attach.test.ts, run-environments.full.test.ts, run-environments.test.ts
+- `shared-cache-copies.ts`: SharedCacheCopyTarget, SharedCacheCopies
+- `shared-cache-fills.ts`: DUE_CHECK_INTERVAL_MS, DUE_CHECK_JOB, SharedCacheFillState, ProjectSharedCacheState, SharedCacheFills
+- Tests: action-run-environments.test.ts, build-caches.test.ts, compose-project-lifecycle.test.ts, definition-files.test.ts, device-helper-files.test.ts, hosted-services-build.test.ts, hosted-services-install.test.ts, hosted-services.test.ts, pairing-environments.test.ts, project-run-environments.test.ts, run-environment-definitions.test.ts, run-environment-slots.full.test.ts, run-environments-attach.test.ts, run-environments.full.test.ts, run-environments.test.ts, shared-cache-copies.test.ts, shared-cache-fills.test.ts
 
 ### domain/
 
 - `jsonc.ts`: parseJsonc
-- `run-environment-definition.ts`: DEFINITION_FOLDER, DEFINITION_FILE, ServiceImage, RunEnvironmentDefinition, DevcontainerSettings, ComposeFileText, Reading, DefinitionFileText, DefinitionReading, DefinitionStatus, definitionStatusOf, definitionProblemsOf, readDevcontainer, readDefinition, DefinitionFile, definitionFilePathOf
-- `run-environment-events.ts`: RunEnvironmentCreated, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRemoved, RunEnvironmentImageBuilt, RunEnvironmentSettingsChanged
+- `run-environment-definition.ts`: DEFINITION_FOLDER, DEFINITION_FILE, SHARED_CACHE_LABEL, ServiceImage, RunEnvironmentDefinition, DevcontainerSettings, ComposeFileText, Reading, DefinitionFileText, DefinitionReading, DefinitionStatus, definitionStatusOf, definitionProblemsOf, readDevcontainer, readDefinition, DefinitionFile, definitionFilePathOf
+- `run-environment-events.ts`: RunEnvironmentCreated, RunEnvironmentStarted, RunEnvironmentStopped, RunEnvironmentRemoved, RunEnvironmentImageBuilt, RunEnvironmentSettingsChanged, SharedCacheChanged
 - `run-environment-image.ts`: KeyedFile, ImageInputs, INSTALL_FOLDER, INSTALL_INPUTS_FOLDER, imageKeyOf, imageNameOf, baseImageNameOf, installDockerfile, installSecrets
 - `run-environment-refused.ts`: RunEnvironmentRefused
 - `run-environment-setting-refused.ts`: RunEnvironmentSettingRefused, RunEnvironmentProjectNotFound
-- `run-environment.ts`: InstallVariable, ImageSource, TaskInWorktree, CommandEnvironment, CpuLimitChoice, CpuLimit, RunEnvironmentLimits, CORES_LEFT_FOR_THE_HOST, OTHER_SERVICES_CPUS, AutomaticCpus, automaticCpusOf, serviceCpusOf, cpuLimitProblemOf, RunEnvironmentOptions, DEFAULT_RUN_ENVIRONMENT_OPTIONS, IDLE_STOP_MS, LABEL, Labels, instanceIdOf, officeLabels, taskLabels, composeProjectNameOf, composeOverrideOf, testInstanceLabels, hostedProjectNameOf, HostedRun, TEST_INSTANCE_VARIABLE, hostedOverrideOf, TestBuildRun, BUILD_CACHE_FOLDER, BUILD_CACHE_VARIABLES, BUILD_CACHE_OWNERSHIP_SCRIPT, BUILD_CACHE_FOLDERS, buildCacheVolumeOf, buildCacheLabels, buildOverrideOf, TestInstallRun, TEST_BUILD_FILES_MOUNT, installOverrideOf, actionRunLabels, actionRunProjectNameOf, ActionRunMounts, actionRunOverrideOf, pairingLabels, pairingProjectNameOf, PairingRun, pairingOverrideOf, projectVariableNameProblems, EntryPointCommand, CommandEntryPoint, HostedEntryPoint, entryPointCommandOf, entryPointScript, commandBeforeScript, TaskMounts, worktreeGitFileText, DEVICE_HELPER_MOUNT, carrierOf, commandVariables, CommandScriptOptions, FileOwnerIds, ROOT_USER, HAND_BACK_TIMEOUT_MS, fileOwnerIdsOf, commandScript, handBackScript
-- Tests: hosted-override.test.ts, jsonc.full.test.ts, run-environment-definition.full.test.ts, run-environment-image.full.test.ts, run-environment.full.test.ts
+- `run-environment.ts`: InstallVariable, ImageSource, TaskInWorktree, CommandEnvironment, CpuLimitChoice, CpuLimit, RunEnvironmentLimits, CORES_LEFT_FOR_THE_HOST, OTHER_SERVICES_CPUS, AutomaticCpus, automaticCpusOf, serviceCpusOf, cpuLimitProblemOf, RunEnvironmentOptions, DEFAULT_RUN_ENVIRONMENT_OPTIONS, IDLE_STOP_MS, LABEL, Labels, instanceIdOf, officeLabels, taskLabels, composeProjectNameOf, composeOverrideOf, testInstanceLabels, hostedProjectNameOf, HostedRun, TEST_INSTANCE_VARIABLE, hostedOverrideOf, TestBuildRun, BUILD_CACHE_FOLDER, BUILD_CACHE_VARIABLES, BUILD_CACHE_OWNERSHIP_SCRIPT, BUILD_CACHE_FOLDERS, buildCacheVolumeOf, buildCacheVolumePrefix, buildCacheLabels, buildOverrideOf, TestInstallRun, TEST_BUILD_FILES_MOUNT, installOverrideOf, actionRunLabels, actionRunProjectNameOf, ActionRunMounts, actionRunOverrideOf, pairingLabels, pairingProjectNameOf, PairingRun, pairingOverrideOf, projectVariableNameProblems, EntryPointCommand, CommandEntryPoint, HostedEntryPoint, entryPointCommandOf, entryPointScript, commandBeforeScript, TaskMounts, worktreeGitFileText, DEVICE_HELPER_MOUNT, carrierOf, commandVariables, CommandScriptOptions, FileOwnerIds, ROOT_USER, HAND_BACK_TIMEOUT_MS, fileOwnerIdsOf, commandScript, handBackScript
+- `shared-cache.ts`: SharedCacheContents, SharedCacheFailure, SharedCache, sharedCacheVolumePrefix, sharedCacheVolumeOf, sharedCacheLabels
+- Tests: hosted-override.test.ts, jsonc.full.test.ts, run-environment-definition.full.test.ts, run-environment-image.full.test.ts, run-environment.full.test.ts, shared-cache-label.test.ts
 
 ### ports/
 
-- `container-runtime.ts`: ImageBuild, ComposeProject, Removal, StreamedOutputMask, Execution, Attachment, AttachedProcess, ExecutionEnd, ResourceKind, LabelledResource, LabelledImage, ContainerRuntime, ContainerRuntimeFailed
+- `container-runtime.ts`: ImageBuild, ComposeProject, Removal, StreamedOutputMask, Execution, Attachment, AttachedProcess, ExecutionEnd, VolumeCopy, ResourceKind, LabelledResource, LabelledImage, ContainerRuntime, ContainerRuntimeFailed
+- `fire-alarm-signals.ts`: FireAlarmSignals
 - `known-people.fixtures.ts`: KnownPeopleForTests, KnownPeopleForTestsModule
 - `known-people.ts`: KnownPerson, KnownPeople
+- `known-projects.ts`: KnownProjects
 - `known-tasks.ts`: KnownTask, KnownTasks
 - `project-settings.ts`: RunEnvironmentSetting, ProjectSetting, ProjectSettings
 - `repository-files.ts`: RepositoryFiles
 - `run-environment-settings.fixtures.ts`: RunEnvironmentSettingsForTests
 - `run-environment-settings.ts`: RunEnvironmentSettings
 - `set-up-tasks.ts`: SetUpTask, SetUpTasks
+- `shared-cache-repository.fixtures.ts`: SharedCacheRepositoryForTests
+- `shared-cache-repository.ts`: SharedCacheRepository
+- `shared-cache-sources.ts`: SharedCacheSources

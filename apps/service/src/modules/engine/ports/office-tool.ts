@@ -72,6 +72,8 @@ export interface OfficeToolAuthority {
   readonly onOwnWork?: string;
   /** Whether it is off limits to every Shelf tool (`OfficeAction.offLimitsToTools`). */
   readonly offLimitsToTools?: boolean;
+  /** Whether only a Stage's own list offers it (`OfficeAction.stageOnly`). */
+  readonly stageOnly?: true;
   /** What the action is called as the user reads it, such as "Start a Task". */
   readonly title: string;
   /** The subject a call with this input changes, so own work is told from others'. */

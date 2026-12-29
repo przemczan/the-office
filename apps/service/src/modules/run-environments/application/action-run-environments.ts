@@ -1,9 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { stringify as stringifyYaml } from "yaml";
 import {
   DEFINITION_FOLDER,
+  SHARED_CACHE_LABEL,
   type RunEnvironmentDefinition,
 } from "../domain/run-environment-definition.js";
 import { RunEnvironmentRefused } from "../domain/run-environment-refused.js";
@@ -38,6 +39,7 @@ import {
   type RunEnvironmentAttachment,
 } from "./runtime-steps.js";
 import { ServiceOwner } from "./service-owner.js";
+import { SharedCacheCopies } from "./shared-cache-copies.js";
 
 /** What an Action's Project command run is run from (spec §2.15, "Where a run runs"). */
 export interface ActionRunStart {
@@ -75,6 +77,20 @@ export interface ActionRunStart {
   readonly onEnvironment?: (
     environment: RunningActionEnvironment,
   ) => Promise<ActionRunEnvironmentUse>;
+  /**
+   * Makes the run a fill of the Project's Shared cache (spec §5.5, "The Shared cache"): its
+   * labelled volumes start empty, and once every command has passed its services are stopped and
+   * this is told of the volumes, which go as it answers. A definition that labels none is refused.
+   */
+  readonly onSharedCacheFilled?: (filled: FilledSharedCache) => Promise<void>;
+}
+
+/** What a fill's commands left, its containers gone. */
+export interface FilledSharedCache {
+  /** Each labelled volume by its name in the compose file, and the name the runtime has it by. */
+  readonly volumes: readonly { readonly name: string; readonly runtimeName: string }[];
+  /** The Project's image. */
+  readonly image: string;
 }
 
 /** An Action run's compose project while it runs, as `ActionRunStart.onEnvironment` is told of it. */
@@ -154,6 +170,7 @@ export class ActionRunEnvironments {
     private readonly settings: RunEnvironmentSettings,
     private readonly hostCores: HostCores,
     serviceOwner: ServiceOwner,
+    private readonly sharedCacheCopies: SharedCacheCopies,
   ) {
     this.handOver = new CheckoutHandOver(runtime, serviceOwner, this.logger);
     this.lifecycle = new ComposeProjectLifecycle(runtime, folders.instance, this.logger);
@@ -248,6 +265,12 @@ export class ActionRunEnvironments {
     if (problems.length > 0) throw new RunEnvironmentRefused(problems, start.logFile);
     const definition = await this.definitionIn(start.checkout, start.logFile);
     refuseWhenStopped(stopping, start.logFile);
+    if (start.onSharedCacheFilled !== undefined && definition.sharedCacheVolumes.length === 0) {
+      throw new RunEnvironmentRefused(
+        [`No volume in the Project's compose file has the label ${SHARED_CACHE_LABEL}: "true".`],
+        start.logFile,
+      );
+    }
 
     await note(start.logFile, "Building the run environment's image.");
     const image = await refusingOnRuntimeFailure(
@@ -287,8 +310,25 @@ export class ActionRunEnvironments {
       await mkdir(this.folders.deviceHelper, { recursive: true });
 
     await note(start.logFile, `Starting ${project.name}.`);
-    await refusingOnRuntimeFailure(start.logFile, "The run environment couldn't start.", () =>
-      this.runtime.up(project, start.logFile, start.mask),
+    await refusingOnRuntimeFailure(
+      start.logFile,
+      "The run environment couldn't start.",
+      async () => {
+        if (start.onSharedCacheFilled === undefined) {
+          await this.sharedCacheCopies.copyInto({
+            projectId: start.projectId,
+            project,
+            sharedCacheVolumes: definition.sharedCacheVolumes,
+            image,
+            folder: this.folders.actionRunFolder(start.runId),
+            outputFile: start.logFile,
+            mask: start.mask,
+            signal: stopping,
+          });
+        }
+        refuseWhenStopped(stopping, start.logFile);
+        await this.runtime.up(project, start.logFile, start.mask);
+      },
     );
     refuseWhenStopped(stopping, start.logFile);
     await this.handOver.toChecksUser(
@@ -333,6 +373,21 @@ export class ActionRunEnvironments {
       ended =
         stoppedNow === undefined ? { name, exitCode } : { name, exitCode, endedBy: stoppedNow };
       if (stoppedNow !== undefined || exitCode !== 0) return ended;
+    }
+    if (start.onSharedCacheFilled !== undefined) {
+      // Given back while the services still run, as the removal can't once they are gone.
+      await this.handOver.back(this.handBackFileOf(start.runId), `the fill ${start.runId}`);
+      await rm(this.handBackFileOf(start.runId), { force: true });
+      // Nothing may still write to the volumes, or hold a lock in them, as they are copied.
+      await this.runtime.down(project.name, { keepVolumes: true });
+      refuseWhenStopped(stopping, start.logFile);
+      await start.onSharedCacheFilled({
+        volumes: definition.sharedCacheVolumes.map((name) => ({
+          name,
+          runtimeName: `${project.name}_${name}`,
+        })),
+        image,
+      });
     }
     return ended as ActionRunEnd;
   }

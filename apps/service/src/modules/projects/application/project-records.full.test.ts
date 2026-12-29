@@ -134,6 +134,7 @@ describe("ProjectRecords.of", () => {
         "- Project limit: 1 Task started at once",
         "- Run environment: off",
         "- Android version: Newest installed",
+        "- Shared cache: not filled, no command chosen",
         "- Project space: none",
         "- Features: Connected devices off (needs Run environment), Test targets on, GitHub issues on, Run environment off, Actions on",
         "- Variables to set: none",

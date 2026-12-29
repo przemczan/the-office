@@ -14,7 +14,6 @@ import {
 import type {
   ConnectedDeviceState,
   DeviceConnector,
-  DeviceUser,
   DisconnectedBecause,
 } from "../../domain/connected-device.js";
 
@@ -32,7 +31,7 @@ export const androidEmulators = pgTable(
     androidVersion: text("android_version").notNull(),
     state: text("state").$type<ConnectedDeviceState>().notNull(),
     disconnectedBecause: text("disconnected_because").$type<DisconnectedBecause>(),
-    disconnectedBy: jsonb("disconnected_by").$type<DeviceUser>(),
+    disconnectedBy: jsonb("disconnected_by").$type<DeviceConnector>(),
     problem: text("problem"),
     endpoint: text("endpoint"),
     startedBy: jsonb("started_by").$type<DeviceConnector>().notNull(),

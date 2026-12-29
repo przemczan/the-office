@@ -38,8 +38,25 @@ export const ADB_STEP_TIMEOUT_MS = 20_000;
  */
 const ADB_WITH_SERVER_APART = 'adb start-server </dev/null >/dev/null 2>&1; exec adb "$@" 2>&1';
 
-/** How a step in the run environment ended, with what it printed. */
-interface StepEnd {
+/** As `ADB_WITH_SERVER_APART`, its output adb's own bytes alone, as a file read from the phone. */
+const ADB_BYTES_WITH_SERVER_APART =
+  'adb start-server </dev/null >/dev/null 2>&1; exec adb "$@" 2>/dev/null';
+
+/** What one step may take and answer, where the usual isn't enough. */
+interface StepLimits {
+  readonly timeoutMs?: number;
+  /** The step is stopped once it printed more than this. */
+  readonly maxBytes?: number;
+}
+
+/** What a program printed as it ended, its exit code undefined when it was cut off. */
+interface StepBytes {
+  readonly exitCode: number | undefined;
+  readonly output: Buffer;
+}
+
+/** `StepBytes`, what it printed read as text. */
+export interface StepEnd {
   readonly exitCode: number | undefined;
   readonly output: string;
 }
@@ -66,9 +83,10 @@ export interface AdbPlace {
 
 /**
  * adb in a Task's run environment or a pairing environment, for both Android kinds (spec §2.13):
- * the check that it's there, the Project's adb key written into `~/.android`, and `adb connect`
- * and `adb disconnect`. Each step is one program attached as the checks' user, stopped after
- * `ADB_STEP_TIMEOUT_MS`. The key goes on the helper's standard input only: never a command line,
+ * the check that it's there, the Project's adb key written into `~/.android`, `adb connect` and
+ * `adb disconnect`, and a command run on the phone and a file read from it. Each step is one
+ * program attached as the checks' user, stopped after `ADB_STEP_TIMEOUT_MS` unless it says
+ * otherwise. The key goes on the helper's standard input only: never a command line,
  * a log or the web.
  */
 @Injectable()
@@ -152,12 +170,51 @@ export class AdbInRunEnvironment {
     await this.adb(place, ["disconnect", serial]);
   }
 
+  /**
+   * `adb -s <serial> shell <command>`, which may take `timeoutMs`; undefined when the run
+   * environment isn't running.
+   */
+  shell(
+    place: AdbPlace,
+    serial: string,
+    command: readonly string[],
+    timeoutMs = ADB_STEP_TIMEOUT_MS,
+  ): Promise<StepEnd | undefined> {
+    return this.adb(place, ["-s", serial, "shell", ...command], [], { timeoutMs });
+  }
+
+  /**
+   * The bytes of a file on the phone, more than `maxBytes` of them when it is larger; undefined when
+   * they couldn't all be read.
+   */
+  async readFile(
+    place: AdbPlace,
+    serial: string,
+    file: string,
+    limits: Required<StepLimits>,
+  ): Promise<Buffer | undefined> {
+    const read = await this.bytesOf(
+      place,
+      ["sh", "-c", ADB_BYTES_WITH_SERVER_APART, "sh", "-s", serial, "exec-out", "cat", file],
+      [],
+      limits,
+    );
+    if (read === undefined) return undefined;
+    return read.exitCode === 0 || read.output.length > limits.maxBytes ? read.output : undefined;
+  }
+
   private adb(
     place: AdbPlace,
     adbArguments: readonly string[],
     input: readonly Uint8Array[] = [],
+    limits: StepLimits = {},
   ): Promise<StepEnd | undefined> {
-    return this.step(place, ["sh", "-c", ADB_WITH_SERVER_APART, "sh", ...adbArguments], input);
+    return this.step(
+      place,
+      ["sh", "-c", ADB_WITH_SERVER_APART, "sh", ...adbArguments],
+      input,
+      limits,
+    );
   }
 
   private async keyOf(projectId: string): Promise<AdbKey> {
@@ -166,24 +223,40 @@ export class AdbInRunEnvironment {
     return this.keys.keepFirst(await newAdbKey(projectId, this.schedule.now()));
   }
 
-  /**
-   * Runs one program where adb runs to its end, its input written then closed; undefined when the
-   * environment isn't running.
-   */
+  /** `bytesOf`, what the program printed read as text. */
   private async step(
     place: AdbPlace,
     programArguments: readonly string[],
     input: readonly Uint8Array[] = [],
+    limits: StepLimits = {},
   ): Promise<StepEnd | undefined> {
+    const end = await this.bytesOf(place, programArguments, input, limits);
+    return end && { exitCode: end.exitCode, output: end.output.toString("utf8") };
+  }
+
+  /**
+   * Runs one program where adb runs to its end, its input written then closed; undefined when the
+   * environment isn't running.
+   */
+  private async bytesOf(
+    place: AdbPlace,
+    programArguments: readonly string[],
+    input: readonly Uint8Array[],
+    { timeoutMs = ADB_STEP_TIMEOUT_MS, maxBytes = Infinity }: StepLimits,
+  ): Promise<StepBytes | undefined> {
     const process = await place.attach({ arguments: programArguments });
     if (process === undefined) return undefined;
     const output: Buffer[] = [];
+    let printed = 0;
     process.stdout.on("data", (chunk: Buffer) => {
+      if (printed > maxBytes) return;
       output.push(chunk);
+      printed += chunk.length;
+      if (printed > maxBytes) process.stop();
     });
     const timeout = this.schedule.once(
       "adb-step-timeout",
-      new Date(this.schedule.now().getTime() + ADB_STEP_TIMEOUT_MS),
+      new Date(this.schedule.now().getTime() + timeoutMs),
       () => {
         process.stop();
         return Promise.resolve();
@@ -196,7 +269,7 @@ export class AdbInRunEnvironment {
         process.ended,
         finished(process.stdout).catch(() => undefined),
       ]);
-      return { exitCode: end.exitCode, output: Buffer.concat(output).toString("utf8") };
+      return { exitCode: end.exitCode, output: Buffer.concat(output) };
     } finally {
       timeout.cancel();
     }
