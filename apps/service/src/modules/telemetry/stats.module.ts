@@ -7,6 +7,7 @@ import { TelemetryOfficeActions } from "./adapters/office-actions/telemetry-offi
 import { StatsController } from "./adapters/http/stats.controller.js";
 import { SettingsGrafanaInUse } from "./adapters/platform/settings-grafana-in-use.js";
 import { BasicStats } from "./application/basic-stats.js";
+import { EstimatesAgainstUsed } from "./application/estimates-against-used.js";
 import { FullStats } from "./application/full-stats.js";
 import { GrafanaCheck } from "./application/grafana-check.js";
 import { SystemHealth } from "./application/system-health.js";
@@ -18,6 +19,7 @@ import { GrafanaInUse } from "./ports/grafana-in-use.js";
 import { HealthReadings } from "./ports/health-readings.js";
 import { OfficeInitiatives } from "./ports/office-initiatives.js";
 import { OfficeTasks } from "./ports/office-tasks.js";
+import { PipelineNames } from "./ports/pipeline-names.js";
 import { ProjectNames } from "./ports/project-names.js";
 import { RunningStageRuns } from "./ports/running-stage-runs.js";
 import { SessionsRunning } from "./ports/sessions-running.js";
@@ -25,6 +27,7 @@ import { StageRunEngines } from "./ports/stage-run-engines.js";
 import { StageRunTotals } from "./ports/stage-run-totals.js";
 import { StageRunsRunning } from "./ports/stage-runs-running.js";
 import { StatsSource } from "./ports/stats-source.js";
+import { TaskEstimates } from "./ports/task-estimates.js";
 
 export interface StatsModuleOptions {
   /**
@@ -39,6 +42,8 @@ export interface StatsModuleOptions {
   readonly runningStageRuns: Type<RunningStageRuns>;
   readonly stageRunEngines: Type<StageRunEngines>;
   readonly officeTasks: Type<OfficeTasks>;
+  readonly taskEstimates: Type<TaskEstimates>;
+  readonly pipelineNames: Type<PipelineNames>;
   readonly officeInitiatives: Type<OfficeInitiatives>;
   readonly projectNames: Type<ProjectNames>;
   /** System health's 1 h: the platform's recorder of Health readings. */
@@ -69,6 +74,8 @@ export class StatsModule {
     runningStageRuns,
     stageRunEngines,
     officeTasks,
+    taskEstimates,
+    pipelineNames,
     officeInitiatives,
     projectNames,
     healthReadings,
@@ -89,6 +96,8 @@ export class StatsModule {
         { provide: RunningStageRuns, useExisting: runningStageRuns },
         { provide: StageRunEngines, useExisting: stageRunEngines },
         { provide: OfficeTasks, useExisting: officeTasks },
+        { provide: TaskEstimates, useExisting: taskEstimates },
+        { provide: PipelineNames, useExisting: pipelineNames },
         { provide: OfficeInitiatives, useExisting: officeInitiatives },
         { provide: ProjectNames, useExisting: projectNames },
         { provide: HealthReadings, useExisting: healthReadings },
@@ -99,6 +108,7 @@ export class StatsModule {
         { provide: StatsSource, useClass: statsSource },
         { provide: GrafanaInUse, useClass: SettingsGrafanaInUse },
         BasicStats,
+        EstimatesAgainstUsed,
         FullStats,
         GrafanaCheck,
         TelemetryOfficeActions,

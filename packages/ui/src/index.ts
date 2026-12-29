@@ -235,6 +235,13 @@ export {
 } from "./charts/chart-panel.tsx";
 export { chartStepsProps } from "./charts/chart-steps.ts";
 export {
+  ChartDotSwatch,
+  DotsChart,
+  type ChartDotShape,
+  type DotsChartDot,
+  type DotsChartProps,
+} from "./charts/dots-chart.tsx";
+export {
   LanesChart,
   type ChartLane,
   type LanesChartBar,

@@ -25,6 +25,7 @@ import { ProjectChip } from "../../shell/project-chip.tsx";
 import { useProjectFilter } from "../../shell/project-filter/use-project-filter.ts";
 import { TokenCount } from "../../shell/token-count.tsx";
 import { NO_TOKENS, sumTokens } from "../../shell/token-words.ts";
+import { EstimatesAgainstUsed } from "./estimates-against-used.tsx";
 import {
   CoverageLine,
   FullStatsAlert,
@@ -80,8 +81,9 @@ import "./stats.css";
 
 /**
  * Stats' Tokens and cost tab (spec 2.11), at /stats: the basic stats, from what The Office already
- * keeps, always; and the full stats from Grafana once it answers, with the range in the address. Tokens per day and the Usage
- * windows are Office-wide; the rest follows the Project filter. Each is read when the page opens and
+ * keeps, always; and the full stats from Grafana once it answers, with the range in the address.
+ * Estimates against tokens used is last either way. Tokens per day and the Usage windows are
+ * Office-wide; the rest follows the Project filter. Each is read when the page opens and
  * every minute while it is open, the full stats every few seconds while Grafana starts.
  */
 export function StatsPage(): ReactNode {
@@ -199,9 +201,10 @@ export function StatsPage(): ReactNode {
               {basic && <TopTasks tasks={basic.topTasks} projects={projects.data} />}
             </StatsBlock>
             {thisWeek("stats-span-4")}
-            {showsMessage && message !== null && <FullStatsMessage message={message} />}
           </>
         )}
+        <EstimatesAgainstUsed className="stats-span-12" filter={filter} />
+        {!showsFull && showsMessage && message !== null && <FullStatsMessage message={message} />}
       </div>
     </StatsFrame>
   );

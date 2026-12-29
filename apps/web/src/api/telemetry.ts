@@ -5,6 +5,7 @@ import {
   filesSpacesHealthSchema,
   fullStatsSchema,
   grafanaCheckAnswerSchema,
+  statsEstimatesSchema,
   systemHealthSchema,
   telemetrySettingsSchema,
   type FullStatsRange,
@@ -12,6 +13,7 @@ import {
   type GrafanaCheck,
   type GrafanaCheckAnswer,
   type ProjectFilter,
+  type StatsEstimatesRange,
   type SystemHealthRange,
   type TelemetryChoice,
   type TelemetrySettings,
@@ -32,6 +34,9 @@ export const FULL_STATS = ["stats", "full"] as const;
 
 /** How often Stats reads the full stats again while Grafana starts: every few seconds. */
 export const FULL_STATS_STARTING_REFRESH_MS = 3_000;
+
+/** Estimates against tokens used, read again every minute while Stats is open (spec 2.11.2). */
+export const STATS_ESTIMATES = ["stats", "estimates"] as const;
 
 /** System health, its Load now and its readings for a range (spec 2.11, System health). */
 export const SYSTEM_HEALTH = ["stats", "system-health"] as const;
@@ -91,9 +96,11 @@ export const statsQueries = {
     queryOptions({
       queryKey: [...FULL_STATS, filter, range, split],
       queryFn: ({ signal }) => {
-        const projects =
-          filter === "all" ? [] : filter.map((id): [string, string] => ["project", id]);
-        const params = new URLSearchParams([["range", range], ["split", split], ...projects]);
+        const params = new URLSearchParams([
+          ["range", range],
+          ["split", split],
+          ...projectParams(filter),
+        ]);
         return getFromApi(`/stats/full?${params.toString()}`, fullStatsSchema, signal);
       },
       refetchInterval: (query) =>
@@ -109,9 +116,7 @@ export const statsQueries = {
     queryOptions({
       queryKey: [...BASIC_STATS, filter],
       queryFn: ({ signal }) => {
-        const projects =
-          filter === "all" ? [] : filter.map((id): [string, string] => ["project", id]);
-        const params = new URLSearchParams(projects).toString();
+        const params = new URLSearchParams(projectParams(filter)).toString();
         return getFromApi(
           params === "" ? "/stats/basic" : `/stats/basic?${params}`,
           basicStatsSchema,
@@ -120,7 +125,25 @@ export const statsQueries = {
       },
       refetchInterval: BASIC_STATS_REFRESH_MS,
     }),
+  /**
+   * The done Tasks of the range with the tokens estimated for each and those it used, narrowed to
+   * the Projects the Project filter shows.
+   */
+  estimates: (filter: ProjectFilter, range: StatsEstimatesRange) =>
+    queryOptions({
+      queryKey: [...STATS_ESTIMATES, filter, range],
+      queryFn: ({ signal }) => {
+        const params = new URLSearchParams([["range", range], ...projectParams(filter)]);
+        return getFromApi(`/stats/estimates?${params.toString()}`, statsEstimatesSchema, signal);
+      },
+      refetchInterval: BASIC_STATS_REFRESH_MS,
+    }),
 };
+
+/** The Projects the Project filter shows, each a `project`; none named for every Project. */
+function projectParams(filter: ProjectFilter): [string, string][] {
+  return filter === "all" ? [] : filter.map((id) => ["project", id]);
+}
 
 export const telemetryQueries = {
   /** The saved choice, its headers by name alone, beside what runs now. */

@@ -12,6 +12,7 @@ import {
   UsageHistoryForTests,
   WorkSettingsForTests,
 } from "../ports/work-ports.fixtures.js";
+import { DoneTaskEstimates } from "./done-task-estimates.js";
 import { WorkSettings } from "../ports/work-settings.js";
 import { tasksHttp } from "../tasks.controller.fixtures.js";
 import {
@@ -152,6 +153,26 @@ describe("The Usage estimate at start", () => {
     expect(first?.engines[0]?.cost).toBeCloseTo(0.9);
     expect(second?.engines[0]?.cost).toBeCloseTo(1.8);
     startedBetween(second, before, new Date());
+  });
+
+  it("is given with the Task once it is Done, by when it was", async () => {
+    const taskId = await ownEstimatedTask(90_000);
+    await requestStart(taskId);
+    const kept = await estimateAtStart(taskId);
+    const estimates = work.app.get(DoneTaskEstimates);
+    const ours = async (since?: Date) =>
+      (await estimates.doneSince(since)).filter((task) => task.taskId === taskId);
+
+    expect(await ours()).toEqual([]);
+    await finish(taskId);
+
+    const startedAt = new Date(kept?.startedAt ?? Number.NaN);
+    expect(await ours()).toMatchObject([
+      { projectId, estimate: { ...plannersEstimate(90_000), startedAt } },
+    ]);
+    expect(await ours(startedAt)).toHaveLength(1);
+    expect(await ours(new Date(Date.now() + 60_000))).toEqual([]);
+    expect((await estimates.keptSince())?.getTime()).toBeLessThanOrEqual(startedAt.getTime());
   });
 
   it("is saved with no measure ticked, its measures empty", async () => {

@@ -216,6 +216,10 @@ function openStats(
     "GET /api/stats/basic": () => ({ status: 200, body: BASIC }),
     "GET /api/settings/telemetry": () => ({ status: 200, body: BUNDLED }),
     "GET /api/projects": () => ({ status: 200, body: PROJECTS }),
+    "GET /api/stats/estimates?range=90d": () => ({
+      status: 200,
+      body: { tasks: [], leftOut: [], pipelines: [], keptSince: null },
+    }),
     ...extra,
   };
   for (const range of ["24h", "7d", "30d"]) {
@@ -290,6 +294,7 @@ describe("the full stats", () => {
       "Usage windows over time",
       "Usage windows now",
       "This week",
+      "Estimates against tokens used",
     ]);
     expect(page.textContent).toContain(
       "The full stats cover what The Office has sent Grafana since it started sending it.",
@@ -468,6 +473,7 @@ describe("the full stats' states", () => {
       "Usage windows over time",
       "Usage windows now",
       "This week",
+      "Estimates against tokens used",
     ]);
     expect(block(page, "The most expensive").querySelector("[role='status']")).not.toBeNull();
     expect(page.textContent).not.toContain("Add a filter");
@@ -519,6 +525,7 @@ describe("the full stats' states", () => {
         "Usage windows now",
         "The Tasks with the most tokens this week",
         "This week",
+        "Estimates against tokens used",
       ]);
       expect(page.querySelector("[aria-label='The full stats']")).toBeNull();
       expect(page.querySelector("[role='group'][aria-label='Range']")).toBeNull();

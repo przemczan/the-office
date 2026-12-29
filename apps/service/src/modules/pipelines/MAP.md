@@ -353,7 +353,7 @@ AlarmResumes, PipelineLibrary, StageTemplateLibrary, StageResultWords, TaskGateR
 - `stage-context-limit-defaults.ts`: StageContextLimitDefaults
 - `stage-decisions.ts`: StageDecisionRequest, StageDecisionRouting, OpenedStageDecision, StageDecisions
 - `stage-role-engines.ts`: StageRolesNamed, NewlyNamedStageRoles, TaskStageRolesMove, TaskEnginesChange, StageRoleEngines
-- `stage-run-repository.ts`: StageRunThread, LeftBranch, StartedStageRun, RanAgentStageRun, KeptStageRunEngines, StageRunRepository
+- `stage-run-repository.ts`: StageRunThread, LeftBranch, StartedStageRun, TaskStart, TaskTokens, RanAgentStageRun, KeptStageRunEngines, StageRunRepository
 - `stage-template-repository.ts`: StageTemplateRepository
 - `stage-thread-messages.ts`: StageRunThreadWindow, StageThreadMessages
 - `stage-threads.ts`: StageSessionSettings, StageThreadRequest, StageContextLimits, StageContextLimitPassed, StageTurn, AskedDecision, StageThread, StageSessionAhead, StageThreads

@@ -3,13 +3,14 @@
 ## Owns
 
 - Stats (`StatsModule`, no table of its own): the basic stats (`BasicStats`, `GET /stats/basic`, pure `domain/basic-stats.ts`).
+- Estimates against tokens used (`EstimatesAgainstUsed`, `GET /stats/estimates`, pure `domain/estimates.ts`), from The Office's own database.
 - The full stats from the Grafana in use (`FullStats`, `GET /stats/full`, pure `domain/full-stats.ts`), System health (`SystemHealth`, `GET /stats/system-health`, pure `domain/system-health.ts`; its Files spaces, `GET /stats/system-health/files-spaces`), the Grafana check (`GrafanaCheck`, `POST /stats/grafana-check`; here, as the platform can't import a module).
 - The Office action `save_telemetry` (`TelemetryOfficeActions`). The telemetry plumbing every module uses (exporters, `Telemetry`, the logger, Settings › Telemetry, the bundled Grafana) is in `src/platform/telemetry/`, not here.
 
 ## Talks to
 
 - Called by its Office tools, and by Shelf tools for what a tool reads of Stats (`BasicStats`, `FullStats`).
-- It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks, the platform's Health readings, Files' `FilesSpacesHealthReadings` (`FilesSpacesHealth`) and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
+- It reads Notifications' `DayTokenHistory`, Pipelines' `StageRunTotals`, `PipelineLibrary` (names), `RunningStageRuns`, `StageRunEngines`, Engine's windows (`EngineWindows`), Work's Tasks and `DoneTaskEstimates`, the platform's Health readings, Files' `FilesSpacesHealthReadings` (`FilesSpacesHealth`) and the Grafana in use through `StatsSource` (`GrafanaInUse`→`SettingsGrafanaInUse`).
 
 ## Traps
 
@@ -17,6 +18,7 @@
 - The check asks data sources afresh, never from `GrafanaDataSourceCache`; a 403 on `/api/datasources` is a Viewer token, on `/api/frontend/settings` a refused one.
 - Tokens per day and Usage windows are Office-wide; the basic Project filter narrows only top Tasks, Tasks done and retries. Basic and full totals aren't meant to match (Stage runs only vs every engine call).
 - Every count leaves cache reads out (`countedTokens`); a negative day kind answers 0.
+- A kept estimate counts Stage runs from its own `startedAt` on; a done Task with no kept estimate started before they were kept, one with basis `none` or no tokens had none.
 - "This week" starts at `weekStartOf(now)` on the `Schedule`'s clock.
 - Ids are only in Loki records, never in metric attributes; the full stats' Project filter narrows by the Project's name now (a rename splits history).
 - Buckets are fixed UTC steps aligned to the epoch, not office days.
@@ -41,6 +43,7 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 
 - `GET /stats/basic`: StatsController.readBasic
 - `GET /stats/full`: StatsController.readFull
+- `GET /stats/estimates`: StatsController.readEstimates
 - `GET /stats/system-health`: StatsController.readSystemHealth
 - `GET /stats/system-health/files-spaces`: StatsController.readFilesSpacesHealth
 - `GET /settings/telemetry`: TelemetrySettingsController.settings
@@ -65,7 +68,7 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 
 ### adapters/http/
 
-- `stats-responses.ts`: toBasicStatsResponse, toFullStatsResponse, toSystemHealthResponse, toFilesSpacesHealthResponse
+- `stats-responses.ts`: toBasicStatsResponse, toEstimatesResponse, toFullStatsResponse, toSystemHealthResponse, toFilesSpacesHealthResponse
 - `stats.controller.ts`: StatsController
 - `telemetry-office-actions.controller.ts`: TelemetryOfficeActionsController
 - `telemetry-settings.controller.ts`: TelemetrySettingsController
@@ -88,6 +91,7 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 ### application/
 
 - `basic-stats.ts`: BasicStatsRead, BasicStats
+- `estimates-against-used.ts`: EstimatesAgainstUsedRead, EstimatesAgainstUsed
 - `full-stats.ts`: FullStatsQuery, FullStatsFigures, FullStatsRead, FullStats
 - `grafana-check.ts`: GrafanaDataSourceKind, GrafanaCheckAnswer, GrafanaCheck
 - `grafana-reads.ts`: GrafanaUnread, readFromGrafana, answered, isRead, failedRead
@@ -96,7 +100,8 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 
 ### domain/
 
-- `basic-stats.ts`: STATS_DAYS, TOP_TASKS, StatsTokens, StatsProjectFilter, StatsStageRun, StatsTask, TopTask, WeekStats, countedTokens, weekStartOf, weekStatsOf
+- `basic-stats.ts`: STATS_DAYS, TOP_TASKS, StatsTokens, StatsProjectFilter, StatsStageRun, StatsTask, TopTask, WeekStats, countedTokens, weekStartOf, weekStatsOf, isShown
+- `estimates.ts`: EstimatesRange, estimatesSince, StatsDoneTask, EstimateBasis, EstimatedTask, LeftOutTasks, estimatedTasksOf, TaskTokensUsed, usedTokensByTask
 - `full-stats.ts`: FullStatsRange, FullStatsSplit, Spend, SeriesPoint, NamedSeries, UsageSeries, StageRunSpend, TaskSpend, InitiativeTaskSpend, InitiativeSpend, CostliestSpend, UsageWindowName, WindowSeries, StatsStageRunSpan, StatsInitiative, StatsNamedEngine, StatsStageRunEngines, StatsEngineName, StatsProjectName, COSTLIEST, FullStatsSpan, fullStatsSpanOf, stepStartOf, stepEndOf, stepsOf, UsageBucket, usageBucketsOf, RanOn, REMOVED_ENGINE, StageTry, StageSpend, CostliestTask, CostliestInitiative, CostliestInitiativeTask, Costliest, costliestOf, WindowPoint, WindowsOverTime, StatsEngineWithWindows, windowsOverTimeOf, RunningStageRun, runningOf, holdsNoData
 - `system-health.ts`: SystemHealthRange, GrafanaHealthRange, HEALTH_BLOCKS, HealthBlock, HEALTH_READING_STEP_SECONDS, HealthSpan, healthSpanOf, HealthHourReading, SlowestFigures, SlowestRoute, SlowestQuery, SlowestExternalCall, HealthHour, ResponsivenessSeries, CpuAndMemorySeries, RequestsSeries, DatabaseSeries, ExternalCallsSeries, HealthSeries, HealthPoint, HealthFigures, lastHourFiguresOf, grafanaFiguresOf, holdsNoHealthData
 - Tests: basic-stats.full.test.ts, basic-stats.test.ts, full-stats.test.ts, system-health.test.ts
@@ -111,6 +116,7 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 - `health-readings.ts`: HealthReadings
 - `office-initiatives.ts`: OfficeInitiatives
 - `office-tasks.ts`: OfficeTasks
+- `pipeline-names.ts`: PipelineNames
 - `project-names.ts`: ProjectNames
 - `running-stage-runs.ts`: RunningStageRuns
 - `sessions-running.ts`: SessionsRunning
@@ -118,3 +124,4 @@ GrafanaStatsSource, ScriptedStatsSource, BasicStats, FullStats, BrowserConnectio
 - `stage-run-totals.ts`: StageRunTotals
 - `stage-runs-running.ts`: StageRunsRunning
 - `stats-source.ts`: GrafanaAccess, SteppedRange, ProjectNamesFilter, UsageQuery, CostliestQuery, StatsSourceAnswer, HealthSeriesRead, DataSourcesFound, StatsSource
+- `task-estimates.ts`: TaskEstimates

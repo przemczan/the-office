@@ -1,3 +1,4 @@
+import type { DoneTaskEstimate } from "../domain/done-task-estimate.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import type { Neighbours } from "../domain/manual-order.js";
 import type { WorkFilter } from "../domain/person-tasks.js";
@@ -182,6 +183,15 @@ export abstract class TaskRepository {
 
   /** The Tasks with a state change to Done at or after `since`, each once, archived ones too. */
   abstract doneSince(since: Date): Promise<readonly string[]>;
+
+  /**
+   * The Tasks in Done, that became so at or after `since` when it is given, archived ones too, each
+   * with the Usage estimate its latest Start kept.
+   */
+  abstract doneTaskEstimates(since: Date | undefined): Promise<readonly DoneTaskEstimate[]>;
+
+  /** When the Task of the oldest kept Usage estimate started; undefined while none is kept. */
+  abstract estimatesKeptSince(): Promise<Date | undefined>;
 
   /**
    * Applies `change` to the Task as stored, holding it against other changes until the result is

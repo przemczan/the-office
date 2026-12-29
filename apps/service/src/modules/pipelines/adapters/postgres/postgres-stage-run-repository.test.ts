@@ -454,6 +454,34 @@ describe("PostgresStageRunRepository.addCommandRuns", () => {
   });
 });
 
+describe("PostgresStageRunRepository.tokensSince", () => {
+  it("adds up each Task's runs from its own moment on, leaving out a Task with none", async () => {
+    const [startedOver, untouched] = [randomUUID(), randomUUID()];
+    const since = new Date("2026-12-02T09:00:00.000Z");
+    const tokens = { input: 10, output: 20, cacheRead: 1_000, cacheCreation: 5 };
+    const before = new Date(since.getTime() - 1);
+    const saved = async (taskId: string, number: number, startedAt: Date) =>
+      runs.saveNew(aStageRun({ id: randomUUID(), taskId, number, startedAt, tokens }));
+    await saved(startedOver, 1, before);
+    await saved(startedOver, 2, since);
+    await saved(startedOver, 3, new Date("2026-12-02T10:00:00.000Z"));
+    await saved(untouched, 1, before);
+
+    expect(
+      await runs.tokensSince([
+        { taskId: startedOver, since },
+        { taskId: untouched, since },
+      ]),
+    ).toEqual([
+      {
+        taskId: startedOver,
+        tokens: { input: 20, output: 40, cacheRead: 2_000, cacheCreation: 10 },
+      },
+    ]);
+    expect(await runs.tokensSince([])).toEqual([]);
+  });
+});
+
 describe("PostgresStageRunRepository.startedSince", () => {
   it("gives each run started since with its tokens, a retry this week of a Stage first run last week counted as a retry", async () => {
     // Tests share the database, so only this test's own Tasks are looked at, far in the future.

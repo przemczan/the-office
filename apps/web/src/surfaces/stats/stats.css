@@ -1826,6 +1826,11 @@ th[aria-sort] .stats-sort svg {
     min-width: 0;
   }
 
+  /* Its column stays in place, so it leaves room beside it for the widest of the others. */
+  .stats-estimates-task {
+    width: 104px;
+  }
+
   .stats-slowest-table th:first-child,
   .stats-slowest-table td:first-child {
     position: sticky;
@@ -1899,4 +1904,70 @@ th[aria-sort] .stats-sort svg {
   font: var(--type-body-sm);
   color: var(--danger-fg);
   overflow-wrap: anywhere;
+}
+
+/* ---- Estimates against tokens used */
+.stats-estimates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stats-verdicts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats-verdicts li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 2px 10px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.stats-verdicts svg {
+  margin-top: 3px;
+}
+
+.stats-verdicts b {
+  font: var(--type-card-title);
+}
+
+.stats-verdicts span {
+  grid-column: 2;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+.stats-estimates-task {
+  display: block;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stats-estimates-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+}
+
+.stats-estimates-empty p:first-child {
+  margin: 0;
+  font: var(--type-card-title);
+}
+
+@container page (max-width: 664px) {
+  .stats-verdicts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import { chartLookClass, type ChartLook } from "./chart-look.tsx";
 import { chartStepsProps } from "./chart-steps.ts";
 import {
@@ -11,9 +11,8 @@ import {
   type TimeAxis,
   type TimeSpan,
 } from "./time-axis.ts";
+import { useWidthOf } from "./use-width-of.ts";
 
-/** The width the lanes are laid for until they are measured, and where nothing is laid out. */
-const UNMEASURED_WIDTH_PX = 720;
 /** The width from which a bar prints its length. */
 const PRINTS_FROM_PX = 74;
 
@@ -253,17 +252,4 @@ function pieceByBar(
 ): readonly (AxisPiece | undefined)[] {
   const byStart = new Map(pieces.map((piece) => [`${piece.from} ${piece.to}`, piece]));
   return bars.map(({ from, to }) => byStart.get(`${from} ${to}`));
-}
-
-function useWidthOf(element: RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const measured = element.current;
-    if (measured === null || typeof ResizeObserver === "undefined") return;
-    // It reports once on being observed, before the first paint.
-    const resizing = new ResizeObserver(() => setWidth(measured.clientWidth));
-    resizing.observe(measured);
-    return () => resizing.disconnect();
-  }, [element]);
-  return width === 0 ? UNMEASURED_WIDTH_PX : width;
 }

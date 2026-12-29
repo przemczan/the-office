@@ -38,6 +38,8 @@ import {
   type KeptStageRunEngines,
   type StageRunThread,
   type StartedStageRun,
+  type TaskStart,
+  type TaskTokens,
 } from "../../ports/stage-run-repository.js";
 import { stageRuns } from "./stage-runs.schema.js";
 import { taskStages } from "./task-stages.schema.js";
@@ -286,6 +288,27 @@ export class PostgresStageRunRepository extends StageRunRepository {
       .where(gte(stageRuns.startedAt, since));
   }
 
+  async tokensSince(starts: readonly TaskStart[]): Promise<readonly TaskTokens[]> {
+    if (starts.length === 0) return [];
+    // One JSON parameter, as "All" may name more Tasks than a query takes parameters.
+    const startsOfTasks = sql`json_to_recordset(${JSON.stringify(starts)}::json) as starts("taskId" uuid, "since" timestamptz)`;
+    const rows = await this.database
+      .select({
+        taskId: stageRuns.taskId,
+        input: totalTokens("input"),
+        output: totalTokens("output"),
+        cacheRead: totalTokens("cacheRead"),
+        cacheCreation: totalTokens("cacheCreation"),
+      })
+      .from(stageRuns)
+      .innerJoin(
+        startsOfTasks,
+        sql`starts."taskId" = ${stageRuns.taskId} and ${stageRuns.startedAt} >= starts."since"`,
+      )
+      .groupBy(stageRuns.taskId);
+    return rows.map(({ taskId, ...tokens }) => ({ taskId, tokens }));
+  }
+
   async ranBetween(from: Date, to: Date): Promise<readonly RanAgentStageRun[]> {
     const runs = await this.database
       .select({
@@ -468,4 +491,11 @@ function stageRunOf({
     engineRetries: row.engineRetries ?? undefined,
     endedAt: row.endedAt ?? undefined,
   };
+}
+
+/** One kind of token added up over the runs of a group. */
+function totalTokens(kind: keyof StageTokens) {
+  return sql<number>`sum((${stageRuns.tokens} ->> ${sql.raw(`'${kind}'`)})::numeric)`.mapWith(
+    Number,
+  );
 }

@@ -7,7 +7,9 @@ import {
   ChartKey,
   ChartPanel,
   ChartRead,
+  DotsChart,
   LanesChart,
+  type DotsChartDot,
   type LanesChartBar,
 } from "../index.ts";
 
@@ -135,6 +137,84 @@ describe("LanesChart", () => {
       ["rest", "340 min"],
     ]);
     expect(page.textContent).toContain("Not to scale.");
+  });
+});
+
+const DOTS: readonly DotsChartDot[] = [
+  { id: "sock", shape: "diamond", across: 100, up: 0, name: "Sock" },
+  { id: "shirt", shape: "disc", across: 200, up: 400, name: "Shirt" },
+  { id: "sheet", shape: "disc", across: 900, up: 900, name: "Sheet" },
+];
+
+function Dots({ dots = DOTS }: { readonly dots?: readonly DotsChartDot[] }): ReactNode {
+  const [picked, setPicked] = useState(1);
+  return (
+    <DotsChart
+      label="Laundry"
+      dots={dots}
+      picked={picked}
+      onPick={setPicked}
+      covers={{ from: 100, to: 1_000 }}
+      acrossLabel="Guessed"
+      upLabel="Took"
+      valueWords={(value) => `${value} s`}
+      aboveWords="Longer"
+      belowWords="Shorter"
+      bandFactor={2}
+      note="The dashed line is as guessed."
+    />
+  );
+}
+
+const dot = (name: string): SVGGElement =>
+  page.querySelector<SVGGElement>(`.dots-chart-dot[aria-label="${name}"]`)!;
+const pressed = (): string | null | undefined =>
+  page.querySelector('.dots-chart-dot[aria-pressed="true"]')?.getAttribute("aria-label");
+const ring = (): readonly (string | null)[] => {
+  const drawn = page.querySelector(".dots-chart-ring")!;
+  return [drawn.getAttribute("cx"), drawn.getAttribute("cy")];
+};
+
+describe("DotsChart", () => {
+  it("draws a dot for each, in the shape of its kind, with the axes' words", () => {
+    show(<Dots />);
+
+    expect(dot("Sock").querySelector(".chart-dot-diamond")).not.toBeNull();
+    expect(dot("Shirt").querySelector(".chart-dot-disc")).not.toBeNull();
+    for (const words of ["Guessed", "Took", "Longer", "Shorter", "100 s", "1000 s"]) {
+      expect(page.textContent).toContain(words);
+    }
+    expect(page.textContent).toContain("The dashed line is as guessed.");
+  });
+
+  it("rings the dot picked, by a press or by the arrow keys, as one tab stop", () => {
+    show(<Dots />);
+    expect(chart().tabIndex).toBe(0);
+    expect(pressed()).toBe("Shirt");
+    const before = ring();
+
+    key("ArrowRight");
+    expect(pressed()).toBe("Sheet");
+    expect(ring()).not.toEqual(before);
+    key("ArrowRight");
+    expect(pressed()).toBe("Sheet");
+    key("Home");
+    expect(pressed()).toBe("Sock");
+
+    act(() => dot("Shirt").dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(pressed()).toBe("Shirt");
+    expect(ring()).toEqual(before);
+  });
+
+  it("stands a dot of 0 on the chart's floor", () => {
+    show(<Dots />);
+    key("Home");
+
+    const [x, y] = ring().map(Number);
+    // The start of both axes, where the line of equal values begins.
+    expect(page.querySelector(".dots-chart-equal")?.getAttribute("d")).toMatch(
+      new RegExp(`^M${x} ${y}L`),
+    );
   });
 });
 

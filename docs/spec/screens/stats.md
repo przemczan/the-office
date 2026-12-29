@@ -105,10 +105,11 @@ Covers: the Stats page and its sections (Tokens and cost, System health, and Pip
 
 ## Estimates against tokens used
 
-- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.11.2](../2.11.2-tokens-and-cost.md#estimates-against-tokens-used).
+- Its rules: [2.11.2](../2.11.2-tokens-and-cost.md#estimates-against-tokens-used). Drawing: [task-charts.html](../../design/task-charts.html).
 - Block "Estimates against tokens used", the last of Tokens and cost in both layouts, with "28 done Tasks", a range select (**30 d**, **90 d**, **All**), a Pipeline select ("Every Pipeline") and **Show as a table** in its head.
 - Two verdicts, each with its mark: "Learnt from earlier Tasks: about right" and "The Planner's own: too low", with the median and how many came within half to double; "too few to say" under 5 Tasks.
-- The chart: "Estimated tokens" across, "Tokens used" up, on the same scale from 50k to 5M or as far as the Tasks need; a dashed line, a shaded band, and the words "Used more than estimated" and "Used less" in the corners.
+- Picking a range or a Project filter with no Task of the picked Pipeline goes back to "Every Pipeline"; a Pipeline no longer there is "Removed Pipeline".
+- The chart: "Estimated tokens" across, "Tokens used" up, on the same scale from 50k to 5M or as far as the Tasks need; a dashed line, a shaded band, and the words "Used more than estimated" and "Used less" in the corners. A Task that used no tokens stands on its floor.
 - Under it: "The dashed line is "as estimated"; the shaded band is half to double."
 - It is one tab stop: Left and Right go through the Tasks from the smallest estimate, Home and End to the first and last.
 - The picked Task is ringed and shown in a side panel, under the chart on a narrow page: its title, "4.6 times its estimate" ("As estimated" at 1), Estimated, Used, where the estimate came from, its Pipeline, and **Open the Task**.

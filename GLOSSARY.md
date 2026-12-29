@@ -1347,7 +1347,7 @@ A Pipeline's flow drawn from many Tasks' runs, in Stats' section Pipelines: a St
 _Avoid_: Heatmap, bottlenecks, Pipeline stats
 
 **Estimates against tokens used**:
-The block of Stats' Tokens and cost that sets each done Task's Usage estimate, as kept at its latest Start, against the tokens its Stage runs used since, and says whether the estimates are about right, too low or too high. Not built yet. See [2.11.2](docs/spec/2.11.2-tokens-and-cost.md#estimates-against-tokens-used).
+The block of Stats' Tokens and cost that sets each done Task's Usage estimate, as kept at its latest Start, against the tokens its Stage runs used since, and says whether the estimates are about right, too low or too high. See [2.11.2](docs/spec/2.11.2-tokens-and-cost.md#estimates-against-tokens-used).
 _Avoid_: Accuracy, forecast, estimate against actual
 
 **Stage retry**:

@@ -486,3 +486,84 @@
   border-radius: 2px;
   box-shadow: none;
 }
+
+/* Dots on two axes. */
+.chart-dot-swatch {
+  flex: none;
+}
+
+.chart-dot-disc {
+  fill: var(--chart-2);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.chart-dot-diamond {
+  fill: var(--surface);
+  stroke: var(--chart-5);
+  stroke-width: 2.2;
+}
+
+.dots-chart {
+  min-width: 0;
+  border-radius: var(--radius-sm);
+}
+
+.dots-chart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.dots-chart svg {
+  display: block;
+  max-width: 100%;
+}
+
+.dots-chart > .chart-quiet {
+  margin: 2px 0 0 4px;
+}
+
+.dots-chart text {
+  fill: var(--fg-2);
+  font: 400 11px/1 var(--font-sans);
+}
+
+.dots-chart .dots-chart-side {
+  font: 500 12px/1 var(--font-sans);
+}
+
+.dots-chart-band {
+  fill: color-mix(in oklab, var(--success) 13%, transparent);
+}
+
+.dots-chart-grid {
+  fill: none;
+  stroke: var(--chart-grid);
+}
+
+.dots-chart-equal {
+  fill: none;
+  stroke: var(--fg-2);
+  stroke-dasharray: 5 4;
+}
+
+.dots-chart-around {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/* The arrow keys go on from a pressed dot, which the ring marks. */
+.dots-chart-dot {
+  outline: none;
+  cursor: pointer;
+}
+
+.dots-chart-picked {
+  pointer-events: none;
+}
+
+.dots-chart-ring {
+  fill: none;
+  stroke: var(--fg-1);
+  stroke-width: 2;
+}

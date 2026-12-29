@@ -41,6 +41,17 @@ export interface StartedStageRun {
   readonly retry: boolean;
 }
 
+/** A Task and the moment its runs count from. */
+export interface TaskStart {
+  readonly taskId: string;
+  readonly since: Date;
+}
+
+export interface TaskTokens {
+  readonly taskId: string;
+  readonly tokens: StageTokens;
+}
+
 /** An Agent Stage run that ran at some time in a range, with what its session ran on. */
 export interface RanAgentStageRun {
   readonly engineId: string;
@@ -176,6 +187,9 @@ export abstract class StageRunRepository {
    * run started before `since`.
    */
   abstract startedSince(since: Date): Promise<readonly StartedStageRun[]>;
+
+  /** The tokens of each Task's runs started at or after its `since`; a Task with none is left out. */
+  abstract tokensSince(starts: readonly TaskStart[]): Promise<readonly TaskTokens[]>;
 
   /**
    * Every Agent Stage run, of any Task, that ran at some time between `from` and `to`: started

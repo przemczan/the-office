@@ -2,23 +2,28 @@ import { Controller, Get, Query } from "@nestjs/common";
 import {
   basicStatsQuerySchema,
   fullStatsQuerySchema,
+  statsEstimatesQuerySchema,
   systemHealthQuerySchema,
   type BasicStats as BasicStatsResponse,
   type BasicStatsQuery,
   type FullStats as FullStatsResponse,
   type FullStatsQuery,
   type FilesSpacesHealth as FilesSpacesHealthResponse,
+  type StatsEstimates as StatsEstimatesResponse,
+  type StatsEstimatesQuery,
   type SystemHealth as SystemHealthResponse,
   type SystemHealthQuery,
 } from "@the-office/contracts";
 import { ContractPipe } from "../../../../platform/http/contract-pipe.js";
 import { BasicStats } from "../../application/basic-stats.js";
+import { EstimatesAgainstUsed } from "../../application/estimates-against-used.js";
 import { FullStats } from "../../application/full-stats.js";
 import { GrafanaCheck } from "../../application/grafana-check.js";
 import { SystemHealth } from "../../application/system-health.js";
 import { FilesSpacesHealth } from "../../ports/files-spaces-health.js";
 import {
   toBasicStatsResponse,
+  toEstimatesResponse,
   toFilesSpacesHealthResponse,
   toFullStatsResponse,
   toSystemHealthResponse,
@@ -29,6 +34,7 @@ export class StatsController {
   constructor(
     private readonly basicStats: BasicStats,
     private readonly fullStats: FullStats,
+    private readonly estimatesAgainstUsed: EstimatesAgainstUsed,
     private readonly grafanaCheck: GrafanaCheck,
     private readonly systemHealth: SystemHealth,
     private readonly filesSpacesHealth: FilesSpacesHealth,
@@ -51,6 +57,14 @@ export class StatsController {
     @Query(new ContractPipe(fullStatsQuerySchema)) { range, split, project }: FullStatsQuery,
   ): Promise<FullStatsResponse> {
     return toFullStatsResponse(await this.fullStats.read({ range, split }, project));
+  }
+
+  /** Each done Task's estimated tokens against those it used, narrowed by the Project filter. */
+  @Get("estimates")
+  async readEstimates(
+    @Query(new ContractPipe(statsEstimatesQuerySchema)) { range, project }: StatsEstimatesQuery,
+  ): Promise<StatsEstimatesResponse> {
+    return toEstimatesResponse(await this.estimatesAgainstUsed.read(range, project));
   }
 
   /**
