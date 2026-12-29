@@ -28,6 +28,8 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Actions feature switch**: [2.15 The Actions feature switch](2.15-actions.md#the-actions-feature-switch); [2.1.1 Project settings](2.1.1-projects.md#project-settings)
 - **Actions safety**: [6 Actions](6-permissions-and-safety.md#actions); [2.15 Leaves the workstation](2.15-actions.md#leaves-the-workstation); [2.15 In a test instance of The Office](2.15-actions.md#in-a-test-instance-of-the-office)
 - **Activity, session, activity, activity.changed**: [2.14 Activity](2.14-activity.md#activity); [2.14 Sessions](2.14-activity.md#sessions); [2.14 Activities](2.14-activity.md#activities); [2.14 Other running work](2.14-activity.md#other-running-work); [2.14 The count](2.14-activity.md#the-count); screen: [Activity](screens/activity.md#activity); [Shell › Status strip](screens/shell.md#status-strip); [5.3 Activity reads through ports of its own](5.3-modules.md#activity-reads-through-ports-of-its-own)
+- **Android emulator, Waiting for a turn, Android version, SDK folder, the emulator's guard, what an app in it reaches, `start_android_emulator`** (not built yet): [2.13.1 Android emulator](2.13.1-android-emulator.md#android-emulator); [2.13.1 A turn](2.13.1-android-emulator.md#a-turn); [2.13.1 What ends it](2.13.1-android-emulator.md#what-ends-it); [2.13.1 The Android version](2.13.1-android-emulator.md#the-android-version); [2.13.1 What an app in it reaches](2.13.1-android-emulator.md#what-an-app-in-it-reaches); [2.13.1 The guard](2.13.1-android-emulator.md#the-guard); [6 Android emulators](6-permissions-and-safety.md#android-emulators); screens: [Task page › The Android emulator](screens/task-page.md#the-android-emulator), [Project page › Android emulator](screens/project-page.md#android-emulator), [Settings › Office limits](screens/settings.md#office-limits)
+- **Android emulator's screen, Watch the screen, screenshots and recordings of it** (not the Live view, not built yet): [2.13.1 Its screen](2.13.1-android-emulator.md#its-screen); [2.13.1 Screenshots and recordings](2.13.1-android-emulator.md#screenshots-and-recordings); screen: [Task page › The Android emulator](screens/task-page.md#the-android-emulator)
 - **Android phone over USB, adb connect, adb serial**: [2.13 Android phone over USB](2.13-connected-devices.md#android-phone-over-usb); screen: [Task page › Devices](screens/task-page.md#devices)
 - **Android phone over wireless debugging, adb pair, pairing code, pairing port**: [2.13 Android phone over wireless debugging](2.13-connected-devices.md#android-phone-over-wireless-debugging); [2.13 The run environment's network](2.13-connected-devices.md#the-run-environments-network); [6 Connected devices](6-permissions-and-safety.md#connected-devices); screen: [Task page › Devices](screens/task-page.md#devices)
 - **adb key**: [2.13 The adb key](2.13-connected-devices.md#the-adb-key); [6 Connected devices](6-permissions-and-safety.md#connected-devices)
@@ -491,6 +493,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.11.4 Pipeline heat](2.11.4-pipeline-heat.md): which Stage of a Pipeline goes wrong most, over many Tasks.
 - [2.12 Test instances](2.12-test-instances.md): test targets and their kinds, what runs before the entry point and what The Office sets, the Proposal that writes them, test instances, their states, the proxy, Build to install files, Install on a device, safety, limits.
 - [2.13 Connected devices](2.13-connected-devices.md): a device connected to a Task's run environment over USB through the browser or over Android wireless debugging, one to one Task, Project devices (at rest and in use, pairing one, over USB, one environment at a time, lent to a Task, removing one), the relay and the Office device helper, states and lifecycle, what the image needs, the adb key, pairing a phone over wireless debugging, the run environment's network, what Agents see, who connects.
+  - [2.13.1 Android emulator](2.13.1-android-emulator.md): a clean Android phone The Office runs for one Task, who starts one, a turn, what ends it, the Android version, the way in, what an app in it reaches, the guard, its screen, the Agent's tools (not built yet).
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
 - [2.15 Actions](2.15-actions.md): Action and its kinds, Leaves the workstation, what it runs from, Action runs, where they run, what The Office sets, their states, log and history, when a run stops, limits, who starts and who defines Actions, the feature switch.
 - [2.16 Page bridge](2.16-page-bridge.md): Page bridge and Shared tab, which Thread, starting and stopping, the reconnect window, how a share ends, the Thread's lines, the tools that read the tab, operate access and its tools, lists and caps, one request at a time, what a page never sends, untrusted page content.
@@ -799,6 +802,13 @@ Where each default lives, by page:
   - [The adb key's size](2.13-connected-devices.md#the-adb-keys-size)
   - [A dropped relay socket](2.13-connected-devices.md#a-dropped-relay-socket)
   - [Browsers supported](2.13-connected-devices.md#browsers-supported)
+- 2.13.1 Android emulator
+  - [Android emulators at once](2.13.1-android-emulator.md#android-emulators-at-once)
+  - [Idle time](2.13.1-android-emulator.md#idle-time)
+  - [Its size](2.13.1-android-emulator.md#its-size)
+  - [How long it may take](2.13.1-android-emulator.md#how-long-it-may-take)
+  - [The screen's pictures](2.13.1-android-emulator.md#the-screens-pictures)
+  - [Implementation notes](2.13.1-android-emulator.md#implementation-notes)
 - 2.15 Actions
   - [Actions at once](2.15-actions.md#actions-at-once)
   - [An Action's time limit](2.15-actions.md#an-actions-time-limit)

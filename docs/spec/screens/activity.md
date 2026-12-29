@@ -39,7 +39,7 @@ Covers: the Activity panel, its Sessions section by person or by subject, a sess
   - **Background runs**: a tool's on the Tool shelf, with no Project chip.
   - **CI runs**.
   - **Off-board Tasks and environment checks**: Onboarding runs, Run environment set-ups and environment checks.
-  - **Connected devices**.
+  - **Connected devices**; not built yet, an Android emulator among them, amber while Waiting for a turn, with its place under it ("2nd in line").
   - **Stalled Tasks**: Tasks whose Stage failed or was stopped, never an Off-board Task.
 - Each kind of [Activity item](../2.14-activity.md#other-running-work) is in exactly one group; in each, the newest by when it entered its state comes first.
 - An item is a card named "<state>: <title>": the title, a link to where it lives; the Project chip; the state as a badge; an Off-board Task's kind ("Onboarding run" or "Run environment set-up").

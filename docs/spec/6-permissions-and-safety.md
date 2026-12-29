@@ -1,6 +1,6 @@
 # 6 Permissions and safety
 
-Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, Installed apps by Agents, Tool shelf by Agents (giving a tool access, a Thread a tool started), no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space and a tool's secrets among them), owner-only files, Secret variables, test instances, Connected devices and Project devices, the page bridge, Actions, CI logs, build rules, Authority by role.
+Covers: threat models, the web app's pages (security headers, Content-Security-Policy), stored hashes, the two layers, language servers, Authority (Hard switches, MCP tools), the trust anchor, the destructive cap, the user's alone (stopping a person's answer, deleting a chat Thread, declining a Proposal, connecting and pairing devices), tool areas, Project settings by Agents, Publish a branch by Agents, Git state by Agents, the Files space by Agents, Installed apps by Agents, Tool shelf by Agents (giving a tool access, a Thread a tool started), no bypass, refusals, default profiles, what a record made in a Thread links to, reading records, a person's Office tools, Consultations' permissions and their one exception (the run environment definition), chats, the Caretaker with Allow changes on, secrets (storage credentials of a Files space and a tool's secrets among them), owner-only files, Secret variables, test instances, Connected devices, Project devices and Android emulators, the page bridge, Actions, CI logs, build rules, Authority by role.
 
 ## Threat model
 
@@ -168,7 +168,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - **Switching Allow changes off:** it stops the Caretaker's answer under way, and stopping a person's answer isn't an Agent's call ([2.4.1](2.4.1-threads.md#allow-changes), [2.4.5](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread)).
 - **Applying or declining a Proposal:** a Proposal is a person's call put to the user, so it stays the user's own click on its card, whatever the Authority; `answer_decision` never answers one ([A person's Office tools](#a-persons-office-tools)).
 - **Sharing a tab with a Thread, and stopping it:** a share shows a person the user's own page, so it starts only with the user's click in the tab, and an Agent never starts or stops one ([Page bridge](#page-bridge), [2.16](2.16-page-bridge.md#starting-and-stopping)).
-- **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)).
+- **Connecting a device to a Task, adding a Project device and pairing one:** over USB the browser's own device picker asks the user, and over wireless debugging the user types the pairing code from the phone, which never goes into a record or a log ([Connected devices](#connected-devices)); an Agent lends a Project device instead ([2.13](2.13-connected-devices.md#lent-to-a-task)), or starts an [Android emulator](#android-emulators), which is nobody's phone.
 - **Ticking a statement on a Done Task's Check yourself list:** a tick is the user's word that they checked what no Agent could, so an Agent's would say nothing ([2.1.3](2.1.3-tasks.md#check-yourself)).
 - **Confirming a Routine:** nobody plans its Tasks after that, so the user's one Confirm stands for each of them ([2.20](2.20-routines.md#confirming)).
 - **Publish on a Routine's Ready to publish card:** it lets the work leave the workstation, so no Agent continues there, whatever its Authority ([2.20](2.20-routines.md#the-wait-before-publishing)).
@@ -204,7 +204,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   | People and Roles | Change Roles (a Hard switch, trust anchor); Memory and Avatar |
   | Library | Skills; MCP servers (their Secret values in the trust anchor); Pipelines and Stage templates; Prompt templates |
   | Office settings | Office settings; `post_link_card`, `show_office_status` (single tools, Allowed or Never) |
-  | Test instances and devices | Test instances; Project devices |
+  | Test instances and devices | Test instances; Project devices; Android emulators (not built yet) |
   | Page bridge | Read the page; Operate the page |
   | Files space | Read files; Write files (in the work's places · elsewhere) ([The Files space by Agents](#the-files-space-by-agents)) |
   | Installed apps | Look at apps; Operate apps; Any command; Propose commands and Notes ([Installed apps by Agents](#installed-apps-by-agents)) |
@@ -558,6 +558,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - a tool's reading of an Installed app, in Shelf tools ([2.19.1](2.19.1-tool-access.md#in-a-test-instance));
   - a tool's question to a person, in Shelf tools, and its Start ([2.19.1](2.19.1-tool-access.md#in-a-test-instance));
+  - not built yet: starting an Android emulator, in Devices ([2.13.1](2.13.1-android-emulator.md#in-a-test-instance-of-the-office));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.
@@ -584,6 +585,20 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - multicast (`224.0.0.0/4`, `ff00::/8`);
   - link-local (`169.254.0.0/16`, `fe80::/10`);
   - an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`), weighed as its IPv4 one.
+
+## Android emulators
+
+> **Not built yet.**
+
+- An [Android emulator](2.13.1-android-emulator.md) runs an app an Agent wrote on the workstation itself, outside the run environment, so it is kept from everything there:
+  - the app reaches the internet and its Task's run environment, never the workstation or the local network ([2.13.1](2.13.1-android-emulator.md#what-an-app-in-it-reaches));
+  - its guard is tested at each start, and an emulator whose guard doesn't hold isn't started ([2.13.1](2.13.1-android-emulator.md#the-guard));
+  - its process sees neither the Office data directory nor The Office's environment, and holds no Linux capability ([2.13.1](2.13.1-android-emulator.md#what-its-process-sees)).
+- It listens on no port: its Task's commands reach it through The Office alone, and no other Task's do ([2.13.1](2.13.1-android-emulator.md#the-way-in)).
+- A run environment gets no `/dev/kvm` and no device for it.
+- An Agent starts one, shuts it down and records its screen for the Task whose Stage it works, no other.
+- Its screen is watched by signed-in users alone, and takes no click or key from them ([2.13.1](2.13.1-android-emulator.md#its-screen)).
+- What an app sends to the internet isn't held back or read: it can send out what its Task's Agent gave it, as a command in the run environment can.
 
 ## Page bridge
 
@@ -692,6 +707,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 | Office settings › `show_office_status` | Never | Never | Never | Never | Never | Allowed | Never |
 | **Test instances and devices** › Test instances | Never | Allowed | Allowed | Allowed | Allowed | Never | Ask me |
 | Test instances and devices › Project devices | Never | Ask me | Never | Never | Ask me | Never | Ask me |
+| Test instances and devices › Android emulators (not built yet) | Never | Allowed | Allowed | Allowed | Allowed | Never | Ask me |
 | **Page bridge** › Read the page | Never | Never | Never | Never | Never | Never | Never |
 | Page bridge › Operate the page | Never | Never | Never | Never | Never | Never | Never |
 | **Files space** › Read files | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Ask me |

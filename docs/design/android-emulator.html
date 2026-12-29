@@ -1,0 +1,3714 @@
+<!doctype html>
+<html lang="en" data-palette="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Android emulator · The Office design</title>
+    <style>
+      /* Tokens and shared pieces as tool-shelf.html draws them */
+
+      :root {
+        --ember-50: #fff2ed;
+        --ember-300: #ff9370;
+        --ember-500: #f23d0f;
+        --ember-600: #d4300a;
+        --ember-700: #9e2406;
+        --flare-300: #ffc266;
+        --white: #ffffff;
+        --gray-25: #fafaf9;
+        --gray-50: #f4f4f2;
+        --gray-100: #e9e9e6;
+        --gray-150: #dededa;
+        --gray-200: #d1d1cc;
+        --gray-300: #b1b1ab;
+        --gray-400: #8a8a84;
+        --gray-500: #6b6b66;
+        --gray-600: #50504c;
+        --gray-700: #3a3a37;
+        --gray-800: #262624;
+        --gray-850: #1f1f1d;
+        --gray-900: #181817;
+        --gray-950: #0f0f0e;
+        --green-50: #edf8f1;
+        --green-100: #d5f0df;
+        --green-500: #1e9e57;
+        --green-700: #106a3b;
+        --amber-50: #fff8e6;
+        --amber-100: #ffedc2;
+        --amber-500: #e5a00d;
+        --amber-700: #865b05;
+        --red-50: #fdeef0;
+        --red-100: #fad9dd;
+        --red-500: #c8102e;
+        --red-700: #8e0b20;
+        --blue-50: #eef3fd;
+        --blue-100: #dae5fa;
+        --blue-500: #2f6bdb;
+        --blue-700: #1d4699;
+
+        --bg: var(--gray-50);
+        --surface: var(--white);
+        --surface-raised: var(--white);
+        --surface-sunken: var(--gray-50);
+        --surface-hover: var(--gray-25);
+        --surface-selected: var(--ember-50);
+        --fg-1: var(--gray-950);
+        --fg-2: var(--gray-600);
+        --fg-3: var(--gray-500);
+        --fg-disabled: var(--gray-300);
+        --border: var(--gray-150);
+        --border-subtle: var(--gray-100);
+        --border-strong: var(--gray-200);
+        --accent: var(--ember-500);
+        --accent-hover: var(--ember-600);
+        --accent-subtle: var(--ember-50);
+        --accent-subtle-fg: var(--ember-700);
+        --control-hover: var(--gray-50);
+        --control-press: var(--gray-100);
+        --switch-off: var(--gray-200);
+        --success: var(--green-500);
+        --success-subtle: var(--green-50);
+        --success-fg: var(--green-700);
+        --success-border: var(--green-100);
+        --warning: var(--amber-500);
+        --warning-subtle: var(--amber-50);
+        --warning-fg: var(--amber-700);
+        --warning-border: var(--amber-100);
+        --danger: var(--red-500);
+        --danger-subtle: var(--red-50);
+        --danger-fg: var(--red-700);
+        --danger-border: var(--red-100);
+        --info: var(--blue-500);
+        --info-subtle: var(--blue-50);
+        --info-fg: var(--blue-700);
+        --info-border: var(--blue-100);
+        --neutral-subtle: var(--gray-50);
+        --neutral-fg: var(--gray-600);
+        --neutral-border: var(--gray-150);
+        --backdrop: rgba(15, 15, 14, 0.36);
+        --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ember-500) 30%, transparent);
+
+        --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --text-2xs: 11px;
+        --text-xs: 12px;
+        --text-sm: 13px;
+        --text-md: 14px;
+        --text-lg: 16px;
+        --type-body: 400 var(--text-md) / 1.5 var(--font-sans);
+        --type-body-sm: 400 var(--text-sm) / 1.45 var(--font-sans);
+        --type-caption: 400 var(--text-xs) / 1.4 var(--font-sans);
+        --type-label: 500 var(--text-sm) / 1.3 var(--font-sans);
+        --type-card-title: 600 var(--text-md) / 1.4 var(--font-sans);
+        --type-section-title: 600 var(--text-lg) / 1.3 var(--font-sans);
+        --type-overline: 500 var(--text-2xs) / 1.2 var(--font-mono);
+        --type-mono-sm: 400 var(--text-xs) / 1.6 var(--font-mono);
+        --tracking-caps: 0.06em;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-card: 10px;
+        --radius-full: 999px;
+        --radius-control: var(--radius-md);
+        --control-sm: 28px;
+        --control-md: 32px;
+
+        --shadow-1: 0 1px 2px rgba(16, 16, 15, 0.06);
+        --shadow-2: 0 4px 12px -2px rgba(16, 16, 15, 0.08), 0 1px 3px rgba(16, 16, 15, 0.05);
+        --shadow-3: 0 16px 40px -8px rgba(16, 16, 15, 0.18), 0 2px 6px rgba(16, 16, 15, 0.06);
+        --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --duration-fast: 120ms;
+        --duration-base: 180ms;
+      }
+      :root[data-palette="dark"] {
+        --bg: var(--gray-950);
+        --surface: var(--gray-900);
+        --surface-raised: var(--gray-850);
+        --surface-sunken: var(--gray-950);
+        --surface-hover: var(--gray-850);
+        --surface-selected: color-mix(in oklab, var(--ember-500) 12%, var(--gray-900));
+        --fg-1: var(--gray-50);
+        --fg-2: var(--gray-300);
+        --fg-3: var(--gray-400);
+        --fg-disabled: var(--gray-600);
+        --border: var(--gray-800);
+        --border-subtle: var(--gray-850);
+        --border-strong: var(--gray-700);
+        --accent-subtle: color-mix(in oklab, var(--ember-500) 16%, transparent);
+        --accent-subtle-fg: var(--ember-300);
+        --control-hover: var(--gray-850);
+        --control-press: var(--gray-800);
+        --switch-off: var(--gray-700);
+        --success-subtle: color-mix(in oklab, var(--green-500) 16%, transparent);
+        --success-fg: #6fd69b;
+        --success-border: color-mix(in oklab, var(--green-500) 30%, transparent);
+        --warning-subtle: color-mix(in oklab, var(--amber-500) 16%, transparent);
+        --warning-fg: var(--flare-300);
+        --warning-border: color-mix(in oklab, var(--amber-500) 30%, transparent);
+        --danger-subtle: color-mix(in oklab, var(--red-500) 20%, transparent);
+        --danger-fg: #ff8a97;
+        --danger-border: color-mix(in oklab, var(--red-500) 36%, transparent);
+        --info-subtle: color-mix(in oklab, var(--blue-500) 18%, transparent);
+        --info-fg: #93b5f5;
+        --info-border: color-mix(in oklab, var(--blue-500) 34%, transparent);
+        --neutral-subtle: var(--gray-850);
+        --neutral-fg: var(--gray-300);
+        --neutral-border: var(--gray-700);
+        --backdrop: rgba(0, 0, 0, 0.56);
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+        --shadow-3: 0 16px 40px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg-1);
+        font: var(--type-body);
+        -webkit-font-smoothing: antialiased;
+      }
+      code {
+        font-family: var(--font-mono);
+        font-size: 0.93em;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      a {
+        color: var(--accent-subtle-fg);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+      }
+      :focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .i {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .i.s12 {
+        width: 12px;
+        height: 12px;
+      }
+      .trunc {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .doc {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 28px 28px 72px;
+      }
+      .doc-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .overline {
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .doc-head h1 {
+        margin: 6px 0 4px;
+        font: 600 22px/1.25 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .doc-head p {
+        margin: 0;
+        max-width: 84ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .doc-control {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .doc-control-label {
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .views {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 4px 0 2px;
+        border-bottom: 1px solid var(--border);
+        background: color-mix(in oklab, var(--bg) 92%, transparent);
+        backdrop-filter: blur(6px);
+      }
+      .views button {
+        position: relative;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        height: 36px;
+        padding: 0 11px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .views button:hover {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"] {
+        color: var(--fg-1);
+      }
+      .views button[aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -3px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .views .num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 var(--text-2xs) / 1 var(--font-sans);
+        color: var(--fg-3);
+      }
+      .views .notes-tab {
+        margin-left: auto;
+      }
+      .view {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .stage-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-lg);
+        background: var(--surface-sunken);
+      }
+      .stage-bar .doc-control-label {
+        font-weight: 500;
+      }
+      .stage-caption {
+        flex: 1 1 360px;
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stage-caption b {
+        color: var(--fg-2);
+        font-weight: 600;
+      }
+      .frame-label {
+        margin: 6px 0 -6px;
+        font: var(--type-overline);
+        letter-spacing: var(--tracking-caps);
+        text-transform: uppercase;
+        color: var(--fg-3);
+      }
+      .seg {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        min-height: var(--control-sm);
+        padding: 2px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+      }
+      .seg button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 22px;
+        padding: 0 10px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: transparent;
+        color: var(--fg-2);
+        font: 500 12px/1 var(--font-sans);
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--fg-1);
+        box-shadow:
+          var(--shadow-1),
+          0 0 0 1px var(--border);
+      }
+      .btn {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: var(--control-sm);
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        font: 500 var(--text-sm) / 1 var(--font-sans);
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background var(--duration-fast) var(--ease-out),
+          border-color var(--duration-fast) var(--ease-out);
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: var(--white);
+      }
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+      .btn-secondary {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--fg-1);
+        box-shadow: var(--shadow-1);
+      }
+      .btn-secondary:hover {
+        background: var(--control-hover);
+      }
+      .btn[aria-disabled="true"] {
+        border-color: var(--border);
+        background: var(--surface-sunken);
+        color: var(--fg-disabled);
+        box-shadow: none;
+        cursor: not-allowed;
+      }
+      .icon-btn {
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: var(--control-sm);
+        height: var(--control-sm);
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--fg-2);
+        cursor: pointer;
+      }
+      .icon-btn:hover {
+        background: var(--control-hover);
+        color: var(--fg-1);
+      }
+      .icon-btn[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        background: transparent;
+        cursor: not-allowed;
+      }
+      .badge {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        height: 20px;
+        padding: 0 6px;
+        border: 1px solid var(--neutral-border);
+        border-radius: var(--radius-sm);
+        background: var(--neutral-subtle);
+        color: var(--neutral-fg);
+        font: 500 var(--text-2xs) / 1 var(--font-sans);
+        white-space: nowrap;
+      }
+      .badge-info {
+        border-color: var(--info-border);
+        background: var(--info-subtle);
+        color: var(--info-fg);
+      }
+      .badge-success {
+        border-color: var(--success-border);
+        background: var(--success-subtle);
+        color: var(--success-fg);
+      }
+      .badge-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+        color: var(--warning-fg);
+      }
+      .badge-danger {
+        border-color: var(--danger-border);
+        background: var(--danger-subtle);
+        color: var(--danger-fg);
+      }
+      .spinner {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+        border-top-color: currentColor;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation: none;
+        }
+      }
+      .alert {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--info-border);
+        border-radius: var(--radius-md);
+        background: var(--info-subtle);
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .alert > .i {
+        margin-top: 2px;
+        color: var(--info-fg);
+      }
+      .alert b {
+        display: block;
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .alert-warning {
+        border-color: var(--warning-border);
+        background: var(--warning-subtle);
+      }
+      .alert-warning > .i {
+        color: var(--warning-fg);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .field-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .hint {
+        margin: 0;
+        font: var(--type-caption);
+        color: var(--fg-3);
+      }
+      .hint.error {
+        color: var(--danger-fg);
+      }
+      .select {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+        height: var(--control-md);
+        padding: 0 10px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+        color: var(--fg-1);
+        font: 400 var(--text-sm) / 1 var(--font-sans);
+      }
+      .select {
+        cursor: pointer;
+        text-align: left;
+      }
+      .select .chev {
+        margin-left: auto;
+        color: var(--fg-3);
+      }
+      .select.open {
+        border-color: var(--accent);
+        box-shadow: var(--focus-ring);
+      }
+      .check input {
+        margin: 2px 0 0;
+        accent-color: var(--accent);
+      }
+      .check {
+        display: grid;
+        grid-template-columns: 18px minmax(0, 1fr);
+        gap: 4px 10px;
+        cursor: pointer;
+      }
+      .check b {
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .check .hint {
+        grid-column: 2;
+      }
+      .page {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 14px 18px 22px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--bg);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+        min-height: 44px;
+        padding: 8px 10px 8px 14px;
+        border-bottom: 1px solid var(--border);
+        font: var(--type-card-title);
+      }
+      .card-head > .i {
+        color: var(--fg-3);
+      }
+      .card-head .count {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .card-head .head-tools {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        align-items: center;
+        margin-left: auto;
+      }
+      .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px 14px;
+      }
+      .card-foot {
+        margin: 0;
+        padding: 9px 14px;
+        border-top: 1px solid var(--border-subtle);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .dialog {
+        display: flex;
+        flex-direction: column;
+        width: min(720px, 100%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        overflow: hidden;
+        min-width: 0;
+      }
+      .dialog-head {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 12px 12px 18px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dialog-head h3 {
+        display: flex;
+        flex: 1;
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+        margin: 0;
+        font: var(--type-section-title);
+      }
+      .dialog-body {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 18px;
+      }
+      .dialog-bar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 14px;
+        border-top: 1px solid var(--border);
+      }
+      .dialog-bar .spacer {
+        flex: 1;
+      }
+      .log {
+        margin: 0;
+        padding: 10px 0 18px;
+        font: var(--type-mono-sm);
+        color: var(--fg-1);
+      }
+      .notes {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+      .note-card {
+        padding: 16px 18px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        min-width: 0;
+      }
+      .note-card.wide {
+        grid-column: 1 / -1;
+      }
+      .note-card h2 {
+        margin: 0 0 10px;
+        font: var(--type-card-title);
+      }
+      .note-card h3 {
+        margin: 16px 0 8px;
+        font: var(--type-label);
+        font-weight: 600;
+      }
+      .note-card p {
+        margin: 0 0 8px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 90ch;
+      }
+      .note-card ul,
+      .note-card ol {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin: 0;
+        padding-left: 18px;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .note-card li::marker {
+        color: var(--fg-3);
+      }
+      .note-card b {
+        color: var(--fg-1);
+      }
+      .toasts {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: min(400px, calc(100vw - 40px));
+      }
+      .toast {
+        display: flex;
+        gap: 10px;
+        padding: 12px 12px 12px 14px;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--success);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        animation: toast-in var(--duration-base) var(--ease-out);
+      }
+      .toast .i {
+        margin-top: 2px;
+        color: var(--success-fg);
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      :root {
+        --sidebar-bg: var(--white);
+        --sidebar-fg: var(--gray-600);
+        --sidebar-active-bg: var(--gray-50);
+        --sidebar-active-fg: var(--gray-950);
+        --mark-body: var(--gray-950);
+        --mark-openings: var(--white);
+        --tool-mix: var(--white);
+        --tool-ink: var(--gray-950);
+      }
+      :root[data-palette="dark"] {
+        --sidebar-bg: #161615;
+        --sidebar-fg: var(--gray-300);
+        --sidebar-active-bg: #242422;
+        --sidebar-active-fg: #e6e6e2;
+        --mark-body: var(--gray-50);
+        --mark-openings: var(--gray-950);
+        --tool-mix: var(--gray-900);
+        --tool-ink: var(--white);
+      }
+      .doc {
+        max-width: 1496px;
+      }
+      .doc-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+      }
+      .stage-bar {
+        align-items: flex-start;
+      }
+      .stage-bar .seg {
+        flex: 0 1 auto;
+      }
+      .link {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accent-subtle-fg);
+        font: inherit;
+        text-align: left;
+        text-decoration: underline;
+        text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+        text-underline-offset: 2px;
+        cursor: pointer;
+      }
+      .small {
+        font: var(--type-caption);
+        color: var(--fg-3);
+        margin: 0;
+      }
+      .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+      }
+      .fit {
+        container: shell / inline-size;
+        width: 100%;
+        min-width: 0;
+        margin: 0 auto;
+      }
+      .fit.w900 {
+        max-width: 900px;
+      }
+      .fit.w390 {
+        max-width: 390px;
+      }
+      .shell {
+        position: relative;
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        min-height: 780px;
+        overflow: hidden;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        background: var(--bg);
+        box-shadow: var(--shadow-2);
+      }
+      .rail {
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 8px;
+        border-right: 1px solid var(--border);
+        background: var(--sidebar-bg);
+      }
+      .rail-mark {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        height: 30px;
+        margin: 0 0 12px 8px;
+        font: 700 18px/1 var(--font-sans);
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+      .rail-mark .the {
+        font-weight: 300;
+        color: var(--fg-3);
+      }
+      .rail-item {
+        position: relative;
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 12px;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 9px;
+        color: var(--sidebar-fg);
+        font: 500 13px/1.4 var(--font-sans);
+        white-space: nowrap;
+      }
+      .rail-item.on {
+        background: var(--sidebar-active-bg);
+        color: var(--sidebar-active-fg);
+      }
+      .rail-item.on::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        top: 10px;
+        width: 3px;
+        height: 16px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .rail-item .i {
+        width: 18px;
+        height: 18px;
+      }
+      .rail-gap {
+        flex: 1;
+      }
+      .main {
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .topbar {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 12px 0 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .topbar h2 {
+        margin: 0;
+        font: 600 15px/1.3 var(--font-sans);
+        white-space: nowrap;
+      }
+      .topbar .fake-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 210px;
+        height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .topbar .face {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--neutral-subtle);
+        border: 1px solid var(--neutral-border);
+        font: 600 11px/1 var(--font-sans);
+        color: var(--fg-2);
+      }
+      .topbar .back {
+        display: none;
+        margin-left: -6px;
+      }
+      .content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        padding: 18px 20px 24px;
+      }
+      .content.tool-open {
+        gap: 0;
+        padding: 0;
+      }
+      .tabbar {
+        display: none;
+      }
+      .empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 56px 24px 52px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        text-align: center;
+      }
+      .empty h3 {
+        margin: 6px 0 0;
+        font: 600 17px/1.35 var(--font-sans);
+      }
+      .empty p {
+        margin: 0;
+        max-width: 56ch;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .empty .button-row {
+        justify-content: center;
+        margin-top: 6px;
+      }
+      .tabs {
+        display: flex;
+        flex: none;
+        gap: 2px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .tab {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        height: 36px;
+        padding: 0 10px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+      .tab:hover,
+      .tab.on {
+        color: var(--fg-1);
+      }
+      .tab.on::after {
+        content: "";
+        position: absolute;
+        right: 8px;
+        bottom: -1px;
+        left: 8px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+      }
+      .tab .count {
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
+        background: var(--warning-subtle);
+        border: 1px solid var(--warning-border);
+        color: var(--warning-fg);
+        font: 600 10px/14px var(--font-sans);
+        text-align: center;
+      }
+      .over {
+        position: relative;
+        z-index: 5;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 54px 20px 28px;
+        background: var(--backdrop);
+      }
+      .shell > .rail {
+        grid-column: 1;
+      }
+      .shell > .main {
+        grid-column: 2;
+      }
+      .over .dialog.wide {
+        width: min(1000px, 100%);
+      }
+      :where(.over .dialog-body) p {
+        margin: 0;
+      }
+      .says {
+        display: block;
+        margin-top: 6px;
+        padding-left: 10px;
+        border-left: 2px solid var(--border-strong);
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .says i {
+        font-style: normal;
+        font-weight: 600;
+      }
+      .already {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .code {
+        margin: 0;
+        padding: 14px 16px;
+        overflow: auto;
+        font: var(--type-mono-sm);
+        color: var(--fg-1);
+        white-space: pre;
+      }
+      .record {
+        display: grid;
+        grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+        min-height: 460px;
+      }
+      .meter {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--border-subtle);
+        overflow: hidden;
+      }
+      .meter span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--info);
+      }
+
+      @container shell (max-width: 1000px) {
+        .shell {
+          grid-template-columns: 56px minmax(0, 1fr);
+        }
+        .rail {
+          align-items: center;
+        }
+        .rail-mark {
+          margin-left: 0;
+        }
+        .rail-mark span,
+        .rail-item span {
+          display: none;
+        }
+        .rail-item {
+          width: 40px;
+          justify-content: center;
+          padding: 0;
+        }
+        .record {
+          grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+        }
+      }
+      @container shell (max-width: 600px) {
+        .shell {
+          grid-template-columns: minmax(0, 1fr);
+          min-height: 800px;
+          border-radius: 22px;
+        }
+        .rail,
+        .topbar .fake-search,
+        .topbar .face {
+          display: none !important;
+        }
+        .shell > .main {
+          grid-column: 1;
+        }
+        .topbar {
+          padding: 0 6px 0 14px;
+        }
+        .topbar .icon-btn,
+        .dialog-head .icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+        .topbar .back {
+          display: inline-grid;
+          margin-left: -10px;
+        }
+        .content {
+          padding: 14px 14px 20px;
+        }
+        .tabbar {
+          display: grid;
+          flex: none;
+          grid-template-columns: repeat(5, 1fr);
+          height: 56px;
+          border-top: 1px solid var(--border);
+          background: var(--surface);
+        }
+        .tabbar span {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 4px;
+          color: var(--fg-3);
+          font: 500 10.5px/1 var(--font-sans);
+        }
+        .tabbar span .i {
+          width: 20px;
+          height: 20px;
+        }
+        .tabbar span.on {
+          color: var(--accent-subtle-fg);
+        }
+        .btn {
+          height: 44px;
+          font-size: 14px;
+        }
+        .select {
+          height: 44px;
+          font-size: 16px;
+        }
+        .seg button {
+          min-height: 38px;
+          padding: 0 12px;
+          font-size: 13px;
+        }
+        .tabs {
+          padding: 0 6px;
+        }
+        .tab {
+          height: 44px;
+        }
+        .record {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .over {
+          align-items: flex-end;
+          padding: 40px 0 0;
+        }
+        .over .dialog,
+        .over .dialog.wide {
+          width: 100%;
+          border-radius: 16px 16px 0 0;
+          border-width: 1px 0 0;
+        }
+        .dialog-body {
+          padding: 14px;
+        }
+        .dialog-bar {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 12px 14px 16px;
+        }
+        .dialog-bar .spacer {
+          display: none;
+        }
+        .empty {
+          padding: 36px 18px;
+        }
+      }
+      @media (max-width: 760px) {
+        .doc {
+          padding: 18px 12px 60px;
+        }
+        .notes {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .views {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .views .notes-tab {
+          margin-left: 0;
+        }
+        .stage-bar .stage-caption {
+          flex-basis: 100%;
+        }
+      }
+      .record {
+        overflow: hidden;
+      }
+      /* ---------- The Android emulator ---------- */
+      .fit {
+        --screen-w: 270px;
+        --screen-h: 600px;
+      }
+      .page-col {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        width: 100%;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .page-lead {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 80ch;
+      }
+      .with-panel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 14px;
+        align-items: start;
+      }
+      .crumb-link {
+        color: var(--fg-3);
+      }
+
+      /* the Task page */
+      .task-page {
+        display: grid;
+        flex: 1;
+        grid-template-columns: minmax(0, 1fr) 372px;
+        min-height: 0;
+      }
+      .task-record {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        padding: 18px 20px 28px;
+      }
+      .task-title {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        align-items: flex-start;
+      }
+      .task-title h1 {
+        margin: 0;
+        font: 600 20px/1.3 var(--font-sans);
+        letter-spacing: -0.01em;
+      }
+      .task-title .grow {
+        flex: 1 1 300px;
+      }
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        align-items: center;
+        margin-top: 6px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stages {
+        display: flex;
+        margin: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        list-style: none;
+      }
+      .stages li {
+        position: relative;
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .stages li::before {
+        content: "";
+        height: 4px;
+        margin-right: 6px;
+        border-radius: 4px;
+        background: var(--border-strong);
+      }
+      .stages li.done::before {
+        background: var(--success);
+      }
+      .stages li.now::before {
+        background: var(--info);
+      }
+      .stages li.now {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .stages li:last-child::before {
+        margin-right: 0;
+      }
+      .record-tabs {
+        padding: 0;
+        background: transparent;
+      }
+      .record-tabs .tab.on::after {
+        bottom: 0;
+      }
+      .fold {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .fold-head {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        align-items: center;
+        min-height: 44px;
+        padding: 7px 8px 7px 12px;
+      }
+      .fold-head > .i {
+        color: var(--fg-3);
+      }
+      .fold-head b {
+        font: var(--type-card-title);
+      }
+      .fold-head .sum {
+        min-width: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .fold-head .tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .fold-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 0 12px 14px;
+      }
+      .quiet {
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+      .with-menu {
+        position: relative;
+        display: inline-flex;
+      }
+      .menu {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        width: 312px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-3);
+      }
+      .menu.flat {
+        position: static;
+        width: 100%;
+        box-shadow: var(--shadow-1);
+      }
+      .menu-item {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: var(--radius-md);
+        background: none;
+        color: var(--fg-1);
+        font: 500 var(--text-sm) / 1.35 var(--font-sans);
+        text-align: left;
+        cursor: pointer;
+      }
+      .menu-item .i {
+        margin-top: 2px;
+        color: var(--fg-3);
+      }
+      .menu-item small {
+        display: block;
+        margin-top: 1px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .menu-item:hover {
+        background: var(--control-hover);
+      }
+      .menu-item[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        cursor: default;
+      }
+      .menu-item[aria-disabled="true"]:hover {
+        background: none;
+      }
+      .menu-item[aria-disabled="true"] .i {
+        color: var(--fg-disabled);
+      }
+      .menu-item[aria-disabled="true"] small {
+        color: var(--fg-3);
+      }
+      .menu hr {
+        width: calc(100% - 12px);
+        margin: 4px 6px;
+        border: 0;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      /* a device's row, as devices.css draws it */
+      .devices-list {
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        list-style: none;
+      }
+      .devices-list > li + li {
+        border-top: 1px solid var(--border-subtle);
+      }
+      .device {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        align-items: center;
+        padding: 10px 12px;
+      }
+      .device-main {
+        display: flex;
+        flex: 1 1 280px;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .device-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+      }
+      .device-name {
+        font: 600 var(--text-sm) / 1.3 var(--font-sans);
+      }
+      .device-line {
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .device-meta {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .device-meta code,
+      .device-line code {
+        color: var(--fg-2);
+        font: var(--type-mono-sm);
+      }
+      .device-warn {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .device-warn .i {
+        margin-top: 3px;
+        color: var(--warning-fg);
+      }
+      .device-side {
+        display: flex;
+        flex: none;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .history-head {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        align-self: flex-start;
+        padding: 2px 0;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-label);
+        cursor: pointer;
+      }
+
+      /* the emulator's screen */
+      .watch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 22px;
+        align-items: flex-start;
+        padding: 16px;
+        border-top: 1px solid var(--border-subtle);
+        background: var(--surface-sunken);
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      }
+      .watch-facts {
+        display: flex;
+        flex: 1 1 220px;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        max-width: 46ch;
+      }
+      .watch-facts p {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+      }
+      .watch-facts h4 {
+        margin: 0 0 3px;
+        font: var(--type-label);
+      }
+      .live-line {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        color: var(--fg-1);
+        font: var(--type-label);
+      }
+      .dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+      }
+      .dot.rec {
+        background: var(--danger);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .dot.off {
+        background: var(--warning);
+      }
+      .phone {
+        position: relative;
+        flex: none;
+        width: var(--screen-w);
+        height: var(--screen-h);
+        max-width: 100%;
+        overflow: hidden;
+        border-radius: 18px;
+        background: #0b1220;
+        box-shadow:
+          0 0 0 1px var(--border-strong),
+          0 0 0 6px var(--surface),
+          0 0 0 7px var(--border),
+          var(--shadow-2);
+        color: #e8edf7;
+        font: 400 11px/1.4 var(--font-sans);
+        cursor: default;
+        user-select: none;
+        margin: 7px;
+      }
+      .phone.turned {
+        width: 600px;
+        height: auto;
+        aspect-ratio: 600 / 270;
+      }
+      .phone.dim > :not(.phone-note) {
+        opacity: 0.35;
+      }
+      .phone.empty {
+        display: grid;
+        place-items: center;
+        background: var(--surface-raised);
+        color: var(--fg-3);
+      }
+      .phone-note {
+        position: absolute;
+        inset: auto 12px 14px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: rgba(15, 15, 14, 0.86);
+        color: #fff;
+        font: var(--type-caption);
+        text-align: center;
+      }
+      .ph-status {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 16px 4px;
+        font: 600 10px/1.2 var(--font-sans);
+        opacity: 0.85;
+      }
+      .ph-top {
+        padding: 14px 16px 10px;
+      }
+      .ph-top b {
+        display: block;
+        font: 600 20px/1.2 var(--font-sans);
+      }
+      .ph-top span {
+        color: #9fb0cc;
+      }
+      .ph-rooms {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 0;
+        padding: 0 12px;
+        list-style: none;
+      }
+      .ph-rooms li {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 11px 12px;
+        border-radius: 12px;
+        background: #172238;
+      }
+      .ph-rooms li > .grow b {
+        display: block;
+        font: 600 12px/1.3 var(--font-sans);
+      }
+      .ph-rooms li > .grow span {
+        color: #9fb0cc;
+        font-size: 10px;
+      }
+      .ph-bulb {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: #24324f;
+        color: #8ea2c6;
+      }
+      .ph-rooms li.lit .ph-bulb {
+        background: #ffd66b;
+        color: #4a3500;
+      }
+      .ph-switch {
+        position: relative;
+        width: 30px;
+        height: 18px;
+        border-radius: 9px;
+        background: #33425f;
+      }
+      .ph-switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .ph-rooms li.lit .ph-switch {
+        background: #3b82f6;
+      }
+      .ph-rooms li.lit .ph-switch::after {
+        left: 14px;
+      }
+      .ph-rooms li.turns .ph-bulb {
+        animation: ph-lit 6s steps(1) infinite;
+      }
+      .ph-rooms li.turns .ph-switch {
+        animation: ph-on 6s steps(1) infinite;
+      }
+      .ph-rooms li.turns .ph-switch::after {
+        animation: ph-knob 6s steps(1) infinite;
+      }
+      .ph-count {
+        position: relative;
+        display: block;
+      }
+      .ph-count i {
+        font-style: normal;
+        animation: ph-three 6s steps(1) infinite;
+      }
+      .ph-count i + i {
+        position: absolute;
+        left: 0;
+        opacity: 0;
+        animation-name: ph-four;
+      }
+      @keyframes ph-three {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
+      @keyframes ph-four {
+        0% {
+          opacity: 0;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @keyframes ph-lit {
+        0% {
+          background: #24324f;
+          color: #8ea2c6;
+        }
+        50% {
+          background: #ffd66b;
+          color: #4a3500;
+        }
+      }
+      @keyframes ph-on {
+        0% {
+          background: #33425f;
+        }
+        50% {
+          background: #3b82f6;
+        }
+      }
+      @keyframes ph-knob {
+        0% {
+          left: 2px;
+        }
+        50% {
+          left: 14px;
+        }
+      }
+      .ph-bar {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        width: 84px;
+        height: 3px;
+        margin-left: -42px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.55);
+      }
+      .ph-nav {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: flex;
+        justify-content: space-around;
+        padding: 10px 10px 24px;
+        background: #101a2d;
+        color: #9fb0cc;
+        font-size: 9.5px;
+        text-align: center;
+      }
+      .ph-nav .i {
+        display: block;
+        width: 16px;
+        height: 16px;
+        margin: 0 auto 3px;
+      }
+      .ph-nav .on {
+        color: #fff;
+      }
+      .ph-turned {
+        display: grid;
+        grid-template-columns: 34% 1fr;
+        gap: 12px;
+        height: 100%;
+        padding: 14px 18px;
+      }
+      .ph-turned .ph-top {
+        padding: 6px 0;
+      }
+      .ph-turned .ph-rooms {
+        justify-content: center;
+        padding: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ph-count i,
+        .ph-rooms li.turns *,
+        .ph-rooms li.turns .ph-switch::after,
+        .dot.rec {
+          animation: none;
+        }
+      }
+
+      /* the conversation, a Stage's lines */
+      .talk {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .talk-head {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border-bottom: 1px solid var(--border-subtle);
+        font: var(--type-card-title);
+      }
+      .talk-body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 14px;
+        padding: 14px;
+      }
+      .say {
+        display: flex;
+        gap: 10px;
+      }
+      .say-face {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--info-subtle);
+        color: var(--info-fg);
+        font: 600 11px/1 var(--font-sans);
+      }
+      .say p {
+        margin: 2px 0 0;
+        color: var(--fg-1);
+        font: var(--type-body-sm);
+        overflow-wrap: anywhere;
+      }
+      .say .who {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .say .who b {
+        color: var(--fg-1);
+        font-weight: 600;
+      }
+      .calls {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .calls li {
+        display: flex;
+        gap: 8px;
+        align-items: flex-start;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .calls .i {
+        margin-top: 1px;
+        color: var(--fg-3);
+      }
+      .calls code {
+        font: 400 11.5px/1.5 var(--font-mono);
+        overflow-wrap: anywhere;
+      }
+      .calls .grow > span {
+        display: block;
+        color: var(--fg-3);
+      }
+      .write {
+        margin: auto 14px 14px;
+        padding: 10px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        color: var(--fg-3);
+        font: var(--type-body-sm);
+      }
+
+      /* attachments */
+      .gallery {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .shot {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        width: 160px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: var(--type-caption);
+        text-align: left;
+        cursor: pointer;
+      }
+      .shot-pic {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 160px;
+        height: 100px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface-sunken);
+      }
+      .shot:hover .shot-pic {
+        border-color: var(--border-strong);
+      }
+      .shot-phone {
+        width: 44px;
+        height: 92px;
+        padding: 9px 4px 0;
+        border-radius: 5px;
+        background: #0b1220;
+      }
+      .shot-phone i {
+        display: block;
+        height: 9px;
+        margin-bottom: 4px;
+        border-radius: 2px;
+        background: #172238;
+      }
+      .shot-phone i.lit {
+        background: #ffd66b;
+      }
+      .shot-phone i.head {
+        width: 60%;
+        height: 5px;
+        margin-bottom: 7px;
+        background: #e8edf7;
+      }
+      .shot-play {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: rgba(15, 15, 14, 0.72);
+        color: #fff;
+      }
+      .shot-play .i {
+        fill: currentColor;
+      }
+      .shot-time {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        padding: 2px 5px;
+        border-radius: 4px;
+        background: rgba(15, 15, 14, 0.78);
+        color: #fff;
+        font: 500 11px/1.2 var(--font-mono);
+      }
+      .gate {
+        border: 1px solid var(--warning-border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+        box-shadow: inset 3px 0 0 var(--warning);
+      }
+      .gate-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        padding: 12px 14px 0 16px;
+      }
+      .gate-head b {
+        font: var(--type-card-title);
+      }
+      .gate-body {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 10px 14px 14px 16px;
+      }
+      .gate-body > p {
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-body-sm);
+        max-width: 80ch;
+      }
+      .viewer-stage {
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        background: var(--surface-sunken);
+        border-radius: var(--radius-lg);
+      }
+      .viewer-stage .phone {
+        --screen-w: 225px;
+        --screen-h: 500px;
+      }
+      .viewer-stage .ph-rooms {
+        gap: 6px;
+      }
+      .play-bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        width: min(420px, 100%);
+        margin-top: 14px;
+        padding: 8px 12px;
+        border-radius: var(--radius-full);
+        background: var(--gray-900);
+        color: #fff;
+        font: 400 11px/1 var(--font-mono);
+      }
+      .play-bar .track {
+        position: relative;
+        flex: 1;
+        height: 3px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.3);
+      }
+      .play-bar .track::after {
+        content: "";
+        position: absolute;
+        inset: 0 62% 0 0;
+        border-radius: 3px;
+        background: #fff;
+      }
+      .drawer {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+      }
+      .run-item {
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface);
+        box-shadow: inset 3px 0 0 var(--edge, var(--success));
+        font: var(--type-body-sm);
+      }
+      .run-item .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+      }
+      .run-item .device-meta {
+        margin-top: 4px;
+      }
+      .group-title {
+        margin: 4px 0 0;
+        font: var(--type-label);
+        color: var(--fg-2);
+      }
+
+      /* settings and the Project page */
+      .settings-page {
+        display: grid;
+        flex: 1;
+        grid-template-columns: 196px minmax(0, 1fr);
+      }
+      .settings-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 14px 10px;
+        border-right: 1px solid var(--border);
+        background: var(--surface);
+      }
+      .settings-menu span {
+        display: flex;
+        flex: none;
+        gap: 8px;
+        align-items: center;
+        padding: 7px 10px;
+        border-radius: var(--radius-md);
+        color: var(--fg-2);
+        font: var(--type-label);
+        white-space: nowrap;
+      }
+      .settings-menu span.on {
+        background: var(--surface-selected);
+        color: var(--accent-subtle-fg);
+      }
+      .settings-main {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        padding: 18px 20px 28px;
+      }
+      .settings-main h3.title {
+        margin: 0;
+        font: 600 17px/1.3 var(--font-sans);
+      }
+      .limits {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .limits li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 18px;
+        align-items: center;
+        padding: 13px 14px;
+        border-top: 1px solid var(--border-subtle);
+      }
+      .limits li:first-child {
+        border-top: 0;
+      }
+      .limits b {
+        font: var(--type-label);
+      }
+      .limits p {
+        margin: 2px 0 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+        max-width: 68ch;
+      }
+      .limits li.new {
+        background: color-mix(in oklab, var(--info) 5%, transparent);
+      }
+      .limits .use {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .bar {
+        width: 120px;
+        height: 5px;
+        overflow: hidden;
+        border-radius: 5px;
+        background: var(--control-press);
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        border-radius: 5px;
+        background: var(--success);
+      }
+      .bar.near span {
+        background: var(--warning);
+      }
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+      }
+      .stepper button {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 0;
+        background: none;
+        color: var(--fg-2);
+        font: 500 16px/1 var(--font-sans);
+        cursor: pointer;
+      }
+      .stepper button[aria-disabled="true"] {
+        color: var(--fg-disabled);
+        cursor: default;
+      }
+      .stepper output {
+        min-width: 34px;
+        font: 600 var(--text-sm) / 1 var(--font-sans);
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .uses {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .uses .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font: var(--type-label);
+      }
+      .uses .bar {
+        display: block;
+        width: 100%;
+        margin: 6px 0 4px;
+      }
+      .uses p {
+        margin: 0;
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .saves {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .found {
+        margin: 0;
+        padding: 0;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        list-style: none;
+      }
+      .found li {
+        display: grid;
+        grid-template-columns: 16px 150px minmax(0, 1fr);
+        gap: 4px 10px;
+        align-items: baseline;
+        padding: 9px 12px;
+        border-top: 1px solid var(--border-subtle);
+        font: var(--type-body-sm);
+      }
+      .found li:first-child {
+        border-top: 0;
+      }
+      .found .i {
+        margin-top: 2px;
+        align-self: start;
+      }
+      .found .ok {
+        color: var(--success);
+      }
+      .found .no {
+        color: var(--warning-fg);
+      }
+      .found .wait {
+        color: var(--fg-disabled);
+      }
+      .found b {
+        font: var(--type-label);
+      }
+      .found .what {
+        color: var(--fg-2);
+        overflow-wrap: anywhere;
+      }
+      .found code {
+        font: var(--type-mono-sm);
+      }
+      .choice-list {
+        display: flex;
+        flex-direction: column;
+        max-width: 420px;
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--surface-raised);
+        box-shadow: var(--shadow-2);
+      }
+      .choice-list .menu-item .i {
+        color: var(--accent);
+      }
+      .choice-list .menu-item .i.none {
+        visibility: hidden;
+      }
+      .pick {
+        max-width: 420px;
+        width: 100%;
+        cursor: pointer;
+        text-align: left;
+      }
+      .pick[aria-disabled="true"] {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .alert .grow > b {
+        display: block;
+      }
+      .device-title {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+      }
+
+      /* every state */
+      .state-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .state-row {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 6px 18px;
+        align-items: start;
+      }
+      .state-row > div:first-child b {
+        display: block;
+        font: var(--type-label);
+      }
+      .state-row > div:first-child span {
+        color: var(--fg-3);
+        font: var(--type-caption);
+      }
+      .menus {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      /* what reaches what */
+      .reach-draw {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .reach-draw text {
+        fill: var(--fg-1);
+        font: 500 14px var(--font-sans);
+      }
+      .reach-draw text.t {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .reach-draw text.s {
+        fill: var(--fg-3);
+        font: 400 12px var(--font-sans);
+      }
+      .reach-draw .zone {
+        fill: var(--surface-sunken);
+        stroke: var(--border-strong);
+      }
+      .reach-draw .guard {
+        fill: color-mix(in oklab, var(--info) 6%, var(--surface));
+        stroke: var(--info);
+        stroke-width: 1.75;
+        stroke-dasharray: 6 5;
+      }
+      .reach-draw .box {
+        fill: var(--surface);
+        stroke: var(--border-strong);
+      }
+      .reach-draw .yes {
+        fill: none;
+        stroke: var(--success);
+        stroke-width: 2;
+      }
+      .reach-draw .no {
+        fill: none;
+        stroke: var(--danger);
+        stroke-width: 2;
+        stroke-dasharray: 5 5;
+      }
+      .reach-draw .see {
+        fill: none;
+        stroke: var(--info);
+        stroke-width: 2;
+      }
+      .reach-draw .stop {
+        fill: var(--surface);
+        stroke: var(--danger);
+        stroke-width: 2;
+      }
+      .table-box {
+        overflow-x: auto;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .table-box table {
+        width: 100%;
+        border-collapse: collapse;
+        font: var(--type-body-sm);
+      }
+      .table-box th {
+        padding: 9px 14px;
+        color: var(--fg-3);
+        font: var(--type-caption);
+        font-weight: 500;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+      }
+      .table-box td {
+        padding: 10px 14px;
+        border-top: 1px solid var(--border-subtle);
+        vertical-align: top;
+      }
+      .table-box tr:first-child td {
+        border-top: 0;
+      }
+      .table-box td:first-child {
+        font-weight: 500;
+      }
+      .table-box td.dim {
+        color: var(--fg-3);
+      }
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 18px;
+        margin: 0;
+        color: var(--fg-2);
+        font: var(--type-caption);
+      }
+      .legend span {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .legend i {
+        width: 22px;
+        height: 0;
+        border-top: 2px solid var(--success);
+      }
+      .legend i.no {
+        border-top: 2px dashed var(--danger);
+      }
+      .legend i.see {
+        border-color: var(--info);
+      }
+
+      @container shell (max-width: 1000px) {
+        .task-page {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .talk.beside {
+          display: none;
+        }
+        .with-panel {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .with-panel > .card:last-child {
+          order: -1;
+        }
+        .settings-page {
+          grid-template-columns: minmax(0, 1fr);
+          align-content: start;
+        }
+        .settings-menu {
+          flex-direction: row;
+          overflow-x: auto;
+          border-right: 0;
+          border-bottom: 1px solid var(--border);
+          padding: 8px 12px;
+          scrollbar-width: none;
+        }
+        .menus {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .state-row {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @container shell (max-width: 600px) {
+        .task-record,
+        .settings-main {
+          padding: 14px 12px 20px;
+        }
+        .stages li {
+          font-size: 0;
+        }
+        .stages {
+          padding: 12px;
+        }
+        .stages li.now {
+          flex: 3 1 0;
+          font-size: 12px;
+        }
+        .fold-head .tools {
+          width: 100%;
+          margin-left: 0;
+        }
+        .fold-head .tools {
+          position: relative;
+        }
+        .with-menu {
+          position: static;
+        }
+        .menu {
+          right: auto;
+          left: 0;
+          width: min(312px, 82cqw);
+        }
+        .device-side {
+          width: 100%;
+        }
+        .watch {
+          justify-content: center;
+        }
+        .watch-facts {
+          flex-basis: 100%;
+        }
+        .found li {
+          grid-template-columns: 16px minmax(0, 1fr);
+        }
+        .found .what {
+          grid-column: 2;
+        }
+        .limits li {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .limits .stepper {
+          justify-self: start;
+        }
+        .shot,
+        .shot-pic {
+          width: 150px;
+        }
+        .phone.turned {
+          width: 100%;
+          font-size: 9px;
+        }
+        .phone.turned .ph-rooms li {
+          padding: 5px 8px;
+        }
+        .phone.turned .ph-rooms {
+          gap: 5px;
+        }
+        .phone.turned .ph-top b {
+          font-size: 14px;
+        }
+        .phone.turned .ph-bulb {
+          width: 20px;
+          height: 20px;
+        }
+        .phone.turned .ph-status {
+          display: none;
+        }
+        .of-draw {
+          display: none;
+        }
+        .table-box thead {
+          display: none;
+        }
+        .table-box tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 3px 10px;
+          padding: 11px 14px;
+          border-top: 1px solid var(--border-subtle);
+        }
+        .table-box tr:first-child {
+          border-top: 0;
+        }
+        .table-box td {
+          padding: 0;
+          border: 0;
+        }
+        .table-box td:nth-child(n + 3) {
+          grid-column: 1 / -1;
+        }
+      }
+
+      .toasts {
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-activity" viewBox="0 0 24 24">
+          <path
+            d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+          />
+        </symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </symbol>
+        <symbol id="i-building-2" viewBox="0 0 24 24">
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+          <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+          <path d="M10 6h4" />
+          <path d="M10 10h4" />
+          <path d="M10 14h4" />
+          <path d="M10 18h4" />
+        </symbol>
+        <symbol id="i-chart-column" viewBox="0 0 24 24">
+          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
+          <path d="M18 17V9" />
+          <path d="M13 17V5" />
+          <path d="M8 17v-3" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+        <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </symbol>
+        <symbol id="i-download" viewBox="0 0 24 24">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" x2="12" y1="15" y2="3" />
+        </symbol>
+        <symbol id="i-ellipsis" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+          <circle cx="5" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-folder" viewBox="0 0 24 24">
+          <path
+            d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"
+          />
+        </symbol>
+        <symbol id="i-folder-git-2" viewBox="0 0 24 24">
+          <path
+            d="M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5"
+          />
+          <circle cx="13" cy="12" r="2" />
+          <path d="M18 19c-2.8 0-5-2.2-5-5v8" />
+          <circle cx="20" cy="19" r="2" />
+        </symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24">
+          <path d="m12 14 4-4" />
+          <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+        </symbol>
+        <symbol id="i-hard-drive" viewBox="0 0 24 24">
+          <line x1="22" x2="2" y1="12" y2="12" />
+          <path
+            d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+          />
+          <line x1="6" x2="6.01" y1="16" y2="16" />
+          <line x1="10" x2="10.01" y1="16" y2="16" />
+        </symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24">
+          <polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />
+          <path
+            d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+          />
+        </symbol>
+        <symbol id="i-info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </symbol>
+        <symbol id="i-kanban" viewBox="0 0 24 24">
+          <path d="M6 5v11" />
+          <path d="M12 5v6" />
+          <path d="M18 5v14" />
+        </symbol>
+        <symbol id="i-lightbulb" viewBox="0 0 24 24">
+          <path
+            d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+          />
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+        </symbol>
+        <symbol id="i-list-checks" viewBox="0 0 24 24">
+          <path d="m3 17 2 2 4-4" />
+          <path d="m3 7 2 2 4-4" />
+          <path d="M13 6h8" />
+          <path d="M13 12h8" />
+          <path d="M13 18h8" />
+        </symbol>
+        <symbol id="i-loader" viewBox="0 0 24 24">
+          <path d="M12 2v4" />
+          <path d="m16.2 7.8 2.9-2.9" />
+          <path d="M18 12h4" />
+          <path d="m16.2 16.2 2.9 2.9" />
+          <path d="M12 18v4" />
+          <path d="m4.9 19.1 2.9-2.9" />
+          <path d="M2 12h4" />
+          <path d="m4.9 4.9 2.9 2.9" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </symbol>
+        <symbol id="i-message-circle" viewBox="0 0 24 24">
+          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+        </symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24">
+          <rect width="20" height="14" x="2" y="3" rx="2" />
+          <line x1="8" x2="16" y1="21" y2="21" />
+          <line x1="12" x2="12" y1="17" y2="21" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3" /></symbol>
+        <symbol id="i-plug" viewBox="0 0 24 24">
+          <path d="M12 22v-5" />
+          <path d="M9 8V2" />
+          <path d="M15 8V2" />
+          <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+        </symbol>
+        <symbol id="i-search" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </symbol>
+        <symbol id="i-server" viewBox="0 0 24 24">
+          <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+          <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+          <line x1="6" x2="6.01" y1="6" y2="6" />
+          <line x1="6" x2="6.01" y1="18" y2="18" />
+        </symbol>
+        <symbol id="i-settings-2" viewBox="0 0 24 24">
+          <path d="M20 7h-9" />
+          <path d="M14 17H5" />
+          <circle cx="17" cy="17" r="3" />
+          <circle cx="7" cy="7" r="3" />
+        </symbol>
+        <symbol id="i-shapes" viewBox="0 0 24 24">
+          <path
+            d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"
+          />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <circle cx="17.5" cy="17.5" r="3.5" />
+        </symbol>
+        <symbol id="i-siren" viewBox="0 0 24 24">
+          <path d="M7 18v-6a5 5 0 1 1 10 0v6" />
+          <path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z" />
+          <path d="M21 12h1" />
+          <path d="M18.5 4.5 18 5" />
+          <path d="M2 12h1" />
+          <path d="M12 2v1" />
+          <path d="m4.929 4.929.707.707" />
+          <path d="M12 12v6" />
+        </symbol>
+        <symbol id="i-triangle-alert" viewBox="0 0 24 24">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </symbol>
+        <symbol id="i-workflow" viewBox="0 0 24 24">
+          <rect width="8" height="8" x="3" y="3" rx="2" />
+          <path d="M7 11v4a2 2 0 0 0 2 2h4" />
+          <rect width="8" height="8" x="13" y="13" rx="2" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </symbol>
+        <symbol id="i-smartphone" viewBox="0 0 24 24">
+          <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+          <path d="M12 18h.01" />
+        </symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24">
+          <path
+            d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </symbol>
+        <symbol id="i-eye-off" viewBox="0 0 24 24">
+          <path
+            d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"
+          />
+          <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+          <path
+            d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+          />
+          <path d="m2 2 20 20" />
+        </symbol>
+        <symbol id="i-shield-check" viewBox="0 0 24 24">
+          <path
+            d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+          />
+          <path d="m9 12 2 2 4-4" />
+        </symbol>
+        <symbol id="i-cpu" viewBox="0 0 24 24">
+          <rect width="16" height="16" x="4" y="4" rx="2" />
+          <rect width="6" height="6" x="9" y="9" rx="1" />
+          <path d="M15 2v2" />
+          <path d="M15 20v2" />
+          <path d="M2 15h2" />
+          <path d="M2 9h2" />
+          <path d="M20 15h2" />
+          <path d="M20 9h2" />
+          <path d="M9 2v2" />
+          <path d="M9 20v2" />
+        </symbol>
+        <symbol id="i-circuit-board" viewBox="0 0 24 24">
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M11 9h4a2 2 0 0 0 2-2V3" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="M7 21v-4a2 2 0 0 1 2-2h4" />
+          <circle cx="15" cy="15" r="2" />
+        </symbol>
+        <symbol id="i-wifi" viewBox="0 0 24 24">
+          <path d="M12 20h.01" />
+          <path d="M2 8.82a15 15 0 0 1 20 0" />
+          <path d="M5 12.859a10 10 0 0 1 14 0" />
+          <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+        </symbol>
+        <symbol id="i-file-text" viewBox="0 0 24 24">
+          <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+          <path d="M10 9H8" />
+          <path d="M16 13H8" />
+          <path d="M16 17H8" />
+        </symbol>
+      </defs>
+    </svg>
+    <main class="doc">
+      <header class="doc-head">
+        <div>
+          <div class="overline">Design · Connected devices · The Office</div>
+          <h1>An Android emulator for a Task</h1>
+          <p>
+            A clean Android phone The Office runs on the workstation for one Task, started by its
+            Agent or by you. The rules are in <code>docs/spec/2.13.1-android-emulator.md</code>.
+            Buttons, menus and steppers work. Names and figures are made up.
+          </p>
+        </div>
+        <div class="doc-controls">
+          <div class="doc-control">
+            <span class="doc-control-label">Width</span>
+            <div class="seg" role="group" aria-label="Width">
+              <button type="button" data-set="width=wide">Wide</button
+              ><button type="button" data-set="width=900">900</button
+              ><button type="button" data-set="width=390">Phone</button>
+            </div>
+          </div>
+          <div class="doc-control">
+            <span class="doc-control-label">Palette</span>
+            <div class="seg" role="group" aria-label="Palette">
+              <button type="button" data-set="palette=light">Light</button
+              ><button type="button" data-set="palette=dark">Dark</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <nav class="views" role="tablist" aria-label="Screens">
+        <button type="button" role="tab" data-view="task">
+          <span class="num">1</span>Task page
+        </button>
+        <button type="button" role="tab" data-view="states">
+          <span class="num">2</span>Every state
+        </button>
+        <button type="button" role="tab" data-view="agent">
+          <span class="num">3</span>An Agent at work
+        </button>
+        <button type="button" role="tab" data-view="project">
+          <span class="num">4</span>Project page
+        </button>
+        <button type="button" role="tab" data-view="settings">
+          <span class="num">5</span>Settings
+        </button>
+        <button type="button" role="tab" data-view="reach">
+          <span class="num">6</span>What reaches what
+        </button>
+        <button type="button" role="tab" class="notes-tab" data-view="notes">To decide</button>
+      </nav>
+      <section class="view" id="view" role="tabpanel"></section>
+    </main>
+    <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const state = {
+          view: "task",
+          width: "wide",
+          task: "watch",
+          agent: "thread",
+          project: "newest",
+          pick: "newest",
+          list: "",
+          settings: "once",
+          limit: "1",
+          idle: "15",
+          ended: "",
+          why: "shut down by you",
+          history: "",
+        };
+
+        /* ---------- Small pieces ---------- */
+        const icon = (name, size) =>
+          `<svg class="i${size ? ` s${size}` : ""}" aria-hidden="true"><use href="#i-${name}" /></svg>`;
+        const attributes = (options) =>
+          `${options.set ? ` data-set="${options.set}"` : ""}${options.act ? ` data-act="${options.act}"` : ""}${options.toast ? ` data-toast="${options.toast}"` : ""}${options.off ? ` aria-disabled="true" title="${options.off}"` : ""}`;
+        const button = (label, options = {}) =>
+          `<button type="button" class="btn btn-${options.look || "secondary"}"${attributes(options)}>${options.icon ? icon(options.icon) : ""}${label}${options.after ? icon(options.after, 12) : ""}</button>`;
+        const iconButton = (name, label, options = {}) =>
+          `<button type="button" class="icon-btn" title="${label}" aria-label="${label}"${attributes(options)}>${icon(name)}</button>`;
+        const badge = (text, tone, mark) =>
+          `<span class="badge${tone ? ` badge-${tone}` : ""}">${mark || ""}${text}</span>`;
+        const link = (text, options = {}) =>
+          `<button type="button" class="link"${attributes(options)}>${text}</button>`;
+        const alertBox = (tone, title, text, action) =>
+          `<div class="alert alert-${tone}">${icon("triangle-alert")}<div class="grow"><b>${title}</b>${text}${action ? `<div class="button-row" style="margin-top:8px">${action}</div>` : ""}</div></div>`;
+        const card = (title, mark, body, options = {}) =>
+          `<section class="card"><div class="card-head">${icon(mark)}<span>${title}</span>${options.tools ? `<span class="head-tools">${options.tools}</span>` : ""}</div>${options.flush ? body : `<div class="card-body">${body}</div>`}${options.foot ? `<p class="card-foot">${options.foot}</p>` : ""}</section>`;
+        const choose = (key, options, label) =>
+          `<div class="seg" role="group" aria-label="${label}">${options.map(([value, text]) => `<button type="button" data-set="${key}=${value}" aria-pressed="${state[key] === value}">${text}</button>`).join("")}</div>`;
+        const stageBar = (caption, control) =>
+          `<div class="stage-bar">${control || ""}<p class="stage-caption">${caption}</p></div>`;
+        const list = (items) => `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`;
+        const saves = '<span class="saves">Saves as you change it</span>';
+        const spinner = '<span class="spinner"></span>';
+        const newest = "API 37.2 · Google APIs";
+
+        /* ---------- The shell round a page ---------- */
+        const surfaces = [
+          ["inbox", "Now"],
+          ["kanban", "Work"],
+          ["folder-git-2", "Projects"],
+          ["folder", "Files"],
+          ["shapes", "Tool shelf"],
+          ["users", "People"],
+          ["chart-column", "Stats"],
+          ["building-2", "Live view"],
+        ];
+        const officeMark = `<svg width="26" height="29" viewBox="0 0 798 874" aria-hidden="true" style="flex:none"><rect width="798" height="874" rx="95" fill="var(--mark-body)"/><g fill="var(--mark-openings)"><rect x="114" y="114" width="152" height="114" rx="28"/><rect x="532" y="114" width="152" height="114" rx="28"/><rect x="114" y="285" width="152" height="114" rx="28"/><rect x="323" y="285" width="152" height="114" rx="28"/><rect x="114" y="456" width="152" height="114" rx="28"/><rect x="323" y="664" width="152" height="210" rx="28"/></g><rect x="323" y="114" width="152" height="114" rx="28" fill="var(--ember-500)"/></svg>`;
+        /* options: surface, title, open (edge to edge), over (a window) */
+        const shell = (content, options = {}) => {
+          const railItem = ([mark, label]) =>
+            `<div class="rail-item${label === options.surface ? " on" : ""}">${icon(mark)}<span>${label}</span></div>`;
+          const rail = `<nav class="rail" aria-label="Surfaces (drawing)"><div class="rail-mark">${officeMark}<span><span class="the">the</span> office</span></div>${surfaces.map(railItem).join("")}<span class="rail-gap"></span>${railItem(["settings-2", "Settings"])}</nav>`;
+          const tab = (mark, label) =>
+            `<span${label === options.surface || (label === "More" && ["Projects", "Settings"].includes(options.surface)) ? ' class="on"' : ""}>${icon(mark)}${label}</span>`;
+          const tabbar = `<div class="tabbar" aria-hidden="true">${tab("inbox", "Now")}${tab("kanban", "Work")}${tab("message-circle", "Chat")}${tab("bell", "Needs you")}${tab("ellipsis", "More")}</div>`;
+          const topbar = `<header class="topbar"><h2>${options.title || options.surface}</h2><span class="grow"></span><span class="fake-search">${icon("search")}Search</span>${iconButton("siren", "Fire alarm")}<span class="face">P</span></header>`;
+          return `${frame()}<div class="shell">${rail}<div class="main">${topbar}<div class="content${options.open ? " tool-open" : ""}">${content}</div>${tabbar}</div>${options.over || ""}</div></div>`;
+        };
+        const frame = () => `<div class="fit${state.width === "wide" ? "" : ` w${state.width}`}">`;
+        const bare = (content) => `${frame()}${content}</div>`;
+
+        /* ---------- The phone's screen (a made-up app) ---------- */
+        const room = (name, says, how) =>
+          `<li class="${how}"><span class="ph-bulb">${icon("lightbulb")}</span><span class="grow"><b>${name}</b><span>${says}</span></span><span class="ph-switch"></span></li>`;
+        const rooms = (many) =>
+          `<ul class="ph-rooms">${[
+            room("Hall", "1 light", "lit"),
+            room("Kitchen", "1 light", "turns"),
+            room("Living room", "2 lights", "lit"),
+            room("Bedroom", "1 light", ""),
+            room("Garden", "Off until sunset", ""),
+          ]
+            .slice(0, many)
+            .join("")}</ul>`;
+        const status = '<div class="ph-status"><span>14:26</span><span>Wi-Fi · 100%</span></div>';
+        const phone = (kind = "live") => {
+          if (kind === "loading")
+            return `<div class="phone empty" role="img" aria-label="The emulator's screen, not here yet"><span>${spinner} Waiting for the screen…</span></div>`;
+          if (kind === "turned")
+            return `<div class="phone turned" role="img" aria-label="The emulator's screen, turned"><div class="ph-turned"><div class="ph-top"><b>Home</b><span class="ph-count"><i>3 lights are on</i><i>4 lights are on</i></span></div>${rooms(3)}</div><span class="ph-bar"></span></div>`;
+          const lost = kind === "lost";
+          return `<div class="phone${lost ? " dim" : ""}" role="img" aria-label="The emulator's screen, showing the app's home screen">${status}<div class="ph-top"><b>Home</b><span class="ph-count"><i>3 lights are on</i><i>4 lights are on</i></span></div>${rooms(5)}<div class="ph-nav"><span class="on">${icon("lightbulb")}Lights</span><span>${icon("lock")}Doors</span><span>${icon("bell")}Alerts</span></div><span class="ph-bar"></span>${lost ? '<div class="phone-note">The screen stopped coming. Trying again…</div>' : ""}</div>`;
+        };
+        const watching = (kind = "live") => {
+          const first =
+            kind === "lost"
+              ? '<span class="live-line"><span class="dot off"></span>The last picture, from 14:26:08</span>'
+              : kind === "loading"
+                ? '<span class="live-line"><span class="dot off"></span>Waiting for the screen</span>'
+                : '<span class="live-line"><span class="dot"></span>Showing the screen as it changes.</span>';
+          const recording =
+            kind === "recording"
+              ? '<span class="live-line"><span class="dot rec"></span>Recording, 0:12</span>'
+              : "";
+          return `<div class="watch">${phone(kind)}<div class="watch-facts">${first}${recording}<p>To watch only: the Agent's commands work it.</p><div><h4>What the app reaches</h4><p>The internet, and this Task's run environment. Not the workstation, and not your network.</p></div></div></div>`;
+        };
+
+        /* ---------- A device's row ---------- */
+        const byAgent = "started by Jim (Developer) · 14:02";
+        const byYou = "started by you · just now";
+        const task = (name) => link(name, { toast: `Opens “${name}”.` });
+        const rowsOf = {
+          line: {
+            state: badge("Waiting for a turn", "warning"),
+            line: `2nd in line. In use by ${task("Sign in with a fingerprint")}.`,
+            meta: "asked for by Jim (Developer) · 14:02",
+            waits: true,
+          },
+          memory: {
+            state: badge("Waiting for a turn", "warning"),
+            line: "Waiting for memory: it needs 6 GB free, and 3.2 GB is.",
+            meta: "asked for by you · 14:02",
+            waits: true,
+          },
+          alarm: {
+            state: badge("Waiting for a turn", "warning"),
+            line: "Waits for the all clear.",
+            meta: "asked for by Jim (Developer) · 14:02",
+            waits: true,
+          },
+          starting: {
+            state: badge("Starting", "info", spinner),
+            line: "Android is booting, which takes about a minute.",
+            meta: byYou,
+          },
+          on: {
+            state: badge("Connected", "success"),
+            meta: `adb serial <code>127.0.0.1:41873</code> · Used 20 s ago · ${byAgent}`,
+            watch: true,
+          },
+          soon: {
+            state: badge("Connected", "success"),
+            meta: `adb serial <code>127.0.0.1:41873</code> · Used 11 min ago · ${byAgent}`,
+            warn: "Shuts down at 14:41 unless a command uses it. Watching isn't use.",
+            watch: true,
+          },
+          waiting: {
+            state: badge("Waiting for the run environment", "warning"),
+            line: "Android is running. Commands reach it once the Task's run environment starts.",
+            meta: `Used 6 min ago · ${byAgent}`,
+            watch: true,
+          },
+        };
+        const deviceRow = (key, options = {}) => {
+          const row = rowsOf[key];
+          const set = (value) => (options.still ? {} : { set: value });
+          const side = [
+            row.watch
+              ? options.watching
+                ? button("Hide the screen", { icon: "eye-off", ...set("task=on") })
+                : button("Watch the screen", { icon: "eye", ...set("task=watch") })
+              : "",
+            row.waits
+              ? button("Leave the line", options.still ? {} : { act: "leave" })
+              : button("Shut down", options.still ? {} : { act: "shut" }),
+          ].join("");
+          return `<li aria-label="Android emulator"><div class="device"><div class="device-main"><div class="device-head"><span class="device-name">${newest}</span>${badge("Android emulator")}${row.state}</div>${row.line ? `<span class="device-line">${row.line}</span>` : ""}<span class="device-meta">${row.meta}</span>${key === "line" ? `<span class="device-meta">${link("Android emulators at once", { set: "view=settings;settings=once" })}</span>` : ""}${row.warn ? `<span class="device-warn">${icon("clock")}${row.warn}</span>` : ""}</div><div class="device-side">${side}</div></div>${options.watching ? watching(options.watching) : ""}</li>`;
+        };
+        const endedRow = (why, when) =>
+          `<li><div class="device"><div class="device-main"><div class="device-head"><span class="device-name">${newest}</span>${badge("Android emulator")}<span class="device-meta">${why}</span></div><span class="device-meta">started by Jim (Developer) · disconnected ${when}</span></div></div></li>`;
+        const devicesList = (rows) => `<ul class="devices-list">${rows}</ul>`;
+
+        /* ---------- The Connect a device menu ---------- */
+        const menuItem = (mark, name, says, options = {}) =>
+          `<button type="button" role="menuitem" class="menu-item"${options.off ? ' aria-disabled="true"' : attributes(options)}>${icon(mark)}<span>${name}${says ? `<small>${says}</small>` : ""}</span></button>`;
+        const connectMenu = (why, options = {}) =>
+          `<div class="menu${options.flat ? " flat" : ""}" role="menu" aria-label="Connect a device">${menuItem("smartphone", "Android phone over USB", "")}${menuItem("circuit-board", "Serial board over USB", "")}<hr />${menuItem("wifi", "Pair over wireless debugging", "")}<hr />${menuItem(
+            "play",
+            "Start an Android emulator",
+            why || "A clean Android phone, run on the workstation for this Task.",
+            why ? { off: true } : options.flat ? {} : { act: "start" },
+          )}</div>`;
+
+        /* ---------- 1. The Task page ---------- */
+        const taskCases = [
+          ["none", "None connected"],
+          ["menu", "Its choice"],
+          ["line", "In line"],
+          ["starting", "Starting"],
+          ["on", "Connected"],
+          ["watch", "Watching"],
+          ["soon", "Unused"],
+          ["waiting", "Environment stopped"],
+          ["ended", "Ended"],
+        ];
+        const taskSays = {
+          none: "Nothing is new here until somebody asks: the section looks as it does today.",
+          menu: "The emulator is one more choice of <b>Connect a device</b>. Choose it to start one.",
+          line: "One runs at a time at first, so this Task waits. It starts by itself when its turn comes.",
+          starting:
+            "It moves on by itself here after a few seconds; a real one takes about a minute.",
+          on: "The Agent started this one. The user pressed nothing.",
+          watch: "The screen opens under the row, live. Nothing on it takes a click or a key.",
+          soon: "In its last 5 minutes unused, the row says when it will be shut down.",
+          waiting: "The run environment stopped when idle. Android stays, and comes back with it.",
+          ended: "Each emulator that ended stays in the fold with why. The next one starts clean.",
+        };
+        const summaries = {
+          none: "None connected",
+          menu: "None connected",
+          ended: "None connected",
+          line: "Android emulator 2nd in line",
+          starting: "Android emulator starting",
+          waiting: "Waiting for the run environment",
+        };
+        const fold = (mark, title, summary) =>
+          `<section class="fold"><div class="fold-head">${icon("chevron-right", 12)}${icon(mark)}<b>${title}</b><span class="sum">${summary}</span></div></section>`;
+        const devicesFold = () => {
+          const now = state.task;
+          const tools = `<span class="tools">${button("Use a Project device", { after: "chevron-down", toast: "NotHomeAlone has no devices yet." })}<span class="with-menu">${button("Connect a device", { after: "chevron-down", set: now === "menu" ? "task=none" : "task=menu" })}${now === "menu" ? connectMenu("") : ""}</span></span>`;
+          const nothing = ["none", "menu", "ended"].includes(now);
+          const body = nothing
+            ? '<p class="quiet">None connected.</p>'
+            : devicesList(
+                deviceRow(now === "watch" ? "on" : now, {
+                  watching: now === "watch" ? "live" : "",
+                }),
+              );
+          const ends = [
+            ...(now === "ended" ? [endedRow(state.why, "just now")] : []),
+            endedRow("not used for 15 minutes", "11:48"),
+          ];
+          const history = `<button type="button" class="history-head" data-set="history=${state.history ? "" : "open"}" aria-expanded="${Boolean(state.history)}">${icon(state.history ? "chevron-down" : "chevron-right", 12)}Disconnected · ${ends.length}</button>${state.history ? devicesList(ends.join("")) : ""}`;
+          return `<section class="fold"><div class="fold-head">${icon("chevron-down", 12)}${icon("plug")}<b>Devices</b><span class="sum">${summaries[now] || "1 connected"}</span>${tools}</div><div class="fold-body">${body}${history}</div></section>`;
+        };
+        const call = (text, says, mark) =>
+          `<li>${icon(mark || "check", 12)}<span class="grow"><code>${text}</code>${says ? `<span>${says}</span>` : ""}</span></li>`;
+        const talk = (calls, beside) =>
+          `<aside class="talk${beside ? " beside" : ""}" aria-label="Conversation"><div class="talk-head">${icon("message-circle")}Implement</div><div class="talk-body"><div class="say"><span class="say-face">J</span><div class="grow"><span class="who"><b>Jim</b> · Developer · 14:01</span><p>The count is on the home screen. I'll try it on a phone, with the Project's own server behind it.</p><ul class="calls">${calls}</ul></div></div>${
+            beside
+              ? ""
+              : `<div class="say"><span class="say-face">J</span><div class="grow"><span class="who"><b>Jim</b> · 14:09</span><p>It works: turning the kitchen on changes “3 lights are on” to 4 at once. On the first try the text was cut off at the largest font size, so I fixed that and took the pictures again.</p></div></div>`
+          }</div><p class="write">Message Jim…</p></aside>`;
+        const agentCalls = [
+          call(
+            "start_android_emulator",
+            "Connected at 127.0.0.1:41873, API 37.2 · Google APIs. 52 s",
+          ),
+          call(
+            "adb reverse tcp:3000 tcp:3000",
+            "The app reaches the Project's server at 127.0.0.1:3000",
+          ),
+          call("adb install -r app-debug.apk"),
+          call("adb shell am start -n app.nothomealone/.Main"),
+          call("take_emulator_screenshot home-lights"),
+          call("record_emulator_screen kitchen-on", "Recording"),
+          call("adb shell input tap 940 612"),
+          call("record_emulator_screen", "Saved kitchen-on.mp4, 0:14"),
+        ];
+        const beforeStart = {
+          none: [call("npm test -- lights", "12 passed")],
+          menu: [call("npm test -- lights", "12 passed")],
+          line: [call("start_android_emulator", "2nd in line. Waiting", "loader")],
+          starting: [call("npm test -- lights", "12 passed")],
+        };
+        const taskHead = `<div class="task-title"><div class="grow"><h1>Show which lights are on, on the home screen</h1><div class="meta">${badge("NotHomeAlone")}${badge("In progress", "info")}<span>Implement · Jim · 24 min</span></div></div><span class="button-row">${button("Pause", { toast: "A drawing: nothing is paused." })}${iconButton("ellipsis", "More")}</span></div><ol class="stages" aria-label="Pipeline"><li class="done">Plan</li><li class="now">Implement</li><li>Review</li><li>Check yourself</li><li>Publish</li></ol><div class="tabs record-tabs"><span class="tab on">Overview</span><span class="tab">Changes</span><span class="tab">Attachments</span><span class="tab">Engine</span></div>`;
+        const taskView = () =>
+          stageBar(taskSays[state.task], choose("task", taskCases, "State")) +
+          shell(
+            `<div class="task-page"><div class="task-record">${taskHead}${fold("file-text", "Description", "Say how many lights are on, and which")}${fold("list-checks", "Definition of Done", "2 of 5")}${devicesFold()}${fold("activity", "History", "Moved to In progress · 13:46")}</div>${talk((beforeStart[state.task] || agentCalls.slice(0, 5)).join(""), true)}</div>`,
+            { surface: "Work", title: "Task", open: true },
+          );
+
+        /* ---------- 2. Every state ---------- */
+        const stateRow = (title, says, body) =>
+          `<div class="state-row"><div><b>${title}</b><span>${says}</span></div><div>${body}</div></div>`;
+        const still = (key) => devicesList(deviceRow(key, { still: true }));
+        const statesView = () =>
+          stageBar(
+            "Every row the Devices section can show for an emulator, then its screen, then the menu when a start isn't possible.",
+          ) +
+          bare(
+            `<div class="state-grid">${[
+              ["Waiting for a turn", "Others have the emulators", still("line")],
+              ["Short of memory", "Or of disk: 8 GB free is needed", still("memory")],
+              ["Under the fire alarm", "One already running goes on", still("alarm")],
+              ["Starting", "Past 3 minutes it is an error", still("starting")],
+              ["Connected", "Commands reach it", still("on")],
+              ["About to be shut down", "The last 5 of its 15 minutes", still("soon")],
+              [
+                "Waiting for the run environment",
+                "Its screen can still be watched",
+                still("waiting"),
+              ],
+              [
+                "Ended",
+                "In the Disconnected fold, each with why",
+                devicesList(
+                  [
+                    ["shut down by you", "14:20"],
+                    ["not used for 15 minutes", "11:48"],
+                    ["Task parked", "yesterday 17:12"],
+                    ["The Office restarted", "yesterday 09:30"],
+                    ["error: Android didn't start within 3 minutes.", "Monday 16:05"],
+                    [
+                      "error: The emulator's guard didn't hold, so it wasn't started.",
+                      "Monday 15:58",
+                    ],
+                  ]
+                    .map(([why, when]) => endedRow(why, when))
+                    .join(""),
+                ),
+              ],
+            ]
+              .map((item) => stateRow(...item))
+              .join("")}<p class="frame-label">Its screen, under the row</p>${[
+              ["Before the first picture", "A second or two", "loading"],
+              ["While an Agent records", "The recording ends up on the Task", "recording"],
+              ["Turned", "The frame turns with the phone", "turned"],
+              ["Connection lost", "The last picture stays, dimmed", "lost"],
+            ]
+              .map(([title, says, kind]) =>
+                stateRow(
+                  title,
+                  says,
+                  devicesList(deviceRow("on", { still: true, watching: kind })),
+                ),
+              )
+              .join("")}<p class="frame-label">When a start isn't possible</p><div class="menus">${[
+              "This Task has one.",
+              "No Android SDK was found on this workstation.",
+              "API 36 · Google APIs isn't installed on this workstation any more.",
+            ]
+              .map((why) => connectMenu(why, { flat: true }))
+              .join("")}</div></div>`,
+          );
+
+        /* ---------- 3. An Agent at work ---------- */
+        const thumb = (lit) =>
+          `<span class="shot-phone"><i class="head"></i>${lit.map((on) => `<i${on ? ' class="lit"' : ""}></i>`).join("")}</span>`;
+        const shot = (name, lit, length) =>
+          `<li><button type="button" class="shot"${length ? ' data-set="agent=viewer"' : ` data-toast="Opens ${name} in the viewer."`} aria-label="${name}${length ? `, a recording of ${length}` : ""}"><span class="shot-pic">${thumb(lit)}${length ? `<span class="shot-play">${icon("play")}</span><span class="shot-time">${length}</span>` : ""}</span><span class="trunc">${name}</span></button></li>`;
+        const gallery = `<ul class="gallery">${shot("home-lights.png", [1, 0, 1, 0, 0])}${shot("home-large-text.png", [1, 1, 1, 0, 0])}${shot("kitchen-on.mp4", [1, 1, 1, 0, 0], "0:14")}</ul>`;
+        const viewer = `<div class="over"><div class="dialog wide" role="dialog" aria-label="kitchen-on.mp4"><div class="dialog-head"><h3>kitchen-on.mp4</h3>${iconButton("x", "Close", { set: "agent=gate" })}</div><div class="dialog-body"><div class="viewer-stage">${phone()}<div class="play-bar">${icon("play", 12)}<span>0:05</span><span class="track"></span><span>0:14</span></div></div></div><div class="dialog-bar">${button("Download", { icon: "download", toast: "Downloads kitchen-on.mp4." })}${button("Previous", { toast: "Opens home-large-text.png." })}${button("Next", { off: "The last one" })}<span class="spacer"></span>${button("Close", { set: "agent=gate" })}</div></div></div>`;
+        const gateCard = `<section class="gate"><div class="gate-head"><b>Check yourself</b>${badge("Waiting on you", "warning")}</div><div class="gate-body"><p>Jim put the number of lights on the home screen, and tried it on a phone with the Project's own server behind it. The number changes as a light is turned on.</p>${gallery}<span class="button-row">${button("Continue", { look: "primary", toast: "The Task goes on to Publish." })}${button("Send back…", { toast: "Asks what to change." })}</span></div></section>`;
+        const activityItem = (title, tone, state_, says, edge) =>
+          `<div class="run-item" style="--edge:var(--${edge})"><div class="top"><b class="link">${title}</b>${badge("NotHomeAlone")}${badge(state_, tone)}</div><div class="device-meta">${says}</div></div>`;
+        const agentSays = {
+          thread:
+            "An Agent starts it, installs the app and taps through it with adb, as it would with a phone. The Office's four tools are the start, the shut down, the screenshot and the recording.",
+          gate: "What the Agent lists in its result is attached to the Task. The recording has a play mark and its length: press it.",
+          viewer: "The viewer plays a recording. It has no sound.",
+          activity: "In the Activity panel an emulator is one of the Connected devices.",
+        };
+        const agentView = () => {
+          const control = choose(
+            "agent",
+            [
+              ["thread", "Its Thread"],
+              ["gate", "On a Gate"],
+              ["viewer", "A recording"],
+              ["activity", "In Activity"],
+            ],
+            "Where",
+          );
+          const page = {
+            thread: () =>
+              shell(
+                `<div style="display:grid;flex:1;max-width:820px;width:100%;margin:0 auto">${talk(agentCalls.join(""))}</div>`,
+                { surface: "Work", title: "Task", open: true },
+              ),
+            gate: () =>
+              shell(
+                `<div class="page-col">${taskHead.replace("In progress", "Waiting on you").replace("badge-info", "badge-warning").replace("Implement · Jim · 24 min", "Check yourself").replace('class="now">Implement', 'class="done">Implement').replace("<li>Review</li><li>Check", '<li class="done">Review</li><li class="now">Check')}${gateCard}</div>`,
+                { surface: "Work", title: "Task" },
+              ),
+            viewer: () =>
+              shell(`<div class="page-col">${gateCard}</div>`, {
+                surface: "Work",
+                title: "Task",
+                over: viewer,
+              }),
+            activity: () =>
+              shell(
+                `<div class="drawer"><p class="page-lead">2 sessions, 3 other running</p><p class="group-title">Other running work</p><p class="group-title">Connected devices</p>${activityItem("Show which lights are on, on the home screen", "warning", "Waiting for a turn", "Android emulator · 2nd in line · Waiting for 3 min", "warning")}${activityItem("Sign in with a fingerprint", "success", "Connected", "Android emulator · Connected for 18 min", "success")}<p class="group-title">CI runs</p>${activityItem("Build · main", "info", "Running", "Running for 4 min", "success")}</div>`,
+                { surface: "Now", title: "Activity" },
+              ),
+          };
+          return stageBar(agentSays[state.agent], control) + page[state.agent]();
+        };
+
+        /* ---------- 4. The Project page ---------- */
+        const versions = [
+          ["newest", "Newest installed", `Now ${newest}`],
+          ["372", newest, ""],
+          ["36", "API 36 · Google APIs", ""],
+          ["35", "API 35 · Google Play", ""],
+        ];
+        const projectSays = {
+          newest: "The select works: open it and choose.",
+          gone: "Nothing is chosen in its place, as a Project may need just that version.",
+          nothing: "The same words are the Agent's refusal, whole.",
+          off: "A Task's commands reach an emulator from its run environment, so it needs one.",
+        };
+        const projectView = () => {
+          const now = state.project;
+          const chosen = versions.find(([key]) => key === state.pick);
+          const off = now === "nothing" || now === "off";
+          const shown =
+            now === "gone"
+              ? `API 34 · Google APIs ${badge("not installed", "warning")}`
+              : chosen[1];
+          const open = state.list === "open" && !off;
+          const select = `<div class="field"><span class="field-label" id="version-label">Android version</span><button type="button" class="select pick${open ? " open" : ""}" aria-haspopup="listbox" aria-expanded="${open}" aria-labelledby="version-label"${off ? ' aria-disabled="true"' : ` data-set="list=${open ? "" : "open"}"`}><span class="device-title">${off && now === "nothing" ? "None installed" : shown}</span><svg class="i chev" aria-hidden="true"><use href="#i-chevron-down" /></svg></button>${
+            open
+              ? `<div class="choice-list" role="listbox" aria-label="Android version">${versions
+                  .map(
+                    ([key, name, says]) =>
+                      `<button type="button" role="option" aria-selected="${now !== "gone" && state.pick === key}" class="menu-item" data-act="version:${key}"><svg class="i${now !== "gone" && state.pick === key ? "" : " none"}" aria-hidden="true"><use href="#i-check" /></svg><span>${name}${says ? `<small>${says}</small>` : ""}</span></button>`,
+                  )
+                  .join("")}</div>`
+              : ""
+          }<span class="hint">${now === "newest" && state.pick === "newest" ? `Now ${newest}. ` : ""}Installed on the workstation. The Office downloads none. A change applies from the next start.</span></div>`;
+          const problem = {
+            gone: alertBox(
+              "warning",
+              "API 34 · Google APIs isn't installed on this workstation any more.",
+              "Choose another. Until then a Task's start is refused.",
+            ),
+            nothing: alertBox(
+              "warning",
+              "The workstation can't run one yet",
+              "No Android version is installed at /opt/android-sdk. Install a system image with sdkmanager.",
+              button("What was found", { set: "view=settings;settings=missing" }),
+            ),
+            off: alertBox(
+              "warning",
+              "Needs Run environment On",
+              "A Task's commands reach the emulator from there.",
+              button("Run environment", { toast: "Opens the Run environment section." }),
+            ),
+          };
+          return (
+            stageBar(
+              projectSays[now],
+              choose(
+                "project",
+                [
+                  ["newest", "Newest installed"],
+                  ["gone", "Its version is gone"],
+                  ["nothing", "None installed"],
+                  ["off", "Run environment Off"],
+                ],
+                "State",
+              ),
+            ) +
+            shell(
+              `<div class="page-col"><div class="task-title"><div class="grow"><h1>NotHomeAlone</h1><div class="meta"><span>Devices</span></div></div></div>${card("Devices", "smartphone", '<p class="quiet">Phones and boards kept for NotHomeAlone, so an Action or a test target reaches them with nobody connecting them first.</p><p class="quiet">No devices yet. Add a phone or a board, then name it in an Action or an Install on a device test target.</p>', { tools: now === "off" ? button("Add a device", { off: "Needs Run environment On" }) : button("Add a device", { toast: "Opens Add a device." }) })}${card("Android emulator", "smartphone", `<p class="quiet">A Task of NotHomeAlone can start a clean Android phone on the workstation, from its Devices or by its Agent.</p>${problem[now] || ""}${select}`, { tools: saves })}</div>`,
+              { surface: "Projects", title: "NotHomeAlone" },
+            )
+          );
+        };
+
+        /* ---------- 5. Settings ---------- */
+        const stepper = (key, value, low, high, step) => {
+          const at = (next, label, sign) =>
+            `<button type="button" aria-label="${label}"${next < low || next > high ? ' aria-disabled="true"' : ` data-set="${key}=${next}"`}>${sign}</button>`;
+          return `<span class="stepper">${at(Number(value) - step, "Less", "−")}<output>${value}</output>${at(Number(value) + step, "More", "+")}</span>`;
+        };
+        const fixed = (value) =>
+          `<span class="stepper"><button type="button" aria-label="Less">−</button><output>${value}</output><button type="button" aria-label="More">+</button></span>`;
+        const meter = (used, of) =>
+          `<span class="bar${used / of >= 0.8 ? " near" : ""}"><span style="width:${(Math.min(used, of) / of) * 100}%"></span></span>`;
+        const limitRow = (name, says, used, of, unit, control, extra) =>
+          `<li${extra ? ' class="new"' : ""}><div><b>${name}</b><p>${says}</p></div>${control}<span class="use">${meter(used, of)}${used} of ${of} ${unit}${extra || ""}</span></li>`;
+        const useRow = (name, says, used, of) =>
+          `<li><div class="row"><span>${name}</span><span>${used} of ${of}</span></div>${meter(used, of)}<p>${says}</p></li>`;
+        const settingsPage = (tab, content) =>
+          shell(
+            `<div class="settings-page"><nav class="settings-menu" aria-label="Settings (drawing)">${[
+              ["workflow", "Pipelines"],
+              ["list-checks", "Duties"],
+              ["plug", "MCP servers"],
+              ["hard-drive", "Files spaces"],
+              ["shapes", "Tool shelf"],
+              ["users", "Users"],
+              ["gauge", "Office limits"],
+              ["monitor", "Telemetry"],
+            ]
+              .map(
+                ([mark, name]) =>
+                  `<span${name === "Office limits" ? ' class="on"' : ""}>${icon(mark)}${name}</span>`,
+              )
+              .join(
+                "",
+              )}</nav><div class="settings-main"><h3 class="title">Office limits</h3><div class="tabs record-tabs">${["At once", "Usage", "Context policy", "Services", "Keeping"].map((name) => (name === "At once" ? `<button type="button" class="tab${tab === name ? " on" : ""}" data-set="settings=once">${name}</button>` : name === "Services" ? `<button type="button" class="tab${tab === name ? " on" : ""}" data-set="settings=ready">${name}</button>` : `<span class="tab">${name}</span>`)).join("")}</div>${content}</div></div>`,
+            { surface: "Settings", title: "Settings", open: true },
+          );
+        const foundRow = (how, name, what) =>
+          `<li><svg class="i ${how}" aria-hidden="true"><use href="#i-${{ ok: "check", no: "triangle-alert", wait: "clock" }[how]}" /></svg><b>${name}</b><span class="what">${what}</span></li>`;
+        const onceTab = () => {
+          const limit = Number(state.limit);
+          const tooMany = limit * 6 > 18;
+          return `<div class="with-panel"><div class="stack">${card(
+            "At once",
+            "gauge",
+            `<ul class="limits">${limitRow("Running Tasks at once", "Talking is never limited: chats, consultations and Decisions don't take a desk.", 3, 5, "desks in use", fixed(5))}${limitRow("Run environments at once", "A Stage past them waits for one to stop. Raising it lets a waiting Stage start at once.", 3, 5, "running", fixed(5))}${limitRow("Test instances at once", "Building, Installing and Running count, apart from run environments.", 1, 2, "running", fixed(2))}${limitRow("Actions at once", "Project command runs of Actions.", 0, 2, "running", fixed(2))}${limitRow("Android emulators at once", "Each takes about 5.5 GB of this computer's 18 GB of memory. A Task past them waits its turn. Lowering it shuts none down.", 1, limit, "running", stepper("limit", limit, 1, 4, 1), limit === 1 ? " · 1 waiting" : " ")}</ul>`,
+            { flush: true, tools: saves },
+          )}${tooMany ? alertBox("warning", `This computer hasn't the memory for ${limit} emulators`, `They need ${limit * 6} GB, and it has 18 GB: the last ones would always wait.`) : ""}</div>${card("In use", "activity", `<ul class="uses">${useRow("Desks in use", "Each running Task holds a desk.", 3, 5)}${useRow("Run environments", "A running Task's run environment takes one while its Project's Run environment is On.", 3, 5)}${useRow("Test instances", "Building, Installing or Running.", 1, 2)}${useRow("Action runs", "Project command runs of Actions.", 0, 2)}${useRow("Android emulators", "Starting, Connected or waiting for the run environment.", 1, limit)}</ul>`)}</div>`;
+        };
+        const servicesTab = (missing) => {
+          const found = missing
+            ? [
+                ["ok", "Android SDK", "<code>/opt/android-sdk</code>"],
+                ["ok", "Emulator", "37.3.10"],
+                [
+                  "no",
+                  "Android versions",
+                  "None is installed at /opt/android-sdk. Install a system image with sdkmanager.",
+                ],
+                [
+                  "no",
+                  "Virtualization",
+                  "This workstation can't run an emulator: /dev/kvm is missing. Turn on virtualization in its firmware, or pass /dev/kvm into the container or virtual machine The Office runs in.",
+                ],
+                ["ok", "The emulator's guard", "pasta and nft are installed"],
+              ]
+            : [
+                ["ok", "Android SDK", "<code>/opt/android-sdk</code>"],
+                ["ok", "Emulator", "37.3.10"],
+                [
+                  "ok",
+                  "Android versions",
+                  "API 37.2 · Google APIs<br />API 36 · Google APIs<br />API 35 · Google Play",
+                ],
+                [
+                  "ok",
+                  "Virtualization",
+                  "<code>/dev/kvm</code> is there, and The Office may use it",
+                ],
+                ["ok", "The emulator's guard", "pasta and nft are installed"],
+              ];
+          return `<div class="with-panel"><div class="stack">${card("Test instances", "server", `<ul class="limits"><li><div><b>Idle time</b><p>A running test instance stops after this long with no request.</p></div>${fixed(60)}</li></ul>`, { flush: true, tools: saves })}${card("Android emulators", "smartphone", `<ul class="limits"><li><div><b>Idle time</b><p>An emulator no command used for this long is shut down, in minutes. Watching its screen isn't use.</p></div>${stepper("idle", state.idle, 5, 120, 5)}</li></ul><div class="card-body"><span class="field-label">On this computer</span><ul class="found">${found.map((row) => foundRow(...row)).join("")}</ul><span class="hint">Looked at each time this tab opens. The Office installs nothing itself.</span></div>`, { flush: true, tools: missing ? badge("Something is missing", "warning") : badge("Ready", "success") })}</div>${card("This computer", "cpu", `<ul class="uses"><li><div class="row"><span>Cores</span><span>12</span></div></li><li><div class="row"><span>Automatic gives</span><span>4 checks · 2 each other service</span></div></li><li><div class="row"><span>Proxy ports</span><span>10</span></div></li></ul>`)}</div>`;
+        };
+        const settingsView = () =>
+          stageBar(
+            {
+              once: "One more limit, last in the card and in the panel. Raise it to see the line go and, at 4, the warning.",
+              ready: "What the workstation has, so nobody has to try a start to find out.",
+              missing: "Each line that is missing says what to do about it.",
+            }[state.settings],
+            choose(
+              "settings",
+              [
+                ["once", "At once"],
+                ["ready", "Services, ready"],
+                ["missing", "Services, something missing"],
+              ],
+              "Tab",
+            ),
+          ) +
+          settingsPage(
+            state.settings === "once" ? "At once" : "Services",
+            state.settings === "once" ? onceTab() : servicesTab(state.settings === "missing"),
+          );
+
+        /* ---------- 6. What reaches what ---------- */
+        const box = (x, y, w, h, title, says, kind = "box") =>
+          `<rect class="${kind}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text class="t" x="${x + 16}" y="${y + 27}">${title}</text>${says.map((line, index) => `<text class="s" x="${x + 16}" y="${y + 47 + index * 17}">${line}</text>`).join("")}`;
+        const arrow = (path, kind) =>
+          `<path class="${kind}" d="${path}" marker-end="url(#to-${kind})"/>`;
+        const refused = (x, y) =>
+          `<circle class="stop" cx="${x}" cy="${y}" r="9"/><path d="M${x - 3.5} ${y - 3.5}l7 7m0 -7l-7 7" stroke="var(--danger)" stroke-width="2" fill="none"/>`;
+        const drawing = `<svg class="reach-draw" viewBox="0 80 1100 442" role="img" aria-label="The Agent's commands reach the emulator through the Office device helper and The Office. The app reaches the internet, and is refused at the workstation, the local network and the emulator's own controls."><defs>${[
+          ["yes", "success"],
+          ["no", "danger"],
+          ["see", "info"],
+        ]
+          .map(
+            ([kind, tone]) =>
+              `<marker id="to-${kind}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--${tone})"/></marker>`,
+          )
+          .join(
+            "",
+          )}</defs>${box(10, 90, 300, 290, "This Task's run environment", ["No /dev/kvm, no device"], "zone")}${box(30, 158, 260, 58, "The Agent's commands", ["adb install, tap, read the log"])}${box(30, 236, 260, 58, "Office device helper", ["listens on 127.0.0.1 in here only"])}${box(30, 310, 260, 56, "The Project's server", ["through adb reverse, once opened"])}${box(400, 236, 190, 58, "The Office", ["carries the bytes"])}${box(400, 90, 190, 58, "Your browser", ["watches, signed in"])}${box(680, 90, 410, 290, "The emulator's own network", ["Its guard is tested at each start"], "guard")}${box(720, 236, 330, 58, "Android emulator", ["the Agent's app runs in here"])}${box(720, 158, 330, 58, "Its own controls", ["only The Office comes in, by two sockets"])}${box(680, 450, 126, 62, "The internet", ["reached"])}${box(820, 450, 126, 62, "Workstation", ["refused"])}${box(960, 450, 130, 62, "Your network", ["refused"])}${arrow("M160 216V234", "yes")}${arrow("M290 265H398", "yes")}${arrow("M590 265H718", "yes")}${arrow("M160 296V308", "yes")}${arrow("M590 250H640V187H718", "see")}${arrow("M495 236V150", "see")}<text class="s" x="606" y="288">adb</text><text class="s" x="505" y="198">pictures</text>${arrow("M743 294V448", "yes")}<path class="no" d="M883 294V371"/>${refused(883, 380)}<path class="no" d="M1025 294V371"/>${refused(1025, 380)}<path class="no" d="M960 236V226"/>${refused(960, 219)}</svg>`;
+        const reachRows = [
+          ["The internet", "Yes", "By name or address, over IPv4", "Tried: reached"],
+          [
+            "The Project's server",
+            "Yes",
+            "In this Task's run environment, once a command opens it with <code>adb reverse</code>",
+            "Tried with a server beside the helper: reached",
+          ],
+          [
+            "The workstation",
+            "No",
+            "The Office, its database, other programs and containers, at any address",
+            "Tried at four of its addresses: refused",
+          ],
+          [
+            "Your network",
+            "No",
+            "The router, the name server, a home server, other phones",
+            "Tried the router and the name server: refused",
+          ],
+          [
+            "The emulator's own controls",
+            "No",
+            "So an app can't drive or record the phone it runs in",
+            "Tried: refused",
+          ],
+          [
+            "Another Task's emulator",
+            "No",
+            "Each has a network and two sockets of its own",
+            "Not tried with two at once",
+          ],
+        ];
+        const reachView = () =>
+          stageBar(
+            "What an app in the emulator can get to, and how the Agent gets to the emulator. Started the usual way, an app reaches The Office, its database and your router; the proof attached to the Task shows it.",
+          ) +
+          bare(
+            `<div class="stack"><div class="of-draw">${card("The way in, and the ways out", "shield-check", `${drawing}<p class="legend"><span><i></i>reaches</span><span><i class="no"></i>refused by the guard</span><span><i class="see"></i>the screen, to watch</span></p>`)}</div><div class="table-box"><table><thead><tr><th>From the app to</th><th>Reached</th><th>What that means</th><th>On this workstation</th></tr></thead><tbody>${reachRows.map(([to, yes, what, proof]) => `<tr><td>${to}</td><td>${badge(yes, yes === "Yes" ? "success" : "danger")}</td><td>${what}</td><td class="dim">${proof}</td></tr>`).join("")}</tbody></table></div></div>`,
+          );
+
+        /* ---------- For you to decide ---------- */
+        const decisions = [
+          "<b>The app reaches the internet and the Project's server, nothing else.</b> Not the workstation and not your network, so an app that talks to a device at home can't be tried with it here; a real phone still can.",
+          "<b>One emulator runs at once, at first.</b> You can set up to 4. A Task past it waits in line, and also until 6 GB of memory and 8 GB of disk are free.",
+          "<b>Unused for 15 minutes, it is shut down.</b> You can set 5 to 120. Watching the screen doesn't count, so a forgotten tab holds no memory.",
+          "<b>Park shuts it down too.</b> Other devices stay connected on Park, but this one takes 5.5 GB others may need.",
+          "<b>A Project runs the newest installed version, unless it chooses one.</b> When a chosen version is gone, a start is refused rather than run on another.",
+          "<b>Who may start one by themselves:</b> the Developer, the Reviewer, the CTO and Devops, as with test instances. A Role made from scratch asks you. The Planner and the Office Manager can't.",
+          "<b>The start is a choice of Connect a device,</b> not a button of its own, so a Project without Android sees nothing new.",
+          "<b>Shut down asks nothing first.</b> The app and its data go, and a new one takes about a minute.",
+          "<b>It is called the emulator's screen,</b> with Watch the screen and Hide the screen. “Live view” stays the drawing of The Office.",
+          "<b>It gets at most 4 processor cores, at low priority.</b> Left alone it took 9 of 12. This isn't a setting.",
+          "<b>An Office installed with Docker Compose can't run one yet.</b> It says so in Settings.",
+        ];
+        const notesView = () =>
+          `<div class="notes"><section class="note-card wide"><h2>For you to decide at Review Design</h2><p>Continue accepts all of it as drawn. To change something, send it back with its number.</p><ol>${decisions.map((item) => `<li>${item}</li>`).join("")}</ol></section><section class="note-card"><h2>What it costs</h2>${list(
+            [
+              "Memory: 5.1 to 5.7 GB each, as Android 37 takes 4 GB for itself.",
+              "Processor: a whole core even when nothing moves, 2.4 to 2.8 while scrolling.",
+              "Watching the screen: about 0.4 of a core more while it scrolls. Nothing while nobody watches.",
+              "A clean start: 38 to 54 seconds.",
+            ],
+          )}<p>Each processor figure is one run of a few seconds, so read them as rough sizes.</p></section><section class="note-card"><h2>Not proven yet</h2>${list(
+            [
+              "Two emulators at once.",
+              "Google Play versions, and a workstation with an ARM processor.",
+              "Android started by a user other than root. Its network and guard were.",
+              "The way in from a real run environment. The helper ran beside it, on the workstation.",
+              "That a screen an app marks as secure comes out black in a recording, as Android is meant to do.",
+            ],
+          )}</section><section class="note-card"><h2>For the Tasks that build it</h2>${list([
+            "A Stage's result takes only pictures of at most 2 MB today. Taking a recording, its thumbnail and its player is new work.",
+            "The records are a table of their own, so an update can still be rolled back.",
+            "The rules are in <code>docs/spec/2.13.1-android-emulator.md</code>; the screens in the Task page, Project page, Settings and Activity pages.",
+          ])}</section></div>`;
+
+        /* ---------- Rendering ---------- */
+        const views = {
+          task: taskView,
+          states: statesView,
+          agent: agentView,
+          project: projectView,
+          settings: settingsView,
+          reach: reachView,
+          notes: notesView,
+        };
+        const main = document.getElementById("view");
+        const centre = (row, item) => {
+          row.scrollLeft =
+            item.offsetLeft - row.offsetLeft - (row.clientWidth - item.offsetWidth) / 2;
+        };
+        function render() {
+          main.innerHTML = views[state.view]();
+          main.querySelectorAll(".tabs .on, .settings-menu .on").forEach((tab) => {
+            centre(tab.parentElement, tab);
+          });
+          document.querySelectorAll(".views [data-view]").forEach((tab) => {
+            const on = tab.dataset.view === state.view;
+            tab.setAttribute("aria-selected", String(on));
+            if (on) centre(tab.parentElement, tab);
+          });
+          document.querySelectorAll(".doc-controls [data-set]").forEach((item) => {
+            const [key, value] = item.dataset.set.split("=");
+            item.setAttribute(
+              "aria-pressed",
+              String((key === "palette" ? root.dataset.palette : state[key]) === value),
+            );
+          });
+        }
+        const toasts = document.getElementById("toasts");
+        function toast(text) {
+          const element = document.createElement("div");
+          element.className = "toast";
+          element.innerHTML = `${icon("check")}<span></span>`;
+          element.lastChild.textContent = text;
+          toasts.append(element);
+          setTimeout(() => element.remove(), 3600);
+        }
+        function apply(pairs) {
+          pairs.split(";").forEach((pair) => {
+            const at = pair.indexOf("=");
+            const key = pair.slice(0, at);
+            const value = pair.slice(at + 1);
+            if (key === "palette") root.dataset.palette = value;
+            else state[key] = value;
+          });
+        }
+        let booting = 0;
+        const end = (why, says) => {
+          state.task = "ended";
+          state.why = why;
+          state.history = "open";
+          toast(says);
+        };
+        const actions = {
+          start: () => {
+            state.task = "starting";
+            clearTimeout(booting);
+            booting = setTimeout(() => {
+              if (state.task !== "starting") return;
+              state.task = "on";
+              toast(`${newest} connected.`);
+              if (state.view === "task") render();
+            }, 3500);
+          },
+          shut: () => end("shut down by you", "Android emulator shut down."),
+          leave: () => end("shut down by you", "Out of the line."),
+          version: (key) => {
+            state.pick = key;
+            state.list = "";
+            state.project = "newest";
+            toast(
+              `NotHomeAlone's emulators run ${key === "newest" ? "the newest version" : versions.find(([each]) => each === key)[1]} from the next start.`,
+            );
+          },
+        };
+        document.addEventListener("click", (event) => {
+          const target = event.target.closest("[data-set],[data-view],[data-toast],[data-act]");
+          if (!target || target.getAttribute("aria-disabled") === "true") {
+            if (state.view === "task" && state.task === "menu" && !event.target.closest(".menu")) {
+              state.task = "none";
+              render();
+            }
+            return;
+          }
+          const { set, view, act } = target.dataset;
+          if (target.dataset.toast) toast(target.dataset.toast);
+          if (!set && !view && !act) return;
+          const before = state.view;
+          if (view) state.view = view;
+          if (set) apply(set);
+          if (set && set.startsWith("project=")) {
+            state.list = "";
+            state.pick = "newest";
+          }
+          if (act) {
+            const [name, value] = act.split(":");
+            actions[name](value);
+          }
+          render();
+          if (state.view !== before) window.scrollTo({ top: 0 });
+          const same = [...document.querySelectorAll(act ? "[data-act]" : "[data-set]")].find(
+            (item) => (act ? item.dataset.act === act : item.dataset.set === set),
+          );
+          if (same) same.focus({ preventScroll: true });
+        });
+        location.hash
+          .slice(1)
+          .split("&")
+          .filter(Boolean)
+          .forEach((pairs) => apply(decodeURIComponent(pairs)));
+        render();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and, not built yet, the Android emulator and its screen among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
 
 ## Where it is
 
@@ -572,6 +572,33 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - no ADB interface: "The phone doesn't offer USB debugging. Turn on USB debugging in Developer options, then connect again.";
   - the system denied access: "This computer didn't let the browser open the phone.", then on Linux a udev rule for the phone's vendor id (`SUBSYSTEM=="usb", ATTR{idVendor}=="<vid>", MODE="0660", GROUP="plugdev"` in `/etc/udev/rules.d/51-android.rules`, in the plugdev group), on Windows the WinUSB driver (the Google USB Driver, or the phone maker's), both elsewhere, and "Then unplug the phone and connect again."
 - Rules: [2.13](../2.13-connected-devices.md).
+
+### The Android emulator
+
+- Not built yet. Drawn in [android-emulator.html](../../design/android-emulator.html); its rules are [2.13.1](../2.13.1-android-emulator.md).
+- **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
+  - It is greyed, with why in place of that line: "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
+- One an Agent started shows the same row, live, with nothing to press first.
+- Its row, first in the list, has its Android version as its name ("API 37.2 · Google APIs"), the badge **Android emulator** and its state:
+  - **Waiting for a turn** (warning): "2nd in line. In use by <the Tasks that hold the emulators, linked>.", with a link **Android emulators at once** to [Settings](settings.md#at-once); or "Waiting for memory: it needs 6 GB free, and 3.2 GB is." or "Waiting for disk: it needs 8 GB free, and 5 GB is."; under the fire alarm "Waits for the all clear.";
+  - **Starting** (info, with the loader): "Android is booting, which takes about a minute.";
+  - **Connected** (success): "adb serial 127.0.0.1:<port>", then "Used <when>" or "Not used yet";
+  - **Waiting for the run environment** (warning): "Android is running. Commands reach it once the Task's run environment starts."
+- Under each state "started by <user | person, by Role> · <when>"; while it waits, "asked for by".
+- In its last 5 minutes unused, a warning line: "Shuts down at <time> unless a command uses it. Watching isn't use."
+- At the row's end:
+  - **Watch the screen** (eye icon), from Connected on; it opens the screen under the row and becomes **Hide the screen**;
+  - **Shut down**, or **Leave the line** while it waits. Neither asks first: a new one starts clean in about a minute. Toasts "Android emulator shut down." and "Out of the line."
+- **The screen**, under the row while watched:
+  - the phone's screen, 270 × 600, or turned with it, no wider than the section; it takes no click and no key, and the pointer over it stays an arrow;
+  - beside it, under it on a phone: "Showing the screen as it changes." with a green dot, "To watch only: the Agent's commands work it.", and **What the app reaches**: "The internet, and this Task's run environment. Not the workstation, and not your network.";
+  - before the first picture: the block loader "Waiting for the screen…";
+  - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
+  - while an Agent records: a red dot and "Recording, 0:12".
+  - It is closed again when the page is opened anew, and nothing is read while it is closed.
+- The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
+- In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
+- The Agent's screenshots and recordings are the Stage's Attachments, in the Attachments tab by round and on a Gate's card. A recording's thumbnail has a play mark and its length; it plays in the viewer, with the browser's own controls and no sound.
 
 ### History
 

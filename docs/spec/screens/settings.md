@@ -178,15 +178,18 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 ### At once
 
-- One **At once** card ("Saves as you change it") with four limits, each with "<n> of <limit>" and a small meter, amber near the limit:
+- One **At once** card ("Saves as you change it") with four limits, and a fifth not built yet, each with "<n> of <limit>" and a small meter, amber near the limit:
   - **Running Tasks at once** (a stepper from 1; "Talking is never limited: chats, consultations and Decisions don't take a desk."; "Lowering it lets running Tasks finish; nothing new starts until one ends."; use: "desks in use");
   - **Run environments at once** ("A Stage past them waits for one to stop. Raising it lets a waiting Stage start at once."; use: running); each change sends the whole set of the Run environments' limits, as the Services tab's card does;
   - **Test instances at once** (a stepper, 1 to 6; "Building, Installing and Running count, apart from run environments. Lowering it stops none: the next launch is refused until fewer are running."; use: running); each change sends the whole set (`PUT /settings/test-instances`), shared with the Services tab's card;
-  - **Actions at once** (a stepper, 1 to 6, 2 at first; "Project command runs of Actions. A Test target run counts as a test instance instead, a Workflow run toward neither. Lowering it stops none: the next start is refused until fewer are running."; use: running); it saves at each step (`PUT /settings/actions`); rules: [2.15](../2.15-actions.md#actions-at-once).
+  - **Actions at once** (a stepper, 1 to 6, 2 at first; "Project command runs of Actions. A Test target run counts as a test instance instead, a Workflow run toward neither. Lowering it stops none: the next start is refused until fewer are running."; use: running); it saves at each step (`PUT /settings/actions`); rules: [2.15](../2.15-actions.md#actions-at-once);
+  - not built yet, drawn in [android-emulator.html](../../design/android-emulator.html): **Android emulators at once** (a stepper, 1 to 4, 1 at first; "Each takes about 5.5 GB of this computer's <n> GB of memory. A Task past them waits its turn. Lowering it shuts none down."; use: running, and "<n> waiting" while any does); it saves at each step (`PUT /settings/android-emulators`); rules: [2.13.1](../2.13.1-android-emulator.md#android-emulators-at-once).
+- Not built yet: the warning "This computer hasn't the memory for <n> emulators" shows in the card when they would need more than all of it, saying "They need <n> GB, and it has <n> GB: the last ones would always wait."
 - The warning "Fewer run environments than running Tasks" shows in the card when Run environments at once is below Running Tasks at once.
 - A refusal shows under the card's limits.
 - **In use** panel: Desks in use ("Each running Task holds a desk."), Run environments ("A running Task's run environment takes one while its Project's Run environment is On."), Test instances ("Building, Installing or Running.") and Action runs ("Project command runs of Actions."), each "<n> of <limit>" on a bar, amber near the limit; "Test instances and Action runs are counted apart from run environments."
   - Read from Now's desks and `GET /run-environments/in-use`, `GET /test-instances/in-use` and `GET /action-runs/in-use`, each `{ inUse }`, counted as each limit counts.
+  - Not built yet: Android emulators ("Starting, Connected or waiting for the run environment."), from `GET /android-emulators/in-use`, last.
 
 ### Usage
 
@@ -222,6 +225,12 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
   - each change sends the whole set (`PUT /settings/test-instances`): a stepper saves at each step, a port when its field loses focus or on Enter;
   - foot: "Running instances keep their port.";
   - a refusal shows under the card, naming the field, and marks it ([Proxy ports' rules](../2.12-test-instances.md#proxy-ports)).
+- **Android emulators** card, not built yet, drawn in [android-emulator.html](../../design/android-emulator.html):
+  - **Idle time** (a stepper in minutes, 5 to 120 by 5; "An emulator no command used for this long is shut down. Watching its screen isn't use."), saved at each step (`PUT /settings/android-emulators`);
+  - **On this computer**, read each time the tab opens: a line each for the **Android SDK** (its folder), the **Emulator** (its version), the **Android versions** (each by name), **Virtualization** (`/dev/kvm`) and **The emulator's guard** (pasta and nft), with a green check, or a warning mark and what to do ([2.13.1](../2.13.1-android-emulator.md#what-is-missing));
+  - a line that can't be read because an earlier one is missing says "Not looked for yet.";
+  - head badge: "Ready", or "Something is missing" in the warning tone;
+  - on a Docker Compose install only the one line that it can't run one yet.
 - **This computer** panel: Cores, what Automatic gives ("<n> checks · <n> each other service") and the Proxy ports' count on <OFFICE_HOST>.
 
 ### Keeping
