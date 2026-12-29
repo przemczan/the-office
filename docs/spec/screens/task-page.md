@@ -200,6 +200,47 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Rules: [2.3.1](../2.3.1-stages.md), [2.3.2](../2.3.2-flows.md).
 - Phone: a Stage is 128px at least, the rail scrolls in its own box with each Stage snapping at its centre and the current Stage centred, with no scrollbar and an edge fade; **Open diagram** and **Edit for this Task** are 44px icon buttons.
 
+## Timeline
+
+- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.1.8](../2.1.8-timeline.md).
+
+### The strip
+
+- At the foot of the Pipeline rail, once the Task has started: how long it took ("6 h 12 min", "1 h 52 min so far"), "Its Stages ran 50 min", the two longest waits with their kind, and "and 18 min more" for the rest.
+- Under them, one thin bar to scale with every stretch, and **Open Timeline** (ghost button) at the end of the row.
+- Loading: two lines of the block's loader. A failed read: "Couldn't read where its time went." with **Try again**. Not started: no strip.
+- Phone: its parts stand one under another.
+
+### The window
+
+- An extra-large window, "Timeline: <Task>", with Maximize and Close; closing returns focus to Open Timeline.
+- The [sentence](../2.1.8-timeline.md#totals-and-the-sentence), with the days and times it covers under it.
+- Its switches: **Fold long waits** (when a wait is over an hour), **Show Planning** (when it was planned in The Office), **Show as a table**.
+- After a Start over or a Reopen, a **Start** segmented control ("1 of 2 · 27 Dec 13:20"), the latest picked, with who started it over and when.
+- The totals are the legend: one button per kind with its swatch, time and share; pressing one dims every other kind, pressing it again brings them back.
+- The kinds differ by pattern as well as colour: Working plain, Retrying striped, Waiting on you with a dark foot, With a Consultant in upright lines, Queued a dashed outline, Paused in level lines, Planning dotted, No record a faint hatch.
+
+### The lanes
+
+- **The whole Task** first, then **In the queue**, then a lane per Stage in the order the walk reached them, each with its mark, its rounds and how long it ran.
+- A bar wide enough prints its length; every bar has it in its tooltip and accessible name.
+- The axis has round times, the day's name where a day begins, a line at each midnight and, while the Task runs, a **Now** line.
+- Folded bars have two cuts and their length; under the chart: "Waits over an hour are folded and not to scale. A folded bar has two cuts and says how long it was."
+- The chart is one tab stop: Left and Right go through the stretches, Home and End to the first and last.
+- The longest stretch is picked at first; the picked one is ringed, its time shaded across every lane.
+
+### The stretch's details
+
+- A side panel, under the chart on a narrow page: the kind, "9 of 16" with Earlier and Later, how long, **When**, **Where** (the Stage and its round), what happened in a sentence, and "Also waiting on you" when a second reason held.
+- One button: **Open run in Stage history**, **Open the Decision**, **Open the Consultation** or **Open the Planning Thread**; it closes the window and opens that on the Task page. A stretch in the queue has none.
+
+### As a table, on a phone, and states
+
+- **Show as a table**: From, What, Stage, Round, How long, Also.
+- Phone: in place of the lanes, the thin bar and a list of the stretches in order under their days, a longer one taller; a press opens its details under it. Fold long waits isn't there, as the list isn't to scale.
+- Loading: the block's loader. A failed read: "Couldn't read this Task's Timeline", "The Office didn't answer. The Task itself isn't affected." and **Try again**.
+- An older Task: the note "Part of this one wasn't kept", with why.
+
 ## Rounds
 
 - A round is one arrival of the walk at a Stage; a run resumed after a Decision, a Pause or a used-up window is the same round.

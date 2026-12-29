@@ -34,6 +34,7 @@ Covers: the Pipeline flow editor shared by Settings › Pipelines, a Project's P
 - **Auto-align**, a secondary button before the host's menu ([Auto-align](#auto-align)).
 - The host's menu **Add a Stage**: **Agent Stage**, **Script Stage**, **Gate**, **Publish Stage**, then **From a template** ([Stage templates](#stage-templates)).
 - The host's menu is hidden on a read-only flow.
+- Not built yet: **Pipeline heat**, a ghost button after Auto-align, on a Pipeline a Task has run; it opens [Stats › Pipeline heat](stats.md#pipeline-heat) on this Pipeline.
 
 ## Legend
 

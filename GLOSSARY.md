@@ -1026,7 +1026,11 @@ _Avoid_: Checkpoint, approval step
 
 **Pipeline rail**:
 The full-width line on the Task page that shows every Stage of the Task and where the Task is.
-_Avoid_: Timeline, progress bar, stepper
+_Avoid_: Timeline (that is the Task's time), progress bar, stepper
+
+**Timeline** (a Task's):
+Where a Task's hours went: each Stage run and each wait as a stretch on a time axis, of one kind (Working, Retrying, Waiting on you, With a Consultant, Queued, Paused or No record), with a total per kind. Short under the Pipeline rail, whole in its window. Not built yet. See [2.1.8](docs/spec/2.1.8-timeline.md).
+_Avoid_: Gantt, history (that is what was done, not where time went), activity
 
 **Stage history**:
 The window that opens when a Stage is selected on the Pipeline rail: the Pipeline in small to move between Stages, the Stage's runs as a list, and the run picked with its Summary (outcome and Handover note) and its Thread, or a Project command's output.
@@ -1291,7 +1295,7 @@ The main menu item showing The Office as an isometric pixel-art office, each per
 _Avoid_: Office map, visualisation, live office, dashboard
 
 **Stats**:
-The main menu item, between Projects and the Live view, showing how The Office performs, in two tabs: Tokens and cost, and System health ([2.11](docs/spec/2.11-stats.md)).
+The main menu item, between Projects and the Live view, showing how The Office performs, in sections: Tokens and cost, System health and, not built yet, Pipelines ([2.11](docs/spec/2.11-stats.md)).
 _Avoid_: Dashboard, analytics, statistics page, insights, reports
 
 **Tokens and cost**:
@@ -1329,6 +1333,14 @@ _Avoid_: Grafana URL, dashboard address, query endpoint (the endpoint is where t
 **Read token**:
 The Grafana Viewer service account token Stats reads the user's own Grafana with, set in Settings › Telemetry. Kept readable by The Office's owner only and never shown again once saved.
 _Avoid_: API key, Grafana token, access token, header (the export headers are for the endpoint)
+
+**Pipeline heat**:
+A Pipeline's flow drawn from many Tasks' runs, in Stats' section Pipelines: a Stage is warmer the more of its rounds went wrong, a line thicker the more often its route was taken. Not one Task's walk, which is the Pipeline diagram. Not built yet. See [2.11.4](docs/spec/2.11.4-pipeline-heat.md).
+_Avoid_: Heatmap, bottlenecks, Pipeline stats
+
+**Estimates against tokens used**:
+The block of Stats' Tokens and cost that sets each done Task's Usage estimate, as kept at its latest Start, against the tokens its Stage runs used since, and says whether the estimates are about right, too low or too high. Not built yet. See [2.11.2](docs/spec/2.11.2-tokens-and-cost.md#estimates-against-tokens-used).
+_Avoid_: Accuracy, forecast, estimate against actual
 
 **Stage retry**:
 A Stage run whose Stage already had a run on the same Task, whenever that one ran: a route back, a Stage sent back at a Gate, or a failed Stage run again. Counted in the week its run started.

@@ -246,6 +246,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Pipeline's order, Move earlier, Move later**: [2.3.2 The Pipeline's order](2.3.2-flows.md#the-pipelines-order); screen: [Pipeline flow editor › Moving a Stage in the order](screens/pipeline-flow-editor.md#moving-a-stage-in-the-order)
 - **Pipeline rail**: screen: [Task page › Pipeline rail](screens/task-page.md#pipeline-rail)
 - **Pipeline diagram**: screen: [Task page › Pipeline diagram](screens/task-page.md#pipeline-diagram)
+- **Pipeline heat, Stats' Pipelines section, a round that went wrong**: [2.11.4 Pipeline heat](2.11.4-pipeline-heat.md#pipeline-heat); [2.11.4 A round that went wrong](2.11.4-pipeline-heat.md#a-round-that-went-wrong); screen: [Stats › Pipeline heat](screens/stats.md#pipeline-heat)
 - **Pipeline for publishing a branch, Stages ticked by default**: [2.1.1 Project settings](2.1.1-projects.md#project-settings); [2.3.4 The Publish a branch Pipeline](2.3.4-publish.md#the-publish-a-branch-pipeline); screen: [Project page › Pipeline for publishing a branch](screens/project-page.md#pipeline-for-publishing-a-branch)
 - **Plan the Initiative**: [2.1.4 Plan the Initiative](2.1.4-initiatives.md#plan-the-initiative)
 - **Position (a Stage's), End's position, snapping, guides, the narrow view's bands, the move to positions**: [2.3.2 A Stage's position](2.3.2-flows.md#a-stages-position); [2.3.5 The move to positions](2.3.5-library.md#the-move-to-positions); screens: [Pipeline flow editor › Moving a Stage](screens/pipeline-flow-editor.md#moving-a-stage), [Pipeline flow editor › Narrow view](screens/pipeline-flow-editor.md#narrow-view)
@@ -294,6 +295,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Routine, its schedule, its runs (Skipped, catch-up, Run now), confirming one, Couldn't start, Can't run**: [2.20 Routine](2.20-routines.md#routine); [2.20 Schedule](2.20-routines.md#schedule); [2.20 A due run](2.20-routines.md#a-due-run); [2.20 When it can't run](2.20-routines.md#when-it-cant-run); [2.20 Runs](2.20-routines.md#runs); screen: [Project page › Routines](screens/project-page.md#routines)
 - **Routine's usage cap, Parked by the cap**: [2.20 Usage cap](2.20-routines.md#usage-cap)
 - **Routine's publishing, Ready to publish, a quiet end, findings, finding key, `open_finding`**: [2.20 Publishing](2.20-routines.md#publishing); [2.20 A quiet end](2.20-routines.md#a-quiet-end); [2.20 Findings](2.20-routines.md#findings)
+- **Estimates against tokens used, learnt and the Planner's own, about right / too low / too high**: [2.11.2 Estimates against tokens used](2.11.2-tokens-and-cost.md#estimates-against-tokens-used); screen: [Stats › Estimates against tokens used](screens/stats.md#estimates-against-tokens-used)
 - **Experiment, its states (Draft, Running, Held, Paused, Ended), Better found, Nothing better, the budget**: [2.21 Experiment](2.21-experiments.md#experiment); [2.21 States](2.21-experiments.md#states); [2.21 The budget](2.21-experiments.md#the-budget); screen: [Experiments section](screens/experiments.md)
 - **What ends an Experiment, Pause and Stop**: [2.21 What ends it](2.21-experiments.md#what-ends-it); [2.21 Pause and Stop](2.21-experiments.md#pause-and-stop)
 - **Score, score command, score's label, runs per try, checks, the starting score, Couldn't start (an Experiment)**: [2.21 The score command](2.21-experiments.md#the-score-command); [2.21 Reading a score](2.21-experiments.md#reading-a-score); [2.21 Checks](2.21-experiments.md#checks); [2.21 The start](2.21-experiments.md#the-start)
@@ -356,6 +358,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Text file**: [2.1.2 Text files and PDFs](2.1.2-ideas-and-attachments.md#text-files-and-pdfs)
 - **Thread**: [2.4.1 Threads](2.4.1-threads.md#threads); screen: [Thread view](screens/thread.md#thread-view)
 - **Tokens and cost**: [2.11.2 Tokens and cost](2.11.2-tokens-and-cost.md#levels); screen: [Stats › Tokens and estimated cost over time](screens/stats.md#tokens-and-estimated-cost-over-time)
+- **Timeline (a Task's), Working, Retrying, Queued, No record, Fold long waits**: [2.1.8 Timeline](2.1.8-timeline.md#timeline); [2.1.8 Kinds of time](2.1.8-timeline.md#kinds-of-time); screen: [Task page › Timeline](screens/task-page.md#timeline)
 - **Tool area, Core, tool loading (a session loads Core and its home's areas, the rest deferred)**: [6 Tool areas](6-permissions-and-safety.md#tool-areas); [5.4.1 Loading by area](5.4.1-engine-kinds.md#loading-by-area); [5.4.1 Office actions](5.4.1-engine-kinds.md#office-actions)
 - **Trust anchor (the tools settable only to Proposal or Ask me, or Never)**: [6 The trust anchor](6-permissions-and-safety.md#the-trust-anchor)
 - **Stop in a person's Thread, /stop, Not delivered: you stopped**: [2.4.5 Stop in a person's Thread](2.4.5-stopping-and-restarts.md#stop-in-a-persons-thread); screen: [Thread › Composer](screens/thread.md#composer)
@@ -457,6 +460,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.1.5 Planning and Start](2.1.5-planning-and-start.md): Plan and Definition of Done, Planning, Auto mode, the queue for Start, overlaps, Usage estimates.
   - [2.1.6 Board and search](2.1.6-board-and-search.md): the board, the Kind filter, search, Saved views, Group by Initiative, the Pull requests and CI runs sections.
   - [2.1.7 Roadmaps](2.1.7-roadmaps.md): Roadmap, its items and their states, order, progress, archiving, what it doesn't do, Office actions on a Roadmap.
+  - [2.1.8 Timeline](2.1.8-timeline.md): where a Task's hours went, the kinds of time, its totals, starts, long waits, older Tasks.
 - [2.2 People](2.2-people.md): Role, Agent, Role card, authority, escalation, setting a Project up, presets, duties, the Office Manager, limits.
 - [2.3 Pipelines](2.3-pipelines.md): index of the pages below.
   - [2.3.1 Stages](2.3.1-stages.md): Stage kinds, what a Stage declares, how it ends, skipping, Review & fix, linked Stages.
@@ -482,8 +486,9 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - [2.10 Users and signing in](2.10-users-and-signing-in.md): users, the ways to sign in, signed-in devices, lockout, recovery, signing in to a test instance, who did what.
 - [2.11 Stats](2.11-stats.md): index of the pages below.
   - [2.11.1 The Stats page](2.11.1-the-stats-page.md): basic and full stats, the states between.
-  - [2.11.2 Tokens and cost](2.11.2-tokens-and-cost.md): what is counted, estimated cost, metric attributes.
+  - [2.11.2 Tokens and cost](2.11.2-tokens-and-cost.md): what is counted, Estimates against tokens used, estimated cost, metric attributes.
   - [2.11.3 System health](2.11.3-system-health.md): health readings, slow routes, queries and External calls.
+  - [2.11.4 Pipeline heat](2.11.4-pipeline-heat.md): which Stage of a Pipeline goes wrong most, over many Tasks.
 - [2.12 Test instances](2.12-test-instances.md): test targets and their kinds, what runs before the entry point and what The Office sets, the Proposal that writes them, test instances, their states, the proxy, Build to install files, Install on a device, safety, limits.
 - [2.13 Connected devices](2.13-connected-devices.md): a device connected to a Task's run environment over USB through the browser or over Android wireless debugging, one to one Task, Project devices (at rest and in use, pairing one, over USB, one environment at a time, lent to a Task, removing one), the relay and the Office device helper, states and lifecycle, what the image needs, the adb key, pairing a phone over wireless debugging, the run environment's network, what Agents see, who connects.
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
@@ -613,6 +618,9 @@ Where each default lives, by page:
   - [Dropped items are left out of progress](2.1.7-roadmaps.md#dropped-items-are-left-out-of-progress)
   - [Ties go by when an item was added](2.1.7-roadmaps.md#ties-go-by-when-an-item-was-added)
   - [A Roadmap is archived by hand](2.1.7-roadmaps.md#a-roadmap-is-archived-by-hand)
+- 2.1.8 Timeline
+  - [The Timeline starts at the queue](2.1.8-timeline.md#the-timeline-starts-at-the-queue)
+  - [A wait folds after an hour](2.1.8-timeline.md#a-wait-folds-after-an-hour)
 - 2.2 People
   - [A Task waiting on the user or paused still counts](2.2-people.md#a-task-waiting-on-the-user-or-paused-still-counts), a Parked one counts against no limit
   - [The Office-wide limit on running Tasks](2.2-people.md#the-office-wide-limit-on-running-tasks)
@@ -758,12 +766,16 @@ Where each default lives, by page:
   - [System health is Office-wide](2.11.1-the-stats-page.md#system-health-is-office-wide)
 - 2.11.2 Tokens and cost
   - [Estimated cost](2.11.2-tokens-and-cost.md#estimated-cost)
+  - [When an estimate is about right](2.11.2-tokens-and-cost.md#when-an-estimate-is-about-right)
   - [The Task attribute](2.11.2-tokens-and-cost.md#the-task-attribute)
   - [Metric attributes carry names](2.11.2-tokens-and-cost.md#metric-attributes-carry-names)
   - [The default range of Tokens and cost](2.11.2-tokens-and-cost.md#the-default-range-of-tokens-and-cost)
 - 2.11.3 System health
   - [Routes are named by their template, statements by their shape](2.11.3-system-health.md#routes-are-named-by-their-template-statements-by-their-shape)
   - [1 h is the default range](2.11.3-system-health.md#1-h-is-the-default-range)
+- 2.11.4 Pipeline heat
+  - [The default range of Pipeline heat](2.11.4-pipeline-heat.md#the-default-range-of-pipeline-heat)
+  - [Ten rounds before colour](2.11.4-pipeline-heat.md#ten-rounds-before-colour)
 - 2.12 Test instances
   - [Port variable](2.12-test-instances.md#port-variable)
   - [Test instances at once](2.12-test-instances.md#test-instances-at-once)
