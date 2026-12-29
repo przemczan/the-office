@@ -1,4 +1,5 @@
 import type {
+  SDKAPIRetryMessage,
   SDKAssistantMessage,
   SDKControlGetUsageResponse,
   SDKMessage,
@@ -56,9 +57,16 @@ export function sessionEvents(message: SDKMessage): SessionEvent[] {
       return [turnEnded(message)];
     case "rate_limit_event":
       return [rateLimit(message)];
+    case "system":
+      return message.subtype === "api_retry" ? [engineRetry(message)] : [];
     default:
       return [];
   }
+}
+
+function engineRetry({ error, error_status: status }: SDKAPIRetryMessage): SessionEvent {
+  const words = error.replaceAll("_", " ");
+  return { kind: "engine-retry", reason: status === null ? words : `${words} (${status})` };
 }
 
 /**

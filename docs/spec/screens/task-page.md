@@ -202,7 +202,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Timeline
 
-- Not built yet. Drawn in [task-charts.html](../../design/task-charts.html); its rules are [2.1.8](../2.1.8-timeline.md).
+- Its rules: [2.1.8](../2.1.8-timeline.md). Drawing: [task-charts.html](../../design/task-charts.html).
 
 ### The strip
 
@@ -592,13 +592,13 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - **Watch the screen** (eye icon), from Connected on; it opens the screen under the row and becomes **Hide the screen**;
   - **Shut down**, or **Leave the line** while it waits. Neither asks first: a new one starts clean in about a minute. Toasts "Android emulator shut down." and "Out of the line."
 - **The screen**, under the row while watched:
-  - the phone's screen, 270 × 600, or turned with it, no wider than the section; it takes no click and no key, and the pointer over it stays an arrow;
+  - the phone's screen, 270 × 600, no wider than the section; it takes no click and no key, and the pointer over it stays an arrow;
   - beside it, under it on a phone: "Showing the screen as it changes." with a green dot, "To watch only: the Agent's commands work it.", and **What the app reaches**: "The internet, and this Task's run environment. Not the workstation, and not your network.";
   - before the first picture: the block loader "Waiting for the screen…";
   - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
   - once the emulator ended: the last picture dimmed, "The emulator shut down, so its screen ended.", and in its row why; the row stays out of the Disconnected fold until **Hide the screen**;
   - while an Agent records: a red dot and "Recording, 0:12".
-  - It is closed again when the page is opened anew, and nothing is read while it is closed.
+  - It stays open as the record's tabs change, and is closed again when the page is opened anew. Nothing is read while it isn't in view.
 - The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
 - In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
 - The Agent's screenshots and recordings are the Stage's Attachments, in the Attachments tab by round and on a Gate's card. A recording's thumbnail has a play mark and its length; it plays in the viewer, with the browser's own controls and no sound.

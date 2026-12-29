@@ -2,6 +2,7 @@ import type { StageCommandRunWithOutput } from "../domain/stage-command-run.js";
 import type {
   EngineSwitch,
   ChosenRoute,
+  EngineRetry,
   PublishedWork,
   StageRun,
   StageRunContext,
@@ -38,6 +39,17 @@ export interface StartedStageRun {
   readonly tokens: StageTokens;
   /** True when an earlier run (a lower number) of the same Stage on the same Task exists. */
   readonly retry: boolean;
+}
+
+/** A Task and the moment its runs count from. */
+export interface TaskStart {
+  readonly taskId: string;
+  readonly since: Date;
+}
+
+export interface TaskTokens {
+  readonly taskId: string;
+  readonly tokens: StageTokens;
 }
 
 /** An Agent Stage run that ran at some time in a range, with what its session ran on. */
@@ -130,8 +142,14 @@ export abstract class StageRunRepository {
   /** Saves the route the run's Agent chose, replacing the one it chose before. */
   abstract saveRouteChoice(runId: string, choice: ChosenRoute): Promise<void>;
 
-  /** Since when the running run waits for a free run environment; undefined once it doesn't. */
-  abstract saveWaitingSince(runId: string, waitingSince: Date | undefined): Promise<void>;
+  /** Saves the engine's retries of a turn after those saved before. */
+  abstract addEngineRetries(runId: string, retries: readonly EngineRetry[]): Promise<void>;
+
+  /** Saves since when the running run waits for a free run environment. */
+  abstract saveWaitingSince(runId: string, waitingSince: Date): Promise<void>;
+
+  /** The run waits no more: keeps its wait, until `endedAt`; nothing when it waited for none. */
+  abstract saveWaitEnded(runId: string, endedAt: Date): Promise<void>;
 
   /**
    * Applies `change` to the run as stored, holding the run until what it changed is saved, so two
@@ -169,6 +187,9 @@ export abstract class StageRunRepository {
    * run started before `since`.
    */
   abstract startedSince(since: Date): Promise<readonly StartedStageRun[]>;
+
+  /** The tokens of each Task's runs started at or after its `since`; a Task with none is left out. */
+  abstract tokensSince(starts: readonly TaskStart[]): Promise<readonly TaskTokens[]>;
 
   /**
    * Every Agent Stage run, of any Task, that ran at some time between `from` and `to`: started

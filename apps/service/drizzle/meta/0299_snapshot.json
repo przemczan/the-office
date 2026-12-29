@@ -1,6 +1,6 @@
 {
-  "id": "bc681db5-ee3b-4573-8405-51f10c44f84b",
-  "prevId": "1487fcec-ad2a-4c32-ac0f-3ae759fc86d5",
+  "id": "1487fcec-ad2a-4c32-ac0f-3ae759fc86d5",
+  "prevId": "7cd75318-ccca-4262-b75b-08ed8730c049",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -432,53 +432,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.android_emulator_settings": {
-      "name": "android_emulator_settings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "smallint",
-          "primaryKey": true,
-          "notNull": true,
-          "default": 1
-        },
-        "emulators_at_once": {
-          "name": "emulators_at_once",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "idle_minutes": {
-          "name": "idle_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 15
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "android_emulator_settings_one_row": {
-          "name": "android_emulator_settings_one_row",
-          "value": "\"android_emulator_settings\".\"id\" = 1"
-        },
-        "android_emulator_settings_at_once": {
-          "name": "android_emulator_settings_at_once",
-          "value": "\"android_emulator_settings\".\"emulators_at_once\" between 1 and 4"
-        },
-        "android_emulator_settings_idle": {
-          "name": "android_emulator_settings_idle",
-          "value": "\"android_emulator_settings\".\"idle_minutes\" between 5 and 120"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.android_emulators": {
       "name": "android_emulators",
       "schema": "",
@@ -551,24 +504,6 @@
         },
         "disconnected_at": {
           "name": "disconnected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "booted_at": {
-          "name": "booted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "used_at": {
-          "name": "used_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "state_since": {
-          "name": "state_since",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -7916,12 +7851,6 @@
           "notNull": true,
           "default": "'{}'"
         },
-        "android_version": {
-          "name": "android_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "project_limit": {
           "name": "project_limit",
           "type": "integer",
@@ -8451,6 +8380,90 @@
         "queue_task_id_tasks_id_fk": {
           "name": "queue_task_id_tasks_id_fk",
           "tableFrom": "queue",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.queue_stays": {
+      "name": "queue_stays",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "queue_stays_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "left_at": {
+          "name": "left_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "waits": {
+          "name": "waits",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "queue_stays_task": {
+          "name": "queue_stays_task",
+          "columns": [
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "queue_stays_task_id_tasks_id_fk": {
+          "name": "queue_stays_task_id_tasks_id_fk",
+          "tableFrom": "queue_stays",
           "tableTo": "tasks",
           "columnsFrom": [
             "task_id"
@@ -13270,6 +13283,18 @@
         "waiting_since": {
           "name": "waiting_since",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "run_environment_waits": {
+          "name": "run_environment_waits",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "engine_retries": {
+          "name": "engine_retries",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

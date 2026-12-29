@@ -7,8 +7,8 @@ import type {
   ProjectDevice,
   Task,
 } from "@the-office/contracts";
-import { act } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, useState, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerDeviceTransport, type RequestedDevice } from "../../api/device-relay.ts";
 import { NEEDS_WEB_SERIAL, serialUsbTransport } from "../../api/device-transports/serial-usb.ts";
 import {
@@ -34,6 +34,7 @@ import { READY_WORKSTATION } from "../../shell/devices/emulator-workstation.fixt
 import { clockOf, momentWords } from "../../shell/time.ts";
 import { deviceNoticeWords, disconnectedWhy, START_EMULATOR_ABOUT } from "./device-words.ts";
 import { DevicesBlock } from "./devices-block.tsx";
+import { WatchedEmulatorProvider } from "./watched-emulator.tsx";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const TASK: Task = {
@@ -224,8 +225,29 @@ function answers(project: Project, devices: readonly ConnectedDevice[]): Answers
   };
 }
 
+function WatchableDevices(): ReactNode {
+  return (
+    <WatchedEmulatorProvider>
+      <DevicesBlock task={TASK} />
+    </WatchedEmulatorProvider>
+  );
+}
+
+/** The Task page's tabs, whose Overview alone has the Devices section. */
+function RecordTabs(): ReactNode {
+  const [overview, setOverview] = useState(true);
+  return (
+    <WatchedEmulatorProvider>
+      <button type="button" onClick={() => setOverview(!overview)}>
+        Change tab
+      </button>
+      {overview && <DevicesBlock task={TASK} />}
+    </WatchedEmulatorProvider>
+  );
+}
+
 async function blockOf(): Promise<HTMLElement> {
-  const { page } = await openPage("/", { "/": () => <DevicesBlock task={TASK} /> });
+  const { page } = await openPage("/", { "/": WatchableDevices });
   return page;
 }
 
@@ -1137,7 +1159,7 @@ describe("the Android emulator", () => {
       [`GET /api/tasks/${TASK.id}/devices`]: () => ({ status: 200, body: { devices: [emulator] } }),
       [`POST /api/tasks/${TASK.id}/emulator/shut-down`]: () => ({ status: 200, body: emulator }),
     });
-    const { page, queryClient } = await openPage("/", { "/": () => <DevicesBlock task={TASK} /> });
+    const { page, queryClient } = await openPage("/", { "/": WatchableDevices });
     await until(() => expect(buttonNamed(page, "Watch the screen")).toBeDefined());
 
     act(() => buttonNamed(page, "Watch the screen")?.click());
@@ -1163,6 +1185,82 @@ describe("the Android emulator", () => {
 
     expect(shownText(page)).not.toContain("its screen ended");
     expect(shownText(page)).toContain("Disconnected · 1");
+  });
+
+  it("keeps its screen open while another of the record's tabs is shown", async () => {
+    vi.stubGlobal("WebSocket", OpenSocket);
+    stubService(answers(PROJECT, [connectedEmulator({})]));
+    const { page } = await openPage("/", { "/": RecordTabs });
+    await until(() => expect(buttonNamed(page, "Watch the screen")).toBeDefined());
+    act(() => buttonNamed(page, "Watch the screen")?.click());
+
+    act(() => buttonNamed(page, "Change tab")?.click());
+    expect(buttonNamed(page, "Hide the screen")).toBeUndefined();
+    act(() => buttonNamed(page, "Change tab")?.click());
+
+    await until(() => expect(buttonNamed(page, "Hide the screen")).toBeDefined());
+  });
+
+  describe("its screen's connection", () => {
+    let sockets: OpenSocket[];
+    let visibility: DocumentVisibilityState;
+
+    beforeEach(() => {
+      sockets = [];
+      visibility = "visible";
+      vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
+      vi.stubGlobal("createImageBitmap", () =>
+        Promise.resolve({ width: 540, height: 1200, close: () => undefined }),
+      );
+      vi.stubGlobal(
+        "WebSocket",
+        class extends OpenSocket {
+          static readonly OPEN = 1;
+
+          constructor(url: string) {
+            super();
+            if (url.includes(EMULATOR.id)) sockets.push(this);
+          }
+        },
+      );
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    async function watchedRow(): Promise<HTMLElement> {
+      const row = await emulatorRow(connectedEmulator({}));
+      act(() => buttonNamed(row, "Watch the screen")?.click());
+      expect(sockets).toHaveLength(1);
+      const picture = Object.assign(new Event("message"), { data: new ArrayBuffer(8) });
+      act(() => void sockets[0]?.dispatchEvent(picture));
+      await until(() => expect(shownText(row)).toContain("Showing the screen as it changes."));
+      return row;
+    }
+
+    function showTab(shown: DocumentVisibilityState): void {
+      visibility = shown;
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    }
+
+    it("closes while the page's tab is hidden, and waits for a new picture once it shows", async () => {
+      const row = await watchedRow();
+
+      showTab("hidden");
+      expect(sockets.map(({ readyState }) => readyState)).toEqual([3]);
+
+      showTab("visible");
+      expect(sockets).toHaveLength(2);
+      expect(shownText(row)).toContain("Waiting for the screen…");
+      expect(shownText(row)).not.toContain("Showing the screen as it changes.");
+    });
+
+    it("says the screen stopped coming once it is lost", async () => {
+      const row = await watchedRow();
+
+      act(() => sockets[0]?.close(1013));
+
+      expect(shownText(row)).toContain("The screen stopped coming. Trying again…");
+    });
   });
 
   it("counts up beside the screen while an Agent records it", async () => {

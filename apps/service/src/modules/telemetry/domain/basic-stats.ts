@@ -101,6 +101,6 @@ export function weekStatsOf({
   };
 }
 
-function isShown(projectId: string, filter: StatsProjectFilter): boolean {
+export function isShown(projectId: string, filter: StatsProjectFilter): boolean {
   return filter === "all" || filter.includes(projectId);
 }

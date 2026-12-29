@@ -305,6 +305,8 @@ export interface StageTurn {
   readonly context: StageTurnContext | undefined;
   /** Set when the engine refused the turn as a usage window is used up: which, and its reset. */
   readonly usedUpWindow?: { readonly window: string; readonly resetsAt: Date };
+  /** Each time the engine tried a model call again during the turn, `at` as an ISO time. */
+  readonly engineRetries?: readonly { readonly at: string; readonly reason: string }[];
 }
 
 /** A session's context after a turn, against its model's window. */
@@ -458,7 +460,7 @@ export class StageThreads {
       request,
       authority,
     );
-    return this.withAndroidEmulator(prompts, withApps, request.taskId, authority);
+    return this.withAndroidEmulator(prompts, withApps, request, authority);
   }
 
   /**
@@ -468,12 +470,16 @@ export class StageThreads {
   private async withAndroidEmulator(
     prompts: PromptTexts,
     brief: Brief,
-    taskId: string,
+    {
+      taskId,
+      session,
+    }: { readonly taskId: string; readonly session: WorkRequest["session"] | undefined },
     authority: AuthorityInEffect,
   ): Promise<Brief> {
     if (!isOffered(authority.androidEmulators)) return brief;
     const couldStart = (await this.androidEmulators?.couldStartFor(taskId)) ?? false;
-    return couldStart ? withAndroidEmulator(prompts, brief) : brief;
+    if (!couldStart) return brief;
+    return withAndroidEmulator(prompts, brief, session?.profile.run.kind === "anything");
   }
 
   /**
@@ -1333,6 +1339,7 @@ export class StageThreads {
     // hard limit, by the one answering The Office's ask for the Handover note.
     const nextTurn = async (): Promise<StageTurn> => {
       let earlierTokens = NO_TOKENS;
+      const engineRetries: { readonly at: string; readonly reason: string }[] = [];
       for (;;) {
         const next = await events.next();
         if (next.done) {
@@ -1379,7 +1386,11 @@ export class StageThreads {
           if (!stillToLand && !(completed && officeMessageId)) {
             this.lives.turnEnded(threadId, session);
             officeMessageId = undefined;
-            return { ...turn, tokens: addTokens(earlierTokens, turn.tokens) };
+            return {
+              ...turn,
+              tokens: addTokens(earlierTokens, turn.tokens),
+              ...(engineRetries.length > 0 && { engineRetries }),
+            };
           }
           if (!stillToLand) bargeIns.turnStarted();
           earlierTokens = addTokens(earlierTokens, turn.tokens);
@@ -1396,6 +1407,11 @@ export class StageThreads {
           latestContext = tokens;
           await this.change(threadId, (thread) => readRunningContext(thread, tokens, new Date()));
           await watchLimits(tokens);
+          continue;
+        }
+        if (next.value.kind === "engine-retry") {
+          const reason = logger.mask.mask(next.value.reason);
+          engineRetries.push({ at: new Date().toISOString(), reason });
           continue;
         }
         const lines = sessionLogLines(next.value, logger);

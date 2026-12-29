@@ -20,6 +20,7 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import { forgettingReads, readKey, readOnce } from "../../../../platform/database/read-scope.js";
 import { afterCursor, newestFirst } from "../../../../platform/database/page-sql.js";
 import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
+import type { DoneTaskEstimate } from "../../domain/done-task-estimate.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
 import type { Neighbours } from "../../domain/manual-order.js";
 import {
@@ -51,7 +52,7 @@ import { boardOrderOf } from "./board-order.js";
 import { filesSpaceChanges, workFilesSpaceMentions } from "./files-space-links.schema.js";
 import { idStartingWith } from "./id-prefix.js";
 import { matching, taskSearchVector } from "./search-vector.js";
-import { queue } from "./queue.schema.js";
+import { queue, queueStays } from "./queue.schema.js";
 import { tasks, taskStateChanges } from "./work.schema.js";
 import {
   changeDependenciesHeld,
@@ -105,6 +106,7 @@ export class PostgresTaskRepository extends TaskRepository {
           .where(eq(queue.taskId, id));
         if (queued) return false;
         await transaction.delete(taskStateChanges).where(eq(taskStateChanges.taskId, id));
+        await transaction.delete(queueStays).where(eq(queueStays.taskId, id));
         // Kept by the Task's id alone, with no foreign key: they would count it in Linked from.
         await transaction
           .delete(workFilesSpaceMentions)
@@ -388,6 +390,34 @@ export class PostgresTaskRepository extends TaskRepository {
       .from(taskStateChanges)
       .where(and(eq(taskStateChanges.toState, "done"), gte(taskStateChanges.changedAt, since)));
     return rows.map(({ taskId }) => taskId);
+  }
+
+  async doneTaskEstimates(since: Date | undefined): Promise<readonly DoneTaskEstimate[]> {
+    const rows = await this.database
+      .select({
+        taskId: tasks.id,
+        title: tasks.title,
+        projectId: tasks.projectId,
+        pipelineId: tasks.pipelineId,
+        estimate: tasks.usageEstimateAtStart,
+      })
+      .from(tasks)
+      .where(
+        and(eq(tasks.state, "done"), since === undefined ? undefined : gte(tasks.endedAt, since)),
+      );
+    return rows.map(({ pipelineId, estimate, ...task }) => ({
+      ...task,
+      pipelineId: pipelineId ?? undefined,
+      estimate: estimate ? { ...estimate, startedAt: new Date(estimate.startedAt) } : undefined,
+    }));
+  }
+
+  async estimatesKeptSince(): Promise<Date | undefined> {
+    // Every one is an ISO string in UTC, so the least as text is the earliest.
+    const [row] = await this.database
+      .select({ first: sql<string | null>`min(${tasks.usageEstimateAtStart} ->> 'startedAt')` })
+      .from(tasks);
+    return row?.first ? new Date(row.first) : undefined;
   }
 
   async update<Event extends DomainEvent>(

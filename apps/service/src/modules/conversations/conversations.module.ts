@@ -103,6 +103,7 @@ import { SkillUpdateProposals } from "./application/skill-update-proposals.js";
 import { SessionMemory } from "./application/session-memory.js";
 import { SessionPlaces } from "./application/session-places.js";
 import { CallChains } from "./application/call-chains.js";
+import { TaskDecisionTimes } from "./application/task-decision-times.js";
 import { StageDecisions } from "./application/stage-decisions.js";
 import { StageThreadMessages } from "./application/stage-thread-messages.js";
 import { StageThreads } from "./application/stage-threads.js";
@@ -264,6 +265,7 @@ export class ConversationsModule implements NestModule {
         StageThreads,
         StageThreadMessages,
         StageDecisions,
+        TaskDecisionTimes,
         TaskTokens,
         ProposalAppliers,
         ProposalService,
@@ -346,6 +348,7 @@ export class ConversationsModule implements NestModule {
         StageThreads,
         StageThreadMessages,
         StageDecisions,
+        TaskDecisionTimes,
         TaskTokens,
         ThreadRunner,
       ],

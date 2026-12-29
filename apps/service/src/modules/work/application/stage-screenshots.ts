@@ -73,6 +73,10 @@ export class StageScreenshots {
       if (!image && !isRecording({ mediaType })) {
         return { problem: `${path} is not a PNG, JPEG, GIF or WebP image, or an MP4 recording.` };
       }
+      // A link named as a recording may lead to an image, read by the recording's limit.
+      if (image && file.content.byteLength > SCREENSHOT_SIZE_LIMIT) {
+        return { problem: `${path} is an image over 2 MB.` };
+      }
       return { file: { ...file, mediaType } };
     } catch (error) {
       if (error instanceof AttachmentRefused) return { problem: error.reasons.join(" ") };

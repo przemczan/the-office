@@ -1,4 +1,9 @@
-import type { BasicStats, StatsDay, TelemetrySettings } from "@the-office/contracts";
+import type {
+  BasicStats,
+  StatsDay,
+  StatsEstimates,
+  TelemetrySettings,
+} from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { closePage, openPage, stubService, until } from "../../shell/page.fixtures.tsx";
@@ -62,6 +67,8 @@ const STATS: BasicStats = {
   ],
 };
 
+const NO_ESTIMATES: StatsEstimates = { tasks: [], leftOut: [], pipelines: [], keptSince: null };
+
 const OFF: TelemetrySettings = {
   saved: { kind: "off" },
   running: { kind: "off" },
@@ -90,6 +97,7 @@ function openStats(
       status: 200,
       body: { state: "not-on" },
     }),
+    "GET /api/stats/estimates?range=90d": () => ({ status: 200, body: NO_ESTIMATES }),
   });
   return { sent, opened: openPage("/stats", pages) };
 }
@@ -141,9 +149,12 @@ describe("Stats", () => {
       "Usage windows now",
       "The Tasks with the most tokens this week",
       "This week",
+      "Estimates against tokens used",
     ]) {
       expect(block(page, heading)).toBeDefined();
     }
+    const headings = [...page.querySelectorAll(".stats-block-title")];
+    expect(headings.at(-1)?.textContent).toBe("Estimates against tokens used");
     expect(block(page, "Tokens per day").textContent).toContain("Office-wide");
     expect(block(page, "Usage windows now").textContent).toContain("Office-wide");
     expect(block(page, "This week").textContent).toContain("since Mon 16 Nov");

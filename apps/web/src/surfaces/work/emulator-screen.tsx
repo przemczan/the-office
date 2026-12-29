@@ -61,7 +61,6 @@ export function EmulatorScreen({
 }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [connection, setConnection] = useState<ScreenState>("waiting");
-  const [turned, setTurned] = useState(false);
   const state = emulator.state === "disconnected" ? "ended" : connection;
   const recordingSince = state === "ended" ? null : (emulator.emulator?.recordingSince ?? null);
   const watching = useTabVisible() && reads && state !== "ended";
@@ -72,10 +71,7 @@ export function EmulatorScreen({
     const stop = watchEmulatorScreen(emulator.id, {
       async draw(png) {
         const picture = await createImageBitmap(new Blob([png], { type: "image/png" }));
-        if (current && canvas.current !== null) {
-          drawPicture(canvas.current, picture);
-          setTurned(picture.width > picture.height);
-        }
+        if (current && canvas.current !== null) drawPicture(canvas.current, picture);
         picture.close();
       },
       shown: () => setConnection("showing"),
@@ -85,12 +81,14 @@ export function EmulatorScreen({
     return () => {
       current = false;
       stop();
+      // The picture is old by the time it is watched again.
+      setConnection((last) => (last === "ended" ? last : "waiting"));
     };
   }, [emulator.id, watching]);
 
   return (
     <div className="emulator-screen">
-      <div className="emulator-screen-phone" data-state={state} data-turned={turned || undefined}>
+      <div className="emulator-screen-phone" data-state={state}>
         <canvas ref={canvas} role="img" aria-label={EMULATOR_SCREEN} />
         {state !== "showing" && (
           <p className="emulator-screen-note" role="status">

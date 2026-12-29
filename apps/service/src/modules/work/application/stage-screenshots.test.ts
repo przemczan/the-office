@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
@@ -122,6 +122,17 @@ describe("StageScreenshots.attach", () => {
       kind: "refused",
       problems: ["long.mp4 is over 50 MB."],
     });
+  });
+
+  it("holds an image behind a link named as a recording to a screenshot's limit", async () => {
+    await writeFile(join(screenshots, "huge.png"), new Uint8Array(SCREENSHOT_SIZE_LIMIT + 1));
+    await symlink("huge.png", join(screenshots, "clip.mp4"));
+
+    expect(await attach(["clip.mp4"])).toEqual({
+      kind: "refused",
+      problems: ["clip.mp4 is an image over 2 MB."],
+    });
+    expect(await attachments()).toEqual([]);
   });
 
   it("replaces an Agent's copy from the same worktree path until the user acts at a Gate, keeping its id and place", async () => {

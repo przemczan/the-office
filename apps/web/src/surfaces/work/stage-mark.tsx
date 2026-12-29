@@ -16,7 +16,10 @@ const STATE_ICONS: Readonly<Partial<Record<TaskStage["state"], string>>> = {
 export function StageMark({
   taskStage: { stage, state },
 }: {
-  readonly taskStage: TaskStage;
+  readonly taskStage: {
+    readonly stage: Pick<TaskStage["stage"], "kind">;
+    readonly state: TaskStage["state"];
+  };
 }): ReactNode {
   const icon = STATE_ICONS[state];
   return (

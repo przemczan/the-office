@@ -479,9 +479,17 @@ export function withInstalledApps(
   return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }
 
-/** `brief` followed by how to start and use an Android emulator for the Stage's Task. */
-export function withAndroidEmulator(prompts: PromptTexts, brief: Brief): Brief {
-  return briefOf(`${brief.text.trimEnd()}\n\n${renderedPart(prompts, BRIEF_ANDROID_EMULATOR, {})}`);
+/**
+ * `brief` followed by how to start and use an Android emulator for the Stage's Task: with adb for a
+ * person who `runsAnything`, else through the Project's commands alone.
+ */
+export function withAndroidEmulator(
+  prompts: PromptTexts,
+  brief: Brief,
+  runsAnything: boolean,
+): Brief {
+  const text = renderedPart(prompts, BRIEF_ANDROID_EMULATOR, { runsAnything });
+  return briefOf(`${brief.text.trimEnd()}\n\n${text}`);
 }
 
 /** A Routine's run as its Task's Stages are briefed on it (spec 2.20, "What a run knows of the last one"). */

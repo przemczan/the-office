@@ -1,9 +1,16 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { forgettingReads } from "../../../../platform/database/read-scope.js";
 import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
-import type { QueuedTask, QueueReordering, Release, Starting } from "../../domain/queue.js";
+import {
+  withQueueWait,
+  type QueuedTask,
+  type QueueReordering,
+  type QueueStay,
+  type Release,
+  type Starting,
+} from "../../domain/queue.js";
 import type { QueuedBlockers } from "../../domain/queue-order.js";
 import { resumeJoinedQueue } from "../../domain/routine-task.js";
 import type { Task } from "../../domain/task.js";
@@ -20,7 +27,7 @@ import { initiativeWaitHolds } from "../../domain/waits-for.js";
 import type { Wait } from "../../domain/wait.js";
 import { heldFireAlarm } from "./postgres-fire-alarm-repository.js";
 import { holdingWaitsOf } from "./wait-rows.js";
-import { queue } from "./queue.schema.js";
+import { queue, queueStays } from "./queue.schema.js";
 import { initiatives, tasks } from "./work.schema.js";
 import {
   starterOf,
@@ -49,6 +56,19 @@ export class PostgresQueueRepository extends QueueRepository {
 
   async list(): Promise<readonly QueuedTask[]> {
     return (await this.database.select().from(queue)).map(toQueuedTask);
+  }
+
+  async staysOf(taskId: string): Promise<readonly QueueStay[]> {
+    const rows = await this.database
+      .select()
+      .from(queueStays)
+      .where(eq(queueStays.taskId, taskId))
+      .orderBy(asc(queueStays.joinedAt), asc(queueStays.id));
+    return rows.map(({ joinedAt, leftAt, waits }) => ({
+      joinedAt,
+      leftAt: leftAt ?? undefined,
+      waits,
+    }));
   }
 
   async start(
@@ -316,14 +336,49 @@ async function saveQueued(transaction: Transaction, queued: QueuedTask): Promise
         behind: row.behind,
       },
     });
+  await keepQueueStay(transaction, queued);
+}
+
+/** Keeps the Task's stay in the queue: a new one as it joins, else why it waits when that changed. */
+async function keepQueueStay(transaction: Transaction, queued: QueuedTask): Promise<void> {
+  const [stay] = await transaction
+    .select({ id: queueStays.id, joinedAt: queueStays.joinedAt, waits: queueStays.waits })
+    .from(queueStays)
+    .where(and(eq(queueStays.taskId, queued.taskId), isNull(queueStays.leftAt)))
+    .orderBy(desc(queueStays.id))
+    .limit(1);
+  // A stay the release before ended is left open: the Task joined again since.
+  if (stay?.joinedAt.getTime() !== queued.queuedAt.getTime()) {
+    await transaction.insert(queueStays).values({
+      taskId: queued.taskId,
+      joinedAt: queued.queuedAt,
+      waits: withQueueWait([], queued, queued.queuedAt),
+    });
+    return;
+  }
+  const waits = withQueueWait(stay.waits, queued, new Date());
+  if (waits === stay.waits) return;
+  await transaction.update(queueStays).set({ waits }).where(eq(queueStays.id, stay.id));
 }
 
 async function removeQueued(transaction: Transaction, taskId: string): Promise<boolean> {
   const removed = await transaction
     .delete(queue)
     .where(eq(queue.taskId, taskId))
-    .returning({ taskId: queue.taskId });
-  return removed.length > 0;
+    .returning({ queuedAt: queue.queuedAt });
+  const [left] = removed;
+  if (!left) return false;
+  await transaction
+    .update(queueStays)
+    .set({ leftAt: new Date() })
+    .where(
+      and(
+        eq(queueStays.taskId, taskId),
+        eq(queueStays.joinedAt, left.queuedAt),
+        isNull(queueStays.leftAt),
+      ),
+    );
+  return true;
 }
 
 function toQueuedTask({

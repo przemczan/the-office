@@ -562,13 +562,23 @@ export const BRIEF_ANDROID_EMULATOR = promptTemplate({
   name: "Brief: Android emulator",
   description:
     "The part of an Agent Stage's Brief that says the Agent can start an Android emulator for the Task, and how to use it. Shown only where one could start.",
-  variables: {},
+  variables: {
+    runsAnything: {
+      kind: "flag",
+      description: "The person may run any command, not the Project's commands alone.",
+    },
+  },
   text: `## An Android emulator
 
 You can start a clean Android phone for this Task by yourself, to try an Android app the work changes. Start one only when the work needs it, as few run at once.
 
 - start_android_emulator starts it and answers once it is Connected, or with its place in line: do other work then, and call it again.
+{{#runsAnything}}
 - Work it with adb in the run environment, as you would a phone: \`adb install\`, \`adb shell input tap\` and \`input text\`, \`adb shell uiautomator dump\`, \`adb logcat -d\`. Run it through run_project_command.
+{{/runsAnything}}
+{{^runsAnything}}
+- You may run only the Project's own commands, so not adb: start one only if one of them installs the app and tries it.
+{{/runsAnything}}
 - take_emulator_screenshot shows you the screen and saves it; record_emulator_screen starts and stops a recording. List the files the user should see in your result's screenshots.
 - shut_down_android_emulator shuts it down and wipes it: call it as soon as you are done.
 `,

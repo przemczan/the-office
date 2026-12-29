@@ -35,6 +35,7 @@ import { defaultWorkPrompts } from "../../domain/work-prompt-templates.fixtures.
 import { TaskPaused } from "../../domain/task-events.js";
 import { TaskRefused } from "../../domain/task-refused.js";
 import { FireAlarmRepository } from "../../ports/fire-alarm-repository.js";
+import { QueueRepository } from "../../ports/queue-repository.js";
 import { TaskRepository } from "../../ports/task-repository.js";
 import { KnownPipelines } from "../../ports/known-pipelines.js";
 import { KnownProjects } from "../../ports/known-projects.js";
@@ -69,6 +70,7 @@ import {
   type WorkApplication,
 } from "../../work-application.fixtures.js";
 import { initiativesHttp } from "../../initiatives.controller.fixtures.js";
+import { TaskTimelineTimes } from "../../application/task-timeline-times.js";
 import { ownProjectsQueue } from "../postgres/postgres-queue-repository.fixtures.js";
 import {
   blockedBy,
@@ -1380,6 +1382,26 @@ describe("The queue", () => {
     expect(answer.task.state).toBe("in-progress");
     expect(answer.queued).toBeNull();
     expect(await ownQueue()).toEqual([]);
+
+    const { moves, queueStays } = await work.app.get(TaskTimelineTimes).timesOf(second.id);
+    expect(queueStays).toEqual([
+      expect.objectContaining({
+        joinedAt: expect.any(Date),
+        leftAt: expect.any(Date),
+        waits: [expect.objectContaining({ from: queueStays[0]?.joinedAt.toISOString() })],
+      }),
+    ]);
+    expect(moves.at(-1)).toMatchObject({ from: "ready", to: "in-progress", byTheQueue: false });
+  });
+
+  it("takes away a never-started Task that had been in the queue", async () => {
+    await deskTaken();
+    const { id } = await ownReadyTask();
+    await requestStart(id);
+    expect(await work.app.get(QueueRepository).takeOut(id)).toBe(true);
+
+    expect(await work.app.get(TaskRepository).discardNeverStarted(id)).toBe(true);
+    expect(await work.app.get(TaskRepository).find(id)).toBeUndefined();
   });
 
   /** `count` of the test's own Ready Tasks queued behind the taken desk. */

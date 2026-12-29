@@ -93,6 +93,7 @@ import { EmulatorScreen, WatchScreenButton } from "./emulator-screen.tsx";
 import { openProjectDeviceOverUsb } from "../../shell/devices/project-device-over-usb.ts";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
+import { useWatchedEmulator } from "./watched-emulator.tsx";
 import { WirelessPairingForm } from "./wireless-pairing-form.tsx";
 
 // Every kind this build reaches in the browser, offered once the Devices section is drawn.
@@ -123,7 +124,7 @@ function DevicesFold({
   const query = useQuery(deviceQueries.ofTask(task.id));
   const devices = query.data?.devices;
   const open = openDevicesOf(devices ?? []);
-  const [watchedId, setWatchedId] = useState<string>();
+  const { watchedId, watch } = useWatchedEmulator();
   // One that ends while watched keeps its row and says so under it, until its screen is hidden.
   const ended = disconnectedDevicesOf(devices ?? []);
   const disconnected = ended.filter(({ id }) => id !== watchedId);
@@ -183,6 +184,7 @@ function DevicesFold({
                 fold.open();
                 connecting.reset();
                 lending.reset();
+                shuttingDown.reset();
                 starting.mutate();
               }}
             />
@@ -212,9 +214,7 @@ function DevicesFold({
                     {(device.id === watchedId || hasScreen(device)) && (
                       <WatchScreenButton
                         watched={device.id === watchedId}
-                        onToggle={() =>
-                          setWatchedId(device.id === watchedId ? undefined : device.id)
-                        }
+                        onToggle={() => watch(device.id === watchedId ? undefined : device.id)}
                       />
                     )}
                     {device.state === "disconnected" ? null : isEmulator(device) ? (

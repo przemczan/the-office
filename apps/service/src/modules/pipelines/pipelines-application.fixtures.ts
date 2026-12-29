@@ -49,6 +49,8 @@ import {
   TaskScreenshotsForTests,
   SessionPeopleForTests,
   TaskThreadSessionsForTests,
+  TimelineDecisionsForTests,
+  TimelineTimesForTests,
 } from "./ports/pipelines-ports.fixtures.js";
 import { StageRunRepository } from "./ports/stage-run-repository.js";
 import { TaskStagesRepository } from "./ports/task-stages-repository.js";
@@ -78,6 +80,8 @@ export interface PipelinesApplication {
   readonly definitions: RunEnvironmentDefinitionsForTests;
   readonly consultations: TaskConsultationsForTests;
   readonly initiatives: PipelineInitiativesForTests;
+  readonly timelineTimes: TimelineTimesForTests;
+  readonly timelineDecisions: TimelineDecisionsForTests;
   readonly published: DomainEvent[];
 }
 
@@ -173,6 +177,8 @@ async function startOn(
         runEnvironmentDefinitions: RunEnvironmentDefinitionsForTests,
         taskConsultations: TaskConsultationsForTests,
         pipelineInitiatives: PipelineInitiativesForTests,
+        timelineTimes: TimelineTimesForTests,
+        timelineDecisions: TimelineDecisionsForTests,
       }),
     ],
     moduleOverrides: [{ module: EngineModule, useModule: engineModule }],
@@ -204,6 +210,8 @@ async function startOn(
     definitions: app.get(RunEnvironmentDefinitionsForTests, { strict: false }),
     consultations: app.get(TaskConsultationsForTests, { strict: false }),
     initiatives: app.get(PipelineInitiativesForTests, { strict: false }),
+    timelineTimes: app.get(TimelineTimesForTests, { strict: false }),
+    timelineDecisions: app.get(TimelineDecisionsForTests, { strict: false }),
     published,
   };
 }

@@ -23,6 +23,7 @@ export {
   type SettingProposalApplier,
 } from "./application/proposal-appliers.js";
 export type { BugTaskFields } from "./domain/decision.js";
+export { TaskDecisionTimes } from "./application/task-decision-times.js";
 export { StageDecisions, type StageDecisionRequest } from "./application/stage-decisions.js";
 export { stageAnswerOf, type StageAnswer } from "./domain/stage-answer.js";
 export { decisionSummary } from "./domain/decision.js";

@@ -54,7 +54,10 @@ import { TaskMenu } from "./task-menu.tsx";
 import { TaskRecord } from "./task-record.tsx";
 import { TaskTitle } from "./task-title.tsx";
 import { TaskTags } from "./task-tags.tsx";
+import { OPEN_TIMELINE_BUTTON_ID } from "./timeline-strip.tsx";
+import { TimelineWindow } from "./timeline-window.tsx";
 import { TokenCount, TokenMeter } from "../../shell/token-count.tsx";
+import { WatchedEmulatorProvider } from "./watched-emulator.tsx";
 
 /**
  * The Task page (prototypes/app/task.js): its head, Pipeline rail and Needs you card across the
@@ -122,6 +125,11 @@ function TaskBody({
     setDiagramOpen(false);
     document.getElementById(OPEN_DIAGRAM_BUTTON_ID)?.focus();
   };
+  const [timelineOpen, setTimelineOpen] = useState(false);
+  const closeTimeline = (): void => {
+    setTimelineOpen(false);
+    document.getElementById(OPEN_TIMELINE_BUTTON_ID)?.focus();
+  };
   return (
     <ConversationDrawerProvider onLinkToDecisionCard={stageHistory.hide}>
       <PipelineRail
@@ -131,6 +139,7 @@ function TaskBody({
         onSelect={stageHistory.show}
         onCloseHistory={stageHistory.close}
         onOpenDiagram={() => setDiagramOpen(true)}
+        onOpenTimeline={() => setTimelineOpen(true)}
       />
       {diagramOpen && (
         <PipelineDiagramWindow
@@ -143,13 +152,26 @@ function TaskBody({
           onClose={closeDiagram}
         />
       )}
+      {timelineOpen && (
+        <TimelineWindow
+          task={task}
+          onOpenRun={(stageKey, runId) => {
+            setTimelineOpen(false);
+            stageHistory.show(stageKey, runId);
+          }}
+          onLeave={() => setTimelineOpen(false)}
+          onClose={closeTimeline}
+        />
+      )}
       <div className="task-columns">
         <div className="task-record-column">
           <NeedsYouCard task={task} />
           <div id={RECORD_ELEMENT_ID} className="task-record-tabs">
             <RecordTabs task={task} shown={recordTab} />
           </div>
-          <RecordTabContent task={task} shown={recordTab} />
+          <WatchedEmulatorProvider>
+            <RecordTabContent task={task} shown={recordTab} />
+          </WatchedEmulatorProvider>
         </div>
         <TaskConversation
           task={task}

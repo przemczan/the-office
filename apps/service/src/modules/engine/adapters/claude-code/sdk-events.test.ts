@@ -3,6 +3,17 @@ import { sessionEvents } from "./sdk-events.js";
 import { message, RESULT } from "./sdk-events.fixtures.js";
 
 describe("sessionEvents", () => {
+  it("reports a model call the engine tries again, with why", () => {
+    const retry = { type: "system", subtype: "api_retry", attempt: 1, error: "rate_limit" };
+    expect([
+      ...sessionEvents(message({ ...retry, error_status: 429 })),
+      ...sessionEvents(message({ ...retry, error_status: null })),
+    ]).toEqual([
+      { kind: "engine-retry", reason: "rate limit (429)" },
+      { kind: "engine-retry", reason: "rate limit" },
+    ]);
+  });
+
   it("reports the Agent's text and tool calls, naming Office tools by their own names", () => {
     const events = sessionEvents(
       message({

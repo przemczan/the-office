@@ -2,6 +2,7 @@ import type {
   BasicStats as BasicStatsResponse,
   FilesSpacesHealth as FilesSpacesHealthResponse,
   FullStats as FullStatsResponse,
+  StatsEstimates as StatsEstimatesResponse,
   StatsEngineWindows as StatsEngineWindowsResponse,
   StatsRanOn,
   SystemHealth as SystemHealthResponse,
@@ -9,6 +10,7 @@ import type {
   TokenTotals,
 } from "@the-office/contracts";
 import type { BasicStatsRead } from "../../application/basic-stats.js";
+import type { EstimatesAgainstUsedRead } from "../../application/estimates-against-used.js";
 import type { FullStatsRead } from "../../application/full-stats.js";
 import type { HealthReadingsRead, SystemHealthRead } from "../../application/system-health.js";
 import type { StatsTokens } from "../../domain/basic-stats.js";
@@ -33,6 +35,21 @@ export function toBasicStatsResponse(stats: BasicStatsRead): BasicStatsResponse 
       name,
       windows: toWindowsResponse(windows),
     })),
+  };
+}
+
+export function toEstimatesResponse(estimates: EstimatesAgainstUsedRead): StatsEstimatesResponse {
+  return {
+    tasks: estimates.tasks.map(({ startedAt: _startedAt, pipelineId, ...task }) => ({
+      ...task,
+      pipelineId: pipelineId ?? null,
+    })),
+    leftOut: estimates.leftOut.map(({ pipelineId, ...counts }) => ({
+      ...counts,
+      pipelineId: pipelineId ?? null,
+    })),
+    pipelines: estimates.pipelines.map(({ id, name }) => ({ id, name: name ?? null })),
+    keptSince: estimates.keptSince?.toISOString() ?? null,
   };
 }
 

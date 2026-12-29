@@ -405,6 +405,10 @@ export class CodexSession implements EngineSession {
         this.rateLimits = mergedRateLimits(this.rateLimits, notification.params.rateLimits);
         this.report(rateLimitEvent(this.rateLimits));
         return;
+      case "error":
+        if (!notification.params.willRetry) return;
+        this.report({ kind: "engine-retry", reason: notification.params.error.message });
+        return;
       default:
         return;
     }

@@ -590,8 +590,6 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Android emulators
 
-> **Not built yet:** an Agent's start.
-
 - An [Android emulator](2.13.1-android-emulator.md) runs an app an Agent wrote on the workstation itself, outside the run environment, so it is kept from everything there:
   - the app reaches the internet and its Task's run environment, never the workstation or the local network ([2.13.1](2.13.1-android-emulator.md#what-an-app-in-it-reaches));
   - its guard is tested at each start, and an emulator whose guard doesn't hold isn't started ([2.13.1](2.13.1-android-emulator.md#the-guard));

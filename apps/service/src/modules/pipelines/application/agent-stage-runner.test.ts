@@ -140,6 +140,20 @@ describe("AgentStageRunner", () => {
     ]);
   });
 
+  it("keeps on the run each model call its engine tried again", async () => {
+    pipelines = await startPipelinesApplication([
+      [
+        { step: "event", event: { kind: "engine-retry", reason: "overloaded (529)" } },
+        ...anAgentSession(aDoneResult()),
+      ],
+    ]);
+
+    const taskId = await walkStages(pipelines, [implement]);
+
+    const [run] = await runsOf(pipelines, taskId);
+    expect(run?.engineRetries).toEqual([{ at: expect.any(String), reason: "overloaded (529)" }]);
+  });
+
   it("lists the Stages after this one in its message, also when a loop sends the work back to it", async () => {
     pipelines = await startPipelinesApplication([
       anAgentSession(aDoneResult()),

@@ -12,6 +12,7 @@ const BRIEF: Brief = { text: "## The Task\n\nExport the report.", tokens: 10 };
 async function stageBrief(
   registry: BriefAndroidEmulatorRegistry,
   authority: AuthorityInEffect = authorityInEffect("developer", {}),
+  run: "anything" | "project-commands" = "anything",
 ): Promise<Brief> {
   const threads = Reflect.construct(StageThreads, [
     ...Array.from({ length: 21 }, () => ({})),
@@ -27,7 +28,11 @@ async function stageBrief(
       authority: AuthorityInEffect,
     ): Promise<Brief>;
   };
-  const request = { home: { kind: "task", taskId: "task-1" }, roleKey: "developer" };
+  const request = {
+    home: { kind: "task", taskId: "task-1" },
+    roleKey: "developer",
+    session: { profile: { run: { kind: run } } },
+  };
   return threads.withOtherModulesParts(PROMPTS, BRIEF, request, authority);
 }
 
@@ -49,6 +54,20 @@ describe("the Android emulator in an Agent Stage's Brief", () => {
     ]) {
       expect(text).toContain(tool);
     }
+    expect(text).toContain("adb install");
+    expect(text).not.toContain("only the Project's own commands");
+  });
+
+  it("doesn't point a person who may run only the Project's commands at adb", async () => {
+    const { text } = await stageBrief(
+      registryAnswering(true),
+      authorityInEffect("reviewer", {}),
+      "project-commands",
+    );
+
+    expect(text).toContain("start_android_emulator");
+    expect(text).toContain("You may run only the Project's own commands, so not adb");
+    expect(text).not.toContain("adb install");
   });
 
   it("is left out where none could start, or nothing is registered", async () => {

@@ -194,6 +194,9 @@ describe("ScriptStageRunner", () => {
 
     const [run] = await runsOf(pipelines, taskId);
     expect(run?.waitingSince).toBeUndefined();
+    expect(run?.runEnvironmentWaits).toEqual([
+      { from: expect.any(String), to: expect.any(String) },
+    ]);
     expect(run?.outcome).toMatchObject({ status: "done" });
     expect(
       pipelines.published

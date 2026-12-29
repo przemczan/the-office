@@ -134,6 +134,8 @@ import { SavedViewService } from "./application/saved-view-service.js";
 import { RoadmapService } from "./application/roadmap-service.js";
 import { WaitService } from "./application/wait-service.js";
 import { SearchService } from "./application/search-service.js";
+import { DoneTaskEstimates } from "./application/done-task-estimates.js";
+import { TaskTimelineTimes } from "./application/task-timeline-times.js";
 import { StageScreenshots } from "./application/stage-screenshots.js";
 import { ThreadWorkPlaces, ThreadWorktrees } from "./application/thread-work-places.js";
 import { FileJudgements } from "./application/file-judgements.js";
@@ -493,6 +495,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         WorkEngineLevelMoves,
         IdeaRecords,
         StageScreenshots,
+        DoneTaskEstimates,
+        TaskTimelineTimes,
         FileJudgements,
         AttachmentContentsOfWork,
         AttachmentReadings,
@@ -571,6 +575,8 @@ export class WorkModule implements NestModule, OnApplicationBootstrap {
         TaskParks,
         TaskEngineChecks,
         StageScreenshots,
+        DoneTaskEstimates,
+        TaskTimelineTimes,
         FileJudgements,
         AttachmentContentsOfWork,
         AttachmentReadings,

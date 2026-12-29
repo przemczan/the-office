@@ -37,11 +37,6 @@
   user-select: none;
 }
 
-.emulator-screen-phone[data-turned] {
-  width: 600px;
-  aspect-ratio: 600 / 270;
-}
-
 .emulator-screen-phone canvas {
   display: block;
   width: 100%;

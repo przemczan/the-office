@@ -17,6 +17,17 @@ export function dayOf(isoTime: string, now: Date = new Date()): string {
   return (time.getFullYear() === now.getFullYear() ? DAY : DAY_IN_YEAR).format(time);
 }
 
+/** "22 Dec 2026", with the year even when it is this one. */
+export function dayInYearOf(isoTime: string): string {
+  return DAY_IN_YEAR.format(new Date(isoTime));
+}
+
+/** "Tue 22 Dec", with the year only when it isn't this one. */
+export function weekdayOf(isoTime: string, now: Date = new Date()): string {
+  const weekday = new Date(isoTime).toLocaleDateString("en-GB", { weekday: "short" });
+  return `${weekday} ${dayOf(isoTime, now)}`;
+}
+
 export function dayAndClockOf(isoTime: string, now: Date = new Date()): string {
   return `${dayOf(isoTime, now)}, ${CLOCK.format(new Date(isoTime))}`;
 }

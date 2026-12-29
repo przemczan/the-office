@@ -5,6 +5,7 @@ import {
   filesSpacesHealthSchema,
   fullStatsReadSchema,
   fullStatsSchema,
+  statsEstimatesSchema,
   grafanaCheckAnswerSchema,
   systemHealthReadSchema,
   systemHealthSchema,
@@ -29,6 +30,7 @@ import type {
   StatsStageRunEngines,
   StatsStageRunSpan,
 } from "../../domain/full-stats.js";
+import type { StatsDoneTask, TaskTokensUsed } from "../../domain/estimates.js";
 import type { HealthHour } from "../../domain/system-health.js";
 import type { StatsDay } from "../../ports/day-tokens.js";
 import type { StatsEngine } from "../../ports/engine-windows.js";
@@ -86,6 +88,55 @@ class RunsForTests {
       { taskId: OURS, tokens: TOKENS, retry: true },
       { taskId: THEIRS, tokens: TOKENS, retry: true },
     ];
+  }
+
+  readonly startsAsked: { taskId: string; since: Date }[] = [];
+
+  async tokensSince(
+    starts: readonly { taskId: string; since: Date }[],
+  ): Promise<readonly TaskTokensUsed[]> {
+    this.startsAsked.push(...starts);
+    return starts.map(({ taskId }) => ({ taskId, tokens: TOKENS }));
+  }
+}
+
+const STARTED_AT = new Date("2026-11-10T09:00:00.000Z");
+const KEPT_SINCE = new Date("2026-10-01T09:00:00.000Z");
+
+@Injectable()
+class EstimatesForTests {
+  readonly asked: (Date | undefined)[] = [];
+
+  async doneSince(since: Date | undefined): Promise<readonly StatsDoneTask[]> {
+    this.asked.push(since);
+    const task = { title: "Show the Stats", projectId: "office", pipelineId: "full" };
+    const estimate = {
+      startedAt: STARTED_AT,
+      basis: { source: "history", tasks: 14 } as const,
+      engines: [{ tokens: 20 }, { tokens: 8 }],
+    };
+    return [
+      { ...task, taskId: OURS, estimate },
+      { ...task, taskId: THEIRS, projectId: "other", estimate },
+      { ...task, taskId: "before", estimate: undefined },
+      {
+        ...task,
+        taskId: "none",
+        pipelineId: "gone",
+        estimate: { startedAt: STARTED_AT, basis: { source: "none" }, engines: [] },
+      },
+    ];
+  }
+
+  async keptSince(): Promise<Date> {
+    return KEPT_SINCE;
+  }
+}
+
+@Injectable()
+class PipelinesForTests {
+  async every() {
+    return [{ id: "full", name: "Full with a Gate" }];
   }
 }
 
@@ -275,6 +326,8 @@ const SOURCES = [
   EnginesForTests,
   RunsForTests,
   TasksForTests,
+  EstimatesForTests,
+  PipelinesForTests,
   SpansForTests,
   StageRunEnginesForTests,
   InitiativesForTests,
@@ -317,6 +370,8 @@ beforeAll(async () => {
         runningStageRuns: SpansForTests,
         stageRunEngines: StageRunEnginesForTests,
         officeTasks: TasksForTests,
+        taskEstimates: EstimatesForTests,
+        pipelineNames: PipelinesForTests,
         officeInitiatives: InitiativesForTests,
         projectNames: ProjectNamesForTests,
         healthReadings: HealthReadingsForTests,
@@ -378,6 +433,48 @@ describe("GET /stats/basic", () => {
         { engineId: "strata", name: "Strata", windows: { state: "none" } },
       ],
     });
+  });
+});
+
+describe("GET /stats/estimates", () => {
+  it("answers the filter's done Tasks, estimated against used since their Start, and those left out", async () => {
+    const now = new Date("2026-11-17T10:25:00.000Z");
+    (app.get(Schedule) as ManualSchedule).setTime(now);
+
+    const response = await fetch(`${url}/api/stats/estimates?project=office`);
+
+    expect(response.status).toBe(200);
+    expect(statsEstimatesSchema.parse(await response.json())).toEqual({
+      tasks: [
+        {
+          taskId: OURS,
+          title: "Show the Stats",
+          projectId: "office",
+          pipelineId: "full",
+          estimatedTokens: 28,
+          // Cache reads left out.
+          usedTokens: 7,
+          basis: { source: "history", tasks: 14 },
+        },
+      ],
+      leftOut: [
+        { pipelineId: "full", startedBefore: 1, noEstimate: 0 },
+        { pipelineId: "gone", startedBefore: 0, noEstimate: 1 },
+      ],
+      pipelines: [
+        { id: "full", name: "Full with a Gate" },
+        { id: "gone", name: null },
+      ],
+      keptSince: KEPT_SINCE.toISOString(),
+    });
+    expect(app.get(RunsForTests).startsAsked).toEqual([{ taskId: OURS, since: STARTED_AT }]);
+
+    await fetch(`${url}/api/stats/estimates?range=all`);
+    // 90 d by default.
+    expect(app.get(EstimatesForTests).asked).toEqual([
+      new Date("2026-08-19T10:25:00.000Z"),
+      undefined,
+    ]);
   });
 });
 

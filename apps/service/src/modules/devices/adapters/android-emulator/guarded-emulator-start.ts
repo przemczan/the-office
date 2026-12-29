@@ -70,8 +70,7 @@ export function guardRules(workstationNetworks: readonly string[]): string {
     elements = { ${refused} }
   }
   chain refuse {
-    counter name refused
-    meta l4proto tcp reject with tcp reset
+    meta l4proto tcp counter name refused reject with tcp reset
     reject with icmpx type admin-prohibited
   }
   chain output {
@@ -161,6 +160,9 @@ for (const [path, port] of Object.entries(${JSON.stringify(WAYS_IN)})) {
   }).listen(path);
 }`;
 
+const OWN_PROCESS_SPACE: readonly string[] =
+  "unshare --pid --fork --kill-child=KILL --mount --ipc --uts --".split(" ");
+
 const NO_CAPABILITIES = "setpriv --bounding-set -all --inh-caps=-all --no-new-privs";
 
 /** What the emulator's log says when the guard didn't hold, before anything of it started. */
@@ -170,8 +172,9 @@ export const BOOT_COMPLETED = "Boot completed in ";
 
 /**
  * Lays out what the emulator sees, a root of its own holding nothing else of the workstation, and
- * becomes the emulator there. `$1` is the SDK's folder, the rest the processors and the emulator's
- * arguments.
+ * runs the emulator there. `$1` is the SDK's folder, the rest the processors and the emulator's
+ * arguments. It stays the first process of its process space, as the emulator, being the first,
+ * would be spared the signals that end it.
  */
 const EMULATOR_SCRIPT = `set -eu
 sdk=$1; processors=$2; shift 2
@@ -202,15 +205,17 @@ show "$sdk"
 mount --bind home "$root${EMULATOR_HOME}"
 cd "$root"; mkdir old; pivot_root . old
 cd ${EMULATOR_HOME}; umount -l /old; rmdir /old
-exec env -i PATH=/usr/bin:/bin HOME=${EMULATOR_HOME} TMPDIR=/tmp ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" \\
+env -i PATH=/usr/bin:/bin HOME=${EMULATOR_HOME} TMPDIR=/tmp ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" \\
   ANDROID_EMULATOR_HOME=${EMULATOR_HOME} ANDROID_AVD_HOME=${EMULATOR_HOME}/avd \\
   choom -n 1000 -- nice -n 10 taskset -c "$processors" ${NO_CAPABILITIES} \\
-  "$sdk/emulator/emulator" "$@"`;
+  "$sdk/emulator/emulator" "$@"
+exit 0`;
 
 /**
- * The first process of the emulator's own process space: sets the guard, tests it, then runs the
- * forwarder and the emulator; either's end is the end of both. The guard's own count proves it was
- * the guard that refused, not a closed port behind it.
+ * The first process of the guarded process space: sets the guard, tests it, then runs the forwarder
+ * and the emulator; either's end is the end of both. The guard's own count proves it was the guard
+ * that refused, not a closed port behind it. The emulator gets a process space of its own in it, as
+ * the forwarder sees the workstation's files, which `/proc/<its pid>/root` would open to it.
  */
 const GUARDED_SCRIPT = `set -eu
 node=$1; rules=$2; tries=$3; emulator_script=$4; shift 4
@@ -220,7 +225,7 @@ if ! "$node" -e '${GUARD_TEST}' $tries ||
   echo "${GUARD_DIDNT_HOLD}"; exit 1
 fi
 ${NO_CAPABILITIES} "$node" -e '${FORWARDER}' &
-unshare --mount bash -c "$emulator_script" emulator "$@" &
+${OWN_PROCESS_SPACE.join(" ")} bash -c "$emulator_script" emulator "$@" &
 wait -n`;
 
 /** What the emulator itself is told: with `-grpc`, never outside the guard (`CONTROL_PORT`). */
@@ -243,9 +248,6 @@ export const EMULATOR_ARGUMENTS: readonly string[] = [
 ];
 
 const ENDS_WITH_ITS_PARENT: readonly string[] = ["setpriv", "--pdeathsig", "KILL", "--"];
-
-const OWN_PROCESS_SPACE: readonly string[] =
-  "unshare --pid --fork --kill-child=KILL --mount --ipc --uts --".split(" ");
 
 /** The network's one door. The four `none` matter: by default pasta joins both loopbacks. */
 const PASTA: readonly string[] = [

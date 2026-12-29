@@ -1,5 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { projectSchema, taskSchema, type NewProject, type Task } from "@the-office/contracts";
+import {
+  projectSchema,
+  taskSchema,
+  type NewProject,
+  type StatsEstimatedTask,
+  type StatsEstimates,
+  type Task,
+} from "@the-office/contracts";
 import { addLocalDiskFilesSpace } from "./files-space.ts";
 import { screenshotScenario } from "./task-screenshots.ts";
 import { createTemporaryRepository, type TemporaryRepository } from "./temporary-repository.ts";
@@ -7,6 +14,50 @@ import { createTemporaryRepository, type TemporaryRepository } from "./temporary
 // The e2e Office's own engine, there from the start: a Claude Code engine, so it has Usage
 // windows. Other files may add engines meanwhile, so this asserts only on it.
 const OWN_ENGINE = "Claude Code";
+
+const ESTIMATES = "Estimates against tokens used";
+
+/** Done Tasks as a few months leave them: most learnt estimates about right, the Planner's low. */
+function estimatesOfSomeMonths(): StatsEstimates {
+  const pipelineId = "full";
+  const taskOf =
+    (basis: StatsEstimatedTask["basis"], name: string) =>
+    ([thousands, ratio]: readonly [number, number], index: number): StatsEstimatedTask => ({
+      taskId: crypto.randomUUID(),
+      title: `${name} ${index + 1}: sort the Archived table by when it ended`,
+      projectId: "e2e-estimates",
+      pipelineId,
+      estimatedTokens: thousands * 1_000,
+      usedTokens: Math.round(thousands * ratio * 1_000),
+      basis,
+    });
+  const learnt = [
+    [210, 0.9],
+    [340, 1.2],
+    [180, 1.05],
+    [520, 1.4],
+    [760, 0.8],
+    [1_100, 1.1],
+    [250, 2.6],
+    [2_400, 0.42],
+  ] as const;
+  const planners = [
+    [80, 2.1],
+    [150, 1.4],
+    [120, 3.2],
+    [100, 4.6],
+    [450, 0.9],
+  ] as const;
+  return {
+    tasks: [
+      ...learnt.map(taskOf({ source: "history", tasks: 14 }, "Learnt")),
+      ...planners.map(taskOf({ source: "planner" }, "Planned")),
+    ].toSorted((first, second) => first.estimatedTokens - second.estimatedTokens),
+    leftOut: [{ pipelineId, startedBefore: 9, noEstimate: 5 }],
+    pipelines: [{ id: pipelineId, name: "Full with a Gate" }],
+    keptSince: "2026-12-19T12:00:00.000Z",
+  };
+}
 
 test.describe("the Stats", () => {
   test.use({ colorScheme: "light", viewport: { width: 1600, height: 900 } });
@@ -35,7 +86,8 @@ test.describe("the Stats", () => {
         exact: true,
       });
       const thisWeek = page.getByRole("region", { name: "This week", exact: true });
-      for (const block of [tokensPerDay, usageWindows, topTasks, thisWeek]) {
+      const estimates = page.getByRole("region", { name: ESTIMATES, exact: true });
+      for (const block of [tokensPerDay, usageWindows, topTasks, thisWeek, estimates]) {
         await expect(block).toBeVisible();
       }
       await expect(tokensPerDay.getByText("Office-wide", { exact: true })).toBeVisible();
@@ -74,6 +126,56 @@ test.describe("the Stats", () => {
       await message.getByRole("link", { name: "Settings › Telemetry" }).click();
       await expect(page).toHaveURL(/\/settings\/telemetry$/);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+    },
+  );
+
+  test(
+    "sets each done Task's estimated tokens against those it used, one tab stop through the Tasks",
+    { tag: "@smoke" },
+    async ({ page }) => {
+      // Twelve screenshots of a page that other files' workers slow down.
+      test.setTimeout(120_000);
+      // The service answers from the shared database, whose done Tasks this can't choose.
+      const answer = await page.request.get("/api/stats/estimates?range=90d");
+      expect(answer.status()).toBe(200);
+      await page.route("**/api/stats/estimates?*", (route) =>
+        route.fulfill({ json: estimatesOfSomeMonths() }),
+      );
+      await page.goto("/stats");
+      const block = page.getByRole("region", { name: ESTIMATES, exact: true });
+      const picked = block.getByRole("complementary", { name: "The picked Task" });
+
+      await expect(block).toContainText("Learnt from earlier Tasks: about right");
+      await expect(block).toContainText("The Planner's own: too low");
+      await expect(picked).toContainText("4.6 times its estimate");
+      await screenshotScenario(page, "stats-estimates", { inView: picked });
+
+      const chart = block.getByRole("group", { name: /^Each Task's estimated tokens/ });
+      await chart.focus();
+      await page.keyboard.press("End");
+      await expect(picked).toContainText("0.42 times its estimate");
+      await chart.getByRole("button", { name: /^Planned 3:/ }).click();
+      await expect(picked).toContainText("3.2 times its estimate");
+      await page.keyboard.press("Home");
+      await expect(picked).toContainText("2.1 times its estimate");
+
+      await block.getByRole("button", { name: "Show as a table" }).click();
+      await expect(block.getByRole("table").getByRole("row").nth(1)).toContainText("4.6");
+      await screenshotScenario(page, "stats-estimates-table", {
+        inView: block.getByRole("table"),
+      });
+
+      // On a phone the Task column stays in place, and the last column's words fit beside it.
+      await page.setViewportSize({ width: 390, height: 900 });
+      const cells = block.getByRole("row").nth(1).getByRole("cell");
+      await cells.last().scrollIntoViewIfNeeded();
+      const task = await cells.first().boundingBox();
+      const words = await cells.last().evaluate((cell) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return range.getBoundingClientRect().x;
+      });
+      expect(words).toBeGreaterThanOrEqual(task!.x + task!.width);
     },
   );
 
@@ -394,6 +496,7 @@ test.describe("the full stats from the bundled Grafana", () => {
         page.getByRole("region", { name: "Usage windows now", exact: true }),
       ).toBeVisible();
       await expect(page.getByRole("region", { name: "This week", exact: true })).toBeVisible();
+      await expect(page.getByRole("region", { name: ESTIMATES, exact: true })).toBeVisible();
       await expect(page.getByRole("region", { name: "The full stats", exact: true })).toHaveCount(
         0,
       );

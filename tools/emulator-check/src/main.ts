@@ -11,6 +11,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import {
   descendantsOf,
+  processSpaceOf,
   programOf,
   statusOf,
   stillRunning,
@@ -94,7 +95,12 @@ async function adb(...given: string[]): Promise<string> {
 
 async function reaches(serial: string, address: string, port: number): Promise<boolean> {
   const tried = `sleep 1 | nc -w 4 ${address} ${port} >/dev/null 2>&1 && echo reached || echo refused`;
-  return (await adb("-s", serial, "shell", tried)) === "reached";
+  const answer = await adb("-s", serial, "shell", tried);
+  // adb gone would otherwise read as an address the guard refused.
+  if (answer !== "reached" && answer !== "refused") {
+    throw new Error(`Whether an app reaches ${address}:${port} isn't known: ${answer}`);
+  }
+  return answer === "reached";
 }
 
 async function untilGone(processes: readonly KnownProcess[]): Promise<KnownProcess[]> {
@@ -129,6 +135,14 @@ function checkProcesses(processes: readonly KnownProcess[]): void {
       ["run", "tmp"].every((folder) => !existsSync(`${root}/${folder}/docker.sock`)),
     readdirSync(root).join(" "),
   );
+  // Through `/proc/<pid>/root` it would see the files of any process it sees.
+  const seeingFiles = processes.filter(({ pid }) => existsSync(`/proc/${pid}/root/var`));
+  check(
+    "nor does it see a process that sees them",
+    seeingFiles.length > 0 &&
+      seeingFiles.every((other) => processSpaceOf(other) !== processSpaceOf(machine)),
+    seeingFiles.map(programOf).join(", "),
+  );
   const variables = readFileSync(`/proc/${machine.pid}/environ`, "utf8").split("\0");
   check("it gets none of the check's own variables", !variables.includes("EMULATOR_CHECK=secret"));
 }
@@ -137,7 +151,7 @@ async function checkNetwork(serial: string, officePort: number): Promise<void> {
   // Android's network comes up some seconds after its boot: without this, a refusal proves nothing.
   let internet = false;
   for (let tries = 0; tries < 30 && !internet; tries += 1) {
-    internet = await reaches(serial, "1.1.1.1", 443);
+    internet = await reaches(serial, "1.1.1.1", 443).catch(() => false);
   }
   check("an app reaches the internet", internet);
   check("an app reaches it by name", await reaches(serial, "example.com", 443));

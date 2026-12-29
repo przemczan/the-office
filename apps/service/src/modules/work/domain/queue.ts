@@ -71,6 +71,37 @@ export interface QueuedTask {
   readonly behind: readonly string[];
 }
 
+/** Why a Task waited in the queue from `from`, an ISO time as it is kept as JSON, until the next. */
+export interface QueueStayWait {
+  readonly from: string;
+  readonly reasons: readonly string[];
+  readonly shortReasons: readonly string[];
+}
+
+/** A Task's stay in the queue; `leftAt` undefined while it is there, or when that wasn't kept. */
+export interface QueueStay {
+  readonly joinedAt: Date;
+  readonly leftAt: Date | undefined;
+  /** In order: one more each time its short reasons changed. */
+  readonly waits: readonly QueueStayWait[];
+}
+
+/**
+ * The waits of a Task's stay in the queue with what holds it now, from `at` on: the same list while
+ * its short reasons stay the same, as the full ones change with every figure they name.
+ */
+export function withQueueWait(
+  waits: readonly QueueStayWait[],
+  { reasons, shortReasons }: Pick<QueuedTask, "reasons" | "shortReasons">,
+  at: Date,
+): readonly QueueStayWait[] {
+  const last = waits.at(-1);
+  const same =
+    last?.shortReasons.length === shortReasons.length &&
+    last.shortReasons.every((reason, index) => reason === shortReasons[index]);
+  return same ? waits : [...waits, { from: at.toISOString(), reasons, shortReasons }];
+}
+
 /**
  * The user's answer to an Overlap at Start: start the Task anyway, or queue it behind the Tasks it
  * overlaps. Undefined when they gave none, which refuses Start while an Overlap stands.

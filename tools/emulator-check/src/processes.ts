@@ -58,6 +58,11 @@ export function programOf({ pid }: KnownProcess): string {
   }
 }
 
+/** Names the process space (PID namespace) a process is in. */
+export function processSpaceOf({ pid }: KnownProcess): string {
+  return readlinkSync(`/proc/${pid}/ns/pid`);
+}
+
 /** One line of `/proc/<pid>/status`, such as `CapEff`. */
 export function statusOf({ pid }: KnownProcess, name: string): string {
   const status = readFileSync(`/proc/${pid}/status`, "utf8");

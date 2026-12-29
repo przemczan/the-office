@@ -4,6 +4,7 @@ import type { HardSwitchOnCard } from "../domain/stage-permissions.js";
 import type { Effort, StageSession } from "../domain/stage.js";
 import type { StageWorkClosing } from "../domain/stage-interruption.js";
 import type {
+  EngineRetry,
   StageDecision,
   StageRunContext,
   StageRunStandIn,
@@ -108,6 +109,8 @@ export interface StageTurn {
    * 5.4): the window, as the engine module names it, and when it resets. No failure.
    */
   readonly usedUpWindow?: { readonly window: string; readonly resetsAt: Date };
+  /** Each time the engine tried a model call again during the turn, in order; none left out. */
+  readonly engineRetries?: readonly EngineRetry[];
 }
 
 /** A Decision the person opened in their Stage Thread, by the id it is answered by. */

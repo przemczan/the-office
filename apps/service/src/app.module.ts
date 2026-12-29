@@ -12,6 +12,7 @@ import {
   ProposalService,
   SessionThreads,
   StageDecisions,
+  TaskDecisionTimes,
   StageThreadMessages,
   StageThreads,
   TaskTokens,
@@ -116,6 +117,7 @@ import {
   ThreadWorkPlaces,
   ThreadWorktrees,
   FireAlarmService,
+  DoneTaskEstimates,
   InitiativeService,
   OffBoardTaskReader,
   WaitService,
@@ -125,6 +127,7 @@ import {
   StageScreenshots,
   TaskRecords,
   TaskService,
+  TaskTimelineTimes,
   WorkEngineLevels,
   WorkEngineLevelsModule,
   WorkModule,
@@ -277,6 +280,8 @@ export class AppModule {
       runEnvironmentDefinitions: RunEnvironmentDefinitions,
       taskConsultations: ConsultationsOnTasks,
       pipelineInitiatives: InitiativeService,
+      timelineTimes: TaskTimelineTimes,
+      timelineDecisions: TaskDecisionTimes,
     });
     // One instance, so Now and Settings › Updates read the same update found.
     const officeUpdates = OfficeUpdatesModule.register({
@@ -486,6 +491,7 @@ export class AppModule {
           imports: [
             notifications,
             EngineModule,
+            PipelineLibraryModule,
             UsageHistoryModule,
             work,
             projects,
@@ -499,6 +505,8 @@ export class AppModule {
           runningStageRuns: RunningStageRuns,
           stageRunEngines: StageRunEngines,
           officeTasks: TaskService,
+          taskEstimates: DoneTaskEstimates,
+          pipelineNames: PipelineLibrary,
           officeInitiatives: InitiativeService,
           projectNames: ProjectService,
           healthReadings: SystemHealthRecorder,

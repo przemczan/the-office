@@ -15,6 +15,7 @@ import { PAIR_WIRELESS_ERRORS } from "../../shell/devices/device-words.ts";
 import { BY_ANN } from "../../shell/user.fixtures.ts";
 import { disconnectedWhy, PAIRING_STARTS_RUN_ENVIRONMENT } from "./device-words.ts";
 import { DevicesBlock } from "./devices-block.tsx";
+import { WatchedEmulatorProvider } from "./watched-emulator.tsx";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
 const TASK: Task = {
@@ -155,7 +156,13 @@ function answers(pairAnswer: Answers[string]): Answers {
 
 /** Opens the Devices section and its pairing window from the Connect menu. */
 async function pairingWindow(): Promise<void> {
-  const { page } = await openPage("/", { "/": () => <DevicesBlock task={TASK} /> });
+  const { page } = await openPage("/", {
+    "/": () => (
+      <WatchedEmulatorProvider>
+        <DevicesBlock task={TASK} />
+      </WatchedEmulatorProvider>
+    ),
+  });
   await until(() => expect(buttonNamed(page, "Connect a device")).toBeDefined());
   act(() => buttonNamed(page, "Connect a device")?.click());
   const item = buttonNamed(page.querySelector('[role="menu"]')!, "Pair over wireless debugging");

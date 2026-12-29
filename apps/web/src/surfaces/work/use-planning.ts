@@ -50,6 +50,29 @@ export function useOpenPlannersTab(): (taskId: string) => Promise<void> {
 }
 
 /**
+ * Opens the Thread the Task was planned in: the Planner's tab, or the Initiative's planning Thread
+ * when it was planned there; undefined when there is none to open.
+ */
+export function useOpenPlanningThread(taskId: string): (() => void) | undefined {
+  const navigate = useNavigate();
+  const planner = usePlanner();
+  const openPlannersTab = useOpenPlannersTab();
+  const tabs = useQuery(threadQueries.conversationOnTask(taskId)).data?.tabs;
+  const tab = tabs?.find(({ roleKey }) => roleKey === planner?.key);
+  if (!tab) return undefined;
+  const elsewhere = tab.planningThreadElsewhere;
+  if (elsewhere !== null) {
+    return () =>
+      void navigate({
+        to: "/work/initiatives/$initiativeId",
+        params: { initiativeId: elsewhere.initiativeId },
+        search: { initiativeThread: elsewhere.threadId },
+      });
+  }
+  return tab.threadId === null ? undefined : () => void openPlannersTab(taskId);
+}
+
+/**
  * Plan with the Planner: the Planner's planning Thread opens on the Task, which stays in Backlog
  * until the Planner moves it to Planning when the user asks, and its page opens on the Planner's
  * tab. A refusal shows with its reason.

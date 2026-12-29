@@ -50,12 +50,19 @@ describe("the Android emulator's start", () => {
   it("sets and tests the guard before the emulator, which gets no capability", () => {
     const script = guardedEmulatorCommand(START).arguments.find((part) => part.includes("nft -f"));
     expect(script?.indexOf("nft -f")).toBeLessThan(script?.indexOf("exit 1") ?? -1);
-    expect(script?.indexOf("exit 1")).toBeLessThan(script?.indexOf("unshare --mount") ?? -1);
+    expect(script?.indexOf("exit 1")).toBeLessThan(script?.indexOf("unshare --pid") ?? -1);
     const emulator = guardedEmulatorCommand(START).arguments.find((part) =>
       part.includes("pivot_root"),
     );
-    expect(emulator).toContain("exec env -i ");
+    expect(emulator).toContain("\nenv -i ");
     expect(emulator).toContain("setpriv --bounding-set -all --inh-caps=-all --no-new-privs");
+  });
+
+  it("hides the forwarder from the emulator, as it sees the workstation's files", () => {
+    const script = guardedEmulatorCommand(START).arguments.find((part) => part.includes("nft -f"));
+    expect(script).toMatch(
+      /-e '[^']*' &\nunshare --pid --fork --kill-child=KILL --mount .*"\$emulator_script"/,
+    );
   });
 
   it("lets only the forwarder reach adb and the control, which has no password", () => {

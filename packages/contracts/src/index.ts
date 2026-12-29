@@ -64,6 +64,7 @@ export * from "./skills.js";
 export * from "./stage-context-limits.js";
 export * from "./stages.js";
 export * from "./stats.js";
+export * from "./task-timeline.js";
 export * from "./telemetry.js";
 export * from "./test-instances.js";
 export * from "./test-targets.js";

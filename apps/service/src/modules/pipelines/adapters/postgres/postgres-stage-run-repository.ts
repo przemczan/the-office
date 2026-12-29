@@ -22,6 +22,7 @@ import type { StageCommandRunWithOutput } from "../../domain/stage-command-run.j
 import type {
   EngineSwitch,
   ChosenRoute,
+  EngineRetry,
   PublishedWork,
   StageRun,
   StageRunContext,
@@ -37,6 +38,8 @@ import {
   type KeptStageRunEngines,
   type StageRunThread,
   type StartedStageRun,
+  type TaskStart,
+  type TaskTokens,
 } from "../../ports/stage-run-repository.js";
 import { stageRuns } from "./stage-runs.schema.js";
 import { taskStages } from "./task-stages.schema.js";
@@ -159,11 +162,34 @@ export class PostgresStageRunRepository extends StageRunRepository {
     await this.database.update(stageRuns).set({ choice }).where(eq(stageRuns.id, runId));
   }
 
-  async saveWaitingSince(runId: string, waitingSince: Date | undefined): Promise<void> {
+  async addEngineRetries(runId: string, retries: readonly EngineRetry[]): Promise<void> {
+    if (retries.length === 0) return;
     await this.database
       .update(stageRuns)
-      .set({ waitingSince: waitingSince ?? null })
+      .set({
+        engineRetries: sql`coalesce(${stageRuns.engineRetries}, '[]'::jsonb) || ${JSON.stringify(retries)}::jsonb`,
+      })
       .where(eq(stageRuns.id, runId));
+  }
+
+  async saveWaitingSince(runId: string, waitingSince: Date): Promise<void> {
+    await this.database.update(stageRuns).set({ waitingSince }).where(eq(stageRuns.id, runId));
+  }
+
+  async saveWaitEnded(runId: string, endedAt: Date): Promise<void> {
+    await this.database.transaction(async (transaction) => {
+      const [run] = await transaction
+        .select({ from: stageRuns.waitingSince, waits: stageRuns.runEnvironmentWaits })
+        .from(stageRuns)
+        .where(eq(stageRuns.id, runId))
+        .for("update");
+      if (!run?.from) return;
+      const wait = { from: run.from.toISOString(), to: endedAt.toISOString() };
+      await transaction
+        .update(stageRuns)
+        .set({ waitingSince: null, runEnvironmentWaits: [...(run.waits ?? []), wait] })
+        .where(eq(stageRuns.id, runId));
+    });
   }
 
   async update<Change extends StageRunChange | undefined>(
@@ -260,6 +286,27 @@ export class PostgresStageRunRepository extends StageRunRepository {
       })
       .from(stageRuns)
       .where(gte(stageRuns.startedAt, since));
+  }
+
+  async tokensSince(starts: readonly TaskStart[]): Promise<readonly TaskTokens[]> {
+    if (starts.length === 0) return [];
+    // One JSON parameter, as "All" may name more Tasks than a query takes parameters.
+    const startsOfTasks = sql`json_to_recordset(${JSON.stringify(starts)}::json) as starts("taskId" uuid, "since" timestamptz)`;
+    const rows = await this.database
+      .select({
+        taskId: stageRuns.taskId,
+        input: totalTokens("input"),
+        output: totalTokens("output"),
+        cacheRead: totalTokens("cacheRead"),
+        cacheCreation: totalTokens("cacheCreation"),
+      })
+      .from(stageRuns)
+      .innerJoin(
+        startsOfTasks,
+        sql`starts."taskId" = ${stageRuns.taskId} and ${stageRuns.startedAt} >= starts."since"`,
+      )
+      .groupBy(stageRuns.taskId);
+    return rows.map(({ taskId, ...tokens }) => ({ taskId, tokens }));
   }
 
   async ranBetween(from: Date, to: Date): Promise<readonly RanAgentStageRun[]> {
@@ -440,6 +487,15 @@ function stageRunOf({
     published: row.published ?? undefined,
     choice: row.choice ?? undefined,
     waitingSince: row.waitingSince ?? undefined,
+    runEnvironmentWaits: row.runEnvironmentWaits ?? undefined,
+    engineRetries: row.engineRetries ?? undefined,
     endedAt: row.endedAt ?? undefined,
   };
+}
+
+/** One kind of token added up over the runs of a group. */
+function totalTokens(kind: keyof StageTokens) {
+  return sql<number>`sum((${stageRuns.tokens} ->> ${sql.raw(`'${kind}'`)})::numeric)`.mapWith(
+    Number,
+  );
 }

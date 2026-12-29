@@ -23,7 +23,7 @@ export class StageRunWaits {
         await this.events.publish(new StageRunWaiting(run.taskId, run.id, run.stageKey, true));
       },
       ended: async () => {
-        await this.runs.saveWaitingSince(run.id, undefined);
+        await this.runs.saveWaitEnded(run.id, new Date());
         await this.events.publish(new StageRunWaiting(run.taskId, run.id, run.stageKey, false));
       },
     };

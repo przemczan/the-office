@@ -104,6 +104,61 @@ export const fullStatsQuerySchema = z.object({
 });
 export type FullStatsQuery = z.infer<typeof fullStatsQuerySchema>;
 
+/** The ranges of Estimates against tokens used, by when a Task was Done (spec 2.11.2). */
+export const STATS_ESTIMATES_RANGES = ["30d", "90d", "all"] as const;
+export const statsEstimatesRangeSchema = z.enum(STATS_ESTIMATES_RANGES);
+export type StatsEstimatesRange = z.infer<typeof statsEstimatesRangeSchema>;
+
+/**
+ * The query of GET /stats/estimates: the range (90 d by default) and the Projects the Project
+ * filter shows, one `project` each, every Project when none is named.
+ */
+export const statsEstimatesQuerySchema = z.object({
+  range: statsEstimatesRangeSchema.default("90d"),
+  project: projectFilterParamSchema(),
+});
+export type StatsEstimatesQuery = z.infer<typeof statsEstimatesQuerySchema>;
+
+/** A done Task's estimated tokens against those its Stage runs used, both since its latest Start. */
+export const statsEstimatedTaskSchema = z.object({
+  taskId: z.uuid(),
+  title: z.string(),
+  projectId: z.string(),
+  /** Null for a Task with no Pipeline. */
+  pipelineId: z.string().nullable(),
+  estimatedTokens: z.number().positive(),
+  /** Counted tokens: cache reads left out. */
+  usedTokens: z.number().nonnegative(),
+  /** Learnt from so many earlier Tasks, or the Planner's own. */
+  basis: z.discriminatedUnion("source", [
+    z.object({ source: z.literal("history"), tasks: z.number().int().positive() }),
+    z.object({ source: z.literal("planner") }),
+  ]),
+});
+export type StatsEstimatedTask = z.infer<typeof statsEstimatedTaskSchema>;
+
+/** How many of a Pipeline's done Tasks have nothing to compare, by why. */
+export const statsLeftOutTasksSchema = z.object({
+  pipelineId: z.string().nullable(),
+  /** Started before The Office began keeping estimates. */
+  startedBefore: z.number().int().nonnegative(),
+  noEstimate: z.number().int().nonnegative(),
+});
+export type StatsLeftOutTasks = z.infer<typeof statsLeftOutTasksSchema>;
+
+/** Estimates against tokens used (spec 2.11.2), from The Office's own database. */
+export const statsEstimatesSchema = z.object({
+  /** The smallest estimate first. */
+  tasks: z.array(statsEstimatedTaskSchema),
+  /** One for each Pipeline that has any. */
+  leftOut: z.array(statsLeftOutTasksSchema),
+  /** The Pipelines of all these Tasks, by name; a null name is one no longer there. */
+  pipelines: z.array(z.object({ id: z.string(), name: z.string().nullable() })),
+  /** When the oldest kept estimate's Task started, Office-wide; null while none is kept. */
+  keptSince: z.iso.datetime().nullable(),
+});
+export type StatsEstimates = z.infer<typeof statsEstimatesSchema>;
+
 /** Counted tokens (cache reads left out) and their estimated cost in US dollars. */
 export const statsSpendSchema = z.object({
   tokens: z.number().nonnegative(),

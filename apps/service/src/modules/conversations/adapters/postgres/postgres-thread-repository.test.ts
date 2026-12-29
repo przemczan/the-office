@@ -57,6 +57,20 @@ function sessionEndingAt(roleKey: string, lastCallAt: Date | undefined): ThreadS
   };
 }
 
+/** Opens a Decision in the Thread; its id. */
+async function ask(threadId: string, askedAt: Date): Promise<string> {
+  const id = randomUUID();
+  await repository.update(threadId, (latest) =>
+    openDecision(latest, {
+      id,
+      context: "Both would do.",
+      questions: [{ kind: "open", question: "Which one?" }],
+      askedAt,
+    }),
+  );
+  return id;
+}
+
 /** A time on a day only this file's range test logs messages on. */
 const at = (time: string) => new Date(`2031-03-04T${time}:00.000Z`);
 
@@ -198,6 +212,32 @@ describe("PostgresThreadRepository", () => {
     });
 
     await expect(repository.decision(opened?.id ?? "")).resolves.toEqual(opened);
+  });
+
+  it("reads every Decision on a Task, answered and open, the first asked first", async () => {
+    const taskId = randomUUID();
+    const thread = aThreadOfItsOwn("developer", { home: { kind: "task", taskId } });
+    const elsewhere = aThreadOfItsOwn("developer", {
+      home: { kind: "task", taskId: randomUUID() },
+    });
+    for (const one of [thread, elsewhere]) await repository.add(one);
+    const answered = await ask(thread.id, AT);
+    await repository.update(thread.id, (latest) =>
+      recordDecisionAnswer(latest, {
+        decisionId: answered,
+        answer: { kind: "asked-again" },
+        messageId: randomUUID(),
+        answeredAt: AT,
+        user: BEN_ITO,
+      }),
+    );
+    const open = await ask(thread.id, new Date(AT.getTime() + 60_000));
+    await ask(elsewhere.id, AT);
+
+    const read = await repository.decisionsOn(taskId);
+
+    expect(read.map(({ id }) => id)).toEqual([answered, open]);
+    expect(read[0]?.answer?.answeredAt).toEqual(AT);
   });
 
   it("reads the Decisions on no Task waiting on the user in Initiatives' Threads, each with its Initiative", async () => {
