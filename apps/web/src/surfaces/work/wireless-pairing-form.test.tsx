@@ -300,6 +300,7 @@ describe("why a phone over wireless debugging is Disconnected", () => {
     expect(
       disconnectedWhy(
         {
+          kind: "android-wireless",
           disconnectedBecause: "device-unplugged",
           disconnectedBy: null,
           problem: "The phone didn't answer at 192.168.1.20:37099; pair it again.",
@@ -309,7 +310,12 @@ describe("why a phone over wireless debugging is Disconnected", () => {
     ).toBe("device unplugged: The phone didn't answer at 192.168.1.20:37099; pair it again.");
     expect(
       disconnectedWhy(
-        { disconnectedBecause: "device-unplugged", disconnectedBy: null, problem: null },
+        {
+          kind: "android-wireless",
+          disconnectedBecause: "device-unplugged",
+          disconnectedBy: null,
+          problem: null,
+        },
         () => "",
       ),
     ).toBe("device unplugged");

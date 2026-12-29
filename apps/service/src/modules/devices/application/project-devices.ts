@@ -16,7 +16,7 @@ import {
   ANDROID_KINDS,
   KIND_WORDS,
   type ConnectedDevice,
-  type ConnectedDeviceKind,
+  type ProjectDeviceKind,
   type DeviceConnector,
   type DeviceUser,
 } from "../domain/connected-device.js";
@@ -74,7 +74,7 @@ import { WirelessDevices, type PhoneToPair, type WirelessEnd } from "./wireless-
 
 /** A device over USB the browser reached, to add by its device key. */
 export interface UsbDeviceToAdd {
-  readonly kind: Exclude<ConnectedDeviceKind, "android-wireless">;
+  readonly kind: Exclude<ProjectDeviceKind, "android-wireless">;
   readonly name: string;
   readonly deviceKey: string;
 }

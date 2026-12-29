@@ -68,4 +68,6 @@ export const LAST_USE_ENDED_WORDS: Readonly<Record<DisconnectedBecause, string>>
   "connected-devices-switched-off": "Connected devices switched off",
   error: "error",
   "run-ended": "run ended",
+  "task-parked": "Task parked",
+  "office-restarted": "The Office restarted",
 };

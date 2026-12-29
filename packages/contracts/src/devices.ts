@@ -6,11 +6,24 @@ import { officeAction } from "./office-actions.js";
 import { userRefSchema } from "./users.js";
 
 /** A Connected device's kinds (spec 2.13, "Connected device"). */
-export const connectedDeviceKindSchema = z.enum(["android-usb", "serial-usb", "android-wireless"]);
+export const connectedDeviceKindSchema = z.enum([
+  "android-usb",
+  "serial-usb",
+  "android-wireless",
+  "android-emulator",
+]);
 export type ConnectedDeviceKind = z.infer<typeof connectedDeviceKindSchema>;
 
-/** A Connected device's states (spec 2.13, "States"). */
+/**
+ * The kinds a user plugs in or pairs, and a Project keeps: every one but the Android emulator, which
+ * The Office makes for one Task (spec 2.13.1, "Android emulator").
+ */
+export const projectDeviceKindSchema = connectedDeviceKindSchema.exclude(["android-emulator"]);
+export type ProjectDeviceKind = z.infer<typeof projectDeviceKindSchema>;
+
+/** A Connected device's states (spec 2.13, "States"; `starting` is an Android emulator's, 2.13.1). */
 export const connectedDeviceStateSchema = z.enum([
+  "starting",
   "connecting",
   "connected",
   "waiting-for-run-environment",
@@ -29,6 +42,9 @@ export const disconnectedBecauseSchema = z.enum([
   "error",
   /** The Action run or test instance that held a Project device let go of it as it ended. */
   "run-ended",
+  /** An Android emulator's alone (spec 2.13.1, "What ends it"). */
+  "task-parked",
+  "office-restarted",
 ]);
 export type DisconnectedBecause = z.infer<typeof disconnectedBecauseSchema>;
 
@@ -116,7 +132,7 @@ export type ConnectedDeviceList = z.infer<typeof connectedDeviceListSchema>;
  * then opens.
  */
 export const connectDeviceSchema = z.object({
-  kind: connectedDeviceKindSchema,
+  kind: projectDeviceKindSchema,
   name: z.string().trim().min(1).max(CONNECTED_DEVICE_NAME_MAX_LENGTH),
   deviceKey: z.string().min(1).max(DEVICE_KEY_MAX_LENGTH),
 });
@@ -206,7 +222,7 @@ export type ProjectDevicePairingStep = z.infer<typeof projectDevicePairingStepSc
 export const projectDeviceSchema = z.object({
   id: z.uuid(),
   projectId: z.string(),
-  kind: connectedDeviceKindSchema,
+  kind: projectDeviceKindSchema,
   /**
    * Its device key, as the browser or the pairing made it, so a tab lending one over USB opens the
    * device this browser allowed before without its picker.
@@ -318,6 +334,33 @@ export function taskWirelessDevicesPath(taskId: string): string {
 /** POST /devices/:id/disconnect: Disconnect, by the signed-in user; answers the record. */
 export function disconnectDevicePath(deviceId: string): string {
   return `/devices/${encodeURIComponent(deviceId)}/disconnect`;
+}
+
+/**
+ * GET /android-emulators/workstation: what the workstation has to run an Android emulator with
+ * (spec 2.13.1, "How installed versions are found" and "What is missing").
+ */
+export const androidEmulatorWorkstationSchema = z.object({
+  /** The version the next one starts with, "API 37.2 · Google APIs"; null when something is missing. */
+  version: z.string().nullable(),
+  /** What the workstation lacks, whole; null when an emulator can start. */
+  missing: z.string().nullable(),
+});
+export type AndroidEmulatorWorkstation = z.infer<typeof androidEmulatorWorkstationSchema>;
+
+export const ANDROID_EMULATOR_WORKSTATION_PATH = "/android-emulators/workstation";
+
+/**
+ * POST under a Task: start an Android emulator for it. It answers the new record, Starting, or a
+ * `connectDeviceRefusalSchema` naming in `otherTask` the Task that holds the one that may run.
+ */
+export function taskEmulatorPath(taskId: string): string {
+  return `/tasks/${encodeURIComponent(taskId)}/emulator`;
+}
+
+/** POST: shut an Android emulator down, by the signed-in user; answers the record. */
+export function shutDownEmulatorPath(emulatorId: string): string {
+  return `/emulators/${encodeURIComponent(emulatorId)}/shut-down`;
 }
 
 /** The pattern the service registers its relay socket under. */

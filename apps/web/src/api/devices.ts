@@ -5,6 +5,8 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import {
+  ANDROID_EMULATOR_WORKSTATION_PATH,
+  androidEmulatorWorkstationSchema,
   connectDeviceRefusalSchema,
   connectedDeviceListSchema,
   connectedDeviceSchema,
@@ -16,7 +18,9 @@ import {
   projectDeviceSchema,
   projectDevicesPath,
   projectDeviceWebEventSchema,
+  shutDownEmulatorPath,
   taskDevicesPath,
+  taskEmulatorPath,
   taskLendDevicePath,
   taskWirelessDevicesPath,
   type AddProjectDevice,
@@ -58,6 +62,21 @@ export const deviceQueries = {
       queryKey: [...DEVICES, "project", projectId],
       queryFn: ({ signal }) =>
         getFromApi(apiPathOf(projectDevicesPath(projectId)), projectDeviceListSchema, signal),
+    }),
+  /**
+   * What the workstation has to run an Android emulator with (spec 2.13.1), never kept as fresh: a
+   * version installed or removed must show as the menu next opens.
+   */
+  emulatorWorkstation: () =>
+    queryOptions({
+      queryKey: [...DEVICES, "emulator-workstation"],
+      queryFn: ({ signal }) =>
+        getFromApi(
+          apiPathOf(ANDROID_EMULATOR_WORKSTATION_PATH),
+          androidEmulatorWorkstationSchema,
+          signal,
+        ),
+      staleTime: 0,
     }),
 };
 
@@ -165,6 +184,25 @@ export function usePairWirelessDevice(
 /** Disconnects the device, by the signed-in user; it answers the record, Disconnected. */
 export function disconnectDevice(deviceId: string): Promise<ConnectedDevice> {
   return sendToApi("POST", apiPathOf(disconnectDevicePath(deviceId)), {}, connectedDeviceSchema);
+}
+
+/**
+ * Starts a clean Android emulator for the Task; it answers the new record, Starting. Refused as
+ * `connectRefusalOf` reads.
+ */
+export function startEmulator(taskId: string): Promise<ConnectedDevice> {
+  return sendToApiRefusedAs(
+    "POST",
+    apiPathOf(taskEmulatorPath(taskId)),
+    {},
+    connectedDeviceSchema,
+    connectDeviceRefusalSchema,
+  );
+}
+
+/** Shuts an Android emulator down, by the signed-in user; it answers the record, Disconnected. */
+export function shutDownEmulator(emulatorId: string): Promise<ConnectedDevice> {
+  return sendToApi("POST", apiPathOf(shutDownEmulatorPath(emulatorId)), {}, connectedDeviceSchema);
 }
 
 /** Why the service refused a connect, when that is what `error` is. */

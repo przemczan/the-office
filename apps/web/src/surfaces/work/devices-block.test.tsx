@@ -1,4 +1,4 @@
-import type { ConnectedDevice, Project, ProjectDevice, Task } from "@the-office/contracts";
+import type { ConnectedDevice, Now, Project, ProjectDevice, Task } from "@the-office/contracts";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDeviceTransport, type RequestedDevice } from "../../api/device-relay.ts";
@@ -22,7 +22,7 @@ import {
 import { closeEveryDeviceRelay } from "../../shell/devices/device-relays.ts";
 import { KEEP_TAB_OPEN } from "../../shell/devices/device-words.ts";
 import { BY_ANN } from "../../shell/user.fixtures.ts";
-import { deviceNoticeWords } from "./device-words.ts";
+import { deviceNoticeWords, START_EMULATOR_ABOUT } from "./device-words.ts";
 import { DevicesBlock } from "./devices-block.tsx";
 import { PIPELINE_FOR_PUBLISHING_A_BRANCH } from "../../shell/pipelines/publishing-a-branch.fixtures.ts";
 
@@ -391,17 +391,19 @@ describe("the Devices section", () => {
       request: () => Promise.resolve(undefined),
     });
     try {
-      stubService(answers(PROJECT, []));
+      stubService(withWorkstation(answers(PROJECT, []), null));
       const page = await blockOf();
       await until(() => expect(buttonNamed(page, "Connect a device")).toBeDefined());
 
       act(() => buttonNamed(page, "Connect a device")?.click());
+      await until(() => expect(shownText(page)).toContain(START_EMULATOR_ABOUT));
 
       const menu = page.querySelector('[role="menu"]');
       expect(menu === null ? [] : [...menu.querySelectorAll("button")].map(shownText)).toEqual([
         "Android phone over USB",
         "Serial board over USB",
         "Pair over wireless debugging",
+        `Start an Android emulator${START_EMULATOR_ABOUT}`,
       ]);
     } finally {
       unregister();
@@ -783,5 +785,227 @@ describe("Use a Project device", () => {
     await until(() =>
       expect(shownText(document.body)).toContain("Pixel 8 given back to Admin panel's devices."),
     );
+  });
+});
+
+const EMULATOR: ConnectedDevice = {
+  ...PHONE,
+  id: "00000000-0000-4000-8000-0000000000e1",
+  kind: "android-emulator",
+  name: "API 37.2 · Google APIs",
+  state: "starting",
+  endpoint: null,
+};
+
+const START_PATH = `POST /api/tasks/${TASK.id}/emulator`;
+
+const NOW: Now = {
+  needsYou: [],
+  waitingForYou: [],
+  running: [],
+  queue: [],
+  shaping: [],
+  tokensToday: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+  desks: { inUse: 0, limit: 3 },
+  usageWindows: [],
+  fireAlarm: null,
+};
+
+function withWorkstation(
+  answered: Answers,
+  missing: string | null,
+  fireAlarm: object | null = null,
+): Answers {
+  return {
+    ...answered,
+    "GET /api/android-emulators/workstation": () => ({
+      status: 200,
+      body: { version: missing === null ? EMULATOR.name : null, missing },
+    }),
+    "GET /api/now": () => ({ status: 200, body: { ...NOW, fireAlarm } }),
+  };
+}
+
+async function emulatorChoice(page: HTMLElement): Promise<HTMLButtonElement> {
+  await until(() => expect(buttonNamed(page, "Connect a device")).toBeDefined());
+  act(() => buttonNamed(page, "Connect a device")?.click());
+  return choiceNamed(page.querySelector('[role="menu"]')!, "Start an Android emulator")!;
+}
+
+describe("the Android emulator", () => {
+  afterEach(closePage);
+
+  it("is the Connect menu's last choice, after a divider, reading the workstation only then", async () => {
+    const sent = stubService(withWorkstation(answers(PROJECT, []), null));
+    const page = await blockOf();
+    await until(() => expect(shownText(page)).toContain(KEEP_TAB_OPEN));
+    const requests = (): string[] => sent.map(({ request }) => request);
+    expect(requests()).not.toContain("GET /api/android-emulators/workstation");
+
+    const choice = await emulatorChoice(page);
+
+    const menu = page.querySelector('[role="menu"]')!;
+    expect(menu.lastElementChild).toBe(choice);
+    expect(choice.previousElementSibling?.tagName).toBe("DIV");
+    await until(() => expect(choice.disabled).toBe(false));
+    expect(shownText(choice)).toBe(`Start an Android emulator${START_EMULATOR_ABOUT}`);
+    expect(requests()).toContain("GET /api/android-emulators/workstation");
+  });
+
+  it.each([
+    {
+      why: "This Task has one.",
+      answered: withWorkstation(answers(PROJECT, [EMULATOR]), null),
+    },
+    {
+      why: "The fire alarm is on.",
+      answered: withWorkstation(answers(PROJECT, []), null, {
+        since: "2026-11-20T09:00:00.000Z",
+        way: "asap",
+        stopping: false,
+        paused: [],
+        goingOn: [],
+        resumeTokens: 0,
+      }),
+    },
+    {
+      why: "No Android SDK was found on this workstation.",
+      answered: withWorkstation(
+        answers(PROJECT, []),
+        "No Android SDK was found on this workstation. The Office looked at ANDROID_HOME, /opt/android-sdk and /usr/lib/android-sdk.",
+      ),
+    },
+    {
+      why: "The Android SDK at /opt/android-sdk.d has no emulator.",
+      answered: withWorkstation(
+        answers(PROJECT, []),
+        'The Android SDK at /opt/android-sdk.d has no emulator. Install it with sdkmanager "emulator".',
+      ),
+    },
+  ])("is greyed with why: $why", async ({ why, answered }) => {
+    stubService(answered);
+    const page = await blockOf();
+
+    const choice = await emulatorChoice(page);
+
+    await until(() => expect(shownText(choice)).toBe(`Start an Android emulator${why}`));
+    expect(choice.disabled).toBe(true);
+  });
+
+  it("starts one and shows it Starting, first in the list, with no tab to keep open", async () => {
+    let devices: ConnectedDevice[] = [];
+    const sent = stubService({
+      ...withWorkstation(answers(PROJECT, []), null),
+      [`GET /api/tasks/${TASK.id}/devices`]: () => ({ status: 200, body: { devices } }),
+      [START_PATH]: () => {
+        devices = [EMULATOR];
+        return { status: 201, body: EMULATOR };
+      },
+    });
+    const page = await blockOf();
+    const choice = await emulatorChoice(page);
+    await until(() => expect(choice.disabled).toBe(false));
+
+    act(() => choice.click());
+
+    await until(() => expect(shownText(page)).toContain("Android emulator starting"));
+    const row = shownText(page.querySelector(`[aria-label="${EMULATOR.name}"]`)!);
+    expect(row).toContain("Android emulator");
+    expect(row).toContain("Android is booting, which takes about a minute.");
+    expect(row).toContain("started by Ann Lee");
+    expect(shownText(page)).not.toContain(KEEP_TAB_OPEN);
+    expect(sent.map(({ request }) => request)).toContain(START_PATH);
+  });
+
+  it("names the Task whose emulator runs, linked, when a start is refused", async () => {
+    stubService({
+      ...withWorkstation(answers(PROJECT, []), null),
+      [START_PATH]: () => ({
+        status: 409,
+        body: {
+          statusCode: 409,
+          message: "Refused.",
+          reasons: ["Refused."],
+          otherTask: { id: "other-task", title: "Flash the bootloader" },
+        },
+      }),
+    });
+    const page = await blockOf();
+    const choice = await emulatorChoice(page);
+    await until(() => expect(choice.disabled).toBe(false));
+
+    act(() => choice.click());
+
+    await until(() =>
+      expect(shownText(page)).toContain(
+        "An Android emulator already runs for the Task «Flash the bootloader», and only one runs at a time.",
+      ),
+    );
+    expect(page.querySelector('a[href="/tasks/other-task"]')?.textContent).toBe(
+      "Flash the bootloader",
+    );
+    expect(shownText(page)).toContain("The Android emulator wasn't started");
+  });
+
+  it("puts its row first with its state's line, and shuts it down without asking", async () => {
+    const connected: ConnectedDevice = {
+      ...EMULATOR,
+      state: "connected",
+      endpoint: "127.0.0.1:41873",
+    };
+    const sent = stubService({
+      ...answers(PROJECT, [BOARD, connected]),
+      [`POST /api/emulators/${EMULATOR.id}/shut-down`]: () => ({
+        status: 200,
+        body: { ...connected, state: "disconnected", disconnectedBecause: "by-user" },
+      }),
+    });
+    const page = await blockOf();
+    await until(() => expect(buttonNamed(page, "Shut down")).toBeDefined());
+
+    const rows = [...page.querySelectorAll('[aria-label="Devices connected"] > li')];
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+      EMULATOR.name,
+      "Arduino Uno",
+    ]);
+    expect(shownText(rows[0]!)).toContain("adb serial 127.0.0.1:41873");
+    expect(shownText(page)).toContain("2 connected");
+    expect(shownText(page)).toContain(KEEP_TAB_OPEN);
+
+    act(() => buttonNamed(page, "Shut down")?.click());
+
+    await until(() => expect(shownText(document.body)).toContain("Android emulator shut down."));
+    expect(sent.map(({ request }) => request)).toContain(
+      `POST /api/emulators/${EMULATOR.id}/shut-down`,
+    );
+  });
+
+  it("says it runs on while the run environment doesn't, and who shut an earlier one down", async () => {
+    stubService(
+      answers(PROJECT, [
+        { ...EMULATOR, state: "waiting-for-run-environment" },
+        {
+          ...EMULATOR,
+          id: "00000000-0000-4000-8000-0000000000e2",
+          name: "API 36 · Google APIs",
+          state: "disconnected",
+          disconnectedBecause: "by-user",
+          disconnectedBy: BY_ANN,
+          disconnectedAt: "2026-11-20T10:00:00.000Z",
+        },
+      ]),
+    );
+    const page = await blockOf();
+    await until(() =>
+      expect(shownText(page)).toContain(
+        "Android is running. Commands reach it once the Task's run environment starts.",
+      ),
+    );
+
+    act(() => buttonNamed(page, "Disconnected · 1")?.click());
+
+    const ended = shownText(page.querySelector('[aria-label="API 36 · Google APIs"]')!);
+    expect(ended).toContain("shut down by Ann Lee");
+    expect(ended).toContain("started by Ann Lee");
   });
 });

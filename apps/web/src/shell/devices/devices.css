@@ -118,6 +118,48 @@
   color: var(--fg-3);
 }
 
+/* The design system's menu item is one line high: a choice whose why wraps grows to hold it. */
+.devices-actions [role="menu"] button:has(.devices-kind-wraps) {
+  height: auto !important;
+  min-height: 32px;
+  padding-block: 6px !important;
+}
+
+.devices-kind-wraps {
+  line-height: 1.3;
+}
+
+/* What an Android emulator's row says of its state. */
+.devices-row-state {
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+}
+
+/* The turning ring in the Starting badge; only its transform moves. */
+.devices-loader {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  contain: paint;
+  border: 1.5px solid color-mix(in oklab, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: devices-loader-turn 0.8s linear infinite;
+  animation-play-state: var(--endless-play-state);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devices-loader {
+    animation: none;
+  }
+}
+
+@keyframes devices-loader-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .devices-note {
   display: flex;
   gap: 8px;
@@ -164,7 +206,14 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px;
+  justify-content: flex-end;
   align-items: center;
+}
+
+/* A fold's side keeps its content's width: this one may narrow, so the two menus wrap on a phone. */
+.record-fold-side:has(> .devices-actions) {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 /* A Project device as a menu's choice: its name, kind and state on one line. */

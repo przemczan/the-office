@@ -22,12 +22,14 @@ Commands below use the defaults: port `4310`, the data folder `/var/lib/the-offi
   - Node 22 (22.18 or later) from NodeSource;
   - Docker Engine with Compose and buildx, from Docker's repository, held at the versions in [container-runtime.md](container-runtime.md#what-is-installed). A Docker already there is kept; one lacking Compose or buildx stops the installer;
   - PostgreSQL 18 from the PostgreSQL apt repository (PGDG), as the machine's own database server, not in a container.
+- **For Android emulators, only if you want them** ([spec 2.13.1](spec/2.13.1-android-emulator.md)): the installer doesn't set them up. They need `/dev/kvm`, which the `the-office` user may use (its `kvm` group; in a virtual machine or an LXC guest, passed in from the host), the packages `passt` and `nftables`, and an Android SDK in `/opt/android-sdk`, or where `ANDROID_HOME` in `office.env` says, with its `emulator` and a system image installed by `sdkmanager`. Run as root, `sdkmanager` leaves the emulator for root alone, and the Task page then says the SDK has none: `sudo chmod -R a+rX /opt/android-sdk` lets the `the-office` user run it. Each takes about 5.5 GB of memory while it runs.
 
 ### Compose install
 
 - **System:** Linux with Docker Engine and its Compose plugin (`docker compose version` answers), on amd64 or arm64.
 - **Not Docker Desktop:** The Office runs on the host's own network (`network_mode: host`), which Docker Desktop doesn't give.
 - **Network:** outbound HTTPS to `github.com` and `ghcr.io` (the image), and to whatever your Projects and engines reach.
+- **No Android emulators yet:** they need a direct install.
 
 ### Both
 

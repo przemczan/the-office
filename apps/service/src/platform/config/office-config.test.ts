@@ -28,6 +28,23 @@ describe("readOfficeConfig", () => {
   });
 
   it.each([
+    [
+      { ANDROID_SDK_ROOT: "/srv/sdk-root", ANDROID_HOME: "/srv/sdk-home" },
+      ["/srv/sdk-home", "/srv/sdk-root"],
+    ],
+    [{ ANDROID_SDK_ROOT: "/srv/sdk-root" }, ["/srv/sdk-root"]],
+    [{ ANDROID_HOME: "relative/sdk", ANDROID_SDK_ROOT: "" }, undefined],
+    [{}, undefined],
+  ])("reads where %j says an Android SDK is, ANDROID_HOME first", (named, folders) => {
+    const config = readOfficeConfig(
+      { OFFICE_PORT: port, DATABASE_URL: databaseUrl, ...named },
+      platformDefaults(),
+    );
+
+    expect(config.androidSdkFolders).toEqual(folders);
+  });
+
+  it.each([
     ["true", true],
     ["false", false],
     ["", false],

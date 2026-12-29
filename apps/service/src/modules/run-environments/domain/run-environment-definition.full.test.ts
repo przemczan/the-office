@@ -176,6 +176,7 @@ services:
     container_name: app
     ports: ["3000:3000"]
     privileged: true
+    devices: ["/dev/kvm:/dev/kvm"]
     volumes:
       - ..:/workspace:cached
 networks:
@@ -187,6 +188,7 @@ networks:
       "The service app in .devcontainer/compose.yaml sets \"container_name\": a fixed container name, which two Tasks' run environments can't both have.",
       "The service app in .devcontainer/compose.yaml sets \"ports\": ports published on this computer, which two Tasks' run environments can't both have.",
       'The service app in .devcontainer/compose.yaml sets "privileged": privileged mode, which gives it the whole computer.',
+      'The service app in .devcontainer/compose.yaml sets "devices": devices of this computer.',
       "The service app in .devcontainer/compose.yaml mounts a folder of this computer: The Office mounts the worktree itself, so use named volumes only.",
       "The network shared in .devcontainer/compose.yaml is external: each run environment has its own networks.",
     ]);

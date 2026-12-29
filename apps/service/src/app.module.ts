@@ -364,6 +364,11 @@ export class AppModule {
     const devices = DevicesModule.register({
       imports: [work, projects, runEnvironments, conversations],
       sessionPeople: SessionThreads,
+      androidEmulators: {
+        officePort: config.port,
+        officeInContainer: config.officeInstall === "container",
+        namedSdkFolders: config.androidSdkFolders ?? [],
+      },
     });
     // Initiatives' branches from Work, test targets and checkouts from Projects, Hosted instances
     // and install environments from Run environments, which take no run environment slot, and the

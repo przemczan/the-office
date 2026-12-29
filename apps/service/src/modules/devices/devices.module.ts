@@ -1,6 +1,13 @@
 import { Module, type DynamicModule, type ModuleMetadata, type Type } from "@nestjs/common";
 import { EngineModule } from "../engine/index.js";
+import { OfficeDataDirectory } from "../../platform/office-data/office-data-directory.js";
+import { Schedule } from "../../platform/schedule/schedule.js";
 import { ScheduleModule } from "../../platform/schedule/schedule.module.js";
+import {
+  WorkstationAndroidEmulators,
+  type WorkstationAndroidEmulatorsOptions,
+} from "./adapters/android-emulator/workstation-android-emulators.js";
+import { AndroidEmulatorsController } from "./adapters/http/android-emulators.controller.js";
 import { DeviceOfficeActionsController } from "./adapters/http/device-office-actions.controller.js";
 import { DevicesController } from "./adapters/http/devices.controller.js";
 import { ProjectDevicesController } from "./adapters/http/project-devices.controller.js";
@@ -18,15 +25,19 @@ import { ConnectedDeviceWebEvents } from "./adapters/websocket/connected-device-
 import { DeviceRelayRoute } from "./adapters/websocket/device-relay-route.js";
 import { ProjectDeviceWebEvents } from "./adapters/websocket/project-device-web-events.js";
 import { WorkDeviceTasks } from "./adapters/work/work-device-tasks.js";
+import { WorkFireAlarm } from "./adapters/work/work-fire-alarm.js";
 import { AdbInRunEnvironment } from "./application/adb-in-run-environment.js";
 import { AndroidUsbDevices } from "./application/android-usb-devices.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
 import { ProjectDevices } from "./application/project-devices.js";
+import { TaskEmulators } from "./application/task-emulators.js";
 import { WirelessDevices } from "./application/wireless-devices.js";
 import { AdbKeyInput } from "./ports/adb-key-input.js";
 import { AdbKeyRepository } from "./ports/adb-key-repository.js";
+import { AndroidEmulators } from "./ports/android-emulators.js";
 import { ConnectedDeviceRepository } from "./ports/connected-device-repository.js";
 import { DeviceTasks } from "./ports/device-tasks.js";
+import { OfficeFireAlarm } from "./ports/office-fire-alarm.js";
 import { PairingDefinitions } from "./ports/pairing-definitions.js";
 import { PairingEnvironmentStart } from "./ports/pairing-environment-start.js";
 import { ProjectDeviceRepository } from "./ports/project-device-repository.js";
@@ -37,8 +48,8 @@ import { RunEnvironmentStart } from "./ports/run-environment-start.js";
 
 export interface DevicesModuleOptions {
   /**
-   * Work, Projects, Run environments and Conversations: Work's `TaskService` and
-   * `TaskConnectedDevices`, Projects' `TaskWorktrees`, `ProjectFeatures`, `PairingDefinitionExports`
+   * Work, Projects, Run environments and Conversations: Work's `TaskService`,
+   * `TaskConnectedDevices` and `FireAlarmService`, Projects' `TaskWorktrees`, `ProjectFeatures`, `PairingDefinitionExports`
    * and `ProjectDeviceLines`, Run environments' `RunEnvironments`, `DeviceHelperFiles`,
    * `RunEnvironmentCommandVariables`, `ProjectRunEnvironments` and `PairingEnvironments`, and
    * Conversations' `SessionThreads`, which knows the person behind the Office actions.
@@ -46,15 +57,26 @@ export interface DevicesModuleOptions {
   readonly imports: NonNullable<ModuleMetadata["imports"]>;
   /** Conversations' `SessionThreads`, which knows the person at work in an engine session. */
   readonly sessionPeople: Type<SessionPeople>;
+  /** Where the workstation's Android SDK is looked for, and what an emulator's guard keeps it from. */
+  readonly androidEmulators: Omit<WorkstationAndroidEmulatorsOptions, "folder">;
 }
 
 @Module({})
 export class DevicesModule {
-  static register({ imports, sessionPeople }: DevicesModuleOptions): DynamicModule {
+  static register({
+    imports,
+    sessionPeople,
+    androidEmulators,
+  }: DevicesModuleOptions): DynamicModule {
     return {
       module: DevicesModule,
       imports: [...imports, EngineModule, ScheduleModule],
-      controllers: [DevicesController, ProjectDevicesController, DeviceOfficeActionsController],
+      controllers: [
+        DevicesController,
+        AndroidEmulatorsController,
+        ProjectDevicesController,
+        DeviceOfficeActionsController,
+      ],
       providers: [
         { provide: ConnectedDeviceRepository, useClass: PostgresConnectedDeviceRepository },
         { provide: AdbKeyRepository, useClass: PostgresAdbKeyRepository },
@@ -67,17 +89,28 @@ export class DevicesModule {
         { provide: PairingDefinitions, useClass: ProjectsPairingDefinitions },
         { provide: PairingEnvironmentStart, useClass: RunEnvironmentsPairingStart },
         { provide: SessionPeople, useExisting: sessionPeople },
+        { provide: OfficeFireAlarm, useClass: WorkFireAlarm },
+        {
+          provide: AndroidEmulators,
+          useFactory: (officeData: OfficeDataDirectory, schedule: Schedule) =>
+            new WorkstationAndroidEmulators(
+              { ...androidEmulators, folder: officeData.folder("emulators") },
+              schedule,
+            ),
+          inject: [OfficeDataDirectory, Schedule],
+        },
         AdbInRunEnvironment,
         AndroidUsbDevices,
         WirelessDevices,
         ConnectedDevices,
+        TaskEmulators,
         ProjectDevices,
         DeviceOfficeActions,
         ConnectedDeviceWebEvents,
         ProjectDeviceWebEvents,
         DeviceRelayRoute,
       ],
-      exports: [ConnectedDevices, ProjectDevices],
+      exports: [ConnectedDevices, ProjectDevices, TaskEmulators],
     };
   }
 }

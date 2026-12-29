@@ -1,6 +1,6 @@
 import type {
   ConnectedDevice,
-  ConnectedDeviceKind,
+  ProjectDeviceKind,
   DeviceUser,
   DisconnectedBecause,
 } from "./connected-device.js";
@@ -33,7 +33,7 @@ export interface ProjectDeviceLastUse {
 export interface ProjectDevice {
   readonly id: string;
   readonly projectId: string;
-  readonly kind: ConnectedDeviceKind;
+  readonly kind: ProjectDeviceKind;
   /** The same rules as a Connected device's; unique among the Project's devices. */
   readonly deviceKey: string;
   readonly name: string;
@@ -76,7 +76,7 @@ export const PAIRING_ENVIRONMENT_DIDNT_START = "The pairing environment didn't s
 export const NOT_ONE_OF_THE_PROJECTS = "The device isn't one of this Project's devices.";
 
 /** The state a device starts at rest with: Not paired until a phone pairs, Over USB otherwise. */
-export function firstRestStateOf(kind: ConnectedDeviceKind): ProjectDeviceRestState {
+export function firstRestStateOf(kind: ProjectDeviceKind): ProjectDeviceRestState {
   return kind === "android-wireless" ? "not-paired" : "over-usb";
 }
 
@@ -95,7 +95,7 @@ interface NewProjectDevice {
 /** A device over USB the browser reached, remembered by its device key, its name the browser's. */
 export function usbProjectDevice(
   given: NewProjectDevice & {
-    readonly kind: ConnectedDeviceKind;
+    readonly kind: ProjectDeviceKind;
     readonly name: string;
     readonly deviceKey: string;
   },

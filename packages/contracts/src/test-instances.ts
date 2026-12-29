@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { connectedDeviceKindSchema, relayTabSchema } from "./devices.js";
+import { projectDeviceKindSchema, relayTabSchema } from "./devices.js";
 import { webEventSchema } from "./events.js";
 import { officeAction } from "./office-actions.js";
 import { entryPointSchema, testTargetKeySchema } from "./test-targets.js";
@@ -36,7 +36,7 @@ export const ACTIVE_TEST_INSTANCE_STATES: readonly TestInstanceState[] = [
 export const testInstanceDeviceSchema = z.object({
   projectDeviceId: z.uuid(),
   name: z.string(),
-  kind: connectedDeviceKindSchema,
+  kind: projectDeviceKindSchema,
 });
 export type TestInstanceDevice = z.infer<typeof testInstanceDeviceSchema>;
 

@@ -12,15 +12,17 @@ import { CONNECT_REFUSED } from "./device-words.ts";
 export function ConnectRefused({
   error,
   deviceName,
+  title = CONNECT_REFUSED,
 }: {
   readonly error: Error;
   readonly deviceName: string;
+  readonly title?: string;
 }): ReactNode {
   const refusal = connectRefusalOf(error);
-  if (refusal === undefined) return <RefusalAlert title={CONNECT_REFUSED} error={error} />;
+  if (refusal === undefined) return <RefusalAlert title={title} error={error} />;
   const words = connectRefusalWords(refusal, deviceName);
   return (
-    <Alert tone="danger" title={CONNECT_REFUSED}>
+    <Alert tone="danger" title={title}>
       {words.kind === "other-task" ? (
         <p className="devices-refusal">
           {words.before}

@@ -1,0 +1,9 @@
+{
+  "name": "@the-office/emulator-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node src/main.ts",
+    "typecheck": "tsc -p ."
+  }
+}

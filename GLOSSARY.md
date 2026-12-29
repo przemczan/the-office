@@ -749,15 +749,15 @@ The kind of Test target that installs what its Build to install target builds on
 _Avoid_: deploy to device, sideload
 
 **Connected device**:
-A device connected to one run environment so the commands run there reach it: an Android phone over USB, a Serial board over USB, an Android phone over wireless debugging or, not built yet, an Android emulator. It belongs to a Task, connected by the user on the Task page, or comes from a Project device, held by an Action run, a test instance or a Task it is lent to. One device to one environment at a time, recognised by its device key. Connecting, Connected, Waiting for the run environment, or Disconnected with why: by a user, tab closed, Task ended, device unplugged, Run environment turned Off, or error. Never a signed-in device, which is a browser a user signed in from.
+A device connected to one run environment so the commands run there reach it: an Android phone over USB, a Serial board over USB, an Android phone over wireless debugging or an Android emulator. It belongs to a Task, connected by the user on the Task page, or comes from a Project device, held by an Action run, a test instance or a Task it is lent to. One device to one environment at a time, recognised by its device key. Connecting, Connected, Waiting for the run environment, or Disconnected with why: by a user, tab closed, Task ended, device unplugged, Run environment turned Off, or error. Never a signed-in device, which is a browser a user signed in from.
 _Avoid_: attached device, hardware, peripheral, device session
 
 **Android emulator**:
-An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. Not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
+An Android phone The Office runs as a program on the workstation for one Task, started by an Agent or by a user on the Task page and reached over adb from that Task's run environment. A kind of Connected device, clean at each start and wiped as it is shut down. Waiting for a turn, Starting, Connected, Waiting for the run environment, or Disconnected with why. Waiting for a turn and an Agent's start are not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md).
 _Avoid_: virtual device, AVD, simulator, test phone
 
 **Android version**:
-Which of the Android system images installed on the workstation a Project's Android emulators run: Newest installed, or one named by its API level and image. Not built yet. See [2.13.1](docs/spec/2.13.1-android-emulator.md#the-android-version).
+Which of the Android system images installed on the workstation a Project's Android emulators run: Newest installed, or one named by its API level and image. A Project's choice is not built yet: each runs the newest. See [2.13.1](docs/spec/2.13.1-android-emulator.md#the-android-version).
 _Avoid_: system image (in the UI), API target
 
 **Project device**:
@@ -849,7 +849,7 @@ The state of a Connected device whose Task's run environment isn't running; it c
 _Avoid_: Offline, Paused device
 
 **Devices section**:
-The Task page's Overview block, shown while the Project's Run environment is On, where any signed-in user connects a device over USB or pairs a phone over wireless debugging, sees the Task's Connected devices and disconnects them, and, not built yet, starts an Android emulator and watches its screen; its Use a Project device lends one of the Project's devices at rest to the Task. The Project page has a Devices section of its own, where Project devices are added and paired.
+The Task page's Overview block, shown while the Project's Run environment is On, where any signed-in user connects a device over USB or pairs a phone over wireless debugging, sees the Task's Connected devices and disconnects them, and starts an Android emulator and, not built yet, watches its screen; its Use a Project device lends one of the Project's devices at rest to the Task. The Project page has a Devices section of its own, where Project devices are added and paired.
 _Avoid_: Devices panel, device manager
 
 **Activity**:

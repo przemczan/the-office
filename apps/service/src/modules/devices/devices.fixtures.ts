@@ -24,6 +24,7 @@ import {
 } from "../run-environments/index.js";
 import { TaskConnectedDevices } from "../work/index.js";
 import type { RelaySocket } from "./adapters/websocket/device-relay-link.js";
+import { ScriptedAndroidEmulators } from "./adapters/scripted/scripted-android-emulators.js";
 import { AdbKeyFrames } from "./adapters/device-helper/adb-key-frames.js";
 import { ScriptedAdb } from "./adapters/scripted/scripted-adb.js";
 import { RunEnvironmentsPairingStart } from "./adapters/run-environments/run-environments-pairing-start.js";
@@ -31,11 +32,13 @@ import { AdbInRunEnvironment } from "./application/adb-in-run-environment.js";
 import { AndroidUsbDevices } from "./application/android-usb-devices.js";
 import { ConnectedDevices } from "./application/connected-devices.js";
 import { ProjectDevices } from "./application/project-devices.js";
+import { TaskEmulators } from "./application/task-emulators.js";
 import { WirelessDevices } from "./application/wireless-devices.js";
 import { AdbKeysForTests } from "./ports/adb-key-repository.fixtures.js";
 import { ConnectedDeviceRepository } from "./ports/connected-device-repository.js";
 import { ConnectedDevicesForTests } from "./ports/connected-device-repository.fixtures.js";
 import { DeviceTasks, type DeviceTask } from "./ports/device-tasks.js";
+import { OfficeFireAlarm } from "./ports/office-fire-alarm.js";
 import { PairingDefinitions, type PairingDefinition } from "./ports/pairing-definitions.js";
 import { ProjectDeviceRepository } from "./ports/project-device-repository.js";
 import { ProjectDevicesForTests } from "./ports/project-device-repository.fixtures.js";
@@ -81,6 +84,14 @@ export class DeviceFeatureForTests extends ProjectDeviceFeature {
         ? `Connected devices are switched off for «${projectId}».`
         : undefined,
     );
+  }
+}
+
+export class FireAlarmForTests extends OfficeFireAlarm {
+  on = false;
+
+  isOn(): Promise<boolean> {
+    return Promise.resolve(this.on);
   }
 }
 
@@ -259,6 +270,10 @@ export interface RunEnvironmentsOfTestbed {
 
 export interface DevicesTestbed<Environments extends RunEnvironmentsOfTestbed> {
   readonly devices: ConnectedDevices;
+  readonly emulators: TaskEmulators;
+  readonly androidEmulators: ScriptedAndroidEmulators;
+  readonly fireAlarm: FireAlarmForTests;
+  readonly helperFiles: DeviceHelperFiles;
   readonly adb: ScriptedAdb;
   readonly adbKeys: AdbKeysForTests;
   readonly repository: ConnectedDeviceRepository;
@@ -335,6 +350,21 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
     projectDeviceRepository,
   );
   devices.onModuleInit();
+  const androidEmulators = new ScriptedAndroidEmulators();
+  const fireAlarm = new FireAlarmForTests();
+  const emulators = new TaskEmulators(
+    androidEmulators,
+    devices,
+    repository,
+    tasks,
+    settings,
+    deviceFeature,
+    helperFiles,
+    fireAlarm,
+    environments.schedule,
+    environments.events,
+  );
+  emulators.onModuleInit();
   const pairingDefinitions = new PairingDefinitionsForTests(join(environments.folder, "pairings"));
   const projectDeviceLines = new ProjectDeviceLines();
   const projectDevices = new ProjectDevices(
@@ -354,6 +384,10 @@ export async function devicesTestbed<Environments extends RunEnvironmentsOfTestb
   projectDevices.onModuleInit();
   return {
     devices,
+    emulators,
+    androidEmulators,
+    fireAlarm,
+    helperFiles,
     adb,
     adbKeys,
     repository,

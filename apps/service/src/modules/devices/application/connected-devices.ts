@@ -650,9 +650,26 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
    * run environment runs, else the device waits for it.
    */
   relayOpened(id: string, link: RelayLink): Promise<void> {
+    return this.openRelay(id, link, (device) => device.kind !== "android-emulator");
+  }
+
+  /**
+   * An Android emulator booted: the service itself relays it, in the browser's place (spec
+   * §2.13.1, "The way in"), Connected once its helper and adb are, or Waiting for the run
+   * environment. Closed as ended when it was shut down meanwhile.
+   */
+  emulatorBooted(id: string, link: RelayLink): Promise<void> {
+    return this.openRelay(id, link, (device) => device.kind === "android-emulator");
+  }
+
+  private openRelay(
+    id: string,
+    link: RelayLink,
+    mayRelay: (device: ConnectedDevice) => boolean,
+  ): Promise<void> {
     return this.locks.run(id, async () => {
       const device = await this.repository.find(id);
-      if (device === undefined || !isOpen(device)) {
+      if (device === undefined || !isOpen(device) || !mayRelay(device)) {
         link.closeAsEnded("The device is disconnected.");
         return;
       }
@@ -679,10 +696,12 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   /**
    * An Office restart dropped every relay socket, so every open relayed device ends as tab closed;
    * a phone over wireless debugging waits for the run environment, whose next start connects to it.
-   * Every run's hold ends as run ended, as no run outlives a restart.
+   * Every run's hold ends as run ended, as no run outlives a restart. Android emulators are swept
+   * by `TaskEmulators`, before The Office takes a request.
    */
   async sweep(): Promise<void> {
     for (const device of await this.repository.allOpen()) {
+      if (device.kind === "android-emulator") continue;
       if (device.runHolder !== null) {
         await this.end(device.id, "run-ended");
       } else if (device.kind === "android-wireless") {
@@ -867,7 +886,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
       const connected = await this.change(device.id, (current) =>
         deviceConnected(current, opening.endpoint, current.name, opening.rfc2217Url),
       );
-      const phone = connected === undefined ? undefined : androidUsbPhoneOf(connected.device);
+      const phone = connected === undefined ? undefined : relayedPhoneOf(connected.device);
       if (phone !== undefined) this.followAndroidUsb(phone, environment.adb);
     } catch (error) {
       const problem =
@@ -987,7 +1006,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
   /** adb's last connection to the helper closed while the phone was Connected. */
   private async connectionsClosed(id: string): Promise<void> {
     const device = await this.repository.find(id);
-    const phone = device === undefined ? undefined : androidUsbPhoneOf(device);
+    const phone = device === undefined ? undefined : relayedPhoneOf(device);
     if (phone !== undefined) {
       this.androidUsb.connectionsClosed(phone, this.environmentOf(phone).adb, (kept) =>
         this.repository.find(kept),
@@ -1033,9 +1052,13 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
     }
   }
 
-  /** Every open device of the Task waits, its helper ended with the environment. */
+  /**
+   * Every open device of the Task waits, its helper ended with the environment; an Android emulator
+   * still booting waits once it booted.
+   */
   private async environmentStopped(taskId: string): Promise<void> {
     for (const device of await this.repository.openOfTask(taskId)) {
+      if (device.state === "starting" && !this.relays.has(device.id)) continue;
       this.relays.get(device.id)?.link.stopHelper();
       await this.locks.run(device.id, () => this.change(device.id, deviceWaiting));
     }
@@ -1067,7 +1090,7 @@ export class ConnectedDevices implements OnModuleInit, BeforeApplicationShutdown
       let wirelessPhone: PairedPhone | undefined;
       let place: AdbPlace | undefined;
       const changed = await this.change(id, (device) => {
-        phone = androidUsbPhoneOf(device);
+        phone = relayedPhoneOf(device);
         wirelessPhone = pairedPhoneOf(device);
         // Taken while a run's hold still has its environment, for adb's disconnect.
         place = this.environmentOf(device).adb;
@@ -1162,9 +1185,22 @@ function endpointWordsOf(device: ConnectedDevice): string | null {
   return `${device.endpoint} and ${device.rfc2217Url}`;
 }
 
-/** The device as an Android phone over USB Connected at its helper's endpoint, if it is one. */
-function androidUsbPhoneOf(device: ConnectedDevice): ConnectedAndroidPhone | undefined {
-  if (device.kind !== "android-usb" || device.state !== "connected" || device.endpoint === null) {
+/** The kinds adb reaches at the helper's endpoint. */
+const RELAYED_ANDROID_KINDS: ReadonlySet<ConnectedDeviceKind> = new Set([
+  "android-usb",
+  "android-emulator",
+]);
+
+/**
+ * The device as an Android phone Connected at its helper's endpoint, over USB or an Android
+ * emulator, if it is one.
+ */
+function relayedPhoneOf(device: ConnectedDevice): ConnectedAndroidPhone | undefined {
+  if (
+    !RELAYED_ANDROID_KINDS.has(device.kind) ||
+    device.state !== "connected" ||
+    device.endpoint === null
+  ) {
     return undefined;
   }
   return { ...device, endpoint: device.endpoint };

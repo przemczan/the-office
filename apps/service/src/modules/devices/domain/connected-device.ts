@@ -2,12 +2,20 @@ import { ConnectedDeviceChanged } from "./connected-device-events.js";
 import type { OtherTask } from "./connected-device-refused.js";
 
 /** A Connected device's kinds (spec §2.13, "Connected device"). */
-export const CONNECTED_DEVICE_KINDS = ["android-usb", "serial-usb", "android-wireless"] as const;
+export const CONNECTED_DEVICE_KINDS = [
+  "android-usb",
+  "serial-usb",
+  "android-wireless",
+  "android-emulator",
+] as const;
 export type ConnectedDeviceKind = (typeof CONNECTED_DEVICE_KINDS)[number];
 
-/** Spec §2.13, "States". */
+/** The kinds a Project keeps: an Android emulator belongs to one Task alone (spec §2.13.1). */
+export type ProjectDeviceKind = Exclude<ConnectedDeviceKind, "android-emulator">;
+
+/** Spec §2.13, "States"; `starting` is an Android emulator's, while Android boots (§2.13.1). */
 export type ConnectedDeviceState =
-  "connecting" | "connected" | "waiting-for-run-environment" | "disconnected";
+  "starting" | "connecting" | "connected" | "waiting-for-run-environment" | "disconnected";
 
 /** Why a Connected device is Disconnected (spec §2.13, "States"). */
 export type DisconnectedBecause =
@@ -19,7 +27,10 @@ export type DisconnectedBecause =
   | "connected-devices-switched-off"
   | "error"
   /** The Action run or test instance that held a Project device let go of it. */
-  | "run-ended";
+  | "run-ended"
+  /** An Android emulator's alone (spec §2.13.1, "What ends it"). */
+  | "task-parked"
+  | "office-restarted";
 
 /** What the helper notices about a serial board (spec §2.13, "Serial boards"). */
 export const HELPER_NOTICE_CODES = [
@@ -356,13 +367,14 @@ export function noticesOf(device: ConnectedDevice): DeviceNotice[] {
 }
 
 /**
- * The run environment isn't running: from Connecting or Connected. A phone over wireless debugging
- * keeps its `<address>:<port>`, which its next start connects to again. A run's hold never waits,
- * as the run starts its environment first: nothing for one.
+ * The run environment isn't running: from Connecting or Connected, and from Starting for an Android
+ * emulator that booted. A phone over wireless debugging keeps its `<address>:<port>`, which its next
+ * start connects to again. A run's hold never waits, as the run starts its environment first:
+ * nothing for one.
  */
 export function deviceWaiting(device: ConnectedDevice): ConnectedDeviceChange {
   if (device.runHolder !== null) return undefined;
-  if (device.state !== "connecting" && device.state !== "connected") return undefined;
+  if (!isOpen(device) || device.state === "waiting-for-run-environment") return undefined;
   const endpoint = device.kind === "android-wireless" ? device.endpoint : null;
   return withChange({
     ...device,
@@ -445,12 +457,13 @@ export function connectedDevicesVariable(devices: readonly ConnectedDevice[]): s
 export const ANDROID_KINDS: ReadonlySet<ConnectedDeviceKind> = new Set([
   "android-usb",
   "android-wireless",
+  "android-emulator",
 ]);
 
 /**
  * The adb serial `adb devices` lists a Connected Android phone under: the helper's endpoint for an
- * Android phone over USB, as adb connects to it, and the phone's `<address>:<port>` over wireless
- * debugging; undefined for any other device.
+ * Android phone over USB and an Android emulator, as adb connects to it, and the phone's
+ * `<address>:<port>` over wireless debugging; undefined for any other device.
  */
 export function adbSerialOf(device: ConnectedDevice): string | undefined {
   if (device.state !== "connected" || !ANDROID_KINDS.has(device.kind)) return undefined;
@@ -516,9 +529,11 @@ export const KIND_WORDS: Readonly<Record<ConnectedDeviceKind, string>> = {
   "android-usb": "Android phone over USB",
   "serial-usb": "Serial board over USB",
   "android-wireless": "Android phone over wireless debugging",
+  "android-emulator": "Android emulator",
 };
 
 export const STATE_WORDS: Readonly<Record<ConnectedDeviceState, string>> = {
+  starting: "Starting",
   connecting: "Connecting",
   connected: "Connected",
   "waiting-for-run-environment": "Waiting for the run environment",

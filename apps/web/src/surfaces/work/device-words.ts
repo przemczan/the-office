@@ -7,6 +7,35 @@ export const DISCONNECT_REFUSED = "The device wasn't disconnected";
 /** The Connect menu's button: the USB kinds, then pairing over wireless debugging. */
 export const CONNECT_DEVICE = "Connect a device";
 
+/** The Android emulator (spec screens/task-page.md, "The Android emulator"). */
+export const START_EMULATOR = "Start an Android emulator";
+export const START_EMULATOR_ABOUT = "A clean Android phone, run on the workstation for this Task.";
+export const TASK_HAS_AN_EMULATOR = "This Task has one.";
+export const FIRE_ALARM_IS_ON = "The fire alarm is on.";
+export const READING_WORKSTATION = "Reading what the workstation has…";
+export const SHUT_DOWN_EMULATOR = "Shut down";
+export const START_REFUSED = "The Android emulator wasn't started";
+export const SHUT_DOWN_REFUSED = "The Android emulator wasn't shut down";
+export const EMULATOR_SHUT_DOWN = "Android emulator shut down.";
+export const EMULATOR_STARTING = "Android is booting, which takes about a minute.";
+export const EMULATOR_WAITS_FOR_RUN_ENVIRONMENT =
+  "Android is running. Commands reach it once the Task's run environment starts.";
+
+/** A start refused because another Task's emulator runs, around that Task's linked title. */
+export const RUNS_FOR_ANOTHER_TASK = {
+  before: "An Android emulator already runs for the Task «",
+  after: "», and only one runs at a time.",
+} as const;
+
+/**
+ * The first sentence of what the workstation lacks. A dot ends one only before a capital: the
+ * words hold paths and versions with dots of their own.
+ */
+export function firstSentence(words: string): string {
+  const end = words.search(/\. (?=\p{Lu})/u);
+  return end === -1 ? words : words.slice(0, end + 1);
+}
+
 /** Pairing over wireless debugging (spec screens/task-page.md, "Devices"). */
 export const PAIR_WIRELESS = "Pair over wireless debugging";
 export const PAIRING_STARTS_RUN_ENVIRONMENT = "Pairing starts the Task's run environment.";
@@ -42,12 +71,23 @@ export function wirelessPhoneWords(address: string): string {
 
 /** The folded line: "<n> connected", or "None connected"; Disconnected ones aren't counted. */
 export function devicesSummary(devices: readonly ConnectedDevice[] | undefined): string {
-  const open = openDevicesOf(devices ?? []).length;
-  return open === 0 ? "None connected" : `${open} connected`;
+  const open = openDevicesOf(devices ?? []);
+  if (open.some(isStartingEmulator)) return "Android emulator starting";
+  return open.length === 0 ? "None connected" : `${open.length} connected`;
 }
 
+/** The devices not Disconnected, the Android emulator first. */
 export function openDevicesOf(devices: readonly ConnectedDevice[]): ConnectedDevice[] {
-  return devices.filter(({ state }) => state !== "disconnected");
+  const open = devices.filter(({ state }) => state !== "disconnected");
+  return [...open.filter(isEmulator), ...open.filter((device) => !isEmulator(device))];
+}
+
+export function isEmulator({ kind }: Pick<ConnectedDevice, "kind">): boolean {
+  return kind === "android-emulator";
+}
+
+function isStartingEmulator(device: ConnectedDevice): boolean {
+  return isEmulator(device) && device.state === "starting";
 }
 
 export function disconnectedDevicesOf(devices: readonly ConnectedDevice[]): ConnectedDevice[] {
@@ -59,12 +99,12 @@ export function disconnectedDevicesOf(devices: readonly ConnectedDevice[]): Conn
  * "device unplugged: …" with the record's problem when it has one.
  */
 export function disconnectedWhy(
-  device: Pick<ConnectedDevice, "disconnectedBecause" | "disconnectedBy" | "problem">,
+  device: Pick<ConnectedDevice, "kind" | "disconnectedBecause" | "disconnectedBy" | "problem">,
   nameOf: (user: ConnectedDevice["disconnectedBy"]) => string,
 ): string {
   switch (device.disconnectedBecause) {
     case "by-user":
-      return `by ${nameOf(device.disconnectedBy)}`;
+      return `${isEmulator(device) ? "shut down by" : "by"} ${nameOf(device.disconnectedBy)}`;
     case "tab-closed":
       return "tab closed";
     case "task-ended":
@@ -80,6 +120,10 @@ export function disconnectedWhy(
       return device.problem === null ? "error" : `error: ${device.problem}`;
     case "run-ended":
       return "run ended";
+    case "task-parked":
+      return "Task parked";
+    case "office-restarted":
+      return "The Office restarted";
     case null:
       return "";
   }

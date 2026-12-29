@@ -279,11 +279,15 @@ await launch(
     containerRuntime.hostPort = testInstanceApp.port;
     // No phone is near either: adb's steps in a pairing environment or a Task's are answered as
     // a phone that pairs, connects and is a Pixel 9 would; any other attached program never ends.
-    const { ScriptedAdb } = await import("./modules/devices/index.js");
+    const { AndroidEmulators, ScriptedAdb, ScriptedAndroidEmulators } =
+      await import("./modules/devices/index.js");
     const adb = new ScriptedAdb();
     containerRuntime.onAttach = (process) => {
       adb.answer(process);
     };
+    // Nor does a real Android emulator run: each boots at once.
+    const androidEmulators = new ScriptedAndroidEmulators();
+    androidEmulators.bootsAtOnce = true;
     const moduleRef = await Test.createTestingModule({ imports: [appModule] })
       .overrideModule(EngineModule)
       .useModule(
@@ -320,6 +324,8 @@ await launch(
       .useValue(statsSource)
       .overrideProvider(ContainerRuntime)
       .useValue(containerRuntime)
+      .overrideProvider(AndroidEmulators)
+      .useValue(androidEmulators)
       // A Shelf tool's background part is the tests' own code here, so it needs no container.
       .overrideProvider(BackgroundContainers)
       .useValue(new UnisolatedBackgroundContainers())

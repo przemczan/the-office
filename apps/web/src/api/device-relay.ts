@@ -13,7 +13,7 @@ import {
   FrameReader,
   serialSettingsFrameSchema,
   serialSignalsFrameSchema,
-  type ConnectedDeviceKind,
+  type ProjectDeviceKind,
   type ConnectedDeviceState,
   type DeviceFrameType,
   type DeviceFrame,
@@ -84,7 +84,7 @@ export interface RequestedDevice {
 }
 
 /** The kinds the browser reaches over USB through the relay; wireless debugging needs no relay. */
-export type UsbDeviceKind = Exclude<ConnectedDeviceKind, "android-wireless">;
+export type UsbDeviceKind = Exclude<ProjectDeviceKind, "android-wireless">;
 
 /** One kind's way to reach a device, as WebUSB for an Android phone. */
 export interface DeviceTransportProvider {

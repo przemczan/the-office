@@ -12,7 +12,7 @@ import { RoutineClock } from "./modules/routines/index.js";
 import { ToolRequests, ToolRuns, ToolScheduleClock } from "./modules/shelf-tools/index.js";
 import { ScheduledExits } from "./modules/office-updates/index.js";
 import { FirstRunSetup } from "./modules/users/index.js";
-import { ConnectedDevices, ProjectDevices } from "./modules/devices/index.js";
+import { ConnectedDevices, ProjectDevices, TaskEmulators } from "./modules/devices/index.js";
 import { DeviceHelperFiles, RunEnvironments } from "./modules/run-environments/index.js";
 import {
   TestBuildRetention,
@@ -148,7 +148,7 @@ function logUnhandledRejections(): void {
 /**
  * Marks the git-state operations the last run cut off as interrupted (spec §5.5), makes the
  * Office data directory's secrets owner-only (spec §6) and removes the Script Stage logs
- * the last run left (spec §2.3.1), fails the Files space copies it cut off (spec §2.17), then puts
+ * the last run left (spec §2.3.1), ends the Android emulators it left (spec §2.13.1), fails the Files space copies it cut off (spec §2.17), then puts
  * right the answers and
  * the background Sub-agents the last run cut short, finishes a fire
  * alarm's sounding it stopped during (spec §2.8), which also pauses again the Tasks an all clear it
@@ -172,6 +172,13 @@ async function takeUpWhereTheOfficeStopped(app: INestApplication): Promise<void>
     .restrict()
     .catch((error: unknown) => {
       logger.warn(`The Office data directory's secrets were not made owner-only: ${String(error)}`);
+    });
+  // Before a request can start another: no emulator outlives the run of The Office that started it.
+  await app
+    .get(TaskEmulators)
+    .sweep()
+    .catch((error: unknown) => {
+      logger.warn(`The Android emulators the last run left were not ended: ${String(error)}`);
     });
   // A restart cut off every running Script Stage's commands, so the logs they were writing go.
   await app

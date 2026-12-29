@@ -13,8 +13,10 @@ import {
   deviceRoundTripMeasured,
   heldDevice,
   type ConnectedDevice,
+  type DeviceConnector,
   type RunHolder,
 } from "../../domain/connected-device.js";
+import { startingEmulator } from "../../domain/android-emulator.js";
 import { PostgresConnectedDeviceRepository } from "./postgres-connected-device-repository.js";
 
 let app: INestApplication;
@@ -226,5 +228,134 @@ describe("PostgresConnectedDeviceRepository", () => {
       ),
     ).toBe("connected_devices_one_holder");
     expect((await repository.find(device.id))?.taskId).toBe(device.taskId);
+  });
+});
+
+function anEmulator(
+  taskId: string,
+  at: Date,
+  startedBy: DeviceConnector = { userId: "user-ann", name: "Ann Lee" },
+  projectId = "shop",
+): ConnectedDevice {
+  return startingEmulator({
+    id: randomUUID(),
+    taskId,
+    projectId,
+    androidVersion: "API 37.2 · Google APIs",
+    startedBy,
+    startedAt: at,
+  }).device;
+}
+
+async function rowsOf(table: SQL, id: string): Promise<number> {
+  const { rows } = await database.execute(sql`select id from ${table} where id = ${id}`);
+  return rows.length;
+}
+
+const idsOf = (devices: readonly ConnectedDevice[]) => devices.map(({ id }) => id);
+
+describe("PostgresConnectedDeviceRepository with Android emulators", () => {
+  it("keeps one in android_emulators alone, and reads it back whole", async () => {
+    const emulator = anEmulator(randomUUID(), new Date("2005-01-01T10:00:00Z"));
+
+    expect(await repository.insert(emulator)).toEqual({});
+
+    expect(await rowsOf(sql`android_emulators`, emulator.id)).toBe(1);
+    expect(await rowsOf(sql`connected_devices`, emulator.id)).toBe(0);
+    expect(await repository.find(emulator.id)).toEqual(emulator);
+    expect(await repository.openOfTask(emulator.taskId ?? "")).toEqual([emulator]);
+  });
+
+  it("reads back who started it, a person of The Office or a user", async () => {
+    for (const startedBy of [
+      { userId: "user-ann", name: "Dana", person: "developer" },
+      { userId: "user-ann", name: "Ann Lee" },
+    ]) {
+      const emulator = anEmulator(randomUUID(), new Date("2005-01-02T10:00:00Z"), startedBy);
+      await repository.insert(emulator);
+
+      expect((await repository.find(emulator.id))?.connectedBy).toEqual(startedBy);
+    }
+  });
+
+  it("lists it among the Task's other devices by when each started", async () => {
+    const taskId = randomUUID();
+    const projectId = `project-${randomUUID()}`;
+    const phone = (at: string) => aDevice(taskId, `usb:${randomUUID()}`, new Date(at), projectId);
+    const older = phone("2005-01-03T10:00:00Z");
+    const emulator = anEmulator(taskId, new Date("2005-01-03T10:01:00Z"), undefined, projectId);
+    const newer = phone("2005-01-03T10:02:00Z");
+    for (const device of [newer, emulator, older]) await repository.insert(device);
+    const oldestFirst = [older.id, emulator.id, newer.id];
+
+    expect(idsOf(await repository.listOfTask(taskId))).toEqual(oldestFirst.toReversed());
+    expect(idsOf(await repository.openOfTask(taskId))).toEqual(oldestFirst);
+    expect(idsOf(await repository.openOfProject(projectId))).toEqual(oldestFirst);
+    expect(idsOf(await repository.allOpen()).filter((id) => oldestFirst.includes(id))).toEqual(
+      oldestFirst,
+    );
+  });
+
+  it("keeps its connection, and why it was shut down and by whom", async () => {
+    const taskId = randomUUID();
+    const emulator = anEmulator(taskId, new Date("2005-01-04T10:00:00Z"));
+    await repository.insert(emulator);
+
+    await repository.update(emulator.id, (kept) => deviceConnected(kept, "127.0.0.1:41234"));
+    expect(await repository.find(emulator.id)).toEqual({
+      ...emulator,
+      state: "connected",
+      endpoint: "127.0.0.1:41234",
+    });
+
+    const at = new Date("2005-01-04T10:05:00Z");
+    const by = { userId: "user-ann", name: "Ann Lee" };
+    await repository.update(emulator.id, (kept) =>
+      deviceDisconnected(kept, { because: "by-user", by, at }),
+    );
+    expect(await repository.find(emulator.id)).toEqual({
+      ...emulator,
+      state: "disconnected",
+      disconnectedBecause: "by-user",
+      disconnectedBy: by,
+      disconnectedAt: at,
+    });
+    expect(await repository.openOfTask(taskId)).toEqual([]);
+    expect(idsOf(await repository.listOfTask(taskId))).toEqual([emulator.id]);
+    expect(idsOf(await repository.allOpen())).not.toContain(emulator.id);
+  });
+
+  it("keeps the problem of one that ended as error", async () => {
+    const emulator = anEmulator(randomUUID(), new Date("2005-01-05T10:00:00Z"));
+    await repository.insert(emulator);
+
+    await repository.update(emulator.id, (kept) =>
+      deviceDisconnected(kept, {
+        because: "error",
+        problem: "Android didn't start within 3 minutes.",
+        at: new Date("2005-01-05T10:03:00Z"),
+      }),
+    );
+
+    expect(await repository.find(emulator.id)).toMatchObject({
+      disconnectedBecause: "error",
+      problem: "Android didn't start within 3 minutes.",
+    });
+  });
+
+  it("refuses a second open one for a Task, answering the first, until that one is shut down", async () => {
+    const taskId = randomUUID();
+    const first = anEmulator(taskId, new Date("2005-01-06T10:00:00Z"));
+    const second = anEmulator(taskId, new Date("2005-01-06T10:01:00Z"));
+    await repository.insert(first);
+
+    expect(await repository.insert(second)).toEqual({ heldBy: first });
+    expect(await repository.find(second.id)).toBeUndefined();
+
+    await repository.update(first.id, (kept) =>
+      deviceDisconnected(kept, { because: "task-parked", at: new Date("2005-01-06T10:02:00Z") }),
+    );
+    expect(await repository.insert(second)).toEqual({});
+    expect(idsOf(await repository.listOfTask(taskId))).toEqual([second.id, first.id]);
   });
 });

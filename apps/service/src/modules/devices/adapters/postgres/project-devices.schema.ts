@@ -8,7 +8,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { ConnectedDeviceKind, DeviceUser } from "../../domain/connected-device.js";
+import type { DeviceUser, ProjectDeviceKind } from "../../domain/connected-device.js";
 import type {
   ProjectDeviceLastUse,
   ProjectDevicePairingStep,
@@ -25,7 +25,7 @@ export const projectDevices = pgTable(
   {
     id: uuid("id").primaryKey(),
     projectId: text("project_id").notNull(),
-    kind: text("kind").$type<ConnectedDeviceKind>().notNull(),
+    kind: text("kind").$type<ProjectDeviceKind>().notNull(),
     deviceKey: text("device_key").notNull(),
     name: text("name").notNull(),
     /** A phone over wireless debugging's IP address and Port. */

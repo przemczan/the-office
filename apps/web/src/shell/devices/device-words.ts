@@ -8,6 +8,7 @@ export const DEVICE_KIND_WORDS: Readonly<Record<ConnectedDeviceKind, string>> = 
   "android-usb": "Android phone over USB",
   "serial-usb": "Serial board over USB",
   "android-wireless": "Android phone over wireless debugging",
+  "android-emulator": "Android emulator",
 };
 
 /** Each field of pairing a phone over wireless debugging, its hint. */

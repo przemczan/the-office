@@ -558,7 +558,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
   - connecting to a Server, in Installed apps ([2.18](2.18-installed-apps.md#who-may-do-what));
   - a tool's reading of an Installed app, in Shelf tools ([2.19.1](2.19.1-tool-access.md#in-a-test-instance));
   - a tool's question to a person, in Shelf tools, and its Start ([2.19.1](2.19.1-tool-access.md#in-a-test-instance));
-  - not built yet: starting an Android emulator, in Devices ([2.13.1](2.13.1-android-emulator.md#in-a-test-instance-of-the-office));
+  - starting an Android emulator, in Devices ([2.13.1](2.13.1-android-emulator.md#in-a-test-instance-of-the-office));
   - saving a local-disk Files space whose root folder is outside its own data directory, in the Files space ([2.17 Test instances](2.17-files-space.md#test-instances)).
 - Each refusal names `OFFICE_TEST_INSTANCE` ("A test instance of The Office (OFFICE_TEST_INSTANCE) doesn't push."), and each is proven by a test.
   - Projects refuses with `TestInstanceRefused`, answered `409` over HTTP; Engine with `EngineRefused`, before a session starts or resumes and before a usage window check; the Files space with `FilesSpaceRefused`, answered `422` beside the local folder's other reasons.
@@ -588,7 +588,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 
 ## Android emulators
 
-> **Not built yet.**
+> **Not built yet:** an Agent's start, and its screen.
 
 - An [Android emulator](2.13.1-android-emulator.md) runs an app an Agent wrote on the workstation itself, outside the run environment, so it is kept from everything there:
   - the app reaches the internet and its Task's run environment, never the workstation or the local network ([2.13.1](2.13.1-android-emulator.md#what-an-app-in-it-reaches));

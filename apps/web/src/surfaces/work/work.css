@@ -2417,8 +2417,10 @@
   background: var(--surface);
 }
 
-/* The `@` picker opens under the Description's field and may reach past the fold. */
-.record-fold:has(.mention-picker) {
+/* The `@` picker opens under the Description's field, and a menu under its button at the fold's
+   side; either may reach past the fold. */
+.record-fold:has(.mention-picker),
+.record-fold:has(.record-fold-side [role="menu"]) {
   overflow: visible;
 }
 

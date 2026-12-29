@@ -12,7 +12,8 @@ export const ADB_RECONNECT_INTERVAL_MS = 30_000;
 export type ConnectedAndroidPhone = ConnectedDevice & { readonly endpoint: string };
 
 /**
- * An Android phone over USB in the run environment (spec §2.13, "Android phone over USB"): once
+ * An Android phone over USB in the run environment (spec §2.13, "Android phone over USB"), and an
+ * Android emulator, which adb reaches the same way (§2.13.1, "The way in"): once
  * its helper is ready, adb is checked, the Project's key written and `adb connect` run to the
  * helper's endpoint, never waiting for the phone's own Allow; connected again when adb drops the
  * connection; `adb disconnect` as it disconnects.

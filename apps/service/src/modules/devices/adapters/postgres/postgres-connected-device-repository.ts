@@ -1,22 +1,32 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
-import type {
-  ConnectedDevice,
-  ConnectedDeviceChange,
-  RunHolder,
+import {
+  isOpen,
+  type ConnectedDevice,
+  type ConnectedDeviceChange,
+  type RunHolder,
 } from "../../domain/connected-device.js";
 import { ConnectedDeviceRepository } from "../../ports/connected-device-repository.js";
+import {
+  allOpenEmulators,
+  emulatorsOfTask,
+  findEmulator,
+  insertEmulator,
+  openEmulatorsOfProject,
+  updateEmulator,
+} from "./android-emulator-records.js";
 import { connectedDevices } from "./connected-devices.schema.js";
+import { isUniqueViolation, type Queries } from "./queries.js";
 
 type Row = typeof connectedDevices.$inferSelect;
 
-/** The database, or a transaction on it. */
-export type Queries = Database | Parameters<Parameters<Database["transaction"]>[0]>[0];
-
-const UNIQUE_VIOLATION = "23505";
 const OPEN = ne(connectedDevices.state, "disconnected");
 
+/**
+ * Connected devices in `connected_devices`, and Android emulators in a table of their own, which
+ * the release before never reads (spec §2.13.1, "Implementation notes").
+ */
 @Injectable()
 export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository {
   constructor(@Inject(DATABASE) private readonly database: Database) {
@@ -24,14 +34,9 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
   }
 
   insert(device: ConnectedDevice): Promise<{ readonly heldBy?: ConnectedDevice }> {
-    return this.insertTrying(device, 2);
-  }
-
-  private insertTrying(
-    device: ConnectedDevice,
-    tries: number,
-  ): Promise<{ readonly heldBy?: ConnectedDevice }> {
-    return insertConnectedDevice(this.database, device, tries);
+    return device.kind === "android-emulator"
+      ? insertEmulator(this.database, device)
+      : insertConnectedDevice(this.database, device);
   }
 
   async find(id: string): Promise<ConnectedDevice | undefined> {
@@ -39,7 +44,7 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
       .select()
       .from(connectedDevices)
       .where(eq(connectedDevices.id, id));
-    return row && connectedDeviceOf(row);
+    return row ? connectedDeviceOf(row) : findEmulator(this.database, id);
   }
 
   update(
@@ -52,7 +57,7 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
         .from(connectedDevices)
         .where(eq(connectedDevices.id, id))
         .for("update");
-      if (!row) return undefined;
+      if (!row) return updateEmulator(transaction, id, change);
       const changed = change(connectedDeviceOf(row));
       if (changed === undefined) return undefined;
       await transaction
@@ -69,7 +74,10 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
       .from(connectedDevices)
       .where(eq(connectedDevices.taskId, taskId))
       .orderBy(desc(connectedDevices.connectedAt), desc(connectedDevices.id));
-    return rows.map(connectedDeviceOf);
+    const emulators = await emulatorsOfTask(this.database, taskId);
+    return [...rows.map(connectedDeviceOf), ...emulators].toSorted(
+      (first, second) => second.connectedAt.getTime() - first.connectedAt.getTime(),
+    );
   }
 
   async openOfTask(taskId: string): Promise<readonly ConnectedDevice[]> {
@@ -78,7 +86,8 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
       .from(connectedDevices)
       .where(and(eq(connectedDevices.taskId, taskId), OPEN))
       .orderBy(asc(connectedDevices.connectedAt), asc(connectedDevices.id));
-    return rows.map(connectedDeviceOf);
+    const emulators = await emulatorsOfTask(this.database, taskId);
+    return oldestFirst([...rows.map(connectedDeviceOf), ...emulators.filter(isOpen)]);
   }
 
   async openOfProject(projectId: string): Promise<readonly ConnectedDevice[]> {
@@ -87,7 +96,10 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
       .from(connectedDevices)
       .where(and(eq(connectedDevices.projectId, projectId), OPEN))
       .orderBy(asc(connectedDevices.connectedAt));
-    return rows.map(connectedDeviceOf);
+    return oldestFirst([
+      ...rows.map(connectedDeviceOf),
+      ...(await openEmulatorsOfProject(this.database, projectId)),
+    ]);
   }
 
   openOfProjectDevice(projectDeviceId: string): Promise<ConnectedDevice | undefined> {
@@ -100,8 +112,17 @@ export class PostgresConnectedDeviceRepository extends ConnectedDeviceRepository
       .from(connectedDevices)
       .where(OPEN)
       .orderBy(asc(connectedDevices.connectedAt));
-    return rows.map(connectedDeviceOf);
+    return oldestFirst([
+      ...rows.map(connectedDeviceOf),
+      ...(await allOpenEmulators(this.database)),
+    ]);
   }
+}
+
+function oldestFirst(devices: readonly ConnectedDevice[]): readonly ConnectedDevice[] {
+  return devices.toSorted(
+    (first, second) => first.connectedAt.getTime() - second.connectedAt.getTime(),
+  );
 }
 
 /**
@@ -142,16 +163,6 @@ export async function openOfProjectDevice(
     .orderBy(asc(connectedDevices.connectedAt))
     .limit(1);
   return row && connectedDeviceOf(row);
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  const cause = error instanceof Error ? (error.cause ?? error) : error;
-  return (
-    typeof cause === "object" &&
-    cause !== null &&
-    "code" in cause &&
-    cause.code === UNIQUE_VIOLATION
-  );
 }
 
 /** The row of a record, its holder in the column of its kind. */

@@ -36,6 +36,12 @@ export interface OfficeConfig {
    * pull requests, merging and engine sessions (spec §6, "Test instances"). Off when absent.
    */
   readonly testInstance?: boolean;
+  /**
+   * Where the workstation's own `ANDROID_HOME` and `ANDROID_SDK_ROOT` say an Android SDK is, in that
+   * order (spec §2.13.1, "How installed versions are found"); absent when neither is set. They
+   * aren't The Office's own, so Project commands inherit them too.
+   */
+  readonly androidSdkFolders?: readonly string[];
 }
 
 /** Values that depend on the operating system, supplied by the platform layer. */
@@ -153,6 +159,9 @@ export function readOfficeConfig(
   if (!result.success) {
     throw new InvalidOfficeConfigError(result.error.issues.map(toConfigProblem));
   }
+  const androidSdkFolders = [environment["ANDROID_HOME"], environment["ANDROID_SDK_ROOT"]].flatMap(
+    (folder) => (folder !== undefined && isAbsolute(folder) ? [folder] : []),
+  );
   return {
     host: result.data.OFFICE_HOST,
     port: result.data.OFFICE_PORT,
@@ -166,6 +175,7 @@ export function readOfficeConfig(
     }),
     ...(result.data.OFFICE_INSTALL && { officeInstall: result.data.OFFICE_INSTALL }),
     ...(result.data.OFFICE_PUBLIC_ADDRESS && { publicAddress: result.data.OFFICE_PUBLIC_ADDRESS }),
+    ...(androidSdkFolders.length > 0 && { androidSdkFolders }),
   };
 }
 

@@ -64,14 +64,25 @@ import {
   disconnectedWhy,
   givenBackToastWords,
   inUseByWords,
+  isEmulator,
   lentFromWords,
   NO_DEVICES,
   noProjectDevicesWords,
   openDevicesOf,
   PAIR_WIRELESS,
   serialLineWords,
+  SHUT_DOWN_EMULATOR,
+  SHUT_DOWN_REFUSED,
   USE_PROJECT_DEVICE,
 } from "./device-words.ts";
+import {
+  EmulatorLine,
+  EmulatorRefused,
+  EmulatorStartedBy,
+  useEmulatorChoice,
+  useShutDownEmulator,
+  useStartEmulator,
+} from "./emulator-parts.tsx";
 import { openProjectDeviceOverUsb } from "../../shell/devices/project-device-over-usb.ts";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
@@ -85,7 +96,8 @@ registerBrowserDeviceTransports();
  * Project's Run environment is On and its Connected devices are switched on. A row per device not
  * Disconnected with Disconnect, the earlier ones below as history, and Connect for each kind this
  * build has a transport for, greyed with why for a kind this browser can't reach, and for pairing a
- * phone over wireless debugging; beside it Use a Project device, lending one of the Project's.
+ * phone over wireless debugging or starting an Android emulator; beside it Use a Project device,
+ * lending one of the Project's.
  */
 export function DevicesBlock({ task }: { readonly task: Task }): ReactNode {
   const project = useQuery(projectQueries.one(task.projectId)).data;
@@ -116,6 +128,10 @@ function DevicesFold({
   const connecting = useConnect(task.id);
   const lending = useLend(task.id, providers);
   const disconnecting = useDisconnect(project);
+  const starting = useStartEmulator(task.id);
+  const shuttingDown = useShutDownEmulator();
+  // The Keep this tab open note is advice for devices a browser tab relays, never an emulator.
+  const onlyEmulators = open.length > 0 && open.every(isEmulator);
   const nameOf = useUserNames();
   return (
     <>
@@ -133,20 +149,29 @@ function DevicesFold({
               onUse={(device) => {
                 fold.open();
                 connecting.reset();
+                starting.reset();
                 lending.mutate(device);
               }}
             />
             <ConnectMenu
               providers={providers}
-              busy={connecting.isPending}
+              busy={connecting.isPending || starting.isPending}
+              taskHasEmulator={open.some(isEmulator)}
               onConnect={(provider) => {
                 fold.open();
                 lending.reset();
+                starting.reset();
                 connecting.mutate(provider);
               }}
               onPairWireless={() => {
                 fold.open();
                 setPairing(true);
+              }}
+              onStartEmulator={() => {
+                fold.open();
+                connecting.reset();
+                lending.reset();
+                starting.mutate();
               }}
             />
           </span>
@@ -162,14 +187,27 @@ function DevicesFold({
               <ul className="devices-list" aria-label="Devices connected">
                 {open.map((device) => (
                   <DeviceRow key={device.id} device={device} nameOf={nameOf} project={project}>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      loading={disconnecting.isPending && disconnecting.variables?.id === device.id}
-                      onClick={() => disconnecting.mutate(device)}
-                    >
-                      Disconnect
-                    </Button>
+                    {isEmulator(device) ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={shuttingDown.isPending && shuttingDown.variables?.id === device.id}
+                        onClick={() => shuttingDown.mutate(device)}
+                      >
+                        {SHUT_DOWN_EMULATOR}
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={
+                          disconnecting.isPending && disconnecting.variables?.id === device.id
+                        }
+                        onClick={() => disconnecting.mutate(device)}
+                      >
+                        Disconnect
+                      </Button>
+                    )}
                   </DeviceRow>
                 ))}
               </ul>
@@ -177,8 +215,12 @@ function DevicesFold({
             {(connecting.hinted || lending.hinted) && (
               <DevicesNote icon="lightbulb">{USB_DEBUGGING_HINT}</DevicesNote>
             )}
-            <DevicesNote>{KEEP_TAB_OPEN}</DevicesNote>
+            {!onlyEmulators && <DevicesNote>{KEEP_TAB_OPEN}</DevicesNote>}
             {connecting.refused}
+            {starting.error && <EmulatorRefused error={starting.error} />}
+            {shuttingDown.error && (
+              <RefusalAlert title={SHUT_DOWN_REFUSED} error={shuttingDown.error} />
+            )}
             {lending.error && <RefusalAlert title={CONNECT_REFUSED} error={lending.error} />}
             {disconnecting.error && (
               <RefusalAlert title={DISCONNECT_REFUSED} error={disconnecting.error} />
@@ -234,13 +276,24 @@ function DeviceRow({
         <div className="devices-row-head">
           <span className="devices-row-name">{device.name}</span>
           <Badge size="sm">{DEVICE_KIND_WORDS[device.kind]}</Badge>
-          <Badge size="sm" dot tone={DEVICE_STATE_TONES[device.state]}>
+          <Badge
+            size="sm"
+            dot={device.state !== "starting"}
+            tone={DEVICE_STATE_TONES[device.state]}
+          >
+            {device.state === "starting" && <span className="devices-loader" aria-hidden="true" />}
             {DEVICE_STATE_WORDS[device.state]}
           </Badge>
           {ended && <span className="devices-row-why">{disconnectedWhy(device, nameOf)}</span>}
         </div>
+        {!ended && isEmulator(device) && <EmulatorLine device={device} />}
         <span className="devices-row-meta">
-          connected by {nameOf(device.connectedBy)} · {momentWords(device.connectedAt)}
+          {isEmulator(device) ? (
+            <EmulatorStartedBy device={device} nameOf={nameOf} />
+          ) : (
+            <>connected by {nameOf(device.connectedBy)}</>
+          )}{" "}
+          · {momentWords(device.connectedAt)}
           {ended && device.disconnectedAt !== null && (
             <> · disconnected {momentWords(device.disconnectedAt)}</>
           )}
@@ -253,7 +306,8 @@ function DeviceRow({
             </>
           )}
         </span>
-        {device.state === "connected" &&
+        {!isEmulator(device) &&
+          device.state === "connected" &&
           device.endpoint !== null &&
           (device.kind === "android-usb" || device.kind === "android-wireless" ? (
             <span className="devices-row-serial">
@@ -304,20 +358,29 @@ function DeviceRow({
 
 /**
  * Connect: a menu of the USB kinds a transport is registered for, greyed with why, then Pair over
- * wireless debugging, which every browser offers.
+ * wireless debugging, which every browser offers, and last Start an Android emulator.
  */
 function ConnectMenu({
   providers,
   busy,
+  taskHasEmulator,
   onConnect,
   onPairWireless,
+  onStartEmulator,
 }: {
   readonly providers: readonly DeviceTransportProvider[];
   readonly busy: boolean;
+  readonly taskHasEmulator: boolean;
   readonly onConnect: (provider: DeviceTransportProvider) => void;
   readonly onPairWireless: () => void;
+  readonly onStartEmulator: () => void;
 }): ReactNode {
   const [open, setOpen] = useState(false);
+  const emulatorChoice = useEmulatorChoice({
+    menuOpen: open,
+    taskHasOne: taskHasEmulator,
+    onStart: onStartEmulator,
+  });
   return (
     <Menu
       open={open}
@@ -341,6 +404,8 @@ function ConnectMenu({
         }),
         ...(providers.length > 0 ? [{ divider: true }] : []),
         { label: PAIR_WIRELESS, onSelect: onPairWireless },
+        { divider: true },
+        emulatorChoice,
       ]}
     />
   );

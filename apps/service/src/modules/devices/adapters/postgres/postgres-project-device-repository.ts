@@ -10,9 +10,9 @@ import {
 import {
   insertConnectedDevice,
   openOfProjectDevice,
-  type Queries,
 } from "./postgres-connected-device-repository.js";
 import { projectDevices } from "./project-devices.schema.js";
+import type { Queries } from "./queries.js";
 
 type Row = typeof projectDevices.$inferSelect;
 

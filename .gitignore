@@ -2,6 +2,7 @@
 node_modules/
 dist/
 *.tsbuildinfo
+tools/emulator-check/out/
 tools/engine-check/out/
 .env
 apps/web/e2e-results/

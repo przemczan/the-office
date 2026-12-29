@@ -287,6 +287,17 @@ const USERS_ALONE: readonly UsersAloneRoute[] = [
 ];
 
 const NO_ACTION: readonly NoActionRoute[] = [
+  // The Android emulator (spec 2.13.1, "The Agent's tools", not built yet).
+  {
+    route: "POST /tasks/:taskId/emulator",
+    reason:
+      "An Agent's own tool for it, start_android_emulator, is made with its group in Authority.",
+  },
+  {
+    route: "POST /emulators/:id/shut-down",
+    reason:
+      "An Agent's own tool for it, shut_down_android_emulator, is made with its group in Authority.",
+  },
   // The Tool shelf: a tool's page, which no Agent opens.
   {
     route: "POST /shelf-tools/:toolId/page-passes",

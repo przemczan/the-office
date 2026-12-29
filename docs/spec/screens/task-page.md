@@ -575,9 +575,11 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ### The Android emulator
 
-- Not built yet. Drawn in [android-emulator.html](../../design/android-emulator.html); its rules are [2.13.1](../2.13.1-android-emulator.md).
+- Its rules are [2.13.1](../2.13.1-android-emulator.md). Not built yet, and drawn in [android-emulator.html](../../design/android-emulator.html): Waiting for a turn with Leave the line, when it was used and the warning before it shuts down, Watch the screen with the screen itself, and an Agent's recordings.
 - **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
-  - It is greyed, with why in place of that line: "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
+  - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
+- A refused start shows under the list, titled **The Android emulator wasn't started**: until turns are built, "An Android emulator already runs for the Task «<title>», and only one runs at a time.", the Task linked, or what the workstation lacks, whole.
+- The note "Keep this tab open: closing it disconnects the device." isn't shown while an emulator is the only device.
 - One an Agent started shows the same row, live, with nothing to press first.
 - Its row, first in the list, has its Android version as its name ("API 37.2 · Google APIs"), the badge **Android emulator** and its state:
   - **Waiting for a turn** (warning): "2nd in line. In use by <the Tasks that hold the emulators, linked>.", with a link **Android emulators at once** to [Settings](settings.md#at-once); or "Waiting for memory: it needs 6 GB free, and 3.2 GB is." or "Waiting for disk: it needs 8 GB free, and 5 GB is."; under the fire alarm "Waits for the all clear.";
@@ -597,7 +599,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
   - while an Agent records: a red dot and "Recording, 0:12".
   - It is closed again when the page is opened anew, and nothing is read while it is closed.
 - The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
-- In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
+- In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
 - The Agent's screenshots and recordings are the Stage's Attachments, in the Attachments tab by round and on a Gate's card. A recording's thumbnail has a play mark and its length; it plays in the viewer, with the browser's own controls and no sound.
 
 ### History
