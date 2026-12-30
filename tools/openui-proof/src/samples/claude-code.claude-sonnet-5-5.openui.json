@@ -1,0 +1,35 @@
+{
+  "engine": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "format": "openui",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "claude-sonnet-5-5",
+      "text": "This week went better than last on every measure.\n\n```openui-lang\nroot = Drawn([stats, daily, compare])\nstats = StatCards([s1, s2, s3])\ns1 = Stat(\"Done\", \"20\", \"up from 15 last week\")\ns2 = Stat(\"Sent back\", \"4\", \"down from 7 last week\")\ns3 = Stat(\"Median Ready to Done\", \"5.2 h\", \"down from 6.8 h\")\ndaily = Chart(\"bar\", \"Tasks per day this week\", [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"], [done, back])\ndone = Series(\"Done\", [3, 5, 2, 6, 4])\nback = Series(\"Sent back by Review\", [1, 0, 2, 1, 0])\ncompare = Comparison(\"This week vs last week\", [\"This week\", \"Last week\"], [r1, r2, r3, r4])\nr1 = Row(\"Done\", [\"20\", \"15\"])\nr2 = Row(\"Sent back\", [\"4\", \"7\"])\nr3 = Row(\"Sent back per Task done\", [\"20%\", \"47%\"])\nr4 = Row(\"Median Ready to Done\", [\"5.2 h\", \"6.8 h\"])\n```\n\nOutput rose by a third (20 vs 15), while the share of Tasks sent back by Review fell from about 47% to 20%. Tasks are also moving faster, about 1.6 hours quicker at the median. Wednesday was the weak day: only 2 Tasks done and 2 sent back, so every Task finished that day was matched by one Review bounced. Thursday was the peak at 6 done.",
+      "pieces": "2674:4 2707:17 2742:13 2773:6 2806:9 2839:5 2873:18 2907:14 2943:20 2973:8 3008:10 3041:11 3075:10 3109:16 3141:2 3175:20 3210:12 3243:16 3276:23 3311:10 3343:10 3377:19 3411:17 3444:8 3476:16 3513:8 3544:17 3578:15 3611:10 3644:13 3677:12 3711:6 3745:18 3779:13 3812:8 3844:18 3878:23 3911:8 3946:12 3978:22 4015:23 4045:23 4079:11 4112:4 4145:10 4179:15 4212:13 4246:10 4280:18 4313:9 4346:19 4412:5 4445:17 4479:10 4513:14 4545:19 4580:10 4614:10 4646:8 4679:2 4712:6 4745:2 4780:8 4812:4 4845:25 4879:19 4913:26 4946:11 4978:8 5013:20 5045:8 5079:11 5112:8 5145:22 5178:11 5213:6 5246:6 5278:13 5312:8 5345:12 5379:6 5444:9 5480:22 5511:11 5545:9 5578:20 5611:7 5645:5 5678:7 5711:1",
+      "inputTokens": 4332,
+      "outputTokens": 688,
+      "thinkingTokens": 386
+    },
+    {
+      "question": "engines",
+      "model": "claude-sonnet-5-5",
+      "text": "```openui-lang\nroot = Drawn([cmp, done])\ncmp = Comparison(\"Claude Code vs Codex on Tasks\", [\"Claude Code\", \"Codex\"], [r1, r2, r3, r4])\nr1 = Row(\"Tasks done\", [\"48\", \"22\"])\nr2 = Row(\"Passed Review first time\", [\"81%\", \"68%\"])\nr3 = Row(\"Median time\", [\"4.9 h\", \"3.7 h\"])\nr4 = Row(\"Tokens per Task\", [\"2.1 M\", \"1.6 M\"])\ndone = Chart(\"bar\", \"Tasks done\", [\"Claude Code\", \"Codex\"], [Series(\"Done\", [48, 22])])\n```\n\nClaude Code has done more than twice as many Tasks (48 vs 22) and passes Review first time more often (81% vs 68%), a 13-point gap. Codex is faster (3.7 h vs 4.9 h median) and uses about 0.5 million fewer tokens per Task (1.6 M vs 2.1 M).\n\nSo the trade-off is quality against speed and cost: Claude Code needs less rework, while Codex finishes sooner and cheaper per Task. The records don't say whether the two engines got comparable Tasks, so the difference may partly reflect the work they were given.",
+      "pieces": "1298:3 1355:16 1545:63 1558:11 1591:18 1625:8 1658:10 1691:10 1725:16 1758:14 1792:11 1825:2 1858:27 1892:13 1925:11 1959:19 1992:10 2027:9 2060:11 2092:18 2126:10 2159:13 2192:15 2227:15 2259:15 2292:18 2325:4 2359:14 2392:17 2426:4 2459:15 2492:20 2525:11 2558:34 2592:17 2626:5 2658:14 2692:9 2725:9 2763:1 2792:9 2825:18 2858:11 2892:18 2925:16 2958:1 2991:4 3025:9 3058:20 3093:6 3125:13 3158:10 3191:6 3224:17 3258:6 3291:8 3324:6 3358:10 3393:7 3424:11 3458:6 3491:4 3525:18 3557:10 3591:16 3624:4 3657:8 3694:4 3724:17 3757:8 3790:16 3825:19 3857:5 3890:12",
+      "inputTokens": 4324,
+      "outputTokens": 421,
+      "thinkingTokens": 0
+    },
+    {
+      "question": "waiting",
+      "model": "claude-sonnet-5-5",
+      "text": "```openui-lang\nroot = Drawn([tasks])\ntasks = TaskList(\"Waiting on you\", [t1, t2, t3])\nt1 = Task(\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\", \"Export a report as PDF\", \"Needs you\", \"Decision open for 2 hours: which page size\")\nt2 = Task(\"7a1d4e83-2b5f-4c96-8e07-5d3b9f1a2c02\", \"Sign in with a passkey\", \"Ready to publish\", \"Waiting since this morning\")\nt3 = Task(\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\", \"Colours for the week view\", \"Needs you\", \"Design to approve since yesterday\")\n```\n\nThree tasks are waiting on you. The oldest is the week view colours design, open since yesterday. The PDF export is blocked on your page size decision, and the passkey sign-in is ready to publish whenever you are.",
+      "pieces": "1490:3 1547:16 1737:69 1750:12 1784:9 1817:8 1851:9 1884:11 1917:22 1951:17 2017:21 2051:25 2084:12 2117:9 2150:9 2186:9 2217:11 2250:20 2284:19 2317:20 2351:19 2384:13 2419:9 2451:9 2485:8 2517:12 2551:26 2585:13 2618:30 2651:18 2684:23 2718:7 2754:8 2784:9 2817:5 2853:21 2884:23 2917:12 2950:3 2983:13 3019:24 3051:14 3083:10 3118:19 3151:14 3183:1",
+      "inputTokens": 4423,
+      "outputTokens": 330,
+      "thinkingTokens": 128
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "engine": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "format": "none",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "claude-sonnet-5-5",
+      "text": "**This week's Tasks went well overall.**\n\n**Completed:** 20 done (3, 5, 2, 6, 4 Mon–Fri), up from 15 last week, a 33% increase.\n\n**Sent back by Review:** 4 (1, 0, 2, 1, 0), down from 7 last week. That's about a 20% send-back rate (4 of 20) versus roughly 47% last week (7 of 15), if you count send-backs against completions. Note that the sent-back tasks may not be a subset of the completed ones, so treat that ratio as approximate.\n\n**Speed:** Median time from Ready to Done was 5.2 hours, down from 6.8 hours, about 24% faster.\n\n**Daily pattern:**\n- Tuesday and Thursday were the strongest (5 and 6 done).\n- Wednesday was the weakest: only 2 done and the highest send-backs (2). It's worth checking whether a batch of tasks got bounced that day and slowed things down.\n- Friday finished at 4 with no send-backs, a clean end to the week.\n\n**Takeaway:** Throughput is up, quality (fewer send-backs) is better, and cycle time is shorter. Wednesday is the one dip worth looking into.",
+      "pieces": "1187:19 1202:15 1433:42 1458:8 1494:16 1527:13 1561:10 1597:17 1634:15 1662:2 1698:8 1732:7 1767:23 1799:15 1834:9 1866:13 1898:7 1933:18 1967:18 2000:7 2031:4 2064:6 2095:5 2127:5 2161:21 2194:11 2226:6 2259:10 2293:17 2327:29 2360:8 2393:8 2426:14 2460:16 2495:21 2528:20 2562:8 2595:5 2629:15 2661:7 2694:3 2728:15 2763:16 2796:12 2830:22 2863:9 2896:13 2930:20 2963:3 2996:6 3031:5 3062:23 3095:10 3130:9 3162:6 3196:14 3228:11 3261:7 3294:10 3327:11 3360:8 3392:3 3426:11 3487:5 3492:14 3526:23 3561:9 3593:3 3625:10 3659:14 3692:3 3725:8 3758:14 3792:14 3825:10 3859:17 3892:7 3925:15 3961:16 3992:3 4025:10 4059:21 4092:1",
+      "inputTokens": 2967,
+      "outputTokens": 403,
+      "thinkingTokens": 0
+    }
+  ]
+}

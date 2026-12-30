@@ -1,0 +1,98 @@
+{
+  "engine": "claude-code",
+  "model": "claude-haiku-5-5",
+  "format": "own",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "claude-haiku-5-5",
+      "text": "This week was better than last week on every measure. Done Tasks rose from 15 to 20, and Tasks sent back by Review fell from 7 to 4. Median time from Ready to Done dropped from 6.8 hours to 5.2.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Tasks by day this week\",\"labels\":[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"],\"series\":[{\"name\":\"Done\",\"values\":[3,5,2,6,4]},{\"name\":\"Sent back by Review\",\"values\":[1,0,2,1,0]}]}\n```\n\nThursday was the strongest day with 6 Tasks done. Wednesday had the most Tasks sent back, 2, and Wednesday was also the slowest day for completions, with only 2 done.",
+      "pieces": "3156:25 3175:19 3198:9 3225:5 3262:19 3284:11 3305:19 3327:22 3349:10 3370:24 3393:17 3415:13 3436:13 3457:17 3478:19 3500:9 3521:9 3561:19 3565:12 3586:12 3609:16 3630:21 3651:9 3672:12 3696:15 3717:22 3737:8 3760:10 3780:10 3801:8 3824:18 3845:16 3867:22 3898:14 3914:8 3936:12 3952:12 3974:13 4004:8 4019:4 4045:18 4064:1",
+      "inputTokens": 4365,
+      "outputTokens": 646,
+      "thinkingTokens": 389
+    },
+    {
+      "question": "tokens-by-project",
+      "model": "claude-haiku-5-5",
+      "text": "Harbour used the most tokens in December, at 41.2 million. Lantern was second with 28.7 million. Together they account for about 77% of the 90.3 million total.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Tokens used in December (millions)\",\"labels\":[\"Harbour\",\"Lantern\",\"Orchard\",\"Pebble\",\"Quill\"],\"series\":[{\"name\":\"Tokens (M)\",\"values\":[41.2,28.7,12.4,6.1,1.9]}]}\n```",
+      "pieces": "2333:23 2353:24 2375:16 2399:7 2418:12 2440:14 2462:35 2484:8 2504:20 2526:13 2548:19 2571:17 2594:25 2615:22 2634:14 2656:16 2678:15 2699:18 2721:11 2742:1 2764:17 2786:10 2807:8 2829:8",
+      "inputTokens": 4319,
+      "outputTokens": 437,
+      "thinkingTokens": 351
+    },
+    {
+      "question": "engines",
+      "model": "claude-haiku-5-5",
+      "text": "Claude Code completed more Tasks and passed Review more often on the first try. Codex was faster per Task and used fewer tokens.\n\n```drawn\n{\"part\":\"comparison\",\"title\":\"Claude Code vs Codex\",\"sides\":[\"Claude Code\",\"Codex\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"48\",\"22\"]},{\"label\":\"Passed Review first time\",\"values\":[\"81%\",\"68%\"]},{\"label\":\"Median time per Task\",\"values\":[\"4.9 hours\",\"3.7 hours\"]},{\"label\":\"Tokens per Task\",\"values\":[\"2.1 million\",\"1.6 million\"]}]}\n```\n\nClaude Code has the higher first-pass Review rate, which means fewer Tasks needed rework. Codex's lower token use and shorter median time suggest it is cheaper and quicker per Task, but these records don't show whether the Tasks were comparable in size or difficulty, so they don't establish which engine is better overall.",
+      "pieces": "2196:19 2216:22 2237:23 2258:4 2280:11 2302:21 2323:16 2345:17 2366:14 2388:22 2410:3 2431:17 2453:18 2474:16 2495:15 2521:16 2540:19 2563:16 2582:31 2604:13 2625:18 2648:9 2668:20 2690:13 2712:12 2733:18 2754:20 2776:16 2798:16 2819:21 2840:15 2863:3 2884:13 2904:6 2926:8 2947:4 2969:2 2989:9 3011:18 3032:12 3054:8 3076:28 3096:6 3122:12 3140:3 3161:25 3182:8 3205:14 3225:9 3246:11 3268:4 3290:10 3311:23 3332:5 3353:13 3375:26 3398:9",
+      "inputTokens": 4357,
+      "outputTokens": 581,
+      "thinkingTokens": 276
+    },
+    {
+      "question": "waiting",
+      "model": "claude-haiku-5-5",
+      "text": "Three tasks are waiting on you:\n\n1. **Export a report as PDF**: needs a decision on page size, open for about 2 hours.\n2. **Sign in with a passkey**: ready to publish since this morning.\n3. **Colours for the week view**: a design has needed your approval since yesterday.\n\n```drawn\n{\"part\":\"task-list\",\"title\":\"Waiting on you\",\"tasks\":[{\"id\":\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\",\"title\":\"Export a report as PDF\",\"state\":\"Needs you\",\"note\":\"Decision open for 2 hours: which page size\"},{\"id\":\"7a1d4e83-2b5f-4c96-8e07-5d3b9f1a2c02\",\"title\":\"Sign in with a passkey\",\"state\":\"Ready to publish\",\"note\":\"Since this morning\"},{\"id\":\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\",\"title\":\"Colours for the week view\",\"state\":\"Needs you\",\"note\":\"Design to approve since yesterday\"}]}\n```",
+      "pieces": "2155:7 2175:23 2196:16 2220:17 2244:8 2261:32 2283:15 2305:18 2329:19 2347:17 2376:20 2391:27 2413:14 2434:5 2455:29 2477:14 2499:19 2521:18 2542:18 2564:10 2586:9 2607:8 2629:9 2651:15 2672:23 2693:17 2716:18 2740:22 2758:22 2780:10 2801:9 2823:10 2845:8 2867:15 2888:22 2909:19 2932:23 2953:20 2980:11 2996:8 3017:9 3039:1 3062:4 3083:16 3103:26 3125:20 3147:25 3168:20 3189:6",
+      "inputTokens": 4456,
+      "outputTokens": 605,
+      "thinkingTokens": 344
+    },
+    {
+      "question": "usage-window",
+      "model": "claude-haiku-5-5",
+      "text": "The window climbed slowly at first, then sped up from Monday. It went from 8% on Thursday to 72% by end of Wednesday, with the largest daily gains on Monday (+16), Tuesday (+17), and Wednesday (+14). Friday added 11 points, while Saturday and Sunday added only 4 and 2.\n\nWith 28% left and the window resetting Thursday at 09:00, which is tomorrow morning, you have little time before the current window's allowance is replaced.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"line\",\"title\":\"Share of 7-day window used (end of day, %)\",\"labels\":[\"Thu\",\"Fri\",\"Sat\",\"Sun\",\"Mon\",\"Tue\",\"Wed\"],\"series\":[{\"name\":\"Used\",\"values\":[8,19,23,25,41,58,72]}]}\n```",
+      "pieces": "4088:10 4111:5 4129:6 4151:7 4172:7 4194:7 4215:3 4238:8 4258:8 4279:19 4302:16 4324:7 4345:19 4365:20 4387:7 4408:4 4429:10 4452:13 4473:2 4496:17 4516:17 4537:4 4559:13 4581:17 4602:21 4623:8 4645:9 4666:4 4687:27 4710:6 4730:13 4753:20 4773:10 4794:12 4816:7 4841:12 4859:7 4880:6 4901:2 4923:12 4943:15 4966:15 4988:22 5009:12 5030:19 5052:11 5075:16 5096:12 5117:12 5139:12 5163:16 5181:16 5204:16 5226:12 5246:8",
+      "inputTokens": 4340,
+      "outputTokens": 898,
+      "thinkingTokens": 633
+    },
+    {
+      "question": "task-time",
+      "model": "claude-haiku-5-5",
+      "text": "Most of the time went into implementation (96 of 240 minutes, 40%). Waiting on you took 64 minutes (27%), so nearly a third of the elapsed time was idle time on your side. Review and fixes took another 38 minutes (16%).\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Minutes by phase, Nightly backups to the NAS\",\"labels\":[\"Plan\",\"Implement\",\"Lint\",\"Review & fix\",\"Tests\",\"Waiting on you\"],\"series\":[{\"name\":\"Minutes\",\"values\":[14,96,6,38,22,64]}]}\n```",
+      "pieces": "1876:4 1895:22 1919:19 1938:3 1960:8 1981:6 2004:16 2023:9 2046:15 2067:6 2087:2 2109:13 2132:10 2152:17 2173:10 2196:10 2216:16 2237:15 2260:15 2280:13 2302:18 2326:8 2346:18 2366:5 2388:7 2410:25 2431:15 2453:19 2474:19 2496:14 2518:23 2541:13 2561:19 2583:11 2604:10",
+      "inputTokens": 4365,
+      "outputTokens": 418,
+      "thinkingTokens": 223
+    },
+    {
+      "question": "months",
+      "model": "claude-haiku-5-5",
+      "text": "December was stronger than November on most measures. It completed more Tasks, dropped fewer, needed fewer Decisions, and ran faster at the median, though it used about 7.5% more tokens.\n\n```drawn\n{\"part\":\"comparison\",\"title\":\"December vs November\",\"sides\":[\"December\",\"November\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"70\",\"58 (December +12, +20.7%)\"]},{\"label\":\"Tasks dropped\",\"values\":[\"9\",\"12 (December −3, −25.0%)\"]},{\"label\":\"Tokens used\",\"values\":[\"90.3M\",\"84.0M (December +6.3M, +7.5%)\"]},{\"label\":\"Decisions asked\",\"values\":[\"31\",\"44 (December −13, −29.5%)\"]},{\"label\":\"Median time\",\"values\":[\"4.6 hours\",\"6.1 hours (December −1.5 hours, −24.6%)\"]}]}\n```\n\nTasks done per million tokens rose from about 0.69 in November to about 0.78 in December, so the extra tokens bought more output. Fewer Decisions and a shorter median suggest less time waiting on input, though these records don't show why.",
+      "pieces": "2997:8 3016:4 3037:3 3059:11 3079:22 3100:5 3122:11 3142:7 3164:9 3186:18 3208:18 3230:19 3254:4 3272:15 3294:14 3315:3 3337:15 3358:17 3380:23 3403:29 3424:27 3448:16 3470:20 3490:12 3511:9 3533:2 3558:2 3574:10 3596:13 3619:22 3639:8 3662:14 3682:7 3704:9 3726:19 3747:18 3768:20 3790:9 3812:9 3835:20 3857:23 3879:19 3899:9 3920:20 3941:9 3963:13 3984:8 4006:20 4029:13 4050:4 4072:11 4093:19 4113:9 4136:20 4157:20 4178:18 4200:11 4221:11 4243:18 4264:20 4287:25 4307:5 4328:5 4350:17 4372:1 4392:13 4415:8 4436:15 4457:1",
+      "inputTokens": 4354,
+      "outputTokens": 761,
+      "thinkingTokens": 397
+    },
+    {
+      "question": "failing-stage",
+      "model": "claude-haiku-5-5",
+      "text": "**Tests** fails most often: 26 failures out of 97 runs (27%). Lint is a distant second at 9 of 97 (9%), and Review & fix and Publish are both under 4%.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Failure rate by Stage (last 30 days)\",\"labels\":[\"Lint\",\"Tests\",\"Review & fix\",\"Publish\"],\"series\":[{\"name\":\"Failure rate (%)\",\"values\":[9.3,26.8,3.6,2.8]}]}\n```",
+      "pieces": "2761:20 2781:15 2803:4 2826:17 2845:2 2867:3 2910:8 2932:2 2952:18 2974:5 2995:13 3017:17 3038:17 3060:6 3083:2 3103:7 3124:14 3146:16 3167:18 3189:19 3210:19 3234:14 3255:20 3276:20 3297:12 3318:19 3339:15 3361:8 3382:10",
+      "inputTokens": 4343,
+      "outputTokens": 511,
+      "thinkingTokens": 479
+    },
+    {
+      "question": "in-progress",
+      "model": "claude-haiku-5-5",
+      "text": "Three tasks are in progress:\n\n- **Search in the log**: Stage 3 of 6 (Review & fix), about halfway. Started 2 hours ago.\n- **Export a report as PDF**: Stage 2 of 6 (Implement), about a third of the way. Waiting on a Decision.\n- **Colours for the week view**: Stage 1 of 5 (Design), about a fifth of the way. Waiting on approval.\n\nTwo of the three are blocked on someone else, so the Decision and the approval are the next steps for those.\n\n```drawn\n{\"part\":\"task-list\",\"title\":\"In progress\",\"tasks\":[{\"id\":\"e6d7f8a9-1b2c-4d3e-8f40-2a6b8c0d1e05\",\"title\":\"Search in the log\",\"state\":\"In progress\",\"note\":\"Stage 3 of 6, Review & fix; started 2 hours ago\"},{\"id\":\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\",\"title\":\"Export a report as PDF\",\"state\":\"Waiting on a Decision\",\"note\":\"Stage 2 of 6, Implement\"},{\"id\":\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\",\"title\":\"Colours for the week view\",\"state\":\"Waiting on approval\",\"note\":\"Stage 1 of 5, Design\"}]}\n```",
+      "pieces": "2327:7 2347:21 2369:25 2390:12 2412:14 2434:14 2456:5 2498:20 2519:21 2541:13 2563:11 2584:26 2606:3 2627:9 2670:22 2692:17 2713:23 2735:9 2756:14 2778:20 2801:21 2843:30 2863:8 2916:33 2928:13 2950:19 2971:6 2992:1 3014:13 3035:24 3057:5 3078:20 3100:10 3121:8 3143:8 3164:9 3186:11 3208:25 3230:25 3252:14 3272:6 3294:14 3316:20 3337:11 3359:9 3380:8 3402:9 3423:9 3445:26 3467:18 3488:16 3510:20 3531:8 3553:19 3787:19 3900:122",
+      "inputTokens": 4474,
+      "outputTokens": 734,
+      "thinkingTokens": 458
+    },
+    {
+      "question": "words-only",
+      "model": "claude-haiku-5-5",
+      "text": "Parking a Task sets a started Task aside:\n\n- Its Agent stops.\n- Its worktree and branch are kept.\n- Its slot under the Project limit is freed, so another Task can start.\n\nUnparking brings the Task back where it was.",
+      "pieces": "1897:3 1919:18 1941:23 1962:17 1985:19 2008:11 2027:15 2049:29 2071:27 2092:21 2116:31 2138:1",
+      "inputTokens": 4319,
+      "outputTokens": 232,
+      "thinkingTokens": 153
+    }
+  ]
+}

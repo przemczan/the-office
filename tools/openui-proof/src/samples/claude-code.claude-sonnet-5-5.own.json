@@ -1,0 +1,35 @@
+{
+  "engine": "claude-code",
+  "model": "claude-sonnet-5-5",
+  "format": "own",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "claude-sonnet-5-5",
+      "text": "This week went better than last week on all three measures.\n\n```drawn\n{\"part\":\"stat-cards\",\"cards\":[{\"label\":\"Done\",\"value\":\"20\",\"note\":\"up from 15 last week\"},{\"label\":\"Sent back by Review\",\"value\":\"4\",\"note\":\"down from 7 last week\"},{\"label\":\"Median Ready to Done\",\"value\":\"5.2 h\",\"note\":\"down from 6.8 h last week\"}]}\n```\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"This week by day\",\"labels\":[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"],\"series\":[{\"name\":\"Done\",\"values\":[3,5,2,6,4]},{\"name\":\"Sent back\",\"values\":[1,0,2,1,0]}]}\n```\n\n- **Throughput:** 20 Tasks were done, 5 more than last week (+33%).\n- **Quality:** Review sent back 4 Tasks, against 7 last week. Relative to Tasks done, that is about 20%, down from about 47%.\n- **Speed:** The median time from Ready to Done fell by 1.6 hours (about 24%).\n- **Daily pattern:** Thursday was the best day, with 6 done. Wednesday was the weakest, with only 2 done and 2 sent back, the most of any day. Tuesday and Friday had no send-backs.\n\nWednesday is the one to look into. The records don't say why those two Tasks were sent back.",
+      "pieces": "2550:21 2582:18 2615:10 2648:10 2682:13 2716:17 2750:18 2783:18 2817:19 2851:17 2884:18 2917:3 2951:22 2984:19 3018:21 3052:16 3087:19 3119:16 3152:16 3186:13 3219:17 3253:17 3288:19 3319:8 3354:18 3387:12 3420:12 3453:16 3487:21 3521:9 3554:12 3587:21 3621:9 3654:7 3688:14 3721:10 3755:18 3787:2 3821:23 3854:1 3888:12 3921:25 3954:9 3988:21 4021:12 4055:26 4088:4 4121:17 4154:10 4187:12 4221:26 4254:7 4287:6 4321:12 4354:16 4387:7 4421:18 4454:18 4490:15 4522:19 4555:19 4588:20 4622:5 4655:5 4688:14 4721:21 4754:8 4788:10 4821:11 4854:11 4887:10 4921:13 4956:10 4988:10 5020:4 5054:21 5087:1",
+      "inputTokens": 3541,
+      "outputTokens": 612,
+      "thinkingTokens": 151
+    },
+    {
+      "question": "engines",
+      "model": "claude-sonnet-5-5",
+      "text": "```drawn\n{\"part\":\"comparison\",\"title\":\"Claude Code vs Codex\",\"sides\":[\"Claude Code\",\"Codex\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"48\",\"22\"]},{\"label\":\"Passed Review first time\",\"values\":[\"81%\",\"68%\"]},{\"label\":\"Median time\",\"values\":[\"4.9 hours\",\"3.7 hours\"]},{\"label\":\"Tokens per Task\",\"values\":[\"2.1 million\",\"1.6 million\"]}]}\n```\n\nClaude Code has done more than twice as many Tasks (48 vs 22) and clears Review first time more often (81% vs 68%). Codex is faster (3.7 vs 4.9 hours median) and uses fewer tokens per Task (1.6M vs 2.1M, about 24% less).\n\nSo the trade-off is quality and volume against speed and cost. Fewer Review rejections may offset some of Claude Code's extra time and tokens, since rework isn't counted in these figures. The Task counts also differ a lot, so Codex's numbers rest on a smaller sample. I can't tell from these records whether the two engines were given comparable Tasks.",
+      "pieces": "1002:15 1033:23 1249:101 1267:15 1300:25 1332:9 1365:14 1399:13 1432:26 1466:13 1499:12 1532:18 1565:14 1599:18 1632:14 1664:2 1698:21 1730:15 1762:3 1795:19 1829:13 1862:20 1894:18 1929:12 1962:18 1994:1 2027:4 2060:11 2095:23 2127:11 2160:11 2194:9 2226:9 2260:22 2293:19 2326:15 2359:4 2392:14 2425:4 2458:11 2492:15 2525:11 2557:18 2590:13 2625:22 2656:8 2689:12 2723:13 2755:17 2789:9 2822:8 2854:12 2888:6 2921:23 2954:1 2986:6 3022:12 3053:6 3086:24 3120:4 3151:9 3184:6 3217:4 3250:14",
+      "inputTokens": 3533,
+      "outputTokens": 368,
+      "thinkingTokens": 0
+    },
+    {
+      "question": "waiting",
+      "model": "claude-sonnet-5-5",
+      "text": "Three Tasks are waiting on you.\n\n```drawn\n{\"part\":\"task-list\",\"title\":\"Waiting on you\",\"tasks\":[{\"id\":\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\",\"title\":\"Export a report as PDF\",\"state\":\"Needs you\",\"note\":\"Decision open for 2 hours: which page size\"},{\"id\":\"7a1d4e83-2b5f-4c96-8e07-5d3b9f1a2c02\",\"title\":\"Sign in with a passkey\",\"state\":\"Ready to publish\",\"note\":\"Waiting since this morning\"},{\"id\":\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\",\"title\":\"Colours for the week view\",\"state\":\"Needs you\",\"note\":\"Design to approve, waiting since yesterday\"}]}\n```\n\nThe oldest is the week view colours, which has been waiting since yesterday. The PDF export is blocked on a quick page size choice, and the passkey sign-in is finished and only needs your go-ahead to publish.",
+      "pieces": "1304:5 1550:101 1555:9 1588:8 1622:9 1656:15 1689:23 1722:17 1800:36 1822:25 1856:10 1891:9 1922:10 1956:8 1990:16 2023:20 2056:18 2089:21 2122:27 2156:12 2189:9 2222:9 2256:8 2289:15 2323:23 2356:21 2390:14 2423:18 2455:3 2490:22 2522:14 2555:8 2588:4 2622:14 2654:5 2688:15 2722:24 2755:7 2788:9 2821:3 2853:3 2886:10 2920:3 2953:17 2986:22 3020:13 3053:14 3086:14 3119:9 3153:9",
+      "inputTokens": 3632,
+      "outputTokens": 345,
+      "thinkingTokens": 122
+    }
+  ]
+}

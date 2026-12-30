@@ -1,0 +1,98 @@
+{
+  "engine": "copilot-cli",
+  "model": "auto",
+  "format": "openui",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "mai-code-2-flash",
+      "text": "```openui-lang\nroot = Drawn([stats, chart])\nstats = StatCards([done, review, speed])\ndone = Stat(\"Tasks Done\", \"20\", \"+5 vs. last week\")\nreview = Stat(\"Sent Back\", \"4\", \"-3 vs. last week\")\nspeed = Stat(\"Median Ready-to-Done\", \"5.2 h\", \"1.6 h faster\")\nchart = Chart(\"bar\", \"Tasks by Day\", [\"Mon\", \"Tue\", \"Wed\", \"Thu\", \"Fri\"], [Series(\"Done\", [3, 5, 2, 6, 4]), Series(\"Sent Back\", [1, 0, 2, 1, 0])])\n```\n\n**20 tasks were completed this week**, with **4 sent back**. Throughput improved and turnaround was faster: median completion time dropped from 6.8 to 5.2 hours.",
+      "pieces": "4768:3 4769:46 4864:88 4865:201 4983:27 5108:26 5210:9 5424:62 5624:85 5676:17",
+      "inputTokens": 4198,
+      "outputTokens": 253,
+      "thinkingTokens": 57
+    },
+    {
+      "question": "tokens-by-project",
+      "model": "mai-code-2-flash",
+      "text": "**Harbour** used the most tokens this month, followed by:\n\n1. Harbour — 41.2M\n2. Lantern — 28.7M\n3. Orchard — 12.4M\n4. Pebble — 6.1M\n5. Quill — 1.9M",
+      "pieces": "4891:5 4892:73 4893:70",
+      "inputTokens": 4163,
+      "outputTokens": 100,
+      "thinkingTokens": 29
+    },
+    {
+      "question": "engines",
+      "model": "mai-code-2-flash",
+      "text": "```openui-lang\nroot = Drawn([stats, performance])\n\nstats = StatCards([claudeTasks, codexTasks, claudePass, codexPass])\nclaudeTasks = Stat(\"Claude Code\", \"48 Tasks\", \"More completed\")\ncodexTasks = Stat(\"Codex\", \"22 Tasks\", \"Fewer completed\")\nclaudePass = Stat(\"Claude first-time pass\", \"81%\", \"13 points higher\")\ncodexPass = Stat(\"Codex first-time pass\", \"68%\", \"Lower\")\nperformance = Comparison(\"Median efficiency\", [\"Claude Code\", \"Codex\"], [time, tokens])\ntime = Row(\"Median time\", [\"4.9 hours\", \"3.7 hours\"])\ntokens = Row(\"Tokens per Task\", [\"2.1 million\", \"1.6 million\"])\n```\n\nClaude Code completed substantially more Tasks and passed Review more often on the first attempt. Codex was faster per Task and used fewer tokens.",
+      "pieces": "5405:7 5406:27 5407:120 5553:29 5554:253 5682:50 5832:40 5949:46 6100:87 6266:68",
+      "inputTokens": 4187,
+      "outputTokens": 296,
+      "thinkingTokens": 95
+    },
+    {
+      "question": "waiting",
+      "model": "mai-code-2-flash",
+      "text": "- **3f0c9a52...** — “Export a report as PDF”: decide **page size** (open 2 hours).\n- **7a1d4e83...** — “Sign in with a passkey”: ready to **publish** (since this morning).\n- **b85e2f17...** — “Colours for the week view”: **approve the design** (since yesterday).",
+      "pieces": "5020:4 5021:8 5022:233 5068:17",
+      "inputTokens": 4283,
+      "outputTokens": 123,
+      "thinkingTokens": 30
+    },
+    {
+      "question": "usage-window",
+      "model": "mai-code-2-flash",
+      "text": "Usage reached **72%** by Wednesday, up from **8%** on Thursday: a **64-point increase** over the week.\n\nGrowth was slowest Saturday–Sunday (+6 points combined), then jumped 16 points Monday and peaked at 17 points Tuesday. It resets Thursday at **09:00**.",
+      "pieces": "5170:5 5171:82 5172:44 5174:10 5260:17 5416:42 5550:49 5589:6",
+      "inputTokens": 4178,
+      "outputTokens": 184,
+      "thinkingTokens": 114
+    },
+    {
+      "question": "task-time",
+      "model": "gpt-6-luna",
+      "text": "The 240 minutes were mostly implementation (96 min) and waiting on you (64 min)—two-thirds of the task combined. The remaining time went to review and fixes (38 min), tests (22 min), planning (14 min), and linting (6 min).\n\n```openui-lang\nroot = Drawn([breakdown, totals])\nbreakdown = Chart(\"donut\", \"Backups task time (minutes)\", [\"Implement\", \"Waiting on you\", \"Review & fix\", \"Tests\", \"Plan\", \"Lint\"], [Series(\"Minutes\", [96, 64, 38, 22, 14, 6])])\ntotals = StatCards([active, waiting])\nactive = Stat(\"Active work\", \"176 min\", \"73% of total\")\nwaiting = Stat(\"Waiting on you\", \"64 min\", \"27% of total\")\n```",
+      "pieces": "7056:20 7057:35 7073:25 7078:17 7119:19 7147:15 7177:51 7178:76 7179:20 7181:30 7182:81 7183:12 7203:11 7204:17 7244:6 7272:22 7302:38 7303:41 7304:71",
+      "inputTokens": 4003,
+      "outputTokens": 415,
+      "thinkingTokens": 231
+    },
+    {
+      "question": "months",
+      "model": "mai-code-2-flash",
+      "text": "```openui-lang\nroot = Drawn([comparison])\ncomparison = Comparison(\"December vs. November\", [\"November\", \"December\"], [Row(\"Tasks done\", [\"58\", \"70 (+20.7%)\"]), Row(\"Dropped\", [\"12\", \"9 (-25%)\"]), Row(\"Tokens\", [\"84.0M\", \"90.3M (+7.5%)\"]), Row(\"Decisions asked\", [\"44\", \"31 (-29.5%)\"]), Row(\"Median time\", [\"6.1h\", \"4.6h (-24.6%)\"])])\n```\n\nDecember improved throughput and speed: more tasks completed, fewer drops, and a faster median—despite fewer decisions being requested.",
+      "pieces": "5553:174 5680:225 5787:20 5897:55",
+      "inputTokens": 4180,
+      "outputTokens": 264,
+      "thinkingTokens": 113
+    },
+    {
+      "question": "failing-stage",
+      "model": "mai-code-2-flash",
+      "text": "**Tests** fail most often, with **26 failures** in the last 30 days.",
+      "pieces": "4622:68",
+      "inputTokens": 4171,
+      "outputTokens": 41,
+      "thinkingTokens": 16
+    },
+    {
+      "question": "in-progress",
+      "model": "mai-code-2-flash",
+      "text": "```openui-lang\nroot = Drawn([tasks])\ntasks = TaskList(\"In progress\", [search, pdf, colors])\nsearch = Task(\"e6d7f8a9-1b2c-4d3e-8f40-2a6b8c0d1e05\", \"Search in the log\", \"Review & fix\", \"Stage 3 of 6 — 50%; started 2 hours ago\")\npdf = Task(\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\", \"Export a report as PDF\", \"Implement\", \"Stage 2 of 6 — 33%; waiting on a decision\")\ncolors = Task(\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\", \"Colours for the week view\", \"Design\", \"Stage 1 of 5 — 20%; waiting on approval\")\n```",
+      "pieces": "6255:7 6256:108 6285:22 6444:23 6445:36 6603:57 6741:18 6932:60 7049:63 7239:22 7355:84",
+      "inputTokens": 4298,
+      "outputTokens": 380,
+      "thinkingTokens": 154
+    },
+    {
+      "question": "words-only",
+      "model": "mai-code-2-flash",
+      "text": "Parking a started Task:\n\n- Pauses it and stops its Agent.\n- Keeps its worktree and branch intact.\n- Frees its slot under the Project limit.\n\nUnparking restores it to its prior place.",
+      "pieces": "2908:7 2909:10 2945:8 2947:4 2968:4 2975:23 2998:2 3010:7 3029:17 3057:14 3096:9 3127:19 3154:17 3272:18 3365:10 3398:13",
+      "inputTokens": 4161,
+      "outputTokens": 46,
+      "thinkingTokens": 0
+    }
+  ]
+}

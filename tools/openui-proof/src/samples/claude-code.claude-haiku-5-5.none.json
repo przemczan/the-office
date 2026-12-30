@@ -1,0 +1,16 @@
+{
+  "engine": "claude-code",
+  "model": "claude-haiku-5-5",
+  "format": "none",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "claude-haiku-5-5",
+      "text": "This week was better than last week on all three measures.\n\n- **Done:** 20 tasks (Mon 3, Tue 5, Wed 2, Thu 6, Fri 4), up from 15 last week.\n- **Sent back by Review:** 4 (Mon 1, Tue 0, Wed 2, Thu 1, Fri 0), down from 7 last week. Wednesday had the most.\n- **Speed:** Median time from Ready to Done was 5.2 hours, down from 6.8 hours last week.",
+      "pieces": "3623:13 3643:22 3665:7 3686:19 3708:14 3730:7 3751:10 3772:9 3794:8 3815:17 3838:18 3859:12 3882:14 3902:8 3924:10 3945:9 3967:18 3989:3 4010:10 4031:23 4053:1 4074:13 4117:26 4139:9 4160:11 4182:16 4203:9 4225:6",
+      "inputTokens": 3788,
+      "outputTokens": 596
+    }
+  ]
+}

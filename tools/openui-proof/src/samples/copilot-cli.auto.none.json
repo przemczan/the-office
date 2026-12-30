@@ -1,0 +1,16 @@
+{
+  "engine": "copilot-cli",
+  "model": "auto",
+  "format": "none",
+  "recordedOn": "2026-12-30",
+  "answers": [
+    {
+      "question": "week",
+      "model": "mai-code-2-flash",
+      "text": "This week was stronger: **20 tasks completed**, up from 15 last week. Review rejections fell to **4**, down from 7.\n\nMedian Ready-to-Done time improved from **6.8 hours to 5.2 hours**. The best days were Tuesday and Thursday, with 5 and 6 completed tasks respectively.",
+      "pieces": "6098:63 6099:175 6114:30",
+      "inputTokens": 3312,
+      "outputTokens": 109
+    }
+  ]
+}

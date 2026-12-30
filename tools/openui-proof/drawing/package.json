@@ -1,0 +1,8 @@
+{
+  "name": "@the-office/openui-proof-drawing",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@openuidev/react-lang": "1.4.3"
+  }
+}
