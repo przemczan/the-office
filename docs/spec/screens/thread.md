@@ -52,7 +52,7 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 ## The log
 
 - Rows: an avatar on the left, the name and the time over what was said, one author's neighbouring messages as one turn; the user's own avatar is gray and named "You" (another user by their name); a person's is their Avatar or initials.
-- A turn's text is Markdown: sanitised, raw HTML shown as text, an image shown only from The Office itself (another site's as a link by its alt text, [6](../6-permissions-and-safety.md#the-web-apps-pages)), headings kept out of the page's outline, a link to a Task, Initiative, Decision or Idea drawn as its chip, a link to another page of the app opened in place; every fenced code block and every quote has **Copy** (labels "Copy the code" and "Copy the quote") in its corner, and copying shows a toast; a selection copies as Markdown ([2.4.4](../2.4.4-messages.md#copy)).
+- A turn's text is Markdown: sanitised, raw HTML shown as text, an image shown only from The Office itself (another site's as a link by its alt text, [6](../6-permissions-and-safety.md#the-web-apps-pages)), headings kept out of the page's outline, a link to a Task, Initiative, Decision or Idea drawn as its chip, a link to another page of the app opened in place; every fenced code block and every quote has **Copy** (labels "Copy the code" and "Copy the quote") in its corner, and copying shows a toast; a selection copies as Markdown ([2.4.4](../2.4.4-messages.md#copy)); a `drawn` block in a person's message is a [drawn part](#drawn-parts).
 - A user's message may show, under its text: its images as thumbnails (each opens the viewer, which steps through them; one whose content no longer loads reads "Image removed"), the line "With <chip> open" for the Open page it carried, and its delivery mark.
 - Delivery marks: **Lands at the next safe point** (waiting, clock icon), **Delivered** (check), **Not delivered: the Stage ended first** (in a Stage Thread) or **Not delivered: <name> finished first**.
 - A message that sent a Handover note from a Link card reads "You · Handover note from <person>".
@@ -66,6 +66,21 @@ Covers: the Thread as the chat drawer, the Task page and the Initiative page dra
 - While the person answers: a row "<name> is working" with three dots; with Details off it adds the latest tool call, opening to the call whole.
 - With Details off and only hidden lines to show: "Tool activity is hidden. Turn on Details to see it."
 - A call whose card shows it (a Decision, a Proposal, a Link card, an Idea, the Office status) has no activity line.
+
+### Drawn parts
+
+- Each stands in its message at the message's width, with a **Copy as text** button in its head.
+- A chart has its title, **Show as a table** (then **Show as a chart**), a legend once it has more than one series, a scale and its labels.
+  - Bars are told apart by pattern as well as colour, lines by dash and marker.
+  - Figures stand on the chart where they fit; hovering a label shows them all.
+  - One too wide for the message scrolls sideways in its own box, by keyboard too.
+- A donut has a number on each slice, or beside a narrow one, and under it a numbered row for each label with its value and its percent.
+- Stat cards stand side by side as many as fit. A value over 16 characters takes a whole row, at the size of text.
+- A comparison is a table with the sides over its columns; where the message is under 640px wide, as in the chat drawer, its rows stack and each value has its side's name over it.
+- A list of Tasks is a table: each Task's chip, its state, and a Note column when any has a note.
+- Still arriving: "Drawing…".
+- One that can't be drawn: "This part couldn’t be drawn. Here is what it holds:", then its list or its code.
+- See [2.4.4](../2.4.4-messages.md#drawn-parts).
 
 ### Sessions
 

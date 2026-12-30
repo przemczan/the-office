@@ -131,6 +131,7 @@ import { carrySessionToEngine, type SessionCarrying } from "./session-carry.js";
 import { SubAgentsAndProcesses, type FollowedSession } from "./sub-agents-and-processes.js";
 import { ContextPolicySettingsService } from "./context-policy-settings.js";
 import { OfficeInstructions } from "./office-instructions.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ProjectBases } from "../ports/project-bases.js";
 import { combinedMask, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
 import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
@@ -433,6 +434,7 @@ export class StageThreads {
     private readonly promptTemplates: PromptTemplates,
     private readonly lives: LiveSessions,
     private readonly bases: ProjectBases,
+    private readonly drawnParts: DrawnPartsText,
     // Left out by test apps that don't give the Brief other modules' parts.
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
     @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
@@ -550,11 +552,16 @@ export class StageThreads {
     return this.openWork(onExperiment(request));
   }
 
-  /** The person's last words in the Thread since `since`; undefined while they wrote none. */
+  /**
+   * The person's last words in the Thread since `since`, their drawn parts as plain text; undefined
+   * while they wrote none.
+   */
   async lastWordsIn(threadId: string, since: Date): Promise<string | undefined> {
     const messages = await this.repository.messages(threadId);
-    return messages.filter((message) => message.kind === "person").findLast(({ at }) => at >= since)
-      ?.text;
+    const last = messages
+      .filter((message) => message.kind === "person")
+      .findLast(({ at }) => at >= since);
+    return last && this.drawnParts.of(last.text);
   }
 
   private async openWork(request: WorkRequest): Promise<StageThread> {

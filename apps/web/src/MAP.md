@@ -29,8 +29,8 @@
 - Every event handler reads with `safeParse` (`readEvent`); each cache update, invalidation and listener runs apart; `project.git-state-operation` refreshes its Project's operations and, with a Task id, its History by a literal key (`work.ts` imports `projects.ts`). An unreadable answer is `UnreadableAnswer`, never retried.
 - `zod-without-eval.ts` stays `main.tsx`'s first import: the CSP allows no `eval`.
 - Thread-scoped streams (Sub-agent messages, Process output) catch up by sequence (`catch-up.ts`, `useCaughtUpStream`): subscribe first, read only on `onSubscribed`, apply only after `lastSequence`. Only `subscribeToThread` gets a thread-scoped type; tests give `ThreadEventsContext` their own.
-- In code a Process is never a variable named `process`.
-- Markdown copy reads the rendered DOM: a heading out of the outline carries `data-heading`, a chip `data-markdown-href`, buttons are dropped; a new rendering must carry what the converter needs.
+- Never name a Process variable `process`.
+- Markdown copy reads the rendered DOM (`data-heading`, a chip's `data-markdown-href`, a drawn part's `data-drawn-part`; buttons dropped); a new rendering must carry them. Only `AnswerText` draws `drawn` blocks.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the pan, or the press pans. Pinch: `useViewGestures`.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
 - Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test checks): `useMotionWhenSeen` pauses them while the tab is hidden or unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
@@ -183,10 +183,10 @@
 - `inline-title-edit.tsx`: InlineTitleEdit
 - `item-card.tsx`: CardEdge, ItemCard, EmptyCard
 - `mark-colours.ts`: markLabelColour
-- `markdown-copy-blocks.tsx`: CopyableCodeBlock, CopyableQuote
+- `markdown-copy-blocks.tsx`: BlockProps, MarkdownNode, CopyableCodeBlock, codeOf, CopyableQuote, CopyBlockButton
 - `markdown-copy.ts`: CopiedMarkdown, selectionAsMarkdown, markdownOf
 - `markdown-text.fixtures.tsx`: rendered, documentOf
-- `markdown-text.tsx`: RepositoryFilePlace, MarkdownText, MarkdownDocument
+- `markdown-text.tsx`: RepositoryFilePlace, MarkdownText, AnswerText, MarkdownDocument
 - `menu-placement.ts`: Box, Size, Placement, menuPlacement
 - `more-sheet.tsx`: MoreSheet
 - `motion-when-seen.ts`: useMotionWhenSeen
@@ -436,6 +436,12 @@
 - `android-usb-words.ts`: NEEDS_WEBUSB, NEEDS_SECURE_CONTEXT, USB_DEBUGGING_HINT, ALLOW_USB_DEBUGGING, ADB_SERIAL, ANDROID_PHONE, PHONE_IN_USE, NO_SERIAL_NUMBER, NO_USB_DEBUGGING, BrowserSystem, browserSystemOf, accessDeniedWords, hex4
 - `webusb-adb.ts`: AndroidUsbOptions, androidUsbTransport
 - Tests: adb-packets.test.ts, webusb-adb.test.ts
+
+### shell/drawn-parts/
+
+- `drawn-block.tsx`: isDrawnBlock, DrawnBlock
+- `drawn-part-view.tsx`: DrawnPartView
+- Tests: drawn-block.test.tsx
 
 ### shell/files-space-picker/
 

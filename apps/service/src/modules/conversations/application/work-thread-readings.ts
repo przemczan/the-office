@@ -4,6 +4,7 @@ import { RoleCards } from "../../people/index.js";
 import type { Message } from "../domain/message.js";
 import type { Home, Thread } from "../domain/thread.js";
 import { messageInHistory } from "../domain/thread-history-words.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { historyRecordsOf, personWords } from "./history-records.js";
 
@@ -63,6 +64,7 @@ export class WorkThreadReadings {
   constructor(
     private readonly threads: ThreadRepository,
     private readonly roleCards: RoleCards,
+    private readonly drawnParts: DrawnPartsText,
   ) {}
 
   /** The Threads on it, the newest started first; none when there is no such Task or Initiative. */
@@ -96,6 +98,7 @@ export class WorkThreadReadings {
       page.map((message) => ({ thread, message })),
       this.threads,
       this.roleCards,
+      this.drawnParts,
     );
     return {
       messages: page.map((message) => {

@@ -3,7 +3,7 @@ import path from "node:path";
 import { z } from "zod";
 import { QUESTIONS } from "./questions.ts";
 
-export const SAMPLES_FOLDER = path.join(import.meta.dirname, "samples");
+const SAMPLES_FOLDER = path.join(import.meta.dirname, "samples");
 
 const answerSchema = z.object({
   question: z.string(),
@@ -23,7 +23,7 @@ const samplesSchema = z.object({
   engine: z.enum(["claude-code", "copilot-cli"]),
   /** The model asked for, or "auto" when the engine chose. */
   model: z.string(),
-  format: z.enum(["own", "openui", "none"]),
+  format: z.enum(["own", "none"]),
   /** The day its newest answer was recorded. */
   recordedOn: z.string(),
   answers: z.array(answerSchema),

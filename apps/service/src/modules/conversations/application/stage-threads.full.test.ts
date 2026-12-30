@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { MessageImages } from "./message-images.js";
 import { ThreadImages } from "./thread-images.js";
 import { beforeEach, describe, expect, it, vi, afterEach } from "vitest";
@@ -211,6 +213,7 @@ async function startOn(
       MessageImages,
       ThreadImages,
       { provide: MessageImageRules, useClass: ContractMessageImageRules },
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       sessionMemoryProvider(),
       dutiesProvider(),
       TaskThreadSetups,

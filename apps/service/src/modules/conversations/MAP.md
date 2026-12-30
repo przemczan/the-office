@@ -9,6 +9,7 @@
 - Each session's place, Brief and Office tools (`SessionPlaces`, `Briefs`, `HAND_WRITTEN_TOOL_GROUPS`, `OfficeToolRulings`, `HeldCalls`), `run_environment_check`, `change_project_settings`, `CONVERSATIONS_PROMPT_TEMPLATES`.
 - `change_project_settings` applies its sections in spec 6's order and refuses a bad publishing Pipeline before holding the call.
 - Threads a Shelf tool starts (`ToolQuestionThreads`, `threads.started_by_tool`), each ended once by `ToolQuestionEnded`.
+- A test instance's sample chat (`SampleChat`); drawn parts as text for readers that don't draw (`DrawnPartsText`).
 
 ## Talks to
 
@@ -24,15 +25,15 @@
 
 - `MessagesLogged.threadChanged`: a change altering the Thread with its log passes the stored Thread as `before` to `logMessages`, or the web only reads the log on.
 - `conversations-prompts.golden.ts` is never edited; parts render first as text (`renderedPart`, `flagField`, `optionLines`). Test apps providing `SessionPlaces`, `Briefs`, `StageThreads` or `ThreadRunner` import `ConversationsPromptTemplatesForTests`.
-- Those test apps also provide `MessageImages`, `ThreadImages`, `MessageImageRules`, `skillCommandsProvider()`, `OfficeInstructions` over `OfficeInstructionsRepositoryForTests`, bind `ConversationsSettingsForTests` and import `ScheduleModule`.
+- Those test apps also provide `DrawnPartsText`, `MessageImages`, `ThreadImages`, `MessageImageRules`, `skillCommandsProvider()`, `OfficeInstructions` over `OfficeInstructionsRepositoryForTests`, bind `ConversationsSettingsForTests` and import `ScheduleModule`.
 - `MessageImages` throws while nothing is registered: tests with some provide `MessageImagesInMemory`.
 - A session never resumes on another engine (`engine-changed` starts fresh), but a stand-in counts as its own; under `Continuation.forced` no stand-in list applies.
-- Moving a Stage session to a stand-in is only `StageThread.switchTo`/`carrySessionToEngine`, in order: end, copy, persist the move, resume; a failed resume moves it back (`moveSessionBack`).
-- `LiveSessions` owns every session life; `end` waits for `settle`: never call it inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
+- Moving a Stage session to a stand-in is only `StageThread.switchTo`/`carrySessionToEngine`: end, copy, persist the move, resume; a failed resume moves it back (`moveSessionBack`).
+- `LiveSessions`' `end` waits for `settle`: never call it inside an opening's own chain (use `endSession`). An opening checks `SessionOpening.check` after each await.
 - `StageThreads` reads a session with one reader for life; `endSession` waits for it. Stage sessions run `subAgentsInForeground`.
 - A session on an Initiative works in `ProjectBases.folder` though it reads the Initiative's branch: Claude Code keys transcripts by folder. Its Brief is read before `ready()`: `listOnInitiative` must not fetch.
-- An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder) is set in both. A Stage session never awaits `ProjectBases.refresh` (an O(Projects) git sweep): that runs on.
-- Never hand a session a missing folder: a Task without one reads checkouts (`checkoutsPlace`).
+- An Agent Stage's session starts and resumes in `StageThreads`, never through `SessionPlaces`: what a Task's session reads (the bases as a readable folder) is set in both. It never awaits `ProjectBases.refresh` (a git sweep).
+- A Task without a folder reads checkouts (`checkoutsPlace`).
 - Process output is masked by whole lines (`WholeLines`, `HELD_LINE_MS`); a Task session's text is masked in `sessionLogLines` before it is stored or sent; sessions without a Project use `NO_MASK`.
 - A running session can't change its Office tools: `ThreadRunner.answer` resumes one whose tools changed; changed duties start fresh (`duties-changed`), as an Allow changes switch does (`changes-switched`); a queued one applies in `ThreadRunner.change`/`opening` behind a sync `hasAllowChanges`.
 - Tools offered follow the Authority alone (`offeredToPerson`); instructions follow held duties (`HeldDuties`). The Caretaker's unset rows are narrowed by `CARETAKER_LEFT_OUT_AT_DEFAULT`/`CARETAKER_ONLY_AT_DEFAULT`.
@@ -53,10 +54,10 @@
 - A list row (`ThreadSummary`) reads once per page, never a Brief or log; tests count queries.
 - The controller alone reads a skill command (`messageCommand`).
 - `LiveView` rereads only when a busy state flips.
-- Metric attributes carry no ids.
+- Metrics carry no ids.
 - `sizeThreshold` goes through `readOnce`; writes through `forgettingReads`.
 - Deleting a chat Thread has the engine remove its files (`forgetSession`) before its skills folder goes; Stats and `test_targets_chats` keep rows.
-- `StageDecisions.open` with an `id` it has already opens nothing: it answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
+- `StageDecisions.open` with an `id` it has already answers that Decision and starts its Consultation if it hadn't (`walkDecisionId`). On a Task with no Thread it opens the Plans holder's (`TaskThreadSetups.planner()`) first.
 - `ConversationsEarlierRecords` claims users only where JSON null.
 - Auto mode's pass-on follows `Decision.autoMode`, not the Task's.
 - In a Thread a tool started, a hand-written Office tool not in `tool-thread-limits.ts` is refused; `app.module.test.ts` lists those allowed.
@@ -140,6 +141,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 ### adapters/http/
 
+- `contract-drawn-parts-text.ts`: ContractDrawnPartsText
 - `contract-message-image-rules.ts`: ContractMessageImageRules
 - `conversation-responses.ts`: toThreadResponse, toThreadSummaryResponse, toTaskThreadSummaryResponse, toPeopleWorkingResponse, toChatActivityResponse, CardRecords, toTaskConversationResponse, toMessageResponse, toProposalResponse, toDecisionResponse
 - `conversations-settings-office-actions.controller.ts`: ConversationsSettingsOfficeActionsController
@@ -290,6 +292,8 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `proposal-appliers.ts`: ProposalApplier, SettingProposalApplier, CreatedBugTask, BugTaskApplier, ProposalAppliers
 - `proposal-service.ts`: ProposalWaitingOnTheUser, ProposalService
 - `role-proposals.ts`: RoleProposals
+- `sample-chat-answers.ts`: SampleAnswer, RECORDED_ANSWERS, MADE_UP_ANSWERS
+- `sample-chat.ts`: SAMPLE_CHAT_TITLE, SampleChat
 - `server-mention-registry.ts`: ServerMentionRegistry
 - `session-carry.ts`: SessionCarry, CarriedSession, SessionCarrying, carrySessionToEngine
 - `session-log.ts`: SessionEvent, SessionLogger, sessionLogLines
@@ -310,6 +314,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `stage-decisions.ts`: StageQuestion, StageDecisionRequest, OpenedStageDecision, StageDecisions
 - `stage-thread-messages.ts`: StageThreadMessages
 - `stage-threads.ts`: StageSessionSettings, StageThreadRequest, StageThreadStandIn, ExperimentThreadRequest, StageSessionAhead, StageTurn, StageTurnContext, AskedDecision, StageThread, StageThreads, stageThreadTelemetry
+- `stand-in-dependencies.fixtures.ts`: madeWithStandIns
 - `sub-agents-and-processes.ts`: FollowedSession, SubAgentMessagesRead, ProcessOutputRead, SubAgentsAndProcesses, SessionFollowing
 - `task-conversations.ts`: TaskConversations
 - `task-decision-times.ts`: DecisionTimes, TaskDecisionTimes
@@ -332,7 +337,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `work-records.ts`: WorkRecordSource, TaskSubject, ProjectWork, OwnWorkCheck, WorkRecords
 - `work-thread-readings.ts`: WorkHome, WorkThread, WorkThreadMessage, WorkThreadMessages, WorkThreadReadings
 - `work-threads.ts`: InitiativeThreadWaiting, InitiativeThreadOpening, TaskThreadStarting, WorkThreads
-- Tests: android-emulator-brief.test.ts, briefs.full.test.ts, consultations.full.test.ts, consultations.test.ts, copilot-cli-test-project-check.test.ts, decision-service.test.ts, devops-proposals.full.test.ts, devops-skill-sources.full.test.ts, files-space-mention-registry.test.ts, files-space-output-mask-registry.test.ts, files-spaces-brief.test.ts, held-calls.full.test.ts, held-calls.test.ts, installed-apps-brief.test.ts, link-cards.full.test.ts, live-sessions.test.ts, live-view.full.test.ts, message-images-test-project-check.test.ts, missing-command-set-up-by-devops.full.test.ts, office-instructions.full.test.ts, office-instructions.test.ts, office-tool-rulings.full.test.ts, openai-compatible-api-test-project-check.test.ts, proposal-appliers.test.ts, proposal-service.full.test.ts, proposal-service.test.ts, server-mention-registry.test.ts, session-log.test.ts, session-memory.full.test.ts, session-start-watch.test.ts, session-telemetry.full.test.ts, shelf-tool-mention-registry.test.ts, stage-threads.full.test.ts, stage-threads.test.ts, sub-agents-and-processes.test.ts, task-decision-times.test.ts, task-tokens.test.ts, thread-history.test.ts, thread-runner.test.ts, threads-at-work.test.ts, waiting-on-the-user.full.test.ts, work-thread-readings.test.ts
+- Tests: android-emulator-brief.test.ts, briefs.full.test.ts, consultations.full.test.ts, consultations.test.ts, copilot-cli-test-project-check.test.ts, decision-service.test.ts, devops-proposals.full.test.ts, devops-skill-sources.full.test.ts, files-space-mention-registry.test.ts, files-space-output-mask-registry.test.ts, files-spaces-brief.test.ts, held-calls.full.test.ts, held-calls.test.ts, installed-apps-brief.test.ts, link-cards.full.test.ts, live-sessions.test.ts, live-view.full.test.ts, message-images-test-project-check.test.ts, missing-command-set-up-by-devops.full.test.ts, office-instructions.full.test.ts, office-instructions.test.ts, office-tool-rulings.full.test.ts, openai-compatible-api-test-project-check.test.ts, proposal-appliers.test.ts, proposal-service.full.test.ts, proposal-service.test.ts, sample-chat.test.ts, server-mention-registry.test.ts, session-log.test.ts, session-memory.full.test.ts, session-start-watch.test.ts, session-telemetry.full.test.ts, shelf-tool-mention-registry.test.ts, stage-threads.full.test.ts, stage-threads.test.ts, sub-agents-and-processes.test.ts, task-decision-times.test.ts, task-tokens.test.ts, thread-history.test.ts, thread-runner.test.ts, threads-at-work.test.ts, waiting-on-the-user.full.test.ts, work-thread-readings.test.ts
 
 ### domain/
 
@@ -417,6 +422,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `conversations-settings.ts`: ConversationsSettings
 - `database-answer-mask.ts`: DatabaseAnswerMask
 - `database-reading.ts`: ReadableColumn, ReadableTable, DatabaseRows, DatabaseQueryRefused, DatabaseQueryFailed, DatabaseQueryOutcome, ROWS_READ, DatabaseReading
+- `drawn-parts-text.ts`: DrawnPartsText
 - `files-space-mentions.ts`: MentionReader, FilesSpaceMentionSource, ThreadFilesSpaceMentions
 - `files-space-output-masks.ts`: FilesSpaceOutputMasks
 - `fire-alarm-lift-repository.ts`: FireAlarmLiftRepository

@@ -10,11 +10,12 @@
   margin-bottom: 0;
 }
 
-.markdown-text p,
-.markdown-text ul,
-.markdown-text ol,
+/* Written blocks alone: a drawn part's lists and tables are its components' own (drawn-parts.css). */
+.markdown-text p:where(:not(.drawn-part *)),
+.markdown-text ul:where(:not(.drawn-part *)),
+.markdown-text ol:where(:not(.drawn-part *)),
 .markdown-text :where(.markdown-copyable),
-.markdown-text table {
+.markdown-text table:where(:not(.drawn-part *)) {
   margin: 0 0 6px;
 }
 
@@ -35,8 +36,8 @@
   right: 4px;
 }
 
-.markdown-text ul,
-.markdown-text ol {
+.markdown-text ul:where(:not(.drawn-part *)),
+.markdown-text ol:where(:not(.drawn-part *)) {
   padding-left: 20px;
 }
 
@@ -86,12 +87,12 @@
   background: none;
 }
 
-.markdown-text table {
+.markdown-text table:where(:not(.drawn-part *)) {
   border-collapse: collapse;
 }
 
-.markdown-text th,
-.markdown-text td {
+.markdown-text th:where(:not(.drawn-part *)),
+.markdown-text td:where(:not(.drawn-part *)) {
   padding: 2px 8px;
   border: 1px solid var(--border-subtle);
   text-align: left;
@@ -195,7 +196,7 @@
 
 /* A phone: a wide table scrolls in its own box instead of the page's. */
 @media (max-width: 600px) {
-  .markdown-text table {
+  .markdown-text table:where(:not(.drawn-part *)) {
     display: block;
     max-width: 100%;
     overflow-x: auto;

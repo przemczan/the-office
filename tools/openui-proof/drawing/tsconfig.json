@@ -1,4 +1,0 @@
-{
-  "extends": "../../../packages/ui/tsconfig.json",
-  "include": ["src", "*.ts"]
-}

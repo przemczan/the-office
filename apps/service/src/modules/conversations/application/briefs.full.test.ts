@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { MessageImages } from "./message-images.js";
 import { ThreadImages } from "./thread-images.js";
 import type { INestApplication } from "@nestjs/common";
@@ -106,6 +108,7 @@ beforeAll(async () => {
       MessageImages,
       ThreadImages,
       { provide: MessageImageRules, useClass: ContractMessageImageRules },
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
     ],
   }));
   app.get(InitiativeThreadSetups).provide({
@@ -190,6 +193,47 @@ describe("Briefs", () => {
         }),
       ),
     );
+  });
+
+  it("gives a fresh session the person's drawn parts as plain text", async () => {
+    const thread = aThread({ id: randomUUID(), session: A_SESSION });
+    await repository.add(thread);
+    const text =
+      'Good.\n\n```drawn\n{"part":"stat-cards","cards":[{"label":"Tasks done","value":"20"}]}\n```';
+    const { thread: answered } = await repository.update(thread.id, (current) =>
+      logMessages(
+        current,
+        [
+          {
+            kind: "person",
+            roleKey: thread.roleKey,
+            text,
+            id: randomUUID(),
+            threadId: thread.id,
+            at: new Date(),
+          },
+          {
+            kind: "handover-note",
+            roleKey: thread.roleKey,
+            text: text.replace("Good.", "Left to do."),
+            id: randomUUID(),
+            threadId: thread.id,
+            at: new Date(),
+          },
+        ],
+        new Date(),
+      ),
+    );
+
+    const brief = await briefs.forThread(answered);
+
+    expect(brief.text).toContain("You: Good.\n\n- Tasks done: 20");
+    expect(brief.text).toContain("Left to do.\n\n- Tasks done: 20");
+    expect(brief.text).not.toContain("```drawn");
+    await expect(repository.messages(thread.id)).resolves.toMatchObject([
+      { kind: "person", text },
+      { kind: "handover-note" },
+    ]);
   });
 
   it("gives a fresh session of a Thread a tool started its question again, marked as a program's words", async () => {

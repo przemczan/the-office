@@ -18,6 +18,7 @@ import { BRIEF_TEMPLATES } from "../domain/brief-templates.js";
 import type { Message } from "../domain/message.js";
 import type { Thread } from "../domain/thread.js";
 import { toolQuestionAgain } from "../domain/tool-question.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ProjectBases } from "../ports/project-bases.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { InitiativeThreadSetups, type InitiativeThreadSetup } from "./initiative-thread-setups.js";
@@ -40,6 +41,7 @@ export class Briefs {
     private readonly images: ThreadImages,
     private readonly promptTemplates: PromptTemplates,
     private readonly knowledgeBase: KnowledgeBase,
+    private readonly drawnParts: DrawnPartsText,
   ) {}
 
   /**
@@ -197,10 +199,10 @@ export class Briefs {
   /**
    * The Thread's log a fresh session's Brief reads: up to `logBefore`, the message the session
    * answers, left out with every message after it, as the session is sent those; the whole log
-   * without it, or when no message logged has that id.
+   * without it, or when no message logged has that id. The person's drawn parts are plain text in it.
    */
   private async logOf(thread: Thread, logBefore: string | undefined): Promise<readonly Message[]> {
-    const log = await this.repository.messages(thread.id);
+    const log = this.drawnParts.inMessages(await this.repository.messages(thread.id));
     const at = logBefore === undefined ? -1 : log.findIndex(({ id }) => id === logBefore);
     return at === -1 ? log : log.slice(0, at);
   }

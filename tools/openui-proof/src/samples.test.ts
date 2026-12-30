@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ownBlocksOf } from "./own-block.ts";
+import { drawnBlocksOf } from "@the-office/contracts";
 import { mergeAnswers, piecesOf, readAllSamples, type Answer } from "./samples.ts";
 
 const samples = await readAllSamples();
@@ -27,10 +27,14 @@ test("every recorded answer streamed as its whole text", () => {
 test("every recorded block of our own draws", () => {
   const blocks = samples
     .filter(({ format }) => format === "own")
-    .flatMap(({ answers }) => answers.flatMap(({ text }) => ownBlocksOf(text)));
+    .flatMap(({ engine, model, answers }) =>
+      answers.flatMap(({ question, text }) =>
+        drawnBlocksOf(text).map((block) => ({ answer: `${engine}, ${model}, ${question}`, block })),
+      ),
+    );
   assert.notEqual(blocks.length, 0);
   assert.deepEqual(
-    blocks.filter(({ state }) => state !== "drawn"),
+    blocks.filter(({ block }) => block.state !== "drawn"),
     [],
   );
 });

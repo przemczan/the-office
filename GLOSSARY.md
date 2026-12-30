@@ -508,6 +508,14 @@ _Avoid_: Rejected, deleted, skipped, cancelled
 One continuous exchange within a conversation on a Task, an Initiative or a person's chat; a fresh Thread starts without the previous one's context. On a Task, each person has one Thread of their own, in their tab, and each Stage run has its Stage Thread, shown in the Stage history.
 _Avoid_: Session, chat (for the record), channel
 
+**Drawn part**:
+A chart, stat cards, a comparison or a list of Tasks drawn inside a person's message, from a `drawn` block in its text. Display only.
+_Avoid_: widget, generative UI, artifact, OpenUI
+
+**Sample chat**:
+The chat of recorded answers with the Caretaker that a test instance of The Office starts with, to show drawn parts without a model.
+_Avoid_: demo chat, seed data
+
 **Chat drawer**:
 The side panel on the right edge where the user talks with a person in their chat, opened from any page; it lists direct chats only. Not the conversation's drawer, which is a Task's or an Initiative's own conversation folded on a narrow page.
 _Avoid_: Chat modal, chat window, chat panel

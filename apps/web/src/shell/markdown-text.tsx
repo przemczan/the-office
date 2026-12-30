@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { filesSpaceEntryLinkOf, recordLinkOf } from "@the-office/contracts";
+import { endsInsideDrawnBlock, filesSpaceEntryLinkOf, recordLinkOf } from "@the-office/contracts";
 import {
   createContext,
   useContext,
@@ -11,7 +11,8 @@ import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { FilesSpaceMention } from "./files-space-mention.tsx";
-import { CopyableCodeBlock, CopyableQuote } from "./markdown-copy-blocks.tsx";
+import { DrawnBlock, isDrawnBlock } from "./drawn-parts/drawn-block.tsx";
+import { CopyableCodeBlock, CopyableQuote, type BlockProps } from "./markdown-copy-blocks.tsx";
 import { selectionAsMarkdown } from "./markdown-copy.ts";
 import "./markdown-text.css";
 import { RecordMention } from "./record-mention.tsx";
@@ -213,6 +214,36 @@ const MESSAGE_COMPONENTS: Components = {
   blockquote: CopyableQuote,
 };
 
+/** Where the block still arriving ends in the answer's text; undefined once the answer is whole. */
+const ArrivingBlockEndContext = createContext<number | undefined>(undefined);
+
+/** A part that can't be drawn, in words, under the message's own rules for links and images. */
+function UndrawnText({ text }: { readonly text: string }): ReactNode {
+  return (
+    <Markdown remarkPlugins={MESSAGE_PLUGINS} components={MESSAGE_COMPONENTS}>
+      {text}
+    </Markdown>
+  );
+}
+
+/** A code block of a person's answer, drawn when it holds a drawn part (spec §2.4.4). */
+function AnswerBlock(props: BlockProps): ReactNode {
+  const { node } = props;
+  const arrivingEnd = useContext(ArrivingBlockEndContext);
+  if (node === undefined || !isDrawnBlock(node)) return <CopyableCodeBlock {...props} />;
+  const end = node.position?.end.offset ?? 0;
+  return (
+    <DrawnBlock
+      node={node}
+      arriving={arrivingEnd !== undefined && end >= arrivingEnd}
+      asCode={<CopyableCodeBlock {...props} />}
+      Text={UndrawnText}
+    />
+  );
+}
+
+const ANSWER_COMPONENTS: Components = { ...MESSAGE_COMPONENTS, pre: AnswerBlock };
+
 const DOCUMENT_PLUGINS = [remarkGfm];
 
 const DOCUMENT_COMPONENTS: Components = {
@@ -255,6 +286,29 @@ export function MarkdownText({
   ) : (
     <div className="markdown-text" onCopy={copiedAsMarkdown}>
       {markdown}
+    </div>
+  );
+}
+
+/**
+ * A person's answer: `MarkdownText` with its drawn parts drawn. While it is `arriving`, a drawn
+ * block it stops inside shows as being drawn.
+ */
+export function AnswerText({
+  text,
+  arriving,
+}: {
+  readonly text: string;
+  readonly arriving: boolean;
+}): ReactNode {
+  const arrivingEnd = arriving && endsInsideDrawnBlock(text) ? text.trimEnd().length : undefined;
+  return (
+    <div className="markdown-text" onCopy={copiedAsMarkdown}>
+      <ArrivingBlockEndContext value={arrivingEnd}>
+        <Markdown remarkPlugins={MESSAGE_PLUGINS} components={ANSWER_COMPONENTS}>
+          {text}
+        </Markdown>
+      </ArrivingBlockEndContext>
     </div>
   );
 }

@@ -3,20 +3,24 @@ import type { ReactNode } from "react";
 import type { ExtraProps } from "react-markdown";
 import { useCopyText } from "./copy-text.ts";
 
-type BlockProps = { readonly children?: ReactNode } & ExtraProps;
-type MarkdownNode = NonNullable<ExtraProps["node"]>;
+export type BlockProps = { readonly children?: ReactNode } & ExtraProps;
+export type MarkdownNode = NonNullable<ExtraProps["node"]>;
 type MarkdownContent = MarkdownNode["children"][number];
 
 /** A fenced code block, with Copy for its code as written. */
 export function CopyableCodeBlock({ children, node }: BlockProps): ReactNode {
-  // The Markdown keeps the newline that ends the fence's last line; the code doesn't hold it.
-  const code = node === undefined ? "" : textOf(node).replace(/\n$/, "");
+  const code = node === undefined ? "" : codeOf(node);
   return (
     <div className="markdown-copyable">
       <pre>{children}</pre>
       <CopyBlockButton text={code} label="Copy the code" />
     </div>
   );
+}
+
+/** A code block's code. The Markdown keeps the newline that ends its last line; the code doesn't. */
+export function codeOf(node: MarkdownNode): string {
+  return textOf(node).replace(/\n$/, "");
 }
 
 /** A quote, with Copy for its words, its paragraphs a blank line apart. */
@@ -30,7 +34,7 @@ export function CopyableQuote({ children, node }: BlockProps): ReactNode {
   );
 }
 
-function CopyBlockButton({
+export function CopyBlockButton({
   text,
   label,
 }: {

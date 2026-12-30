@@ -41,7 +41,7 @@ the-office's Hosted test target ([spec §2.12](spec/2.12-test-instances.md)) is 
 - **Port variable:** `OFFICE_PORT`, which The Office sets to the target's port;
 - **Variables:** `OFFICE_HOST=0.0.0.0`, `OFFICE_DATA_DIR=/tmp/office-data`, `OTEL_SDK_DISABLED=true` and `DATABASE_URL=postgres://office:office@postgres:5432/the_office`, the compose file's throwaway Postgres, which the service migrates as it starts.
 
-The Office sets `OFFICE_TEST_INSTANCE=true` in it, which makes the service refuse pushing, pull requests, merging and engine sessions, and the launcher give the service no update folder and act on no request, so the instance refuses Update and Restart and never touches its checkout. It starts as a fresh install: nothing of the real Office is copied in, and its log shows the setup token for its own first user ([First run](#first-run-the-setup-token)). Stopping it removes its containers, which ends the launcher and the service with them.
+The Office sets `OFFICE_TEST_INSTANCE=true` in it, which makes the service refuse pushing, pull requests, merging and engine sessions, and the launcher give the service no update folder and act on no request, so the instance refuses Update and Restart and never touches its checkout. It starts as a fresh install, but for a sample chat of recorded answers with the Caretaker ([spec §2.12](spec/2.12-test-instances.md#the-sample-chat)): nothing of the real Office is copied in, and its log shows the setup token for its own first user ([First run](#first-run-the-setup-token)). Stopping it removes its containers, which ends the launcher and the service with them.
 
 ## An example systemd unit
 

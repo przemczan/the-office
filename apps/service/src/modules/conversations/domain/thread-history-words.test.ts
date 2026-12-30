@@ -1,3 +1,4 @@
+import { drawnPartsAsText } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { oneOptionAnswer } from "./decision.js";
 import { aDecision, THREE_QUESTIONS } from "./decision.fixtures.js";
@@ -38,6 +39,7 @@ const RECORDS: HistoryRecords = {
     ({ developer: "Jim, the Developer", caretaker: "Jan, the Caretaker" })[roleKey] ?? roleKey,
   decision: (id) => [decision, form].find((one) => one.id === id),
   proposal: (id) => (id === proposal.id ? proposal : undefined),
+  withoutDrawnParts: drawnPartsAsText,
 };
 
 let counter = 0;
@@ -118,6 +120,21 @@ describe("messageInHistory", () => {
       speaker: "The Office",
       text: "Claude Code's 5-hour window is used up until 2026-11-13 14:00 UTC.",
     });
+  });
+
+  it("gives an Agent's drawn parts as plain text, and a user's words as written", () => {
+    const text = '```drawn\n{"part":"stat-cards","cards":[{"label":"Done","value":"20"}]}\n```';
+    const drafts: MessageDraft[] = [
+      { kind: "person", roleKey: "developer", text },
+      { kind: "handover-note", roleKey: "developer", text },
+      { kind: "user", text, delivery: "delivered", writtenBy: ANN_LEE },
+    ];
+
+    expect(drafts.map((draft) => words(aMessage("a", "06T09:02:45", draft)).text)).toEqual([
+      "- Done: 20",
+      "Handover note: - Done: 20",
+      text,
+    ]);
   });
 
   it("shows tool activity as its one-line summary", () => {

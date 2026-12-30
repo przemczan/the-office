@@ -5,6 +5,7 @@ import type { Brief } from "../domain/brief.js";
 import { CONVERSATIONS_PROMPT_TEMPLATES } from "../domain/conversations-prompt-templates.js";
 import { BriefAndroidEmulatorRegistry } from "./brief-android-emulator-registry.js";
 import { StageThreads } from "./stage-threads.js";
+import { madeWithStandIns } from "./stand-in-dependencies.fixtures.js";
 
 const PROMPTS = defaultPromptTexts(CONVERSATIONS_PROMPT_TEMPLATES);
 const BRIEF: Brief = { text: "## The Task\n\nExport the report.", tokens: 10 };
@@ -14,12 +15,8 @@ async function stageBrief(
   authority: AuthorityInEffect = authorityInEffect("developer", {}),
   run: "anything" | "project-commands" = "anything",
 ): Promise<Brief> {
-  const threads = Reflect.construct(StageThreads, [
-    ...Array.from({ length: 21 }, () => ({})),
-    undefined,
-    undefined,
-    undefined,
-    registry,
+  const threads = madeWithStandIns(StageThreads, [
+    [BriefAndroidEmulatorRegistry, registry],
   ]) as unknown as {
     withOtherModulesParts(
       prompts: typeof PROMPTS,

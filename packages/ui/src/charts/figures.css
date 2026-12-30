@@ -1,0 +1,407 @@
+/* Charts of plain figures: bars and lines over labels, and a ring of shares. */
+.figures-chart,
+.shares-chart {
+  min-width: 0;
+  color: var(--fg-1);
+}
+
+.figures-chart .chart-block-words,
+.shares-chart .chart-block-words {
+  flex-basis: 120px;
+  overflow-wrap: anywhere;
+}
+
+.figures-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-2);
+  list-style: none;
+}
+
+.figures-legend li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.figures-legend li > :last-child {
+  min-width: 0;
+}
+
+.figures-plot {
+  display: flex;
+  min-width: 0;
+  font: 400 11px/16px var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.figures-axis {
+  position: relative;
+  flex: none;
+}
+
+.figures-axis span {
+  position: absolute;
+  right: 8px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.figures-scroller {
+  flex: 1;
+  min-width: 0;
+  overflow: auto hidden;
+}
+
+.figures-scroller:focus-visible,
+.chart-table:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.figures-area {
+  position: relative;
+}
+
+.figures-grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--chart-grid);
+}
+
+.figures-grid.zero {
+  background: var(--chart-axis);
+}
+
+.figures-bar {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+/* The hatching stands for figures here, not for what is left over, so it is as plain as the others. */
+.figures-chart .chart-look-hatched,
+.figures-tooltip .chart-look-hatched,
+.shares-chart .chart-look-hatched {
+  border-color: var(--fg-3);
+  background: repeating-linear-gradient(45deg, var(--fg-3) 0 1.5px, var(--surface) 1.5px 6px);
+}
+
+.figures-area > svg {
+  position: absolute;
+  inset: 0;
+}
+
+.figures-figure {
+  position: absolute;
+  color: var(--fg-1);
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 2px var(--surface),
+    0 0 3px var(--surface);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* A figure on a pattern stands on a plate of its own. */
+.figures-figure.on-bar {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.figures-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.figures-column > .tooltip-trigger,
+.figures-column i {
+  display: block;
+  height: 100%;
+}
+
+.figures-column:hover {
+  background: color-mix(in oklab, var(--fg-1) 6%, transparent);
+}
+
+.figures-tooltip,
+.figures-tooltip > span {
+  display: flex;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.figures-tooltip {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.figures-tooltip > span {
+  align-items: baseline;
+}
+
+.figures-tooltip > span > :last-child {
+  min-width: 0;
+}
+
+/* Each label's place is its margin, so all share one grid cell and the longest gives the height. */
+.figures-labels {
+  display: grid;
+  padding-top: 4px;
+}
+
+.figures-labels span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figures-labels.all span {
+  display: -webkit-box;
+  max-height: 32px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.figures-line {
+  --figures-line: var(--chart-2);
+}
+
+.figures-line-1 {
+  --figures-line: var(--chart-3);
+  --figures-dashes: 7 4;
+}
+
+.figures-line-2 {
+  --figures-line: var(--chart-5);
+  --figures-dashes: 2 3;
+}
+
+.figures-line-3 {
+  --figures-line: var(--fg-2);
+  --figures-dashes: 10 3 2 3;
+}
+
+.figures-line-4 {
+  --figures-line: var(--chart-1);
+  --figures-dashes: 14 4;
+}
+
+.figures-line-5 {
+  --figures-line: var(--fg-1);
+  --figures-dashes: 5 2 1 2 1 2;
+}
+
+.figures-line-path {
+  fill: none;
+  stroke: var(--figures-line);
+  stroke-width: 2;
+  stroke-dasharray: var(--figures-dashes, none);
+  stroke-linejoin: round;
+}
+
+.figures-line-marker {
+  fill: var(--figures-line);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+
+.figures-line-swatch {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.shares-chart-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.shares-ring {
+  position: relative;
+  flex: none;
+  width: 200px;
+  height: 200px;
+}
+
+.shares-slice {
+  position: absolute;
+  inset: 0;
+}
+
+.shares-slice > .tooltip-trigger,
+.shares-slice i {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+
+.shares-ring > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.shares-ring-edge {
+  fill: none;
+  stroke: var(--fg-2);
+}
+
+.shares-ring-empty {
+  fill: var(--chart-track);
+  stroke: var(--fg-2);
+}
+
+.shares-ring circle {
+  fill: var(--surface);
+}
+
+.shares-ring text {
+  fill: var(--fg-1);
+  font: 600 11px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.shares-legend {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: var(--type-body-sm);
+  list-style: none;
+}
+
+.shares-legend li {
+  display: grid;
+  grid-template-columns: 2ch 16px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.shares-legend-number {
+  font-weight: 600;
+  text-align: right;
+}
+
+.shares-legend-label {
+  overflow-wrap: anywhere;
+}
+
+.shares-legend-figures {
+  text-align: right;
+}
+
+.shares-legend-number,
+.shares-legend-figures {
+  font-variant-numeric: tabular-nums;
+}
+
+.shares-legend-figures span {
+  display: inline-block;
+  min-width: 5ch;
+  color: var(--fg-2);
+}
+
+.chart-table {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.chart-table table {
+  width: 100%;
+  border-spacing: 0;
+  font: var(--type-body-sm);
+  color: var(--fg-1);
+}
+
+.chart-table th,
+.chart-table td {
+  min-width: 72px;
+  max-width: 240px;
+  padding: 6px 12px 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: right;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.chart-table thead th {
+  font-weight: 500;
+  color: var(--fg-2);
+  vertical-align: bottom;
+}
+
+.chart-table th:first-child {
+  min-width: 96px;
+  text-align: left;
+}
+
+.chart-table td {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+/* Forced colours drop the fills that tell bars and slices apart, so these keep them, each with an
+   edge in the system's text colour. */
+@media (forced-colors: active) {
+  .figures-bar,
+  .shares-slice i,
+  .figures-chart .chart-swatch,
+  .figures-tooltip .chart-swatch,
+  .shares-chart .chart-swatch {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+
+  .figures-grid {
+    border-top: 1px dotted GrayText;
+    background: none;
+  }
+
+  .figures-grid.zero {
+    border-top: 1px solid CanvasText;
+  }
+
+  .figures-line {
+    --figures-line: CanvasText;
+  }
+
+  .shares-ring-edge,
+  .shares-ring-empty {
+    stroke: CanvasText;
+  }
+
+  .figures-line-marker {
+    stroke: Canvas;
+  }
+
+  .shares-ring circle {
+    fill: Canvas;
+  }
+}

@@ -4,6 +4,7 @@ import type { Decision } from "../domain/decision.js";
 import type { Message } from "../domain/message.js";
 import type { Proposal } from "../domain/proposal.js";
 import type { HistoryRecords } from "../domain/thread-history-words.js";
+import type { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import type { LoggedMessage, ThreadRepository } from "../ports/thread-repository.js";
 
 /** What the messages' words name: each person, Decision and Proposal, read once. */
@@ -11,6 +12,7 @@ export async function historyRecordsOf(
   logged: readonly LoggedMessage[],
   threads: ThreadRepository,
   roleCards: RoleCards,
+  drawnParts: DrawnPartsText,
 ): Promise<HistoryRecords> {
   const messages = logged.map(({ message }) => message);
   const decisions = new Map(
@@ -32,6 +34,7 @@ export async function historyRecordsOf(
     person: (roleKey) => people.get(roleKey) ?? roleKey,
     decision: (id): Decision | undefined => decisions.get(id),
     proposal: (id): Proposal | undefined => proposals.get(id),
+    withoutDrawnParts: (markdown) => drawnParts.of(markdown),
   };
 }
 

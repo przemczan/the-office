@@ -1,14 +1,20 @@
-import { fencesOf } from "./fences.ts";
-import { partSchema, type Part } from "./parts.ts";
+import { DRAWN_BLOCK } from "@the-office/contracts";
 
-/** The language of a fenced block that holds one drawn part as JSON: the simpler alternative. */
-export const OWN_BLOCK = "drawn";
-
+/** What a session is told about our own block, whose format is in packages/contracts. */
 export const OWN_BLOCK_INSTRUCTIONS = `## Drawn parts
 
-Your answer is Markdown. Where figures or a list of Tasks read better drawn, add a fenced block with the language \`${OWN_BLOCK}\` holding one JSON object. An answer can hold several blocks, with Markdown around them. Answer in Markdown alone when nothing is worth drawing.
+Your answer is Markdown, and the chat draws charts, cards, comparisons and lists of Tasks inside it. To draw one, write a fenced block with the language \`${DRAWN_BLOCK}\` holding one JSON object.
 
-One of these, by its "part"; a field marked ? can be left out:
+Before you answer, check what the answer holds. You MUST draw it when it holds any of these:
+
+- the same figure for 3 or more days, Projects, Stages or other things: a chart;
+- 2 to 4 things or periods measured on the same points, such as this month and last month: a comparison;
+- 2 or more Tasks: a list of Tasks;
+- 2 or more headline figures that fit none of the above: stat cards.
+
+Never write these as a bulleted list, a numbered list, a Markdown table or a run of figures in a sentence: the block takes their place. A short answer still gets its block. Answer in words alone only when none of these is in it, such as when explaining how something works.
+
+The object is one of these, by its "part"; a field marked ? can be left out:
 
 - Chart: {"part":"chart","kind":"bar"|"stacked-bar"|"line"|"donut","title":string,"labels":string[],"series":[{"name":string,"values":number[]}]}. Each series has one number per label; a donut has one series. At most 31 labels and 6 series.
 - Stat cards, up to 6 headline figures: {"part":"stat-cards","cards":[{"label":string,"value":string,"note"?:string}]}
@@ -18,38 +24,13 @@ One of these, by its "part"; a field marked ? can be left out:
 Rules:
 - Strict JSON: double quotes, no comments, no trailing commas.
 - Use only figures you were given or worked out from them.
-- Don't repeat in words everything a block shows; add a sentence with what it means.
+- Around the block, write only a sentence or two with what it means; don't repeat what it shows. An answer can hold several blocks.
 
 Example:
 
 Most Tasks were done on Tuesday.
 
-\`\`\`${OWN_BLOCK}
+\`\`\`${DRAWN_BLOCK}
 {"part":"chart","kind":"bar","title":"Tasks done","labels":["Mon","Tue"],"series":[{"name":"Done","values":[2,5]}]}
 \`\`\`
 `;
-
-export type OwnBlock =
-  | { readonly state: "drawn"; readonly part: Part }
-  | { readonly state: "streaming" }
-  | { readonly state: "wrong"; readonly why: string };
-
-export function readOwnBlock(code: string): OwnBlock {
-  let json: unknown;
-  try {
-    json = JSON.parse(code);
-  } catch (error) {
-    return { state: "wrong", why: `not JSON: ${String(error)}` };
-  }
-  const read = partSchema.safeParse(json);
-  if (read.success) return { state: "drawn", part: read.data };
-  const issues = read.error.issues.map(({ path, message }) => `${path.join(".")}: ${message}`);
-  return { state: "wrong", why: issues.join("; ") };
-}
-
-/** Every block of an answer in our own format. */
-export function ownBlocksOf(answer: string): OwnBlock[] {
-  return fencesOf(answer)
-    .filter(({ language }) => language === OWN_BLOCK)
-    .map(({ code, closed }) => (closed ? readOwnBlock(code) : { state: "streaming" }));
-}

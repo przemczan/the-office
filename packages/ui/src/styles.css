@@ -39,6 +39,7 @@
 @import "./tooltip.css";
 @import "./popover.css";
 @import "./charts/charts.css";
+@import "./charts/figures.css";
 
 /* The design system's endless animations (Skeleton's shimmer, Button's loading spinner) are inline
    styles it keeps as they are; an !important beats them, so they pause with the rest while the

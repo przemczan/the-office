@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultPromptTexts } from "../../prompt-templates/index.js";
+import { defaultPromptTexts, PromptTemplates } from "../../prompt-templates/index.js";
 import { authorityInEffect, type AuthorityInEffect } from "../../people/index.js";
 import type { Brief } from "../domain/brief.js";
 import { CONVERSATIONS_PROMPT_TEMPLATES } from "../domain/conversations-prompt-templates.js";
@@ -8,6 +8,7 @@ import type { BriefWork } from "../ports/brief-work.js";
 import { BriefFilesSpaceRegistry } from "./brief-files-space-registry.js";
 import { SessionPlaces } from "./session-places.js";
 import { StageThreads } from "./stage-threads.js";
+import { madeWithStandIns } from "./stand-in-dependencies.fixtures.js";
 
 const PROMPTS = defaultPromptTexts(CONVERSATIONS_PROMPT_TEMPLATES);
 const BRIEF: Brief = { text: "## The Task\n\nExport the report.", tokens: 10 };
@@ -29,17 +30,10 @@ function registryAsked(): { registry: BriefFilesSpaceRegistry; asked: (BriefWork
   return { registry, asked };
 }
 
-/** `type` made with stand-ins for its dependencies, the Files spaces registry last. */
-function constructed<T>(type: abstract new (...args: never[]) => T, args: readonly unknown[]): T {
-  return Reflect.construct(type, args) as T;
-}
-
-function sessionPlaces(registry: BriefFilesSpaceRegistry | undefined) {
-  const places = constructed(SessionPlaces, [
-    ...Array.from({ length: 10 }, () => ({})),
-    { textsOf: () => Promise.resolve(PROMPTS) },
-    ...Array.from({ length: 4 }, () => ({})),
-    registry,
+function sessionPlaces(registry: BriefFilesSpaceRegistry) {
+  const places = madeWithStandIns(SessionPlaces, [
+    [PromptTemplates, { textsOf: () => Promise.resolve(PROMPTS) }],
+    [BriefFilesSpaceRegistry, registry],
   ]);
   return places as unknown as {
     briefWithFilesSpaces(thread: unknown, brief: Brief, tools: readonly string[]): Promise<Brief>;
@@ -100,7 +94,7 @@ describe("the Files spaces in a person's Brief", () => {
 });
 
 function stageThreads(registry: BriefFilesSpaceRegistry) {
-  const threads = constructed(StageThreads, [...Array.from({ length: 21 }, () => ({})), registry]);
+  const threads = madeWithStandIns(StageThreads, [[BriefFilesSpaceRegistry, registry]]);
   return threads as unknown as {
     withFilesSpaces(
       prompts: typeof PROMPTS,

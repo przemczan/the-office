@@ -1,6 +1,8 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { MessageImages } from "./message-images.js";
 import { ThreadImages } from "./thread-images.js";
 import { MessageImagesInMemory } from "./message-images.fixtures.js";
@@ -259,6 +261,7 @@ async function startOn(
       MessageImages,
       ThreadImages,
       { provide: MessageImageRules, useClass: ContractMessageImageRules },
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       sessionMemoryProvider(),
       dutiesProvider(),
       TaskThreadSetups,
@@ -773,7 +776,12 @@ describe("an Experiment's tries", () => {
     await startWith(
       started(...aTurn(undefined, "Cached the fixtures.")),
       resumed(...aTurn(undefined, "Ran them in parallel.")),
-      started(...aTurn(undefined, "Looked somewhere else.")),
+      started(
+        ...aTurn(
+          undefined,
+          'Looked.\n\n```drawn\n{"part":"stat-cards","cards":[{"label":"Seconds","value":"41"}]}\n```',
+        ),
+      ),
     );
     const ada = aPerson("Ada");
     const card = people.get(ada);
@@ -799,7 +807,7 @@ describe("an Experiment's tries", () => {
       state: "waiting",
       stageThread: true,
     });
-    expect(await stageThreads.lastWordsIn(first.threadId, began)).toBe("Looked somewhere else.");
+    expect(await stageThreads.lastWordsIn(first.threadId, began)).toBe("Looked.\n\n- Seconds: 41");
     expect(await stageThreads.lastWordsIn(first.threadId, new Date(Date.now() + 1_000))).toBe(
       undefined,
     );

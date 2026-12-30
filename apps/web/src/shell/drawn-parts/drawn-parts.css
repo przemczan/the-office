@@ -1,0 +1,68 @@
+/* The drawn parts of an answer (spec §2.4.4), at the width of the message they are in. */
+.markdown-text .drawn-part {
+  min-width: 0;
+  margin: 8px 0 12px;
+}
+
+/* Its Copy button stands in the part's own head rather than over its corner. */
+.markdown-text .drawn-part .markdown-copy {
+  position: static;
+}
+
+.drawn-figure {
+  margin: 0;
+}
+
+.drawn-figure figcaption {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font: var(--type-card-title);
+  color: var(--fg-1);
+}
+
+.drawn-figure figcaption span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The rows of DataTable stack below this width: each side keeps its column down the rows. */
+@container (width < 640px) {
+  .drawn-comparison td:not(:first-child) {
+    width: max(88px, calc((100% - 36px) / var(--sides)));
+  }
+}
+
+.drawn-stat-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+/* Stat cards have no title, so their Copy has a line of its own. */
+.drawn-stat-copy {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A model writes words here as well as figures, so the value wraps, at a size that fits a card. */
+.drawn-stat-value {
+  display: block;
+  font: var(--type-metric-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.drawn-stat-value.long {
+  font: var(--type-body);
+  letter-spacing: normal;
+}
+
+.markdown-text .drawn-part-arriving,
+.markdown-text .drawn-part-note {
+  color: var(--fg-3);
+  font: var(--type-body-sm);
+}

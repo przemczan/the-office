@@ -5,7 +5,7 @@
  *   npm run ask --workspace @the-office/openui-proof -- --engine claude-code --format own \
  *     [--model claude-haiku-5-5] [--questions week,waiting]
  */
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -35,7 +35,6 @@ const ENGINES: Record<Samples["engine"], (asked: Asked, folder: string) => Promi
 
 const INSTRUCTIONS: Record<Samples["format"], () => Promise<string>> = {
   own: async () => OWN_BLOCK_INSTRUCTIONS,
-  openui: () => readFile(path.join(import.meta.dirname, "openui-instructions.md"), "utf8"),
   none: async () => "",
 };
 

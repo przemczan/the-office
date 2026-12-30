@@ -1,6 +1,8 @@
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { MessageImages } from "./message-images.js";
 import { ThreadImages } from "./thread-images.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
@@ -193,6 +195,7 @@ async function startWith(...scripts: SessionScript[]): Promise<void> {
       MessageImages,
       ThreadImages,
       { provide: MessageImageRules, useClass: ContractMessageImageRules },
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       sessionMemoryProvider(),
       // People's own reads the Roles hired here, none under the Office Manager's fixed key.
       dutiesProvider(),

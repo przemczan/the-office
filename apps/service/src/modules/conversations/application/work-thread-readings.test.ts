@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { MCP_TOOL_DEFAULT_STAND_IN } from "../../people/index.fixtures.js";
 import { RoleCards, sessionRole } from "../../people/index.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-repository.js";
 import type { MessageDraft } from "../domain/message.js";
 import { aProposedCard } from "../domain/proposal.fixtures.js";
@@ -11,6 +12,7 @@ import { logMessages } from "../domain/thread-changes.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import type { Home, Thread } from "../domain/thread.js";
 import { ANN_LEE } from "../domain/user.fixtures.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { WorkThreadReadings } from "./work-thread-readings.js";
 
@@ -27,6 +29,7 @@ beforeAll(async () => {
     database: true,
     providers: [
       WorkThreadReadings,
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       { provide: ThreadRepository, useClass: PostgresThreadRepository },
       {
         provide: RoleCards,

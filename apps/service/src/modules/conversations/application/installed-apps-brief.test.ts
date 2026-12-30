@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { authorityInEffect, type AuthorityInEffect } from "../../people/index.js";
-import { defaultPromptTexts } from "../../prompt-templates/index.js";
+import { defaultPromptTexts, PromptTemplates } from "../../prompt-templates/index.js";
 import type { Brief, BriefRoutine } from "../domain/brief.js";
 import { CONVERSATIONS_PROMPT_TEMPLATES } from "../domain/conversations-prompt-templates.js";
 import { aThread } from "../domain/thread.fixtures.js";
@@ -10,6 +10,7 @@ import { BriefInstalledAppRegistry } from "./brief-installed-app-registry.js";
 import { BriefRoutineRegistry } from "./brief-routine-registry.js";
 import { SessionPlaces } from "./session-places.js";
 import { StageThreads } from "./stage-threads.js";
+import { madeWithStandIns } from "./stand-in-dependencies.fixtures.js";
 
 const PROMPTS = defaultPromptTexts(CONVERSATIONS_PROMPT_TEMPLATES);
 const BRIEF: Brief = { text: "## The Task\n\nExport the report.", tokens: 10 };
@@ -37,18 +38,10 @@ function registryAsked(apps = [APP]) {
   return { registry, asked };
 }
 
-/** `type` made with stand-ins for its dependencies, the Brief's registries last. */
-function constructed<T>(type: abstract new (...args: never[]) => T, args: readonly unknown[]): T {
-  return Reflect.construct(type, args) as T;
-}
-
 function sessionPlaces(registry: BriefInstalledAppRegistry) {
-  const places = constructed(SessionPlaces, [
-    ...Array.from({ length: 10 }, () => ({})),
-    { textsOf: () => Promise.resolve(PROMPTS) },
-    ...Array.from({ length: 4 }, () => ({})),
-    undefined,
-    registry,
+  const places = madeWithStandIns(SessionPlaces, [
+    [PromptTemplates, { textsOf: () => Promise.resolve(PROMPTS) }],
+    [BriefInstalledAppRegistry, registry],
   ]);
   return places as unknown as {
     briefWithInstalledApps(thread: unknown, brief: Brief, tools: readonly string[]): Promise<Brief>;
@@ -104,11 +97,10 @@ describe("the Installed apps in a person's Brief", () => {
 function stageThreads(registry: BriefInstalledAppRegistry, routines = new BriefRoutineRegistry()) {
   const filesSpaces = new BriefFilesSpaceRegistry();
   filesSpaces.register({ forWork: () => Promise.resolve({ filesSpaces: [], workPlaces: [] }) });
-  const threads = constructed(StageThreads, [
-    ...Array.from({ length: 21 }, () => ({})),
-    filesSpaces,
-    registry,
-    routines,
+  const threads = madeWithStandIns(StageThreads, [
+    [BriefFilesSpaceRegistry, filesSpaces],
+    [BriefInstalledAppRegistry, registry],
+    [BriefRoutineRegistry, routines],
   ]);
   return threads as unknown as {
     withOtherModulesParts(

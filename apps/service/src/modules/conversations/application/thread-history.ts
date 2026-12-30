@@ -8,6 +8,7 @@ import {
   type HistoryRecords,
 } from "../domain/thread-history-words.js";
 import { startedByToolWords } from "../domain/tool-question.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ProjectRecordSource } from "../ports/project-record-source.js";
 import { ThreadRepository, type LoggedMessage } from "../ports/thread-repository.js";
 import { historyRecordsOf, personWords } from "./history-records.js";
@@ -66,6 +67,7 @@ export class ThreadHistory {
     private readonly roleCards: RoleCards,
     private readonly work: WorkRecords,
     private readonly projects: ProjectRecordSource,
+    private readonly drawnParts: DrawnPartsText,
   ) {}
 
   async read(query: ThreadHistoryQuery): Promise<string> {
@@ -82,7 +84,7 @@ export class ThreadHistory {
       roleKey: asked.roleKey,
       homes: asked.homes,
     });
-    const records = await historyRecordsOf(logged, this.threads, this.roleCards);
+    const records = await historyRecordsOf(logged, this.threads, this.roleCards, this.drawnParts);
     const search = given(query.search)?.toLowerCase();
     const messages = logged
       .map(({ message }) => messageInHistory(message, records))
@@ -110,7 +112,7 @@ export class ThreadHistory {
   async ofStageRun(window: StageRunWindow, limit: number): Promise<string> {
     const { taskId, threadId, from, to } = window;
     const logged = await this.threads.loggedIn({ from, to, threadId });
-    const records = await historyRecordsOf(logged, this.threads, this.roleCards);
+    const records = await historyRecordsOf(logged, this.threads, this.roleCards, this.drawnParts);
     return threadHistoryWords(
       {
         from,

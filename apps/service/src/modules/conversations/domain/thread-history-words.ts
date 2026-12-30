@@ -34,6 +34,8 @@ export interface HistoryRecords {
   person(roleKey: string): string;
   decision(id: string): Decision | undefined;
   proposal(id: string): Proposal | undefined;
+  /** An Agent's Markdown with its drawn parts as plain text. */
+  withoutDrawnParts(markdown: string): string;
 }
 
 /** A message as `read_threads` gives it: when, who, and what in a line or a few. */
@@ -75,9 +77,15 @@ function speakerAndText(
     case "user":
       return { speaker: userWords(message.writtenBy), text: message.text };
     case "person":
-      return { speaker: records.person(message.roleKey), text: message.text };
+      return {
+        speaker: records.person(message.roleKey),
+        text: records.withoutDrawnParts(message.text),
+      };
     case "handover-note":
-      return { speaker: records.person(message.roleKey), text: `Handover note: ${message.text}` };
+      return {
+        speaker: records.person(message.roleKey),
+        text: `Handover note: ${records.withoutDrawnParts(message.text)}`,
+      };
     case "tool-activity":
       return {
         speaker: records.person(message.roleKey),

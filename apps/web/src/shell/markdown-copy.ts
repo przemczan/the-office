@@ -1,3 +1,4 @@
+import type { DrawnPartWords } from "@the-office/contracts";
 import { fromDom } from "hast-util-from-dom";
 import { toMdast } from "hast-util-to-mdast";
 import { gfmToMarkdown } from "mdast-util-gfm";
@@ -82,10 +83,14 @@ function withAncestors(range: Range, root: Element): Node {
 
 /**
  * The rendered view made plain HTML again: no Copy buttons, a heading kept out of the outline back
- * as its heading, and a record's chip as a plain link to its page.
+ * as its heading, a record's chip as a plain link to its page, and a drawn part as its words.
  */
 function prepared(container: Element): void {
   const document = container.ownerDocument;
+  for (const drawn of container.querySelectorAll<HTMLElement>("[data-drawn-part]")) {
+    const words = JSON.parse(drawn.dataset.drawnPart ?? "") as DrawnPartWords;
+    drawn.replaceWith(...drawnPartNodes(document, words));
+  }
   for (const button of container.querySelectorAll(".markdown-copy, button")) button.remove();
   for (const heading of container.querySelectorAll<HTMLElement>("p[data-heading]")) {
     const level = Number(heading.dataset.heading);
@@ -100,6 +105,26 @@ function prepared(container: Element): void {
     link.textContent = linkWordsOf(chip);
     chip.replaceWith(link);
   }
+}
+
+/** A drawn part's title and lines: however much of it is selected, its whole text is copied. */
+function drawnPartNodes(document: Document, { title, lines }: DrawnPartWords): HTMLElement[] {
+  const list = document.createElement("ul");
+  for (const { link, words } of lines) {
+    const item = document.createElement("li");
+    if (link !== undefined) {
+      const anchor = document.createElement("a");
+      anchor.setAttribute("href", link.path);
+      anchor.textContent = link.words;
+      item.append(anchor);
+    }
+    item.append(words);
+    list.append(item);
+  }
+  if (title === undefined) return [list];
+  const heading = document.createElement("p");
+  heading.textContent = `${title}:`;
+  return [heading, list];
 }
 
 /**

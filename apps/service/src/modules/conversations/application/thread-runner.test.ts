@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { ContractMessageImageRules } from "../adapters/http/contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { MessageImageRules } from "../ports/message-image-rules.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { MessageImages } from "./message-images.js";
 import { FOREIGN_IMAGE_PROBLEM, ThreadImages } from "./thread-images.js";
 import { MessageImagesInMemory } from "./message-images.fixtures.js";
@@ -439,6 +441,7 @@ async function startOn(
       MessageImages,
       ThreadImages,
       { provide: MessageImageRules, useClass: ContractMessageImageRules },
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       sessionMemoryProvider(),
       dutiesProvider(duties),
       TaskThreadSetups,
@@ -5231,6 +5234,9 @@ describe("chats during the fire alarm", () => {
   });
 });
 
+const DRAWN_ANSWER =
+  'Good.\n\n```drawn\n{"part":"stat-cards","cards":[{"label":"Tasks done","value":"20"}]}\n```';
+
 /** The questions that end from now on. */
 function endedQuestions(): ToolQuestionEnded[] {
   const ended: ToolQuestionEnded[] = [];
@@ -5294,6 +5300,19 @@ describe("a Thread a tool's question starts", () => {
       answer: { text: "Two Tasks are Done." },
     });
     await expect(questions.endingOf(randomUUID())).resolves.toBeUndefined();
+  });
+
+  it("gives the tool the answer's drawn parts as plain text", async () => {
+    await startWith(started(...aTurn("asked", DRAWN_ANSWER)));
+    const questions = app.get(ToolQuestionThreads);
+    const ended = endedQuestions();
+
+    const { id } = await questions.ask(asked());
+    await expect.poll(() => ended.length).toBe(1);
+
+    const text = "Good.\n\n- Tasks done: 20";
+    expect(ended[0]).toMatchObject({ outcome: "answered", answer: text });
+    await expect(questions.endingOf(id)).resolves.toMatchObject({ answer: { text } });
   });
 
   it("ends the question of a turn that ended just before The Office stopped", async () => {

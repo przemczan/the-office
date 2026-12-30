@@ -242,8 +242,14 @@ export {
   type DotsChartProps,
 } from "./charts/dots-chart.tsx";
 export {
+  FiguresChart,
+  type FiguresChartProps,
+  type FiguresChartSeries,
+} from "./charts/figures-chart.tsx";
+export {
   LanesChart,
   type ChartLane,
   type LanesChartBar,
   type LanesChartProps,
 } from "./charts/lanes-chart.tsx";
+export { SharesChart, type SharesChartProps } from "./charts/shares-chart.tsx";

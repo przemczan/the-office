@@ -10,9 +10,7 @@ Can our engines write [OpenUI](https://openui.com) well enough to draw charts an
 - **OpenUI has two points in its favour.** A part fills in while it streams, where our block waits behind "Drawing…". And Copilot CLI drew 5 answers of 10 with it, against 1 with our block.
 - **What would change this:** answers that hold large or nested layouts, forms or live data, which OpenUI is made for and a JSON block isn't.
 
-The weakest point is the Copilot CLI result. It is one run of ten questions, and the longer instructions may be what made it draw more, not the format. About ten more calls with firmer wording in our instructions would tell; that is past what was allowed here, so it needs the user's yes.
-
-As the recommendation isn't OpenUI, the Initiative stops here until the user decides.
+**The user chose our own block on 2026-12-30.** The weakest point, Copilot CLI, was then asked again with [firmer instructions](#copilot-cli-asked-again): it drew 9 answers of 10, where it had drawn 1.
 
 ## What was asked
 
@@ -44,7 +42,22 @@ As the recommendation isn't OpenUI, the Initiative stops here until the user dec
 - "Fits" means it drew a part that suits the question, or drew nothing for the question best answered in words.
 - Answer tokens leave out thinking. Haiku thought more with OpenUI (574 tokens a question against 370), which one run can't separate from chance.
 - **The formats are the same length.** The parts OpenUI drew take 6,461 characters in its language and 6,740 as our JSON.
-- Every answer's row is in [scores.md](../../tools/openui-proof/src/samples/scores.md).
+- Every answer's row is in [scores.md](../../tools/openui-proof/src/samples/scores.md), where Copilot CLI's with our block are those of the second run, below.
+
+### Copilot CLI asked again
+
+The instructions for our block now say when an answer must be drawn, and that a list, a table or a run of figures in a sentence doesn't stand in for it. The same ten questions were asked once more, ten model calls, on the same day:
+
+| Copilot CLI, Auto, our block | Answers with a drawn part | Of those, broken | Answers that fit the question | Instructions, tokens | Answer, mean tokens |
+| --- | --: | --: | --: | --: | --: |
+| First wording | 1 of 10 | 0 | 2 of 10 | 374 | 76 |
+| Firmer wording | 9 of 10 | 0 | 10 of 10 | 536 | 126 |
+
+- **The wording was most likely the cause, not the format.** It is still one run of ten, and Auto chose `gpt-6-luna` for 3 of the questions, where it had chosen it for 1.
+- **One drawing misleads.** Asked to compare two months, it headed a column "November" and filled it with the differences, such as "+12" Tasks done. The block is well formed, so no check can catch it.
+- "Stage 3 of 6" is again shown as "50% complete".
+- **Claude Code wasn't asked again**, so its answers are to the first wording.
+- The answers replace the first run's in the samples.
 
 ### What goes wrong
 
@@ -73,13 +86,13 @@ As the recommendation isn't OpenUI, the Initiative stops here until the user dec
 
 ### What it sends
 
-- **Installing `lang-core` sends telemetry** to PostHog: a salted hash of the repository's address, a random install id, the versions of OpenUI, Node and npm, the operating system, and whether it runs in CI or Docker. As a normal dependency it would do so on every `npm ci`, CI included, unless install scripts are off or `OPENUI_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1` is set. It never ran here: the package is installed apart, with scripts off.
+- **Installing `lang-core` sends telemetry** to PostHog: a salted hash of the repository's address, a random install id, the versions of OpenUI, Node and npm, the operating system, and whether it runs in CI or Docker. As a normal dependency it would do so on every `npm ci`, CI included, unless install scripts are off or `OPENUI_TELEMETRY_DISABLED=1` or `DO_NOT_TRACK=1` is set. It never ran here: the package was installed apart, with scripts off.
 - **In development mode it loads its devtools from cdn.jsdelivr.net**, at whatever 0.x version is newest. The production bundle holds neither that nor the telemetry, and its page made no request outside itself.
 - Telemetry while running is off unless `OPENUI_RUNTIME_TELEMETRY_ENABLED` is set.
 
 ### Data calls, actions and links
 
-Each is kept off twice, in the instructions and in the drawing, and tested in `drawing/src/answer-view.test.tsx`:
+Each was kept off twice, in the instructions and in the drawing, and tested there:
 
 - **Data calls:** the instructions leave out `Query` and `Mutation`, and the `Renderer` gets no `toolProvider`, so one written anyway reaches nothing.
 - **Actions:** none of our components triggers one, and the `Renderer` gets no `onAction`. An unknown component, such as a button, isn't drawn.
@@ -89,6 +102,9 @@ Our own block has none of these to keep off.
 
 ## Where it is
 
-- `tools/openui-proof/src/samples/`: the recorded answers, with each piece's time and the tokens, for tests and for a test instance to show.
-- `tools/openui-proof/drawing/`: the OpenUI library, the views, the tests, the bundle measure and the screenshots. It is installed apart from the workspace, so `npm ci` and `verify` never fetch OpenUI, and its own tests run by hand.
-- [README.md](../../tools/openui-proof/README.md): how to run each. `npm run ask` makes real model calls.
+- [packages/contracts/src/drawn-parts.ts](../../packages/contracts/src/drawn-parts.ts): the format of our own block. The chat draws it.
+- `tools/openui-proof/`: the questions, the instructions for our block and the runner.
+- `tools/openui-proof/src/samples/`: the recorded answers in our block and with no instructions, with each piece's time and the tokens. `scores.md` there has the scores of both formats.
+- [README.md](../../tools/openui-proof/README.md): how to run it. `npm run ask` makes real model calls.
+
+The OpenUI package, the drawing and the answers in its language were removed once our own block was chosen. They are in git history.

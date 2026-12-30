@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { ContractMessageImageRules } from "./contract-message-image-rules.js";
+import { ContractDrawnPartsText } from "./contract-drawn-parts-text.js";
 import { MessageImageRules } from "../../ports/message-image-rules.js";
+import { DrawnPartsText } from "../../ports/drawn-parts-text.js";
 import { MessageImages } from "../../application/message-images.js";
 import { ThreadImages } from "../../application/thread-images.js";
 import {
@@ -282,6 +284,7 @@ function setUpEachTest(): void {
         MessageImages,
         ThreadImages,
         { provide: MessageImageRules, useClass: ContractMessageImageRules },
+        { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
         sessionMemoryProvider(),
         dutiesProvider(),
         TaskThreadSetups,

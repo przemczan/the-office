@@ -549,7 +549,7 @@ Covers: threat models, the web app's pages (security headers, Content-Security-P
 - A test instance ([2.12](2.12-test-instances.md#safety)) runs the Project's code from an Initiative's branch, which an Agent wrote, so it is kept from everything real.
 - It gets only its test target's own variables, test values, never the Project's environment or Secret variables, and never The Office's own environment.
 - Nothing from the host is mounted into it but its checkout: no Docker socket, no `identity/`, `engines/` or `repositories/`, no worktree, no Files space.
-- So a test instance of The Office starts empty, with its own Postgres and its own data directory, and holds no real Project, credential or engine.
+- So a test instance of The Office starts empty, with its own Postgres and its own data directory, and holds no real Project, credential or engine; its one chat is the made [sample chat](2.12-test-instances.md#the-sample-chat).
 - **Second layer, `OFFICE_TEST_INSTANCE=true`:** The Office sets it in every test instance, and a service started with it refuses, on the server:
   - pushing a branch or a commit, before each push in Projects' publishing, so its Publish fails in those words;
   - opening, merging and closing a pull request, in Projects where each is asked of the code host;

@@ -108,6 +108,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Drop reason**: [2.1.3 Drop reason](2.1.3-tasks.md#drop-reason); screen: [Task page › Task menu](screens/task-page.md#task-menu); [Archived section › Archived Tasks](screens/archived.md#archived-tasks)
 - **Dismiss, Dismissed**: [2.4.2 Dismiss](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Dismiss](screens/decision-card.md#dismiss)
 - **Duty, a duty is a job (who does it, who is asked first), not a permission**: [2.2 Duty](2.2-people.md#duty); [2.2 Duties](2.2-people.md#duties); screen: [Settings › Duties](screens/settings.md#duties)
+- **Drawn part, `drawn` block, Drawing…, This part couldn't be drawn**: [2.4.4 Drawn parts](2.4.4-messages.md#drawn-parts); screen: [Thread › Drawn parts](screens/thread.md#drawn-parts)
 
 ### E
 
@@ -312,6 +313,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 
 ### S
 
+- **Sample chat (a test instance's)**: [2.12 The sample chat](2.12-test-instances.md#the-sample-chat)
 - **Saved view**: [2.1.6 Saved views and the Project filter](2.1.6-board-and-search.md#saved-views-and-the-project-filter); screen: [Work board › Saved views](screens/work-board.md#saved-views)
 - **Secret variable, Server value**: [5.5 Secret variables](5.5-git-and-isolation.md#secret-variables); [6 Secret variables](6-permissions-and-safety.md#secret-variables); screen: [Project page › Server values](screens/project-page.md#server-values)
 - **Servers page, asking about a Server or an Installed app, Looks after Servers and Installed apps**: [2.18 Asking about a Server or an Installed app](2.18-installed-apps.md#asking-about-a-server-or-an-installed-app); [2.2 Duties](2.2-people.md#duties); screen: [Servers › Chat buttons](screens/servers.md#chat-buttons)
@@ -475,7 +477,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.4.1 Threads](2.4.1-threads.md): homes, Threads, what each Thread adds, what a Thread reads, Allow changes.
   - [2.4.2 Decisions](2.4.2-decisions.md): the form, Submit and Ask me again, the Bug Task Decision, where it shows, Waiting for you.
   - [2.4.3 Consultations](2.4.3-consultations.md): Consultation, calls from chats, Proposals in a Consultation.
-  - [2.4.4 Messages](2.4.4-messages.md): barge-in, Office actions, Mentions, images, Open page, commands.
+  - [2.4.4 Messages](2.4.4-messages.md): barge-in, Office actions, Mentions, Copy, drawn parts, images, Open page, commands.
   - [2.4.5 Stopping and restarts](2.4.5-stopping-and-restarts.md): Stop, Pause, Park, Restart from, Start over, shutdown, restarts, refused turns.
   - [2.4.6 Reading records](2.4.6-reading-records.md): reading the Stage history and the Threads.
 - [2.5 Context policy](2.5-context-policy.md): resume, fresh or hand off; the Brief, the Handover note, overrides, a Stage's context limits.
@@ -492,7 +494,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
   - [2.11.2 Tokens and cost](2.11.2-tokens-and-cost.md): what is counted, Estimates against tokens used, estimated cost, metric attributes.
   - [2.11.3 System health](2.11.3-system-health.md): health readings, slow routes, queries and External calls.
   - [2.11.4 Pipeline heat](2.11.4-pipeline-heat.md): which Stage of a Pipeline goes wrong most, over many Tasks.
-- [2.12 Test instances](2.12-test-instances.md): test targets and their kinds, what runs before the entry point and what The Office sets, the Proposal that writes them, test instances, their states, the proxy, Build to install files, Install on a device, safety, limits.
+- [2.12 Test instances](2.12-test-instances.md): test targets and their kinds, what runs before the entry point and what The Office sets, the Proposal that writes them, test instances, their states, the proxy, Build to install files, Install on a device, safety, the sample chat, limits.
 - [2.13 Connected devices](2.13-connected-devices.md): a device connected to a Task's run environment over USB through the browser or over Android wireless debugging, one to one Task, Project devices (at rest and in use, pairing one, over USB, one environment at a time, lent to a Task, removing one), the relay and the Office device helper, states and lifecycle, what the image needs, the adb key, pairing a phone over wireless debugging, the run environment's network, what Agents see, who connects.
   - [2.13.1 Android emulator](2.13.1-android-emulator.md): a clean Android phone The Office runs for one Task, who starts one, a turn, what ends it, the Android version, the way in, what an app in it reaches, the guard, its screen, and the Agent's tools.
 - [2.14 Activity](2.14-activity.md): active sessions per subject and the other running work, since, the count, live updates.
@@ -687,6 +689,8 @@ Where each default lives, by page:
   - [Agents wait on the user without blocking a tool call](2.4.2-decisions.md#agents-wait-on-the-user-without-blocking-a-tool-call)
   - [A Decision belongs to the asking Agent's Thread](2.4.2-decisions.md#a-decision-belongs-to-the-asking-agents-thread)
   - [The Decision on Stages waiting for a Stand-in Engine](2.4.2-decisions.md#the-decision-on-stages-waiting-for-a-stand-in-engine)
+- 2.4.4 Messages
+  - [Drawn part limits](2.4.4-messages.md#drawn-part-limits): 20,000 characters a block, 31 labels, 6 series, 6 cards, 4 sides, 20 rows
 - 2.4.5 Stopping and restarts
   - [A turn refused for the usage window](2.4.5-stopping-and-restarts.md#a-turn-refused-for-the-usage-window)
   - [An answer the Task didn't go on from](2.4.5-stopping-and-restarts.md#an-answer-the-task-didnt-go-on-from)

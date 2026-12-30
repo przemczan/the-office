@@ -37,7 +37,7 @@ import {
   stageContextLimitWords,
   stageSessionRestartedWords,
 } from "./context-words.ts";
-import { MarkdownText } from "../markdown-text.tsx";
+import { AnswerText, MarkdownText } from "../markdown-text.tsx";
 import { ToolMarkById } from "../tool-mark-by-id.tsx";
 import { ToolMaterial } from "../tool-material.tsx";
 import { DecisionInThread } from "./decision-card.tsx";
@@ -154,6 +154,8 @@ export function MessageList({
   // is left out.
   const visible = visibleMessages(messages, details);
   const lines = visible.length + (answering ? 1 : 0);
+  const latest = messages.at(-1);
+  const arrivingMessageId = answering && latest?.kind === "person" ? latest.id : undefined;
   const endsWithUsersMessage = visible.at(-1)?.kind === "user";
   useEffect(() => {
     const scroller = list.current;
@@ -205,6 +207,7 @@ export function MessageList({
                 roleKey={roleKey}
                 personName={personName}
                 answering={answering}
+                arrivingMessageId={arrivingMessageId}
                 stageThread={stageThread}
                 handoverNoteReader={handoverNoteReader}
                 toolsAnswer={toolsAnswer}
@@ -397,6 +400,7 @@ function GroupItem({
   roleKey,
   personName,
   answering,
+  arrivingMessageId,
   stageThread,
   handoverNoteReader,
   toolsAnswer,
@@ -405,6 +409,8 @@ function GroupItem({
   readonly roleKey: string;
   readonly personName: string;
   readonly answering: boolean;
+  /** The person's message that may still go on: the newest, while they answer. */
+  readonly arrivingMessageId: string | undefined;
   readonly stageThread: boolean;
   readonly handoverNoteReader: HandoverNoteReader | undefined;
   readonly toolsAnswer: ToolsAnswer | undefined;
@@ -416,6 +422,7 @@ function GroupItem({
           messages={group.messages}
           roleKey={roleKey}
           personName={personName}
+          arrivingMessageId={arrivingMessageId}
           stageThread={stageThread}
           toolsAnswer={toolsAnswer}
         />
@@ -439,12 +446,14 @@ function Turn({
   messages,
   roleKey,
   personName,
+  arrivingMessageId,
   stageThread,
   toolsAnswer,
 }: {
   readonly messages: readonly [TurnMessage, ...TurnMessage[]];
   readonly roleKey: string;
   readonly personName: string;
+  readonly arrivingMessageId: string | undefined;
   readonly stageThread: boolean;
   readonly toolsAnswer: ToolsAnswer | undefined;
 }): ReactNode {
@@ -471,7 +480,11 @@ function Turn({
             <SkillCommandText skill={message.skillCommand.skill} text={message.text} />
           ) : (
             <div className="message-text">
-              <MarkdownText text={message.text} />
+              {message.kind === "user" ? (
+                <MarkdownText text={message.text} />
+              ) : (
+                <AnswerText text={message.text} arriving={message.id === arrivingMessageId} />
+              )}
             </div>
           )}
           {message.kind === "user" && message.images.length > 0 && (

@@ -5,7 +5,7 @@
 | claude-code, claude-sonnet-5-5 | openui | 3 | 3 | 0 | 3 | 308 | 171 | 1365 | 1539 | 1661 | 1.29 | 0.38 |
 | claude-code, claude-sonnet-5-5 | own | 3 | 3 | 0 | 3 | 351 | 91 | 574 | 1266 | 1262 | 0.72 | 0.72 |
 | copilot-cli, auto | openui | 10 | 5 | 0 | 6 | 126 | 84 | 886 | 2110 | 2146 | 0.54 | 0.09 |
-| copilot-cli, auto | own | 10 | 1 | 0 | 2 | 76 | 70 | 374 | 306 | 305 | 0.00 | 0.00 |
+| copilot-cli, auto | own | 10 | 9 | 0 | 10 | 126 | 78 | 536 | 2842 | 2832 | 0.21 | 0.21 |
 
 | Engine and model | Format | Question | Drawn | Fitting | Broken | Numbers not in the records |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -45,13 +45,13 @@
 | copilot-cli, mai-code-2-flash | openui | failing-stage | words | no |  |  |
 | copilot-cli, mai-code-2-flash | openui | in-progress | task-list | yes |  | 50, 33, 20 |
 | copilot-cli, mai-code-2-flash | openui | words-only | words | yes |  |  |
-| copilot-cli, mai-code-2-flash | own | week | words | no |  |  |
-| copilot-cli, mai-code-2-flash | own | tokens-by-project | words | no |  |  |
+| copilot-cli, mai-code-2-flash | own | week | stat-cards, chart | yes |  | 20, 1.6 |
+| copilot-cli, mai-code-2-flash | own | tokens-by-project | chart | yes |  |  |
 | copilot-cli, mai-code-2-flash | own | engines | comparison | yes |  |  |
-| copilot-cli, mai-code-2-flash | own | waiting | words | no |  |  |
-| copilot-cli, mai-code-2-flash | own | usage-window | words | no |  |  |
-| copilot-cli, gpt-6-luna | own | task-time | words | no |  |  |
-| copilot-cli, mai-code-2-flash | own | months | words | no |  |  |
-| copilot-cli, mai-code-2-flash | own | failing-stage | words | no |  |  |
-| copilot-cli, mai-code-2-flash | own | in-progress | words | no |  |  |
+| copilot-cli, gpt-6-luna | own | waiting | task-list | yes |  |  |
+| copilot-cli, mai-code-2-flash | own | usage-window | chart | yes |  |  |
+| copilot-cli, gpt-6-luna | own | task-time | chart | yes |  |  |
+| copilot-cli, mai-code-2-flash | own | months | comparison | yes |  | 3, 6.3, 13, 1.5 |
+| copilot-cli, gpt-6-luna | own | failing-stage | chart | yes |  |  |
+| copilot-cli, mai-code-2-flash | own | in-progress | task-list | yes |  | 50, 33, 20 |
 | copilot-cli, mai-code-2-flash | own | words-only | words | yes |  |  |

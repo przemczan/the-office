@@ -1,4 +1,4 @@
-import type { PartKind } from "./parts.ts";
+import type { DrawnPart } from "@the-office/contracts";
 
 export interface Question {
   readonly id: string;
@@ -6,7 +6,7 @@ export interface Question {
   /** Made-up records, given with the question as an Office tool would have answered. */
   readonly records: string;
   /** The parts that would answer it well; none when it is best answered in words. */
-  readonly fitting: readonly PartKind[];
+  readonly fitting: readonly DrawnPart["part"][];
 }
 
 const TASKS = {

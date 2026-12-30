@@ -7,91 +7,91 @@
     {
       "question": "week",
       "model": "mai-code-2-flash",
-      "text": "This week improved: **20 Tasks done**, up from 15, with **4 sent back**, down from 7.\n\n**Median Ready-to-Done time:** 5.2 hours, faster than last week’s 6.8 hours. Thursday was strongest with 6 done; Monday had the most review returns (1).",
-      "pieces": "4883:64 4915:25 4916:150",
-      "inputTokens": 3686,
-      "outputTokens": 171,
-      "thinkingTokens": 98
+      "text": "This week improved across throughput and review quality.\n\n```drawn\n{\"part\":\"stat-cards\",\"cards\":[{\"label\":\"Tasks done\",\"value\":\"20\",\"note\":\"↑ 5 from last week\"},{\"label\":\"Sent back\",\"value\":\"4\",\"note\":\"↓ 3 from last week\"},{\"label\":\"Median Ready-to-Done\",\"value\":\"5.2h\",\"note\":\"1.6h faster\"}]}\n```\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Tasks completed by day\",\"labels\":[\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"],\"series\":[{\"name\":\"Done\",\"values\":[3,5,2,6,4]},{\"name\":\"Sent back\",\"values\":[1,0,2,1,0]}]}\n```",
+      "pieces": "5726:4 5727:61 5728:88 5942:77 6063:59 6212:49 6361:83 6514:72 6545:12",
+      "inputTokens": 3848,
+      "outputTokens": 267,
+      "thinkingTokens": 104
     },
     {
       "question": "tokens-by-project",
       "model": "mai-code-2-flash",
-      "text": "1. **Harbour** — 41.2 million tokens\n2. **Lantern** — 28.7 million\n3. **Orchard** — 12.4 million\n4. **Pebble** — 6.1 million\n5. **Quill** — 1.9 million",
-      "pieces": "3027:8 3030:4 3040:4 3051:3 3079:2 3083:8 3088:7 3099:2 3108:13 3115:3 3118:3 3128:9 3152:2 3154:11 3182:9 3210:17 3355:38 3419:8",
-      "inputTokens": 3648,
-      "outputTokens": 70,
-      "thinkingTokens": 0
+      "text": "**Harbour** used the most tokens this month, at **41.2 million**.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"December token usage (millions)\",\"labels\":[\"Harbour\",\"Lantern\",\"Orchard\",\"Pebble\",\"Quill\"],\"series\":[{\"name\":\"Tokens\",\"values\":[41.2,28.7,12.4,6.1,1.9]}]}\n```",
+      "pieces": "4096:11 4097:5 4188:69 4189:8 4190:78 4191:95 4266:6",
+      "inputTokens": 3804,
+      "outputTokens": 118,
+      "thinkingTokens": 20
     },
     {
       "question": "engines",
       "model": "mai-code-2-flash",
-      "text": "Claude leads on completion volume and review quality; Codex is faster and more token-efficient.\n\n```drawn\n{\"part\":\"comparison\",\"title\":\"Engine performance\",\"sides\":[\"Claude Code\",\"Codex\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"48\",\"22\"]},{\"label\":\"Review pass first time\",\"values\":[\"81%\",\"68%\"]},{\"label\":\"Median time\",\"values\":[\"4.9 hours\",\"3.7 hours\"]},{\"label\":\"Tokens per Task\",\"values\":[\"2.1M\",\"1.6M\"]}]}\n```",
-      "pieces": "5053:57 5153:12 5154:346",
-      "inputTokens": 3673,
+      "text": "Claude Code completed more Tasks and passed Review more reliably, while Codex was faster and used fewer tokens per Task.\n\n```drawn\n{\"part\":\"comparison\",\"title\":\"Claude Code vs Codex\",\"sides\":[\"Claude Code\",\"Codex\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"48\",\"22\"]},{\"label\":\"Review first time\",\"values\":[\"81%\",\"68%\"]},{\"label\":\"Median time\",\"values\":[\"4.9 hours\",\"3.7 hours\"]},{\"label\":\"Tokens per Task\",\"values\":[\"2.1M\",\"1.6M\"]}]}\n```",
+      "pieces": "5361:6 5362:49 5364:20 5365:137 5487:115 5488:98 5532:12",
+      "inputTokens": 3829,
       "outputTokens": 197,
-      "thinkingTokens": 79
+      "thinkingTokens": 72
     },
     {
       "question": "waiting",
-      "model": "mai-code-2-flash",
-      "text": "- **Export a report as PDF** — Decision open for 2 hours: choose the page size.\n- **Sign in with a passkey** — Ready to publish.\n- **Colours for the week view** — Design approval overdue since yesterday.",
-      "pieces": "3188:10 3191:2 3192:7 3193:3 3195:4 3196:2 3197:2 3215:14 3216:4 3217:1 3218:1 3290:7 3328:11 3355:10 3356:10 3383:15 3384:5 3408:11 3437:25 3468:25 3576:34",
-      "inputTokens": 3768,
-      "outputTokens": 54,
-      "thinkingTokens": 0
+      "model": "gpt-6-luna",
+      "text": "Three items are waiting on you:\n\n```drawn\n{\"part\":\"task-list\",\"title\":\"Waiting on you\",\"tasks\":[{\"id\":\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\",\"title\":\"Export a report as PDF\",\"state\":\"Needs you\",\"note\":\"Choose the page size; decision open for 2 hours.\"},{\"id\":\"7a1d4e83-2b5f-4c96-8e07-5d3b9f1a2c02\",\"title\":\"Sign in with a passkey\",\"state\":\"Ready to publish\",\"note\":\"Waiting since this morning.\"},{\"id\":\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\",\"title\":\"Colours for the week view\",\"state\":\"Needs you\",\"note\":\"Approve the design; waiting since yesterday.\"}]}\n```",
+      "pieces": "4611:5 4612:95 4628:17 4629:25 4630:8 4737:52 4738:20 4755:1 4756:14 4757:77 4758:15 4796:69 4797:16 4862:5 4863:51 4864:87",
+      "inputTokens": 3732,
+      "outputTokens": 268,
+      "thinkingTokens": 54
     },
     {
       "question": "usage-window",
       "model": "mai-code-2-flash",
-      "text": "The window is **72% full** at Wednesday’s end, up 64 percentage points from Thursday’s 8%.\n\n- **Fastest growth:** Monday (+16 pp), Tuesday (+17 pp), Wednesday (+14 pp)\n- **Slowest growth:** Sunday (+2 pp)\n- **Next reset:** Thursday at 09:00",
-      "pieces": "12758:41 12759:62 12760:43 12919:73 13014:21",
-      "inputTokens": 3668,
-      "outputTokens": 239,
-      "thinkingTokens": 166
+      "text": "Usage climbed steadily to **72%**, after 64 points of growth over the week.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"line\",\"title\":\"7-day usage window\",\"labels\":[\"Thu\",\"Fri\",\"Sat\",\"Sun\",\"Mon\",\"Tue\",\"Wed\"],\"series\":[{\"name\":\"Used\",\"values\":[8,19,23,25,41,58,72]}]}\n```",
+      "pieces": "5106:25 5248:5 5249:39 5250:191",
+      "inputTokens": 3826,
+      "outputTokens": 175,
+      "thinkingTokens": 89
     },
     {
       "question": "task-time",
       "model": "gpt-6-luna",
-      "text": "The backups task took **4 hours total**:\n\n| Activity | Time | Share |\n|---|---:|---:|\n| Implement | 96 min | 40% |\n| Waiting on you | 64 min | 27% |\n| Review & fix | 38 min | 16% |\n| Tests | 22 min | 9% |\n| Plan | 14 min | 6% |\n| Lint | 6 min | 3% |\n\nImplementation was the biggest chunk; about an hour was waiting on you.",
-      "pieces": "5915:11 5916:32 5917:16 5936:16 5937:40 5938:21 5939:38 5953:7 5996:9 6007:9 6017:7 6039:25 6040:71 6041:20",
-      "inputTokens": 3484,
-      "outputTokens": 312,
-      "thinkingTokens": 195
+      "text": "Of the 240 minutes, **Implement** took the most time (96 minutes), followed by **waiting on you** (64 minutes) and **Review & fix** (38 minutes).\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Backups task time (minutes)\",\"labels\":[\"Plan\",\"Implement\",\"Lint\",\"Review & fix\",\"Tests\",\"Waiting on you\"],\"series\":[{\"name\":\"Minutes\",\"values\":[14,96,6,38,22,64]}]}\n```",
+      "pieces": "5929:18 5930:46 5952:37 5953:76 5954:61 5957:22 5974:15 6002:25 6049:26 6050:36",
+      "inputTokens": 3649,
+      "outputTokens": 294,
+      "thinkingTokens": 185
     },
     {
       "question": "months",
       "model": "mai-code-2-flash",
-      "text": "**December outperformed November:** Tasks done rose 20.7% (70 vs. 58), while dropped Tasks fell 25% (9 vs. 12).\n\nToken usage increased 7.5% (90.3M vs. 84.0M), Decisions asked fell 29.5% (31 vs. 44), and median completion time improved 24.6% (4.6 vs. 6.1 hours).",
-      "pieces": "5065:2 5066:33 5069:22 5070:204",
-      "inputTokens": 3667,
-      "outputTokens": 182,
-      "thinkingTokens": 83
+      "text": "December was more productive, with faster and more decisive execution despite slightly higher token usage.\n\n```drawn\n{\"part\":\"comparison\",\"title\":\"December vs November\",\"sides\":[\"December\",\"November\"],\"rows\":[{\"label\":\"Tasks done\",\"values\":[\"70\",\"+12\"]},{\"label\":\"Dropped\",\"values\":[\"9\",\"−3\"]},{\"label\":\"Tokens\",\"values\":[\"90.3M\",\"+6.3M\"]},{\"label\":\"Decisions asked\",\"values\":[\"31\",\"−13\"]},{\"label\":\"Median time\",\"values\":[\"4.6 hours\",\"−1.5 hours\"]}]}\n```",
+      "pieces": "5686:12 5687:38 5688:76 5689:298 5796:31",
+      "inputTokens": 3828,
+      "outputTokens": 243,
+      "thinkingTokens": 118
     },
     {
       "question": "failing-stage",
-      "model": "mai-code-2-flash",
-      "text": "**Tests** fails most often, with 26 failed runs.",
-      "pieces": "12059:48",
-      "inputTokens": 3660,
-      "outputTokens": 33,
-      "thinkingTokens": 14
+      "model": "gpt-6-luna",
+      "text": "Tests fails most often, with 26 failures.\n\n```drawn\n{\"part\":\"chart\",\"kind\":\"bar\",\"title\":\"Failures by stage (last 30 days)\",\"labels\":[\"Lint\",\"Tests\",\"Review & fix\",\"Publish\"],\"series\":[{\"name\":\"Failed runs\",\"values\":[9,26,3,2]}]}\n```",
+      "pieces": "4848:28 4849:24 4850:6 4851:8 4871:35 4872:20 4874:93 4875:4 4879:5 4890:7 4909:3",
+      "inputTokens": 3618,
+      "outputTokens": 151,
+      "thinkingTokens": 77
     },
     {
       "question": "in-progress",
       "model": "mai-code-2-flash",
-      "text": "- **Search in the log:** Stage 3 of 6 — **50% complete**, in “Review & fix.”\n- **Export a report as PDF:** Stage 2 of 6 — **33% complete**, in implementation, blocked on a decision.\n- **Colours for the week view:** Stage 1 of 5 — **20% complete**, in design, awaiting approval.",
-      "pieces": "4557:10 4558:29 4559:67 4640:171",
-      "inputTokens": 3785,
-      "outputTokens": 149,
+      "text": "```drawn\n{\"part\":\"task-list\",\"title\":\"Work in progress\",\"tasks\":[{\"id\":\"e6d7f8a9-1b2c-4d3e-8f40-2a6b8c0d1e05\",\"title\":\"Search in the log\",\"state\":\"50% complete\",\"note\":\"Stage 3 of 6: Review & fix; started 2 hours ago\"},{\"id\":\"3f0c9a52-6d1e-4b7a-9c35-1e8f2a4b6c01\",\"title\":\"Export a report as PDF\",\"state\":\"33% complete\",\"note\":\"Stage 2 of 6: Implement; waiting on a decision\"},{\"id\":\"b85e2f17-9c4a-4d38-a1f6-0c7e6d5b4a03\",\"title\":\"Colours for the week view\",\"state\":\"20% complete\",\"note\":\"Stage 1 of 5: Design; waiting on approval\"}]}\n```",
+      "pieces": "4685:9 4689:21 4690:67 4840:108 4841:185 4987:19 5122:37 5123:10 5299:45 5343:37",
+      "inputTokens": 3944,
+      "outputTokens": 289,
       "thinkingTokens": 64
     },
     {
       "question": "words-only",
       "model": "mai-code-2-flash",
-      "text": "Parking a started Task removes it from active work: the Agent stops, while the Task’s worktree and branch are preserved. Its place under the Project limit becomes available.\n\n**Unparking** restores the Task to its previous position.",
-      "pieces": "3085:7 3104:2 3125:8 3171:5 3177:11 3198:12 3258:6 3286:4 3347:6 3360:6 3363:1 3382:6 3387:4 3388:7 3436:9 3457:42 3472:12 3501:24 3563:7 3565:18 3589:12 3651:22 3707:1",
-      "inputTokens": 3647,
-      "outputTokens": 50,
+      "text": "Parking a started Task pauses it and frees its slot under the Project limit. Its Agent stops, while the worktree and branch remain intact; unparking restores it to its prior place.",
+      "pieces": "3523:7 3524:35 3542:4 3543:5 3584:6 3611:4 3613:14 3638:1 3640:16 3670:7 3672:17 3696:14 3754:8 3782:10 3812:15 3879:16 3922:1",
+      "inputTokens": 3807,
+      "outputTokens": 41,
       "thinkingTokens": 0
     }
   ]

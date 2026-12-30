@@ -3,6 +3,7 @@ import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestApplication } from "../../../../test/test-application.js";
 import { sessionRole, RoleCards } from "../../people/index.js";
+import { ContractDrawnPartsText } from "../adapters/http/contract-drawn-parts-text.js";
 import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-repository.js";
 import type { MessageDraft } from "../domain/message.js";
 import { aProposedCard } from "../domain/proposal.fixtures.js";
@@ -10,6 +11,7 @@ import type { Home, Thread } from "../domain/thread.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import { logMessages } from "../domain/thread-changes.js";
 import { ProjectRecordSource } from "../ports/project-record-source.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { StageThreadMessages } from "./stage-thread-messages.js";
 import { ThreadHistory } from "./thread-history.js";
@@ -36,6 +38,7 @@ beforeAll(async () => {
     database: true,
     providers: [
       ThreadHistory,
+      { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
       StageThreadMessages,
       WorkRecords,
       { provide: ThreadRepository, useClass: PostgresThreadRepository },

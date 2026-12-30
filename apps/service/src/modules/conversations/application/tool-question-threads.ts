@@ -17,6 +17,7 @@ import {
   type QuestionEnding,
   type ToolQuestion,
 } from "../domain/tool-question.js";
+import { DrawnPartsText } from "../ports/drawn-parts-text.js";
 import { ThreadRepository } from "../ports/thread-repository.js";
 import { FireAlarmInThreads } from "./fire-alarm-in-threads.js";
 import { ThreadRunner } from "./thread-runner.js";
@@ -36,6 +37,7 @@ export class ToolQuestionThreads implements OnModuleInit {
     private readonly runner: ThreadRunner,
     private readonly fireAlarm: FireAlarmInThreads,
     private readonly events: EventBus,
+    private readonly drawnParts: DrawnPartsText,
   ) {}
 
   onModuleInit(): void {
@@ -90,7 +92,7 @@ export class ToolQuestionThreads implements OnModuleInit {
     const { startedByTool } = thread ?? {};
     if (!thread || !startedByTool) return undefined;
     if (thread.state === "answering" && startedByTool.ended === undefined) return "answering";
-    const messages = await this.repository.messages(threadId);
+    const messages = await this.messagesOf(threadId);
     // Its turn ended, and The Office stopped before the question did.
     if (startedByTool.ended === undefined) {
       const ending = questionEnding(messages);
@@ -111,6 +113,11 @@ export class ToolQuestionThreads implements OnModuleInit {
     return { roleKey, name: role.card.name, chat: true };
   }
 
+  /** The Thread's log as the tool is answered from it: a tool reads text, it draws nothing. */
+  private async messagesOf(threadId: string): Promise<readonly Message[]> {
+    return this.drawnParts.inMessages(await this.repository.messages(threadId));
+  }
+
   private async log(threadId: string, message: Message): Promise<void> {
     const { event } = await this.repository.update(threadId, (thread) =>
       logMessages(thread, [message], message.at),
@@ -120,7 +127,7 @@ export class ToolQuestionThreads implements OnModuleInit {
 
   private async ended(thread: Thread, at: Date): Promise<void> {
     if (!hasOpenToolQuestion(thread)) return;
-    const ending = questionEnding(await this.repository.messages(thread.id));
+    const ending = questionEnding(await this.messagesOf(thread.id));
     const { event } = await this.repository.update(thread.id, (latest) =>
       endToolQuestion(latest, ending, at),
     );

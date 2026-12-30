@@ -100,6 +100,7 @@ import { RoleProposals } from "./application/role-proposals.js";
 import { SkillInstallProposals } from "./application/skill-install-proposals.js";
 import { SkillProposals } from "./application/skill-proposals.js";
 import { SkillUpdateProposals } from "./application/skill-update-proposals.js";
+import { SampleChat } from "./application/sample-chat.js";
 import { SessionMemory } from "./application/session-memory.js";
 import { SessionPlaces } from "./application/session-places.js";
 import { CallChains } from "./application/call-chains.js";
@@ -128,7 +129,9 @@ import { WorkThreads } from "./application/work-threads.js";
 import { WorkRecords } from "./application/work-records.js";
 import { MessageImages } from "./application/message-images.js";
 import { ThreadImages } from "./application/thread-images.js";
+import { ContractDrawnPartsText } from "./adapters/http/contract-drawn-parts-text.js";
 import { ContractMessageImageRules } from "./adapters/http/contract-message-image-rules.js";
+import { DrawnPartsText } from "./ports/drawn-parts-text.js";
 import { MessageImageRules } from "./ports/message-image-rules.js";
 import { ConversationsSettings } from "./ports/conversations-settings.js";
 import { OfficeInstructionsRepository } from "./ports/office-instructions-repository.js";
@@ -224,6 +227,7 @@ export class ConversationsModule implements NestModule {
         ContextPolicySettingsService,
         OfficeInstructions,
         ThreadService,
+        SampleChat,
         SessionThreads,
         ShareableThreads,
         ThreadCards,
@@ -243,6 +247,7 @@ export class ConversationsModule implements NestModule {
         WorkRecords,
         MessageImages,
         ThreadImages,
+        { provide: DrawnPartsText, useClass: ContractDrawnPartsText },
         { provide: MessageImageRules, useClass: ContractMessageImageRules },
         MentionedRecords,
         LiveSessions,
