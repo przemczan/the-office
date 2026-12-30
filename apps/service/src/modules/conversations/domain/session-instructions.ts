@@ -526,11 +526,12 @@ export function briefedMessage(
 }
 
 /**
- * The Brief of a session that starts on a skill command (spec §2.4): the command follows as its
- * own message, as written, with no heading, so the Brief ends saying it comes and who sends it.
+ * The Brief of a session that starts on a skill command (spec §2.4): the skill follows it in the
+ * same turn, with no heading, so the Brief ends saying it comes and who sent it, when that is known.
  */
-export function briefBeforeSkillCommand(brief: string, writtenBy: UserRef): string {
-  return `${brief}\n\n${userWordsOpening(writtenBy)}'s skill command follows as the next message.`;
+export function briefBeforeSkillCommand(brief: string, writtenBy: UserRef | undefined): string {
+  const sender = writtenBy ? userWordsOpening(writtenBy) : "The user";
+  return `${brief}\n\n${sender}'s skill command follows.`;
 }
 
 /**

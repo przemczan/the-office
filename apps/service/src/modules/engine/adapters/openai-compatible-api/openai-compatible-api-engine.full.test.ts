@@ -475,11 +475,21 @@ describe("OpenAiCompatibleApiEngine's loop", () => {
         const started = await engineOn().start({
           id: randomUUID(),
           options: options({ skills: skillsWithUserOnly(plugin) }),
-          brief: { id: "brief", text: "Begin." },
+          brief: {
+            id: "brief",
+            text: "/ship now",
+            skillCommand: { skill: "ship", input: "now" },
+            briefBefore: "# The Brief",
+          },
         });
         session = started;
         const events = started.events[Symbol.asyncIterator]();
-        await untilTurnEnds(events);
+        expect((await untilTurnEnds(events)).turn.consumedMessageIds).toEqual(["brief"]);
+        // The Brief and the command are one message, so one model call answers both.
+        expect(lastRequestBody().messages.at(-1)).toEqual({
+          role: "user",
+          content: "# The Brief\n\nShip it.\n\nARGUMENTS: now",
+        });
         const lastUserMessage = async (
           id: string,
           skill: string,

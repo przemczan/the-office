@@ -477,12 +477,15 @@ describe("GeminiCliHeadlessEngine on a fake CLI", () => {
     const commanded = await started(
       message("/office:review the diff", {
         skillCommand: { skill: "office:review", input: "the diff" },
+        briefBefore: "# The Brief",
       }),
       { skills },
     );
     await commanded.log.turn(0);
     const runs = await fakeGeminiRuns(report);
     expect(runs[0]?.tools[0]).toEqual({ server: "office", listed: ["Skill"] });
+    expect(runs).toHaveLength(2);
+    expect(runs[1]?.prompt).toMatch(/^# The Brief\n\n/);
     expect(runs[1]?.prompt).toContain("Review it all.\n\nARGUMENTS: the diff");
   });
 

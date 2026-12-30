@@ -12,8 +12,31 @@ export interface UserMessage {
    * taking `text` as a message.
    */
   readonly skillCommand?: SkillCommand;
+  /**
+   * What the Agent reads before the skill command, in the turn that runs it: the Brief of a session
+   * that starts on one, so it is never a turn of its own. Only with `skillCommand`.
+   */
+  readonly briefBefore?: string;
   /** The images the user sent with the message, which the engine gives the model with its text. */
   readonly images?: readonly MessageImageContent[];
+}
+
+/** The text a session's first message gives it its Brief in: before its skill command, or its own. */
+export function briefTextOf({
+  text,
+  briefBefore,
+}: Pick<UserMessage, "text" | "briefBefore">): string {
+  return briefBefore ?? text;
+}
+
+/** `message` with the text it gives the Brief in changed by `change`, a skill command left as it is. */
+export function withBriefText(
+  message: UserMessage,
+  change: (briefText: string) => string,
+): UserMessage {
+  return message.briefBefore === undefined
+    ? { ...message, text: change(message.text) }
+    : { ...message, briefBefore: change(message.briefBefore) };
 }
 
 /** An image of a user message, with its bytes. */

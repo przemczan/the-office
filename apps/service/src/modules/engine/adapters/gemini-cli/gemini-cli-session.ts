@@ -26,7 +26,7 @@ import {
 } from "../../ports/session-events.js";
 import { unseenImageLine } from "../shared/unseen-image-line.js";
 import type { ListedSkill } from "../skills/listed-skills.js";
-import { skillCommandText } from "../skills/skill-loading.js";
+import { messageText } from "../skills/skill-loading.js";
 import { missingOutputError, OUTPUT_REMINDERS } from "../structured-output/structured-output.js";
 import { GEMINI_CLI_CONTEXT_WINDOW, recordedContextTokens } from "./gemini-context-usage.js";
 import { GeminiTurnEvents, HookRefusals, parsedStreamLine } from "./gemini-events.js";
@@ -229,12 +229,7 @@ export class GeminiCliSession implements EngineSession {
   private async prompt(messages: readonly UserMessage[]): Promise<string> {
     const texts = await Promise.all(
       messages.map(async (message) => {
-        const command = message.skillCommand;
-        const expanded =
-          command === undefined || this.parts.skills === undefined
-            ? undefined
-            : await skillCommandText(this.parts.skills, command);
-        const text = expanded ?? message.text;
+        const text = await messageText(this.parts.skills ?? [], message);
         return [text, ...(message.images ?? []).map(unseenImageLine)].join("\n\n");
       }),
     );

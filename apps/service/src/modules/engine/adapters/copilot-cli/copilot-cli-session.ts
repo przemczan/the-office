@@ -17,7 +17,7 @@ import type { SessionEvent } from "../../ports/session-events.js";
 import type { JsonSchema, ToolHold } from "../../ports/session-options.js";
 import type { ToolDecider } from "../office-rules/office-tool-call.js";
 import type { ListedSkill } from "../skills/listed-skills.js";
-import { skillCommandText } from "../skills/skill-loading.js";
+import { messageText } from "../skills/skill-loading.js";
 import { CopilotTurnEvents } from "./copilot-events.js";
 import type {
   CopilotEvent,
@@ -304,7 +304,8 @@ export class CopilotCliSession implements EngineSession {
 
   /**
    * A message as the runtime takes it: its images as blobs; a skill command as the runtime runs
-   * one, `/<skill> <input>`, or as its skill's text for one the runtime doesn't list. The output
+   * one, `/<skill> <input>`, or as its skill's text for one the runtime doesn't list, or one after
+   * a Brief, as the runtime reads a command only at a prompt's start. The output
    * schema goes with every `enqueue`, as a schema with `immediate` is refused and immediate
    * steering keeps the running turn's.
    */
@@ -326,11 +327,13 @@ export class CopilotCliSession implements EngineSession {
     };
   }
 
-  private async prompt({ text, skillCommand }: UserMessage): Promise<string> {
-    if (skillCommand === undefined) return text;
-    const runtimeName = this.runtimeSkillNames.get(skillCommand.skill);
-    if (runtimeName !== undefined) return `/${runtimeName} ${skillCommand.input}`.trim();
-    return (await skillCommandText(this.parts.skills?.listed ?? [], skillCommand)) ?? text;
+  private async prompt(message: UserMessage): Promise<string> {
+    const { skillCommand, briefBefore } = message;
+    if (skillCommand && briefBefore === undefined) {
+      const runtimeName = this.runtimeSkillNames.get(skillCommand.skill);
+      if (runtimeName !== undefined) return `/${runtimeName} ${skillCommand.input}`.trim();
+    }
+    return messageText(this.parts.skills?.listed ?? [], message);
   }
 
   /**

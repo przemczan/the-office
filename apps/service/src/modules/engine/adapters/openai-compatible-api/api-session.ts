@@ -28,7 +28,7 @@ import type {
 } from "./chat-completions.js";
 import type { Completion } from "./completion-assembly.js";
 import type { ListedSkill } from "../skills/listed-skills.js";
-import { skillCommandText } from "../skills/skill-loading.js";
+import { messageText } from "../skills/skill-loading.js";
 import type { ConversationFile } from "./conversation-file.js";
 import type { SessionTools } from "./session-tools.js";
 import {
@@ -262,10 +262,12 @@ export class ApiSession implements EngineSession {
    */
   private async take(messages: readonly UserMessage[]): Promise<string[]> {
     const contents = await Promise.all(
-      messages.map(async ({ text, skillCommand, images }) =>
-        skillCommand === undefined
-          ? userContent(text, images ?? [], this.parts.seesImages)
-          : ((await skillCommandText(this.parts.skills, skillCommand)) ?? text),
+      messages.map(async (message) =>
+        userContent(
+          await messageText(this.parts.skills, message),
+          message.images ?? [],
+          this.parts.seesImages,
+        ),
       ),
     );
     this.conversation.push(...contents.map((content) => ({ role: "user", content }) as const));

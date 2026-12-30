@@ -353,6 +353,37 @@ describe("CopilotSdkEngine on a stand-in runtime", () => {
 
       expect(runtime.sent[0]?.prompt).toBe("/review the patch");
     });
+
+    it("runs a skill command after the Brief it comes with, as its skill's text in one prompt", async () => {
+      const skillsFolder = join(officeData, "session-skills");
+      const file = join(skillsFolder, "skills", "review", "SKILL.md");
+      await mkdir(join(skillsFolder, ".claude-plugin"), { recursive: true });
+      await writeFile(join(skillsFolder, ".claude-plugin", "plugin.json"), '{"name":"office"}');
+      await mkdir(join(skillsFolder, "skills", "review"), { recursive: true });
+      await writeFile(file, "---\ndescription: Reviews.\n---\nReview it all.\n");
+      runtime.skills = [{ name: "review", path: file, enabled: true }];
+      const skills = {
+        folder: skillsFolder,
+        names: ["office:review"],
+        expected: ["office:review"],
+        userOnly: [],
+        overrides: {},
+      };
+
+      const { log } = await started(
+        {
+          ...message("/office:review the patch"),
+          skillCommand: { skill: "office:review", input: "the patch" },
+          briefBefore: "# The Brief",
+        },
+        { skills },
+      );
+      await log.turn(0);
+
+      expect(runtime.sent).toHaveLength(1);
+      expect(runtime.sent[0]?.prompt).toMatch(/^# The Brief\n\n/);
+      expect(runtime.sent[0]?.prompt).toMatch(/Review it all\.\n\nARGUMENTS: the patch$/);
+    });
   });
 
   describe("the pre-tool-use hook", () => {

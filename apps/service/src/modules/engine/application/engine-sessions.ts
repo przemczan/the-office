@@ -30,11 +30,12 @@ import {
 } from "../ports/agent-engine.js";
 import { splitByArea, type HomeAreas } from "./office-tool-split.js";
 import { officeToolPair } from "./office-tool-pair.js";
-import type {
-  ContextUsage,
-  EngineSession,
-  MessagePriority,
-  UserMessage,
+import {
+  withBriefText,
+  type ContextUsage,
+  type EngineSession,
+  type MessagePriority,
+  type UserMessage,
 } from "../ports/engine-session.js";
 import {
   type SessionEvent,
@@ -181,12 +182,19 @@ export class EngineSessions {
       this.costs.started(id);
       const spans = this.spansOf(id, options, settings);
       spans.messageSent(brief.id);
-      return this.watch(id, listed, settings, spans, ended, () =>
-        engine.start({
-          id,
-          options,
-          brief: { ...brief, text: withLeftOutLanguageServers(brief.text, leftOut) },
-        }),
+      return this.watch(
+        id,
+        listed,
+        settings,
+        spans,
+        ended,
+        () =>
+          engine.start({
+            id,
+            options,
+            brief: withBriefText(brief, (text) => withLeftOutLanguageServers(text, leftOut)),
+          }),
+        brief,
       );
     });
   }
@@ -410,6 +418,7 @@ export class EngineSessions {
     spans: EngineCallSpans,
     ended: () => void,
     open: () => Promise<EngineSession>,
+    brief?: UserMessage,
   ): Promise<EngineSession> {
     let session: EngineSession;
     try {
@@ -420,7 +429,7 @@ export class EngineSessions {
       if (!isRefusal(error)) await this.engineDown(sessionId, engine, error);
       throw error;
     }
-    return new WatchedSession(session, spans, {
+    const watched = new WatchedSession(session, spans, {
       rateLimited: async () => {
         await this.readUsageWindows(settings, session).catch((error: unknown) => {
           this.logger.warn(`Reading the usage windows failed: ${messageOf(error)}`);
@@ -443,6 +452,8 @@ export class EngineSessions {
       },
       ended,
     });
+    if (brief) watched.commanded(brief);
+    return watched;
   }
 
   /**
@@ -558,16 +569,21 @@ class WatchedSession implements EngineSession {
     return this.reported;
   }
 
-  /**
-   * A skill command is a use of its skill as a Skill call is (spec §2.6), announced by the name the
-   * session lists it as, as the call would name it; the engine reports no Skill call for it.
-   */
   send(message: UserMessage, priority: MessagePriority): void {
     this.spans.messageSent(message.id);
+    this.commanded(message);
+    this.session.send(message, priority);
+  }
+
+  /**
+   * A skill command sent, the session's first message too, is a use of its skill as a Skill call is
+   * (spec §2.6), announced by the name the session lists it as, as the call would name it; the
+   * engine reports no Skill call for it.
+   */
+  commanded(message: UserMessage): void {
     const commanded = message.skillCommand && skillNameOf(message.skillCommand.skill);
     // oxlint-disable-next-line office/caught-voided-calls -- the watch logs its own failure
     if (commanded) void this.watch.skillCalled(commanded);
-    this.session.send(message, priority);
   }
 
   interrupt(): Promise<void> {

@@ -151,4 +151,13 @@ describe("userMessage", () => {
       priority: "next",
     });
   });
+
+  it("sends a skill command with the Brief before it as one message, the command its last block", () => {
+    const sent = userMessage({ ...releaseCommand("v2"), briefBefore: "# The Brief" }, undefined);
+
+    expect(sent.message.content).toEqual([
+      { type: "text", text: "# The Brief" },
+      { type: "text", text: "/office:release v2" },
+    ]);
+  });
 });

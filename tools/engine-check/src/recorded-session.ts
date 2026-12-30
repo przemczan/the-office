@@ -31,6 +31,9 @@ export interface TokenUsage {
   readonly cacheCreation: number;
 }
 
+/** A message's text, or its content blocks. */
+export type MessageContent = SDKUserMessage["message"]["content"];
+
 export interface MessageDelivery {
   readonly priority?: SDKUserMessage["priority"];
   readonly shouldQuery?: boolean;
@@ -79,11 +82,11 @@ export abstract class RecordedSession {
   }
 
   /** Returns the uuid the message is stamped with, which a result's `user_message_uuids` names once a turn consumed it. */
-  send(text: string, delivery: MessageDelivery = {}): string {
+  send(content: MessageContent, delivery: MessageDelivery = {}): string {
     const uuid = randomUUID();
     this.deliver({
       type: "user",
-      message: { role: "user", content: text },
+      message: { role: "user", content },
       parent_tool_use_id: null,
       uuid,
       ...delivery,

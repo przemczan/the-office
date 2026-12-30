@@ -346,7 +346,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `json-text.ts`: parsedJson
 - `listed-skills.ts`: ListedSkill, listedSkills, modelListing
 - `markdown-file.ts`: MarkdownFile, markdownFile, frontmatterText, frontmatterFlag, isUserOnly, markdownFilesIn, textOrNone
-- `skill-loading.ts`: SkillLoading, SKILL_TOOL_INPUT, skillCalled, skillCommandText, skillToolDescription
+- `skill-loading.ts`: SkillLoading, SKILL_TOOL_INPUT, skillCalled, messageText, skillToolDescription
 
 ### adapters/structured-output/
 
@@ -441,7 +441,7 @@ EngineSessions, StandInOptions, EngineRefused, EngineCapability, OfficeToolRegis
 - `copilot-cli-accounts.ts`: CopilotCliSignIn, CopilotCliLoginFailed, CopilotCliAccounts
 - `day-usage-repository.fixtures.ts`: DayUsageForTests
 - `day-usage-repository.ts`: ModelDayUsage, DayUsageRepository
-- `engine-session.ts`: UserMessage, MessageImageContent, SkillCommand, MessagePriority, ContextUsage, EngineSession
+- `engine-session.ts`: UserMessage, briefTextOf, withBriefText, MessageImageContent, SkillCommand, MessagePriority, ContextUsage, EngineSession
 - `engine-settings-repository.fixtures.ts`: EngineSettingsForTests
 - `engine-settings-repository.ts`: EngineSettingsRepository
 - `gemini-cli-homes.ts`: GeminiCliHomes

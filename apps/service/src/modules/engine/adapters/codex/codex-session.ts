@@ -19,7 +19,7 @@ import {
 } from "../../ports/session-events.js";
 import type { Effort, JsonSchema } from "../../ports/session-options.js";
 import type { ListedSkill } from "../skills/listed-skills.js";
-import { skillCommandText } from "../skills/skill-loading.js";
+import { messageText } from "../skills/skill-loading.js";
 import type { CodexApprovals, CodexRefusal } from "./codex-approvals.js";
 import {
   codexTokens,
@@ -348,9 +348,8 @@ export class CodexSession implements EngineSession {
    * (Claude Code's expansion), or as written for a skill the session doesn't list; a message's
    * images after its text.
    */
-  private async input({ text, skillCommand, images }: UserMessage): Promise<CodexUserInput[]> {
-    if (skillCommand === undefined) return codexUserInput(text, images ?? []);
-    return codexUserInput((await skillCommandText(this.parts.skills, skillCommand)) ?? text);
+  private async input(message: UserMessage): Promise<CodexUserInput[]> {
+    return codexUserInput(await messageText(this.parts.skills, message), message.images ?? []);
   }
 
   /**

@@ -831,6 +831,30 @@ describe("EngineSessions", () => {
     expect(calls[0]?.calledAt).toBeInstanceOf(Date);
   });
 
+  it("announces a skill command a session starts on as a use of its skill too", async () => {
+    const { sessions, published } = setUp([
+      [
+        { step: "start", brief: { id: "brief", text: "/office:release v2" } },
+        turnEnded("brief", 0.01),
+        { step: "end" },
+      ],
+    ]);
+    const session = await sessions.start({
+      id: "s-1",
+      settings: SETTINGS,
+      brief: {
+        ...message("/office:release v2"),
+        skillCommand: { skill: "office:release", input: "v2" },
+        briefBefore: "# The Brief",
+      },
+    });
+    await turns(session, 1);
+    await session.end();
+
+    const calls = published.filter((event) => event instanceof SkillCalled);
+    expect(calls.map(({ skill }) => skill)).toEqual(["office:release"]);
+  });
+
   it("announces a skill command sent as a use of its skill, by the name the session lists it as", async () => {
     const { sessions, published } = setUp([
       [

@@ -476,6 +476,17 @@
     }
   },
   "engine.window-start": {},
+  "fallback.brief-before-command": {
+    "linux": {
+      "turns": 1,
+      "replies": 1,
+      "turnNamesTheMessage": true,
+      "skillRan": true,
+      "briefSeen": true,
+      "inputAsWritten": true,
+      "briefKeptOnResume": true
+    }
+  },
   "fallback.hook-unreachable": {
     "linux": {
       "read": {
@@ -1018,6 +1029,17 @@
   "skills.allowlist-suffix": {
     "linux": {
       "listedSkills": ["office:alpha", "office:beta", "office:review", "review", "vendor:review"]
+    }
+  },
+  "skills.brief-before-command": {
+    "linux": {
+      "turns": 1,
+      "replies": 1,
+      "turnNamesTheMessage": true,
+      "skillRan": true,
+      "briefSeen": true,
+      "inputAsWritten": true,
+      "briefKeptOnResume": true
     }
   },
   "skills.deny-rule": {

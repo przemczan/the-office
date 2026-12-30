@@ -57,7 +57,9 @@ export class StreamEvents {
  * A message to the session as the engine's input takes it; a brief goes without a priority. A
  * skill command goes as the user types one, `/<skill> <input>`, which the engine expands itself,
  * with any priority, like any message. A message with images goes as content blocks: its text,
- * then each image as a base64 image block.
+ * then each image as a base64 image block. So does a skill command with the Brief before it: the
+ * engine runs a command in the last text block and gives its turn the blocks before it
+ * (docs/engine-check.md, `skills.brief-before-command`).
  */
 export function userMessage(
   message: UserMessage,
@@ -78,6 +80,12 @@ type ImageMediaType = "image/png" | "image/jpeg" | "image/gif" | "image/webp";
 
 function inputContent(message: UserMessage): InputContent {
   const text = inputText(message);
+  if (message.briefBefore !== undefined) {
+    return [
+      { type: "text", text: message.briefBefore },
+      { type: "text", text },
+    ];
+  }
   const images = message.images ?? [];
   if (images.length === 0) return text;
   return [

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { z } from "zod";
 import { SKILL_TOOL, skillNameOf } from "../../domain/skill-calls.js";
-import type { SkillCommand } from "../../ports/engine-session.js";
+import type { SkillCommand, UserMessage } from "../../ports/engine-session.js";
 import { fileProblem } from "./file-problems.js";
 import { modelListing, type ListedSkill } from "./listed-skills.js";
 import { markdownFile } from "./markdown-file.js";
@@ -42,11 +42,25 @@ export async function skillCalled(
 }
 
 /**
- * What a skill command sends the model, as Claude Code expands one: the skill loaded as the Skill
- * tool loads it, with the command's input as its arguments, whether or not the model may use it.
- * Undefined for a skill the session doesn't list or can't read, whose command is sent as written.
+ * What a message's text sends the model: a skill command as its skill's text, or as written for a
+ * skill the session doesn't list or can't read, after the Brief it comes with when it has one, so
+ * both are one message and one turn; any other message as it is.
  */
-export async function skillCommandText(
+export async function messageText(
+  skills: readonly ListedSkill[],
+  { text, skillCommand, briefBefore }: UserMessage,
+): Promise<string> {
+  if (skillCommand === undefined) return text;
+  const command = (await skillCommandText(skills, skillCommand)) ?? text;
+  return briefBefore === undefined ? command : `${briefBefore}\n\n${command}`;
+}
+
+/**
+ * A skill command as Claude Code expands one: the skill loaded as the Skill tool loads it, with the
+ * command's input as its arguments, whether or not the model may use it. Undefined for a skill the
+ * session doesn't list or can't read.
+ */
+async function skillCommandText(
   skills: readonly ListedSkill[],
   { skill, input }: SkillCommand,
 ): Promise<string | undefined> {

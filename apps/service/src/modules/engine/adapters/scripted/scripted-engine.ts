@@ -22,11 +22,12 @@ import {
   type UsageWindowStart,
   type OfficeToolLoading,
 } from "../../ports/agent-engine.js";
-import type {
-  ContextUsage,
-  EngineSession,
-  MessagePriority,
-  UserMessage,
+import {
+  briefTextOf,
+  type ContextUsage,
+  type EngineSession,
+  type MessagePriority,
+  type UserMessage,
 } from "../../ports/engine-session.js";
 import type { UsageWindows } from "../../domain/usage-windows.js";
 import type { OfficeToolResult } from "../../ports/office-tool.js";
@@ -295,7 +296,9 @@ export class ScriptedEngine extends AgentEngine {
   ): SessionScript {
     const named = this.scripts.findIndex((script) => {
       const text = briefIncludes(script);
-      return text !== undefined && opening.step === "start" && opening.brief.text.includes(text);
+      return (
+        text !== undefined && opening.step === "start" && briefTextOf(opening.brief).includes(text)
+      );
     });
     const index =
       named >= 0 ? named : this.scripts.findIndex((script) => briefIncludes(script) === undefined);
@@ -591,7 +594,7 @@ export class ScriptedSession implements EngineSession {
     }
     if (expected.step === "start" && request.step === "start") {
       this.messageIds.set(expected.brief.id, request.brief.id);
-      this.brief = request.brief.text;
+      this.brief = briefTextOf(request.brief);
     }
     if (expected.step === "send" && request.step === "send") {
       this.messageIds.set(expected.message.id, request.message.id);

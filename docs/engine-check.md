@@ -84,6 +84,7 @@ Results the spec rests on, and what it says because of them.
 | `engine.lsp-tool` | §5.4, §6 | `LSP` is in the explicit tool list; every session on a Claude Code engine has language servers, through a plugin of their own; an LSP call is a read of its file, and a server may run Project code outside the hook, in read-only sessions too |
 | `skills.resume`, `skills.overrides-off` | §5.6 | Never a changed set on resume; overrides keyed by the bare name |
 | `skills.start-before-brief` | §5.6 | `init` comes only with the first message; the start check reads `reloadPlugins` and the listing before it, and an `init` that disagrees ends the session |
+| `skills.brief-before-command`, `fallback.brief-before-command` | §2.4.4 | A session that starts on a skill command gets the Brief and the command as one message, run in one turn |
 | `skills.project-names` | §5.6 | Project skills keyed by a skill's folder or a command's path under `commands/`; expected at start by their listed names, at the repository's top only |
 | `skills.frontmatter-yaml` | §2.6 Defaults | A plain frontmatter value holding `: ` is read as the engine reads it |
 | `skills.shell-execution` | §5.6 | `disableSkillShellExecution` true: a skill's commands would bypass the hook when they run |
@@ -122,6 +123,12 @@ Results the spec rests on, and what it says because of them.
 - **Run:** a session skill whose text holds ``!`git --version` ``, invoked through the Skill tool, once with the Office's options and once with `disableSkillShellExecution` false.
 - **Observed:** with the Office's options the skill loads with `[shell command execution disabled by policy]` in place of the command, which never runs. With the setting off, the engine checks the command against the permission rules itself: under `permissionPrompts: 'none'` it is refused ("This command requires approval") and the Skill call fails. The `PreToolUse` hook sees neither.
 - **Meaning:** a skill's load-time commands bypass the Office rules hook, which §6 relies on for every command, so §5.6 turns them off; the Agent runs what a skill asks for through its tools.
+
+### skills.brief-before-command, fallback.brief-before-command
+
+- **Run:** on the SDK and in `-p`, a new session whose first message holds two text blocks: a Brief naming a codeword, then `/office:echo <input>`, whose skill asks for a marker, the Brief's codeword and `$ARGUMENTS`. Then 10 s for any further turn, and the session resumed and asked for the codeword.
+- **Observed:** one turn, one reply and one `result`, which names the message. The reply holds the marker, the codeword and the input as written; the resumed session still knows the codeword.
+- **Meaning:** the engine reads a skill command in the message's last text block and gives its turn the blocks before it, so The Office starts a session on a skill command with the Brief in the same message (§2.4.4) and no model call goes on the Brief alone. A `shouldQuery: false` message with the Brief, then the command, reaches the turn too (tried 2026-12-30), but ends in a `result` of its own with no model call, which would read as a turn. The engines whose adapters expand the skill (Codex, Gemini CLI, the OpenAI-compatible API, and Copilot CLI for a command after a Brief) take the Brief and the skill's text as one message, which needs no check of the engine.
 
 ### skills.skill-command
 

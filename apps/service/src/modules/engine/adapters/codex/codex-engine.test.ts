@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -536,6 +536,35 @@ describe("CodexAppServerEngine on a stand-in app-server", () => {
       expectedTurnId: expect.stringMatching(/^turn-/),
       input: [{ type: "text", text: "Also say extra." }],
     });
+  });
+
+  it("starts on a skill command with the Brief before it as one message, in one turn", async () => {
+    const plugin = join(folder, "session-skills");
+    await mkdir(join(plugin, ".claude-plugin"), { recursive: true });
+    await writeFile(join(plugin, ".claude-plugin", "plugin.json"), '{"name":"office"}');
+    await mkdir(join(plugin, "skills", "review"), { recursive: true });
+    await writeFile(join(plugin, "skills", "review", "SKILL.md"), "Review $ARGUMENTS now.");
+    const command: UserMessage = {
+      ...message("/office:review it all"),
+      skillCommand: { skill: "office:review", input: "it all" },
+      briefBefore: "# The Brief",
+    };
+
+    const { log } = await started(command, {
+      skills: {
+        folder: plugin,
+        names: ["office:review"],
+        expected: ["office:review"],
+        userOnly: [],
+        overrides: {},
+      },
+    });
+
+    expect(await log.turn(0)).toMatchObject({ consumedMessageIds: [command.id] });
+    const [run] = await fakeAppServerRuns(report);
+    const turns = run?.received.filter(({ method }) => method === "turn/start") ?? [];
+    expect(turns).toHaveLength(1);
+    expect(JSON.stringify(turns[0]?.params)).toMatch(/# The Brief.*Review it all now\./);
   });
 
   it("holds a message sent with priority later until the turn ends, then starts a turn on it", async () => {

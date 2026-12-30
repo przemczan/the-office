@@ -26,8 +26,8 @@ export interface BargeInsAfterTurn {
 export class BargeIns {
   private ended = false;
   private readonly held: BargeInMessage[] = [];
-  /** The messages sent and not yet taken, by id: those the caller sent itself without a message. */
-  private readonly sent = new Map<string, BargeInMessage | undefined>();
+  /** The messages sent and not yet taken, by id. */
+  private readonly sent = new Map<string, BargeInMessage>();
 
   /** `turnRunning` is false when the session that takes the messages hasn't started its turn yet. */
   constructor(
@@ -41,14 +41,6 @@ export class BargeIns {
     if (this.turnRunning) this.send(message);
     else this.held.push(message);
     return true;
-  }
-
-  /**
-   * A message the caller sent with priority `later`, such as a skill command after a new
-   * session's Brief: until a turn takes it, the turn running ends with one to follow.
-   */
-  sentAfterTurn(messageId: string): void {
-    if (!this.ended) this.sent.set(messageId, undefined);
   }
 
   /** The message that starts a turn has been sent: the held messages follow it. */
@@ -75,13 +67,8 @@ export class BargeIns {
    */
   sessionReplaced(): void {
     this.turnRunning = false;
-    const again: BargeInMessage[] = [];
-    for (const [id, message] of this.sent) {
-      if (!message) continue;
-      this.sent.delete(id);
-      again.push(message);
-    }
-    this.held.unshift(...again);
+    this.held.unshift(...this.sent.values());
+    this.sent.clear();
   }
 
   /** The session ends: the messages that never landed, which won't any more. */

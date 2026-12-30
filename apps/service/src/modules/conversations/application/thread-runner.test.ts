@@ -1017,18 +1017,32 @@ function asCommand(text: string): Pick<SentWith, "skillCommandAmong"> {
   };
 }
 
-describe("a skill command", () => {
-  const RELEASE_NOTES = { name: "release-notes", description: "Writes the release notes." };
-  const COMMAND = "/release-notes since v1.2 [@Export CSV](/tasks/x)";
+const RELEASE_NOTES = { name: "release-notes", description: "Writes the release notes." };
+const COMMAND = "/release-notes since v1.2 [@Export CSV](/tasks/x)";
+/** `COMMAND` as the session takes it. */
+const SKILL_COMMAND = {
+  skill: "office:release-notes",
+  input: "since v1.2 [@Export CSV](/tasks/x)",
+};
 
-  it("starts a new session on its Brief, then sends the command as written as the next turn", async () => {
-    await startWith(
-      started(
-        sent("command"),
-        ...aTurn("brief", "Briefed."),
-        ...aTurn("command", "Notes written."),
-      ),
-    );
+/** The message `on`'s first session started with. */
+function commandStarting(on: ScriptedEngine) {
+  const opening = on.sessions[0]?.received[0];
+  return opening?.step === "start" ? opening.brief : undefined;
+}
+
+/** A session's first message running `COMMAND` as sent, after a Brief that `brief` matches. */
+function runAfterBrief(brief: RegExp) {
+  return {
+    text: COMMAND,
+    skillCommand: SKILL_COMMAND,
+    briefBefore: expect.stringMatching(brief) as string,
+  };
+}
+
+describe("a skill command", () => {
+  it("starts a new session with its Brief before the command as written, answered in one turn", async () => {
+    await startWith(started(...aTurn("brief", "Notes written.")));
     skillCommands.ofRoles.set(roleKey, [RELEASE_NOTES]);
     const taskId = randomUUID();
     workRecords.set(taskId, "Export CSV (Task) · Plan: write the exporter.");
@@ -1038,29 +1052,16 @@ describe("a skill command", () => {
       mentions: [{ kind: "task", taskId }],
       ...asCommand(COMMAND),
     });
-    const log = await answered(chat.id, 4);
+    const log = await answered(chat.id, 3);
 
-    const brief = engine.sessions[0]?.received[0];
-    const text = brief?.step === "start" ? brief.brief.text : "";
+    const opening = commandStarting(engine);
+    const text = opening?.briefBefore ?? "";
     expect(text).toContain("## Records the user mentioned\n\nExport CSV (Task)");
     expect(text).not.toContain("/release-notes");
     expect(text).not.toContain("## The message from");
-    expect(text.endsWith("\n\nThe user Ann Lee's skill command follows as the next message.")).toBe(
-      true,
-    );
-    expect(sentCommands()).toEqual([
-      {
-        message: {
-          id: expect.any(String) as string,
-          text: COMMAND,
-          skillCommand: {
-            skill: "office:release-notes",
-            input: "since v1.2 [@Export CSV](/tasks/x)",
-          },
-        },
-        priority: "later",
-      },
-    ]);
+    expect(text.endsWith("\n\nThe user Ann Lee's skill command follows.")).toBe(true);
+    expect(opening).toMatchObject({ text: COMMAND, skillCommand: SKILL_COMMAND });
+    expect(sentCommands()).toEqual([]);
     expect(drafts(log).filter(({ kind }) => kind !== "context")).toEqual([
       {
         kind: "user",
@@ -1069,7 +1070,6 @@ describe("a skill command", () => {
         writtenBy: ANN_LEE,
         skillCommand: { skill: "release-notes" },
       },
-      { kind: "person", roleKey, text: "Briefed." },
       { kind: "person", roleKey, text: "Notes written." },
     ]);
   });
@@ -1541,8 +1541,6 @@ function idsOf(images: readonly { attachmentId: string }[]): string[] {
 }
 
 describe("images in a message", () => {
-  const RELEASE_NOTES = { name: "release-notes", description: "Writes the release notes." };
-
   it("go with the briefed first message of a new session, and the message keeps what they were", async () => {
     await startWith(started(...aTurn("brief", "A red button.")));
     const chat = await threads.startInChat(roleKey);
@@ -4914,6 +4912,70 @@ describe("a person's Thread going on on a Stand-in Engine (spec 5.4)", () => {
     expect(text.trimEnd().endsWith("And now?")).toBe(true);
     expect(drafts(log)).toContainEqual(SWITCHED_FRESH);
     expect(log.at(-1)).toMatchObject({ kind: "person", text: "From Codex." });
+  });
+
+  /** The message Codex starts on, once the Thread went on there and was answered in its one turn. */
+  async function startedOnCodex(threadId: string, messages: number) {
+    const log = await answered(threadId, messages);
+    expect(codex.sessions[0]?.received.some(({ step }) => step === "send")).toBe(false);
+    expect(drafts(log)).toContainEqual(SWITCHED_FRESH);
+    expect(log.at(-1)).toMatchObject({ kind: "person", text: "Notes written." });
+    return commandStarting(codex);
+  }
+
+  /** The Thread answered once on the work engine, whose session offers the skill command. */
+  async function answeredOnce(...after: Step[]): Promise<string> {
+    codexStandsIn();
+    await startOnBoth(
+      [started(...aTurn("brief", "Hi."), ...after)],
+      [],
+      [started(...aTurn("brief", "Notes written."))],
+    );
+    const thread = await threads.startInChat(roleKey);
+    await runner.send(thread.id, "Hello.", ANN_LEE);
+    await answered(thread.id, 3);
+    const session = (await threads.read(thread.id)).session;
+    if (!session) throw new Error("The Thread has no session.");
+    skillCommands.ofSessions.set(session.id, [RELEASE_NOTES]);
+    return thread.id;
+  }
+
+  it("runs a skill command after the fresh Brief when the turn that opened the session on it is refused", async () => {
+    codexStandsIn();
+    await startOnBoth(
+      [started(...aRefusedTurn("brief"))],
+      [],
+      [started(...aTurn("brief", "Notes written."))],
+    );
+    skillCommands.ofRoles.set(roleKey, [RELEASE_NOTES]);
+    const thread = await threads.startInChat(roleKey);
+
+    await runner.send(thread.id, COMMAND, ANN_LEE, asCommand(COMMAND));
+
+    expect(await startedOnCodex(thread.id, 4)).toMatchObject(
+      runAfterBrief(/Ann Lee's skill command follows\.$/),
+    );
+  });
+
+  it("runs a skill command after the fresh Brief when a later turn that runs it is refused", async () => {
+    const threadId = await answeredOnce(sent("next"), ...aRefusedTurn("next"));
+
+    await runner.send(threadId, COMMAND, ANN_LEE, asCommand(COMMAND));
+
+    expect(await startedOnCodex(threadId, 6)).toMatchObject(
+      runAfterBrief(/Hi\.[^]*skill command follows\.$/),
+    );
+  });
+
+  it("runs a skill command after the fresh Brief when the engine is known used up before it is sent", async () => {
+    const threadId = await answeredOnce();
+    workUsedUp();
+
+    await runner.send(threadId, COMMAND, ANN_LEE, asCommand(COMMAND));
+
+    expect(await startedOnCodex(threadId, 6)).toMatchObject(
+      runAfterBrief(/Hi\.[^]*Ann Lee's skill command follows\.$/),
+    );
   });
 
   it("gives a Codex Thread a stand-in, which starts it fresh as Codex can't carry its session", async () => {

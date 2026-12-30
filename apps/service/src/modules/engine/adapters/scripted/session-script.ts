@@ -127,13 +127,15 @@ const userMessage = z
     id: z.string(),
     text: z.string(),
     skillCommand: z.object({ skill: z.string(), input: z.string() }).nullish(),
+    briefBefore: z.string().nullish(),
     images: z
       .array(z.object({ name: z.string(), mediaType: z.string(), size: z.number() }))
       .nullish(),
   })
-  .transform(({ skillCommand, images, ...message }) => ({
+  .transform(({ skillCommand, briefBefore, images, ...message }) => ({
     ...message,
     ...(skillCommand && { skillCommand }),
+    ...(typeof briefBefore === "string" && { briefBefore }),
     ...(images && images.length > 0 && { images }),
   }));
 

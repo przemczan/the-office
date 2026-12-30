@@ -177,13 +177,11 @@ const IDLE_MS = 10 * 60 * 1000;
 interface Answer {
   /** What a resumed session is sent, by the id its turn names it by. */
   readonly said: UserMessage;
-  /** What a new session is started with: the Brief, then `said`, unless it is a skill command. */
-  readonly briefed: string;
   /**
-   * A skill command a new session takes as its own turn after its Brief's (spec §2.4); a running
-   * or resumed session takes it as `said`.
+   * What a new session is started with: the Brief, then `said`'s text, or the Brief alone when
+   * `said` is a skill command, which runs after it in the same turn (spec §2.4).
    */
-  readonly commandAfterBrief?: UserMessage;
+  readonly briefed: string;
   readonly decision: ContextDecision;
   readonly role: SessionRole;
   /** The text of the Office instructions' version the session runs with. */
@@ -890,8 +888,7 @@ export class ThreadRunner implements OnModuleDestroy {
   /**
    * The person takes the user's skill command (spec §2.4): logged as written, it goes to the
    * session as the skill to run with its input, with no heading, Mentions or Open page around it.
-   * A new session gets its Brief first, those records in it, and takes the command as the turn
-   * after the Brief's.
+   * A new session gets its Brief, those records in it, before the command in the same turn.
    */
   private async takeSkillCommand<Event extends DomainEvent>(
     thread: Thread,
@@ -939,17 +936,14 @@ export class ThreadRunner implements OnModuleDestroy {
     this.lives.answerBegins(thread.id, false);
     this.answerInBackground(
       answering,
-      newSession
-        ? {
-            said: { id: randomUUID(), text: "" },
-            briefed: briefBeforeSkillCommand(place.brief.text, writtenBy),
-            commandAfterBrief: commandMessage,
-            ...move,
-            replaced: thread.session,
-            place,
-            answers,
-          }
-        : { said: commandMessage, briefed: "", ...move, replaced: undefined, place, answers },
+      {
+        said: commandMessage,
+        briefed: briefBeforeSkillCommand(place.brief.text, writtenBy),
+        ...move,
+        replaced: newSession ? thread.session : undefined,
+        place,
+        answers,
+      },
       sessionOpening,
     );
     return answering;
@@ -1386,9 +1380,8 @@ export class ThreadRunner implements OnModuleDestroy {
       if (ahead && !(await this.carries(session.engineId, ahead.standIn))) {
         // Started fresh there with the Brief, the message after it (spec §5.4.6).
         return this.startFreshOnStandIn(thread.id, session, ahead, start, opening, {
-          said: said.skillCommand ? { id: randomUUID(), text: "" } : said,
-          briefed: said.skillCommand ? place.brief.text : answer.briefed,
-          ...(said.skillCommand && { commandAfterBrief: said }),
+          said,
+          briefed: answer.briefed,
           place,
         });
       }
@@ -1401,8 +1394,8 @@ export class ThreadRunner implements OnModuleDestroy {
   }
 
   /**
-   * Starts `session`, the Thread's new one, on its Brief (`opening.briefed`), the skill command
-   * after it when there is one; the session it replaces is forgotten once it runs. Stopped before
+   * Starts `session`, the Thread's new one, on its Brief (`answer.briefed`), a skill command run
+   * after it in the same turn; the session it replaces is forgotten once it runs. Stopped before
    * it runs (`opening`), nothing of it stays: its skills, its MCP servers' record and its engine
    * files go, and a session the engine started ends with no turn run.
    */
@@ -1413,7 +1406,7 @@ export class ThreadRunner implements OnModuleDestroy {
     start: SessionStartWatch,
     opening: SessionOpening,
   ): Promise<void> {
-    const { said, briefed, commandAfterBrief, role, replaced, place } = answer;
+    const { said, briefed, role, replaced, place } = answer;
     let opened: EngineSession;
     let brief: UserMessage;
     try {
@@ -1434,11 +1427,10 @@ export class ThreadRunner implements OnModuleDestroy {
       opening.check();
       start.at("starting on the engine");
       // A new session takes the message's images with the Brief its text is in.
-      brief = {
-        id: said.id,
-        text: withLeftOutServers(briefed, servers.leftOut),
-        ...(said.images && { images: said.images }),
-      };
+      const briefText = withLeftOutServers(briefed, servers.leftOut);
+      brief = said.skillCommand
+        ? { ...said, briefBefore: briefText }
+        : { id: said.id, text: briefText, ...(said.images && { images: said.images }) };
       opened = await this.engine.start({
         id: session.id,
         settings: this.settingsOf(
@@ -1476,13 +1468,7 @@ export class ThreadRunner implements OnModuleDestroy {
     }
     start.at("waiting for the engine's first event");
     this.watch(thread, answer, opened, start, brief, brief.id);
-    const bargeIns = this.lives.bargeInsOf(thread.id);
-    if (commandAfterBrief) {
-      // Its own turn after the Brief's, which keeps the Thread answering until it lands.
-      opened.send(commandAfterBrief, "later");
-      bargeIns?.sentAfterTurn(commandAfterBrief.id);
-    }
-    bargeIns?.turnStarted();
+    this.lives.bargeInsOf(thread.id)?.turnStarted();
     // Only once the new session runs: until then the Thread may go back to the one it replaces.
     if (replaced) {
       await this.forget(replaced.id);
@@ -1603,7 +1589,7 @@ export class ThreadRunner implements OnModuleDestroy {
     { standIn, window, resetsAt }: StandInAhead,
     start: SessionStartWatch,
     opening: SessionOpening,
-    starting: Pick<SessionStart, "said" | "briefed" | "commandAfterBrief" | "place">,
+    starting: Pick<SessionStart, "said" | "briefed" | "place">,
     sessionId: string = randomUUID(),
   ): Promise<void> {
     const thread = await this.threadOf(threadId);
@@ -1766,8 +1752,10 @@ export class ThreadRunner implements OnModuleDestroy {
         const place = await this.places.of(await this.threadOf(threadId), refused.id);
         const briefed =
           refused.id === live.briefId
-            ? refused.text
-            : briefedMessage(place.brief.text, refused.text, undefined);
+            ? (refused.briefBefore ?? refused.text)
+            : refused.skillCommand
+              ? briefBeforeSkillCommand(place.brief.text, undefined)
+              : briefedMessage(place.brief.text, refused.text, undefined);
         return this.startFreshOnStandIn(
           threadId,
           session,
