@@ -58,6 +58,7 @@ The instructions for our block now say when an answer must be drawn, and that a 
 - "Stage 3 of 6" is again shown as "50% complete".
 - **Claude Code wasn't asked again**, so its answers are to the first wording.
 - The answers replace the first run's in the samples.
+- **Chats give the instructions another way**, so expect fewer drawings there. Here every session had them from its start; a chat is told in a line not to draw by default, and reads them with a tool once it decides to ([spec §2.4.4](../spec/2.4.4-messages.md#answering-with-drawn-parts)). How often people then draw wasn't measured.
 
 ### What goes wrong
 
