@@ -188,9 +188,18 @@ export const STAGE_BRIEF = promptTemplate({
         outOfReachWhy: "The latest why it is Out of reach; empty when it isn't.",
       },
     },
+    publishingTaskPullRequest: {
+      kind: "flag",
+      description: "The Task is a Publishing Task whose Publish opens a pull request.",
+    },
     commitMessageWritten: {
       kind: "flag",
       description: "The Task's commit message was written; otherwise it is the default.",
+    },
+    showsCommitMessage: {
+      kind: "flag",
+      description:
+        "The commit message is shown: one is written, or it is the default Publish lands. A Publishing Task's Stage commits never use the default.",
     },
     commitMessage: { kind: "text", description: "The Task's commit message." },
     fence: {
@@ -276,18 +285,36 @@ Screenshots and recordings (.mp4) go in {{screenshotsFolder}}/ there: git ignore
 
 ## The commit message
 
+{{#publishingTask}}
+The Office commits what a Stage changes straight onto {{initiativeBranch}}, and that commit reaches {{baseBranch}} as it is. {{#commitMessageWritten}}Its message is exactly the Task's commit message, which reads now:{{/commitMessageWritten}}{{^commitMessageWritten}}Its message is the Task's commit message, and none is written yet: when you change any file, write it with write_commit_message before the Stage ends, or the commit is only named after the Stage and the Task.{{/commitMessageWritten}}
+{{/publishingTask}}
+{{^publishingTask}}
 {{#commitMessageWritten}}
 Publish lands the Task as one commit with this message:
 {{/commitMessageWritten}}
 {{^commitMessageWritten}}
 None is written yet, so Publish lands the Task as one commit with the default, its title with a short summary below it:
 {{/commitMessageWritten}}
+{{/publishingTask}}
+{{#showsCommitMessage}}
 
 {{fence}}
 {{commitMessage}}
 {{fence}}
+{{/showsCommitMessage}}
 
+{{#publishingTask}}
+{{#publishingTaskPullRequest}}
+It is also the pull request's title and body, so it describes the Initiative's whole change.
+{{/publishingTaskPullRequest}}
+{{^publishingTaskPullRequest}}
+It describes only what this Task itself changes, not the Initiative's whole change, as each of the Initiative's Tasks already has a commit of its own: a documentation fix is worded as one, not as the feature again.
+{{/publishingTaskPullRequest}}
+Keep it right with write_commit_message before the Stage ends, following the commit convention the Project's own docs define; a change to it later doesn't change a commit already made.
+{{/publishingTask}}
+{{^publishingTask}}
 Update it with write_commit_message when your work changes what it should say, following the commit convention the Project's own docs define.
+{{/publishingTask}}
 {{#earlierStages}}
 
 ## Earlier Stages
@@ -612,9 +639,22 @@ export const STAGE_MESSAGE = promptTemplate({
       description:
         "The bases the Task's own commits are read without, when it has two; empty otherwise.",
     },
+    publishingTaskMerge: {
+      kind: "flag",
+      description: "The Task is a Publishing Task whose Publish merges.",
+    },
+    publishingTaskPullRequest: {
+      kind: "flag",
+      description: "The Task is a Publishing Task whose Publish opens a pull request.",
+    },
     commitMessageWritten: {
       kind: "flag",
       description: "The Task's commit message was written; otherwise it is the default.",
+    },
+    showsCommitMessage: {
+      kind: "flag",
+      description:
+        "The commit message is shown: one is written, or it is the default Publish lands. A Publishing Task's Stage commits never use the default.",
     },
     commitMessage: { kind: "text", description: "The Task's commit message as it reads now." },
     fence: {
@@ -674,11 +714,18 @@ No Stage comes after this one in the Task's Pipeline.
 
 ## Recheck the commit message
 
-Yours is the last Agent Stage before Publish, which lands the Task on {{landsOn}} as one commit with the Task's commit message. Before you end the Stage, read the Task's whole diff ({{#recheckBase}}\`git diff {{recheckBase}}...HEAD\`{{/recheckBase}}{{#recheckBases}}\`git log -p --no-merges HEAD --not {{recheckBases}}\`, its own commits without what the bases brought in{{/recheckBases}}{{^recheckBase}}{{^recheckBases}}\`git diff HEAD\`{{/recheckBases}}{{/recheckBase}}; the Brief's "What changed so far" summarises it), check the message against that diff and the commit convention the Project's own docs define (CLAUDE.md, AGENTS.md, README, CONTRIBUTING and the like), and fix it with write_commit_message where it no longer fits. {{#commitMessageWritten}}It reads now:{{/commitMessageWritten}}{{^commitMessageWritten}}None is written, so Publish would use the default:{{/commitMessageWritten}}
+{{#publishingTaskMerge}}
+Yours is the last Agent Stage before Publish, which carries the Initiative's branch to {{landsOn}} with its commits as they are. The Office commits what your Stage changes with the Task's commit message, as it reads when the Stage ends. When you changed any file, check the message before you end the Stage against what this Task itself changed (\`git status\` and \`git diff HEAD\`, and its earlier Stages' commits), not the Initiative's whole change, and against the commit convention the Project's own docs define (CLAUDE.md, AGENTS.md, README, CONTRIBUTING and the like), and fix it with write_commit_message where it no longer fits.{{#commitMessageWritten}} It reads now:{{/commitMessageWritten}}{{^commitMessageWritten}} None is written yet.{{/commitMessageWritten}}
+{{/publishingTaskMerge}}
+{{^publishingTaskMerge}}
+Yours is the last Agent Stage before Publish, which {{#publishingTaskPullRequest}}opens a pull request into {{landsOn}} with the Task's commit message as its title and body; The Office also commits what your Stage changes with that message, as it reads when the Stage ends{{/publishingTaskPullRequest}}{{^publishingTaskPullRequest}}lands the Task on {{landsOn}} as one commit with the Task's commit message{{/publishingTaskPullRequest}}. Before you end the Stage, read the Task's whole diff ({{#recheckBase}}\`git diff {{recheckBase}}...HEAD\`{{/recheckBase}}{{#recheckBases}}\`git log -p --no-merges HEAD --not {{recheckBases}}\`, its own commits without what the bases brought in{{/recheckBases}}{{^recheckBase}}{{^recheckBases}}\`git diff HEAD\`{{/recheckBases}}{{/recheckBase}}; the Brief's "What changed so far" summarises it), check the message against that diff and the commit convention the Project's own docs define (CLAUDE.md, AGENTS.md, README, CONTRIBUTING and the like), and fix it with write_commit_message where it no longer fits. {{#commitMessageWritten}}It reads now:{{/commitMessageWritten}}{{^commitMessageWritten}}{{#publishingTaskPullRequest}}None is written yet.{{/publishingTaskPullRequest}}{{^publishingTaskPullRequest}}None is written, so Publish would use the default:{{/publishingTaskPullRequest}}{{/commitMessageWritten}}
+{{/publishingTaskMerge}}
+{{#showsCommitMessage}}
 
 {{fence}}
 {{commitMessage}}
 {{fence}}
+{{/showsCommitMessage}}
 {{/recheck}}
 {{#held}}
 

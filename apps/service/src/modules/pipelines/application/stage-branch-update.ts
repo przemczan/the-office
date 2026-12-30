@@ -54,7 +54,11 @@ export class StageBranchUpdate {
     const task = await this.records.read(run.taskId);
     const projectId = task.project.id;
     if (!(await this.git.mergeInProgress(projectId, run.taskId))) {
-      const message = `Work before updating from ${baseWords(task)}: ${task.title}`;
+      const message = await this.stageGit.commitMessageOf(
+        run,
+        task,
+        `Work before updating from ${baseWords(task)}: ${task.title}`,
+      );
       const commit = await this.git.commit(projectId, run.taskId, message);
       if (commit !== undefined) await this.stageGit.leaveAtCommit(run, task, commit);
     }

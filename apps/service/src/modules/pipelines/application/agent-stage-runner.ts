@@ -99,7 +99,7 @@ import {
 } from "../ports/stage-threads.js";
 import { TaskCommands } from "../ports/task-commands.js";
 import { TaskGit } from "../ports/task-git.js";
-import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
+import { TaskRecords, type PublishingMode, type TaskRecord } from "../ports/task-records.js";
 import { TaskScreenshots } from "../ports/task-screenshots.js";
 import { TaskUsage } from "../ports/task-usage.js";
 import { PipelineLibrary } from "./pipeline-library.js";
@@ -553,6 +553,7 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         commitMessage: {
           ...task.commitMessage,
           landsOn: landsOn(task),
+          publishingTaskMode: task.publishingTask ? publishingModeOf(task) : undefined,
           changesFrom: await this.git.changeBases(task.project.id, run.taskId),
         },
       }),
@@ -682,8 +683,7 @@ export class AgentStageRunner implements StageRunner<"agent">, OnModuleInit {
         baseBranch: task.targetBranch ?? task.project.baseBranch,
         initiativeBranch: task.initiativeBranch,
         publishingTask: task.publishingTask,
-        // A Task in Auto mode merges whatever the Project's mode (spec §2.3.4).
-        publishingMode: task.autoMode ? "merge" : task.project.publishingMode,
+        publishingMode: publishingModeOf(task),
         publishesBranchOnly:
           stages.some(isPublishStage) && !stages.some(publishesByThePublishingMode),
         worktree: task.worktree,
@@ -1246,6 +1246,11 @@ function answeredQuestion(
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** How the Task publishes: in Auto mode it merges whatever the Project's mode (spec §2.3.4). */
+function publishingModeOf({ autoMode, project }: TaskRecord): PublishingMode {
+  return autoMode ? "merge" : (project.publishingMode ?? "merge");
 }
 
 /**

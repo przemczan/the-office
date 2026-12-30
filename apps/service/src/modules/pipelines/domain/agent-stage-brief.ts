@@ -90,6 +90,8 @@ export interface RecheckedCommitMessage extends BriefCommitMessage {
    * base branch as its upstream has it, after the Initiative's branch for a Task of one.
    */
   readonly changesFrom: readonly string[];
+  /** How a Publishing Task publishes; undefined for any other Task. */
+  readonly publishingTaskMode?: "push-and-pull-request" | "merge" | undefined;
 }
 
 /** The Task's record, as an Agent Stage's Brief has it. */
@@ -99,7 +101,10 @@ export interface BriefTask {
   readonly descriptionSection: string;
   readonly plan: string;
   readonly definitionOfDone: readonly string[];
-  /** The message of the one commit Publish lands the Task as, and whether it was written. */
+  /**
+   * The message of the one commit Publish lands the Task as, or of a Publishing Task's Stage
+   * commits, and whether it was written.
+   */
   readonly commitMessage: BriefCommitMessage;
   /** Each of the Task's Attachments, as a line of the Brief. */
   readonly attachmentLines: readonly string[];
@@ -203,7 +208,12 @@ export function agentStageRecord(
       theUsers: flagField(standing === "yours"),
       outOfReachWhy: outOfReachWhy ?? "",
     })),
+    publishingTaskPullRequest:
+      publishingTask &&
+      task.publishingMode === "push-and-pull-request" &&
+      task.publishesBranchOnly !== true,
     commitMessageWritten: task.commitMessage.written,
+    showsCommitMessage: task.commitMessage.written || !publishingTask,
     commitMessage: task.commitMessage.text,
     fence: fenceFor(task.commitMessage.text),
     earlierStages: earlier.map((result) => earlierResultWords(prompts, result)).join("\n"),
@@ -355,7 +365,10 @@ export function agentStageWork(
     landsOn: recheck?.landsOn ?? "",
     recheckBase: otherBases.length === 0 ? recheckBase : "",
     recheckBases: otherBases.length === 0 ? "" : [recheckBase, ...otherBases].join(" "),
+    publishingTaskMerge: recheck?.publishingTaskMode === "merge",
+    publishingTaskPullRequest: recheck?.publishingTaskMode === "push-and-pull-request",
     commitMessageWritten: recheck?.written ?? false,
+    showsCommitMessage: recheck?.written === true || recheck?.publishingTaskMode === undefined,
     commitMessage: recheck?.text ?? "",
     fence: fenceFor(recheck?.text ?? ""),
     held: (held && heldSection(prompts, held)) ?? "",

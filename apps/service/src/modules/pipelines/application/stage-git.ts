@@ -14,7 +14,7 @@ import { discardsEdits } from "../domain/stage-interruption.js";
 import type { StageInterruption, StageOutcome, StageRun } from "../domain/stage-run.js";
 import { StageRunRepository } from "../ports/stage-run-repository.js";
 import { TaskGit } from "../ports/task-git.js";
-import type { TaskRecord } from "../ports/task-records.js";
+import { TaskRecords, type TaskRecord } from "../ports/task-records.js";
 import type { StageWork } from "./stage-runner.js";
 
 /** The run of a Stage of any kind, with the Task's runs before it. */
@@ -39,6 +39,7 @@ export class StageGit {
   constructor(
     private readonly git: TaskGit,
     private readonly runs: StageRunRepository,
+    private readonly records: TaskRecords,
     private readonly promptTemplates: PromptTemplates,
   ) {}
 
@@ -115,22 +116,34 @@ export class StageGit {
   }
 
   /**
-   * Commits every change in the worktree with `message`, and records where the branch is now with
-   * the files the commit changed; a Publishing Task's branch is pushed after it. Answers why that
-   * push failed, for the outcome.
+   * Commits every change in the worktree with `stageMessage`, or the message `commitMessageOf`
+   * chooses over it, and records where the branch is now with the files the commit changed; a
+   * Publishing Task's branch is pushed after it. Answers why that push failed, for the outcome.
    */
   async commit(
     run: StageRun,
     task: TaskRecord,
     expected: ExpectedHead,
-    message: string,
+    stageMessage: string,
   ): Promise<string | undefined> {
+    const message = await this.commitMessageOf(run, task, stageMessage);
     const commit = await this.git.commit(task.project.id, run.taskId, message);
     if (commit === undefined) await this.leaveAt(run, expected);
     else await this.leaveAtCommit(run, task, commit);
     if (!task.publishingTask) return undefined;
     const push = await this.git.pushPublishingBranch(task.project.id, run.taskId);
     return pushFailedWords(push, task.worktree.branch);
+  }
+
+  /**
+   * The message a commit of the run's work gets: `stageMessage`, or a Publishing Task's own commit
+   * message once written, as its commits reach the base as they are (spec §2.3.4). It is read again
+   * here, since the Agent may have written it after `task` was read.
+   */
+  async commitMessageOf(run: StageRun, task: TaskRecord, stageMessage: string): Promise<string> {
+    if (!task.publishingTask) return stageMessage;
+    const { commitMessage } = await this.records.read(run.taskId);
+    return commitMessage.written ? commitMessage.text : stageMessage;
   }
 
   /**

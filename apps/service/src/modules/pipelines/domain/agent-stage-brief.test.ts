@@ -203,9 +203,12 @@ const COMMIT_MESSAGE = {
 };
 
 /** The Task's record in an Agent Stage's Brief, with the given commit message. */
-function recordWithCommitMessage(commitMessage: BriefTask["commitMessage"]): string {
+function recordWithCommitMessage(
+  commitMessage: BriefTask["commitMessage"],
+  more: Partial<BriefTask> = {},
+): string {
   return agentStageRecord(prompts, {
-    task: { ...task, commitMessage },
+    task: { ...task, ...more, commitMessage },
     earlier: [],
     diffSummary: undefined,
     commands: allowedCommands(prompts, "read-only-git", [], undefined, ["status"]),
@@ -256,6 +259,72 @@ describe("an Agent Stage's Brief and the Task's commit message", () => {
 
     expect(work).toContain("lands the Task on initiative/sign-in as one commit");
     expect(work).toContain("`git log -p --no-merges HEAD --not 4f2c9e1a origin/main`");
+  });
+});
+
+/** What a Publishing Task's last Agent Stage before Publish is asked, its commit message written or not. */
+function rechecked(publishingTaskMode: "merge" | "push-and-pull-request", written = true): string {
+  return agentStageWork(prompts, review, {
+    pipeline: pipelineOf([implement, review, publish]),
+    commitMessage: { ...COMMIT_MESSAGE, written, publishingTaskMode },
+  });
+}
+
+describe("a Publishing Task's Brief and its commit message", () => {
+  const written = { text: "docs: the export's page", written: true };
+  const publishing = (publishingMode: "merge" | "push-and-pull-request") =>
+    recordWithCommitMessage(written, {
+      initiativeBranch: "initiative/sign-in",
+      publishingTask: true,
+      publishingMode,
+    });
+
+  it("says it goes on the commit of what a Stage changes, in either publishing mode", () => {
+    for (const brief of [publishing("merge"), publishing("push-and-pull-request")]) {
+      expect(brief).toContain(
+        "The Office commits what a Stage changes straight onto initiative/sign-in, and that commit reaches main as it is. Its message is exactly the Task's commit message, which reads now:\n\n```\ndocs: the export's page\n```\n\n",
+      );
+      expect(brief).not.toContain("Publish lands the Task as one commit");
+    }
+  });
+
+  it("asks for this Task's own changes by merge, and the whole change by pull request", () => {
+    const ownChanges = "It describes only what this Task itself changes";
+    const wholeChange = "It is also the pull request's title and body";
+
+    expect(publishing("merge")).toContain(ownChanges);
+    expect(publishing("merge")).not.toContain(wholeChange);
+    expect(publishing("push-and-pull-request")).toContain(wholeChange);
+    expect(publishing("push-and-pull-request")).not.toContain(ownChanges);
+  });
+
+  it("rechecks it by merge against what this Task itself changed", () => {
+    const work = rechecked("merge");
+
+    expect(work).toContain(
+      "against what this Task itself changed (`git status` and `git diff HEAD`, and its earlier Stages' commits), not the Initiative's whole change",
+    );
+    expect(work).toContain("It reads now:\n\n```\nRename a device\n\nAdds a rename dialog.\n```");
+    expect(work).not.toContain("as one commit");
+    expect(work).not.toContain("git diff origin/main...HEAD");
+  });
+
+  it("rechecks it by pull request against the whole diff", () => {
+    const work = rechecked("push-and-pull-request");
+
+    expect(work).toContain(
+      "opens a pull request into main with the Task's commit message as its title and body; The Office also commits what your Stage changes with that message",
+    );
+    expect(work).toContain("read the Task's whole diff (`git diff origin/main...HEAD`");
+    expect(work).not.toContain("as one commit");
+  });
+
+  it("shows no default while none is written, as no commit uses it", () => {
+    for (const mode of ["merge", "push-and-pull-request"] as const) {
+      const work = rechecked(mode, false);
+      expect(work).toContain("None is written yet.");
+      expect(work).not.toContain("Adds a rename dialog.");
+    }
   });
 });
 

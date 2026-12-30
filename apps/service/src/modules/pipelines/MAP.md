@@ -37,10 +37,10 @@
 - Library names span both tables and are checked under the `LIBRARY` lock; every write to either takes it. Removing a template takes `STAGE_TEMPLATES` then `LIBRARY`; never the other order.
 - `project_pipelines.project_id` has no foreign key; a future Project removal must remove its Project Pipelines through an event.
 - `publish-a-branch` is a built-in a Project names by default (`pipelineForPublishingABranch`, null = it): `pipelineUse` counts a Project with no setting as naming it, the library refuses removing it or a save that drops its Publish Stage (`publishStageProblems`). Its Review the diff Gate is a template added last, never by the Pipelines' flatMap.
-- Built-ins live twice (code and migration seeds, compared by tests): a built-in change needs a migration. Tests make their own Pipelines under unique names and never change a built-in (one shared database).
+- Built-ins live twice (code and migration seeds, compared by tests): a built-in change needs a migration. Tests make Pipelines of unique names, never changing a built-in (shared database).
 - `HEAD` after Publish is the `merged` Publication's `head`, never its `commit`. After `update_branch` read `expected` from the run's `headCommit`. Only `StageGit.start` accepts a moved HEAD.
-- `changedFiles` undefined (before migration 0161) is "not recorded", never "none".
-- `runEnvironmentWaits` and `engineRetries` undefined (before 0298) is "not recorded"; a condition command's wait lies after its run's end.
+- Word a commit of a run's work through `StageGit.commitMessageOf`.
+- Undefined `changedFiles` (before 0161), `runEnvironmentWaits` and `engineRetries` (before 0298) is "not recorded", never "none"; a condition command's wait lies after its run's end.
 - Command outputs (`command_outputs`) are read only by their route; `list` leaves them out.
 - A running Script Stage's live log (`StageRunLogs`, never under `stage-runs/`, read-only in a run environment) is removed as the run ends; `office.ts` sweeps leftovers at start.
 - `read_stage_history` never reads a file or transcript.
@@ -53,7 +53,7 @@
 - A `handing_over` result is valid only while `contextLimitPassed()` is set.
 - `PostgresPipelineRepository`/`PostgresProjectPipelineRepository` reads go through platform `readOnce`; writes through `forgettingReads`.
 - Rollback (accepted): flows with routes back and no `onFailure`, `publish` Stages, `mergeBaseFirst`, choice routes and Not taken runs can't be walked by the previous release; stored data is never rewritten. Saves still write `place` beside positions and keep `optional`.
-- Migration `0224` refuses while any `stages` is null; `broken_before_update` is cleared only by the user's save.
+- Migration `0224` refuses while any `stages` is null; only the user's save clears `broken_before_update`.
 - A test saving a Prompt template text starts with `startPipelinesApplicationWith` and `PromptTemplateRepositoryForTests`.
 - Metrics carry names, never ids.
 - Open: after Publish removes the worktree, a message to the Task's planning Thread opens a session in a missing folder.

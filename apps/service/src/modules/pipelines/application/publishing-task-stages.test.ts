@@ -14,6 +14,8 @@ import {
 import { aTaskRecord, PLANNED_COMMIT } from "../ports/pipelines-ports.fixtures.js";
 import { implement, publish } from "../publish-stage.fixtures.js";
 import { InitiativeBranchStages } from "./initiative-branch-stages.js";
+import { aScriptStage, passing } from "./script-stage-runner.fixtures.js";
+import { StageBranchUpdate } from "./stage-branch-update.js";
 import { StageInterpreter } from "./stage-interpreter.js";
 
 const BRANCH = "initiative/usage-exports";
@@ -135,6 +137,22 @@ describe("A Publishing Task's Stages", () => {
     );
   });
 
+  it("word the commit message for a merge in Auto mode, though the Project publishes by pull request", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+    const taskId = randomUUID();
+    putPublishingTask(taskId, {
+      ...aPublishingRecord(),
+      autoMode: true,
+      project: { ...aTaskRecord().project, publishingMode: "push-and-pull-request" },
+    });
+
+    await walkStages(pipelines, [implement, publish], taskId);
+
+    const [opening] = pipelines.stageThreads.requests;
+    expect(opening?.record).toContain("It describes only what this Task itself changes");
+    expect(opening?.work).toContain("carries the Initiative's branch to main with its commits");
+  });
+
   it("are no Task's but its own: the base it takes in is the base branch alone", async () => {
     pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
     const taskId = randomUUID();
@@ -198,6 +216,85 @@ describe("A Publishing Task's Stages", () => {
     await pipelines.tasks.drop(taskId, { kind: "user", user: null });
 
     expect(pipelines.git.removedWorktrees).toEqual([taskId]);
+  });
+});
+
+/** The messages of the commits The Office made, in order. */
+function messages(): string[] {
+  return pipelines.git.commits.map(({ message }) => message);
+}
+
+describe("A Publishing Task's commits", () => {
+  const MESSAGE = "docs: the export's page\n\nNames the new columns.";
+  const written = { text: MESSAGE, written: true };
+
+  it("carry exactly the commit message the Agent wrote during the Stage", async () => {
+    pipelines = await startPipelinesApplication([
+      anAgentSession(aDoneResult("Done.", "BREAKING CHANGE: not one.")),
+    ]);
+    const taskId = randomUUID();
+    putPublishingTask(taskId);
+    pipelines.stageThreads.whileWorking = () => {
+      pipelines.records.put(taskId, { ...aPublishingRecord(), commitMessage: written });
+      return Promise.resolve();
+    };
+
+    await walkStages(pipelines, [implement], taskId);
+
+    expect(messages()).toEqual([MESSAGE]);
+  });
+
+  it("carry it from a Script Stage too", async () => {
+    pipelines = await startPipelinesApplication();
+    const taskId = randomUUID();
+    putPublishingTask(taskId, { ...aPublishingRecord(), commitMessage: written });
+    pipelines.commands.commandRuns.push([passing]);
+
+    await walkStages(pipelines, [aScriptStage("build", { name: "Build" })], taskId);
+
+    expect(messages()).toEqual([MESSAGE]);
+  });
+
+  it("carry it on the work committed before the Agent's branch update", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+    const taskId = randomUUID();
+    putPublishingTask(taskId, { ...aPublishingRecord(), commitMessage: written });
+    pipelines.stageThreads.taskOfSession.set("session", taskId);
+    const branchUpdate = pipelines.app.get(StageBranchUpdate, { strict: false });
+    pipelines.stageThreads.whileWorking = async () => {
+      await branchUpdate.inSession("session");
+    };
+
+    await walkStages(pipelines, [implement], taskId);
+
+    expect(messages()).toEqual([MESSAGE, MESSAGE]);
+  });
+
+  it("are named after the Stage and the Task while no commit message is written", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+    const taskId = randomUUID();
+    putPublishingTask(taskId, {
+      ...aPublishingRecord(),
+      commitMessage: { text: "The default", written: false },
+    });
+
+    await walkStages(pipelines, [implement], taskId);
+
+    expect(messages()).toEqual([
+      expect.stringMatching(`^${implement.name}: ${aPublishingRecord().title}\n`),
+    ]);
+  });
+
+  it("of any other Task keep the Stage's own message, its commit message written or not", async () => {
+    pipelines = await startPipelinesApplication([anAgentSession(aDoneResult())]);
+    const taskId = randomUUID();
+    pipelines.records.put(taskId, { ...aFixRecord(), commitMessage: written });
+
+    await walkStages(pipelines, [implement], taskId);
+
+    expect(messages()).toEqual([
+      expect.stringMatching(`^${implement.name}: ${aFixRecord().title}\n`),
+    ]);
   });
 });
 
