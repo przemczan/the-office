@@ -14,6 +14,7 @@ import {
   CHAT_DECISION_RULE,
   CONSULT_TOOL,
   DEFAULT_PERSON_CALLING_RULE,
+  DRAWN_PARTS_RULE,
   ENGINE_TRANSCRIPTS_RULE,
   OFFICE_INSTRUCTIONS_LEAD_IN,
   OFFICE_PROPOSALS_RULE,
@@ -37,6 +38,13 @@ const CHAT_SETUP_BY_THE_HOLDER = `When the user asks you to set a Project up for
  * holds the duty, rather than listing steps for the user.
  */
 const CHAT_SETUP_BY_ANOTHER = `When the user asks you to set a Project up for them, such as its commands or its run environment, call whoever holds Onboards and repairs Projects with the ${CONSULT_TOOL} tool rather than listing steps for the user.`;
+
+const DRAWN_PARTS_VARIABLE = {
+  drawnParts: {
+    kind: "flag",
+    description: "Drawn parts is On in Settings, so an answer in the chat may hold them.",
+  },
+} as const;
 
 const PERSON_INSTRUCTIONS_VARIABLE = {
   personInstructions: {
@@ -99,6 +107,7 @@ export const CHAT_INSTRUCTIONS = promptTemplate({
       description: "The person holds the Default person to talk to duty.",
     },
     onboardsProjects: { kind: "flag", description: "The person holds the Onboards Projects duty." },
+    ...DRAWN_PARTS_VARIABLE,
   },
   text: `{{personInstructions}}
 
@@ -110,6 +119,10 @@ ${DEFAULT_PERSON_CALLING_RULE}
 {{/defaultPersonToTalkTo}}
 ${CALLING_RULE}
 
+{{#drawnParts}}
+${DRAWN_PARTS_RULE}
+
+{{/drawnParts}}
 ${CHAT_DECISION_RULE}
 {{#onboardsProjects}}
 
@@ -136,6 +149,7 @@ export const CARETAKER_INSTRUCTIONS = promptTemplate({
   variables: {
     ...PERSON_INSTRUCTIONS_VARIABLE,
     changesAllowed: { kind: "flag", description: "The user allowed changes in this Thread." },
+    ...DRAWN_PARTS_VARIABLE,
   },
   text: `{{personInstructions}}
 
@@ -154,6 +168,10 @@ ${OFFICE_PROPOSALS_RULE}
 
 ${CALLING_RULE}
 
+{{#drawnParts}}
+${DRAWN_PARTS_RULE}
+
+{{/drawnParts}}
 ${CHAT_DECISION_RULE}`,
 });
 
@@ -299,12 +317,14 @@ function personInstructions(
 
 /**
  * A chat session's standing instructions. The same for every session of a card version, an Office
- * instructions version, the duties held and the template's text, so they stay in the cached prefix.
+ * instructions version, the duties held, the template's text and whether Drawn parts is On, so they
+ * stay in the cached prefix.
  */
 export function chatInstructions(
   prompts: PromptTexts,
   person: SessionPerson,
   held: HeldDuties,
+  drawnParts = false,
 ): string {
   return renderedPart(prompts, CHAT_INSTRUCTIONS, {
     personInstructions: personInstructions(prompts, person),
@@ -312,6 +332,7 @@ export function chatInstructions(
     // Devops reached for Grep on the repository it onboarded, refused outside its folders (task
     // 33's run).
     onboardsProjects: held.includes("onboards-projects"),
+    drawnParts,
   });
 }
 
@@ -320,10 +341,12 @@ export function caretakerChatInstructions(
   prompts: PromptTexts,
   person: SessionPerson,
   changesAllowed: boolean,
+  drawnParts = false,
 ): string {
   return renderedPart(prompts, CARETAKER_INSTRUCTIONS, {
     personInstructions: personInstructions(prompts, person),
     changesAllowed,
+    drawnParts,
   });
 }
 

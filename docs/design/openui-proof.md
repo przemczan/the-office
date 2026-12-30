@@ -103,7 +103,7 @@ Our own block has none of these to keep off.
 ## Where it is
 
 - [packages/contracts/src/drawn-parts.ts](../../packages/contracts/src/drawn-parts.ts): the format of our own block. The chat draws it.
-- `tools/openui-proof/`: the questions, the instructions for our block and the runner.
+- `tools/openui-proof/`: the questions and the runner. The instructions for our block are in `packages/contracts/src/drawn-parts-instructions.ts`, as people are given them.
 - `tools/openui-proof/src/samples/`: the recorded answers in our block and with no instructions, with each piece's time and the tokens. `scores.md` there has the scores of both formats.
 - [README.md](../../tools/openui-proof/README.md): how to run it. `npm run ask` makes real model calls.
 

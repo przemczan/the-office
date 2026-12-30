@@ -9,9 +9,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { DRAWN_PARTS_INSTRUCTIONS } from "@the-office/contracts";
 import { askClaudeCode } from "./ask-claude-code.ts";
 import { askCopilotCli } from "./ask-copilot-cli.ts";
-import { OWN_BLOCK_INSTRUCTIONS } from "./own-block.ts";
 import { messageOf, QUESTIONS } from "./questions.ts";
 import { recordSamples, type Samples } from "./samples.ts";
 import type { Asked, SessionAnswer } from "./session.ts";
@@ -34,7 +34,7 @@ const ENGINES: Record<Samples["engine"], (asked: Asked, folder: string) => Promi
   };
 
 const INSTRUCTIONS: Record<Samples["format"], () => Promise<string>> = {
-  own: async () => OWN_BLOCK_INSTRUCTIONS,
+  own: async () => DRAWN_PARTS_INSTRUCTIONS,
   none: async () => "",
 };
 

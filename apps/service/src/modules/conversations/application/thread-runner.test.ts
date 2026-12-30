@@ -68,6 +68,8 @@ import { PostgresThreadRepository } from "../adapters/postgres/postgres-thread-r
 import {
   ALLOW_CHANGES_ADVICE,
   CALLING_RULE,
+  DRAWN_PARTS_RULE,
+  READ_DRAWN_PARTS_INSTRUCTIONS_TOOL,
   caretakerChatOfficeTools,
   CHAT_OFFICE_TOOLS,
   PERSON_OFFICE_TOOLS,
@@ -5711,6 +5713,117 @@ describe("a chat's tools, by their person's Authority, and its instructions, by 
       id: engine.sessions[1]?.id,
       heldDuties: ["onboards-projects"],
     });
+  });
+});
+
+function switchDrawnParts(on: boolean): Promise<void> {
+  return app.get(ConversationsSettings).changeDrawnParts(on);
+}
+
+/** Whether the `index`th session is told of drawn parts. */
+function told(index: number): boolean | undefined {
+  return engine.sessions[index]?.options.instructions.includes(DRAWN_PARTS_RULE);
+}
+
+describe("drawn parts in a chat", () => {
+  beforeEach(() => {
+    duties.set("default-person-to-talk-to", undefined);
+  });
+
+  it("are neither told of nor offered while the setting is Off, as it is by default", async () => {
+    await startWith(started(...aTurn("brief", "Hello.")));
+    standInsFor([READ_DRAWN_PARTS_INSTRUCTIONS_TOOL]);
+    const thread = await threads.startInChat(roleKey);
+
+    await runner.send(thread.id, "How was the week?", ANN_LEE);
+    await answered(thread.id, 3);
+
+    expect(toolsOf(0)).not.toContain(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL);
+    expect(told(0)).toBe(false);
+  });
+
+  it("follow the setting from the chat's next message, On and Off again", async () => {
+    await startWith(
+      started(...aTurn("brief", "Hello.")),
+      [{ step: "resume" }, sent("more"), ...aTurn("more", DRAWN_ANSWER)],
+      [{ step: "resume" }, sent("last"), ...aTurn("last", "In words.")],
+    );
+    standInsFor([READ_DRAWN_PARTS_INSTRUCTIONS_TOOL]);
+    const thread = await threads.startInChat(roleKey);
+    await runner.send(thread.id, "Hello", ANN_LEE);
+    await answered(thread.id, 3);
+
+    await switchDrawnParts(true);
+    await runner.send(thread.id, "How was the week?", ANN_LEE);
+    await answered(thread.id, 5);
+    await switchDrawnParts(false);
+    await runner.send(thread.id, "And the one before?", ANN_LEE);
+    const log = await answered(thread.id, 7);
+
+    expect([0, 1, 2].map(told)).toEqual([false, true, false]);
+    expect(
+      [0, 1, 2].map((index) => toolsOf(index)?.includes(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL)),
+    ).toEqual([false, true, false]);
+    // Switching it Off changes no answer already given.
+    expect(JSON.stringify(drafts(log))).toContain(JSON.stringify(DRAWN_ANSWER));
+  });
+
+  it("reach the Caretaker's chat too", async () => {
+    roleKey = CARETAKER;
+    await startWith(started(...aTurn("brief", "Hello.")));
+    standInsFor([READ_DRAWN_PARTS_INSTRUCTIONS_TOOL]);
+    await switchDrawnParts(true);
+    const thread = await threads.startInChat(roleKey);
+
+    await runner.send(thread.id, "How was the week?", ANN_LEE);
+    await answered(thread.id, 3);
+
+    expect(toolsOf(0)).toContain(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL);
+    expect(told(0)).toBe(true);
+  });
+
+  it("stay out of every Thread that is no chat of the user's", async () => {
+    await startWith();
+    await switchDrawnParts(true);
+    const places = app.get(SessionPlaces);
+    const asked = randomUUID();
+    tasksAsked.add(asked);
+    const chat = await threads.startInChat(roleKey);
+    const elsewhere = [
+      await storedThreadOnATask({ home: { kind: "task", taskId: asked } }),
+      await storedThreadOnATask({ stageThread: true }),
+      await storedThreadOnATask({ home: { kind: "initiative", initiativeId: randomUUID() } }),
+      aThread({
+        id: randomUUID(),
+        home: { kind: "chat", roleKey },
+        roleKey,
+        consultation: {
+          decisionId: randomUUID(),
+          askerThreadId: chat.id,
+          askerRoleKey: undefined,
+        },
+      }),
+      aThread({
+        id: randomUUID(),
+        home: { kind: "chat", roleKey },
+        roleKey,
+        startedByTool: {
+          toolId: randomUUID(),
+          name: "Morning report",
+          version: 1,
+          questionId: randomUUID(),
+        },
+      }),
+    ];
+    await repository.add(elsewhere[3]!);
+    await repository.add(elsewhere[4]!);
+
+    const placesElsewhere = await Promise.all(elsewhere.map((thread) => places.of(thread)));
+
+    expect((await places.of(chat)).officeTools).toContain(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL);
+    for (const place of placesElsewhere) {
+      expect(place.officeTools).not.toContain(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL);
+    }
   });
 });
 

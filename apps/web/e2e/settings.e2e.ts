@@ -312,6 +312,32 @@ test("Office instructions keeps a saved text across reloads", async ({ page }) =
   await expect(text).toHaveValue("");
 });
 
+// Off again at the end: every other file's chats would be told of drawn parts.
+test("Drawn parts are off until switched on, and stay on across reloads", async ({ page }) => {
+  await page.goto("/settings/office-instructions");
+  const drawnParts = page.getByRole("switch");
+  await expect(drawnParts).not.toBeChecked();
+  try {
+    await drawnParts.click();
+    await expect(page.getByText("Drawn parts are on")).toBeVisible();
+    await page.reload();
+    await expect(drawnParts).toBeChecked();
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [1600, 380]) {
+        await page.setViewportSize({ width, height: 900 });
+        await drawnParts.scrollIntoViewIfNeeded();
+        await page.screenshot({
+          path: path.join(SCREENSHOTS, `${colorScheme}-${width}-settings-drawn-parts.png`),
+        });
+      }
+    }
+  } finally {
+    await page.request.put("/api/settings/drawn-parts", { data: { drawnParts: false } });
+  }
+});
+
 // The e2e files share one database and every Resolve Stage would get the saved text, so the
 // template is reset to its default at the end, through the API too when the test fails.
 test("a Prompt template refuses an unknown variable, keeps a fixed text across reloads and resets to default", async ({

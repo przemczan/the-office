@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { sql, TransactionRollbackError } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { type Database } from "../../../../platform/database/database.js";
+import { rolledBack } from "../../../../../test/test-database.js";
 import { threadSeen } from "./thread-seen.schema.js";
 import {
   database,
@@ -40,7 +40,7 @@ describe("PostgresChatActivityRepository", () => {
     const chat = await aThreadWithAnswer();
     const onTask = await aThreadWithAnswer({ kind: "task", taskId: randomUUID() });
 
-    const seenAfterFilling = await rolledBack(async (transaction) => {
+    const seenAfterFilling = await rolledBack(database, async (transaction) => {
       await transaction.delete(threadSeen);
       await transaction.execute(sql.raw(filling));
       return transaction.select().from(threadSeen);
@@ -52,20 +52,3 @@ describe("PostgresChatActivityRepository", () => {
     expect(seen(onTask.thread.id)).toEqual([]);
   });
 });
-
-/** What `read` found, with its changes undone: every test file shares the record. */
-async function rolledBack<Result>(
-  read: (transaction: Parameters<Parameters<Database["transaction"]>[0]>[0]) => Promise<Result>,
-): Promise<Result> {
-  let result: Result | undefined;
-  await database
-    .transaction(async (transaction) => {
-      result = await read(transaction);
-      transaction.rollback();
-    })
-    .catch((error: unknown) => {
-      if (!(error instanceof TransactionRollbackError)) throw error;
-    });
-  if (result === undefined) throw new Error("Nothing was read.");
-  return result;
-}

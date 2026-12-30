@@ -10,6 +10,7 @@ import {
   DeliveryMarked,
   DecisionReopened,
   MessagesLogged,
+  DrawnPartsSettingChanged,
   OfficeInstructionsChanged,
   ProcessOutputKept,
   ProposalApplied,
@@ -175,6 +176,10 @@ export class ThreadWebEvents implements OnModuleInit {
     this.forwarding.forward(
       OfficeInstructionsChanged,
       (): WebEventOf<"office-instructions.changed"> => ({ type: "office-instructions.changed" }),
+    );
+    this.forwarding.forward(
+      DrawnPartsSettingChanged,
+      (): WebEventOf<"drawn-parts-setting.changed"> => ({ type: "drawn-parts-setting.changed" }),
     );
   }
 }

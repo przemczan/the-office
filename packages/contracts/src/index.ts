@@ -11,6 +11,7 @@ export * from "./device-control.js";
 export * from "./device-frames.js";
 export * from "./devices.js";
 export * from "./drawn-parts.js";
+export * from "./drawn-parts-instructions.js";
 export * from "./engines.js";
 export * from "./events.js";
 export * from "./files-space-names.js";

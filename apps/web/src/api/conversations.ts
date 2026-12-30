@@ -17,6 +17,7 @@ import {
   processOutputSchema,
   proposalListSchema,
   proposalSchema,
+  drawnPartsSettingSchema,
   sizeThresholdSchema,
   stageContextLimitsSettingSchema,
   firstBriefSchema,
@@ -38,6 +39,7 @@ import {
   type ProcessOutput,
   type Proposal,
   type ProposalApplication,
+  type DrawnPartsSetting,
   type SizeThreshold,
   type StageContextLimits,
   type StageContextLimitsSetting,
@@ -71,6 +73,7 @@ const DECISIONS = ["decisions"] as const;
 const PROPOSALS = ["proposals"] as const;
 const SIZE_THRESHOLD = ["settings", "size-threshold"] as const;
 const STAGE_CONTEXT_LIMITS = ["settings", "stage-context-limits"] as const;
+const DRAWN_PARTS = ["settings", "drawn-parts"] as const;
 const OFFICE_INSTRUCTIONS = ["settings", "office-instructions"] as const;
 
 export const threadQueries = {
@@ -236,6 +239,17 @@ export function changeStageContextLimits(
     { stageContextLimits },
     stageContextLimitsSettingSchema,
   );
+}
+
+/** Settings › Office instructions: whether people may answer with drawn parts in chats. */
+export const drawnPartsSettingQuery = () =>
+  queryOptions({
+    queryKey: DRAWN_PARTS,
+    queryFn: ({ signal }) => getFromApi("/settings/drawn-parts", drawnPartsSettingSchema, signal),
+  });
+
+export function changeDrawnPartsSetting(drawnParts: boolean): Promise<DrawnPartsSetting> {
+  return sendToApi("PUT", "/settings/drawn-parts", { drawnParts }, drawnPartsSettingSchema);
 }
 
 /** Settings › Office instructions: the text every new session gets. */
@@ -476,6 +490,7 @@ export const threadEventInvalidations: Readonly<
   "thread.proposal-declined": (event) => [...threadAndListsOf(event), PROPOSALS],
   "context-policy.size-threshold-changed": () => [SIZE_THRESHOLD, THREADS],
   "office-instructions.changed": () => [OFFICE_INSTRUCTIONS],
+  "drawn-parts-setting.changed": () => [DRAWN_PARTS],
 };
 
 /**

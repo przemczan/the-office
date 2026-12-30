@@ -51,23 +51,15 @@ export async function freshTestDatabase(): Promise<FreshTestDatabase> {
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/**
- * What a migration test's `replay` found on the shared database, with its changes undone. A
- * replay writes rows and then changes the columns of tables every test file shares, which waits
- * for every other transaction on them; two replays at once each held the table the other waited
- * for (a deadlock), so replays take turns, one advisory lock held until the rollback.
- */
-export async function rolledBackMigration<Result>(
+/** What `work` found on the shared database, with its changes undone, so no other test sees them. */
+export async function rolledBack<Result>(
   database: Database,
-  replay: (transaction: Transaction) => Promise<Result>,
+  work: (transaction: Transaction) => Promise<Result>,
 ): Promise<Result> {
   let result: Result | undefined;
   await database
     .transaction(async (transaction) => {
-      await transaction.execute(
-        sql`select pg_advisory_xact_lock(hashtext('test.migration-replay'))`,
-      );
-      result = await replay(transaction);
+      result = await work(transaction);
       transaction.rollback();
     })
     .catch((error: unknown) => {
@@ -75,6 +67,22 @@ export async function rolledBackMigration<Result>(
     });
   if (result === undefined) throw new Error("Nothing was read.");
   return result;
+}
+
+/**
+ * What a migration test's `replay` found, rolled back. A replay writes rows and then changes the
+ * columns of tables every test file shares, which waits for every other transaction on them; two
+ * replays at once each held the table the other waited for (a deadlock), so replays take turns, one
+ * advisory lock held until the rollback.
+ */
+export function rolledBackMigration<Result>(
+  database: Database,
+  replay: (transaction: Transaction) => Promise<Result>,
+): Promise<Result> {
+  return rolledBack(database, async (transaction) => {
+    await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('test.migration-replay'))`);
+    return replay(transaction);
+  });
 }
 
 async function onSharedDatabase(work: (client: Client) => Promise<unknown>): Promise<void> {

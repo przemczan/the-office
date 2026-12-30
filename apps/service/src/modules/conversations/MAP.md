@@ -9,7 +9,7 @@
 - Each session's place, Brief and Office tools (`SessionPlaces`, `Briefs`, `HAND_WRITTEN_TOOL_GROUPS`, `OfficeToolRulings`, `HeldCalls`), `run_environment_check`, `change_project_settings`, `CONVERSATIONS_PROMPT_TEMPLATES`.
 - `change_project_settings` applies its sections in spec 6's order and refuses a bad publishing Pipeline before holding the call.
 - Threads a Shelf tool starts (`ToolQuestionThreads`, `threads.started_by_tool`), each ended once by `ToolQuestionEnded`.
-- A test instance's sample chat (`SampleChat`); drawn parts as text for readers that don't draw (`DrawnPartsText`).
+- The sample chat (`SampleChat`); drawn parts as plain text (`DrawnPartsText`), `DrawnPartsSettingService`.
 
 ## Talks to
 
@@ -76,13 +76,14 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 
 ## Domain events
 
-- `domain/conversation-events.ts`: ThreadStarted, ThreadRenamed, ThreadSeen, ThreadDeleted, MessagesLogged, DeliveryMarked, TurnEnded, ToolQuestionEnded, TokensCounted, ContextRead, ThreadSessionMovedToEngine, ContextOverrideChosen, DecisionOpened, DecisionAnswered, DecisionClosed, DecisionReopened, ProposalDrafted, ProposalApplied, ProposalDeclined, SizeThresholdChanged, OfficeInstructionsChanged, SubAgentOrProcessChanged, SubAgentMessagesKept, ProcessOutputKept, LiveViewChanged
+- `domain/conversation-events.ts`: ThreadStarted, ThreadRenamed, ThreadSeen, ThreadDeleted, MessagesLogged, DeliveryMarked, TurnEnded, ToolQuestionEnded, TokensCounted, ContextRead, ThreadSessionMovedToEngine, ContextOverrideChosen, DecisionOpened, DecisionAnswered, DecisionClosed, DecisionReopened, ProposalDrafted, ProposalApplied, ProposalDeclined, SizeThresholdChanged, OfficeInstructionsChanged, DrawnPartsSettingChanged, SubAgentOrProcessChanged, SubAgentMessagesKept, ProcessOutputKept, LiveViewChanged
 
 ## HTTP routes (under `/api`)
 
 - `GET /decisions/open`: DecisionsController.listOpen
 - `GET /tasks/:taskId/decisions/unanswered`: DecisionsController.listUnansweredOn
 - `POST /decisions/:id/answer`: DecisionsController.answer
+- `GET /settings/drawn-parts`: DrawnPartsSettingController.read
 - `GET /fire-alarm/lifts`: FireAlarmLiftsController.list
 - `PUT /fire-alarm/lifts/:threadId`: FireAlarmLiftsController.lift
 - `DELETE /fire-alarm/lifts/:threadId`: FireAlarmLiftsController.takeBack
@@ -147,6 +148,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `conversations-settings-office-actions.controller.ts`: ConversationsSettingsOfficeActionsController
 - `decisions.controller.ts`: DecisionsController
 - `devops-chat.fixtures.ts`: NINA_ROLE_CARDS, NINA_DUTIES, aSkillName, DevopsChat
+- `drawn-parts-setting.controller.ts`: DrawnPartsSettingController
 - `fire-alarm-lifts.controller.ts`: FireAlarmLiftsController
 - `live-view-responses.ts`: toLiveViewResponse
 - `live-view.controller.ts`: LiveViewController
@@ -172,6 +174,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `command-output-words.ts`: refusal, tailOf, fenced
 - `database-query-office-tools.ts`: DatabaseQueryOfficeTools
 - `decision-office-tools.ts`: DecisionOfficeTools
+- `drawn-parts-office-tools.ts`: DrawnPartsOfficeTools
 - `environment-check-office-tools.ts`: ENVIRONMENT_CHECK_TOOL_TIMEOUT_MS, EnvironmentCheckOfficeTools
 - `link-card-office-tools.ts`: LinkCardOfficeTools
 - `memory-office-tools.fixtures.ts`: Draft, SESSION, toolWith, card
@@ -186,7 +189,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `test-target-office-tools.ts`: targetInput, TargetInput, proposedTargets
 - `thread-history-office-tool.ts`: ThreadHistoryOfficeTool
 - `workstation-command-office-tools.ts`: WorkstationCommandOfficeTools
-- Tests: database-query-office-tools.test.ts, environment-check-office-tools.test.ts, memory-office-tools.full.test.ts, memory-office-tools.test.ts, project-setting-office-tools.full.test.ts, project-setting-office-tools.test.ts, project-setting-records.full.test.ts, prompt-template-office-tools.full.test.ts, prompt-template-office-tools.test.ts, proposal-office-tools.full.test.ts, workstation-command-office-tools.test.ts
+- Tests: database-query-office-tools.test.ts, drawn-parts-office-tools.test.ts, environment-check-office-tools.test.ts, memory-office-tools.full.test.ts, memory-office-tools.test.ts, project-setting-office-tools.full.test.ts, project-setting-office-tools.test.ts, project-setting-records.full.test.ts, prompt-template-office-tools.full.test.ts, prompt-template-office-tools.test.ts, proposal-office-tools.full.test.ts, workstation-command-office-tools.test.ts
 
 ### adapters/postgres/
 
@@ -266,6 +269,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `context-policy-settings.ts`: ContextPolicySettingsService
 - `database-answer-mask-registry.ts`: DatabaseAnswerMaskRegistry
 - `decision-service.ts`: DecisionWaitingOnTheUser, AutoModeRecord, OpenedDecision, DecisionService
+- `drawn-parts-setting.ts`: DrawnPartsSettingService
 - `duties.fixtures.ts`: DutiesStandIn, dutiesProvider
 - `experiment-thread-removal.ts`: ExperimentThreadRemoval
 - `files-space-mention-registry.ts`: FilesSpaceMentionRegistry
@@ -353,7 +357,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `consult.ts`: THE_OFFICE, APPROVAL_OPTIONS, approvalQuestion, CALL_STEPS, Consult, ConsultedParty, ConsultantPerson, consultantNamed, requestToOneselfRefusal, CallChain, callChain, canCall, callProblems, PassingOnTo, passedOnTo, consultDecision, consultantAnswerProblems, consultationTitle, consultationOpening, consultationAskedLine, consultationAnswerLine, backToTheCallerWords, passedOnToTheUserWords, couldNotAnswerWords, consultantCouldNotAnswerWords, couldNotAnswerLine
 - `context-policy.fixtures.ts`: NOW, MINUTE, aContinuation
 - `context-policy.ts`: SessionDefault, ContextMove, ContextReason, ContextPolicySettings, DEFAULT_CONTEXT_POLICY_SETTINGS, Continuation, ContextAlternative, ContextDecision, decideContext, ContextMoveSummary, summarizeContext
-- `conversation-events.ts`: ThreadStarted, ThreadRenamed, ThreadSeen, ThreadDeleted, MessagesLogged, DeliveryMarked, TurnEnded, ToolQuestionEnded, TokensCounted, ContextRead, ThreadSessionMovedToEngine, ContextOverrideChosen, DecisionOpened, DecisionAnswered, DecisionClosed, DecisionReopened, ProposalDrafted, ProposalApplied, ProposalDeclined, SizeThresholdChanged, OfficeInstructionsChanged, SubAgentOrProcessChanged, SubAgentMessagesKept, ProcessOutputKept, LiveViewChanged
+- `conversation-events.ts`: ThreadStarted, ThreadRenamed, ThreadSeen, ThreadDeleted, MessagesLogged, DeliveryMarked, TurnEnded, ToolQuestionEnded, TokensCounted, ContextRead, ThreadSessionMovedToEngine, ContextOverrideChosen, DecisionOpened, DecisionAnswered, DecisionClosed, DecisionReopened, ProposalDrafted, ProposalApplied, ProposalDeclined, SizeThresholdChanged, OfficeInstructionsChanged, DrawnPartsSettingChanged, SubAgentOrProcessChanged, SubAgentMessagesKept, ProcessOutputKept, LiveViewChanged
 - `conversation-tabs.ts`: TabConsultation, PlanningThreadElsewhere, ConversationTab, conversationTabs, isClosedConsultationOnTask
 - `conversations-prompt-templates.ts`: CONVERSATIONS_PROMPT_TEMPLATES
 - `conversations-prompts.golden-cases.fixtures.ts`: goldenCaseOutputs
@@ -388,7 +392,7 @@ ContextPolicySettingsService, StageContextLimits, DecisionService, DecisionWaiti
 - `proposal.ts`: ProposedChanges, ProposedChangeKind, ProposedChange, RoleCardFields, IncomingCardFields, fieldsWithAuthority, ProposedHire, ProposedPresetHire, ProposedRoleChange, ProposedOfficeSetup, OfficeSettingValues, DutyHolders, OfficeSetting, ProposedSettingChange, ProposedPromptTemplateChange, ProposedInitiativeChange, InitiativeEdit, ProposedProjectCommands, ProposedTestTargetsChange, ProposedActionsChange, ProposedPipelineChange, PipelineEndPosition, ProposedStageTemplateChange, ProposedProjectPipelineChange, ProjectPipelineFields, ProposedFeatureSwitch, ProposedFeatureSwitches, ProposedProject, ProposedSkillInstall, ProposedSkillUpdate, AppliedSkillDiff, ProposedSkill, ProposedOfficeAction, PipelineStage, PipelineRoutes, ProposalDeclinedBecause, ProposalStatus, Proposal, EditedHire, proposedRoleChange, proposedChangeProblems, changeToApply, isEditableInLibraryEditor, proposalTargets, refuseUnlessOpen
 - `read-the-page-tool-names.ts`: READ_THE_PAGE_TOOL_NAMES, OPERATE_THE_PAGE_TOOL_NAMES
 - `session-instruction-templates.ts`: PERSON_INSTRUCTIONS, CHAT_INSTRUCTIONS, CARETAKER_INSTRUCTIONS, WORK_THREAD_INSTRUCTIONS, CONSULTATION_INSTRUCTIONS, HANDOVER_REQUEST, STAGE_SOFT_LIMIT, STAGE_HARD_LIMIT, SESSION_INSTRUCTION_TEMPLATES, chatInstructions, caretakerChatInstructions, workThreadInstructions, ConsultantSetup, consultationInstructions, handoverRequest, stageLimitMessage
-- `session-instructions.ts`: SessionPerson, HeldDuties, SESSION_SHAPING_DUTIES, CONSULT_TOOL, CALLING_RULE, OPEN_DECISION_TOOL, CHAT_DECISION_RULE, DEFAULT_PERSON_CALLING_RULE, ALLOW_CHANGES_ADVICE, PROPOSE_OFFICE_SETUP_TOOL, OFFICE_SETUP_RULE, OFFICE_PROPOSALS_RULE, ENGINE_TRANSCRIPTS_RULE, OFFICE_INSTRUCTIONS_LEAD_IN, WRITING_FOR_THE_USER_RULE, READ_ROLE_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, READ_GIT_STATE_TOOL, READING_OFFICE_TOOLS, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, PERSON_READING_OFFICE_TOOLS, ANSWER_DECISION_TOOL, READ_OFFICE_INSTRUCTIONS_TOOL, LIST_PROMPT_TEMPLATES_TOOL, READ_PROMPT_TEMPLATE_TOOL, POST_LINK_CARD_TOOL, SHOW_OFFICE_STATUS_TOOL, PROPOSE_PROJECT_TOOL, LIST_SOURCE_SKILLS_TOOL, READ_SKILL_UPDATE_TOOL, RUN_ENVIRONMENT_CHECK_TOOL, RUN_WORKSTATION_COMMAND_TOOL, READ_REPOSITORY_TOOL, READ_REPOSITORY_RULE, CREATE_INITIATIVE_TOOL, QUERY_DATABASE_TOOL, CORE_READING_OFFICE_TOOLS, PERSON_OFFICE_TOOLS, CHAT_OFFICE_TOOLS, STAGE_AUTHORITY_OFFICE_TOOLS, ToolHolder, personOfficeTools, threadOfficeTools, chatOfficeTools, caretakerChatOfficeTools, ThreadRecordKind, PersonTools, personToolsRule, stageCapabilityOfficeTools, ANSWER_CONSULTATION_TOOL, ConsultationPlace, consultationOfficeTools, REMEMBER_TOOL, CHANGE_PROJECT_SETTINGS_TOOL, sessionOfficeTools, briefedMessage, briefBeforeSkillCommand, messageFromUser, LeftOutServer, withLeftOutServers, openingMessage, decisionAnswerMessage, dismissalNote, AnsweredOnTask, decisionAnswersOnTasksMessage
+- `session-instructions.ts`: SessionPerson, HeldDuties, SESSION_SHAPING_DUTIES, CONSULT_TOOL, CALLING_RULE, OPEN_DECISION_TOOL, CHAT_DECISION_RULE, DEFAULT_PERSON_CALLING_RULE, ALLOW_CHANGES_ADVICE, PROPOSE_OFFICE_SETUP_TOOL, OFFICE_SETUP_RULE, OFFICE_PROPOSALS_RULE, ENGINE_TRANSCRIPTS_RULE, OFFICE_INSTRUCTIONS_LEAD_IN, WRITING_FOR_THE_USER_RULE, READ_ROLE_TOOL, LIST_PIPELINES_TOOL, LIST_STAGE_TEMPLATES_TOOL, READ_GIT_STATE_TOOL, READING_OFFICE_TOOLS, READ_STAGE_HISTORY_TOOL, READ_THREADS_TOOL, PERSON_READING_OFFICE_TOOLS, ANSWER_DECISION_TOOL, READ_OFFICE_INSTRUCTIONS_TOOL, READ_DRAWN_PARTS_INSTRUCTIONS_TOOL, DRAWN_PARTS_RULE, LIST_PROMPT_TEMPLATES_TOOL, READ_PROMPT_TEMPLATE_TOOL, POST_LINK_CARD_TOOL, SHOW_OFFICE_STATUS_TOOL, PROPOSE_PROJECT_TOOL, LIST_SOURCE_SKILLS_TOOL, READ_SKILL_UPDATE_TOOL, RUN_ENVIRONMENT_CHECK_TOOL, RUN_WORKSTATION_COMMAND_TOOL, READ_REPOSITORY_TOOL, READ_REPOSITORY_RULE, CREATE_INITIATIVE_TOOL, QUERY_DATABASE_TOOL, CORE_READING_OFFICE_TOOLS, PERSON_OFFICE_TOOLS, CHAT_OFFICE_TOOLS, STAGE_AUTHORITY_OFFICE_TOOLS, ToolHolder, personOfficeTools, threadOfficeTools, chatOfficeTools, caretakerChatOfficeTools, ThreadRecordKind, PersonTools, personToolsRule, stageCapabilityOfficeTools, ANSWER_CONSULTATION_TOOL, ConsultationPlace, consultationOfficeTools, REMEMBER_TOOL, CHANGE_PROJECT_SETTINGS_TOOL, sessionOfficeTools, briefedMessage, briefBeforeSkillCommand, messageFromUser, LeftOutServer, withLeftOutServers, openingMessage, decisionAnswerMessage, dismissalNote, AnsweredOnTask, decisionAnswersOnTasksMessage
 - `stage-answer.ts`: StageAnswer, stageAnswerOf
 - `stage-context-limits.ts`: StageContextLimits, StageContextLimit, DEFAULT_STAGE_CONTEXT_LIMITS, stageLimitsWithin, limitReached
 - `sub-agent-or-process-not-found.ts`: SubAgentOrProcessNotFound

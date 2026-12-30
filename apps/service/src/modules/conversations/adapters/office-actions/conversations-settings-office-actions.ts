@@ -1,9 +1,11 @@
 import { HttpException, Injectable, type OnModuleInit } from "@nestjs/common";
 import {
   CONVERSATIONS_SETTINGS_OFFICE_ACTIONS,
+  SET_DRAWN_PARTS_ACTION,
   SET_OFFICE_INSTRUCTIONS_ACTION,
   SET_SIZE_THRESHOLD_ACTION,
   SET_STAGE_CONTEXT_LIMITS_ACTION,
+  type DrawnPartsSetting,
   type OfficeAction,
   type OfficeInstructions as OfficeInstructionsText,
   type SizeThreshold,
@@ -19,6 +21,7 @@ import {
   type OfficeToolUser,
 } from "../../../engine/index.js";
 import { ContextPolicySettingsService } from "../../application/context-policy-settings.js";
+import { DrawnPartsSettingService } from "../../application/drawn-parts-setting.js";
 import { OfficeInstructions } from "../../application/office-instructions.js";
 import { SessionThreads } from "../../application/session-threads.js";
 
@@ -49,8 +52,8 @@ const NO_ASKING_USER = "The Office doesn't know which user asked for this.";
 
 /**
  * Conversations' Office actions on Office settings (the Office action convention): the size
- * threshold, the Office instructions and the Stage context limits. The one handler of each action
- * declared in CONVERSATIONS_SETTINGS_OFFICE_ACTIONS, which its route
+ * threshold, the Office instructions, the Stage context limits and drawn parts in chats. The one
+ * handler of each action declared in CONVERSATIONS_SETTINGS_OFFICE_ACTIONS, which its route
  * (`ConversationsSettingsOfficeActionsController`) and its Office tool, registered here, both call.
  * Throws at start for a declared action with no handler. The Office instructions record the user
  * behind a call, as a Proposal applied records its user: the one who allowed it, else the one who
@@ -66,11 +69,15 @@ export class ConversationsSettingsOfficeActions implements OnModuleInit {
     private readonly contextPolicy: ContextPolicySettingsService,
     private readonly officeInstructions: OfficeInstructions,
     private readonly threads: SessionThreads,
+    private readonly drawnPartsSetting: DrawnPartsSettingService,
   ) {
     this.handlers = new Map(
-      [this.sizeThreshold(), this.officeInstructionsText(), this.stageContextLimits()].map(
-        (each) => [each.action.name, each],
-      ),
+      [
+        this.sizeThreshold(),
+        this.officeInstructionsText(),
+        this.stageContextLimits(),
+        this.drawnParts(),
+      ].map((each) => [each.action.name, each]),
     );
     const unhandled = CONVERSATIONS_SETTINGS_OFFICE_ACTIONS.filter(
       ({ name }) => !this.handlers.has(name),
@@ -158,6 +165,23 @@ export class ConversationsSettingsOfficeActions implements OnModuleInit {
       snapshot: async () => {
         const now = { stageContextLimits: await this.contextPolicy.stageContextLimits() };
         return { title: "Stage context limits", decidedBy: now, values: now };
+      },
+    });
+  }
+
+  private drawnParts(): AnyConversationsSettingHandler {
+    return handler({
+      action: SET_DRAWN_PARTS_ACTION,
+      handle: async ({ drawnParts }: DrawnPartsSetting): Promise<DrawnPartsSetting> => {
+        await this.drawnPartsSetting.change(drawnParts);
+        return { drawnParts };
+      },
+      response: (setting: DrawnPartsSetting) => setting,
+      words: ({ drawnParts }: DrawnPartsSetting) =>
+        `Drawn parts in chats are ${drawnParts ? "on" : "off"}, from each chat's next message.`,
+      snapshot: async () => {
+        const now = { drawnParts: await this.drawnPartsSetting.isOn() };
+        return { title: "Drawn parts", decidedBy: now, values: now };
       },
     });
   }

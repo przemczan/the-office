@@ -213,6 +213,18 @@ export const ANSWER_DECISION_TOOL = "answer_decision";
  */
 export const READ_OFFICE_INSTRUCTIONS_TOOL = "read_office_instructions";
 
+/**
+ * Reads how to write drawn parts (spec §2.4.4, "Drawn parts"): only a chat's session has it, and
+ * only while Drawn parts is On.
+ */
+export const READ_DRAWN_PARTS_INSTRUCTIONS_TOOL = "read_drawn_parts_instructions";
+
+/**
+ * All a chat's session is told of drawn parts until an answer needs one, so the full instructions
+ * cost tokens only then.
+ */
+export const DRAWN_PARTS_RULE = `When a picture says more than a sentence or a small table would, your answer in this chat may draw it: a chart, stat cards, a comparison or a list of Tasks. Don't draw by default: decide it for each answer, and before the first one you draw read how with ${READ_DRAWN_PARTS_INSTRUCTIONS_TOOL}.`;
+
 /** The Office tool that lists the prompt templates, all or by domain. */
 export const LIST_PROMPT_TEMPLATES_TOOL = "list_prompt_templates";
 

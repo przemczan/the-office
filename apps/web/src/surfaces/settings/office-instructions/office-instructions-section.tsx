@@ -7,10 +7,11 @@ import { usePageHeading } from "../../../shell/page-heading.tsx";
 import { RefusalAlert } from "../../../shell/refusal-alert.tsx";
 import { useToast } from "../../../shell/toasts.tsx";
 import { CardTitle, CardProblem } from "../../../shell/card-parts.tsx";
+import { DrawnPartsCard } from "./drawn-parts-card.tsx";
 
 const LIMIT_WORDS = `${OFFICE_INSTRUCTIONS_MAX_CHARACTERS.toLocaleString("en-US")} characters`;
 
-/** Settings › Office instructions: the one text every person's session gets. */
+/** Settings › Office instructions: the one text every person's session gets, and Drawn parts. */
 export function OfficeInstructionsSection(): ReactNode {
   usePageHeading({ title: "Settings", crumb: "Office instructions" });
   const saved = useQuery(officeInstructionsQuery());
@@ -18,6 +19,7 @@ export function OfficeInstructionsSection(): ReactNode {
     <>
       {saved.data && <OfficeInstructionsForm saved={saved.data.officeInstructions} />}
       <CardProblem title="The Office instructions can't be read" error={saved.error} />
+      <DrawnPartsCard />
     </>
   );
 }

@@ -42,6 +42,7 @@ import {
   chatOfficeTools,
   consultationOfficeTools,
   personToolsRule,
+  READ_DRAWN_PARTS_INSTRUCTIONS_TOOL,
   threadOfficeTools,
   type HeldDuties,
   type SessionPerson,
@@ -51,6 +52,7 @@ import {
 import { cascadeLocationOf, type Thread } from "../domain/thread.js";
 import { ThreadRefused } from "../domain/thread-refused.js";
 import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
+import { ConversationsSettings } from "../ports/conversations-settings.js";
 import { ProjectBases, type InitiativeBranchReads } from "../ports/project-bases.js";
 import { combinedMask, ProjectOutputMasks, type TextMask } from "../ports/project-output-masks.js";
 import { FilesSpaceOutputMaskRegistry } from "./files-space-output-mask-registry.js";
@@ -179,6 +181,7 @@ export class SessionPlaces {
     private readonly roleCards: RoleCards,
     private readonly engineCascade: EngineCascade,
     private readonly engineSessions: EngineSessions,
+    private readonly settings: ConversationsSettings,
     // Left out by test apps that don't give the Brief its Files spaces and Installed apps parts.
     @Optional() private readonly filesSpaces?: BriefFilesSpaceRegistry,
     @Optional() private readonly installedApps?: BriefInstalledAppRegistry,
@@ -468,7 +471,10 @@ export class SessionPlaces {
     }
     const caretaker = thread.roleKey === CARETAKER;
     const chat = {
-      officeTools: caretaker ? caretakerChatOfficeTools() : chatOfficeTools(),
+      officeTools: [
+        ...(caretaker ? caretakerChatOfficeTools() : chatOfficeTools()),
+        ...(await this.drawnPartsTools(thread)),
+      ],
       homeAreas: [] as HomeAreas,
       brief,
       span: {},
@@ -481,8 +487,18 @@ export class SessionPlaces {
       workstation: false,
       readsEngineTranscripts: false,
       refusalAdvice: undefined,
-      instructions: (prompts, person) => chatInstructions(prompts, person, held),
+      instructions: (prompts, person, offeredTools) =>
+        chatInstructions(prompts, person, held, mayDrawParts(offeredTools)),
     };
+  }
+
+  /**
+   * How a chat's session learns to write drawn parts, while the setting is On (spec 2.4.4 › Drawn
+   * parts). A Shelf tool reads the answer in a Thread it started, so nothing is drawn there.
+   */
+  private async drawnPartsTools(thread: Thread): Promise<readonly string[]> {
+    if (thread.startedByTool || !(await this.settings.drawnParts())) return [];
+    return [READ_DRAWN_PARTS_INSTRUCTIONS_TOOL];
   }
 
   /** The Caretaker reads as any chat does until the user allows changes in the Thread. */
@@ -495,7 +511,8 @@ export class SessionPlaces {
         workstation: false,
         readsEngineTranscripts: true,
         refusalAdvice: ALLOW_CHANGES_ADVICE,
-        instructions: (prompts, person) => caretakerChatInstructions(prompts, person, false),
+        instructions: (prompts, person, offeredTools) =>
+          caretakerChatInstructions(prompts, person, false, mayDrawParts(offeredTools)),
       };
     }
     return {
@@ -507,7 +524,8 @@ export class SessionPlaces {
       workstation: true,
       readsEngineTranscripts: true,
       refusalAdvice: undefined,
-      instructions: (prompts, person) => caretakerChatInstructions(prompts, person, true),
+      instructions: (prompts, person, offeredTools) =>
+        caretakerChatInstructions(prompts, person, true, mayDrawParts(offeredTools)),
       ready: () => Promise.resolve(),
     };
   }
@@ -638,4 +656,9 @@ function serviceEnvironment(): Record<string, string> {
       (entry): entry is [string, string] => entry[1] !== undefined,
     ),
   );
+}
+
+/** Told of drawn parts exactly where the tool to write them with is offered. */
+function mayDrawParts(offeredTools: readonly string[]): boolean {
+  return offeredTools.includes(READ_DRAWN_PARTS_INSTRUCTIONS_TOOL);
 }

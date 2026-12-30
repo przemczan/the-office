@@ -250,7 +250,9 @@ Covers: the Settings page and its sections (Pipelines list, Stage templates and 
 
 - Card "Office instructions": one text box named "Office instructions" (hint "At most <N> words."), **Save** and **Discard**. Only what the user typed is held, so an untouched text follows changes made elsewhere and typing survives them; the text is compared and counted trimmed, and a text over the limit holds Save.
 - Toast: "Office instructions saved. Sessions that start from now on get them." Refusal: "The Office instructions weren't saved".
-- Facts: [2.2](../2.2-people.md#office-instructions).
+- Card "Drawn parts", under it: a note saying what On and Off do, and the switch "Answer with drawn parts in chats", which saves as it is switched.
+  - Toast: "Drawn parts are on, from each chat's next message." or "Drawn parts are off, from each chat's next message." Refusal: "Drawn parts weren't saved"; not read: "Drawn parts can't be read".
+- Facts: [2.2](../2.2-people.md#office-instructions), [2.4.4](../2.4.4-messages.md#answering-with-drawn-parts).
 
 ## Prompt templates
 

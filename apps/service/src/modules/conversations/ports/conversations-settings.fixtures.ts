@@ -11,6 +11,7 @@ import { ConversationsSettings } from "./conversations-settings.js";
  */
 export class ConversationsSettingsForTests extends ConversationsSettings {
   private threshold = DEFAULT_CONTEXT_POLICY_SETTINGS.sizeThreshold;
+  private drawn = false;
   private limits: StageContextLimits = DEFAULT_STAGE_CONTEXT_LIMITS;
 
   async sizeThreshold(): Promise<number> {
@@ -27,5 +28,13 @@ export class ConversationsSettingsForTests extends ConversationsSettings {
 
   async changeStageContextLimits(limits: StageContextLimits): Promise<void> {
     this.limits = limits;
+  }
+
+  async drawnParts(): Promise<boolean> {
+    return this.drawn;
+  }
+
+  async changeDrawnParts(drawnParts: boolean): Promise<void> {
+    this.drawn = drawnParts;
   }
 }

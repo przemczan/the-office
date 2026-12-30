@@ -50,4 +50,21 @@ export class PostgresConversationsSettings extends ConversationsSettings {
         .onConflictDoUpdate({ target: conversationsSettings.id, set: limits }),
     );
   }
+
+  drawnParts(): Promise<boolean> {
+    return readOnce(readKey("conversationsSettings.drawnParts"), async () => {
+      const [row] = await this.database.select().from(conversationsSettings).limit(1);
+      return row?.drawnParts ?? false;
+    });
+  }
+
+  async changeDrawnParts(drawnParts: boolean): Promise<void> {
+    await forgettingReads(() =>
+      this.database
+        .insert(conversationsSettings)
+        // The row's first save: the size threshold keeps its default.
+        .values({ sizeThreshold: DEFAULT_CONTEXT_POLICY_SETTINGS.sizeThreshold, drawnParts })
+        .onConflictDoUpdate({ target: conversationsSettings.id, set: { drawnParts } }),
+    );
+  }
 }

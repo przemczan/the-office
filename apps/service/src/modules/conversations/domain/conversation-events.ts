@@ -244,6 +244,13 @@ export class OfficeInstructionsChanged extends DomainEvent {
   }
 }
 
+/** Settings switched drawn parts in chats on or off; each chat's next message reads it. */
+export class DrawnPartsSettingChanged extends DomainEvent {
+  constructor(readonly drawnParts: boolean) {
+    super();
+  }
+}
+
 /** A Sub-agent or a Process started, changed or ended: the whole item as the list reads it. */
 export class SubAgentOrProcessChanged extends DomainEvent {
   constructor(

@@ -100,6 +100,8 @@ import { BugTaskDecisions } from "../../application/bug-task-decisions.js";
 import { FireAlarmLiftsController } from "./fire-alarm-lifts.controller.js";
 import { ProposalsController } from "./proposals.controller.js";
 import { OfficeInstructionsController } from "./office-instructions.controller.js";
+import { DrawnPartsSettingService } from "../../application/drawn-parts-setting.js";
+import { DrawnPartsSettingController } from "./drawn-parts-setting.controller.js";
 import { SizeThresholdController } from "./size-threshold.controller.js";
 import { ConversationsSettingsOfficeActions } from "../office-actions/conversations-settings-office-actions.js";
 import { ConversationsSettingsOfficeActionsController } from "./conversations-settings-office-actions.controller.js";
@@ -289,6 +291,7 @@ function setUpEachTest(): void {
         ProposalsController,
         SizeThresholdController,
         OfficeInstructionsController,
+        DrawnPartsSettingController,
         ConversationsSettingsOfficeActionsController,
         FireAlarmLiftsController,
       ],
@@ -304,6 +307,7 @@ function setUpEachTest(): void {
         OfficeInstructions,
         ConversationsSettingsOfficeActions,
         ContextPolicySettingsService,
+        DrawnPartsSettingService,
         ThreadService,
         SessionThreads,
         WorkThreads,

@@ -23,6 +23,7 @@ import { LiveViewController } from "./adapters/http/live-view.controller.js";
 import { OfficeInstructionsController } from "./adapters/http/office-instructions.controller.js";
 import { ProposalsController } from "./adapters/http/proposals.controller.js";
 import { SizeThresholdController } from "./adapters/http/size-threshold.controller.js";
+import { DrawnPartsSettingController } from "./adapters/http/drawn-parts-setting.controller.js";
 import { StageContextLimitsController } from "./adapters/http/stage-context-limits.controller.js";
 import {
   THREAD_IMAGE_UPLOAD_ROUTE,
@@ -41,6 +42,7 @@ import { ConversationsSettingsOfficeActions } from "./adapters/office-actions/co
 import { ProposalOfficeTools } from "./adapters/office-tools/proposal-office-tools.js";
 import { SessionPeopleForModules } from "./adapters/session-people/session-people-source.js";
 import { SkillOfficeTools } from "./adapters/office-tools/skill-office-tools.js";
+import { DrawnPartsOfficeTools } from "./adapters/office-tools/drawn-parts-office-tools.js";
 import { MemoryOfficeTools } from "./adapters/office-tools/memory-office-tools.js";
 import { ThreadHistoryOfficeTool } from "./adapters/office-tools/thread-history-office-tool.js";
 import { ConversationsEarlierRecords } from "./adapters/postgres/conversations-earlier-records.js";
@@ -58,6 +60,7 @@ import { Briefs } from "./application/briefs.js";
 import { Consultations } from "./application/consultations.js";
 import { ConsultationsOnTasks } from "./application/consultations-on-tasks.js";
 import { SessionStops } from "./application/session-stops.js";
+import { DrawnPartsSettingService } from "./application/drawn-parts-setting.js";
 import { ContextPolicySettingsService } from "./application/context-policy-settings.js";
 import { BugTaskDecisions } from "./application/bug-task-decisions.js";
 import { DecisionService } from "./application/decision-service.js";
@@ -191,6 +194,7 @@ export class ConversationsModule implements NestModule {
         ProposalsController,
         SizeThresholdController,
         StageContextLimitsController,
+        DrawnPartsSettingController,
         OfficeInstructionsController,
         ConversationsSettingsOfficeActionsController,
         FireAlarmLiftsController,
@@ -225,6 +229,7 @@ export class ConversationsModule implements NestModule {
         ChatThreadDeletions,
         ExperimentThreadRemoval,
         ContextPolicySettingsService,
+        DrawnPartsSettingService,
         OfficeInstructions,
         ThreadService,
         SampleChat,
@@ -305,6 +310,7 @@ export class ConversationsModule implements NestModule {
         ApprovalHolds,
         OfficeToolRulings,
         MemoryOfficeTools,
+        DrawnPartsOfficeTools,
         ThreadHistory,
         WorkThreadReadings,
         ThreadHistoryOfficeTool,

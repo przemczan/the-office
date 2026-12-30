@@ -2,9 +2,9 @@
 
 What [docs/design/openui-proof.md](../../docs/design/openui-proof.md) measured. Everything runs from the repository's root.
 
-It holds the ten questions, the recorded answers, the instructions for our own block and the runner that asks. The block's format is in [packages/contracts](../../packages/contracts/src/drawn-parts.ts), and the chat draws it. The tool is not part of the product.
+It holds the ten questions, the recorded answers and the runner that asks. The block's format and its [instructions](../../packages/contracts/src/drawn-parts-instructions.ts) are in [packages/contracts](../../packages/contracts/src/drawn-parts.ts), and the chat draws it. The tool is not part of the product.
 
-`npm test --workspace @the-office/openui-proof` tests the instructions and the recorded answers, with no model calls. It reads the built `packages/contracts`, so run `npm run build --workspace @the-office/contracts` first. Asking the engines is done by hand.
+`npm test --workspace @the-office/openui-proof` tests the recorded answers, with no model calls. It reads the built `packages/contracts`, so run `npm run build --workspace @the-office/contracts` first. Asking the engines is done by hand.
 
 OpenUI's package, its drawing and its recorded answers were removed once our own block was chosen. They are in git history. `src/samples/scores.md` still holds the scores of both formats.
 

@@ -1,6 +1,7 @@
 import type { INestApplication } from "@nestjs/common";
 import {
   OFFICE_INSTRUCTIONS_MAX_CHARACTERS,
+  SET_DRAWN_PARTS_ACTION,
   SET_OFFICE_INSTRUCTIONS_ACTION,
   SET_SIZE_THRESHOLD_ACTION,
   SET_STAGE_CONTEXT_LIMITS_ACTION,
@@ -10,6 +11,7 @@ import { startTestApplication } from "../../../../../test/test-application.js";
 import { EventsModule } from "../../../../platform/events/events.module.js";
 import { anOfficeToolCall, RUN_EVERY_CALL } from "../../../engine/index.fixtures.js";
 import { OfficeToolRegistry, type OfficeTool } from "../../../engine/index.js";
+import { DrawnPartsSettingService } from "../../application/drawn-parts-setting.js";
 import { ContextPolicySettingsService } from "../../application/context-policy-settings.js";
 import { OfficeInstructions } from "../../application/office-instructions.js";
 import { SessionThreads } from "../../application/session-threads.js";
@@ -38,6 +40,7 @@ beforeEach(async () => {
     providers: [
       OfficeToolRegistry,
       ContextPolicySettingsService,
+      DrawnPartsSettingService,
       OfficeInstructions,
       ConversationsSettingsOfficeActions,
       { provide: ConversationsSettings, useValue: new ConversationsSettingsForTests() },
@@ -103,6 +106,23 @@ describe("set_size_threshold", () => {
     expect(await tool.applyFor?.(input, APPLICATION)).toMatchObject({ isError: false });
     expect(await app.get(ContextPolicySettingsService).sizeThreshold()).toBe(150_000);
     expect((await tool.draft?.(input))?.fingerprint).not.toEqual(draft?.fingerprint);
+  });
+});
+
+describe("set_drawn_parts", () => {
+  it("is off until a person's call or the route switches it", async () => {
+    expect(await app.get(DrawnPartsSettingService).isOn()).toBe(false);
+
+    const result = await callTool(SET_DRAWN_PARTS_ACTION.name, { drawnParts: true });
+
+    expect(result).toEqual({
+      isError: false,
+      text: "Drawn parts in chats are on, from each chat's next message.",
+    });
+    expect(await app.get(DrawnPartsSettingService).isOn()).toBe(true);
+    const routed = await put("/settings/drawn-parts", { drawnParts: false });
+    expect(await routed.json()).toEqual({ drawnParts: false });
+    expect(await app.get(DrawnPartsSettingService).isOn()).toBe(false);
   });
 });
 

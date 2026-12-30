@@ -6,6 +6,8 @@ import { EngineCascade, RoleCards } from "../../people/index.js";
 import { aThread } from "../domain/thread.fixtures.js";
 import type { Thread } from "../domain/thread.js";
 import { ChangesAllowedRepository } from "../ports/changes-allowed-repository.js";
+import { ConversationsSettings } from "../ports/conversations-settings.js";
+import { ConversationsSettingsForTests } from "../ports/conversations-settings.fixtures.js";
 import { ProjectBases } from "../ports/project-bases.js";
 import { projectBasesOver } from "../ports/project-bases.fixtures.js";
 import { NO_MASK, ProjectOutputMasks } from "../ports/project-output-masks.js";
@@ -78,6 +80,7 @@ beforeAll(async () => {
       { provide: ChangesAllowedRepository, useValue: { isAllowed: () => Promise.resolve(false) } },
       { provide: ProjectOutputMasks, useValue: { outputMaskOf: () => Promise.resolve(NO_MASK) } },
       FilesSpaceOutputMaskRegistry,
+      { provide: ConversationsSettings, useValue: new ConversationsSettingsForTests() },
       { provide: CallChains, useValue: { ofCaller: () => Promise.resolve([]) } },
       { provide: RoleCards, useValue: { find: () => Promise.resolve(undefined) } },
       // No engine is listed, so no Brief names Office tool areas.

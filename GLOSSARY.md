@@ -509,7 +509,7 @@ One continuous exchange within a conversation on a Task, an Initiative or a pers
 _Avoid_: Session, chat (for the record), channel
 
 **Drawn part**:
-A chart, stat cards, a comparison or a list of Tasks drawn inside a person's message, from a `drawn` block in its text. Display only.
+A chart, stat cards, a comparison or a list of Tasks drawn inside a person's message, from a `drawn` block in its text. Display only. People are told of them in chats while Settings' "Answer with drawn parts in chats" is On.
 _Avoid_: widget, generative UI, artifact, OpenUI
 
 **Sample chat**:

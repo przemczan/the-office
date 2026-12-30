@@ -2108,6 +2108,13 @@
       "when": 1798553016872,
       "tag": "0300_android_emulator_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798645392378,
+      "tag": "0301_drawn_parts_setting",
+      "breakpoints": true
     }
   ]
 }

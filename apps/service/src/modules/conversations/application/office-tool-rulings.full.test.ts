@@ -928,6 +928,7 @@ describe("the tools a session is offered", () => {
       roleCards,
       {} as never,
       {} as never,
+      {} as never,
     );
     const offered = (stageThread: boolean, homeTools: readonly string[]) =>
       (

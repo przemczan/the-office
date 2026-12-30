@@ -3,7 +3,7 @@ import { OFFICE_INSTRUCTIONS_MAX_CHARACTERS } from "@the-office/contracts";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { officeInstructionsQuery } from "../../../api/conversations.ts";
+import { drawnPartsSettingQuery, officeInstructionsQuery } from "../../../api/conversations.ts";
 import { PageHeadingProvider } from "../../../shell/page-heading.tsx";
 import { ToastProvider } from "../../../shell/toasts.tsx";
 import { OfficeInstructionsSection } from "./office-instructions-section.tsx";
@@ -24,6 +24,7 @@ function sectionWith(saved: string): { page: HTMLElement; queryClient: QueryClie
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   queryClient.setQueryData(officeInstructionsQuery().queryKey, { officeInstructions: saved });
+  queryClient.setQueryData(drawnPartsSettingQuery().queryKey, { drawnParts: false });
   const page = document.createElement("div");
   act(() =>
     createRoot(page).render(

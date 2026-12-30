@@ -598,6 +598,7 @@ describe("the whole app, signed out", () => {
         "propose_pipeline",
         "query_database",
         "read_attachment",
+        "read_drawn_parts_instructions",
         "read_experiment",
         "read_git_state",
         "read_idea",

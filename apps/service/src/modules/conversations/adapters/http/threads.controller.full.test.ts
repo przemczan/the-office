@@ -98,6 +98,8 @@ import { ConversationsSettingsOfficeActions } from "../office-actions/conversati
 import { ConversationsSettingsOfficeActionsController } from "./conversations-settings-office-actions.controller.js";
 import { OfficeInstructionsController } from "./office-instructions.controller.js";
 import { SizeThresholdController } from "./size-threshold.controller.js";
+import { DrawnPartsSettingService } from "../../application/drawn-parts-setting.js";
+import { DrawnPartsSettingController } from "./drawn-parts-setting.controller.js";
 import { StageContextLimitsController } from "./stage-context-limits.controller.js";
 import { ThreadsController } from "./threads.controller.js";
 import { ConversationsSettings } from "../../ports/conversations-settings.js";
@@ -261,6 +263,7 @@ function setUpEachTest(): void {
         SizeThresholdController,
         StageContextLimitsController,
         OfficeInstructionsController,
+        DrawnPartsSettingController,
         ConversationsSettingsOfficeActionsController,
         FireAlarmLiftsController,
       ],
@@ -276,6 +279,7 @@ function setUpEachTest(): void {
         OfficeInstructions,
         ConversationsSettingsOfficeActions,
         ContextPolicySettingsService,
+        DrawnPartsSettingService,
         ThreadService,
         SessionThreads,
         ThreadCards,
@@ -936,6 +940,18 @@ describe("/api/settings/size-threshold", () => {
 
     expect(refused.status).toBe(400);
     expect(published).toEqual([]);
+  });
+});
+
+describe("/api/settings/drawn-parts", () => {
+  it("answers off, keeps a switch and tells the web", async () => {
+    const path = "/settings/drawn-parts";
+    expect(await (await get(path)).json()).toEqual({ drawnParts: false });
+
+    expect((await send("PUT", path, { drawnParts: true })).status).toBe(200);
+
+    expect(await (await get(path)).json()).toEqual({ drawnParts: true });
+    expect(webEvents()).toEqual([{ type: "drawn-parts-setting.changed" }]);
   });
 });
 

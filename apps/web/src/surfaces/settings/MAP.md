@@ -5,7 +5,7 @@
 - Settings (`settings-page.tsx`, the shell's `SectionLayout`): Pipelines and Stage templates (`pipelines/`), Skills (`skills/`), MCP servers (`mcp-servers/`), Engines (`engines/`: Defaults, Stand-in Engines, each kind's fields, accounts, models, Window starts, removal), Office limits (`office-limits/`: tabs At once, Usage, Context policy, Services, Keeping, in `?tab=`).
 - Files spaces (`files-spaces/`): the list, a Files space's head and state, its Storage card per kind, the change-storage window, the copy card, Project spaces here, Remove.
 - Tool shelf (`tool-shelf/`): the tools' folder and its choice, every tool's own folder, the ask before they move, the move while it runs or ended with some left, and what it couldn't remove.
-- Also: Duties (`duties/`), Office instructions (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
+- Also: Duties (`duties/`), Office instructions, with the Drawn parts switch (`office-instructions/`), Prompt templates (`prompt-templates/`), Drop reasons (`drop-reasons/`), Office identity (`office-identity/`), Users (`users/`), Signing in (`signing-in/`), Telemetry (`telemetry/`), Updates (`updates/`), and First-run setup (`first-run-setup/`, drawn outside the shell at `/setup`).
 
 ## Talks to
 
@@ -128,8 +128,9 @@
 
 ### office-instructions/
 
+- `drawn-parts-card.tsx`: DrawnPartsCard
 - `office-instructions-section.tsx`: OfficeInstructionsSection
-- Tests: office-instructions-section.full.test.tsx
+- Tests: drawn-parts-card.full.test.tsx, office-instructions-section.full.test.tsx
 
 ### office-limits/
 

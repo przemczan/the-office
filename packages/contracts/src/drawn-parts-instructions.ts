@@ -1,7 +1,10 @@
-import { DRAWN_BLOCK } from "@the-office/contracts";
+import { DRAWN_BLOCK } from "./drawn-parts.js";
 
-/** What a session is told about our own block, whose format is in packages/contracts. */
-export const OWN_BLOCK_INSTRUCTIONS = `## Drawn parts
+/**
+ * What a person is told to write drawn parts with (spec §2.4.4, "Drawn parts"), as measured in
+ * docs/design/openui-proof.md: a change to the wording needs measuring again.
+ */
+export const DRAWN_PARTS_INSTRUCTIONS = `## Drawn parts
 
 Your answer is Markdown, and the chat draws charts, cards, comparisons and lists of Tasks inside it. To draw one, write a fenced block with the language \`${DRAWN_BLOCK}\` holding one JSON object.
 

@@ -108,7 +108,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Drop reason**: [2.1.3 Drop reason](2.1.3-tasks.md#drop-reason); screen: [Task page › Task menu](screens/task-page.md#task-menu); [Archived section › Archived Tasks](screens/archived.md#archived-tasks)
 - **Dismiss, Dismissed**: [2.4.2 Dismiss](2.4.2-decisions.md#sending-a-decision); screen: [Decision card › Dismiss](screens/decision-card.md#dismiss)
 - **Duty, a duty is a job (who does it, who is asked first), not a permission**: [2.2 Duty](2.2-people.md#duty); [2.2 Duties](2.2-people.md#duties); screen: [Settings › Duties](screens/settings.md#duties)
-- **Drawn part, `drawn` block, Drawing…, This part couldn't be drawn**: [2.4.4 Drawn parts](2.4.4-messages.md#drawn-parts); screen: [Thread › Drawn parts](screens/thread.md#drawn-parts)
+- **Drawn part, `drawn` block, Drawing…, This part couldn't be drawn**: [2.4.4 Drawn parts](2.4.4-messages.md#drawn-parts), [2.4.4 Answering with drawn parts](2.4.4-messages.md#answering-with-drawn-parts); screen: [Thread › Drawn parts](screens/thread.md#drawn-parts), [Settings › Office instructions](screens/settings.md#office-instructions)
 
 ### E
 
@@ -690,6 +690,7 @@ Where each default lives, by page:
   - [A Decision belongs to the asking Agent's Thread](2.4.2-decisions.md#a-decision-belongs-to-the-asking-agents-thread)
   - [The Decision on Stages waiting for a Stand-in Engine](2.4.2-decisions.md#the-decision-on-stages-waiting-for-a-stand-in-engine)
 - 2.4.4 Messages
+  - [Drawn parts in chats](2.4.4-messages.md#drawn-parts-in-chats): Off
   - [Drawn part limits](2.4.4-messages.md#drawn-part-limits): 20,000 characters a block, 31 labels, 6 series, 6 cards, 4 sides, 20 rows
 - 2.4.5 Stopping and restarts
   - [A turn refused for the usage window](2.4.5-stopping-and-restarts.md#a-turn-refused-for-the-usage-window)

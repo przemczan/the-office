@@ -1,6 +1,6 @@
 import type { StageContextLimits } from "../domain/stage-context-limits.js";
 
-/** The Office settings the Context policy reads; Settings edits them. */
+/** The Office settings Conversations reads; Settings edits them. */
 export abstract class ConversationsSettings {
   /** In tokens; the default until Settings saves one. */
   abstract sizeThreshold(): Promise<number>;
@@ -11,4 +11,9 @@ export abstract class ConversationsSettings {
   abstract stageContextLimits(): Promise<StageContextLimits>;
 
   abstract changeStageContextLimits(limits: StageContextLimits): Promise<void>;
+
+  /** Whether people may answer with drawn parts in chats; off until Settings switches it on. */
+  abstract drawnParts(): Promise<boolean>;
+
+  abstract changeDrawnParts(drawnParts: boolean): Promise<void>;
 }

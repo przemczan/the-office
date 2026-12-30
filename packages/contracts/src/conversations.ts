@@ -1409,6 +1409,10 @@ export const stageContextLimitsSettingSchema = z.object({
 });
 export type StageContextLimitsSetting = z.infer<typeof stageContextLimitsSettingSchema>;
 
+/** GET and PUT /settings/drawn-parts: whether people may answer with drawn parts in chats (spec §2.4.4). */
+export const drawnPartsSettingSchema = z.object({ drawnParts: z.boolean() });
+export type DrawnPartsSetting = z.infer<typeof drawnPartsSettingSchema>;
+
 /** About 5k tokens, which every session carries. */
 export const OFFICE_INSTRUCTIONS_MAX_CHARACTERS = 20_000;
 
@@ -1676,6 +1680,7 @@ export const threadWebEventSchema = z.discriminatedUnion("type", [
   }),
   webEventSchema.extend({ type: z.literal("context-policy.size-threshold-changed") }),
   webEventSchema.extend({ type: z.literal("office-instructions.changed") }),
+  webEventSchema.extend({ type: z.literal("drawn-parts-setting.changed") }),
 ]);
 export type ThreadWebEvent = z.infer<typeof threadWebEventSchema>;
 
@@ -1722,9 +1727,25 @@ export const SET_STAGE_CONTEXT_LIMITS_ACTION = officeAction({
   subject: () => ({ kind: "office-setting", id: "stage-context-limits" }),
 });
 
+/** Office action: the Drawn parts switch of Settings › Office instructions. */
+export const SET_DRAWN_PARTS_ACTION = officeAction({
+  name: "set_drawn_parts",
+  title: "Switch drawn parts on or off",
+  description:
+    "Switches on or off whether people may answer with drawn parts (charts, stat cards, comparisons and lists of Tasks) in their chats, from each chat's next message. Earlier drawn answers stay as they are. Answers the setting saved.",
+  input: drawnPartsSettingSchema,
+  answer: drawnPartsSettingSchema,
+  route: { method: "PUT", path: "/settings/drawn-parts" },
+  area: "officeSettings",
+  group: "officeSettings",
+  offLimitsToTools: true,
+  subject: () => ({ kind: "office-setting", id: "drawn-parts" }),
+});
+
 /** Conversations' Office actions on Office settings, each declared above. */
 export const CONVERSATIONS_SETTINGS_OFFICE_ACTIONS = [
   SET_SIZE_THRESHOLD_ACTION,
   SET_OFFICE_INSTRUCTIONS_ACTION,
   SET_STAGE_CONTEXT_LIMITS_ACTION,
+  SET_DRAWN_PARTS_ACTION,
 ] as const;

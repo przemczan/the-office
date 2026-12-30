@@ -1,0 +1,1 @@
+ALTER TABLE "conversations_settings" ADD COLUMN "drawn_parts" boolean DEFAULT false NOT NULL;
