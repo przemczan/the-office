@@ -47,6 +47,11 @@ import {
   type InitiativeEdit,
 } from "../domain/initiative-edit.js";
 import { IdeaNotFound } from "../domain/idea-not-found.js";
+import {
+  taskCountsByInitiative,
+  type InitiativeTaskCount,
+  type InitiativeTaskId,
+} from "../domain/initiative-task-counts.js";
 import { InitiativeNotFound } from "../domain/initiative-not-found.js";
 import {
   initiativePipelineChangeProblems,
@@ -314,12 +319,25 @@ export class InitiativeService implements OnModuleInit {
     return initiative;
   }
 
+  /** Those of the Initiatives there are, by their ids, from one read, in no particular order. */
+  findAll(ids: readonly string[]): Promise<readonly Initiative[]> {
+    return this.repository.findAll(ids);
+  }
+
   /**
-   * Every Initiative's Tasks, by the Initiative's id, from one read of the Tasks in an Initiative
-   * (tasksByInitiative).
+   * How many Tasks the Initiatives of `ids`, or every one when none are given, have in each state in
+   * each Project, by the Initiative's id, each count in the order its first Task was added; no entry
+   * for an Initiative with no Task.
    */
-  async tasksByInitiative(): Promise<ReadonlyMap<string, readonly Task[]>> {
-    return tasksByInitiative(await this.tasks.inInitiatives());
+  async taskCountsByInitiative(
+    ids?: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly InitiativeTaskCount[]>> {
+    return taskCountsByInitiative(await this.tasks.countedByInitiative(ids));
+  }
+
+  /** Every Initiative's Tasks by id and Project alone, by the Initiative's id, the first added first. */
+  taskIdsByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTaskId[]>> {
+    return this.tasks.idsByInitiative();
   }
 
   /** The Initiative's Tasks, the one added first first (tasksByInitiative). */
@@ -445,17 +463,20 @@ export class InitiativeService implements OnModuleInit {
 
   /** Every Initiative's Pipeline in each Project it spans that has one. */
   async withPipelines(): Promise<readonly InitiativeOnPipeline[]> {
-    const [every, byInitiative] = await Promise.all([
+    const [every, counts, publishingTasks] = await Promise.all([
       this.repository.list(),
-      this.tasksByInitiative(),
+      this.taskCountsByInitiative(),
+      this.tasks.publishingTasks(),
     ]);
     return every.flatMap((initiative) => {
-      const tasks = byInitiative.get(initiative.id) ?? [];
-      return initiativeProjectIds(tasks).flatMap((projectId) => {
+      const publishing = publishingTasks.filter(
+        ({ initiativeId }) => initiativeId === initiative.id,
+      );
+      return initiativeProjectIds(counts.get(initiative.id) ?? []).flatMap((projectId) => {
         const pipelineId = pipelineIn(initiative, projectId);
         if (pipelineId === undefined) return [];
         const { name, state } = initiative;
-        const pipelineStarted = startedPublishingTask(tasks, projectId) !== undefined;
+        const pipelineStarted = startedPublishingTask(publishing, projectId) !== undefined;
         return [{ name, state, projectId, pipelineId, pipelineStarted }];
       });
     });

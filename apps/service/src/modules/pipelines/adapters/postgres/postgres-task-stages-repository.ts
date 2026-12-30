@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { asFlow, withPlacesForThePreviousRelease } from "../../domain/flow.js";
 import type { TaskStages, TaskTrace } from "../../domain/task-stages.js";
@@ -33,6 +33,15 @@ export class PostgresTaskStagesRepository extends TaskStagesRepository {
       .from(taskStages)
       .where(eq(taskStages.taskId, taskId));
     return row && taskStagesOf(row);
+  }
+
+  async findAll(taskIds: readonly string[]): Promise<readonly TaskStages[]> {
+    if (taskIds.length === 0) return [];
+    const rows = await this.database
+      .select()
+      .from(taskStages)
+      .where(inArray(taskStages.taskId, [...new Set(taskIds)]));
+    return rows.map(taskStagesOf);
   }
 
   async list(): Promise<readonly TaskStages[]> {

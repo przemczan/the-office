@@ -1,6 +1,6 @@
 # Why pages answer slowly
 
-Most of The Office's endpoints take 700 ms to 1.12 s in the user's browser. This note says why, proposes a long-term solution and splits it into Tasks. Measured on 2026-12-30, on the live Office (read-only) and on a copy with made-up data. Nothing is built: the user decides first.
+Most of The Office's endpoints take 700 ms to 1.12 s in the user's browser. This note says why, proposes a long-term solution and splits it into Tasks. Measured on 2026-12-30, on the live Office (read-only) and on a copy with made-up data. **Tasks 1 to 5 are built**, and [What was built](#what-was-built-and-what-it-gained) has their results; Tasks 6 to 8 wait for the user. The sections before it describe The Office as it was before them.
 
 ## Summary
 
@@ -265,12 +265,59 @@ Page time as measured here: warm, no network delay, on the live-like copy. These
   - Page times aren't tested: they vary too much with the machine.
 - **In the running Office.**
   - System health shows queries per request for each route, from a counter rather than from traces, and query times that include the wait for a connection.
-  - It marks a route amber when its p95 passes the target.
-  - A Notification when p95 of all reads stays over 600 ms for an hour with at least 100 requests. It was 427 to 485 ms a day over the last 16 days.
+  - It marks a route amber when its p95 is over 500 ms. A Notification was proposed too; the user chose the mark alone.
+
+## What was built, and what it gained
+
+Tasks 1 to 5, built and measured on 2026-12-30.
+
+### The user's choices
+
+- **Traces:** 5 % of page requests' traces are kept, and every Task's. Settings › Telemetry sets it back to all, from the next start.
+- **Slow pages:** only the amber mark in System health, no Notification. A route is amber when its p95 is over 500 ms.
+- **Targets:** as proposed in [Targets](#targets).
+
+### Before and after
+
+A new live-like copy, made with the sizes in [How it was measured](#how-it-was-measured), as the first one was gone. Its records differ in detail, so compare within this table, not with the ones above. The two built versions took turns: 4 rounds of 4 loads with no delay, 2 rounds of 4 at 80 ms. Medians.
+
+| | Now | Work board | Task page | Initiative page | Project page |
+| --- | --: | --: | --: | --: | --: |
+| Page time | 853 to 544 ms | 818 to 582 ms | 753 to 424 ms | 716 to 406 ms | 403 to 237 ms |
+| | -36 % | -29 % | -44 % | -43 % | -41 % |
+| Target | 600 ms | 650 ms | 600 ms | 800 ms | 400 ms |
+| Requests sent | 53 to 52 | 219 to 37 | 60 to 59 | 51 to 51 | 54 to 45 |
+| Of them, cancelled | 0 to 0 | 78 to 0 | 0 to 0 | 0 to 0 | 9 to 0 |
+| Database queries | 864 to 681 | 1,182 to 455 | 832 to 554 | 737 to 428 | 490 to 404 |
+| Service's processor time | 1.2 to 0.7 s | 1.3 to 0.5 s | 1.0 to 0.5 s | 1.2 to 0.4 s | 0.6 to 0.3 s |
+| Page time, 80 ms delay | 1,492 to 1,372 ms | 2,591 to 1,063 ms | 1,515 to 1,338 ms | 1,406 to 1,232 ms | 1,148 to 1,076 ms |
+
+- **Every page meets its target**, with no delay and at 80 ms (no page over 1.5 s, no request over 700 ms).
+- **At 80 ms the gain is 6 to 12 %, except on the Work board (59 %)**: what is left there is round trips, which only fewer requests can cut.
+- **The Work board's gain is the least certain on live**, which asks for readiness less often than the copy's 104 Tasks.
+- **The live Office hasn't been measured with this version.** System health's routes show it once the update runs. On a range that starts before the update, queries per request read too low.
+- The 80 ms delay came from a proxy that delays every byte, WebSockets' too, so the wait for the subscription is in these times.
+
+### Why requests were cancelled and sent again
+
+Parts of the page were mounted twice. A part taken off the page while it loads cancels its request, and mounting it again sends a new one.
+
+- **Work board:** each card showed on its own until the Initiatives were read, then moved into its Initiative's block. The board itself now holds the one readiness answer.
+- **Project page:** the first render couldn't measure the page's width, so its tiles went from one column to three. The tiles now wait until the width is known.
+- **The refetch at the first subscription** cancelled reads that already had data. It is gone when the subscription is confirmed in time.
+- **Still seen now and then:** `/usage-estimates` on the Work board, from cards mounted twice.
+
+### What is left
+
+- **Requests over the target of 15 queries**, on the copy: `/now` (95), `/activity` (85), `/usage-estimates` (80), `/threads/:id` and `/tasks/:id/threads` (28 each), the Planner's Brief (22) and `/tasks/:id/ways-back` (20).
+- **Six routes still read once per record:** `/now`, `/activity`, `/usage-estimates`, `/tasks/:id/threads`, `/initiatives/:id/threads` and `/experiments`. `request-queries.test.ts` lists them with their growth and stops it getting worse. They belong to Task 6.
+- **Addresses read twice in one load**, 7 to 14 a page: `/account`, `/first-run-setup` and `/health` go out before the subscription; the others come from parts that mount later. A short time during which data counts as fresh was tried and left out: a part mounted after a change but before its event showed old data.
+- **Background reads per hour on live**, the check of Task 5, can only be read once the update runs.
+- **The queries counter's name in the bundled Grafana** (`office_http_server_request_db_queries_total`) wasn't checked against a real one.
 
 ## The Tasks
 
-In this order. Each lowers the limits Task 1 sets, which is the first proof of its gain; the page measurement at the end of this note is the second.
+Tasks 1 to 5 are [built](#what-was-built-and-what-it-gained). In this order. Each lowers the limits Task 1 sets, which is the first proof of its gain; the page measurement at the end of this note is the second.
 
 | | Task | Expected gain | Needs |
 | --- | --- | --- | --- |
@@ -284,7 +331,7 @@ In this order. Each lowers the limits Task 1 sets, which is the first proof of i
 | 8 | The pool's size and a limit on background work | None proven | 2 to 6 |
 
 **1. System health shows queries per request, and tests limit them**
-- Scope: a counter of queries per request by route; the wait for a connection in the recorded query time; the limits in tests; the amber mark and the Notification above.
+- Scope: a counter of queries per request by route; the wait for a connection in the recorded query time; the limits in tests; the amber mark (the user chose no Notification).
 - Check: the limits hold at today's numbers, and a read per record added on purpose fails a test.
 
 **2. The database sums up each Initiative's Tasks**
@@ -319,6 +366,8 @@ In this order. Each lowers the limits Task 1 sets, which is the first proof of i
 - Check: the longest wait for a connection in System health.
 
 ## Choices for the user
+
+1, for Tasks 1 to 5, and 3 to 5 are [answered](#the-users-choices), 5 for the targets after Task 5. 2 is open, and is needed before Task 6.
 
 1. **Go ahead with this proposal**, and as one Initiative? Recommended: yes, with Tasks 1 to 5 first and a new measurement before Task 6.
 2. **What may paging change on each screen?** Each is a spec change. Recommended:
@@ -482,7 +531,7 @@ Tempo:
 1. Build with `npm run build`. Fill a database through the e2e tests' setup, with the scripted engine, so no model is called.
 2. Copy its rows up to the sizes in [How it was measured](#how-it-was-measured), with new ids, `initiative_id` and `project_id` spread evenly, and longer plans. For the live-like copy, add the archived Tasks and chat Threads. Run `analyze`.
 3. Start the service on it, with trace recording on and sent to a local listener that drops them.
-4. In Playwright's Chromium, signed in, load each page once to warm up, then 4 times. Wait until no new request came for 700 ms.
+4. In Playwright's Chromium, signed in, load each page once to warm up, then 4 times. Wait until every request is answered or cancelled and no new one came for 700 ms.
 5. Read `performance.getEntriesByType("resource")` for `/api/`: waiting in the browser is `requestStart - startTime`, first byte `responseStart - requestStart`, download `responseEnd - responseStart`. Leave out cancelled requests (`requestStart` 0). In the service, record per request its duration, its queries and its waits for a connection.
 6. Set the network delay with the DevTools command `Network.emulateNetworkConditions` (30 or 80 ms; 50 Mbit/s for the first visits and at 80 ms). It doesn't delay WebSockets, so for subscribing first put a delaying proxy in front instead.
 7. Run the variants in turns, two rounds or more, and note how busy the workstation is. Check that no older server holds the port.

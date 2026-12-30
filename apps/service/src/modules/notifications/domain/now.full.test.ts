@@ -47,7 +47,7 @@ const PARTS: NowParts = {
   tasks: [],
   offBoardTasks: [],
   initiatives: [],
-  initiativeTasks: new Map(),
+  initiativeTaskCounts: new Map(),
   shaper: undefined,
   tokensToday: NO_TOKENS,
   officeWideLimit: 3,
@@ -205,14 +205,14 @@ describe("nowOf", () => {
       ],
       tasks: [{ ...TASK, id: "t2", projectId: "p2" }],
       initiatives: [initiative],
-      initiativeTasks: new Map([
+      initiativeTaskCounts: new Map([
         [
           "i1",
           [
-            { projectId: "p1", state: "in-progress" },
-            { projectId: "p3", state: "dropped" },
-            { projectId: "p2", state: "draft" },
-            { projectId: "p1", state: "draft" },
+            { projectId: "p1", state: "in-progress", count: 1 },
+            { projectId: "p3", state: "dropped", count: 1 },
+            { projectId: "p2", state: "draft", count: 1 },
+            { projectId: "p1", state: "draft", count: 1 },
           ],
         ],
       ]),
@@ -537,14 +537,13 @@ describe("nowOf's Shaping", () => {
         { id: "i1", name: "Onboarding", state: "shaping", createdAt: at(1) },
         { id: "i3", name: "Search", state: "active", createdAt: at(0) },
       ],
-      initiativeTasks: new Map([
+      initiativeTaskCounts: new Map([
         [
           "i1",
           [
-            { projectId: "p2", state: "shaping" },
-            { projectId: "p1", state: "shaping" },
-            { projectId: "p2", state: "shaping" },
-            { projectId: "p3", state: "dropped" },
+            { projectId: "p2", state: "shaping", count: 2 },
+            { projectId: "p1", state: "shaping", count: 1 },
+            { projectId: "p3", state: "dropped", count: 1 },
           ],
         ],
       ]),
@@ -614,7 +613,7 @@ describe("nowOf's Waiting for you", () => {
     ...PARTS,
     tasks: [{ ...TASK, id: "t2", projectId: "p2", state: "ready" }],
     initiatives: [INITIATIVE],
-    initiativeTasks: new Map([["i1", [{ projectId: "p3", state: "ready" }]]]),
+    initiativeTaskCounts: new Map([["i1", [{ projectId: "p3", state: "ready", count: 1 }]]]),
     openProposals: [
       proposal("chat", { kind: "chat", roleKey: "office-manager" }, at(5)),
       proposal("task", { kind: "task", taskId: "t2" }, at(3)),

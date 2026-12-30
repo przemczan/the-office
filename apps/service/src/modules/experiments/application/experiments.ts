@@ -29,7 +29,7 @@ import { holderOf, startedAmong, type ScoringRun } from "../domain/experiment-st
 import type { Try } from "../domain/experiment-try.js";
 import { matchesPattern } from "../domain/file-patterns.js";
 import { ExperimentFireAlarm } from "../ports/experiment-fire-alarm.js";
-import { ExperimentPeople } from "../ports/experiment-people.js";
+import { ExperimentPeople, type StaffingReader } from "../ports/experiment-people.js";
 import { ExperimentProjects } from "../ports/experiment-projects.js";
 import { ExperimentRepository, type KeptExperiment } from "../ports/experiment-repository.js";
 import { ScoringRunRepository } from "../ports/scoring-run-repository.js";
@@ -73,9 +73,10 @@ export class Experiments {
   async list(): Promise<readonly ExperimentRead[]> {
     const every = await this.repository.list();
     const progress = await this.progressOf(every, every);
+    const staffing = this.people.staffingForEach();
     const read = await readEach(every, async (kept) => {
       const project = await this.projects.find(kept.experiment.projectId);
-      return project ? [await this.readIn(project, kept, progress(kept))] : [];
+      return project ? [await this.readIn(project, kept, progress(kept), staffing)] : [];
     });
     return read.flat();
   }
@@ -217,9 +218,10 @@ export class Experiments {
     project: ExperimentProject,
     kept: KeptExperiment,
     progress: ExperimentProgress,
+    staffingOf: StaffingReader = (projectId, setup) => this.people.staffing(projectId, setup),
   ): Promise<ExperimentRead> {
     const { experiment } = kept;
-    const staffing = await this.people.staffing(project.id, experiment);
+    const staffing = await staffingOf(project.id, experiment);
     return {
       ...kept,
       ...progress,

@@ -22,17 +22,36 @@ export const savedOwnGrafanaSchema = z.object({
 export type SavedOwnGrafana = z.infer<typeof savedOwnGrafanaSchema>;
 
 /**
+ * How many of the page requests' traces are kept: `few` is REQUEST_TRACES_KEPT of them, `all` every
+ * one, as for an investigation. A Task's trace is always kept.
+ */
+export const requestTracesSchema = z.enum(["few", "all"]);
+export type RequestTraces = z.infer<typeof requestTracesSchema>;
+
+/** The choice when none was made. */
+export const DEFAULT_REQUEST_TRACES: RequestTraces = "few";
+
+/** The share of the requests' traces kept with `few`. */
+export const REQUEST_TRACES_KEPT = 0.05;
+
+/**
  * `PUT /settings/telemetry`: where The Office exports its traces, metrics and logs from its next
  * start. Off; the bundled Grafana's OTLP endpoint; or the user's own OTLP over HTTP endpoint, with
  * `headers` left out to keep the saved ones (a header sent with an empty value keeps the saved value
- * of the header of that name), and an export timeout in milliseconds. Its `grafana` is where Stats
- * reads the full stats, applying at once: left out keeps the saved one, `null` removes it.
+ * of the header of that name), and an export timeout in milliseconds. `requestTraces` is how many of
+ * the requests' traces are exported: left out keeps the saved one, DEFAULT_REQUEST_TRACES when none
+ * is saved. Its `grafana` is where Stats reads the full stats, applying at once: left out keeps the
+ * saved one, `null` removes it.
  */
 export const telemetryChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("off") }),
-  z.object({ kind: z.literal("bundled-grafana") }),
+  z.object({
+    kind: z.literal("bundled-grafana"),
+    requestTraces: requestTracesSchema.optional(),
+  }),
   z.object({
     kind: z.literal("own-endpoint"),
+    requestTraces: requestTracesSchema.optional(),
     endpoint: z.string(),
     headers: z.array(telemetryHeaderSchema).optional(),
     timeoutMilliseconds: z.number().int().positive().optional(),
@@ -47,9 +66,10 @@ export type TelemetryChoice = z.infer<typeof telemetryChoiceSchema>;
  */
 export const savedTelemetryChoiceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("off") }),
-  z.object({ kind: z.literal("bundled-grafana") }),
+  z.object({ kind: z.literal("bundled-grafana"), requestTraces: requestTracesSchema }),
   z.object({
     kind: z.literal("own-endpoint"),
+    requestTraces: requestTracesSchema,
     endpoint: z.string(),
     headerNames: z.array(z.string()),
     timeoutMilliseconds: z.number().int().positive().optional(),
@@ -103,7 +123,7 @@ export const BUNDLED_GRAFANA_ADDRESS = "http://localhost:3300";
 
 /**
  * What the Save telemetry action takes (PUT /settings/telemetry), the choice's fields side by side
- * so it is one object: `endpoint` is required with `own-endpoint` and refused with the others. An
+ * so it is one object: `endpoint` is required with `own-endpoint` and dropped with the others. An
  * own endpoint's `headers` and its Grafana's `readToken` hold credentials: only the user gives them,
  * an Agent's call that gives one is refused, and the saved ones are kept.
  */
@@ -113,5 +133,6 @@ export const saveTelemetrySchema = z.object({
   headers: z.array(telemetryHeaderSchema).optional(),
   timeoutMilliseconds: z.number().int().positive().optional(),
   grafana: ownGrafanaSchema.nullable().optional(),
+  requestTraces: requestTracesSchema.optional(),
 });
 export type SaveTelemetry = z.infer<typeof saveTelemetrySchema>;

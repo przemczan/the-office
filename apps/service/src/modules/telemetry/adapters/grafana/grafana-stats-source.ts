@@ -264,16 +264,22 @@ function requestsOf(results: QueryResults, range: SteppedRange): RequestsSeries 
     total: REF.routeTotal,
     max: REF.routeMax,
   });
+  const queriesByRow = valuesByRow(results.get(REF.routeQueries), labels);
   return {
     perMinute: stepsOfRef(results, REF.requestsPerMinute, range),
     p95Ms: buckets.p95ByStep,
     total: instantOf(results, REF.requestsTotal) ?? 0,
     totalP95Ms: buckets.totalP95Ms,
-    slowest: rows.map(({ labels: [template = "", method = ""], figures }): SlowestRoute => ({
-      // A request no route answered carries no route template.
-      route: template === "" ? null : { method, template },
-      ...figures,
-    })),
+    slowest: rows.map(({ key, labels: [template = "", method = ""], figures }): SlowestRoute => {
+      // No series: nothing counted the route's queries in the range, which isn't none made.
+      const queries = queriesByRow.get(key);
+      return {
+        // A request no route answered carries no route template.
+        route: template === "" ? null : { method, template },
+        queriesPerRequest: queries === undefined ? null : queries / figures.count,
+        ...figures,
+      };
+    }),
   };
 }
 

@@ -432,9 +432,9 @@ describe("NowService", () => {
         createdAt: new Date("2026-11-15T08:00:00Z"),
       },
     ];
-    initiatives.tasks.set(older, [
-      { projectId: "p1", state: "shaping" },
-      { projectId: "p2", state: "shaping" },
+    initiatives.taskCounts.set(older, [
+      { projectId: "p1", state: "shaping", count: 1 },
+      { projectId: "p2", state: "shaping", count: 1 },
     ]);
 
     const nobody = await readNow();
@@ -663,7 +663,7 @@ describe("NowService", () => {
         { id: initiativeId, name: "Search", state: "shaping", createdAt: new Date("2026-11-01") },
         { id: randomUUID(), name: "Billing", state: "active", createdAt: new Date("2026-11-01") },
       ];
-      initiatives.tasks.set(initiativeId, [{ projectId: "p2", state: "ready" }]);
+      initiatives.taskCounts.set(initiativeId, [{ projectId: "p2", state: "ready", count: 1 }]);
       app.get(WaitingInConversationsForTests).proposals = [
         {
           id: proposalId,

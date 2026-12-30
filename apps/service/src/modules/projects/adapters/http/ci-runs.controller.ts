@@ -72,23 +72,17 @@ export class CiRunsController {
 
   /** What came of the failed runs among these, by run and attempt. */
   private async failuresOf(runs: readonly CiRun[]): Promise<ReadonlyMap<string, CiFailure>> {
-    const failed = runs.filter(({ status }) => status === "failed");
-    const projectIds = [...new Set(failed.map(({ projectId }) => projectId))];
-    const kept = await Promise.all(
-      projectIds.map((projectId) =>
-        this.failures.ofRuns(
-          projectId,
-          failed.filter((run) => run.projectId === projectId).map(({ id }) => id),
-        ),
-      ),
-    );
+    const failedIds = new Map<string, number[]>();
+    for (const { projectId, id, status } of runs) {
+      if (status !== "failed") continue;
+      failedIds.set(projectId, [...(failedIds.get(projectId) ?? []), id]);
+    }
+    const kept = await this.failures.ofRunsInProjects(failedIds);
     return new Map(
-      kept
-        .flat()
-        .map((failure) => [
-          attemptKey({ projectId: failure.projectId, id: failure.runId, attempt: failure.attempt }),
-          failure,
-        ]),
+      kept.map((failure) => [
+        attemptKey({ projectId: failure.projectId, id: failure.runId, attempt: failure.attempt }),
+        failure,
+      ]),
     );
   }
 

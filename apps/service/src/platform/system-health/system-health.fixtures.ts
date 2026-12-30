@@ -70,3 +70,50 @@ export function recorderForTests(): RecorderForTests {
     },
   };
 }
+
+/** How long a request's record may come after its answer was read. */
+const RECORDED_WITHIN_MS = 2_000;
+
+/**
+ * How many database queries the one request `send` makes needs, transactions' `begin` and `commit`
+ * among them: the count System health records for the route `method template` (`/api/tasks/:id`).
+ * The app needs `SystemHealthModule` beside its database. Send one request to a route at a time.
+ */
+export async function queriesOfRequest(
+  recorder: SystemHealthRecorder,
+  method: string,
+  template: string,
+  send: () => Promise<unknown>,
+): Promise<number> {
+  // Lets the record of a request answered just before come first.
+  await new Promise((resolve) => setImmediate(resolve));
+  const others: string[] = [];
+  const stops: (() => void)[] = [];
+  const counted = new Promise<number>((resolve) => {
+    stops.push(
+      recorder.onRequest((itsMethod, itsTemplate, _durationMs, queries) => {
+        if (itsMethod === method && itsTemplate === template) resolve(queries);
+        else others.push(`${itsMethod} ${itsTemplate ?? "Unmatched"}`);
+      }),
+    );
+  });
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    await send();
+    const late = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `No request to ${method} ${template} was recorded; seen: ${others.join(", ") || "none"}`,
+            ),
+          ),
+        RECORDED_WITHIN_MS,
+      );
+    });
+    return await Promise.race([counted, late]);
+  } finally {
+    clearTimeout(timer);
+    for (const stop of stops) stop();
+  }
+}

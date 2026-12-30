@@ -87,6 +87,7 @@ import {
   UsageHistoryForTests,
 } from "../ports/work-ports.fixtures.js";
 import { WorkModule } from "../work.module.js";
+import { TaskRepository } from "../ports/task-repository.js";
 import { ownProjectsQueue } from "../adapters/postgres/postgres-queue-repository.fixtures.js";
 import { IdeaService } from "./idea-service.js";
 import { InitiativeService } from "./initiative-service.js";
@@ -523,7 +524,7 @@ describe("shaping an Initiative with the CTO", () => {
 
     const whileShaping = await initiatives.read(shaped.id);
     expect(whileShaping.outcome).toBe("Writes made offline reach the server.");
-    const [task] = (await initiatives.tasksByInitiative()).get(shaped.id) ?? [];
+    const [task] = await app.get(TaskRepository).inInitiatives([shaped.id]);
     expect(task).toMatchObject({
       title: "Queue writes",
       projectId: PROJECT,

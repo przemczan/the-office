@@ -103,17 +103,48 @@ export interface ReadinessLine {
  * the lines of `CONDITIONS_KEPT_WHEN_CONFIRMING`.
  */
 export function readinessLines(task: Task, openDecisions: number): ReadinessLine[] {
+  return readinessLinesOf(readinessPartsOf(task), openDecisions);
+}
+
+/**
+ * What of a Task the conditions of Ready weigh, without its long texts, so the board's Tasks are
+ * weighed by one read that leaves them in the store.
+ */
+export interface ReadinessParts {
+  /** Whether it has a Plan that isn't blank. */
+  readonly hasPlan: boolean;
+  readonly planConfirmed: boolean;
+  readonly hasDefinitionOfDone: boolean;
+  readonly definitionOfDoneConfirmed: boolean;
+  readonly pipelineChosen: boolean;
+  /** Whether a proposed Pipeline is neither taken nor declined. */
+  readonly pipelineProposed: boolean;
+}
+
+function readinessPartsOf(task: Task): ReadinessParts {
+  return {
+    hasPlan: task.plan.trim() !== "",
+    planConfirmed: task.planConfirmed,
+    hasDefinitionOfDone: task.definitionOfDone.length > 0,
+    definitionOfDoneConfirmed: task.definitionOfDoneConfirmed,
+    pipelineChosen: task.pipelineId !== undefined,
+    pipelineProposed: task.proposedPipeline !== undefined,
+  };
+}
+
+/** As `readinessLines`, from the Task's parts alone. */
+export function readinessLinesOf(parts: ReadinessParts, openDecisions: number): ReadinessLine[] {
   return [
-    { part: "plan", label: "Plan confirmed", problems: planProblems(task) },
+    { part: "plan", label: "Plan confirmed", problems: planProblems(parts) },
     {
       part: "definition-of-done",
       label: "Definition of Done confirmed",
-      problems: definitionOfDoneProblems(task),
+      problems: definitionOfDoneProblems(parts),
     },
     {
       part: "pipeline",
       label: "Pipeline chosen",
-      problems: pipelineProblems(task),
+      problems: pipelineProblems(parts),
     },
     {
       part: "decisions",
@@ -123,31 +154,37 @@ export function readinessLines(task: Task, openDecisions: number): ReadinessLine
   ];
 }
 
+/** The states a Task is marked Ready from, in which its checklist is shown. */
+export const STATES_MARKED_READY_FROM: readonly TaskState[] = ["planning", "backlog"];
+
 /** The conditions that still hold when the user marks a Task Ready confirming its parts as they stand. */
 export const CONDITIONS_KEPT_WHEN_CONFIRMING: readonly ReadinessLine["part"][] = [
   "pipeline",
   "decisions",
 ];
 
-function planProblems(task: Task): string[] {
-  if (task.plan.trim() === "") return ["A Task needs a Plan before it can be Ready."];
-  return task.planConfirmed ? [] : ["Confirm the Plan before the Task can be Ready."];
+function planProblems({ hasPlan, planConfirmed }: ReadinessParts): string[] {
+  if (!hasPlan) return ["A Task needs a Plan before it can be Ready."];
+  return planConfirmed ? [] : ["Confirm the Plan before the Task can be Ready."];
 }
 
-function definitionOfDoneProblems(task: Task): string[] {
-  if (task.definitionOfDone.length === 0) {
+function definitionOfDoneProblems({
+  hasDefinitionOfDone,
+  definitionOfDoneConfirmed,
+}: ReadinessParts): string[] {
+  if (!hasDefinitionOfDone) {
     return ["A Task needs a Definition of Done before it can be Ready."];
   }
-  return task.definitionOfDoneConfirmed
+  return definitionOfDoneConfirmed
     ? []
     : ["Confirm the Definition of Done before the Task can be Ready."];
 }
 
-function pipelineProblems(task: Task): string[] {
-  if (task.proposedPipeline) {
+function pipelineProblems({ pipelineChosen, pipelineProposed }: ReadinessParts): string[] {
+  if (pipelineProposed) {
     return ["Take or decline the proposed Pipeline before the Task can be Ready."];
   }
-  return task.pipelineId === undefined ? ["Choose a Pipeline before the Task can be Ready."] : [];
+  return pipelineChosen ? [] : ["Choose a Pipeline before the Task can be Ready."];
 }
 
 /** Every reason the Task's own record keeps it from Ready; Decisions are asked of Work's ports. */

@@ -7,6 +7,9 @@ export abstract class TaskStagesRepository {
 
   abstract find(taskId: string): Promise<TaskStages | undefined>;
 
+  /** Those of the Tasks that have their own Stages, by the Tasks' ids, in no particular order. */
+  abstract findAll(taskIds: readonly string[]): Promise<readonly TaskStages[]>;
+
   /** Every Task's, done and dropped ones included. */
   abstract list(): Promise<readonly TaskStages[]>;
 

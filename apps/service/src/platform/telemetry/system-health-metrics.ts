@@ -29,11 +29,20 @@ function externalCallAttributes({ service, operation, project }: NamedExternalCa
   };
 }
 
+/** A request no route answered carries no route. */
+function requestAttributes(method: string, template: string | null): Attributes {
+  return {
+    "http.request.method": method,
+    ...(template !== null && { "http.route": template }),
+  };
+}
+
 /**
  * Observes System health's Health readings as metrics (spec 5.2, Telemetry), so the readings and
  * the metrics are one measuring path: gauges of the latest reading, observed as the meter reads
- * them, each query's duration by its operation and table, never its statement or shape, and each
- * External call's by its service, operation, Project and outcome.
+ * them, each query's duration by its operation and table, never its statement or shape, the
+ * queries each route's requests make, and each External call's by its service, operation, Project
+ * and outcome.
  * Returns what stops it.
  */
 export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder): () => void {
@@ -86,7 +95,8 @@ export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder
 
   const queryDuration = meter.createHistogram("office.db.query.duration", {
     unit: "s",
-    description: "How long the service's database queries took",
+    description:
+      "How long the service's database queries took, their wait for a connection included",
     advice: { explicitBucketBoundaries: QUERY_DURATION_BUCKETS_SECONDS },
   });
   const stopQueries = recorder.onQuery((operation, table, durationMs) => {
@@ -94,6 +104,14 @@ export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder
       "db.operation.name": operation,
       "db.collection.name": table,
     });
+  });
+  // A request that made none adds 0, so its route's series tells "none" from "not counted".
+  const requestQueries = meter.createCounter("office.http.server.request.db.queries", {
+    unit: "{query}",
+    description: "The database queries each route's requests made",
+  });
+  const stopRequests = recorder.onRequest((method, template, _durationMs, queries) => {
+    requestQueries.add(queries, requestAttributes(method, template));
   });
   const externalCallDuration = meter.createHistogram("office.external_call.duration", {
     unit: "s",
@@ -110,6 +128,7 @@ export function observeSystemHealth(meter: Meter, recorder: SystemHealthRecorder
   return () => {
     meter.removeBatchObservableCallback(observe, observables);
     stopQueries();
+    stopRequests();
     stopExternalCalls();
     stopLongest();
   };
@@ -171,13 +190,7 @@ function observeLongestDurations(meter: Meter, recorder: SystemHealthRecorder): 
   const observables = [requestGauge, queryGauge, externalCallGauge];
   meter.addBatchObservableCallback(observeLongest, observables);
   const stopRequests = recorder.onRequest((method, template, durationMs) => {
-    keep(
-      longestRequests,
-      template === null
-        ? { "http.request.method": method }
-        : { "http.request.method": method, "http.route": template },
-      durationMs,
-    );
+    keep(longestRequests, requestAttributes(method, template), durationMs);
   });
   const stopQueries = recorder.onQuery((operation, table, durationMs) => {
     keep(

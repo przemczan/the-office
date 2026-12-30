@@ -94,7 +94,7 @@ import {
   workstationBuildCommandOf,
   type TargetEntryPoint,
 } from "../domain/entry-point.js";
-import { Initiatives } from "../ports/initiatives.js";
+import { Initiatives, type InitiativeForTestInstances } from "../ports/initiatives.js";
 import { InstallDevices } from "../ports/install-devices.js";
 import {
   ProjectTestTargets,
@@ -332,14 +332,15 @@ export class TestInstances implements OnModuleInit {
       })),
     );
     const linked = [...new Set(instances.flatMap(({ initiativeId }) => initiativeId ?? []))];
-    const initiatives = await Promise.all(linked.map((id) => this.initiatives.find(id)));
+    const initiatives = await this.initiativesById(linked);
     return {
       runEnvironmentOn,
       targets,
       branches,
-      initiatives: initiatives.flatMap((initiative) =>
-        initiative === undefined ? [] : [{ id: initiative.id, name: initiative.name }],
-      ),
+      initiatives: linked.flatMap((id) => {
+        const initiative = initiatives.get(id);
+        return initiative === undefined ? [] : [{ id, name: initiative.name }];
+      }),
     };
   }
 
@@ -960,7 +961,7 @@ export class TestInstances implements OnModuleInit {
         projectId,
         projectDeviceId: device.projectDeviceId,
         instanceId: id,
-        holderName: holderNameOf(await this.nameOf(instance)),
+        holderName: await this.holderNameFor(instance),
         startedBy: launchingUserOf(instance.launchedBy),
         environment: {
           label: `the Test instance ${id}`,
@@ -1197,35 +1198,57 @@ export class TestInstances implements OnModuleInit {
    * Each instance as the limit's refusal names it: by its target's name and its Initiative's, or
    * its branch's when it is linked to none.
    */
-  private namesOf(active: readonly TestInstance[]): Promise<ActiveInstanceName[]> {
-    return Promise.all(active.map((instance) => this.nameOf(instance)));
+  private async namesOf(active: readonly TestInstance[]): Promise<ActiveInstanceName[]> {
+    const initiatives = await this.initiativesById(
+      active.flatMap(({ initiativeId }) => initiativeId ?? []),
+    );
+    return active.map((instance) => {
+      const { targetName, initiativeId } = instance;
+      return initiativeId === undefined
+        ? { targetName, branch: onBranchOf(instance, undefined).branch }
+        : {
+            targetName,
+            initiativeName: initiatives.get(initiativeId)?.name ?? "an Initiative",
+          };
+    });
   }
 
-  private async nameOf(instance: TestInstance): Promise<ActiveInstanceName> {
-    const { targetName, initiativeId } = instance;
-    if (initiativeId === undefined) {
-      return { targetName, branch: (await this.onBranch(instance)).branch };
-    }
-    const initiative = await this.initiatives.find(initiativeId);
-    return { targetName, initiativeName: initiative?.name ?? "an Initiative" };
+  private async holderNameFor(instance: TestInstance): Promise<string> {
+    const [name] = await this.namesOf([instance]);
+    return holderNameOf(name ?? { targetName: instance.targetName, branch: "" });
+  }
+
+  /** Those of the Initiatives there are, by their ids, from one read. */
+  private async initiativesById(
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, InitiativeForTestInstances>> {
+    if (ids.length === 0) return new Map();
+    const read = await this.initiatives.findAll([...new Set(ids)]);
+    return new Map(read.map((initiative) => [initiative.id, initiative]));
   }
 
   /**
    * The instance with its branch: as recorded, or, on a row from before branches were recorded,
-   * its Initiative's in its Project. The one place that reading happens.
+   * its Initiative's in its Project (`onBranchOf`).
    */
   private async onBranch(instance: TestInstance): Promise<TestInstanceOnBranch> {
-    if (instance.branch !== undefined) return { ...instance, branch: instance.branch };
-    const initiative =
-      instance.initiativeId === undefined
-        ? undefined
-        : await this.initiatives.find(instance.initiativeId);
-    const branch = initiative?.branches.find(({ projectId }) => projectId === instance.projectId);
-    return { ...instance, branch: branch?.branch ?? "" };
+    const [onBranch] = await this.onBranches([instance]);
+    return onBranch ?? onBranchOf(instance, undefined);
   }
 
-  private onBranches(instances: readonly TestInstance[]): Promise<TestInstanceOnBranch[]> {
-    return Promise.all(instances.map((instance) => this.onBranch(instance)));
+  /** As `onBranch` for each, the Initiatives they need read together. */
+  private async onBranches(instances: readonly TestInstance[]): Promise<TestInstanceOnBranch[]> {
+    const initiatives = await this.initiativesById(
+      instances.flatMap(({ branch, initiativeId }) =>
+        branch === undefined && initiativeId !== undefined ? [initiativeId] : [],
+      ),
+    );
+    return instances.map((instance) =>
+      onBranchOf(
+        instance,
+        instance.initiativeId === undefined ? undefined : initiatives.get(instance.initiativeId),
+      ),
+    );
   }
 
   private oneAtATime<Result>(step: () => Promise<Result>): Promise<Result> {
@@ -1279,4 +1302,16 @@ function reasonOf(error: unknown): string {
     return error.reasons.join(" ");
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The instance with its branch: its own, else `initiative`'s, its Initiative, in its Project. */
+function onBranchOf(
+  instance: TestInstance,
+  initiative: InitiativeForTestInstances | undefined,
+): TestInstanceOnBranch {
+  const branch =
+    instance.branch ??
+    initiative?.branches.find(({ projectId }) => projectId === instance.projectId)?.branch ??
+    "";
+  return { ...instance, branch };
 }

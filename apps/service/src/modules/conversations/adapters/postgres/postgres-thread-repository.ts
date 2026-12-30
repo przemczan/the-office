@@ -125,6 +125,15 @@ export class PostgresThreadRepository extends ThreadRepository {
     return thread;
   }
 
+  async findAll(ids: readonly string[]): Promise<readonly Thread[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.database
+      .select()
+      .from(threads)
+      .where(inArray(threads.id, [...new Set(ids)]));
+    return withOpenDecisions(this.database, rows);
+  }
+
   async findBySession(sessionId: string): Promise<Thread | undefined> {
     const rows = await this.database
       .select()
@@ -381,11 +390,16 @@ export class PostgresThreadRepository extends ThreadRepository {
   }
 
   async decisionsIn(threadId: string): Promise<readonly Decision[]> {
+    return this.decisionsInEach([threadId]);
+  }
+
+  async decisionsInEach(threadIds: readonly string[]): Promise<readonly Decision[]> {
+    if (threadIds.length === 0) return [];
     const rows = await this.database
       .select(DECISION_READ)
       .from(decisions)
       .innerJoin(threads, eq(threads.id, decisions.threadId))
-      .where(eq(decisions.threadId, threadId))
+      .where(inArray(decisions.threadId, [...threadIds]))
       .orderBy(asc(decisions.askedAt), asc(decisions.id));
     return rows.map(toDecision);
   }

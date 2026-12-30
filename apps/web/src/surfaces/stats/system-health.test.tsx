@@ -62,8 +62,10 @@ const route = (
   template: string,
   count: number,
   totalMs: number,
+  queriesPerRequest: number | null = 3,
 ): SystemHealthSlowestRoute => ({
   route: { method, template },
+  queriesPerRequest,
   count,
   p95Ms: totalMs / count,
   maxMs: (totalMs / count) * 2,
@@ -72,12 +74,12 @@ const route = (
 
 /** 14 routes, the stage runs' first by total time, the most requested last but one. */
 const ROUTES: SystemHealthSlowestRoute[] = [
-  route("GET", "/api/tasks/:id/stage-runs", 412, 251_000),
+  route("GET", "/api/tasks/:id/stage-runs", 412, 251_000, 12.4),
   ...Array.from({ length: 11 }, (_, index) =>
     route("GET", `/api/route-${index + 1}`, 10 + index, 20_000 - index * 1000),
   ),
-  route("GET", "/api/tasks", 1184, 4_000),
-  { route: null, count: 14, p95Ms: 2, maxMs: 8, totalMs: 21 },
+  route("GET", "/api/tasks", 1184, 4_000, null),
+  { route: null, queriesPerRequest: 0, count: 14, p95Ms: 2, maxMs: 8, totalMs: 21 },
 ];
 
 const HOUR: SystemHealthRead = {
@@ -361,8 +363,59 @@ describe("System health", () => {
     expect(rows()).toHaveLength(10);
 
     act(() => button(requests, "Sort by Requests").click());
-    expect(rows()[0]?.textContent).toContain("GET/api/tasks1,184");
+    expect(rows()[0]?.textContent).toContain("GET/api/tasks1,184–");
     expect(requests.querySelector("th[aria-sort='descending']")?.textContent).toContain("Requests");
+  });
+
+  it("gives each route its queries per request, a sort too, and marks a slow route's p95", async () => {
+    const slowestRoutes: SystemHealthSlowestRoute[] = [
+      { ...route("GET", "/api/slow", 2, 2_000, 9.96), p95Ms: 501 },
+      { ...route("GET", "/api/on-target", 2, 900, 3.04), p95Ms: 500 },
+      { ...route("GET", "/api/not-counted", 2, 80, null), p95Ms: 40 },
+      { ...route("GET", "/api/none", 2, 40, 0), p95Ms: 20 },
+    ];
+    const { opened } = openHealth({
+      "GET /api/stats/system-health?range=1h": () => ({
+        status: 200,
+        body: { ...HEALTH, readings: { ...HOUR, slowestRoutes } },
+      }),
+    });
+    const { page } = await opened;
+    await until(() => expect(page.textContent).toContain("Slowest routes"));
+    const requests = block(page, "Requests");
+    const cells = () =>
+      [...requests.querySelectorAll("tbody tr")].map((row) =>
+        [...row.querySelectorAll("th, td")].slice(0, 4).map((cell) => cell.textContent),
+      );
+
+    expect([...requests.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual([
+      "Route",
+      "Requests",
+      "Queries per request",
+      "p95",
+      "Max",
+      "Total time",
+    ]);
+    expect(cells()).toEqual([
+      ["GET/api/slow", "2", "10", "501 ms"],
+      ["GET/api/on-target", "2", "3.0", "500 ms"],
+      ["GET/api/not-counted", "2", "–", "40 ms"],
+      ["GET/api/none", "2", "0.0", "20 ms"],
+    ]);
+    // Amber with a sign of its own, on the route over 500 ms alone.
+    const slow = [...requests.querySelectorAll("tbody .stats-tone-text-warning")];
+    expect(slow.map((mark) => mark.textContent)).toEqual(["501 ms"]);
+    expect(slow[0]?.querySelector("[role='img']")?.getAttribute("aria-label")).toBe(
+      "Slow: 95% of its requests should answer within 500 ms",
+    );
+
+    act(() => button(requests, "Sort by Queries per request").click());
+    expect(cells().map(([what]) => what)).toEqual([
+      "GET/api/slow",
+      "GET/api/on-target",
+      "GET/api/none",
+      "GET/api/not-counted",
+    ]);
   });
 
   it("lists the External calls by operation and Project, with how many failed as a sort", async () => {

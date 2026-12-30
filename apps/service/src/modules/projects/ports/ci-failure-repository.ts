@@ -2,6 +2,12 @@ import type { CiWorkflowStanding } from "../domain/ci-failure.js";
 import type { CiFailure, CiWorkflowOnBranch, NotTheCodes } from "../domain/ci-failure-record.js";
 import type { FailedCiJob } from "../domain/ci-failure-task.js";
 
+/** How one Workflow stands on a branch group. */
+export interface KeptWorkflowStanding {
+  readonly workflow: CiWorkflowOnBranch;
+  readonly standing: CiWorkflowStanding;
+}
+
 /** Where the failed CI runs that count, and how each Workflow stands on a branch, are kept. */
 export abstract class CiFailureRepository {
   /**
@@ -28,6 +34,11 @@ export abstract class CiFailureRepository {
   /** The failures kept of these runs of the Project, every attempt. */
   abstract ofRuns(projectId: string, runIds: readonly number[]): Promise<readonly CiFailure[]>;
 
+  /** `ofRuns` for the runs of several Projects, by the Project's id, in one read. */
+  abstract ofRunsInProjects(
+    runIds: ReadonlyMap<string, readonly number[]>,
+  ): Promise<readonly CiFailure[]>;
+
   /** The failure the Task was opened for, then those that joined it, in the order recorded. */
   abstract ofTask(taskId: string): Promise<readonly CiFailure[]>;
 
@@ -36,6 +47,9 @@ export abstract class CiFailureRepository {
 
   /** `NO_CI_WORKFLOW_STANDING` when nothing is kept. */
   abstract standingOf(workflow: CiWorkflowOnBranch): Promise<CiWorkflowStanding>;
+
+  /** Every standing kept of the Project's Workflows, in one read. */
+  abstract standingsOf(projectId: string): Promise<readonly KeptWorkflowStanding[]>;
 
   abstract saveStanding(workflow: CiWorkflowOnBranch, standing: CiWorkflowStanding): Promise<void>;
 }

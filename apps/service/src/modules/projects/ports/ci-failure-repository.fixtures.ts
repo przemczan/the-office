@@ -1,7 +1,7 @@
 import { NO_CI_WORKFLOW_STANDING, type CiWorkflowStanding } from "../domain/ci-failure.js";
 import type { CiFailure, CiWorkflowOnBranch, NotTheCodes } from "../domain/ci-failure-record.js";
 import type { FailedCiJob } from "../domain/ci-failure-task.js";
-import { CiFailureRepository } from "./ci-failure-repository.js";
+import { CiFailureRepository, type KeptWorkflowStanding } from "./ci-failure-repository.js";
 
 /** The failed CI runs and standings in memory, as Postgres keeps them. */
 export class CiFailureRepositoryForTests extends CiFailureRepository {
@@ -53,6 +53,12 @@ export class CiFailureRepositoryForTests extends CiFailureRepository {
     );
   }
 
+  async ofRunsInProjects(
+    runIds: ReadonlyMap<string, readonly number[]>,
+  ): Promise<readonly CiFailure[]> {
+    return this.inOrder().filter(({ projectId, runId }) => runIds.get(projectId)?.includes(runId));
+  }
+
   async ofTask(taskId: string): Promise<readonly CiFailure[]> {
     return this.inOrder().filter((failure) => failure.taskId === taskId);
   }
@@ -67,6 +73,21 @@ export class CiFailureRepositoryForTests extends CiFailureRepository {
 
   async standingOf(workflow: CiWorkflowOnBranch): Promise<CiWorkflowStanding> {
     return this.standings.get(keyOf(workflow)) ?? NO_CI_WORKFLOW_STANDING;
+  }
+
+  async standingsOf(projectId: string): Promise<readonly KeptWorkflowStanding[]> {
+    return [...this.standings].flatMap(([key, standing]) => {
+      const [ofProject = "", workflowId = "", branchGroup] = key.split("\0");
+      if (ofProject !== projectId) return [];
+      return {
+        workflow: {
+          projectId,
+          workflowId,
+          branchGroup: branchGroup === "tags" ? ("tags" as const) : ("base-branch" as const),
+        },
+        standing,
+      };
+    });
   }
 
   async saveStanding(workflow: CiWorkflowOnBranch, standing: CiWorkflowStanding): Promise<void> {

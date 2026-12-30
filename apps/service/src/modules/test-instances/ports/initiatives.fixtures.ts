@@ -8,6 +8,10 @@ export class InitiativesForTests extends Initiatives {
     return Promise.resolve(this.initiatives.get(id));
   }
 
+  findAll(ids: readonly string[]): Promise<readonly InitiativeForTestInstances[]> {
+    return Promise.resolve([...this.initiatives.values()].filter(({ id }) => ids.includes(id)));
+  }
+
   activeInitiativeOnBranch(
     projectId: string,
     branch: string,

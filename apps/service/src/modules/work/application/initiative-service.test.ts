@@ -85,6 +85,14 @@ async function active(count: number): Promise<{ initiative: Initiative; tasks: T
   return { initiative: await initiatives().read(initiative.id), tasks };
 }
 
+/** The Task with these fields, as another module's work would leave it. */
+async function change(task: Task, fields: Partial<Task>): Promise<void> {
+  await work.app.get(TaskRepository).update(task.id, (held) => ({
+    task: { ...held, ...fields },
+    event: new TaskStateChanged(held.id, held.state, fields.state ?? held.state),
+  }));
+}
+
 /** As the walk ends a Task's work, which this module leaves to Pipelines. */
 async function end(task: Task, to: "done" | "dropped"): Promise<void> {
   const { event } = await work.app.get(TaskRepository).update(task.id, (held) => ({
@@ -362,6 +370,36 @@ describe("InitiativeService.writeOutcome and applyProposal", () => {
         THE_CTO,
       ),
     ).rejects.toThrow("The Initiative is done: it changes no more.");
+  });
+});
+
+describe("InitiativeService.withPipelines", () => {
+  it("tells each Project's Pipeline, started once its Publishing Task has, never by another Task", async () => {
+    const initiative = await shaping();
+    const first = await addTask(initiative);
+    const second = await addTask(initiative);
+    await initiatives().setPipelines(
+      initiative.id,
+      [first, second].map(({ projectId }) => ({ projectId, pipelineId: "quick-fix" })),
+      `short-${randomUUID().slice(0, 8)}`,
+    );
+    const ofIt = async () =>
+      (await initiatives().withPipelines()).filter(({ name }) => name === initiative.name);
+
+    await change(first, { madeFor: "publishing", state: "ready" });
+    await change(second, { state: "in-progress" });
+    expect((await ofIt()).map(({ pipelineStarted }) => pipelineStarted)).toEqual([false, false]);
+
+    await change(first, { state: "in-progress" });
+    expect(await ofIt()).toEqual(
+      [first, second].map(({ projectId }) => ({
+        name: initiative.name,
+        state: "shaping",
+        projectId,
+        pipelineId: "quick-fix",
+        pipelineStarted: projectId === first.projectId,
+      })),
+    );
   });
 });
 

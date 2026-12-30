@@ -42,10 +42,10 @@ export function initiativePipelineChangeProblems(
  * first of `tasks` that has, in `projectId` when given; undefined while none has. A Dropped one no
  * longer counts: the Publishing Task added after it is added on the Pipeline as it then stands.
  */
-export function startedPublishingTask(
-  tasks: readonly Task[],
+export function startedPublishingTask<Of extends Pick<Task, "projectId" | "state" | "madeFor">>(
+  tasks: readonly Of[],
   projectId?: string,
-): Task | undefined {
+): Of | undefined {
   return tasks.find(
     (task) =>
       isPublishingTask(task) &&

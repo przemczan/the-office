@@ -33,23 +33,23 @@
 - A Publish a branch Task's Publish is `BranchPublishing`; the steps it shares with `Publishing` are `PublishSteps`.
 - A Task's `TaskBase` is the base branch, `existing-branch` (origin `initiative` or `chosen`, the Target branch), `publishing-task`, `pull-request` or `publish-branch`: worktrees, Publish, Resolve and branch deletion read it; the Target branch is never deleted; who holds it is `TargetBranchCheckouts`'s (a clean clone in `repositories/` is detached).
 - Publishing Task, Conflict resolution and Publish a branch worktrees hold an existing branch (`addOnExistingBranch`). A fix Task's Publish into a branch the Publishing Task's worktree holds fast-forwards that worktree; Pipelines keeps it from running during that Task's Stage.
-- A held Task's worktree is detached while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it, which Pipelines calls (Projects can't hear `TaskStateChanged`).
-- A pull request row ends only through `PullRequestRepository.end` (never `save`), and only who ended it publishes.
-- Watches (pull requests, CI runs) list every Project: tests build them over their own Projects on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
-- A CI failure is claimed with its Task's id before the Task is made, so a round cut short is finished, never doubled; the code host's words are masked before they are kept.
+- A held Task's worktree is detached while a Publish a branch Task holds its `office/<id>`; only `releaseSourceBranch`/`reattachHeldWorktree` reattach it, called by Pipelines (Projects can't hear `TaskStateChanged`).
+- A pull request row ends only through `PullRequestRepository.end` (never `save`), and only its ender publishes.
+- Watches list every Project: tests build them over their own on a fake GitHub (`pull-request-watch.fixtures.ts`, `ci-run-watch.fixtures.ts`); non-uuid Task ids use `PullRequestRepositoryForTests`.
+- A CI failure is claimed with its Task's id before the Task is made, so a round cut short is finished, never doubled; passes are kept again once its runs change (`passesKeptOf`); the code host's words are masked before kept.
 - Secret values never leave the service (`shownEnvironment`, `shownTestTargets`); a Proposal carries them by name, values kept from the row. Output goes through one `OutputMask`.
 - Every everyday setting change is recorded in `project_setting_changes` only by the repository saving it, in the same transaction; callers pass who, not a summary, which never names a value.
-- `BaseCheckouts.refresh` calls made during a sweep share the next sweep; a base at the fresh commit isn't checked out; a Project with no folder is skipped.
+- `BaseCheckouts.refresh` calls during a sweep share the next; a base at the fresh commit isn't checked out; one with no folder is skipped.
 - `Worktrees.open` and `installOnce` lock per path under two `KeyedLocks` (this process).
 - A set command is never cleared (only at add may one be blank); a key never changes (Pipelines name it); `install` and `publish` are reserved. Nothing runs a blank line (`could-not-run`, `no-command`, `skipped`).
 - The Pipeline for publishing a branch: a null `pipelineId` is the built-in `PUBLISH_A_BRANCH_PIPELINE`, looked up by id only; none in the library reads as unset.
 - Test handling goes by command kind.
-- `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; the 16 MB tail feeds both.
+- `CommandRun.output` is filtered, `wholeOutput` the last 64 KB; a 16 MB tail feeds both.
 - An install record holds where it ran (host or image key); a failed run environment is `could-not-run`.
-- An Agent's command runs as given (Pipelines judged it); on the host it runs in the Agents' Bash (`inAgentBash`), never the Project's shell.
+- An Agent's command runs as given (Pipelines judged it); on the host in the Agents' Bash (`inAgentBash`), never the Project's shell.
 - Limits held twice, kept equal by tests: `PROJECT_LIMIT_MAX`, `IMAGE_SIZE_LIMIT`/`IMAGE_UPLOAD_BYTES`, `TEST_TARGET_MEMORY_MEGABYTES`; contracts' `PROJECT_FEATURES` equals the registry.
 - An image's bytes never change; keep the content route's headers (they stop an SVG's script).
-- Starting git is slow: never per Project on a list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes (a removed folder's too); the watches read it.
+- Starting git is slow: never per Project on a list. `ProjectIssueHosts` keeps each remote URL until `Git.trackingMarkOf` changes (a removed folder's too). A watch's round asks one `forRound()`, not `of`.
 - `GitProcess.output` decodes UTF-8: read pictures with `bytes`; ask `sizeOf` first (64 MB cap). `ls-tree` by a literal pathspec.
 - Clones are made hidden, then moved.
 - `ExternalCallProjects.nameOf` reads memory only.
@@ -322,7 +322,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `project-device-lines.ts`: ProjectDeviceLine, ProjectDeviceLister, ProjectDeviceLines
 - `project-features.ts`: ProjectFeatures, ensureFeatureOn
 - `project-images.ts`: RepositoryImageFile, OpenedProjectImage, ProjectImages
-- `project-issue-hosts.ts`: ProjectIssueHost, RemoteReadListener, ProjectIssueHosts
+- `project-issue-hosts.ts`: ProjectIssueHost, ProjectIssueHostsOfRound, RemoteReadListener, ProjectIssueHosts
 - `project-level-moves.ts`: ProjectLevelMoves
 - `project-records.ts`: ProjectRecords
 - `project-remotes.ts`: ProjectRemotes
@@ -437,7 +437,7 @@ BaseCheckouts, BaseCheckout, BranchDeletions, BranchPublicationChecks, BranchPub
 - `action-repository.fixtures.ts`: InMemoryActionRepository
 - `action-repository.ts`: ActionRepository
 - `ci-failure-repository.fixtures.ts`: CiFailureRepositoryForTests
-- `ci-failure-repository.ts`: CiFailureRepository
+- `ci-failure-repository.ts`: KeptWorkflowStanding, CiFailureRepository
 - `code-host.fixtures.ts`: IssueForTests, IssueHostForTests
 - `code-host.ts`: RepositoryOnHost, PullRequestRequest, OpenedPullRequest, PullRequestOnHost, CiRunOnHost, FailedJobOnHost, MergeMethodsOnHost, MergeRequest, MergedOnHost, CodeHostRefused, CodeHostChangedSince, CodeHost, IssueListing, IssueOnHost, IssueStateOnHost, FoundIssueOnHost, RefsOnHost, WorkflowStartRequest, RunsStartedByHandQuery
 - `command-runner.ts`: CommandToRun, FinishedCommand, CommandRunner

@@ -10,15 +10,15 @@ import type { Initiative } from "../../domain/initiative.js";
 import { toInitiativeResponse } from "./work-responses.js";
 
 /**
- * The Initiative as every route answering one gives it, with its Tasks from one read of the board:
+ * The Initiative as every route answering one gives it, with the Projects of its Tasks:
  * the Initiatives' routes and the Office actions' alike.
  */
 export async function initiativeResponse(
   initiatives: InitiativeService,
   initiative: Initiative,
 ): Promise<InitiativeResponse> {
-  const tasks = await initiatives.tasksByInitiative();
-  return toInitiativeResponse(initiative, tasks.get(initiative.id) ?? []);
+  const taskCounts = await initiatives.taskCountsByInitiative([initiative.id]);
+  return toInitiativeResponse(initiative, taskCounts.get(initiative.id) ?? []);
 }
 
 /** What Start Ready Tasks did, as every route answering it gives it. */

@@ -96,7 +96,13 @@ function rendered(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
-  if (readiness) queryClient.setQueryData(taskQueries.readiness(TASK.id).queryKey, readiness);
+  if (readiness) {
+    queryClient.setQueryData(taskQueries.readiness(TASK.id).queryKey, readiness);
+    // A card's Task, a summary, finds its own in the board's list.
+    queryClient.setQueryData(taskQueries.readinessOnTheBoard().queryKey, [
+      { taskId: TASK.id, ...readiness },
+    ]);
+  }
   queryClient.setQueryData(roleQueries.list().queryKey, [PLANNER]);
   queryClient.setQueryData(dutyQueries.list().queryKey, [aDuty("plans", "planner")]);
   queryClient.setQueryData(autoModeQuery().queryKey, { autoMode: rememberedAutoMode });

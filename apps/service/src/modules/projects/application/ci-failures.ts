@@ -32,9 +32,9 @@ export class CiFailures {
     return { runs: [first, ...joined], passedSince: passed ? lastPassed : null };
   }
 
-  /** What is kept of these runs of the Project, each by its run and attempt. */
-  ofRuns(projectId: string, runIds: readonly number[]): Promise<readonly CiFailure[]> {
-    return this.failures.ofRuns(projectId, runIds);
+  /** What is kept of these runs, by their Project's id, each by its run and attempt. */
+  ofRunsInProjects(runIds: ReadonlyMap<string, readonly number[]>): Promise<readonly CiFailure[]> {
+    return this.failures.ofRunsInProjects(runIds);
   }
 
   /** Keeps why the Task's failure isn't the code's, once the Task is Dropped for it, and tells. */

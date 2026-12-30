@@ -8,7 +8,11 @@ import { IssueLinkRepository } from "../ports/issue-link-repository.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { IssueImport } from "./issue-import.js";
 import { IssueWriteBacks } from "./issue-write-backs.js";
-import { ProjectIssueHosts, type ProjectIssueHost } from "./project-issue-hosts.js";
+import {
+  ProjectIssueHosts,
+  type ProjectIssueHost,
+  type ProjectIssueHostsOfRound,
+} from "./project-issue-hosts.js";
 
 export const ISSUE_WATCH = "issues";
 /** How long the watch waits after each check. */
@@ -51,9 +55,10 @@ export class IssueWatch implements OnApplicationBootstrap {
   }
 
   private async round(): Promise<void> {
+    const hosts = this.hosts.forRound();
     for (const project of await this.projects.list()) {
       try {
-        await this.checkProject(project);
+        await this.checkProject(project, hosts);
       } catch (error) {
         this.logger.warn(
           `Checking the GitHub issues of ${project.name} failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -62,10 +67,10 @@ export class IssueWatch implements OnApplicationBootstrap {
     }
   }
 
-  private async checkProject(project: Project): Promise<void> {
+  private async checkProject(project: Project, hosts: ProjectIssueHostsOfRound): Promise<void> {
     // Switched off: nothing imported, read or written back; its links stay for when it is on again.
     if (!isFeatureOn(project, ISSUES_FEATURE)) return;
-    const onHost = await this.hosts.of(project);
+    const onHost = await hosts.of(project);
     if (onHost === undefined) return;
     // Signed out, or the token can't be renewed now: nothing to ask, and nothing to say.
     if ((await onHost.host.whyCannotRead(onHost.remoteUrl)) !== undefined) return;

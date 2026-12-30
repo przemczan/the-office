@@ -2,7 +2,10 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import type { SignedInDevice } from "../../domain/signed-in-device.js";
-import { SignedInDeviceRepository } from "../../ports/signed-in-device-repository.js";
+import {
+  SignedInDeviceRepository,
+  type DeviceWithUserName,
+} from "../../ports/signed-in-device-repository.js";
 import { signedInDevices, users } from "./users.schema.js";
 
 type SignedInDeviceRow = typeof signedInDevices.$inferSelect;
@@ -28,14 +31,14 @@ export class PostgresSignedInDeviceRepository extends SignedInDeviceRepository {
     });
   }
 
-  async findByTokenHash(tokenHash: string): Promise<SignedInDevice | undefined> {
+  async findByTokenHash(tokenHash: string): Promise<DeviceWithUserName | undefined> {
     // A removed user's devices sign in nothing, even one made by a sign-in that raced the removal.
     const [row] = await this.database
-      .select({ device: signedInDevices })
+      .select({ device: signedInDevices, userName: users.name })
       .from(signedInDevices)
       .innerJoin(users, eq(users.id, signedInDevices.userId))
       .where(and(eq(signedInDevices.tokenHash, tokenHash), isNull(users.removedAt)));
-    return row && toSignedInDevice(row.device);
+    return row && { device: toSignedInDevice(row.device), userName: row.userName };
   }
 
   async findAll(ids: readonly string[]): Promise<readonly SignedInDevice[]> {

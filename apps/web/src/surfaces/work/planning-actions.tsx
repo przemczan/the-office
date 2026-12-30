@@ -12,6 +12,7 @@ import {
   useOpenPlannersTab,
   usePlannersThreadOpen,
   usePlanning,
+  isWholeTask,
   useReadinessLines,
   useStartingAutoMode,
 } from "./use-planning.ts";
@@ -224,11 +225,6 @@ function unconfirmedParts(lines: Readiness["lines"]): Set<Readiness["lines"][num
       .filter(({ part, met }) => !met && (part === "plan" || part === "definition-of-done"))
       .map(({ part }) => part),
   );
-}
-
-/** Whether the Task is the whole Task, as its page reads it, rather than a list's summary. */
-function isWholeTask(task: TaskSummary | Task): task is Task {
-  return "plan" in task;
 }
 
 /** Asks before marking Ready a Task whose Plan or Definition of Done isn't confirmed. */

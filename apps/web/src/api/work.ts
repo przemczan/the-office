@@ -54,6 +54,7 @@ import {
   archivePeriodSchema,
   projectOnboardingListSchema,
   readinessSchema,
+  taskReadinessListSchema,
   readyTasksStartedSchema,
   savedDropReasonListSchema,
   savedViewListSchema,
@@ -102,6 +103,7 @@ import {
   type Priority,
   type ProjectFilter,
   type Readiness,
+  type TaskReadinessList,
   type ReadyTasksStarted,
   type RemoveAttachments,
   type SavedDropReason,
@@ -549,6 +551,16 @@ export const taskQueries = {
       queryKey: [...TASKS, id, "readiness"],
       queryFn: ({ signal }): Promise<Readiness> =>
         getFromApi(`${taskPath(id)}/readiness`, readinessSchema, signal),
+    }),
+  /**
+   * The "Before Ready" checklist of every Task on the board Mark Ready is offered on, which all the
+   * cards share; under the Tasks' key, so whatever makes a Task or its Decisions stale refreshes it.
+   */
+  readinessOnTheBoard: () =>
+    queryOptions({
+      queryKey: [...TASKS, "readiness"],
+      queryFn: ({ signal }): Promise<TaskReadinessList> =>
+        getFromApi("/tasks/readiness", taskReadinessListSchema, signal),
     }),
 };
 

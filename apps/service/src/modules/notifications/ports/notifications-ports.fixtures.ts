@@ -3,7 +3,7 @@ import { Module } from "@nestjs/common";
 import { OfficeToolRegistry } from "../../engine/index.js";
 import type {
   EngineUsageWindows,
-  InitiativeTask,
+  InitiativeTaskCount,
   NowFireAlarm,
   OffBoardTaskOnNow,
   OfficeInitiative,
@@ -76,15 +76,15 @@ export class OfficeOffBoardTasksForTests extends OfficeOffBoardTasks {
 
 export class OfficeInitiativesForTests extends OfficeInitiatives {
   initiatives: OfficeInitiative[] = [];
-  /** Each Initiative's Tasks, by its id. */
-  readonly tasks = new Map<string, InitiativeTask[]>();
+  /** Each Initiative's Tasks, counted, by its id. */
+  readonly taskCounts = new Map<string, InitiativeTaskCount[]>();
 
   async list(): Promise<readonly OfficeInitiative[]> {
     return this.initiatives;
   }
 
-  async tasksByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTask[]>> {
-    return this.tasks;
+  async taskCountsByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTaskCount[]>> {
+    return this.taskCounts;
   }
 }
 

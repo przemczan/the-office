@@ -1,27 +1,32 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
+import { startCountingQueries } from "../database/query-count.js";
 
-/** Where the requests' durations go: the System health recorder. */
-export interface RequestDurations {
-  recordRequest(method: string, template: string | null, durationMs: number): void;
+/** Where the requests' durations and query counts go: the System health recorder. */
+export interface RequestRecords {
+  recordRequest(method: string, template: string | null, durationMs: number, queries: number): void;
 }
 
 /**
  * Records each request's duration once its response finishes, by its method and the route
  * template that answered it (`req.baseUrl` + `req.route.path`, such as `/api/tasks/:id`), never
  * the address asked for; a request no route answered is recorded with none, "Unmatched". Put it
- * first, so the duration covers every middleware after it.
+ * first, so the duration covers every middleware after it. With it goes how many database queries
+ * the request had made by then (`startCountingQueries`); work it leaves running counts no more.
  */
-export function recordRequests(durations: RequestDurations): RequestHandler {
+export function recordRequests(records: RequestRecords): RequestHandler {
   return (request: Request, response: Response, next: NextFunction) => {
     const startedAt = performance.now();
-    response.once("finish", () => {
-      durations.recordRequest(
-        request.method,
-        routeTemplateOf(request),
-        performance.now() - startedAt,
-      );
+    startCountingQueries((count) => {
+      response.once("finish", () => {
+        records.recordRequest(
+          request.method,
+          routeTemplateOf(request),
+          performance.now() - startedAt,
+          count.queries,
+        );
+      });
+      next();
     });
-    next();
   };
 }
 

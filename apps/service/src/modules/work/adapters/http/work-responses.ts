@@ -15,6 +15,7 @@ import type {
   PullRequestEndedBy as PullRequestEndedByResponse,
   MovedInQueue as MovedInQueueResponse,
   QueuedTask as QueuedTaskResponse,
+  Readiness as ReadinessResponse,
   SavedDropReason as SavedDropReasonResponse,
   SavedView as SavedViewResponse,
   SearchResults as SearchResultsResponse,
@@ -56,6 +57,7 @@ import { initiativeBranchOf } from "../../domain/short-name.js";
 import type { Task, TaskSummary } from "../../domain/task.js";
 import { isArchived } from "../../domain/task-archive.js";
 import { commitMessageOf } from "../../domain/task-commit-message.js";
+import type { ReadinessLine } from "../../domain/task-states.js";
 import type { PullRequestEnd, PullRequestEndedBy } from "../../domain/task-pull-request.js";
 import type { EngineUsage, UsageEstimate, UsageMeasure } from "../../domain/usage-estimate.js";
 import type { UsageSettings } from "../../domain/usage-settings.js";
@@ -76,10 +78,22 @@ export function toIdeaResponse(idea: Idea): IdeaResponse {
   };
 }
 
-/** With the Projects of its Tasks, `tasks` being the Initiative's. */
+/** The "Before Ready" checklist, each line met once nothing is left of it. */
+export function toReadinessResponse(lines: readonly ReadinessLine[]): ReadinessResponse {
+  return {
+    lines: lines.map(({ part, label, problems }) => ({
+      part,
+      label,
+      met: problems.length === 0,
+      problems: [...problems],
+    })),
+  };
+}
+
+/** With the Projects of its Tasks, `tasks` being the Initiative's, or their counts, in their order. */
 export function toInitiativeResponse(
   initiative: Initiative,
-  tasks: readonly Task[],
+  tasks: readonly { readonly projectId: string }[],
 ): InitiativeResponse {
   return {
     id: initiative.id,

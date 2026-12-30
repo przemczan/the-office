@@ -28,7 +28,7 @@ import {
 } from "./ports/experiment-usage-caps.js";
 import { FinalCheckCheckouts, type FinalCheckVersion } from "./ports/final-check-checkouts.js";
 import { ExperimentFireAlarm } from "./ports/experiment-fire-alarm.js";
-import { ExperimentPeople } from "./ports/experiment-people.js";
+import { ExperimentPeople, type StaffingReader } from "./ports/experiment-people.js";
 import { ExperimentProjects } from "./ports/experiment-projects.js";
 
 export const WINDOWS_ENGINE: ExperimentEngine = {
@@ -310,6 +310,10 @@ export class ExperimentPeopleStandIn extends ExperimentPeople {
 
   implementer(): Promise<string | undefined> {
     return Promise.resolve("developer");
+  }
+
+  staffingForEach(): StaffingReader {
+    return (projectId, chosen) => this.staffing(projectId, chosen);
   }
 
   staffing(

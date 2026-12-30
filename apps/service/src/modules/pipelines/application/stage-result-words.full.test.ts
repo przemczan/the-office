@@ -30,6 +30,31 @@ function wordsOf(runs: readonly StageRun[]): StageResultWords {
   );
 }
 
+describe("StageResultWords.outlinesOf", () => {
+  it("outlines each Task in the order asked, its Stages read together, none for one without", async () => {
+    const asked: (readonly string[])[] = [];
+    const run = { ...aRun("review", "Looks right.", ""), taskId: "t2", number: 1 };
+    const words = new StageResultWords(
+      { listOfTasks: () => Promise.resolve([run]) } as unknown as StageRunRepository,
+      {
+        findAll: (taskIds: readonly string[]) => {
+          asked.push(taskIds);
+          return Promise.resolve([{ taskId: "t2", stages }]);
+        },
+      } as unknown as TaskStagesRepository,
+      promptTemplates,
+    );
+
+    const outlines = await words.outlinesOf(["t1", "t2"]);
+
+    expect(asked).toEqual([["t1", "t2"]]);
+    expect(outlines).toMatchObject([
+      { taskId: "t1", stages: undefined, runs: [] },
+      { taskId: "t2", stages: ["Implement", "Review", "Gate"], runs: [{ stageName: "Review" }] },
+    ]);
+  });
+});
+
 describe("a Task's Stage results, for a person's Thread", () => {
   it("words every run's result and keeps only the person's Handover notes", async () => {
     const words = wordsOf([

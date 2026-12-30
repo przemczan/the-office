@@ -21,6 +21,12 @@ import { SignInChanges } from "./sign-in-changes.js";
 
 type SignedIn = Extract<KeptSignIn, { status: "signed-in" }>;
 
+/** The user signed in with GitHub, as what asks GitHub for them needs it. */
+export type SignedInAccess = Pick<
+  GitHubAccess,
+  "forRound" | "isSignedIn" | "signedInLogin" | "userToken"
+>;
+
 /**
  * GitHub as the signed-in user: their token for one command, refreshed first when it is about to
  * expire, and the repositories the App is installed on. A refresh GitHub refuses signs the user out,
@@ -64,12 +70,13 @@ export class GitHubAccess {
    * its token rather than the one it ended. Throws `GitHubAccessFailed` when GitHub can't be reached
    * to refresh it; the sign-in is kept, since GitHub may not have seen the refresh.
    */
-  userToken(): Promise<string | undefined> {
-    return this.changes.run(async () => {
-      const kept = await this.signIns.read();
-      if (kept?.status !== "signed-in") return undefined;
-      return needsRefresh(kept.tokens, new Date()) ? this.refresh(kept) : kept.tokens.accessToken;
-    });
+  async userToken(): Promise<string | undefined> {
+    return (await this.inUse())?.tokens.accessToken;
+  }
+
+  /** This access for one round of a watch (`GitHubAccessOfRound`); what a user asks never uses it. */
+  forRound(): SignedInAccess {
+    return new GitHubAccessOfRound(() => this.inUse());
   }
 
   /**
@@ -82,7 +89,16 @@ export class GitHubAccess {
     return this.api.repositoriesOf(token).catch(failedAccess);
   }
 
-  private async refresh(signedIn: SignedIn): Promise<string | undefined> {
+  /** The sign-in with a token to use now, as `userToken` says. */
+  private inUse(): Promise<SignedIn | undefined> {
+    return this.changes.run(async () => {
+      const kept = await this.signIns.read();
+      if (kept?.status !== "signed-in") return undefined;
+      return needsRefresh(kept.tokens, new Date()) ? this.refresh(kept) : kept;
+    });
+  }
+
+  private async refresh(signedIn: SignedIn): Promise<SignedIn | undefined> {
     const refreshToken = usableRefreshToken(signedIn.tokens, new Date());
     if (refreshToken === undefined) {
       return this.signOutBecause(
@@ -106,8 +122,9 @@ export class GitHubAccess {
       throw error;
     }
     if (answer.kind === "refused") return this.signOutBecause(refreshRefusalReason(answer.error));
-    await this.keepRenewed({ ...signedIn, tokens: answer.tokens });
-    return answer.tokens.accessToken;
+    const renewed = { ...signedIn, tokens: answer.tokens };
+    await this.keepRenewed(renewed);
+    return renewed;
   }
 
   /**
@@ -129,6 +146,42 @@ export class GitHubAccess {
     await this.signIns.replace({ status: "signed-out", reason });
     await this.events.publish(new GitHubSignedOut(reason));
     return undefined;
+  }
+}
+
+/**
+ * The sign-in read once for one round of a watch, at its first use, signed out or not: a sign-in or
+ * sign-out during the round counts from the next. Never kept past the round. A token about to
+ * expire is read again, and refreshed, by the same margin as everyone's: whoever refreshed it
+ * first ended it, so the round never goes on with one GitHub has replaced. A read or refresh that
+ * failed isn't kept, so the round's next use tries again.
+ */
+class GitHubAccessOfRound implements SignedInAccess {
+  private read: { readonly signedIn: SignedIn | undefined } | undefined;
+
+  constructor(private readonly inUse: () => Promise<SignedIn | undefined>) {}
+
+  forRound(): SignedInAccess {
+    return this;
+  }
+
+  async isSignedIn(): Promise<boolean> {
+    return (await this.current()) !== undefined;
+  }
+
+  async signedInLogin(): Promise<string | undefined> {
+    return (await this.current())?.login;
+  }
+
+  async userToken(): Promise<string | undefined> {
+    return (await this.current())?.tokens.accessToken;
+  }
+
+  private async current(): Promise<SignedIn | undefined> {
+    const signedIn = this.read?.signedIn;
+    const expiring = signedIn !== undefined && needsRefresh(signedIn.tokens, new Date());
+    if (this.read === undefined || expiring) this.read = { signedIn: await this.inUse() };
+    return this.read.signedIn;
   }
 }
 

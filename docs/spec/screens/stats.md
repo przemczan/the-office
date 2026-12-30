@@ -191,7 +191,9 @@ Covers: the Stats page and its sections (Tokens and cost, System health, and Pip
 
 ## Slowest routes, queries and External calls
 
-- **Slowest routes** ("by total time: what kept The Office busiest"; columns Route, Requests, p95, Max, Total time) and **Slowest queries** (1 h: "by total time, each statement by its shape", column **Statement shape**; longer ranges: "Slowest queries, by operation and table", column **Operation and table**).
+- **Slowest routes** ("by total time: what kept The Office busiest"; columns Route, Requests, Queries per request, p95, Max, Total time) and **Slowest queries** (1 h: "by total time, each statement by its shape", column **Statement shape**; longer ranges: "Slowest queries, by operation and table", column **Operation and table**).
+- **Queries per request** reads "12" or "3.4", and "–" when nothing counted them.
+- A slow route's p95 is amber beside a warning sign, a mark whose words are "Slow: 95% of its requests should answer within 500 ms" ([2.11.3](../2.11.3-system-health.md#a-route-is-slow-over-500-ms)).
 - **Slowest External calls** ("by total time, each by its service, operation and Project"; columns Call, Project, Calls, Failed, p95, Max, Total time), the same on every range; a call for no Project shows "–", and a Failed above 0 is amber.
 - Each figure column's head is a button ("Sort by <column>") with `aria-sort`; largest first. The first 10 rows show, then **Show all N** / **Show the first 10**.
 - A route no route answered reads "Unmatched: no route answered".

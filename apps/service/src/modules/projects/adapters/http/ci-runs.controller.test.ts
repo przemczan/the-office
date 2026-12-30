@@ -78,7 +78,7 @@ beforeAll(async () => {
     controllers: [CiRunsController],
     providers: [
       { provide: CiRunWatch, useValue: watch },
-      { provide: CiFailures, useValue: { ofRuns: () => Promise.resolve([]) } },
+      { provide: CiFailures, useValue: { ofRunsInProjects: () => Promise.resolve([]) } },
       // The Workflows started by hand are read on the fake GitHub below.
       { provide: ManualWorkflows, useValue: {} },
     ],

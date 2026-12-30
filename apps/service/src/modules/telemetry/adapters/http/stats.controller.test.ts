@@ -224,6 +224,7 @@ const HOUR: HealthHour = {
   slowestRoutes: [
     {
       route: { method: "GET", template: "/api/tasks/:id" },
+      queriesPerRequest: 4.5,
       count: 2,
       p95Ms: 46,
       maxMs: 50,
@@ -630,6 +631,7 @@ describe("GET /stats/system-health", () => {
       slowestRoutes: [
         {
           route: { method: "GET", template: "/api/tasks/:id" },
+          queriesPerRequest: 4.5,
           count: 2,
           p95Ms: 46,
           maxMs: 50,
@@ -681,9 +683,10 @@ describe("GET /stats/system-health", () => {
           total: 18_400.4,
           totalP95Ms: 46,
           slowest: [
-            { route: null, count: 3, p95Ms: 5, maxMs: 10, totalMs: 9 },
+            { route: null, queriesPerRequest: null, count: 3, p95Ms: 5, maxMs: 10, totalMs: 9 },
             {
               route: { method: "GET", template: "/api/tasks/:id/stage-runs" },
+              queriesPerRequest: 12.4,
               count: 18_397,
               p95Ms: 46,
               maxMs: 250,
@@ -743,9 +746,14 @@ describe("GET /stats/system-health", () => {
     expect(read).not.toHaveProperty("readingsSince");
     expect(read.points).toHaveLength(1);
     expect(read.points[0]).toMatchObject({ requestsPerMinute: 30.2, eventLoopLagP99Ms: null });
-    expect(read.slowestRoutes.map(({ route }) => route?.template ?? null)).toEqual([
-      "/api/tasks/:id/stage-runs",
-      null,
+    expect(
+      read.slowestRoutes.map(({ route, queriesPerRequest }) => [
+        route?.template ?? null,
+        queriesPerRequest,
+      ]),
+    ).toEqual([
+      ["/api/tasks/:id/stage-runs", 12.4],
+      [null, null],
     ]);
     expect(read.slowestQueries).toEqual([
       { operation: "SELECT", table: "stage_runs", count: 4, p95Ms: 2, maxMs: 5, totalMs: 8 },

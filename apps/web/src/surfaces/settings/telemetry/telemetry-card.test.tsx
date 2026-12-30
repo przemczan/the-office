@@ -25,7 +25,7 @@ const OFF: TelemetrySettings = {
 function bundled(bundledGrafana: Partial<TelemetrySettings["bundledGrafana"]>): TelemetrySettings {
   return {
     ...OFF,
-    saved: { kind: "bundled-grafana" },
+    saved: { kind: "bundled-grafana", requestTraces: "few" },
     appliesAtNextStart: true,
     bundledGrafana: { ...OFF.bundledGrafana, ...bundledGrafana },
   };
@@ -85,6 +85,7 @@ describe("the Telemetry card", () => {
     );
     expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
       kind: "bundled-grafana",
+      requestTraces: "few",
     });
   });
 
@@ -97,6 +98,7 @@ describe("the Telemetry card", () => {
           ...OFF,
           saved: {
             kind: "own-endpoint",
+            requestTraces: "few",
             endpoint: "https://otlp.example.com",
             headerNames: ["Authorization"],
           },
@@ -118,6 +120,7 @@ describe("the Telemetry card", () => {
     await until(() => expect(page.textContent).toContain("Saved, never shown"));
     expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
       kind: "own-endpoint",
+      requestTraces: "few",
       endpoint: "https://otlp.example.com",
       headers: [{ name: "Authorization", value: SECRET }],
     });
@@ -134,6 +137,7 @@ describe("the Telemetry card", () => {
           ...OFF,
           saved: {
             kind: "own-endpoint",
+            requestTraces: "few",
             endpoint: "https://otlp.example.com",
             headerNames: ["Authorization"],
             timeoutMilliseconds: 5_000,
@@ -151,6 +155,7 @@ describe("the Telemetry card", () => {
     await until(() =>
       expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
         kind: "own-endpoint",
+        requestTraces: "few",
         endpoint: "https://otlp.example.com",
         headers: [{ name: "Authorization", value: "" }],
         timeoutMilliseconds: 5_000,
@@ -185,7 +190,7 @@ describe("the Telemetry card", () => {
       "GET /api/settings/telemetry": () => ({
         status: 200,
         body: {
-          saved: { kind: "bundled-grafana" },
+          saved: { kind: "bundled-grafana", requestTraces: "few" },
           running: { kind: "exporting", endpoint: "http://collector:4318" },
           setByEnvironment: true,
           appliesAtNextStart: false,
@@ -279,7 +284,12 @@ describe("the Telemetry card", () => {
           status: 200,
           body: {
             ...OFF,
-            saved: { kind: "own-endpoint", endpoint: "https://otlp.example.com", headerNames: [] },
+            saved: {
+              kind: "own-endpoint",
+              requestTraces: "few",
+              endpoint: "https://otlp.example.com",
+              headerNames: [],
+            },
             bundledGrafana: { ...OFF.bundledGrafana, state: "running" },
           },
         }),
@@ -303,6 +313,7 @@ function ownEndpoint(grafana?: { readAddress: string; hasReadToken: boolean }): 
     ...OFF,
     saved: {
       kind: "own-endpoint",
+      requestTraces: "few",
       endpoint: "https://otlp.example.com",
       headerNames: [],
       ...(grafana && { grafana }),
@@ -316,6 +327,64 @@ const SAVED_GRAFANA = { readAddress: "https://grafana.example.com", hasReadToken
 function statsGroup(page: HTMLElement): HTMLElement | null {
   return page.querySelector<HTMLElement>(".telemetry-stats");
 }
+
+function requestTraces(page: HTMLElement): HTMLElement | null {
+  return page.querySelector<HTMLElement>("[role=radiogroup][aria-label='Request traces']");
+}
+
+describe("the Telemetry card's Request traces", () => {
+  it("is offered with Bundled Grafana and Your own endpoint, 5 % picked, never with Off", async () => {
+    stubService({ "GET /api/settings/telemetry": () => ({ status: 200, body: OFF }) });
+    const { page } = await openPage("/telemetry", pages);
+    await until(() => expect(buttonNamed(page, "Save")).toBeDefined());
+
+    expect(requestTraces(page)).toBeNull();
+    for (const place of ["Bundled Grafana", "Your own endpoint"]) {
+      act(() => radio(page, place).click());
+      expect(requestTraces(page)).not.toBeNull();
+      expect(radio(page, "5 %, enough for everyday use").checked).toBe(true);
+      expect(radio(page, "All, while you look into something slow").checked).toBe(false);
+    }
+    const help = requestTraces(page)?.getAttribute("aria-describedby") ?? "";
+    expect(page.ownerDocument.getElementById(help)?.textContent).toBe(
+      "Every Task's trace is always kept. Applies the next time The Office starts.",
+    );
+  });
+
+  it("saves All, and says it waits for the next start alone", async () => {
+    let current: TelemetrySettings = {
+      ...bundled({ state: "running" }),
+      running: { kind: "exporting", endpoint: "http://127.0.0.1:4318" },
+      appliesAtNextStart: false,
+    };
+    const sent = stubService({
+      "GET /api/settings/telemetry": () => ({ status: 200, body: current }),
+      "PUT /api/settings/telemetry": () => {
+        current = {
+          ...current,
+          saved: { kind: "bundled-grafana", requestTraces: "all" },
+          appliesAtNextStart: true,
+        };
+        return { status: 200, body: current };
+      },
+    });
+    const { page } = await openPage("/telemetry", pages);
+    await until(() => expect(buttonNamed(page, "Save")).toBeDefined());
+
+    act(() => radio(page, "All, while").click());
+    act(() => buttonNamed(page, "Save")?.click());
+
+    await until(() => expect(page.textContent).toContain("Saved, not running yet"));
+    expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
+      kind: "bundled-grafana",
+      requestTraces: "all",
+    });
+    expect(radio(page, "All, while").checked).toBe(true);
+    expect(page.ownerDocument.body.textContent).toContain(
+      "Telemetry was saved: it applies the next time The Office starts.",
+    );
+  });
+});
 
 describe("the Telemetry card's Stats group", () => {
   it("shows only with Your own endpoint picked, and says when each part applies", async () => {
@@ -362,6 +431,7 @@ describe("the Telemetry card's Stats group", () => {
     await until(() => expect(input(page, "Read token").placeholder).toBe("Saved"));
     expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
       kind: "own-endpoint",
+      requestTraces: "few",
       endpoint: "https://otlp.example.com",
       headers: [],
       grafana: { readAddress: "https://grafana.example.com", readToken: READ_TOKEN },
@@ -386,6 +456,7 @@ describe("the Telemetry card's Stats group", () => {
     await until(() =>
       expect(sent.find(({ request }) => request === "PUT /api/settings/telemetry")?.body).toEqual({
         kind: "own-endpoint",
+        requestTraces: "few",
         endpoint: "https://otlp.example.com",
         headers: [],
         grafana: { readAddress: "https://grafana.example.org" },

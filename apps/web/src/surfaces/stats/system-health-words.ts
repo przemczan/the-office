@@ -1,6 +1,6 @@
 // System health's words (spec 2.11, System health; docs/design/stats.html): everything its tab
 // says, and how it words its figures.
-import type { SystemHealthRange } from "@the-office/contracts";
+import { SLOW_ROUTE_P95_MS, type SystemHealthRange } from "@the-office/contracts";
 import { plural } from "./stats-words.ts";
 
 export const HEALTH_RANGE_LABELS: Readonly<Record<SystemHealthRange, string>> = {
@@ -192,6 +192,7 @@ export const CALL = "Call";
 export const PROJECT_COLUMN = "Project";
 export const CALLS_COLUMN = "Calls";
 export const SORT_LABELS = {
+  queries: "Queries per request",
   failed: "Failed",
   p95: "p95",
   max: "Max",
@@ -207,6 +208,8 @@ export const CALL_NOUNS = {
   one: "operation and Project",
   many: "operations and Projects",
 } as const;
+/** Why a route's p95 is amber. */
+export const SLOW_ROUTE = `Slow: 95% of its requests should answer within ${SLOW_ROUTE_P95_MS} ms`;
 export const UNMATCHED = "Unmatched: no route answered";
 export const showAllWords = (count: number): string => `Show all ${count}`;
 export const SHOW_FIRST_10 = "Show the first 10";
@@ -263,6 +266,13 @@ export function countWords(value: number): string {
 export function rateWords(value: number): string {
   if (value >= 10) return countWords(value);
   return value > 0 && value < 0.1 ? "under 0.1" : String(+value.toFixed(1));
+}
+
+/** Queries per request: one decimal under 10, "3.0", whole from there; "–" when not counted. */
+export function perRequestWords(value: number | null): string {
+  if (value === null) return NO_FIGURE;
+  const oneDecimal = value.toFixed(1);
+  return Number(oneDecimal) < 10 ? oneDecimal : countWords(value);
 }
 
 /** A rate on an axis: "0.25", "40", "18.4k". */

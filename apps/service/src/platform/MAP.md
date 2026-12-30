@@ -2,7 +2,7 @@
 
 ## Owns
 
-- The shared plumbing below every module: config (`GitHubSite`, `addressToOpen`), database (pool with a query observer, `DedicatedConnections` outside the pool for SQL The Office didn't write, `drizzle-calls.ts`, the read scope, fan-out, page SQL), domain events (`EventBus`), earlier-records claims.
+- The shared plumbing below every module: config (`GitHubSite`, `addressToOpen`), database (pool with a query observer, `DedicatedConnections` outside the pool for SQL The Office didn't write, `drizzle-calls.ts`, `query-count.ts`, the read scope, fan-out, page SQL), domain events (`EventBus`), earlier-records claims.
 - HTTP (`configureHttp`, `OfficeAddresses`, `securityHeaders`, `refuseAmbiguousPaths`, `SignInGuard`, `officeActionRoutes`, `ContractPipe`, `uploadBody`), the event stream and `WebSocketRoutes`.
 - The Office data directory, `OfficeTestInstance` (`test-instance/`), `KeyedLocks`, the `Schedule` (`TimerSchedule`, tests' `ManualSchedule`).
 - Images rules (`images/`, `imageContent`), files (`resolvedInside`, `byte-ranges.ts`), reading a file for an Office tool (`file-reading/`: lines, slices and searches, a PDF's text, a zip's files, the answers' words and budget, shared by `read_attachment` and `read_files_space_file`), the office day (`office-day.ts`), the MCP client (`mcp/`, `McpClient`, `startProgram`, `ProgramStdioTransport`).
@@ -24,7 +24,7 @@
 - A new fan-out over an unbounded collection goes through `readEach`, never a bare `Promise.all`; a fan-out within each item runs one at a time.
 - Reads through `readOnce` are shared: never change one. Every writer of a table read through it (a new writer too) runs through `forgettingReads`. Work a request leaves running inherits its scope until the response closes. A read in a transaction never uses the scope.
 - Holds of several rows take them in one order (by id); `retriedTransaction` runs again after a deadlock or serialization failure.
-- The pool wrap times only `connect` (wrapping `pool.query` counts twice). drizzle-orm is pinned exactly: `drizzle-calls.ts` patches its builders, `drizzle-calls.test.ts` fails when an upgrade moves one.
+- The pool wrap times only `connect` (wrapping `pool.query` counts twice). `pool.query` sends from `connect`'s callback, in the async context of whoever released the client: take what belongs to the caller (its stack, its `query-count.ts` count) at the call. drizzle-orm is pinned exactly: `drizzle-calls.ts` patches its builders, `drizzle-calls.test.ts` fails when an upgrade moves one.
 - A `WebSocketRoutes` handler owns its client's messages; a throw closes it with 1011. A thread-scoped type reaches only subscriptions scoped to its payload's `threadId`; unscoped gets nothing, silently.
 - The sign-in guard judges by the route Nest matched, never the path; open routes are `@OpenWithoutSignIn()`.
 - Start a user-named program through `startProgram`, never the SDK's stdio transport; `ProgramStdioTransport` ends the tree and waits for `close` (at most 2 s). A local MCP server gets no Office variables. Test MCP servers are `mcp/fake-*.fixtures.ts`.
@@ -34,6 +34,7 @@
 - `TimerSchedule` waits for a running job in `beforeApplicationShutdown`, before the database closes. `OFFICE_UPDATE_FOLDER` is set by the launcher alone.
 - The bundled Grafana starts or stops only from `office.ts` and the telemetry routes; tests bind `ScriptedBundledGrafana`. It touches only `the-office-grafana`; without its compose file `state()` is `absent` with no Docker call.
 - Own endpoint's Grafana address and token apply at once, outside `TelemetryInEffect`.
+- Most requests' traces aren't kept, and a span inside a request goes with it: work whose trace must be kept uses `Telemetry.inTrace` or `inKeptSpan`, never `inSpan` (spec §5.2, Which traces are kept).
 - Metric attributes are names with few values, never ids (spec §5.2). A test reading a log record's trace after an await needs `AsyncLocalStorageContextManager`.
 - `resolvedInside` is how a folder's file is read: a link an Agent planted never reads as the folder's own.
 - A secret file or folder goes through `files/owner-only-files.ts`, never a bare `mode: 0o600`, and the restriction is set before the secret is written (spec §6, Owner-only files). `OwnerOnlyOfficeData` restricts the engines' and sessions' folders at each start; tests check with `isOwnerOnly`.
@@ -85,6 +86,7 @@
 - `fan-out.ts`: READS_AT_ONCE, readEach, onceByKey
 - `migrations.ts`: runPendingMigrations
 - `page-sql.ts`: afterCursor, newestFirst
+- `query-count.ts`: QueryCount, startCountingQueries, queryCountOfCaller
 - `read-scope.ts`: inReadScope, startInReadScope, readOnce, readKey, forgettingReads
 - `retried-transaction.ts`: DatabaseTransaction, retriedTransaction, isRetriedFailure
 - `root-cause-message.ts`: rootCauseMessage, failureMessage, stackWithRootCause
@@ -241,10 +243,10 @@
 - `duration-histogram.ts`: DurationHistogram
 - `last-hour-table.ts`: LastHourFigures, LastHourTable
 - `office-process.ts`: EventLoopDelay, OfficeProcess, NodeOfficeProcess
-- `request-recording.ts`: RequestDurations, recordRequests
+- `request-recording.ts`: RequestRecords, recordRequests
 - `statement-shape.ts`: READ_LENGTH, StatementShape, statementShapeOf
 - `system-health-recorder.ts`: HEALTH_READING_INTERVAL_MS, HEALTH_READINGS_KEPT, HEALTH_READING_JOB, HealthReading, SlowestRoute, SlowestQuery, SlowestExternalCall, SystemHealthLastHour, QueryListener, RequestListener, ExternalCallListener, SystemHealthRecorder
-- `system-health.fixtures.ts`: FakeOfficeProcess, START, RecorderForTests, recorderForTests
+- `system-health.fixtures.ts`: FakeOfficeProcess, START, RecorderForTests, recorderForTests, queriesOfRequest
 - `system-health.module.ts`: SystemHealthModule
 - Tests: call-site.test.ts, request-recording.test.ts, statement-shape.full.test.ts, statement-shape.test.ts, system-health-recorder-cost.test.ts, system-health-recorder.full.test.ts, system-health-recorder.test.ts
 
@@ -253,6 +255,7 @@
 - `export-timeout.ts`: BUNDLED_EXPORT_TIMEOUT_MILLISECONDS, exportTimeoutMilliseconds
 - `office-logger.fixtures.ts`: setUp
 - `office-logger.ts`: OfficeLogger
+- `request-traces-sampler.ts`: requestTracesSampler
 - `saved-telemetry-setting.ts`: SavedTelemetrySetting
 - `start-telemetry.ts`: StartedTelemetry, startTelemetry
 - `system-health-metrics.module.ts`: SystemHealthMetricsModule
@@ -266,7 +269,7 @@
 - `telemetry.fixtures.ts`: CollectingMetricReader, setUp
 - `telemetry.module.ts`: TelemetryModule
 - `telemetry.ts`: TelemetryAttributes, TelemetrySpan, TokenUsage, TraceRoot, TELEMETRY_SCOPE, UsageWindowAttribute, Telemetry
-- Tests: export-timeout.full.test.ts, office-logger.full.test.ts, office-logger.test.ts, start-telemetry.test.ts, system-health-metrics.test.ts, telemetry-settings.test.ts, telemetry.full.test.ts, telemetry.test.ts
+- Tests: export-timeout.full.test.ts, office-logger.full.test.ts, office-logger.test.ts, request-traces-sampler.test.ts, start-telemetry.test.ts, system-health-metrics.test.ts, telemetry-settings.test.ts, telemetry.full.test.ts, telemetry.test.ts
 
 ### telemetry/bundled-grafana/
 

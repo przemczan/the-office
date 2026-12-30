@@ -1,5 +1,11 @@
 import type { SignedInDevice } from "../domain/signed-in-device.js";
 
+/** A signed-in device with the name of its user, who isn't removed. */
+export interface DeviceWithUserName {
+  readonly device: SignedInDevice;
+  readonly userName: string;
+}
+
 /** Where signed-in devices are kept, each by its token's hash. */
 export abstract class SignedInDeviceRepository {
   /**
@@ -8,8 +14,11 @@ export abstract class SignedInDeviceRepository {
    */
   abstract add(device: SignedInDevice): Promise<boolean>;
 
-  /** The device with this token's hash, while its user isn't removed. */
-  abstract findByTokenHash(tokenHash: string): Promise<SignedInDevice | undefined>;
+  /**
+   * The device with this token's hash and its user's name, while the user isn't removed: one query,
+   * as every request asks it, and always a fresh one, as another process may have signed it out.
+   */
+  abstract findByTokenHash(tokenHash: string): Promise<DeviceWithUserName | undefined>;
 
   /** The devices of these ids that are still kept, of users not removed. */
   abstract findAll(ids: readonly string[]): Promise<readonly SignedInDevice[]>;

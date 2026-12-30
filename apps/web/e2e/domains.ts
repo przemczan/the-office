@@ -16,6 +16,7 @@ export const E2E_DOMAINS = {
     "days.e2e.ts",
     "roadmaps.e2e.ts",
     "experiments.e2e.ts",
+    "page-requests.e2e.ts",
     "now.phone.e2e.ts",
     "board.phone.e2e.ts",
     "task.phone.e2e.ts",

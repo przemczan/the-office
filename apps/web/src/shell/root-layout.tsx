@@ -74,15 +74,17 @@ function SetupFrame(): ReactNode {
 /**
  * Shows the page once the account and First-run setup have answered, and only then connects the
  * event stream, so a browser that isn't signed in opens no WebSocket: its account's 401 sends it
- * to the sign-in page. Any other failure, such as the service being down, still shows the shell,
- * which says so. While First-run setup's basics are open every page goes to it; once closed, its
- * page goes home.
+ * to the sign-in page. First-run setup is read before the connecting starts, so that read doesn't
+ * wait for it, and while its basics are open no read does. Any other failure, such as the service
+ * being down, still shows the shell, which says so. While First-run setup's basics are open every
+ * page goes to it; once closed, its page goes home.
  */
 function SignedIn({ children }: { readonly children: ReactNode }): ReactNode {
   const account = useQuery(userQueries.account());
   const signedIn = account.data !== undefined;
-  useConnectedEventStream(signedIn);
   const setup = useQuery({ ...userQueries.firstRunSetup(), enabled: signedIn });
+  // After every query here: an effect that starts later holds none of their reads.
+  useConnectedEventStream(signedIn, { holdsReads: setup.data?.basics !== "open" });
   if (account.isPending || account.error instanceof SignedOut) return null;
   if (signedIn && setup.isPending) return null;
   return <FirstRunSetupRedirect basics={setup.data?.basics}>{children}</FirstRunSetupRedirect>;

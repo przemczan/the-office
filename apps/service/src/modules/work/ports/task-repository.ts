@@ -1,5 +1,10 @@
 import type { DoneTaskEstimate } from "../domain/done-task-estimate.js";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
+import type {
+  InitiativePublishingTask,
+  InitiativeTaskCount,
+  InitiativeTaskId,
+} from "../domain/initiative-task-counts.js";
 import type { Neighbours } from "../domain/manual-order.js";
 import type { WorkFilter } from "../domain/person-tasks.js";
 import type { ProjectFilter } from "../domain/project-filter.js";
@@ -9,6 +14,7 @@ import type { Task, TaskMadeFor, TaskState, TaskSummary } from "../domain/task.j
 import type { ArchivedTasksPage, ArchivedTasksSearch } from "../domain/task-archive.js";
 import type { TaskChange } from "../domain/task-changes.js";
 import type { DependencyChanges } from "../domain/task-dependencies.js";
+import type { ReadinessParts } from "../domain/task-states.js";
 import type { TaskCreated, TaskReordered } from "../domain/task-events.js";
 
 /** The Task after an update, with the change's event, or undefined when nothing changed. */
@@ -115,10 +121,37 @@ export abstract class TaskRepository {
   abstract inProject(projectId: string): Promise<readonly TaskSummary[]>;
 
   /**
-   * The Tasks of these Initiatives, or of every Initiative when none are given, archived ones too,
-   * in no particular order (`tasksByInitiative` orders them).
+   * The Tasks of these Initiatives whole, with their long texts, archived ones too, in no
+   * particular order (`tasksByInitiative` orders them). What sums them up reads
+   * `countedByInitiative`.
    */
-  abstract inInitiatives(initiativeIds?: readonly string[]): Promise<readonly Task[]>;
+  abstract inInitiatives(initiativeIds: readonly string[]): Promise<readonly Task[]>;
+
+  /**
+   * The Tasks of these Initiatives, or of every Initiative when no ids are given, archived ones too,
+   * counted in the query by Initiative, Project and state, each count in the order its first Task
+   * was added (then by that Task's id).
+   */
+  abstract countedByInitiative(
+    initiativeIds?: readonly string[],
+  ): Promise<readonly InitiativeTaskCount[]>;
+
+  /**
+   * Every Initiative's Tasks, archived ones too, by id and Project alone, by the Initiative's id, in
+   * the order they were added.
+   */
+  abstract idsByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTaskId[]>>;
+
+  /** Every Initiative's Publishing Tasks, archived ones too, in no particular order. */
+  abstract publishingTasks(): Promise<readonly InitiativePublishingTask[]>;
+
+  /**
+   * What the "Before Ready" checklist weighs of each Task on the board in one of `states`, by the
+   * Task's id, its long texts left in the store.
+   */
+  abstract readinessPartsIn(
+    states: readonly TaskState[],
+  ): Promise<ReadonlyMap<string, ReadinessParts>>;
 
   /**
    * The Tasks whose Pipeline is one of these, library or Project Pipelines, archived ones too,

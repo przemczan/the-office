@@ -30,10 +30,11 @@ export interface OfficeInitiative {
   readonly createdAt: Date;
 }
 
-/** One of an Initiative's Tasks, as Now counts it, from Work. */
-export interface InitiativeTask {
+/** How many of an Initiative's Tasks are in one state in one Project, from Work. */
+export interface InitiativeTaskCount {
   readonly projectId: string;
   readonly state: string;
+  readonly count: number;
 }
 
 /** An Initiative being shaped, as Now's Shaping section shows it. */
@@ -695,7 +696,7 @@ export interface NowParts {
   readonly offBoardTasks: readonly OffBoardTaskOnNow[];
   readonly initiatives: readonly OfficeInitiative[];
   /** Each Initiative's Tasks, by the Initiative's id. */
-  readonly initiativeTasks: ReadonlyMap<string, readonly InitiativeTask[]>;
+  readonly initiativeTaskCounts: ReadonlyMap<string, readonly InitiativeTaskCount[]>;
   /** Who holds Shapes Initiatives, by their Role's key; undefined while nobody does. */
   readonly shaper: string | undefined;
   readonly tokensToday: TokenKinds;
@@ -791,7 +792,7 @@ function fireAlarmOf(
  * The Initiatives in Shaping, oldest first, each with its Tasks so far and their Projects; a Task
  * Dropped no longer counts.
  */
-function shapingOf({ initiatives, initiativeTasks, shaper }: NowParts): ShapingInitiative[] {
+function shapingOf({ initiatives, initiativeTaskCounts, shaper }: NowParts): ShapingInitiative[] {
   return initiatives
     .filter(({ state }) => state === "shaping")
     .toSorted(
@@ -799,26 +800,28 @@ function shapingOf({ initiatives, initiativeTasks, shaper }: NowParts): ShapingI
         one.createdAt.getTime() - other.createdAt.getTime() || one.id.localeCompare(other.id),
     )
     .map(({ id, name, createdAt }) => {
-      const tasks = liveTasksOf(initiativeTasks.get(id));
+      const live = liveTasksOf(initiativeTaskCounts.get(id));
       return {
         initiativeId: id,
         title: name,
-        projectIds: projectsOf(tasks),
+        projectIds: projectsOf(live),
         shapedBy: shaper,
-        taskCount: tasks.length,
+        taskCount: live.reduce((total, { count }) => total + count, 0),
         since: createdAt,
       };
     });
 }
 
 /** An Initiative's Tasks but those Dropped, which no longer count. */
-function liveTasksOf(tasks: readonly InitiativeTask[] | undefined): readonly InitiativeTask[] {
-  return (tasks ?? []).filter(({ state }) => state !== "dropped");
+function liveTasksOf(
+  counts: readonly InitiativeTaskCount[] | undefined,
+): readonly InitiativeTaskCount[] {
+  return (counts ?? []).filter(({ state }) => state !== "dropped");
 }
 
 /** The Projects an Initiative spans: those of its Tasks not Dropped, in the order its Tasks came. */
-function projectsOf(tasks: readonly InitiativeTask[] | undefined): string[] {
-  return [...new Set(liveTasksOf(tasks).map(({ projectId }) => projectId))];
+function projectsOf(counts: readonly InitiativeTaskCount[] | undefined): string[] {
+  return [...new Set(liveTasksOf(counts).map(({ projectId }) => projectId))];
 }
 
 /** An Initiative in one of these has ended: its Decisions on no Task no longer wait. */
@@ -897,7 +900,7 @@ function needsYouOf(
     tasks,
     offBoardTasks,
     initiatives,
-    initiativeTasks,
+    initiativeTaskCounts,
     standInChoices,
     toolVersions,
     toolRequests,
@@ -947,7 +950,7 @@ function needsYouOf(
           decisionId: id,
           initiativeId: initiative.id,
           threadId,
-          projectIds: projectsOf(initiativeTasks.get(initiative.id)),
+          projectIds: projectsOf(initiativeTaskCounts.get(initiative.id)),
           waitingSince: askedAt,
         },
       ];
@@ -1043,7 +1046,7 @@ function waitingProposalsOf({
   openProposals,
   tasks,
   initiatives,
-  initiativeTasks,
+  initiativeTaskCounts,
 }: NowParts): WaitingProposal[] {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const initiativesById = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
@@ -1058,7 +1061,7 @@ function waitingProposalsOf({
       case "initiative": {
         const initiative = initiativesById.get(home.initiativeId);
         return initiative && !ENDED_INITIATIVE_STATES.includes(initiative.state)
-          ? projectsOf(initiativeTasks.get(initiative.id))
+          ? projectsOf(initiativeTaskCounts.get(initiative.id))
           : undefined;
       }
     }
@@ -1101,7 +1104,7 @@ function waitingSkillUpdatesOf({ skillUpdates, openProposals }: NowParts): Waiti
 function waitingShapingRepliesOf({
   shapingReplies,
   initiatives,
-  initiativeTasks,
+  initiativeTaskCounts,
 }: NowParts): WaitingShapingReply[] {
   const shaping = new Set(
     initiatives.filter(({ state }) => state === "shaping").map(({ id }) => id),
@@ -1113,7 +1116,7 @@ function waitingShapingRepliesOf({
       initiativeId,
       threadId,
       roleKey,
-      projectIds: projectsOf(initiativeTasks.get(initiativeId)),
+      projectIds: projectsOf(initiativeTaskCounts.get(initiativeId)),
       waitingSince: answeredAt,
     }));
 }

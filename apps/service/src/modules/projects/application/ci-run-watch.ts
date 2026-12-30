@@ -6,7 +6,7 @@ import { CiRunsChecked } from "../domain/ci-run-events.js";
 import type { Project } from "../domain/project.js";
 import { CodeHost, CodeHostRefused, type CiRunOnHost } from "../ports/code-host.js";
 import { ProjectRepository } from "../ports/project-repository.js";
-import { ProjectIssueHosts } from "./project-issue-hosts.js";
+import { ProjectIssueHosts, type ProjectIssueHostsOfRound } from "./project-issue-hosts.js";
 
 export const CI_RUN_WATCH = "ci runs";
 /** How long the watch waits after each round: a Project with a run going is listed this often. */
@@ -184,11 +184,12 @@ export class CiRunWatch implements OnApplicationBootstrap {
     this.askedAll = false;
     const projects = await this.projects.list();
     this.forgetProjectsGone(projects);
+    const hosts = this.issueHosts.forRound();
     const changed: string[] = [];
     for (const project of projects) {
       if (!askedAll && !asked.has(project.id) && !this.isDue(project.id, at)) continue;
       try {
-        if (await this.checkProject(project, at)) changed.push(project.id);
+        if (await this.checkProject(project, at, hosts)) changed.push(project.id);
       } catch (error) {
         this.logger.warn(
           `Listing the CI runs of ${project.name} failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -212,8 +213,12 @@ export class CiRunWatch implements OnApplicationBootstrap {
   }
 
   /** Lists one Project's runs; true when its runs, staleness or problem changed. */
-  private async checkProject(project: Project, at: Date): Promise<boolean> {
-    const onHost = await this.onHost(project);
+  private async checkProject(
+    project: Project,
+    at: Date,
+    hosts: ProjectIssueHostsOfRound,
+  ): Promise<boolean> {
+    const onHost = await hosts.of(project);
     if (onHost === undefined) return this.listings.delete(project.id);
     const { remoteUrl, host } = onHost;
     const held = this.listings.get(project.id);

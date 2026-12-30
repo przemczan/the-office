@@ -34,6 +34,9 @@ export interface InitiativeTasksUpdate<Event extends DomainEvent> extends Initia
 export abstract class InitiativeRepository {
   abstract find(id: string): Promise<Initiative | undefined>;
 
+  /** Those of the Initiatives there are, by their ids, archived ones too, in no particular order. */
+  abstract findAll(ids: readonly string[]): Promise<readonly Initiative[]>;
+
   /** Saves a new Initiative that comes from no Idea. */
   abstract insert(change: InitiativeChange<InitiativeCreated>): Promise<void>;
 

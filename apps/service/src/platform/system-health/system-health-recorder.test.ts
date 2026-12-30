@@ -19,7 +19,8 @@ describe("SystemHealthRecorder", () => {
     officeProcess.cpuMs = 2_500;
     workstation.total = workstation.total.map((total) => total + 5_000);
     workstation.idle = workstation.idle.map((idle) => idle + 2_500);
-    for (const ms of [10, 20, 30, 40, 1_000]) recorder.recordRequest("GET", "/api/tasks/:id", ms);
+    for (const ms of [10, 20, 30, 40, 1_000])
+      recorder.recordRequest("GET", "/api/tasks/:id", ms, 0);
     recorder.recordQuery('select "id" from "tasks" where "id" = $1', 4, 0);
     recorder.recordQuery('select "id" from "tasks" where "id" = $1', 6, 3);
     pass();
@@ -50,7 +51,7 @@ describe("SystemHealthRecorder", () => {
 
   it("closes each step: the next reading counts only what came after", () => {
     const { recorder, readingAfterAStep } = recorderForTests();
-    recorder.recordRequest("GET", "/api/tasks", 5);
+    recorder.recordRequest("GET", "/api/tasks", 5, 0);
     readingAfterAStep();
 
     const next = readingAfterAStep();
@@ -66,11 +67,11 @@ describe("SystemHealthRecorder", () => {
 
   it("gives the last hour: its readings oldest first, its totals and its slowest routes and queries", () => {
     const { recorder, readingAfterAStep } = recorderForTests();
-    recorder.recordRequest("GET", "/api/tasks/:id", 100);
-    recorder.recordRequest("GET", null, 2);
+    recorder.recordRequest("GET", "/api/tasks/:id", 100, 0);
+    recorder.recordRequest("GET", null, 2, 0);
     recorder.recordQuery("SELECT * FROM stage_runs WHERE id IN ($1, $2, $3)", 30, 0);
     const first = readingAfterAStep();
-    recorder.recordRequest("POST", "/api/tasks", 50);
+    recorder.recordRequest("POST", "/api/tasks", 50, 0);
     recorder.recordQuery("INSERT INTO tasks (id, title) VALUES ($1, $2), ($3, $4)", 8, 0);
     const second = readingAfterAStep();
 
@@ -189,6 +190,30 @@ describe("SystemHealthRecorder", () => {
     expect(
       recorder.lastHour().slowestQueries.find(({ shape }) => shape === "select ?")?.calledFrom,
     ).toEqual([]);
+  });
+
+  it("gives each route the queries its requests made on average, and tells each request's to its listeners", () => {
+    const { recorder } = recorderForTests();
+    const told: unknown[] = [];
+    const stop = recorder.onRequest((...request) => told.push(request));
+
+    recorder.recordRequest("GET", "/api/tasks", 30, 4);
+    recorder.recordRequest("GET", "/api/tasks", 40, 7);
+    stop();
+    recorder.recordRequest("GET", null, 1, 0);
+
+    expect(
+      recorder
+        .lastHour()
+        .slowestRoutes.map(({ route, queriesPerRequest }) => [route?.template, queriesPerRequest]),
+    ).toEqual([
+      ["/api/tasks", 5.5],
+      [undefined, 0],
+    ]);
+    expect(told).toEqual([
+      ["GET", "/api/tasks", 30, 4],
+      ["GET", "/api/tasks", 40, 7],
+    ]);
   });
 
   it("tells each query's operation, table and duration to its listeners", () => {

@@ -78,8 +78,13 @@ function paneElement(): Element | null {
   return document.querySelector(".project-page");
 }
 
-/** How many lanes the Project page's pane has room for, as the pane is resized. */
-export function useLaneCount(): LaneCount {
+/**
+ * How many lanes the Project page's pane has room for, as the pane is resized; undefined on the
+ * page's first render, whose pane isn't in the document yet. React renders again with the count
+ * before the browser paints. Never a guess: tiles placed by a wrong count move to other lanes right
+ * after, which mounts each anew, cancelling its reads and sending them again.
+ */
+export function useLaneCount(): LaneCount | undefined {
   return useSyncExternalStore(subscribeToPaneWidth, currentLaneCount);
 }
 
@@ -91,6 +96,7 @@ function subscribeToPaneWidth(changed: () => void): () => void {
   return () => resizing.disconnect();
 }
 
-function currentLaneCount(): LaneCount {
-  return laneCountOf(paneElement()?.clientWidth ?? 0);
+function currentLaneCount(): LaneCount | undefined {
+  const pane = paneElement();
+  return pane ? laneCountOf(pane.clientWidth) : undefined;
 }

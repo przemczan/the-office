@@ -62,9 +62,10 @@ describe("the last hour's figures", () => {
       queries: 10,
       queryP95Ms: 9.8,
       slowestRoutes: [
-        { route: null, count: 1, p95Ms: 2, maxMs: 2, totalMs: 2 },
+        { route: null, queriesPerRequest: 0, count: 1, p95Ms: 2, maxMs: 2, totalMs: 2 },
         {
           route: { method: "GET", template: "/api/tasks/:id" },
+          queriesPerRequest: 4.5,
           count: 2,
           p95Ms: 40,
           maxMs: 50,
@@ -136,6 +137,9 @@ describe("the last hour's figures", () => {
     expect(figures.slowestRoutes.map(({ route }) => route?.template ?? "Unmatched")).toEqual([
       "/api/tasks/:id",
       "Unmatched",
+    ]);
+    expect(figures.slowestRoutes.map(({ queriesPerRequest }) => queriesPerRequest)).toEqual([
+      4.5, 0,
     ]);
     expect(figures.slowestQueries[0]?.shape).toBe("SELECT * FROM tasks WHERE id = ?");
     expect(figures).toMatchObject({ requests: 3, requestP95Ms: 46, queries: 10, queryP95Ms: 9.8 });

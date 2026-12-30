@@ -17,14 +17,13 @@ import { PullRequestRecords } from "./pull-request-records.js";
 
 let github: FakeGitHub;
 let testbed: PullRequestWatchTestbed;
+let signIn: ReturnType<typeof signedInWithGitHubForTests>;
 
 beforeEach(async () => {
   github = await FakeGitHub.start();
   github.installations.install("office", [{ fullName: REPOSITORY }]);
-  testbed = await PullRequestWatchTestbed.create({
-    urls: github.urls,
-    signIn: signedInWithGitHubForTests(github.issueUserToken()),
-  });
+  signIn = signedInWithGitHubForTests(github.issueUserToken());
+  testbed = await PullRequestWatchTestbed.create({ urls: github.urls, signIn });
 });
 
 afterEach(async () => {
@@ -101,6 +100,18 @@ describe("the pull request watch", REAL_GIT_TEST, () => {
       checks: "failing",
     });
     expect(checkedEvents()).toBe(2);
+  });
+
+  it("reads the GitHub sign-in once a round", async () => {
+    await aPublishedPullRequest();
+    await aPublishedPullRequest();
+    const read = vi.spyOn(signIn.useValue, "read");
+
+    await testbed.runRound();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await testbed.runRound();
+    expect(read).toHaveBeenCalledTimes(2);
   });
 
   it("ends a merged pull request's row, so it leaves the list", async () => {

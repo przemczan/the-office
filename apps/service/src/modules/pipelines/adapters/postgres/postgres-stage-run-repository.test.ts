@@ -522,6 +522,27 @@ function at(hour: number): Date {
   return new Date(Date.UTC(2099, 5, 1, hour));
 }
 
+describe("PostgresTaskStagesRepository.findAll", () => {
+  it("reads the Stages of the Tasks asked for that have their own", async () => {
+    const [one, other] = [randomUUID(), randomUUID()];
+    for (const taskId of [one, other]) {
+      await taskStages.save({
+        taskId,
+        pipelineId: "full",
+        stages: [agentStage()],
+        madeAt: at(0),
+        editedForTask: false,
+        trace: undefined,
+      });
+    }
+
+    const read = await taskStages.findAll([one, randomUUID()]);
+
+    expect(read).toEqual([await taskStages.find(one)]);
+    expect(await taskStages.findAll([])).toEqual([]);
+  });
+});
+
 describe("PostgresStageRunRepository.ranBetween", () => {
   it("gives each Agent Stage run that overlapped the range, oldest first, with its engine and its Stage's name", async () => {
     // Tests share the database, so only this test's own Tasks are looked at, far in the future.

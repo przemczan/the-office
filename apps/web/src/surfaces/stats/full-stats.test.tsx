@@ -60,7 +60,7 @@ const BASIC: BasicStats = {
 };
 
 const BUNDLED: TelemetrySettings = {
-  saved: { kind: "bundled-grafana" },
+  saved: { kind: "bundled-grafana", requestTraces: "few" },
   running: { kind: "off" },
   setByEnvironment: false,
   appliesAtNextStart: false,

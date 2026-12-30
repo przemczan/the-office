@@ -64,8 +64,8 @@ describe("observeSystemHealth", () => {
     const { recorder } = recorderForTests();
     const reader = new CollectingMetricReader();
     observeSystemHealth(new MeterProvider({ readers: [reader] }).getMeter("test"), recorder);
-    recorder.recordRequest("GET", "/api/tasks", 1234);
-    recorder.recordRequest("GET", "/api/tasks", 87);
+    recorder.recordRequest("GET", "/api/tasks", 1234, 0);
+    recorder.recordRequest("GET", "/api/tasks", 87, 0);
     recorder.recordQuery('select * from "stage_runs" where "id" = $1', 40, 0);
     recorder.recordQuery('select * from "stage_runs" where "id" = $1', 6789, 0);
 
@@ -85,6 +85,30 @@ describe("observeSystemHealth", () => {
 
     expect(second.get("office.http.server.request.duration.max")?.dataPoints).toEqual([
       expect.objectContaining({ value: 0 }),
+    ]);
+  });
+
+  it("counts the queries of each route's requests, 0 for a route whose requests made none", async () => {
+    const { recorder } = recorderForTests();
+    const reader = new CollectingMetricReader();
+    const stop = observeSystemHealth(
+      new MeterProvider({ readers: [reader] }).getMeter("test"),
+      recorder,
+    );
+    recorder.recordRequest("GET", "/api/tasks", 20, 5);
+    recorder.recordRequest("GET", "/api/tasks", 20, 8);
+    recorder.recordRequest("GET", "/api/health", 1, 0);
+    recorder.recordRequest("GET", null, 1, 0);
+    stop();
+    recorder.recordRequest("GET", "/api/tasks", 20, 5);
+
+    const queries = (await collected(reader)).get("office.http.server.request.db.queries");
+
+    expect(queries?.descriptor.unit).toBe("{query}");
+    expect(queries?.dataPoints.map(({ attributes, value }) => [attributes, value])).toEqual([
+      [{ "http.request.method": "GET", "http.route": "/api/tasks" }, 13],
+      [{ "http.request.method": "GET", "http.route": "/api/health" }, 0],
+      [{ "http.request.method": "GET" }, 0],
     ]);
   });
 

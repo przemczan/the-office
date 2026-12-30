@@ -72,6 +72,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Home Screen, Add to Home Screen, web app manifest**: [4 Home Screen](4-ux-direction.md#home-screen); screen: [Shell › Home Screen](screens/shell.md#home-screen)
 - **Side column**: [4.1 List and details](4.1-ui-rules.md#list-and-details)
 - **Sheet**: [4.1 Sheets](4.1-ui-rules.md#sheets); screen: [Shell › More sheet](screens/shell.md#more-sheet)
+- **How a page's data is read, reads waiting for the event stream**: screen: [Shell › How a page's data is read](screens/shell.md#how-a-pages-data-is-read)
 - **Figures sheet**, the phone's status strip: [Shell › Figures sheet](screens/shell.md#figures-sheet)
 - **A surface's sections, section sheet**: [Shell › Rail](screens/shell.md#rail); [Shell › A surface's sections](screens/shell.md#a-surfaces-sections); [Shell › Section sheet](screens/shell.md#section-sheet)
 - **Chat drawer**: [4.1 The chat drawer](4.1-ui-rules.md#the-chat-drawer); screen: [Shell › The chat drawer](screens/shell.md#the-chat-drawer)
@@ -290,6 +291,7 @@ This spec is The Office's one source of truth, and the knowledge base Agents rea
 - **Repository file browser**: screen: [Project page › Files](screens/project-page.md#files)
 - **Repository URL**: [5.5 Clones](5.5-git-and-isolation.md#clones); screen: [Projects › A git URL](screens/projects.md#a-git-url)
 - **Request**: [2.2 Calls](2.2-people.md#calls); [2.4.3 Calls from chats](2.4.3-consultations.md#calls-from-chats)
+- **Request traces**: [5.2 Which traces are kept](5.2-stack.md#which-traces-are-kept); screen: [Settings › Telemetry](screens/settings.md#telemetry)
 - **Resolve**: [2.3.4 The Resolve Stage](2.3.4-publish.md#the-resolve-stage); [2.3.4 Resolve conflicts](2.3.4-publish.md#resolve-conflicts); screen: [Pull requests › Resolve conflicts](screens/pull-requests.md#resolve-conflicts)
 - **Roadmap, its items, an item's state, order, progress, archiving a Roadmap, Office actions on a Roadmap**: [2.1.7 Roadmap](2.1.7-roadmaps.md#roadmap); [2.1.7 Items](2.1.7-roadmaps.md#items); [2.1.7 An item's state](2.1.7-roadmaps.md#an-items-state); [2.1.7 Order](2.1.7-roadmaps.md#order); [2.1.7 Progress](2.1.7-roadmaps.md#progress); [2.1.7 Archiving a Roadmap](2.1.7-roadmaps.md#archiving-a-roadmap); [2.1.7 What a Roadmap doesn't do](2.1.7-roadmaps.md#what-a-roadmap-doesnt-do); [2.1.7 Office actions on a Roadmap](2.1.7-roadmaps.md#office-actions-on-a-roadmap); [2.1.2 Capturing into a Roadmap](2.1.2-ideas-and-attachments.md#capturing-into-a-roadmap); [5.3 Roadmaps live in Work](5.3-modules.md#roadmaps-live-in-work); screen: [Roadmaps section](screens/roadmaps.md#roadmaps-section)
 - **Role, Role card**: [2.2 Role](2.2-people.md#role); [2.2 Role card](2.2-people.md#role-card); screen: [People › Role card tab](screens/people.md#role-card-tab)
@@ -781,6 +783,7 @@ Where each default lives, by page:
   - [The default range of Tokens and cost](2.11.2-tokens-and-cost.md#the-default-range-of-tokens-and-cost)
 - 2.11.3 System health
   - [Routes are named by their template, statements by their shape](2.11.3-system-health.md#routes-are-named-by-their-template-statements-by-their-shape)
+  - [A route is slow over 500 ms](2.11.3-system-health.md#a-route-is-slow-over-500-ms)
   - [1 h is the default range](2.11.3-system-health.md#1-h-is-the-default-range)
 - 2.11.4 Pipeline heat
   - [The default range of Pipeline heat](2.11.4-pipeline-heat.md#the-default-range-of-pipeline-heat)
@@ -885,6 +888,7 @@ Where each default lives, by page:
   - [Reading width](4.1-ui-rules.md#reading-width)
   - [Picture thumbnails](4.1-ui-rules.md#picture-thumbnails)
 - Shell (screen)
+  - [How a page's data is read](screens/shell.md#how-a-pages-data-is-read): reads wait at most 500 ms for the event stream
   - [Project picker](screens/shell.md#project-picker): up to 10 Projects offered show as tiles
   - [Project picker](screens/shell.md#project-picker): past 10, at most 6 quick picks, Office-wide included
 - 5.1 Shape
@@ -901,6 +905,8 @@ Where each default lives, by page:
 - 5.1.2 Updates and restarts
   - [Updating The Office](5.1.2-updates-and-restarts.md#updating-the-office)
   - [Restarting The Office](5.1.2-updates-and-restarts.md#restarting-the-office)
+- 5.2 Stack
+  - [Which traces are kept](5.2-stack.md#which-traces-are-kept)
 - 5.3 Modules
   - [Skills is its own module](5.3-modules.md#skills-is-its-own-module)
   - [MCP servers is its own module](5.3-modules.md#mcp-servers-is-its-own-module)

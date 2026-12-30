@@ -18,6 +18,8 @@ export interface RadioListOption {
 export interface RadioListProps {
   /** The group's name for assistive technology. */
   readonly label: string;
+  /** The id of the text that explains the group, read with its name. */
+  readonly describedBy?: string;
   /** The radios' shared `name`, unique on the page. */
   readonly name: string;
   readonly options: readonly RadioListOption[];
@@ -35,6 +37,7 @@ export interface RadioListProps {
 
 export function RadioList({
   label,
+  describedBy,
   name,
   options,
   value,
@@ -48,6 +51,7 @@ export function RadioList({
       className={columns ? "radio-list columns" : "radio-list"}
       role="radiogroup"
       aria-label={label}
+      aria-describedby={describedBy}
     >
       {options.map((option) => {
         const picked = option.value === value;

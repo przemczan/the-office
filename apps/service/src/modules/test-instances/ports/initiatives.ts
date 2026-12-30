@@ -14,6 +14,9 @@ export abstract class Initiatives {
   /** The Initiative; undefined when there is none by that id. */
   abstract find(id: string): Promise<InitiativeForTestInstances | undefined>;
 
+  /** Those of the Initiatives there are, by their ids, from one read, in no particular order. */
+  abstract findAll(ids: readonly string[]): Promise<readonly InitiativeForTestInstances[]>;
+
   /** The active Initiative whose branch in the Project is `branch`; undefined when there is none. */
   abstract activeInitiativeOnBranch(
     projectId: string,

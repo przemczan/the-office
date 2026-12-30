@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { externalCallsForTests } from "../../../platform/external-calls/external-calls.fixtures.js";
@@ -124,5 +124,53 @@ describe("GitHubAccess", () => {
     expect(second).toBe(first);
     expect(first).not.toBe(before.accessToken);
     expect(repositories.map((repository) => repository.fullName)).toEqual(["office-user/notes"]);
+  });
+});
+
+describe("GitHubAccess for one round of a watch", () => {
+  it("reads the sign-in once, a sign-out counting from the next round", async () => {
+    await signInWithGitHub();
+    const token = keptTokens().accessToken;
+    const read = vi.spyOn(signIns, "read");
+    const round = access.forRound();
+
+    expect([await round.userToken(), await round.userToken()]).toEqual([token, token]);
+    expect([await round.isSignedIn(), await round.signedInLogin()]).toEqual([true, "office-user"]);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await signIn.signOut();
+    expect(await access.userToken()).toBeUndefined();
+    expect(await round.userToken()).toBe(token);
+    const next = access.forRound();
+    read.mockClear();
+    expect([await next.userToken(), await next.userToken()]).toEqual([undefined, undefined]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes the new token once the one it read is about to expire, whoever refreshed it", async () => {
+    await signInWithGitHub();
+    const round = access.forRound();
+    const expiring = keptTokens();
+    await round.userToken();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime((expiring.accessTokenExpiresAt?.getTime() ?? 0) - 5 * MINUTE_MS);
+      const renewed = await access.userToken();
+
+      expect(renewed).not.toBe(expiring.accessToken);
+      expect(await round.userToken()).toBe(renewed);
+      expect(refreshes()).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("tries again after a read that failed", async () => {
+    await signInWithGitHub();
+    const round = access.forRound();
+    vi.spyOn(signIns, "read").mockRejectedValueOnce(new Error("The database is away."));
+
+    await expect(round.userToken()).rejects.toThrow("The database is away.");
+    expect(await round.userToken()).toBe(keptTokens().accessToken);
   });
 });

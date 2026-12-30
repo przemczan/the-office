@@ -11,6 +11,7 @@ import { NodeSDK } from "@opentelemetry/sdk-node";
 import { BatchSpanProcessor } from "@opentelemetry/sdk-trace";
 import { TOOL_PAGES_PATH } from "@the-office/contracts";
 import { createAddHookMessageChannel } from "import-in-the-middle";
+import { requestTracesSampler } from "./request-traces-sampler.js";
 import { rememberTelemetryInEffect } from "./telemetry-in-effect.js";
 import type { TelemetryInEffect } from "./telemetry-settings.js";
 
@@ -33,6 +34,7 @@ const STOPPED: StartedTelemetry = { shutdown: () => Promise.resolve() };
  * Starts OpenTelemetry with OTLP export of traces, metrics and logs as `inEffect` says: nothing at
  * all when it is off; to the endpoint, headers and timeout of the setting; or, when the environment
  * sets it, as the standard OTEL_EXPORTER_OTLP_* variables say, which the exporters read themselves.
+ * Traces alone are sampled, by `requestTraces`, or by the SDK itself as OTEL_TRACES_SAMPLER says.
  * Call it before the service's modules are imported: the instrumentations patch the HTTP server,
  * Express and pg as they load.
  */
@@ -55,6 +57,7 @@ export async function startTelemetry(inEffect: TelemetryInEffect): Promise<Start
 
   const sdk = new NodeSDK({
     serviceName: SERVICE_NAME,
+    ...(inEffect.requestTraces && { sampler: requestTracesSampler(inEffect.requestTraces) }),
     spanProcessors: [
       new BatchSpanProcessor({
         exporter: new OTLPTraceExporter({ ...target("traces"), timeoutMillis: exportTimeout }),

@@ -68,10 +68,9 @@ export class TestBuildRetention {
       if (!builtLongAgo(build, now)) continue;
       if (await this.remove(build, FILES_REMOVED_AFTER_BUILT)) removed += 1;
     }
-    for (const initiativeId of new Set(builds.flatMap((build) => build.initiativeId ?? []))) {
-      const initiative = await this.initiatives.find(initiativeId);
-      if (initiative === undefined) continue;
-      const { state, endedAt } = initiative;
+    const linked = [...new Set(builds.flatMap((build) => build.initiativeId ?? []))];
+    const initiatives = linked.length === 0 ? [] : await this.initiatives.findAll(linked);
+    for (const { id: initiativeId, state, endedAt } of initiatives) {
       if (state !== "done" && state !== "dropped") continue;
       if (!initiativeEndedLongAgo(endedAt, now)) continue;
       for (const build of builds.filter((each) => each.initiativeId === initiativeId)) {

@@ -284,7 +284,14 @@ function withNothing(): Answers {
 
 async function shown(answers: Answers, project: Project = PROJECT): Promise<HTMLElement> {
   stubService(answers);
-  const { page } = await openPage("/", { "/": () => <ProjectOverview project={project} /> });
+  // In the Project page's pane, whose width says how many lanes there are.
+  const { page } = await openPage("/", {
+    "/": () => (
+      <div className="project-page">
+        <ProjectOverview project={project} />
+      </div>
+    ),
+  });
   await until(() => expect(page.querySelector('[aria-busy="true"]')).toBeNull());
   return page;
 }
@@ -312,6 +319,11 @@ function hrefOf(scope: HTMLElement, text: string): string | null {
   return link.getAttribute("href");
 }
 
+/** Every read sent, by path, as often as it was. */
+function readsSent(): string[] {
+  return vi.mocked(fetch).mock.calls.map(([input]) => String(input));
+}
+
 // jsdom has no layout, so the Publish a branch window's lists never resize.
 globalThis.ResizeObserver ??= class {
   observe(): void {}
@@ -325,7 +337,18 @@ describe("a Project's Overview", () => {
     vi.setSystemTime(NOW);
   });
 
+  it("reads each thing once as a pane with room for three lanes opens", async () => {
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1200);
+    const page = await shown(withData());
+
+    expect(page.querySelectorAll(".project-overview-lane")).toHaveLength(3);
+    expect(readsSent().toSorted()).toEqual([...new Set(readsSent())].toSorted());
+    const cancelled = vi.mocked(fetch).mock.calls.filter(([, init]) => init?.signal?.aborted);
+    expect(cancelled).toEqual([]);
+  });
+
   afterEach(() => {
+    vi.restoreAllMocks();
     closePage();
     vi.useRealTimers();
   });

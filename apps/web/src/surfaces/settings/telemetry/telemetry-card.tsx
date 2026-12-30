@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BUNDLED_GRAFANA_ENDPOINT,
+  DEFAULT_REQUEST_TRACES,
+  REQUEST_TRACES_KEPT,
   type BundledGrafanaStatus,
   type GrafanaCheckAnswer,
   type GrafanaDataSourceKind,
   type OwnGrafana,
+  type RequestTraces,
   type RunningTelemetry,
   type SavedTelemetryChoice,
   type TelemetryChoice,
@@ -58,10 +61,16 @@ const KIND_OPTIONS: readonly RadioListOption[] = [
   { value: "own-endpoint", label: "Your own endpoint, over OTLP/HTTP" },
 ];
 
+const REQUEST_TRACES_OPTIONS: readonly (RadioListOption & { readonly value: RequestTraces })[] = [
+  { value: "few", label: `${REQUEST_TRACES_KEPT * 100} %, enough for everyday use` },
+  { value: "all", label: "All, while you look into something slow" },
+];
+
 /**
  * Where The Office exports its traces, metrics and logs: off, the bundled Grafana or the user's
  * own OTLP endpoint with its headers. A saved header's value never comes back: its row shows the
- * name, and an empty value keeps it. Read-only while the environment's OTEL_ variables set
+ * name, and an empty value keeps it. With either place, how many of the page requests' traces are
+ * kept is picked too. Read-only while the environment's OTEL_ variables set
  * telemetry. With Bundled Grafana saved, the bundled Grafana's state shows under the choice, read
  * again every few seconds while it starts. While what is saved isn't running yet, Restart The Office
  * applies it. Settings › Telemetry and the First-run setup's Telemetry step both show it.
@@ -137,6 +146,9 @@ function TelemetryForm({
   const { saved } = settings;
   const ownSaved = saved.kind === "own-endpoint" ? saved : undefined;
   const [kind, setKind] = useState<Kind>(saved.kind);
+  const [requestTraces, setRequestTraces] = useState<RequestTraces>(
+    saved.kind === "off" ? DEFAULT_REQUEST_TRACES : saved.requestTraces,
+  );
   const [endpoint, setEndpoint] = useState(ownSaved?.endpoint ?? "");
   const [timeout, setTimeoutText] = useState(
     ownSaved?.timeoutMilliseconds === undefined ? "" : String(ownSaved.timeoutMilliseconds),
@@ -152,7 +164,7 @@ function TelemetryForm({
   const saving = useMutation({
     mutationFn: () =>
       saveTelemetry(
-        choiceOf(kind, endpoint, headers, timeout, {
+        choiceOf(kind, requestTraces, endpoint, headers, timeout, {
           readAddress,
           readToken,
           saved: ownSaved?.grafana !== undefined,
@@ -165,7 +177,7 @@ function TelemetryForm({
       onSaved(answer);
     },
   });
-  // Remove: the saved own endpoint as it is (its headers kept), with no Grafana.
+  // Remove: the saved own endpoint as it is (its headers and request traces kept), with no Grafana.
   const removing = useMutation({
     mutationFn: () =>
       saveTelemetry({
@@ -207,6 +219,9 @@ function TelemetryForm({
       />
       {saved.kind === "bundled-grafana" && settings.bundledGrafana.state !== "not-wanted" && (
         <BundledGrafanaState status={settings.bundledGrafana} />
+      )}
+      {kind === "bundled-grafana" && (
+        <RequestTracesChoice value={requestTraces} onChange={setRequestTraces} />
       )}
       {kind === "own-endpoint" && (
         <div className="telemetry-endpoint">
@@ -279,6 +294,7 @@ function TelemetryForm({
             value={timeout}
             onChange={(event) => setTimeoutText(event.target.value)}
           />
+          <RequestTracesChoice value={requestTraces} onChange={setRequestTraces} />
           <StatsGroup
             readAddress={readAddress}
             readToken={readToken}
@@ -314,6 +330,33 @@ function TelemetryForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** How many of the page requests' traces are kept, wherever telemetry goes. */
+function RequestTracesChoice({
+  value,
+  onChange,
+}: {
+  readonly value: RequestTraces;
+  readonly onChange: (value: RequestTraces) => void;
+}): ReactNode {
+  const id = useId();
+  return (
+    <div className="telemetry-request-traces">
+      <span className="telemetry-subtitle">Request traces</span>
+      <RadioList
+        label="Request traces"
+        describedBy={`${id}-help`}
+        name={`request-traces-${id}`}
+        options={REQUEST_TRACES_OPTIONS}
+        value={value}
+        onChange={(picked) => onChange(picked as RequestTraces)}
+      />
+      <p id={`${id}-help`} className="telemetry-note">
+        Every Task's trace is always kept. Applies the next time The Office starts.
+      </p>
+    </div>
   );
 }
 
@@ -573,6 +616,12 @@ function savedToast(answer: TelemetrySettings): string {
   if (answer.saved.kind !== "bundled-grafana") {
     return "Telemetry was saved: it applies the next time The Office starts.";
   }
+  // The Office exports to it already, so only the request traces wait for the next start.
+  const exporting =
+    answer.running.kind === "exporting" && answer.running.endpoint === BUNDLED_GRAFANA_ENDPOINT;
+  if (answer.appliesAtNextStart && exporting) {
+    return "Telemetry was saved: it applies the next time The Office starts.";
+  }
   return answer.appliesAtNextStart
     ? "Telemetry was saved: the bundled Grafana is starting, and The Office exports to it from its next start."
     : "Telemetry was saved: the bundled Grafana is starting.";
@@ -601,15 +650,18 @@ interface GrafanaFields {
  */
 function choiceOf(
   kind: Kind,
+  requestTraces: RequestTraces,
   endpoint: string,
   headers: readonly HeaderRow[],
   timeout: string,
   grafana: GrafanaFields,
 ): TelemetryChoice {
-  if (kind !== "own-endpoint") return { kind };
+  if (kind === "off") return { kind };
+  if (kind === "bundled-grafana") return { kind, requestTraces };
   const milliseconds = timeout.trim() === "" ? undefined : Number(timeout.trim());
   return {
     kind,
+    requestTraces,
     endpoint: endpoint.trim(),
     headers: headers
       .filter((row) => row.name.trim() !== "" || row.value !== "")

@@ -18,6 +18,7 @@
 - No secret reaches a log or event: `GitHubRestApi` parses only what is kept, and a failure names GitHub's status, never its body (except a pull request's 422 messages and a refused merge's or close's message). Secrets and tokens are never in an HTTP answer or URL.
 - GitHub refuses token requests with HTTP 200 and an `error`, and answers form-encoded without `Accept: application/json`.
 - Every token read and sign-in change runs one at a time on `SignInChanges` (each refresh ends both tokens); a waiter re-reads kept tokens rather than refreshing again.
+- `GitHubAccess.forRound` holds the sign-in in memory for one round of a watch only (`GitHubAccessOfRound`); everything else reads it each time.
 - Continue with GitHub revokes its token at once, one by one, never `/grant` (it would end the git identity's token for the same user); it never touches `github_sign_in`.
 - Registering the App again ends the sign-in. Callback URLs come from the address the request reached; any mismatch goes to the App's first callback URL (Sign in with GitHub's), worded there.
 - `Link` pages are followed only on the API's own origin; calls time out after 30 s.
@@ -109,7 +110,7 @@ GitHubAccess, GitHubIdentities, IdentityAuthorization, IdentityReturn, GitHubPul
 ### application/
 
 - `app-registration.ts`: ManifestForm, AppRegistration
-- `github-access.ts`: GitHubAccess, failedAccess
+- `github-access.ts`: SignedInAccess, GitHubAccess, failedAccess
 - `github-identities.ts`: IdentityAuthorization, IdentityReturn, GitHubIdentities
 - `github-issues.ts`: IssueOnGitHub, IssueStateOnGitHub, FoundIssueOnGitHub, OpenIssuesOnGitHub, GitHubIssues, IssueCloseReason
 - `github-permissions.ts`: LackedPermissions, GitHubPermissions

@@ -17,6 +17,7 @@
 
 - A signed-in device and a pending sign-in are never called a session, in code, API or database.
 - `UserRepository.find` answers removed users too; everything that signs in or lists goes through `findByEmail`, `listActive` or a `removedAt` check. Removal deletes devices in its own transaction; `SignedInDeviceRepository.add` holds the user `FOR SHARE`.
+- Every request's sign-in is one joined query (`SignedInDevices.signedInOf`), never kept in memory: another process (`npm run set-password`) signs devices out with no event here.
 - The sign-in controllers are `@OpenWithoutSignIn()`; `SignInStarts` limits provider and passkey starts per client address (20 at once): a test starting more from one address gets 429.
 - A user is found from a provider only by (provider, subject), never email or login. A new OpenID Connect issuer removes the old issuer's links.
 - Secrets (Google, OpenID Connect) are never answered; an empty secret keeps the saved one; events never carry the secret.
@@ -286,5 +287,5 @@ GitHubIdentityProvider, GoogleIdentityProvider, OpenIdConnectIdentityProvider, C
 - `pending-ceremonies.ts`: PendingCeremonies
 - `pending-sign-in-repository.ts`: PendingSignInRepository
 - `second-steps.ts`: SecondStep, SecondSteps
-- `signed-in-device-repository.ts`: SignedInDeviceRepository
+- `signed-in-device-repository.ts`: DeviceWithUserName, SignedInDeviceRepository
 - `user-repository.ts`: RemovedUser, UserRepository

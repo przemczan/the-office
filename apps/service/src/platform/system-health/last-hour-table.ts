@@ -11,11 +11,14 @@ export interface LastHourFigures {
   readonly totalMs: number;
   /** How many of them were recorded as failed. */
   readonly failed: number;
+  /** The database queries they made, together. */
+  readonly queries: number;
 }
 
 interface Minute {
   readonly durations: DurationHistogram;
   failed: number;
+  queries: number;
 }
 
 interface Row<Label> {
@@ -41,7 +44,13 @@ export class LastHourTable<Label> {
   }
 
   /** Records a duration under `key`, `label` naming a new row; answers the row's label as kept. */
-  record(key: string, label: Label, durationMs: number, atMs: number, failed = false): Label {
+  record(
+    key: string,
+    label: Label,
+    durationMs: number,
+    atMs: number,
+    { failed = false, queries = 0 }: { readonly failed?: boolean; readonly queries?: number } = {},
+  ): Label {
     let row = this.rows.get(key);
     if (row === undefined) {
       if (this.rows.size >= this.keptRows) this.dropLeastSeen();
@@ -51,11 +60,12 @@ export class LastHourTable<Label> {
     const minuteNumber = Math.floor(atMs / MINUTE_MS);
     let minute = row.minutes.get(minuteNumber);
     if (minute === undefined) {
-      minute = { durations: new DurationHistogram(), failed: 0 };
+      minute = { durations: new DurationHistogram(), failed: 0, queries: 0 };
       row.minutes.set(minuteNumber, minute);
     }
     minute.durations.add(durationMs);
     if (failed) minute.failed += 1;
+    minute.queries += queries;
     row.seen += 1;
     return row.label;
   }
@@ -79,9 +89,11 @@ export class LastHourTable<Label> {
     const figures = [...this.rows.values()].map(({ label, minutes }) => {
       const hour = new DurationHistogram();
       let failed = 0;
+      let queries = 0;
       for (const minute of minutes.values()) {
         hour.merge(minute.durations);
         failed += minute.failed;
+        queries += minute.queries;
       }
       return {
         label,
@@ -90,6 +102,7 @@ export class LastHourTable<Label> {
         maxMs: hour.max,
         totalMs: hour.sumMs,
         failed,
+        queries,
       };
     });
     return figures.toSorted((a, b) => b.totalMs - a.totalMs);

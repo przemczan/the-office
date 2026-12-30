@@ -42,18 +42,21 @@ export class ChatThreadDeletions {
   }
 
   private async checked(roleKey: string, threadIds: readonly string[]): Promise<readonly Thread[]> {
-    const found = await Promise.all(threadIds.map((id) => this.repository.find(id)));
+    const found = new Map(
+      (await this.repository.findAll(threadIds)).map((thread) => [thread.id, thread]),
+    );
     const problems: string[] = [];
     const threads: Thread[] = [];
-    found.forEach((thread, index) => {
+    for (const id of threadIds) {
+      const thread = found.get(id);
       if (!thread) {
-        problems.push(`Thread ${threadIds[index]} doesn't exist, or was deleted already.`);
+        problems.push(`Thread ${id} doesn't exist, or was deleted already.`);
       } else if (thread.home.kind !== "chat" || thread.home.roleKey !== roleKey) {
         problems.push(`${nameOf(thread)} isn't in this person's chat, so it can't be deleted.`);
       } else {
         threads.push(thread);
       }
-    });
+    }
     const locks = await this.chatActivity.deletionLocksOf(threads);
     for (const thread of threads) {
       const lock = locks.get(thread.id);

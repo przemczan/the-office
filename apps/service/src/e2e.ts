@@ -83,6 +83,7 @@ const e2eSystemHealthSchema = z
       slowest: z.array(
         z.object({
           route: z.object({ method: z.string(), template: z.string() }).nullable(),
+          queriesPerRequest: z.number().nullable().default(null),
           ...e2eSlowestSchema,
         }),
       ),

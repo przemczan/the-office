@@ -11,7 +11,10 @@ import {
 } from "../domain/signed-in-device.js";
 import { SignedIn, SignedOut } from "../domain/user-events.js";
 import { SignedInDeviceNotFound, UserIdNotFound } from "../domain/user-refused.js";
-import { SignedInDeviceRepository } from "../ports/signed-in-device-repository.js";
+import {
+  SignedInDeviceRepository,
+  type DeviceWithUserName,
+} from "../ports/signed-in-device-repository.js";
 import { newSignInToken, tokenHashOf } from "./sign-in-tokens.js";
 
 /** A device just signed in, with the token its cookie carries; the token is kept nowhere else. */
@@ -42,15 +45,19 @@ export class SignedInDevices {
     return { token, device };
   }
 
-  /** The device a token signs in, while it is signed in; its use is written now and then. */
-  async signedInOf(token: string): Promise<SignedInDevice | undefined> {
-    const device = await this.devices.findByTokenHash(tokenHashOf(token));
+  /**
+   * The device a token signs in, with its user's name, while it is signed in and its user isn't
+   * removed; its use is written now and then. Read afresh each time, never kept in memory: a device
+   * signed out, by the host command too, is refused at its next request.
+   */
+  async signedInOf(token: string): Promise<DeviceWithUserName | undefined> {
+    const found = await this.devices.findByTokenHash(tokenHashOf(token));
     const now = this.schedule.now();
-    if (device === undefined || !isSignedIn(device, now)) return undefined;
-    const seen = seenAt(device, now);
-    if (seen === undefined) return device;
+    if (found === undefined || !isSignedIn(found.device, now)) return undefined;
+    const seen = seenAt(found.device, now);
+    if (seen === undefined) return found;
     await this.devices.saveLastSeen(seen);
-    return seen;
+    return { ...found, device: seen };
   }
 
   /** Of these devices, the ones no longer signed in: signed out or expired. */

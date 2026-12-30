@@ -118,6 +118,15 @@ export abstract class CodeHost {
    */
   abstract readonly signInWords: string;
 
+  /**
+   * This host for one round of a watch, which reads who is signed in once rather than for each
+   * Project: a sign-in or sign-out during the round counts from the next. The host itself when it
+   * has nothing to read once. Never kept past the round, and never for what a user asks.
+   */
+  forRound(): CodeHost {
+    return this;
+  }
+
   /** Whether this host holds the repository at `remoteUrl`, without asking it. */
   abstract reaches(remoteUrl: string): boolean;
 

@@ -1,8 +1,8 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import { repositoryOnGitHubOf, type RepositoryOnGitHub } from "../domain/pull-request.js";
 import { GitHubApi, type IssueCloseReason, type IssueOnGitHubApi } from "../ports/github-api.js";
-import { failedAccess, GitHubAccess } from "./github-access.js";
+import { failedAccess, GitHubAccess, type SignedInAccess } from "./github-access.js";
 import { GitHubUrls } from "./github-urls.js";
 
 /** An issue on GitHub, never a pull request. */
@@ -48,9 +48,14 @@ export type { IssueCloseReason };
 export class GitHubIssues {
   constructor(
     private readonly api: GitHubApi,
-    private readonly access: GitHubAccess,
+    @Inject(GitHubAccess) private readonly access: SignedInAccess,
     private readonly urls: GitHubUrls,
   ) {}
+
+  /** These issues asked for with `access`, the sign-in for one round of a watch. */
+  forRound(access: SignedInAccess): GitHubIssues {
+    return new GitHubIssues(this.api, access, this.urls);
+  }
 
   /** Whether the remote is a repository on GitHub's website, asking no one. */
   reaches(remoteUrl: string): boolean {

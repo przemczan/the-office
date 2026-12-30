@@ -8,6 +8,8 @@ import {
   fireAlarmSchema,
   historySchema,
   queueSchema,
+  readinessSchema,
+  taskReadinessListSchema,
   ideaSchema,
   initiativeSchema,
   startAnswerSchema,
@@ -47,6 +49,8 @@ import {
   signedInAs,
 } from "../../../../platform/http/signed-in-requests.fixtures.js";
 import { Schedule } from "../../../../platform/schedule/schedule.js";
+import { SystemHealthRecorder } from "../../../../platform/system-health/system-health-recorder.js";
+import { queriesOfRequest } from "../../../../platform/system-health/system-health.fixtures.js";
 import type { ManualSchedule } from "../../../../platform/schedule/schedule.fixtures.js";
 import {
   FireAlarmRepositoryForTests,
@@ -224,6 +228,71 @@ async function archiveDropped(title: string): Promise<Task> {
   await sendJson(work, "POST", `/tasks/${task.id}/archive`);
   return task;
 }
+
+function queriesOf(path: string): Promise<number> {
+  return queriesOfRequest(work.app.get(SystemHealthRecorder), "GET", `/api${path}`, async () => {
+    expect((await fetch(`${work.url}/api${path}`)).status).toBe(200);
+  });
+}
+
+async function initiativesWithATask(count: number): Promise<void> {
+  for (let made = 0; made < count; made += 1) {
+    await addTask(await shape(await capture()), projectId);
+  }
+}
+
+describe("reads that must not grow with what they list", () => {
+  it(
+    "GET /api/tasks makes the same number of queries with 3 and with 30 Initiatives",
+    async () => {
+      await initiativesWithATask(3);
+      const withThree = await queriesOf("/tasks");
+      await initiativesWithATask(27);
+
+      expect(await queriesOf("/tasks")).toBe(withThree);
+      expect(withThree).toBeGreaterThan(0);
+    },
+    MANY_REQUESTS_TEST_MS,
+  );
+
+  it("GET /api/tasks/readiness makes the same number of queries with 1 and with 12 Tasks", async () => {
+    await create();
+    const withOne = await queriesOf("/tasks/readiness");
+    for (let made = 0; made < 11; made += 1) await create();
+
+    expect(await queriesOf("/tasks/readiness")).toBe(withOne);
+    expect(withOne).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /api/tasks/readiness", () => {
+  it("answers each Task in Planning or Backlog on the board as its own checklist does", async () => {
+    const backlog = await create();
+    const planning = await proposedTask();
+    const ready = await readyTask();
+    const dropped = await create();
+    await sendJson(work, "POST", `/tasks/${dropped.id}/drop`);
+    work.app.get(TaskDecisionsForTests).open.set(planning.id, 2);
+
+    const response = await fetch(`${work.url}/api/tasks/readiness`);
+
+    const list = taskReadinessListSchema.parse(await response.json());
+    for (const { id } of [backlog, planning]) {
+      const own = readinessSchema.parse(
+        await (await fetch(`${work.url}/api/tasks/${id}/readiness`)).json(),
+      );
+      expect(list.find(({ taskId }) => taskId === id)).toEqual({ taskId: id, ...own });
+    }
+    expect(
+      list
+        .find(({ taskId }) => taskId === planning.id)
+        ?.lines.find(({ part }) => part === "decisions")?.problems,
+    ).toEqual(["Answer the 2 open Decisions before the Task can be Ready."]);
+    const listed = list.map(({ taskId }) => taskId);
+    expect(listed).not.toContain(ready.id);
+    expect(listed).not.toContain(dropped.id);
+  });
+});
 
 describe("GET /api/tasks/archived", () => {
   it("answers only archived Tasks matching the search, the one that ended last on top", async () => {

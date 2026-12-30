@@ -22,6 +22,11 @@ import { afterCursor, newestFirst } from "../../../../platform/database/page-sql
 import { retriedTransaction } from "../../../../platform/database/retried-transaction.js";
 import type { DoneTaskEstimate } from "../../domain/done-task-estimate.js";
 import type { DomainEvent } from "../../../../platform/events/domain-event.js";
+import type {
+  InitiativePublishingTask,
+  InitiativeTaskCount,
+  InitiativeTaskId,
+} from "../../domain/initiative-task-counts.js";
 import type { Neighbours } from "../../domain/manual-order.js";
 import {
   WAITS_ON_YOU_IN_ITS_STATE,
@@ -39,7 +44,7 @@ import type { ArchivedTasksPage, ArchivedTasksSearch } from "../../domain/task-a
 import type { TaskChange } from "../../domain/task-changes.js";
 import type { DependencyChanges } from "../../domain/task-dependencies.js";
 import type { TaskCreated, TaskReordered } from "../../domain/task-events.js";
-import { STARTED_STATES } from "../../domain/task-states.js";
+import { STARTED_STATES, type ReadinessParts } from "../../domain/task-states.js";
 import {
   TaskRepository,
   type NeighbourIds,
@@ -61,6 +66,7 @@ import {
   holdManualOrder,
   holdStarts,
   insertTask,
+  isAnyUuid,
   saveTask,
   stateChangesOf,
   takenOrders,
@@ -70,6 +76,16 @@ import {
   toTaskSummary,
 } from "./work-rows.js";
 import { changeEveryDependencyCheckingWaits } from "./wait-rows.js";
+
+/** A Task's state as `taskStateOf` reads it from its row, for a query that groups by it. */
+const STATE = sql<TaskState>`case when ${tasks.state} = 'paused' and ${tasks.parkedAt} is not null then 'parked' else ${tasks.state} end`;
+
+/** When a Task was added, to the millisecond a Date holds, so Tasks order here as they do in code. */
+const ADDED_AT = sql`date_trunc('milliseconds', ${tasks.createdAt})`;
+
+/** Every character `String.trim` takes off, as a blank Plan is judged. */
+const BLANKS =
+  "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
 
 @Injectable()
 export class PostgresTaskRepository extends TaskRepository {
@@ -169,17 +185,83 @@ export class PostgresTaskRepository extends TaskRepository {
     return this.summariesWhere(eq(tasks.projectId, projectId));
   }
 
-  inInitiatives(initiativeIds?: readonly string[]): Promise<readonly Task[]> {
-    if (initiativeIds === undefined) {
-      return readOnce(readKey("tasks.inInitiatives"), () =>
-        this.tasksWhere(isNotNull(tasks.initiativeId)),
-      );
-    }
+  inInitiatives(initiativeIds: readonly string[]): Promise<readonly Task[]> {
     const rowIds = [...new Set(initiativeIds.filter(canBeRowId))].toSorted();
     if (rowIds.length === 0) return Promise.resolve([]);
     return readOnce(readKey("tasks.inInitiatives", rowIds), () =>
       this.tasksWhere(inArray(tasks.initiativeId, rowIds)),
     );
+  }
+
+  async countedByInitiative(
+    initiativeIds?: readonly string[],
+  ): Promise<readonly InitiativeTaskCount[]> {
+    const rowIds = initiativeIds && [...new Set(initiativeIds.filter(canBeRowId))].toSorted();
+    if (rowIds?.length === 0) return [];
+    return readOnce(readKey("tasks.countedByInitiative", rowIds), async () => {
+      const rows = await this.database
+        .select({
+          initiativeId: tasks.initiativeId,
+          projectId: tasks.projectId,
+          state: STATE,
+          count: count(),
+          firstAddedAt: sql`min(${tasks.createdAt})`.mapWith(tasks.createdAt),
+        })
+        .from(tasks)
+        .where(rowIds ? isAnyUuid(tasks.initiativeId, rowIds) : isNotNull(tasks.initiativeId))
+        .groupBy(tasks.initiativeId, tasks.projectId, STATE)
+        .orderBy(
+          sql`min(${ADDED_AT})`,
+          sql`(array_agg(${tasks.id} order by ${ADDED_AT}, ${tasks.id}))[1]`,
+        );
+      return rows.flatMap(({ initiativeId, ...counted }) =>
+        initiativeId === null ? [] : [{ initiativeId, ...counted }],
+      );
+    });
+  }
+
+  async idsByInitiative(): Promise<ReadonlyMap<string, readonly InitiativeTaskId[]>> {
+    const rows = await this.database
+      .select({ id: tasks.id, projectId: tasks.projectId, initiativeId: tasks.initiativeId })
+      .from(tasks)
+      .where(isNotNull(tasks.initiativeId))
+      .orderBy(ADDED_AT, asc(tasks.id));
+    const byInitiative = new Map<string, InitiativeTaskId[]>();
+    for (const { id, projectId, initiativeId } of rows) {
+      if (initiativeId === null) continue;
+      const ofInitiative = byInitiative.get(initiativeId) ?? [];
+      ofInitiative.push({ id, projectId });
+      byInitiative.set(initiativeId, ofInitiative);
+    }
+    return byInitiative;
+  }
+
+  async publishingTasks(): Promise<readonly InitiativePublishingTask[]> {
+    const rows = await this.database
+      .select({ initiativeId: tasks.initiativeId, projectId: tasks.projectId, state: STATE })
+      .from(tasks)
+      .where(and(isNotNull(tasks.initiativeId), eq(tasks.madeFor, "publishing")));
+    return rows.flatMap(({ initiativeId, projectId, state }) =>
+      initiativeId === null ? [] : [{ initiativeId, projectId, state, madeFor: "publishing" }],
+    );
+  }
+
+  async readinessPartsIn(
+    states: readonly TaskState[],
+  ): Promise<ReadonlyMap<string, ReadinessParts>> {
+    const rows = await this.database
+      .select({
+        id: tasks.id,
+        hasPlan: sql<boolean>`btrim(${tasks.plan}, ${BLANKS}) <> ''`,
+        planConfirmed: tasks.planConfirmed,
+        hasDefinitionOfDone: sql<boolean>`cardinality(${tasks.definitionOfDone}) > 0`,
+        definitionOfDoneConfirmed: tasks.definitionOfDoneConfirmed,
+        pipelineChosen: sql<boolean>`${tasks.pipelineId} is not null`,
+        pipelineProposed: sql<boolean>`${tasks.proposedPipeline} is not null`,
+      })
+      .from(tasks)
+      .where(and(isNull(tasks.archivedAt), inTaskStates(states)));
+    return new Map(rows.map(({ id, ...parts }) => [id, parts]));
   }
 
   async onPipelines(pipelineIds: readonly string[]): Promise<readonly TaskSummary[]> {

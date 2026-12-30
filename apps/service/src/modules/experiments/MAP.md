@@ -221,7 +221,7 @@ ExperimentsModule, ExperimentsModuleOptions, ExperimentCameOut, RunOutputs, Runn
 - `experiment-agents.ts`: AgentRequest, AgentTurn, AgentAtWork, ExperimentAgents
 - `experiment-checkouts.ts`: VersionChanges, VersionSinceStart, FitOnBase, ExperimentCheckouts
 - `experiment-fire-alarm.ts`: ExperimentFireAlarm
-- `experiment-people.ts`: ExperimentPeople
+- `experiment-people.ts`: ChosenStaff, StaffingReader, ExperimentPeople
 - `experiment-projects.ts`: ExperimentProjects
 - `experiment-repository.ts`: KeptExperiment, ExperimentRepository
 - `experiment-room.ts`: ExperimentRoom

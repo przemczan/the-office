@@ -15,11 +15,13 @@ const EXPORTING_TO_BUNDLED: TelemetryInEffect = {
   endpoint: "http://127.0.0.1:4318",
   headers: [],
   timeoutMilliseconds: 2_000,
+  requestTraces: "few",
 };
 const SET_BY_ENVIRONMENT: TelemetryInEffect = {
   kind: "environment",
   endpoint: "http://collector:4318",
   timeoutMilliseconds: 2_000,
+  requestTraces: "few",
 };
 const ENVIRONMENT_OFF: TelemetryInEffect = { kind: "off", setByEnvironment: true };
 

@@ -100,8 +100,8 @@ export function engineCallRecord(
 
 /**
  * One span per engine call, a turn, from when it begins (a message reaching an idle session, or a
- * turn ending with messages left to take) to its end, with its tokens and estimated cost, and one
- * `office.engine.call` record per call that ends with a turn.
+ * turn ending with messages left to take) to its end, with its tokens and estimated cost, its trace
+ * always kept, and one `office.engine.call` record per call that ends with a turn.
  */
 export class EngineCallSpans {
   /** Messages sent and not yet taken by a turn. */
@@ -172,7 +172,7 @@ export class EngineCallSpans {
     this.open = call;
     this.endBusy = this.countBusy();
     this.telemetry
-      .inSpan(ENGINE_CALL, this.spanAttributes, async (span) => {
+      .inKeptSpan(ENGINE_CALL, this.spanAttributes, async (span) => {
         const ended = await call.ended;
         if (ended === undefined) return;
         span.setAttribute("office.engine.outcome", ended.turn.outcome);

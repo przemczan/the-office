@@ -55,6 +55,30 @@ describe("PostgresCiFailureRepository", () => {
     expect(await repository.record(aFailure(1, { attempt: 2 }), standingWith(2))).toBe(true);
   });
 
+  it("reads the failures of several Projects' runs, none of a run asked of another Project", async () => {
+    const own = aFailure(1);
+    const others = aFailure(1, { projectId: `other-${randomUUID()}` });
+    await repository.record(own, standingWith(1));
+    await repository.record(others, standingWith(1));
+
+    const ofBoth = await repository.ofRunsInProjects(
+      new Map([
+        [projectId, [own.runId]],
+        [others.projectId, [others.runId]],
+      ]),
+    );
+    const ofOne = await repository.ofRunsInProjects(
+      new Map([
+        [projectId, [own.runId]],
+        [others.projectId, []],
+      ]),
+    );
+
+    expect(ofBoth.map(({ id }) => id).toSorted()).toEqual([own.id, others.id].toSorted());
+    expect(ofOne).toEqual([own]);
+    expect(await repository.ofRunsInProjects(new Map())).toEqual([]);
+  });
+
   it("gives a claim back with those that joined it, and its Task no longer counts", async () => {
     const claimed = aFailure(2);
     await repository.record(aFailure(1, { outcome: "opened" }), standingWith(1));
@@ -137,6 +161,18 @@ describe("PostgresCiFailureRepository", () => {
     expect(await repository.standingOf({ ...onBase, branchGroup: "tags" })).toEqual(
       NO_CI_WORKFLOW_STANDING,
     );
+    const { workflowId } = onBase;
+    const onTags = { projectId, workflowId, branchGroup: "tags" } as const;
+    await repository.saveStanding(onTags, NO_CI_WORKFLOW_STANDING);
+    const kept = await repository.standingsOf(projectId);
+    expect(kept).toHaveLength(2);
+    expect(kept).toEqual(
+      expect.arrayContaining([
+        { workflow: { projectId, workflowId, branchGroup: onBase.branchGroup }, standing },
+        { workflow: onTags, standing: NO_CI_WORKFLOW_STANDING },
+      ]),
+    );
+    expect(await repository.standingsOf(`${projectId}-other`)).toEqual([]);
 
     await repository.saveStanding(onBase, NO_CI_WORKFLOW_STANDING);
     expect(await repository.standingOf(onBase)).toEqual(NO_CI_WORKFLOW_STANDING);

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeGitHub, signedInWithGitHubForTests } from "../../github/index.fixtures.js";
 import { REAL_GIT_TEST } from "../adapters/git/temporary-repository.fixtures.js";
 import { CiRunTestbed, REPOSITORY } from "../ci-run-watch.fixtures.js";
@@ -17,14 +17,13 @@ const IDLE_REPOSITORY = "office/site";
 
 let github: FakeGitHub;
 let testbed: CiRunTestbed;
+let signIn: ReturnType<typeof signedInWithGitHubForTests>;
 
 beforeEach(async () => {
   github = await FakeGitHub.start();
   github.installations.install("office", [{ fullName: REPOSITORY }, { fullName: IDLE_REPOSITORY }]);
-  testbed = await CiRunTestbed.create({
-    urls: github.urls,
-    signIn: signedInWithGitHubForTests(github.issueUserToken()),
-  });
+  signIn = signedInWithGitHubForTests(github.issueUserToken());
+  testbed = await CiRunTestbed.create({ urls: github.urls, signIn });
   testbed.schedule.setTime(new Date("2026-11-19T10:00:00Z"));
 });
 
@@ -103,6 +102,23 @@ describe("the CI run watch", REAL_GIT_TEST, () => {
       runs: [expect.objectContaining({ id: 1 })],
       projects: [{ projectId: project.id, checkedAt, stale: true, problem: null }],
     });
+  });
+
+  it("reads the GitHub sign-in once a round, however many Projects it lists", async () => {
+    for (let count = 0; count < 3; count += 1) await testbed.aProject();
+    const read = vi.spyOn(signIn.useValue, "read");
+
+    await testbed.runRound();
+    expect(listReads()).toBe(3);
+    expect(read).toHaveBeenCalledTimes(1);
+
+    // Signed out since: the next round reads that, once too.
+    await testbed.signOut();
+    await testbed.schedule.advanceBy(IDLE_CI_RUNS_EVERY);
+    await testbed.runRound();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(testbed.watch.list().projects.map(({ stale }) => stale)).toEqual([true, true, true]);
+    expect(listReads()).toBe(3);
   });
 
   it("tells the web only when a Project's runs changed", async () => {

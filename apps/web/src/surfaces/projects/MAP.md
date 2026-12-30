@@ -35,6 +35,7 @@
 - Devices: a pairing's end is learned only from `project-device.changed`, never the Pair answer.
 - Android emulator: the card reads the workstation without its Project and words a gone version itself; the read for a Project says that first and hides what else is missing.
 - The Pull requests tile's Publish a branch… button opens the shell's window with the Project fixed, held by the Overview like the Run window, as crossing a breakpoint re-parents the tiles; the Branch picker lives in the shell (`shell/branch-picker/`).
+- `useLaneCount` is undefined on the first render: tiles placed by a guess would move lanes, mounting anew and sending every read twice.
 - Recent activity reads `projectQueries.settingChanges` under the Projects' key, and merges in `projectQueries.gitStateOperations` by when each started (the Git operations block's read).
 - Installed apps: opening the list, an app or its Logs posts `readings/…` with `onlyIfOld` once per app (`useReadIfOld`), its refusal silent; the tile must read nothing on a Server.
 - `readings/…` answers a run that may not have started; the newest shown is the newest that ran, so why a reading failed comes from the answer (`useNewestReading`), and Status's from `statusFailure` too.

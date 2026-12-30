@@ -199,6 +199,7 @@ describe("PostgresIdeaRepository", () => {
       new IdeaNotFound("idea-7"),
     );
     expect(await initiatives.find("initiative-7")).toBeUndefined();
+    expect(await initiatives.findAll(["initiative-7"])).toEqual([]);
   });
 });
 
@@ -214,6 +215,18 @@ describe("PostgresInitiativeRepository", () => {
     await expect(initiatives.changeTask(initiativeId, missing, () => undefined)).rejects.toThrow(
       new TaskNotFound(missing),
     );
+  });
+
+  it("reads the Initiatives asked for together, each once, leaving out those there aren't", async () => {
+    const [one, other] = [await anInitiativeId(), await anInitiativeId()];
+
+    const read = await initiatives.findAll([one, randomUUID(), other, one]);
+
+    expect(read).toHaveLength(2);
+    expect(read).toEqual(
+      expect.arrayContaining([await initiatives.find(one), await initiatives.find(other)]),
+    );
+    expect(await initiatives.findAll([])).toEqual([]);
   });
 
   it("saves an Initiative created from no Idea and reads it back", async () => {

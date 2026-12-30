@@ -8,7 +8,8 @@
 .telemetry-body,
 .telemetry-form,
 .telemetry-endpoint,
-.telemetry-headers {
+.telemetry-headers,
+.telemetry-request-traces {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

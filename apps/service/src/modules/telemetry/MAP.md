@@ -26,6 +26,7 @@
 - Grafana metric, label and data source names live only in `adapters/grafana/grafana-queries.ts`; on every pin bump run the Grafana live check (`grafana-stats-source.live.test.ts`, [testing](../../../docs/testing.md#the-grafana-live-check)) and re-record `recorded/*.json`.
 - System health histogram buckets are costly: each block reads them once (`bucketsQuery`) and takes every p95 and Max from that answer; never add a query over `_bucket` or read them over the whole range.
 - 1 h never asks Grafana; nothing of it is stored.
+- A route's queries per request are null with no series of `office.http.server.request.db.queries` (nothing counted them), never 0.
 - External calls' failed count comes from the same read as their calls, by outcome: with calls and no failed series, failed is 0; with neither, a gap. `recorded/system-health-*.json` are handmade.
 - A Files space's storage is read only by `GET /stats/system-health/files-spaces`, which the tab asks as it opens and each minute while visible; never on the 5-second Health reading, and never by a poll here.
 

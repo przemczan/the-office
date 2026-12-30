@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
@@ -47,6 +47,8 @@ let pullRequests: PullRequestRepositoryForTests;
 let schedule: ManualSchedule;
 let published: DomainEvent[];
 let project: Project;
+/** The Projects the watch looks at: `project` alone, unless a test adds more. */
+let projects: Project[];
 
 beforeEach(() => {
   host = new CiHostForTests();
@@ -81,6 +83,7 @@ function startWatch(
       ...settings,
     },
   });
+  projects = [project];
   const events = new EventBus();
   events.subscribeToEveryEvent((event) => void published.push(event));
   const tasks = new CiFailureTasks();
@@ -93,7 +96,7 @@ function startWatch(
     landedOf: async (_project: Project, taskId: string) => history.landed.get(taskId),
   } as unknown as Worktrees;
   const watch = new CiFailureWatch(
-    new OwnProjects([project]),
+    new OwnProjects(projects),
     listing as unknown as CiRunWatch,
     new CiHostOfEveryProject(host),
     failures,
@@ -632,5 +635,103 @@ describe("the watch's rounds", () => {
     startWatch({}, { testInstance: new OfficeTestInstance(true) });
 
     expect(schedule.intervalOf(CI_FAILURE_WATCH)).toBeUndefined();
+  });
+});
+
+/** Run `number`, passed. */
+function passed(number: number, fields: Partial<CiRunOnHost> = {}): CiRunOnHost {
+  return aRun(number, { status: "succeeded", ...fields });
+}
+
+/** The last run that passed of each Workflow, by number. */
+function lastPassed(): (number | undefined)[] {
+  return [...failures.standings.values()].map((standing) => standing.lastPassed?.number);
+}
+
+describe("the standings a round reads", () => {
+  let together: ReturnType<typeof vi.spyOn>;
+  let alone: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    together = vi.spyOn(failures, "standingsOf");
+    alone = vi.spyOn(failures, "standingOf");
+  });
+
+  /** How many times standings were read since last asked. */
+  function reads(): number {
+    const count = together.mock.calls.length + alone.mock.calls.length;
+    together.mockClear();
+    alone.mockClear();
+    return count;
+  }
+
+  it("are none over three Projects with nothing changed, and one Project's when its run changed", async () => {
+    const others = ["site", "docs"].map((id) => aProject({ ...project, id, name: id }));
+    projects.push(...others);
+    await round(passed(1), passed(2, { workflowId: "workflow-lint" }));
+    expect(reads()).toBe(3);
+
+    const forRound = vi.spyOn(host, "forRound");
+    await round(...listing.runs);
+    expect(reads()).toBe(0);
+    // The sign-in too: every Project shares the round's code host.
+    expect(forRound).toHaveBeenCalledTimes(1);
+
+    listing.runsOf.set("site", [passed(3)]);
+    await round(...listing.runs);
+    expect(together.mock.calls).toEqual([["site"]]);
+    expect(reads()).toBe(1);
+  });
+
+  it("are read at the first round after a start, and when a run passes on another attempt", async () => {
+    await round(aRun(1));
+    await round(aRun(1));
+    reads();
+
+    await round(passed(1, { attempt: 2 }));
+    expect(reads()).toBe(1);
+    expect([...failures.standings.values()][0]?.lastPassed).toMatchObject({ attempt: 2 });
+
+    startWatch();
+    await round(passed(1, { attempt: 2 }));
+    expect(reads()).toBe(1);
+  });
+
+  it("are read again after a round that failed to keep a pass", async () => {
+    vi.spyOn(failures, "saveStanding").mockRejectedValueOnce(new Error("The database is away."));
+
+    await round(passed(1));
+    expect(lastPassed()).toEqual([]);
+
+    await round(passed(1));
+    expect(lastPassed()).toEqual([1]);
+    reads();
+    await round(passed(1));
+    expect(reads()).toBe(0);
+  });
+
+  it("are read again once the setting is switched off and on", async () => {
+    await round(passed(1));
+    const on = project;
+    projects[0] = aProject({
+      ...on,
+      ciFailureSettings: { ...on.ciFailureSettings, createTasks: false, createTasksSince: null },
+    });
+    await round(passed(1));
+    reads();
+
+    projects[0] = on;
+    await round(passed(1));
+    expect(reads()).toBe(1);
+  });
+
+  it("are read while a claimed failure waits for its Task, though no run changed", async () => {
+    maker.opensNow = false;
+    await round(aRun(1), passed(2, { workflowId: "workflow-lint" }));
+    reads();
+
+    await round(...listing.runs);
+
+    expect(together).toHaveBeenCalledTimes(1);
   });
 });

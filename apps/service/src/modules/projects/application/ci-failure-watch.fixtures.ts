@@ -45,11 +45,17 @@ export function aRun(number: number, fields: Partial<CiRunOnHost> = {}): CiRunOn
 /** The Project's CI runs as the test lists them, in place of the CI run watch. */
 export class CiRunsForTests {
   runs: readonly CiRunOnHost[] = [];
+  /** The runs of the Projects that have others than `runs`, by Project. */
+  readonly runsOf = new Map<string, readonly CiRunOnHost[]>();
   stale = false;
 
   list(projectId: string): CiRunList {
     return {
-      runs: this.runs.map((run) => ({ ...run, projectId, taskId: null })),
+      runs: (this.runsOf.get(projectId) ?? this.runs).map((run) => ({
+        ...run,
+        projectId,
+        taskId: null,
+      })),
       projects: [{ projectId, checkedAt: SWITCHED_ON_AT, stale: this.stale, problem: null }],
     };
   }

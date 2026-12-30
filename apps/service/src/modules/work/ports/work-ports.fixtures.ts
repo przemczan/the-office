@@ -1199,6 +1199,10 @@ export class TaskDecisionsForTests extends TaskDecisions {
     return this.open.get(taskId) ?? 0;
   }
 
+  async openOnEach(taskIds: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    return new Map([...this.open].filter(([id, count]) => taskIds.includes(id) && count > 0));
+  }
+
   /** As `open`, counting those put to a person in Auto mode too. */
   async awaitingTheUsersAnswerOn(taskId: string): Promise<number> {
     return (this.open.get(taskId) ?? 0) + (this.routedInAutoMode.get(taskId) ?? 0);

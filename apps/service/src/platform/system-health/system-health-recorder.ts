@@ -67,6 +67,8 @@ export interface HealthReading {
 /** A route among the hour's slowest; `route` null is every request no route answered, "Unmatched". */
 export interface SlowestRoute {
   readonly route: { readonly method: string; readonly template: string } | null;
+  /** The database queries its requests made, on average. */
+  readonly queriesPerRequest: number;
   readonly count: number;
   readonly p95Ms: number;
   readonly maxMs: number;
@@ -123,8 +125,16 @@ export interface SystemHealthLastHour {
 /** Told each query's duration, by its operation and table, as it is recorded. */
 export type QueryListener = (operation: string, table: string, durationMs: number) => void;
 
-/** A route's request as told to a listener; `template` is null for an unmatched request. */
-export type RequestListener = (method: string, template: string | null, durationMs: number) => void;
+/**
+ * A route's request as told to a listener, with how many database queries it made; `template` is
+ * null for an unmatched request.
+ */
+export type RequestListener = (
+  method: string,
+  template: string | null,
+  durationMs: number,
+  queries: number,
+) => void;
 
 /** Told each External call as it is recorded. */
 export type ExternalCallListener = (
@@ -262,13 +272,21 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     return reading;
   }
 
-  /** Records a request's duration by its method and route template; null is "Unmatched". */
-  recordRequest(method: string, template: string | null, durationMs: number): void {
+  /**
+   * Records a request's duration and how many database queries it made, by its method and route
+   * template; null is "Unmatched".
+   */
+  recordRequest(
+    method: string,
+    template: string | null,
+    durationMs: number,
+    queries: number,
+  ): void {
     this.step.requests.add(durationMs);
     const route = template === null ? null : { method, template };
     const key = route === null ? "" : `${method} ${template}`;
-    this.routes.record(key, route, durationMs, this.schedule.now().getTime());
-    for (const listener of this.requestListeners) listener(method, template, durationMs);
+    this.routes.record(key, route, durationMs, this.schedule.now().getTime(), { queries });
+    for (const listener of this.requestListeners) listener(method, template, durationMs, queries);
   }
 
   /** Tells `listener` each request from now on; the returned function stops it. */
@@ -280,9 +298,10 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
   }
 
   /**
-   * Records a query's duration by its statement shape, and how many queries waited for one of the
-   * pool's connections as it ran. `callStack` answers the stack of the call that ran it, read only
-   * while its shape has fewer than 3 call sites and fewer than 20 stacks read.
+   * Records a query's duration, its wait for a connection included, by its statement shape, and
+   * how many queries waited for one of the pool's connections as it ran. `callStack` answers the
+   * stack of the call that ran it, read only while its shape has fewer than 3 call sites and fewer
+   * than 20 stacks read.
    */
   recordQuery(
     text: string,
@@ -316,7 +335,7 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
     this.step.externalCalls.add(durationMs);
     if (failed) this.step.failedExternalCalls += 1;
     const key = JSON.stringify([call.service, call.operation, call.project]);
-    this.externalCalls.record(key, call, durationMs, this.schedule.now().getTime(), failed);
+    this.externalCalls.record(key, call, durationMs, this.schedule.now().getTime(), { failed });
     for (const listener of this.externalCallListeners) listener(call, durationMs, failed);
   }
 
@@ -362,22 +381,27 @@ export class SystemHealthRecorder implements OnApplicationBootstrap, OnModuleDes
       queryP95Ms: queries.percentile(95),
       slowestRoutes: this.routes
         .lastHour(nowMs)
-        .map(({ label, failed: _failed, ...figures }) => ({ route: label, ...figures })),
-      slowestQueries: this.shapes
-        .lastHour(nowMs)
-        .map(({ label: { operation, table, shape, calledFrom }, failed: _failed, ...figures }) => ({
-          operation,
-          table,
-          shape,
-          calledFrom: [...calledFrom],
+        .map(({ label, failed: _failed, queries: made, ...figures }) => ({
+          route: label,
+          queriesPerRequest: made / figures.count,
           ...figures,
         })),
+      slowestQueries: this.shapes
+        .lastHour(nowMs)
+        .map(
+          ({
+            label: { operation, table, shape, calledFrom },
+            failed: _failed,
+            queries: _queries,
+            ...figures
+          }) => ({ operation, table, shape, calledFrom: [...calledFrom], ...figures }),
+        ),
       externalCalls: externalCalls.count,
       failedExternalCalls,
       externalCallP95Ms: externalCalls.percentile(95),
       slowestExternalCalls: this.externalCalls
         .lastHour(nowMs)
-        .map(({ label: { service, operation, project }, ...figures }) => ({
+        .map(({ label: { service, operation, project }, queries: _queries, ...figures }) => ({
           service,
           operation,
           project: project ?? null,

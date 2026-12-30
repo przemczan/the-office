@@ -33,6 +33,7 @@ describe("telemetrySettingsFrom", () => {
       endpoint: "http://127.0.0.1:4318",
       headers: [],
       timeoutMilliseconds: 2_000,
+      requestTraces: "few",
     });
   });
 
@@ -42,6 +43,7 @@ describe("telemetrySettingsFrom", () => {
       endpoint: OWN.endpoint,
       headers: OWN.headers,
       timeoutMilliseconds: 5_000,
+      requestTraces: "few",
     });
   });
 
@@ -55,6 +57,7 @@ describe("telemetrySettingsFrom", () => {
       endpoint: "https://otlp.example.com",
       headers: [],
       timeoutMilliseconds: 10_000,
+      requestTraces: "few",
     });
   });
 
@@ -79,11 +82,42 @@ describe("telemetrySettingsFrom", () => {
       kind: "environment",
       endpoint: "http://collector:4318",
       timeoutMilliseconds: 15_000,
+      requestTraces: "few",
     });
     expect(telemetrySettingsFrom(undefined, { OTEL_EXPORTER_OTLP_HEADERS: "a=b" })).toEqual({
       kind: "environment",
       endpoint: "http://localhost:4318",
       timeoutMilliseconds: 2_000,
+      requestTraces: "few",
+    });
+  });
+
+  it.each([{ kind: "bundled-grafana" }, OWN] as const)(
+    "keeps few of the requests' traces with $kind unless all is saved",
+    (saved) => {
+      expect(telemetrySettingsFrom(saved, {})).toMatchObject({ requestTraces: "few" });
+      expect(telemetrySettingsFrom({ ...saved, requestTraces: "all" }, {})).toMatchObject({
+        requestTraces: "all",
+      });
+    },
+  );
+
+  it("leaves the traces to OTEL_TRACES_SAMPLER beside the variables that set telemetry", () => {
+    const inEffect = telemetrySettingsFrom(OWN, {
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+      OTEL_TRACES_SAMPLER: "always_on",
+    });
+
+    expect(inEffect).toMatchObject({ kind: "environment", requestTraces: undefined });
+  });
+
+  it("takes OTEL_TRACES_SAMPLER alone as no telemetry of the environment's", () => {
+    const environment = { OTEL_TRACES_SAMPLER: "always_on" };
+
+    expect(telemetrySettingsFrom(undefined, environment).kind).toBe("off");
+    expect(telemetrySettingsFrom(OWN, environment)).toMatchObject({
+      kind: "export",
+      requestTraces: "few",
     });
   });
 
@@ -122,11 +156,45 @@ describe("sameTelemetry", () => {
     expect(sameTelemetry(exported, changed)).toBe(false);
   });
 
+  it("tells the requests' traces apart, taking a choice without them as few", () => {
+    expect(
+      sameTelemetry(exported, telemetrySettingsFrom({ ...OWN, requestTraces: "few" }, {})),
+    ).toBe(true);
+    expect(
+      sameTelemetry(exported, telemetrySettingsFrom({ ...OWN, requestTraces: "all" }, {})),
+    ).toBe(false);
+  });
+
   it("takes every off as the same", () => {
     expect(
       sameTelemetry(telemetrySettingsFrom(undefined, {}), { kind: "off", setByEnvironment: true }),
     ).toBe(true);
     expect(sameTelemetry(telemetrySettingsFrom(undefined, {}), exported)).toBe(false);
+  });
+});
+
+describe("the requests' traces of a choice", () => {
+  it("are kept as saved when left out, wherever telemetry goes, and none with off", () => {
+    const saved: TelemetryChoice = { kind: "bundled-grafana", requestTraces: "all" };
+
+    expect(choiceToSave({ kind: "bundled-grafana" }, saved).choice).toEqual(saved);
+    expect(choiceToSave(OWN, saved).choice).toMatchObject({ requestTraces: "all" });
+    expect(choiceToSave({ ...OWN, requestTraces: "few" }, saved).choice).toMatchObject({
+      requestTraces: "few",
+    });
+    expect(choiceToSave({ kind: "off" }, saved).choice).toEqual({ kind: "off" });
+    expect(choiceToSave({ kind: "bundled-grafana" }, { kind: "off" }).choice).toEqual({
+      kind: "bundled-grafana",
+    });
+  });
+
+  it("show as few for a choice saved without them", () => {
+    expect(savedChoiceOf({ kind: "bundled-grafana" })).toEqual({
+      kind: "bundled-grafana",
+      requestTraces: "few",
+    });
+    expect(savedChoiceOf(OWN)).toMatchObject({ requestTraces: "few" });
+    expect(savedChoiceOf({ ...OWN, requestTraces: "all" })).toMatchObject({ requestTraces: "all" });
   });
 });
 

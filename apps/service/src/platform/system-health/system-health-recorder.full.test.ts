@@ -19,10 +19,10 @@ describe("SystemHealthRecorder, edge cases", () => {
 
   it("counts the hour's requests and queries only over the readings it keeps", () => {
     const { recorder, readingAfterAStep } = recorderForTests();
-    recorder.recordRequest("GET", "/api/tasks", 1);
+    recorder.recordRequest("GET", "/api/tasks", 1, 0);
     readingAfterAStep();
     for (let step = 0; step < HEALTH_READINGS_KEPT; step += 1) {
-      recorder.recordRequest("GET", "/api/tasks", 1);
+      recorder.recordRequest("GET", "/api/tasks", 1, 0);
       readingAfterAStep();
     }
 
@@ -31,10 +31,10 @@ describe("SystemHealthRecorder, edge cases", () => {
 
   it("forgets a route an hour after it was last seen, minute by minute", () => {
     const { recorder, pass } = recorderForTests();
-    recorder.recordRequest("GET", "/api/old", 10);
+    recorder.recordRequest("GET", "/api/old", 10, 9);
     pass(30 * 60_000);
-    recorder.recordRequest("GET", "/api/old", 20);
-    recorder.recordRequest("GET", "/api/recent", 5);
+    recorder.recordRequest("GET", "/api/old", 20, 2);
+    recorder.recordRequest("GET", "/api/recent", 5, 0);
     pass(31 * 60_000);
 
     const routes = recorder.lastHour().slowestRoutes;
@@ -42,6 +42,8 @@ describe("SystemHealthRecorder, edge cases", () => {
     expect(routes).toEqual([
       {
         route: { method: "GET", template: "/api/old" },
+        // Of the last hour's request alone.
+        queriesPerRequest: 2,
         count: 1,
         p95Ms: 20,
         maxMs: 20,
@@ -49,6 +51,7 @@ describe("SystemHealthRecorder, edge cases", () => {
       },
       {
         route: { method: "GET", template: "/api/recent" },
+        queriesPerRequest: 0,
         count: 1,
         p95Ms: 5,
         maxMs: 5,
@@ -77,10 +80,10 @@ describe("SystemHealthRecorder, edge cases", () => {
 
   it("keeps at most 500 routes, Unmatched among them", () => {
     const { recorder } = recorderForTests();
-    recorder.recordRequest("GET", null, 1);
-    recorder.recordRequest("GET", null, 1);
+    recorder.recordRequest("GET", null, 1, 0);
+    recorder.recordRequest("GET", null, 1, 0);
     for (let route = 0; route < SYSTEM_HEALTH_KEPT_ROWS + 10; route += 1) {
-      recorder.recordRequest("GET", `/api/r${route}`, 1);
+      recorder.recordRequest("GET", `/api/r${route}`, 1, 0);
     }
 
     const routes = recorder.lastHour().slowestRoutes;

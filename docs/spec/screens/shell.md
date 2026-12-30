@@ -9,6 +9,16 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 - The shell shows only once `GET /account` has answered, and only then connects the event stream.
 - Which frame a page gets follows the matched routes, never the location.
 
+## How a page's data is read
+
+- As a signed-in page opens, its reads wait until the event stream's subscription is in place, 500 ms at most, so no event between subscribing and reading is lost.
+- A connection that fails lets the waiting reads go at once.
+- Once the subscription is in place, everything read before it is read again: the account and First-run setup always, and the page's own data when its reads went out without it.
+- Every reconnect reads everything again.
+- Reads wait only as a page opens: neither a page change within the app nor a reconnect holds them. Signing in again in the same tab is a new opening.
+- Changes the user makes, the sign-in pages and First-run setup's page never wait.
+- An event that comes while a query's first read is on its way has it read again once it is answered.
+
 ## Layout
 
 - A grid: the rail in column 1 (on a phone the [Tab bar](#phone) takes its place, below the page); the top bar (56px), the status strip and the page in column 2; the chat drawer in column 3 under the strip.
@@ -403,7 +413,7 @@ Covers: the rail and its two states, a surface's sections in the rail, the Files
 
 ## States
 
-- Loading: the shell waits for the account before drawing; each figure shows nothing until its data is read.
+- Loading: the shell waits for the account and First-run setup before drawing; each figure shows nothing until its data is read.
 - Service out of reach: "Reconnecting to The Office…" in the slot; the figures keep their last values.
 - Signed out: any `/api` 401 sends the page to `/sign-in?returnTo=<path and query>`; the WebSocket's close code 4401 stops the stream until the user signs in again in the tab, when it connects anew.
 - An answer this tab can't read, as after an Office update: the place that read it says "The Office answered in a way this page can't read, as after an update. Reload the page."; it isn't tried again.

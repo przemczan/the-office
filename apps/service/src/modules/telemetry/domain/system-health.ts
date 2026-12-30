@@ -86,6 +86,8 @@ export interface SlowestFigures {
 /** A route by its method and template; `route` null is every request no route answered. */
 export interface SlowestRoute extends SlowestFigures {
   readonly route: { readonly method: string; readonly template: string } | null;
+  /** The database queries its requests made on average; null when nothing counted them. */
+  readonly queriesPerRequest: number | null;
 }
 
 /** A query by its operation and table, and on 1 h by its statement shape and call sites too. */
@@ -331,7 +333,12 @@ export function grafanaFiguresOf(
     requestP95Ms: nonNegative(requests?.totalP95Ms),
     queries: wholeCount(database?.total),
     queryP95Ms: nonNegative(database?.totalP95Ms),
-    slowestRoutes: slowestFirst((requests?.slowest ?? []).map(wholeFigures)),
+    slowestRoutes: slowestFirst(
+      (requests?.slowest ?? []).map((row) => ({
+        ...wholeFigures(row),
+        queriesPerRequest: nonNegative(row.queriesPerRequest),
+      })),
+    ),
     slowestQueries: slowestFirst((database?.slowest ?? []).map(wholeFigures)),
     externalCalls: wholeCount(externalCalls?.total),
     failedExternalCalls: wholeCount(externalCalls?.totalFailed),

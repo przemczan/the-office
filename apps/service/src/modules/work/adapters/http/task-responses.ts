@@ -16,7 +16,7 @@ import {
 
 /**
  * A Task as the routes answer it, with its Initiative's engine override (spec 5.4.5) and Auto mode,
- * which apply while it has none of its own: read once per Initiative however many of its Tasks are
+ * which apply while it has none of its own: read together, by one query, however many Tasks are
  * answered.
  */
 @Injectable()
@@ -57,9 +57,8 @@ export class TaskResponses {
     tasks: readonly Pick<TaskSummary, "id" | "initiativeId">[],
   ): Promise<ReadonlyMap<string, TaskInitiativeSettings>> {
     const ids = [...new Set(tasks.flatMap(({ initiativeId }) => initiativeId ?? []))];
-    const read = await Promise.all(ids.map((id) => this.initiatives.find(id)));
     const initiatives = new Map(
-      ids.flatMap((id, at) => (read[at] ? [[id, read[at]] as const] : [])),
+      (await this.initiatives.findAll(ids)).map((initiative) => [initiative.id, initiative]),
     );
     return new Map(
       tasks.flatMap(({ id, initiativeId }) => {

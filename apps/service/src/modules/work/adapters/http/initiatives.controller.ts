@@ -55,12 +55,12 @@ export class InitiativesController {
   async list(
     @Query(new ContractPipe(searchQuerySchema)) { query }: SearchQuery,
   ): Promise<InitiativeResponse[]> {
-    const [initiatives, tasks] = await Promise.all([
+    const [initiatives, taskCounts] = await Promise.all([
       this.initiatives.list(query),
-      this.initiatives.tasksByInitiative(),
+      this.initiatives.taskCountsByInitiative(),
     ]);
     return initiatives.map((initiative) =>
-      toInitiativeResponse(initiative, tasks.get(initiative.id) ?? []),
+      toInitiativeResponse(initiative, taskCounts.get(initiative.id) ?? []),
     );
   }
 

@@ -231,6 +231,26 @@ describe("save_telemetry", () => {
     });
   });
 
+  it("changes how many requests' traces are kept, keeps it when left out, and has none with off", async () => {
+    await put(own);
+    const { kind, endpoint } = own;
+
+    const all = await runTool(SAVE_TELEMETRY_ACTION, { kind, endpoint, requestTraces: "all" });
+    expect(all.text).toContain("every page request's trace kept");
+    expect(await savedFile()).toMatchObject({ requestTraces: "all" });
+    await runTool(SAVE_TELEMETRY_ACTION, { kind, endpoint, timeoutMilliseconds: 5000 });
+    expect(await savedFile()).toMatchObject({ requestTraces: "all", timeoutMilliseconds: 5000 });
+
+    const found = tool(SAVE_TELEMETRY_ACTION);
+    const input = found.input.parse({ kind, endpoint, requestTraces: "few" });
+    expect(JSON.stringify(await found.draft?.(input))).toMatch(/"few".*"all"|"all".*"few"/);
+    const few = await runTool(SAVE_TELEMETRY_ACTION, { kind, endpoint, requestTraces: "few" });
+    expect(few.text).toContain("5 % of the page requests' traces kept");
+
+    await runTool(SAVE_TELEMETRY_ACTION, { kind: "off", endpoint, requestTraces: "all" });
+    expect(await savedFile()).toEqual({ kind: "off" });
+  });
+
   it("refuses a person's call that gives a header or a read token, up front and when run, changing nothing", async () => {
     await put(own);
     const before = await savedFile();

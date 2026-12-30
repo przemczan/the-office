@@ -1,4 +1,5 @@
 import {
+  isSpanContextValid,
   logs,
   ROOT_CONTEXT,
   SeverityNumber,
@@ -98,6 +99,19 @@ export class Telemetry {
     return this.tracer.startActiveSpan(name, { attributes }, (span) => runIn(span, work));
   }
 
+  /**
+   * `inSpan` for work whose trace is always kept, such as an engine call: inside a request whose own
+   * trace isn't kept, which would leave its spans out too, it starts a trace of its own instead.
+   */
+  inKeptSpan<T>(
+    name: string,
+    attributes: Attributes,
+    work: (span: Span) => Promise<T>,
+  ): Promise<T> {
+    const root = isLeftOut(trace.getActiveSpan());
+    return this.tracer.startActiveSpan(name, { attributes, root }, (span) => runIn(span, work));
+  }
+
   /** Starts a span, the child of the active one, for a wait with no work inside; returns its end. */
   startWait(name: string): () => void {
     const span = this.tracer.startSpan(name);
@@ -173,6 +187,13 @@ export class Telemetry {
       "office.usage_window": window,
     });
   }
+}
+
+/** Whether the span is one whose trace the sampler didn't keep. */
+function isLeftOut(span: Span | undefined): boolean {
+  const spanContext = span?.spanContext();
+  if (!spanContext || !isSpanContextValid(spanContext)) return false;
+  return (spanContext.traceFlags & TraceFlags.SAMPLED) === 0;
 }
 
 /** A failure is recorded on the span and rethrown; the span ends either way. */

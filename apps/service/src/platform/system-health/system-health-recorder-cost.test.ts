@@ -51,7 +51,7 @@ describe("SystemHealthRecorder's cost", () => {
     try {
       for (let reading = 0; reading < 200; reading += 1) {
         for (let request = 0; request < 50; request += 1) {
-          recorder.recordRequest("GET", `/api/route-${request % 20}`, request);
+          recorder.recordRequest("GET", `/api/route-${request % 20}`, request, 0);
           recorder.recordQuery(`select * from "t${request % 20}" where "id" = $1`, request / 10, 0);
         }
         workstation.clock += 5_000;
@@ -74,7 +74,7 @@ describe("SystemHealthRecorder's cost", () => {
       new NodeOfficeProcess(),
     );
     for (let reading = 0; reading < HEALTH_READINGS_KEPT; reading += 1) {
-      recorder.recordRequest("GET", "/api/tasks", 3);
+      recorder.recordRequest("GET", "/api/tasks", 3, 0);
       workstation.clock += 5_000;
       recorder.takeReading();
     }

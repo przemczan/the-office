@@ -1,8 +1,9 @@
-import type {
-  SystemHealthBlock,
-  SystemHealthPoint,
-  SystemHealthRange,
-  SystemHealthRead,
+import {
+  SLOW_ROUTE_P95_MS,
+  type SystemHealthBlock,
+  type SystemHealthPoint,
+  type SystemHealthRange,
+  type SystemHealthRead,
 } from "@the-office/contracts";
 import { Alert, Button, DataTable, Icon } from "@the-office/ui";
 import { useState, type ReactNode } from "react";
@@ -76,6 +77,7 @@ import {
   ROUTE_NOUNS,
   SHAPE_NOUNS,
   shortDayWords,
+  SLOW_ROUTE,
   SLOWEST_EXTERNAL_CALLS,
   SLOWEST_EXTERNAL_CALLS_WHEN,
   SLOWEST_QUERIES,
@@ -687,7 +689,9 @@ export function RequestsBlock(props: HealthBlockProps): ReactNode {
       ),
     ...(row.route === null && { plain: true }),
     count: row.count,
+    queriesPerRequest: row.queriesPerRequest,
     p95Ms: row.p95Ms,
+    ...(row.p95Ms > SLOW_ROUTE_P95_MS && { slow: SLOW_ROUTE }),
     maxMs: row.maxMs,
     totalMs: row.totalMs,
   }));
@@ -705,6 +709,7 @@ export function RequestsBlock(props: HealthBlockProps): ReactNode {
           when={SLOWEST_ROUTES_WHEN}
           whatHead={ROUTE}
           countHead={REQUESTS_COLUMN}
+          withQueriesPerRequest
           rows={rows}
           one={ROUTE_NOUNS.one}
           many={ROUTE_NOUNS.many}

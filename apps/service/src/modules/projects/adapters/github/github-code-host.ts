@@ -58,6 +58,11 @@ export class GitHubCodeHost extends CodeHost {
     super();
   }
 
+  override forRound(): CodeHost {
+    const access = this.gitHub.accessForRound();
+    return new GitHubCodeHost(this.gitHub.forRound(access), this.issues.forRound(access));
+  }
+
   reaches(remoteUrl: string): boolean {
     return this.gitHub.reaches(remoteUrl);
   }

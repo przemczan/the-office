@@ -23,13 +23,14 @@ export class AutoModes {
     return this.ofLoaded(task);
   }
 
-  /** Each Task's Auto mode, by its id, its Initiatives read once. */
+  /** Each Task's Auto mode, by its id, its Initiatives read together. */
   async ofTasks(
     tasks: readonly Pick<Task, "id" | "ownAutoMode" | "initiativeId">[],
   ): Promise<ReadonlyMap<string, TaskAutoMode>> {
     const ids = [...new Set(tasks.flatMap(({ initiativeId }) => initiativeId ?? []))];
-    const read = await Promise.all(ids.map((id) => this.initiatives.find(id)));
-    const initiatives = new Map(ids.map((id, at) => [id, read[at]] as const));
+    const initiatives = new Map(
+      (await this.initiatives.findAll(ids)).map((initiative) => [initiative.id, initiative]),
+    );
     return new Map(
       tasks.map((task) => [
         task.id,

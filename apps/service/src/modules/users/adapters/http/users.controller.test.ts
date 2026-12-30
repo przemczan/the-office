@@ -1,3 +1,4 @@
+import type { IncomingMessage } from "node:http";
 import {
   EVENTS_PATH,
   addedUserSchema,
@@ -11,9 +12,12 @@ import {
 } from "@the-office/contracts";
 import { eq } from "drizzle-orm";
 import { WebSocket as WsClient } from "ws";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Pool } from "pg";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshTestDatabase, type FreshTestDatabase } from "../../../../../test/test-database.js";
+import { DATABASE_POOL } from "../../../../platform/database/database-pool.js";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
+import { SignedInRequests } from "../../../../platform/http/signed-in-requests.js";
 import { SIGNED_OUT } from "../../../../platform/websocket/event-stream.js";
 import { SignedInDevices } from "../../application/signed-in-devices.js";
 import { Users } from "../../application/users.js";
@@ -400,5 +404,65 @@ describe("in an Office of its own", () => {
     expect((await own.app.get(Users).namesOf([removedId])).size).toBe(1);
     const page = signInPageSchema.parse((await send(own.port, { path: "/api/sign-in" })).body);
     expect(page.firstRun).toBe(false);
+  });
+});
+
+/** Whom a request with `cookie` is signed in as, as the guard asks for every request. */
+function signedInOf(cookie = myCookie) {
+  const request = { headers: { cookie } } as IncomingMessage;
+  return office.app.get(SignedInRequests).signedInOf(request);
+}
+
+function keptDevicesOf(userId: string) {
+  return office.app
+    .get<Database>(DATABASE)
+    .select()
+    .from(signedInDevices)
+    .where(eq(signedInDevices.userId, userId));
+}
+
+describe("the sign-in of a request", () => {
+  it("takes one query, and writes the device's use at most once a minute", async () => {
+    const query = vi.spyOn(office.app.get<Pool>(DATABASE_POOL), "query");
+
+    expect(await signedInOf()).toEqual({
+      userId: me.id,
+      name: me.name,
+      signedInDeviceId: expect.any(String),
+    });
+    expect(query).toHaveBeenCalledTimes(1);
+
+    office.schedule.setTime(new Date(NOW.getTime() + MINUTE));
+    await signedInOf();
+    expect(query).toHaveBeenCalledTimes(3);
+    expect((await keptDevicesOf(me.id))[0]?.lastSeenAt).toEqual(office.schedule.now());
+
+    query.mockClear();
+    await signedInOf();
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it("ends at the next request once signed out, also straight in the database", async () => {
+    const phone = setCookieOf(await signIn(me.email, me.password)).cookie;
+    const phoneId = (await signedInOf(phone))?.signedInDeviceId ?? "";
+
+    await office.app.get(SignedInDevices).signOut(me.id, phoneId);
+    expect(await signedInOf(phone)).toBeUndefined();
+    expect(await signedInOf()).toBeDefined();
+
+    // As another process does, such as `npm run set-password`: no event reaches this one.
+    await office.app
+      .get<Database>(DATABASE)
+      .delete(signedInDevices)
+      .where(eq(signedInDevices.userId, me.id));
+    expect(await signedInOf()).toBeUndefined();
+  });
+
+  it("is none for an expired device, whose use isn't written", async () => {
+    const [before] = await keptDevicesOf(me.id);
+    office.schedule.setTime(before?.expiresAt ?? NOW);
+
+    expect(await signedInOf()).toBeUndefined();
+    expect(await keptDevicesOf(me.id)).toEqual([before]);
   });
 });

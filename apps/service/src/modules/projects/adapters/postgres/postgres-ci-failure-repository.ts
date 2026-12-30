@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { DATABASE, type Database } from "../../../../platform/database/database.js";
 import { NO_CI_WORKFLOW_STANDING, type CiWorkflowStanding } from "../../domain/ci-failure.js";
 import type {
@@ -9,7 +9,10 @@ import type {
   NotTheCodes,
 } from "../../domain/ci-failure-record.js";
 import type { FailedCiJob } from "../../domain/ci-failure-task.js";
-import { CiFailureRepository } from "../../ports/ci-failure-repository.js";
+import {
+  CiFailureRepository,
+  type KeptWorkflowStanding,
+} from "../../ports/ci-failure-repository.js";
 import { ciFailures, ciWorkflowStandings } from "./ci-failures.schema.js";
 
 type CiFailureRow = typeof ciFailures.$inferSelect;
@@ -81,11 +84,24 @@ export class PostgresCiFailureRepository extends CiFailureRepository {
   }
 
   async ofRuns(projectId: string, runIds: readonly number[]): Promise<readonly CiFailure[]> {
-    if (runIds.length === 0) return [];
+    return this.ofRunsInProjects(new Map([[projectId, runIds]]));
+  }
+
+  async ofRunsInProjects(
+    runIds: ReadonlyMap<string, readonly number[]>,
+  ): Promise<readonly CiFailure[]> {
+    const asked = [...runIds].filter(([, ids]) => ids.length > 0);
+    if (asked.length === 0) return [];
     const rows = await this.database
       .select()
       .from(ciFailures)
-      .where(and(eq(ciFailures.projectId, projectId), inArray(ciFailures.runId, [...runIds])));
+      .where(
+        or(
+          ...asked.map(([projectId, ids]) =>
+            and(eq(ciFailures.projectId, projectId), inArray(ciFailures.runId, [...ids])),
+          ),
+        ),
+      );
     return rows.map(toFailure);
   }
 
@@ -121,6 +137,17 @@ export class PostgresCiFailureRepository extends CiFailureRepository {
       .from(ciWorkflowStandings)
       .where(isStandingOf(workflow));
     return row ? toStanding(row) : NO_CI_WORKFLOW_STANDING;
+  }
+
+  async standingsOf(projectId: string): Promise<readonly KeptWorkflowStanding[]> {
+    const rows = await this.database
+      .select()
+      .from(ciWorkflowStandings)
+      .where(eq(ciWorkflowStandings.projectId, projectId));
+    return rows.map((row) => ({
+      workflow: { projectId, workflowId: row.workflowId, branchGroup: row.branchGroup },
+      standing: toStanding(row),
+    }));
   }
 
   saveStanding(workflow: CiWorkflowOnBranch, standing: CiWorkflowStanding): Promise<void> {

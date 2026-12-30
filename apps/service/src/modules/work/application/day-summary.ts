@@ -128,11 +128,13 @@ export class DaySummaries {
 
   private async initiativesOf(done: readonly DayRecordMoment[]): Promise<DayInitiative[]> {
     if (done.length === 0) return [];
-    const found = await Promise.all(
-      done.map(async ({ id, at }) => ({ initiative: await this.initiatives.find(id), at })),
-    );
-    const tasksOf = await this.tasks.inInitiatives(done.map(({ id }) => id));
-    return found.flatMap(({ initiative, at }) => {
+    const ids = done.map(({ id }) => id);
+    const [found, tasksOf] = await Promise.all([
+      this.initiatives.findAll(ids),
+      this.tasks.inInitiatives(ids),
+    ]);
+    return done.flatMap(({ id, at }) => {
+      const initiative = found.find((each) => each.id === id);
       if (!initiative) return [];
       const tasks = tasksOf.filter(({ initiativeId }) => initiativeId === initiative.id);
       return [

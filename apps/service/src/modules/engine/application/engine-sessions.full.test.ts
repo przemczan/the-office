@@ -1,4 +1,4 @@
-import { context } from "@opentelemetry/api";
+import { context, ROOT_CONTEXT, trace, TraceFlags } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -396,6 +396,32 @@ describe("EngineSessions", () => {
       "office.cost.usd": HAIKU_TURN_USD,
     });
     expect(calls[1]?.attributes["office.cost.usd"]).toBeCloseTo(HAIKU_TURN_USD);
+  });
+
+  it("keeps an engine call's trace, one of its own, begun in a request whose trace isn't kept", async () => {
+    const { sessions, spans, records } = setUp([ONE_TURN]);
+    const requestTraceId = "f0000001000000000000000000000000";
+    const inRequest = trace.setSpanContext(ROOT_CONTEXT, {
+      traceId: requestTraceId,
+      spanId: "00000000000000aa",
+      traceFlags: TraceFlags.NONE,
+    });
+    await context.with(inRequest, async () => {
+      const session = await sessions.start({
+        id: "s-1",
+        settings: SETTINGS,
+        brief: message("Begin."),
+      });
+      await turns(session, 1);
+      await session.end();
+    });
+
+    await vi.waitFor(() => expect(records.getFinishedLogRecords()).toHaveLength(1));
+    const [call] = spans.getFinishedSpans();
+    expect(call?.name).toBe("engine call");
+    expect(call?.parentSpanContext).toBeUndefined();
+    expect(call?.spanContext().traceId).not.toBe(requestTraceId);
+    expect(records.getFinishedLogRecords()[0]?.spanContext).toEqual(call?.spanContext());
   });
 
   it("writes one record per engine call in its span, with every field and the costs apart", async () => {

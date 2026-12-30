@@ -10,6 +10,7 @@ import type { Initiative } from "../../domain/initiative.js";
 import type { InitiativeEdit } from "../../domain/initiative-edit.js";
 import type { Task } from "../../domain/task.js";
 import { TaskDependencyAdded, TaskDependencyRemoved } from "../../domain/task-events.js";
+import { TaskRepository } from "../../ports/task-repository.js";
 import { startWorkApplication, type WorkApplication } from "../../work-application.fixtures.js";
 import { ANN_LEE } from "../../domain/work.fixtures.js";
 import { ANN_LEE as ANN_LEE_USER } from "../../../conversations/index.fixtures.js";
@@ -55,6 +56,11 @@ function itsTask(): Promise<Task> {
     );
 }
 
+/** The Initiative's Tasks as they are kept. */
+function tasksOf(initiativeId: string): Promise<readonly Task[]> {
+  return work.app.get(TaskRepository).inInitiatives([initiativeId]);
+}
+
 function current(): Promise<Initiative> {
   return work.app.get(InitiativeService).read(initiative.id);
 }
@@ -84,8 +90,7 @@ describe("Proposals of the CTO's changes to an Initiative", () => {
 
     const applied = await work.app.get(ProposalAppliers).apply(change, "cto", ANN_LEE_USER);
 
-    const [task] =
-      (await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id) ?? [];
+    const [task] = await tasksOf(initiative.id);
     expect(applied).toEqual(proposed({ ...added, taskId: task?.id }));
     expect(task).toMatchObject({
       title: "Queue schema",
@@ -111,8 +116,7 @@ describe("Proposals of the CTO's changes to an Initiative", () => {
       ANN_LEE_USER,
     );
 
-    const [task] =
-      (await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id) ?? [];
+    const [task] = await tasksOf(initiative.id);
     expect(task?.description).toBe("Writes wait in a table.");
   });
 
@@ -179,9 +183,7 @@ describe("Proposals of the CTO's changes to an Initiative", () => {
     await expect(appliers.apply(change, "cto", ANN_LEE_USER)).rejects.toThrow(
       new ProposalRefused([reason]),
     );
-    expect((await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id)).toBe(
-      undefined,
-    );
+    expect(await tasksOf(initiative.id)).toEqual([]);
   });
 
   it("are refused once the Initiative is dropped, leaving the Proposal to stay open", async () => {

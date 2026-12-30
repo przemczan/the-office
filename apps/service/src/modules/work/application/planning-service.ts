@@ -45,7 +45,13 @@ import {
 import { TaskNotFound } from "../domain/task-not-found.js";
 import { MOVED_AS_IT_OPENED } from "../domain/task-move.js";
 import { TaskRefused } from "../domain/task-refused.js";
-import { readinessLines, stateChangeProblems, type ReadinessLine } from "../domain/task-states.js";
+import {
+  readinessLines,
+  readinessLinesOf,
+  stateChangeProblems,
+  STATES_MARKED_READY_FROM,
+  type ReadinessLine,
+} from "../domain/task-states.js";
 import { InitiativeRepository } from "../ports/initiative-repository.js";
 import { KnownPeople } from "../ports/known-people.js";
 import type { SessionInitiativeThread } from "../ports/session-initiatives.js";
@@ -481,6 +487,18 @@ export class PlanningService {
     const task = await this.tasks.find(taskId);
     if (!task) throw new TaskNotFound(taskId);
     return readinessLines(task, await this.decisions.openOn(taskId));
+  }
+
+  /**
+   * `readiness` of every Task on the board Mark Ready is offered on, by the Task's id, in the same
+   * number of reads however many they are.
+   */
+  async readinessOnTheBoard(): Promise<ReadonlyMap<string, readonly ReadinessLine[]>> {
+    const parts = await this.tasks.readinessPartsIn(STATES_MARKED_READY_FROM);
+    const openDecisions = await this.decisions.openOnEach([...parts.keys()]);
+    return new Map(
+      [...parts].map(([id, ofTask]) => [id, readinessLinesOf(ofTask, openDecisions.get(id) ?? 0)]),
+    );
   }
 
   private async update<Event extends DomainEvent>(

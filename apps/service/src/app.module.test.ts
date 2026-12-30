@@ -15,9 +15,7 @@ import {
 } from "@the-office/contracts";
 import { WebSocket as WsClient } from "ws";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { startTestApplication } from "../test/test-application.js";
-import { testDatabaseUrl } from "../test/test-database.js";
-import { AppModule } from "./app.module.js";
+import { appModuleIn, startWholeApp } from "./app.module.fixtures.js";
 import {
   StageDecisions as ConversationsStageDecisions,
   TaskTokens,
@@ -28,12 +26,7 @@ import {
   isAlwaysAskedInToolThread,
   officeToolRulingsOver,
 } from "./modules/conversations/index.fixtures.js";
-import {
-  EngineModule,
-  OfficeToolRegistry,
-  ScriptedEngine,
-  ScriptedEngineModule,
-} from "./modules/engine/index.js";
+import { OfficeToolRegistry } from "./modules/engine/index.js";
 import { anOfficeToolCall } from "./modules/engine/index.fixtures.js";
 import { GitHubAccess } from "./modules/github/index.js";
 import {
@@ -53,7 +46,6 @@ import {
 } from "./modules/telemetry/index.js";
 import { ownProjectsQueue } from "./modules/work/index.fixtures.js";
 import { OfficeIdentity } from "./modules/office-identity/index.js";
-import { GITHUB_SITE } from "./platform/config/github-site.js";
 import { SIGN_IN_FIRST } from "./platform/http/signed-in-requests.js";
 import { SystemHealthRecorder } from "./platform/system-health/system-health-recorder.js";
 import { EventStream } from "./platform/websocket/event-stream.js";
@@ -65,19 +57,7 @@ let app: INestApplication;
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), "office-app-module-"));
   const compiled = await Test.createTestingModule({
-    imports: [
-      AppModule.register(
-        {
-          host: "127.0.0.1",
-          port: 0,
-          databaseUrl: testDatabaseUrl(),
-          officeDataDirectory: folder,
-          gitHub: GITHUB_SITE,
-        },
-        { directory: folder, source: "built" },
-      ),
-      DiscoveryModule,
-    ],
+    imports: [appModuleIn(folder), DiscoveryModule],
   }).compile();
   // An application, so closing it finds the HTTP server the event stream lets go of.
   app = compiled.createNestApplication();
@@ -421,24 +401,9 @@ describe("the whole app, signed out", () => {
   let port: number;
 
   beforeAll(async () => {
-    ({ app: served, port } = await startTestApplication({
-      imports: [
-        AppModule.register(
-          {
-            host: "127.0.0.1",
-            port: 0,
-            databaseUrl: testDatabaseUrl(),
-            officeDataDirectory: folder,
-            gitHub: GITHUB_SITE,
-          },
-          { directory: folder, source: "built" },
-        ),
-      ],
+    ({ app: served, port } = await startWholeApp(appModuleIn(folder), {
       // Its start releases the queue and takes up runs: none of other files' Tasks.
       overrides: [ownProjectsQueue(), ownProjectsStartedTasks()],
-      moduleOverrides: [
-        { module: EngineModule, useModule: ScriptedEngineModule.register(new ScriptedEngine([])) },
-      ],
       requestAccess: "guarded",
     }));
   }, 30_000);

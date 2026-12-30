@@ -26,6 +26,7 @@ import { activityEventInvalidations } from "./api/activity.ts";
 import { ciRunEventInvalidations } from "./api/ci-runs.ts";
 import { pullRequestEventInvalidations } from "./api/pull-requests.ts";
 import { officeUpdateEventInvalidations } from "./api/office-updates.ts";
+import { ReadGate } from "./api/read-gate.ts";
 import { runEnvironmentEventInvalidations } from "./api/run-environments.ts";
 import { sharedCacheEventInvalidations } from "./api/shared-caches.ts";
 import { installedAppEventInvalidations } from "./api/installed-apps.ts";
@@ -101,13 +102,15 @@ export function App({
   readonly router?: OfficeRouter;
   readonly openWebSocket?: (url: string) => WebSocket;
 }): ReactNode {
-  const [queryClient] = useState(() => officeQueryClient(() => sendToSignIn(router)));
+  const [readGate] = useState(() => new ReadGate());
+  const [queryClient] = useState(() => officeQueryClient(() => sendToSignIn(router), readGate));
   return (
     <QueryClientProvider client={queryClient}>
       <EventStreamProvider
         invalidations={EVENT_INVALIDATIONS}
         cacheUpdates={EVENT_CACHE_UPDATES}
         onSignedOut={() => sendToSignIn(router)}
+        readGate={readGate}
         {...(openWebSocket && { openWebSocket })}
       >
         <RouterProvider router={router} />

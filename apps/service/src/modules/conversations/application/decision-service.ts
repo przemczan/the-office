@@ -414,8 +414,8 @@ export class DecisionService {
    */
   async autoModeRecordsOnInitiative(initiativeId: string): Promise<readonly AutoModeRecord[]> {
     const threads = await this.repository.listIn({ kind: "initiative", initiativeId });
-    const inThreads = await Promise.all(threads.map(({ id }) => this.repository.decisionsIn(id)));
-    return this.autoModeRecordsOf(inThreads.flat().filter(({ taskId }) => taskId === undefined));
+    const inThreads = await this.repository.decisionsInEach(threads.map(({ id }) => id));
+    return this.autoModeRecordsOf(inThreads.filter(({ taskId }) => taskId === undefined));
   }
 
   private autoModeRecordsOf(decisions: readonly Decision[]): Promise<AutoModeRecord[]> {
@@ -487,6 +487,17 @@ export class DecisionService {
   async openOn(taskId: string): Promise<number> {
     const open = await this.repository.openDecisions();
     return open.filter((decision) => decision.taskId === taskId).length;
+  }
+
+  /** As `openOn` for each of the Tasks, by its id, from one read; no entry for one with none. */
+  async openOnEach(taskIds: readonly string[]): Promise<ReadonlyMap<string, number>> {
+    const asked = new Set(taskIds);
+    const counts = new Map<string, number>();
+    for (const { taskId } of await this.repository.openDecisions()) {
+      if (taskId === undefined || !asked.has(taskId)) continue;
+      counts.set(taskId, (counts.get(taskId) ?? 0) + 1);
+    }
+    return counts;
   }
 
   /**

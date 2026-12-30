@@ -2168,6 +2168,13 @@ export const readinessSchema = z.object({
 });
 export type Readiness = z.infer<typeof readinessSchema>;
 
+/**
+ * GET /tasks/readiness: the "Before Ready" checklist of every Task on the board in Planning or
+ * Backlog, the ones Mark Ready is offered on, so a page of many Tasks asks once.
+ */
+export const taskReadinessListSchema = z.array(readinessSchema.extend({ taskId: z.uuid() }));
+export type TaskReadinessList = z.infer<typeof taskReadinessListSchema>;
+
 export const attachmentOwnerSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("idea"), ideaId: z.uuid() }),
   z.object({ kind: z.literal("initiative"), initiativeId: z.uuid() }),

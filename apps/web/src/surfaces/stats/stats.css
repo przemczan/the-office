@@ -1726,6 +1726,13 @@ i.stats-legend-line {
   color: var(--fg-2);
 }
 
+/* A p95 over its target: amber, with a sign beside it. */
+.stats-slow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .stats-slowest-total {
   width: 190px;
 }

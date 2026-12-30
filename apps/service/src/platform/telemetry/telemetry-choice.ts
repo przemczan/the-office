@@ -1,9 +1,10 @@
-import type {
-  OwnGrafana,
-  SavedOwnGrafana,
-  SavedTelemetryChoice,
-  TelemetryChoice,
-  TelemetryHeader,
+import {
+  DEFAULT_REQUEST_TRACES,
+  type OwnGrafana,
+  type SavedOwnGrafana,
+  type SavedTelemetryChoice,
+  type TelemetryChoice,
+  type TelemetryHeader,
 } from "@the-office/contracts";
 
 // An HTTP header name is a token (RFC 9110 §5.6.2).
@@ -21,12 +22,18 @@ export type ChoiceToSave =
  * or https URL and its headers valid; `headers` left out keeps the saved ones, and a header sent
  * with an empty value keeps the saved value of the header of that name. Its Grafana, kept alike:
  * left out keeps the saved one, `null` removes it, and an empty read token keeps the saved token.
+ * `requestTraces` left out keeps the saved one too, from either place telemetry went to; Off has
+ * none.
  */
 export function choiceToSave(
   sent: TelemetryChoice,
   saved: TelemetryChoice | undefined,
 ): ChoiceToSave {
-  if (sent.kind !== "own-endpoint") return { choice: sent };
+  if (sent.kind === "off") return { choice: sent };
+  const savedRequestTraces = saved && saved.kind !== "off" ? saved.requestTraces : undefined;
+  const requestTraces = sent.requestTraces ?? savedRequestTraces;
+  const kept = requestTraces !== undefined && { requestTraces };
+  if (sent.kind === "bundled-grafana") return { choice: { kind: sent.kind, ...kept } };
   const savedOwn = saved?.kind === "own-endpoint" ? saved : undefined;
   const savedHeaders = savedOwn?.headers ?? [];
   const endpoint = sent.endpoint.trim();
@@ -75,6 +82,7 @@ export function choiceToSave(
   return {
     choice: {
       kind: "own-endpoint",
+      ...kept,
       endpoint,
       headers,
       ...(sent.timeoutMilliseconds !== undefined && {
@@ -111,13 +119,16 @@ function grafanaToSave(
 
 /**
  * The saved choice as the browser may see it: its headers by name, never their values, and its
- * Grafana's read address with whether a read token is saved, never the token.
+ * Grafana's read address with whether a read token is saved, never the token. A choice saved without
+ * `requestTraces`, as every one before it existed, has the default.
  */
 export function savedChoiceOf(saved: TelemetryChoice | undefined): SavedTelemetryChoice {
-  if (saved === undefined) return { kind: "off" };
-  if (saved.kind !== "own-endpoint") return saved;
+  if (saved === undefined || saved.kind === "off") return { kind: "off" };
+  const requestTraces = saved.requestTraces ?? DEFAULT_REQUEST_TRACES;
+  if (saved.kind === "bundled-grafana") return { kind: saved.kind, requestTraces };
   return {
     kind: "own-endpoint",
+    requestTraces,
     endpoint: saved.endpoint,
     headerNames: (saved.headers ?? []).map((header) => header.name),
     ...(saved.timeoutMilliseconds !== undefined && {

@@ -4,11 +4,11 @@
 
 - The shell (`shell/`): rail (`rail.tsx`, `rail-store.ts`), top bar, status strip (`status-strip.tsx`, `strip-figure.tsx`), side panels (Needs you, Activity, conversation drawer), chat drawer (`shell/chat/`), toasts, `RootLayout` (sign-in, first-run setup, Test instance banner).
 - The phone's shell: `surfaces.ts` (one list of the surfaces, each a tab or in More), `tab-bar.tsx`, `more-sheet.tsx`, `section-sheet.tsx`, `figures-sheet.tsx`.
-- Shared kits a surface may draw (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
+- Shared kits (a surface never imports another): the Work kit with the Publish a branch window (`shell/work/`), the Pipelines kit and flow editor (`shell/pipelines/`, `flow/`, `flow-routes/`).
 - The page bridge (`shell/page-bridge/`, `api/page-bridge.ts`): the Share this tab button, the console and network collectors (`main.tsx`) and the readers that answer the service's requests (spec 2.16). Redaction (`redaction.ts`) runs on the page, before anything is sent.
 - Files spaces: the picker (`shell/files-space-picker/`, a step taking its Dialog's window with `step.takesWindow`), link chips (`shell/attachments/`), file Mentions, search's Files group.
 - One document window and HTML preview (`document-window.tsx`, `HtmlPreviewWindow`).
-- Also shared: `shelf-tools/` (windows a tool or its Notification opens), Files space uploads, Branch picker, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown, Installed app marks.
+- Also shared: `shelf-tools/` (windows a tool or its Notification opens), Files space uploads, Branch picker, `ProjectPicker`, conversation views and cards, `FoldedList`, Notifications, Attachments, mentions, commands, Sub-agents and Processes, Activity, devices, test instances, issues, Markdown, Installed app marks.
 - A surface's sections (`WORK_SECTIONS`, `PEOPLE_SECTIONS`, `STATS_SECTIONS`; Work's counts in `shell/work/`): one list each for the rail, the section sheet and the pages.
 - `api/`: one file per service module (fetch functions and query keys), `api-client.ts` (`callOfficeAction`, `SignedOut`), `event-stream.ts` (web events to query refreshes, `subscribeToThread`), `pages.ts` (paged lists), `device-relay.ts` and `device-transports/`.
 
@@ -22,20 +22,20 @@
 
 - The router's `Link` sets `aria-current` on every page under its path; lists of sections use `CurrentLink`.
 - `public/` is served signed out; `npm run app-icons` draws its icons. Favicons follow the OS.
-- Text with a time mark (queue reasons, start check waits, refusals, a run's `outcome.error`, `standInFor.reason`, stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it); a new place showing one must too.
-- A new action on a record is called with `callOfficeAction` from its contracts declaration.
+- Text with a time mark (queue reasons, start check waits, refusals, a run's `outcome.error`, `standInFor.reason`, stand-in switch `words`) is shown through `timeMarkWords` (`shell/time.ts`; `RefusalAlert` does it).
+- Call a new action on a record with `callOfficeAction`.
 - Signed out is learned only from a 401 (`SignedOut`, `sendToSignIn`); the event stream starts only once `GET /account` answered (`useConnectedEventStream`), and close code 4401 stops it.
+- `read-gate.ts` holds reads until the stream first subscribes, by the queries' default `persister` (give no query its own); `SignedIn`'s queries stay above `useConnectedEventStream`, or they wait.
 - `RootLayout` chooses bare vs shell by the matches shown, never the location; routes stay the root's children (the Open page's route ids expect it).
-- Every event handler reads with `safeParse` (`readEvent`); each cache update, invalidation and listener runs apart; `project.git-state-operation` refreshes its Project's operations and, with a Task id, its History by a literal key (`work.ts` imports `projects.ts`). An unreadable answer is `UnreadableAnswer`, never retried.
+- Every event handler reads with `safeParse` (`readEvent`); each cache update, invalidation and listener runs apart; `project.git-state-operation` refreshes its Project's operations and, with a Task id, its History by literal key (`work.ts` imports `projects.ts`). An unreadable answer is `UnreadableAnswer`, never retried.
 - `zod-without-eval.ts` stays `main.tsx`'s first import: the CSP allows no `eval`.
-- Thread-scoped streams (Sub-agent messages, Process output) catch up by sequence (`catch-up.ts`, `useCaughtUpStream`): subscribe first, read only on `onSubscribed`, apply only after `lastSequence`. Only `subscribeToThread` gets a thread-scoped type; tests give `ThreadEventsContext` their own.
-- Never name a Process variable `process`.
+- Thread-scoped streams (Sub-agent messages, Process output) catch up by sequence (`catch-up.ts`, `useCaughtUpStream`): subscribe, read on `onSubscribed`, apply after `lastSequence`. Name no variable `process`. Only `subscribeToThread` gets a thread-scoped type; tests give `ThreadEventsContext` their own.
 - Markdown copy reads the rendered DOM (`data-heading`, a chip's `data-markdown-href`, a drawn part's `data-drawn-part`; buttons dropped); a new rendering must carry them. Only `AnswerText` draws `drawn` blocks.
 - The flow canvas is scaled by a transform: a measure or pointer divides by drawn width over `offsetWidth`; anything drawn over the page goes to the body. Full screen moves the element to the body and leaves on Escape first. A pressable ≤N× mark is left out of the pan, or the press pans. Pinch: `useViewGestures`.
 - Anything that animates forever runs on `transform`/`opacity` in a box with `contain: paint`; `.shell-main` stays opaque. Restyle `.live-dot` only through its variables.
 - Anything that animates forever also sets `animation-play-state: var(--endless-play-state)` after its `animation` (a test checks): `useMotionWhenSeen` pauses them while the tab is hidden or unfocused. The design system's inline ones are covered in `packages/ui/src/styles.css`; the status strip has none.
 - The floating menu's items are `menuitem`s: e2e tests use `getByRole("menuitem")`.
-- The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. Every way in goes through `open`.
+- The chat drawer's place lives in session storage (`chat-store.ts`), not the address; `?chat=…&thread=…` is a way in, taken out as it opens. All go through `open`.
 - Pages lay out by the `page` container, or `whole-page` where a pane is its own `page`; only what is on the body uses `@media`.
 - Images pasted in a message box go to the box's own `paste` handler (never doubling a dialog's `usePastedFiles`); a paste with text stays text. Every content address comes from `useAttachmentContentUrl` (`?copy=N`) after `attachment.replaced`.
 - Removing Attachments: only the signed-in user's own (`useAttachmentAuthors().isYours`); the gallery, chips and dialogs offer selection or Remove only when a record's own list passes `selection` / `removal` (never in a Gate window, Stage run or Decision card).
@@ -46,20 +46,19 @@
 - The device relay's `writable()` backpressure must be awaited before reading the device again; serial stamped changes re-anchor each time (`MonotonicClock`); register test transports on top (`registerDeviceTransport` stacks).
 - `api/appearance-ids.test.ts` holds contracts' appearance ids equal to `packages/ui`'s.
 - Anything new sized to the window takes `--test-instance-banner-height` off `100dvh`.
-- Phone means `@media (max-width: 600px)` on the body: CSS shows the rail or the tab bar; a jsdom shell test sees both.
+- Phone means `@media (max-width: 600px)` on the body: CSS shows the rail or the tab bar; jsdom sees both.
 - A Sheet never holds a `role="menu"` or `menuitem`: `menuIsOpen()` treats any `[role="menu"]` as an open menu, and Escape stops working.
 - The Chat tab and the Chat button both carry `data-chat-opener`; `focusChatOpener()` returns focus to the one on screen.
 - jsdom runs `*.test.tsx` and a `.test.ts` opening `// @vitest-environment jsdom`; it has `matchMedia`, not tabs' inline styles (read words without `shownText`).
 - History, one entry per layer (window, step, Sheet, panel, Search): copy `history.state` and add the layer id, never overwrite it (the chat drawers use the same).
 - Only a user close (×, Close, Esc, press outside) goes back, and only when the layer's entry is on top; a parent's close (Submit, a link) only clears its marker with a replace; a `replace` never closes a layer.
-- `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push to a microtask, and a layer's `replaceState` landing first leaves the router on the old page. Layers use raw `pushState`.
+- `useBackCloses` and `BackClosesProvider` are in `@the-office/ui`; the shell provides `browserHistoryLayers(() => router.history.flush())`: the router queues its push, and a layer's `replaceState` landing first leaves it on the old page. Layers use raw `pushState`.
 - The phone strip is chosen by `usePhone()` (a hook, not CSS): both rows would duplicate button names.
 - Anything fixed above the tab bar is offset by `--shell-tab-bar-height`.
 - Side panels: opening marks its history entry (`shellPanelEntry` state); × goes back when that entry is current, else replaces (`useShellPanel`).
 - Words more than one surface draws live in the shell. Tests sign in with `shell/user.fixtures.ts`'s `signIn`; `shell/page.fixtures.tsx` opens a page with the service stubbed.
 - A `SectionLayout` folds on a phone: give it `showingOpen` and `back`, the top bar's Back (a page's own `parent` wins). As a `side-column` it pads the page (`--section-page-padding`); `.shell-main` must be a size container.
 - `DataTable`'s `narrow`: `stacked-rows` in Settings and Account, `own-box` elsewhere.
-- Pick a Project with `ProjectPicker`.
 
 ## Spec
 
@@ -78,7 +77,7 @@
 - `router.tsx`: OverPageSearch, SignInSearch, LinkedIdentitiesSearch, IdeasSearch, DaysSearch, InitiativeSearch, TestInstanceSearch, ActionRunSearch, InstalledAppSearch, TaskSearch, HireSearch, OpenToolSearch, StatsSearch, SystemHealthSearch, OfficeIdentitySearch, PromptTemplatesSearch, FirstRunSetupSearch, router, OfficeRouter
 - `signed-out.ts`: officeQueryClient, sendToSignIn
 - `zod-without-eval.ts`
-- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx
+- Tests: app.test.tsx, endless-animations.test.ts, first-run-setup.test.tsx, page-opening.test.tsx
 
 ### api/
 
@@ -97,6 +96,7 @@
 - `devices.ts`: deviceQueries, changeAndroidEmulatorSettings, addProjectDevice, changeProjectDevice, pairProjectDevice, removeProjectDevice, lendProjectDevice, connectDevice, pairWirelessDevice, usePairWirelessDevice, disconnectDevice, startEmulator, shutDownEmulator, connectRefusalOf, connectRefusalWords, deviceEventInvalidations, androidEmulatorEventInvalidations, projectDeviceEventInvalidations
 - `emulator-screen.ts`: EmulatorScreenWatcher, EmulatorScreenOptions, watchEmulatorScreen
 - `engine.ts`: engineSettingsQuery, addEngine, changeEngine, changeEngineSettings, placeStandInEngine, removeStandInEngine, engineRemovalQuery, removeEngine, engineAccountQuery, startEngineSignIn, enterEngineSignInCode, pasteEngineToken, setEngineApiKey, refreshEngineModels, signOutOfEngine, useEngineAccountChanged, engineEventInvalidations, engineEventCacheUpdates
+- `event-stream-provider.fixtures.tsx`: FakeWebSocket
 - `event-stream-provider.tsx`: EventInvalidations, EventCacheUpdates, readEvent, ThreadEvents, ThreadEventsContext, EventStreamProvider, useOfficeEvent, useThreadEvents, useConnectedEventStream, useEventStreamStatus, useEventStreamSubscriptions, useWebAppUpdated
 - `event-stream.ts`: EventStreamStatus, EventStreamOptions, ThreadSubscription, SIGNED_OUT_CLOSE_CODE, RECONNECT_DELAYS_MS, EventStream
 - `experiment-keys.ts`: EXPERIMENTS, EXPERIMENT_TRIES, EXPERIMENT_TRY
@@ -123,6 +123,7 @@
 - `prompt-templates.ts`: PROMPT_TEMPLATES, promptTemplateQueries, savePromptTemplate, resetPromptTemplate, promptTemplateEventInvalidations
 - `publish-a-branch.ts`: publishBranchQueries, readPublishBranchChoicesAgain, publishBranch
 - `pull-requests.ts`: pullRequestQueries, refreshPullRequests, mergePullRequest, closePullRequest, pullRequestRefusalOf, pullRequestEventInvalidations
+- `read-gate.ts`: READS_WAIT_AT_MOST_MS, ReadGate, throughReadGate
 - `roadmaps.ts`: ROADMAPS, roadmapQueries, useRoadmaps, roadmapHolding, useRoadmapHolding, createRoadmap, changeRoadmap, archiveRoadmap, restoreRoadmap, addToRoadmap, takeOutOfRoadmap
 - `routine-keys.ts`: ROUTINES
 - `routines.ts`: routineQueries, addRoutine, changeRoutine, switchRoutine, confirmRoutine, runRoutineNow, removeRoutine, useRoutineChange, routineEventInvalidations
@@ -137,7 +138,7 @@
 - `users.ts`: ACCOUNT, USERS, FIRST_RUN_SETUP, userQueries, userEventInvalidations, addUser, newOneTimePassword, removeUser, setFirstPassword, changeProfile, changePassword, saveAppearance, createFirstUser, closeFirstRunSetup, signInWithPassword, signInWithCode, setUpAuthenticator, confirmAuthenticator, turnOffAuthenticator, makeNewRecoveryCodes, signOut, signOutDevice, SIGN_IN_PATH, SIGN_IN_CODE_PATH, returnPathOf
 - `work.ts`: TASKS, PERSON_TASKS, ATTACHMENTS, FIRE_ALARM, ideaQueries, waitQueries, ArchiveAsked, initiativeQueries, officeWideLimitQuery, changeOfficeWideLimit, archivePeriodQuery, changeArchivePeriod, autoModeQuery, usageSettingsQuery, usageTodayQuery, changeUsageMeasure, changeEngineCaps, soundTheAlarm, giveTheAllClear, savedViewsQuery, saveView, removeView, dropReasonQueries, addDropReason, renameDropReason, removeDropReason, searchQuery, taskQueries, EveryTask, useEveryTask, onboardingsQuery, attachmentQueries, SHOWN_TEXT_LIMIT, ShownText, captureIdea, editIdea, shapeIdea, planIdea, shapeIntoInitiative, startShapingThread, planInitiative, planInitiativeWith, startReadyTasks, confirmInitiative, initiativeBackToShaping, pauseInitiative, resumeInitiative, dropInitiative, archiveInitiative, restoreInitiative, writeInitiativeOutcome, setInitiativePipelines, addTaskToInitiative, dropIdea, restoreIdea, createTask, changePriority, tickCheckYourself, openBugTaskFromStatement, chooseTargetBranch, changeKind, changeCausedBy, changeFoundInVersion, changeTags, placeTask, changeTitle, changeDescription, changeCommitMessage, changeTaskEngine, setTaskAutoMode, setInitiativeAutoMode, changeInitiativeEngine, planTask, moveBackToBacklog, makeAPlan, PlanSaving, savePlan, confirmPlan, saveDefinitionOfDone, confirmDefinitionOfDone, setPipeline, addDependency, removeDependency, addWait, removeWait, addToInitiative, takeOutOfInitiative, markReady, startTask, resolveConflicts, takeOutOfQueue, moveUpInQueue, moveToTopOfQueue, moveInQueue, pauseTask, parkTask, unparkTask, stopTask, resumeTask, restartTask, startTaskOver, reopenTask, moveTask, dropTask, archiveTask, restoreTask, addLink, FilesSpaceAttachmentOwner, addFilesSpaceLinks, addFilesSpaceCopies, addFile, removeAttachments, attachmentContentUrl, workEventInvalidations, workEventCacheUpdates
 - `workstation.ts`: WORKSTATION_REFRESH_MS, workstationQueries
-- Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, devices.test.ts, emulator-screen.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream.full.test.ts, notifications.test.ts, projects.full.test.ts, routines.test.ts, skills.full.test.ts, users.full.test.ts
+- Tests: api-client.test.ts, appearance-ids.test.ts, conversations-deleted.test.ts, conversations.full.test.ts, days.test.ts, device-relay.test.ts, devices.test.ts, emulator-screen.test.ts, engine.full.test.ts, event-stream-provider.full.test.tsx, event-stream-provider.test.tsx, event-stream.full.test.ts, notifications.test.ts, projects.full.test.ts, routines.test.ts, skills.full.test.ts, users.full.test.ts
 
 ### api/device-transports/
 

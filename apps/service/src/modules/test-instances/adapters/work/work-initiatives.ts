@@ -20,6 +20,10 @@ export class WorkInitiatives extends Initiatives {
     }
   }
 
+  async findAll(ids: readonly string[]): Promise<readonly InitiativeForTestInstances[]> {
+    return (await this.initiatives.findAll(ids)).map(forTestInstances);
+  }
+
   async activeInitiativeOnBranch(
     projectId: string,
     branch: string,

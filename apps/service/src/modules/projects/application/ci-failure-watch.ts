@@ -10,6 +10,7 @@ import {
   failedSince,
   isNewerRun,
   newerRunOf,
+  NO_CI_WORKFLOW_STANDING,
   type CiBranchGroup,
   type CiFailureDecision,
   type CiWorkflowStanding,
@@ -32,7 +33,11 @@ import { CiFailureFixes } from "./ci-failure-fixes.js";
 import { CiFailureOpenings } from "./ci-failure-openings.js";
 import { CiFailureTasks } from "./ci-failure-tasks.js";
 import { CiRunWatch } from "./ci-run-watch.js";
-import { ProjectIssueHosts, type ProjectIssueHost } from "./project-issue-hosts.js";
+import {
+  ProjectIssueHosts,
+  type ProjectIssueHost,
+  type ProjectIssueHostsOfRound,
+} from "./project-issue-hosts.js";
 
 export const CI_FAILURE_WATCH = "failed ci runs";
 /** How long the watch waits after each round. */
@@ -49,13 +54,20 @@ interface CountedRun {
  * `CI_FAILURE_WATCH_EVERY` it compares the Project's fresh listing (`CiRunWatch`) with the failures
  * kept, rather than waiting for an event a crash would lose: it finishes the Tasks claimed but not
  * made, keeps each newer run that passed, then decides each new failure, oldest first. A failure is
- * claimed with its Task's id before the Task is made, so a round cut short never makes two.
+ * claimed with its Task's id before the Task is made, so a round cut short never makes two. The
+ * standings are read together, and only when the runs that count changed since their passes were
+ * last kept, or a claimed failure waits; failures are compared every round.
  */
 @Injectable()
 export class CiFailureWatch implements OnApplicationBootstrap {
   private readonly logger = new Logger(CiFailureWatch.name);
   /** By Project, whether each listed run off the base branch is on a tag, by run id. */
   private readonly onTag = new Map<string, Map<number, boolean>>();
+  /**
+   * By Project, the runs that counted when their passes were last kept, as `countedMark` words them.
+   * In memory only: the first round after a start keeps every pass.
+   */
+  private readonly passesKeptOf = new Map<string, string>();
   /** The runs their jobs showed ended before the setting was on, not asked for again. */
   private readonly endedBeforeSetting = new Set<string>();
   private running: Promise<void> | undefined;
@@ -87,29 +99,43 @@ export class CiFailureWatch implements OnApplicationBootstrap {
   }
 
   private async round(): Promise<void> {
-    for (const project of await this.projects.list()) {
+    const projects = await this.projects.list();
+    this.forgetProjectsGone(projects);
+    const hosts = this.hosts.forRound();
+    for (const project of projects) {
       const since = project.ciFailureSettings.createTasksSince;
       if (!project.ciFailureSettings.createTasks || since === null) {
         this.onTag.delete(project.id);
+        this.passesKeptOf.delete(project.id);
         continue;
       }
-      await this.trying(project, () => this.checkProject(project, since));
+      await this.trying(project, () => this.checkProject(project, since, hosts));
     }
   }
 
-  private async checkProject(project: Project, since: Date): Promise<void> {
+  private async checkProject(
+    project: Project,
+    since: Date,
+    hosts: ProjectIssueHostsOfRound,
+  ): Promise<void> {
     const { runs, projects } = this.runs.list(project.id);
     const [listing] = projects;
     if (listing === undefined || listing.stale || listing.checkedAt === null) return;
-    const onHost = await this.hosts.of(project);
+    const onHost = await hosts.of(project);
     if (onHost === undefined || (await onHost.host.whyCannotRead(onHost.remoteUrl)) !== undefined) {
       return;
     }
     const counted = (await this.countedRuns(project, onHost, runs)).toSorted((one, other) =>
       isNewerRun(one.run, other.run) ? 1 : -1,
     );
-    await this.keepPasses(project, counted);
-    for (const failure of await this.failures.claimed(project.id)) {
+    const claimed = await this.failures.claimed(project.id);
+    const mark = countedMark(counted, since);
+    if (claimed.length > 0 || this.passesKeptOf.get(project.id) !== mark) {
+      await this.keepPasses(project, counted);
+      // Only now: a round that fails before this keeps the passes again at the next.
+      this.passesKeptOf.set(project.id, mark);
+    }
+    for (const failure of claimed) {
       await this.trying(project, () => this.finish(project, onHost, failure, since));
     }
     const kept = new Set(
@@ -174,12 +200,21 @@ export class CiFailureWatch implements OnApplicationBootstrap {
 
   /** `counted` oldest first, so each pass moves its Workflow's standing on. */
   private async keepPasses(project: Project, counted: readonly CountedRun[]): Promise<void> {
+    const passed = counted.filter(({ run }) => run.status === "succeeded");
+    if (passed.length === 0) return;
+    const standings = new Map(
+      (await this.failures.standingsOf(project.id)).map(({ workflow, standing }) => [
+        workflowKey(workflow),
+        standing,
+      ]),
+    );
     let changed = false;
-    for (const { run, workflow } of counted) {
-      if (run.status !== "succeeded") continue;
-      const standing = afterPass(await this.failures.standingOf(workflow), run);
+    for (const { run, workflow } of passed) {
+      const key = workflowKey(workflow);
+      const standing = afterPass(standings.get(key) ?? NO_CI_WORKFLOW_STANDING, run);
       if (standing === undefined) continue;
       await this.failures.saveStanding(workflow, standing);
+      standings.set(key, standing);
       changed = true;
     }
     if (changed) await this.events.publish(new CiFailuresChanged(project.id));
@@ -300,6 +335,14 @@ export class CiFailureWatch implements OnApplicationBootstrap {
     }
   }
 
+  /** Drops what is held of Projects removed since. */
+  private forgetProjectsGone(projects: readonly Project[]): void {
+    const ids = new Set(projects.map((project) => project.id));
+    for (const held of [this.onTag, this.passesKeptOf]) {
+      for (const projectId of held.keys()) if (!ids.has(projectId)) held.delete(projectId);
+    }
+  }
+
   /** One failure, or one Project, that can't be handled now holds up none of the others. */
   private async trying(project: Project, work: () => Promise<void>): Promise<void> {
     try {
@@ -337,6 +380,29 @@ function standingAfter(
     limitNotifiedAt:
       decision.kind === "over-limit" && decision.notify ? now : standing.limitNotifiedAt,
   };
+}
+
+/**
+ * What keeping the passes of `counted` rests on, comparable as text: a re-run changes a run's
+ * attempt and conclusion under the same id, and the setting switched on again starts over.
+ */
+function countedMark(counted: readonly CountedRun[], since: Date): string {
+  return JSON.stringify([
+    since.getTime(),
+    counted.map(({ run, workflow }) => [
+      workflowKey(workflow),
+      run.id,
+      run.number,
+      run.attempt,
+      run.status,
+      run.commit,
+      run.updatedAt.getTime(),
+    ]),
+  ]);
+}
+
+function workflowKey({ workflowId, branchGroup }: CiWorkflowOnBranch): string {
+  return `${branchGroup}/${workflowId}`;
 }
 
 function runKey(runId: number, attempt: number): string {

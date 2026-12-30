@@ -8,6 +8,9 @@ import { DATABASE, type Database } from "../../../../platform/database/database.
 import { inReadScope } from "../../../../platform/database/read-scope.js";
 import { TaskService } from "../../application/task-service.js";
 import { TaskTagsChanged } from "../../domain/task-events.js";
+import { initiativeProjectIds } from "../../domain/initiative.js";
+import { tasksByInitiative } from "../../domain/initiative-changes.js";
+import { readinessLines, readinessLinesOf } from "../../domain/task-states.js";
 import { boardOrder } from "../../domain/manual-order.js";
 import { taskMatchOf } from "../../domain/search.js";
 import type { Priority } from "../../domain/task.js";
@@ -65,6 +68,17 @@ async function archivedAt(id: string, when: Date): Promise<void> {
 /** The Task with these columns set, as the records The Office keeps would set them. */
 async function withColumns(id: string, columns: Partial<typeof tasks.$inferInsert>): Promise<void> {
   await database().update(tasks).set(columns).where(eq(tasks.id, id));
+}
+
+/** A Task of the Initiative in the Project, added `second` seconds into 1970, with these columns set. */
+async function addedAt(
+  initiativeId: string,
+  projectId: string,
+  second: number,
+  columns: Partial<typeof tasks.$inferInsert> = {},
+): Promise<void> {
+  const { id } = await aTask(projectId);
+  await withColumns(id, { initiativeId, createdAt: new Date(second * 1000), ...columns });
 }
 
 /** A new Initiative's id, of no Idea. */
@@ -376,12 +390,11 @@ describe("PostgresTaskRepository", () => {
     expect(finished).not.toContain(open.id);
   });
 
-  it("reads the Tasks of the Initiatives asked for, or of every Initiative", async () => {
+  it("reads the Tasks of the Initiatives asked for", async () => {
     const projectId = `project-${randomUUID()}`;
     const [one, other] = [await anInitiativeId(), await anInitiativeId()];
     const ofOne = await aTask(projectId);
     const ofOther = await aTask(projectId);
-    const ofNone = await aTask(projectId);
     await withColumns(ofOne.id, { initiativeId: one });
     await withColumns(ofOther.id, { initiativeId: other });
 
@@ -390,9 +403,92 @@ describe("PostgresTaskRepository", () => {
       new Set([ofOne.id, ofOther.id]),
     );
     expect(await repository().inInitiatives([])).toEqual([]);
-    const every = idsOf(await repository().inInitiatives());
-    expect(every).toEqual(expect.arrayContaining([ofOne.id, ofOther.id]));
-    expect(every).not.toContain(ofNone.id);
+  });
+
+  it("counts each Initiative's Tasks by Project and state, in the order their first came", async () => {
+    const [web, api] = [`web-${randomUUID()}`, `api-${randomUUID()}`];
+    const [one, other] = [await anInitiativeId(), await anInitiativeId()];
+    await addedAt(one, web, 5);
+    await addedAt(one, api, 2, { state: "dropped", archivedAt: new Date() });
+    await addedAt(one, web, 3);
+    await addedAt(one, api, 6, { state: "paused", parkedAt: new Date() });
+    await addedAt(one, api, 4, { state: "paused" });
+    await addedAt(other, web, 1);
+
+    const ofOne = await repository().countedByInitiative([one]);
+    const every = await repository().countedByInitiative();
+
+    expect(ofOne).toEqual(
+      [
+        { projectId: api, state: "dropped", count: 1, firstAddedAt: new Date(2000) },
+        { projectId: web, state: "backlog", count: 2, firstAddedAt: new Date(3000) },
+        { projectId: api, state: "paused", count: 1, firstAddedAt: new Date(4000) },
+        { projectId: api, state: "parked", count: 1, firstAddedAt: new Date(6000) },
+      ].map((counted) => ({ initiativeId: one, ...counted })),
+    );
+    expect(every.filter(({ initiativeId }) => initiativeId === one)).toEqual(ofOne);
+    expect(every.map(({ initiativeId }) => initiativeId)).toContain(other);
+    expect(await repository().countedByInitiative([])).toEqual([]);
+  });
+
+  it("orders Tasks added at the same moment by their ids, counted and by id, as in code", async () => {
+    const initiativeId = await anInitiativeId();
+    const added = await Promise.all(
+      Array.from({ length: 6 }, () => aTask(`project-${randomUUID()}`)),
+    );
+    for (const { id } of added) {
+      await withColumns(id, { initiativeId, createdAt: new Date("2026-11-15T08:00:00Z") });
+    }
+    const whole = await repository().inInitiatives([initiativeId]);
+    const inOrder = tasksByInitiative(whole).get(initiativeId) ?? [];
+
+    const counted = await repository().countedByInitiative([initiativeId]);
+    const ids = (await repository().idsByInitiative()).get(initiativeId);
+
+    expect(initiativeProjectIds(counted)).toEqual(initiativeProjectIds(inOrder));
+    expect(ids).toEqual(inOrder.map(({ id, projectId }) => ({ id, projectId })));
+  });
+
+  it("reads the Publishing Tasks of Initiatives alone", async () => {
+    const projectId = `project-${randomUUID()}`;
+    const initiativeId = await anInitiativeId();
+    const [publishing, other] = [await aTask(projectId), await aTask(projectId)];
+    await withColumns(publishing.id, { initiativeId, madeFor: "publishing", state: "ready" });
+    await withColumns(other.id, { initiativeId });
+
+    const read = await repository().publishingTasks();
+
+    expect(read.filter((task) => task.initiativeId === initiativeId)).toEqual([
+      { initiativeId, projectId, state: "ready", madeFor: "publishing" },
+    ]);
+  });
+
+  it("weighs for Ready the Tasks on the board as the whole Tasks weigh", async () => {
+    const projectId = `project-${randomUUID()}`;
+    const blank = await aTask(projectId);
+    const written = await aTask(projectId);
+    const archived = await aTask(projectId);
+    const ready = await aTask(projectId);
+    await withColumns(blank.id, { plan: " \n\t\u00a0\u2003\ufeff" });
+    await withColumns(written.id, {
+      plan: "\n Keep the sort. ",
+      planConfirmed: true,
+      definitionOfDone: ["The export keeps the sort."],
+      pipelineId: "standard",
+    });
+    await withColumns(archived.id, { archivedAt: new Date() });
+    await withColumns(ready.id, { state: "ready" });
+
+    const parts = await repository().readinessPartsIn(["planning", "backlog"]);
+
+    for (const { id } of [blank, written]) {
+      const whole = await repository().find(id);
+      expect(readinessLinesOf(parts.get(id)!, 0)).toEqual(readinessLines(whole!, 0));
+    }
+    expect(parts.get(blank.id)?.hasPlan).toBe(false);
+    expect(parts.get(written.id)?.hasPlan).toBe(true);
+    expect(parts.has(archived.id)).toBe(false);
+    expect(parts.has(ready.id)).toBe(false);
   });
 
   it("reads the Tasks on the Pipelines asked for", async () => {

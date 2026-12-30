@@ -25,6 +25,7 @@ const SET_BY_ENVIRONMENT: TelemetryInEffect = {
   kind: "environment",
   endpoint: "http://collector:4318",
   timeoutMilliseconds: 2_000,
+  requestTraces: "few",
 };
 
 describe("SettingsGrafanaInUse", () => {

@@ -87,6 +87,9 @@ export abstract class ThreadRepository {
 
   abstract find(id: string): Promise<Thread | undefined>;
 
+  /** Those of the Threads there are, by their ids, in no particular order. */
+  abstract findAll(ids: readonly string[]): Promise<readonly Thread[]>;
+
   /**
    * Removes the Thread with its log, its Decisions and Proposals, what the user saw of it, its fire
    * alarm lifts and its Sub-agents and Processes; false when there is no such Thread.
@@ -169,6 +172,9 @@ export abstract class ThreadRepository {
 
   /** The Thread's Decisions, open and answered, the first asked first. */
   abstract decisionsIn(threadId: string): Promise<readonly Decision[]>;
+
+  /** `decisionsIn` for all of the Threads, in one read. */
+  abstract decisionsInEach(threadIds: readonly string[]): Promise<readonly Decision[]>;
 
   /** Every Decision on the Task, in any of its Threads, open and answered, the first asked first. */
   abstract decisionsOn(taskId: string): Promise<readonly Decision[]>;

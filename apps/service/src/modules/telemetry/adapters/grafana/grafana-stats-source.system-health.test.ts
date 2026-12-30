@@ -97,6 +97,11 @@ describe("GrafanaStatsSource, System health", () => {
     expect(queries.routeMax?.expr).toBe(
       "max by (http_route, http_request_method) (max_over_time(office_http_server_request_duration_max_seconds[3600s])) * 1000",
     );
+    expect(queries.routeQueries).toMatchObject({
+      expr: "sum by (http_route, http_request_method) (increase(office_http_server_request_db_queries_total[3600s]))",
+      instant: true,
+      range: false,
+    });
     expect(queries.tableMax?.expr).toBe(
       "max by (db_operation_name, db_collection_name) (max_over_time(office_db_query_duration_max_seconds[3600s])) * 1000",
     );
@@ -171,6 +176,7 @@ describe("GrafanaStatsSource, System health", () => {
       expect.arrayContaining([
         {
           route: { method: "GET", template: "/api/tasks/:id/stage-runs" },
+          queriesPerRequest: expect.closeTo(12.5, 6),
           count: 4021.6,
           p95Ms: 781.25,
           maxMs: 1000,
@@ -178,6 +184,8 @@ describe("GrafanaStatsSource, System health", () => {
         },
         {
           route: { method: "GET", template: "/api/tasks" },
+          // Counted, and none made.
+          queriesPerRequest: 0,
           count: 8102.3,
           p95Ms: 47.5,
           maxMs: 50,
@@ -186,6 +194,8 @@ describe("GrafanaStatsSource, System health", () => {
       ]),
     );
     const unmatched = requests.slowest.find((row) => row.route === null);
+    // No series of its queries: not counted, which isn't 0.
+    expect(unmatched).toMatchObject({ queriesPerRequest: null });
     expect(unmatched).toMatchObject({ count: 177.5, maxMs: 10, totalMs: 412.9 });
     expect(unmatched?.p95Ms).toBeCloseTo(9.5, 6);
     expect(requests.slowest).toHaveLength(3);

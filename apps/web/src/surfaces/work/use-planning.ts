@@ -162,14 +162,42 @@ export function useStartingAutoMode(
 
 /**
  * The Task's "Before Ready" checklist, line by line, while it is in Planning or Backlog, where Mark
- * Ready is offered; undefined until it is known.
+ * Ready is offered; undefined until it is known. A whole Task, as its page has it, asks for its own,
+ * which its page shows too; a card's summary finds it in the one list every card shares.
  */
-export function useReadinessLines(task: TaskSummary): Readiness["lines"] | undefined {
-  const readiness = useQuery({
-    ...taskQueries.readiness(task.id),
-    enabled: task.state === "planning" || task.state === "backlog",
+export function useReadinessLines(task: TaskSummary | Task): Readiness["lines"] | undefined {
+  const shown = isMarkedReadyFrom(task);
+  const whole = isWholeTask(task);
+  const own = useQuery({ ...taskQueries.readiness(task.id), enabled: shown && whole });
+  const onTheBoard = useQuery({
+    ...taskQueries.readinessOnTheBoard(),
+    enabled: shown && !whole,
+    select: (every) => every.find(({ taskId }) => taskId === task.id)?.lines,
   });
-  return readiness.data?.lines;
+  return whole ? own.data?.lines : onTheBoard.data;
+}
+
+/**
+ * Holds the cards' one readiness list for the board that shows `tasks`: the cards mount anew as they
+ * move into their Initiative's blocks, and a read no part holds any more is cancelled and sent again.
+ */
+export function useHoldReadiness(tasks: readonly TaskSummary[]): void {
+  useQuery({
+    ...taskQueries.readinessOnTheBoard(),
+    enabled: tasks.some(isMarkedReadyFrom),
+    // The cards show it; the board needn't render as it arrives.
+    notifyOnChangeProps: [],
+  });
+}
+
+/** Whether Mark Ready is offered on the Task's state, so it has a "Before Ready" checklist. */
+function isMarkedReadyFrom({ state }: Pick<TaskSummary, "state">): boolean {
+  return state === "planning" || state === "backlog";
+}
+
+/** Whether the Task is the whole Task, as its page reads it, rather than a list's summary. */
+export function isWholeTask(task: TaskSummary | Task): task is Task {
+  return "plan" in task;
 }
 
 /**

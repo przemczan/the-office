@@ -16,7 +16,7 @@
 ## Domains
 
 - people: `people.e2e.ts`, `chat-stop-and-delete.e2e.ts`, `chat.phone.e2e.ts` (phone project; catches the message send with `page.route`, opens no session).
-- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `slow-remote.e2e.ts` (a remote that never answers), `days.e2e.ts`, `roadmaps.e2e.ts`, `experiments.e2e.ts`, `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
+- work: `work.e2e.ts`, `work-engine.e2e.ts`, `task-kinds.e2e.ts`, `publish-a-branch.e2e.ts`, `slow-remote.e2e.ts` (a remote that never answers), `days.e2e.ts`, `roadmaps.e2e.ts`, `experiments.e2e.ts`, `page-requests.e2e.ts` (the most requests a load of five pages sends; only lower its limits), `now.phone.e2e.ts`, `board.phone.e2e.ts`, `task.phone.e2e.ts`, `initiative.phone.e2e.ts`.
 - projects: `projects.e2e.ts`, `project-engine.e2e.ts`, `routines.e2e.ts`, `test-instances.e2e.ts`, `installed-apps.e2e.ts`, `servers.e2e.ts`, `servers.phone.e2e.ts` (phone project).
 - settings: `settings.e2e.ts`, `settings.phone.e2e.ts`, `skills.e2e.ts`, `mcp-servers.e2e.ts`.
 - shell: `shell.e2e.ts`, `live-view.e2e.ts`, `stats.e2e.ts`, `activity.e2e.ts`, `no-sideways-scroll.phone.e2e.ts` (phone project; opens every route at 360x800 and 390x844 and checks that nothing scrolls sideways).
@@ -108,6 +108,7 @@
 - `office-database.ts`: E2E_ENVIRONMENT, E2E_DATABASE_SERVER, E2E_DATABASE_NAME, E2E_DATABASE_URL, queryOfficeDatabase, required
 - `office-identity.e2e.ts`
 - `own-user.ts`: SignedInState, OwnUser, addOwnUser, asOwnUser
+- `page-requests.e2e.ts`
 - `passkeys.e2e.ts`
 - `people.e2e.ts`
 - `pipeline-picker.ts`: openPipelinePicker, pickPipeline, optionNames

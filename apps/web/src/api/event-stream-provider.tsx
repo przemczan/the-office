@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import type { z } from "zod";
+import { ReadGate } from "./read-gate.ts";
 import { EventStream, type EventStreamOptions, type EventStreamStatus } from "./event-stream.ts";
 
 /** For each event type the web receives, the queries an event of that type makes stale. */
@@ -42,6 +43,7 @@ export function readEvent<Schema extends z.ZodType>(
 }
 
 const EventStreamContext = createContext<EventStream | undefined>(undefined);
+const ReadGateContext = createContext<ReadGate | undefined>(undefined);
 
 type EventListener = (event: WebEvent) => void;
 
@@ -62,30 +64,37 @@ export const ThreadEventsContext = createContext<ThreadEvents | undefined>(undef
  * Keeps the queries fresh from the service's domain events while connected, refetching the ones an
  * event makes stale or changing them in place. It connects only while a part signed in holds
  * `useConnectedEventStream` (the shell, once the account has answered), so no WebSocket opens
- * before signing in. Once each connection's subscription is in place, the first one's included,
- * every query is refetched: the events sent before it are lost, and a query read while connecting
- * would otherwise keep what it read for good. `onSignedOut` is called when the service closes the
+ * before signing in. As it starts, `readGate` holds the queries' reads until the subscription is in
+ * place, the connection fails or the gate's limit passes. Once each connection's subscription is in
+ * place, every query is refetched but those still held, which haven't been sent: the events sent
+ * before it are lost, and a query read before it would otherwise keep what it read for good. So a
+ * page that connects in time refetches only what it read before connecting, and a reconnect
+ * everything. `onSignedOut` is called when the service closes the
  * connection as this device was signed out.
  */
 export function EventStreamProvider({
   invalidations,
   cacheUpdates,
   onSignedOut,
+  readGate: givenGate,
   openWebSocket,
   children,
 }: {
   readonly invalidations: EventInvalidations;
   readonly cacheUpdates: EventCacheUpdates;
   readonly onSignedOut: () => void;
+  /** The gate the query client reads through (`throughReadGate`); without one, no read is held. */
+  readonly readGate?: ReadGate;
   /** A test's own WebSocket; the browser's otherwise. */
   readonly openWebSocket?: (url: string) => WebSocket;
   readonly children: ReactNode;
 }): ReactNode {
   const queryClient = useQueryClient();
   const [listeners] = useState(() => new Map<string, Set<EventListener>>());
+  const [readGate] = useState(() => givenGate ?? new ReadGate());
   // Read once, as the invalidations are: the app's never change.
   const [eventStream] = useState(() =>
-    createEventStream(queryClient, invalidations, cacheUpdates, listeners, {
+    createEventStream(queryClient, invalidations, cacheUpdates, listeners, readGate, {
       onSignedOut,
       ...(openWebSocket && { openWebSocket }),
     }),
@@ -102,7 +111,9 @@ export function EventStreamProvider({
   return (
     <EventStreamContext value={eventStream}>
       <EventListenersContext value={eventListeners}>
-        <ThreadEventsContext value={eventStream}>{children}</ThreadEventsContext>
+        <ReadGateContext value={readGate}>
+          <ThreadEventsContext value={eventStream}>{children}</ThreadEventsContext>
+        </ReadGateContext>
       </EventListenersContext>
     </EventStreamContext>
   );
@@ -163,15 +174,24 @@ export function useThreadEvents({
 
 /**
  * Connects the event stream while `connected` and this part is mounted, and stops it otherwise.
- * Held by the shell once the account has answered; one holder at a time.
+ * Held by the shell once the account has answered; one holder at a time. The reads that start while
+ * it first connects wait for its subscription, unless `holdsReads` is or turns false.
  */
-export function useConnectedEventStream(connected: boolean): void {
+export function useConnectedEventStream(
+  connected: boolean,
+  { holdsReads = true }: { readonly holdsReads?: boolean } = {},
+): void {
   const eventStream = useContext(EventStreamContext);
+  const readGate = useContext(ReadGateContext);
   useEffect(() => {
     if (eventStream === undefined || !connected) return;
     eventStream.start();
     return () => eventStream.stop();
   }, [eventStream, connected]);
+  // After the start above, which holds them.
+  useEffect(() => {
+    if (connected && !holdsReads) readGate?.open();
+  }, [readGate, connected, holdsReads]);
 }
 
 /** Whether the web is connected to the service's events, or connecting to them again. */
@@ -185,8 +205,9 @@ export function useEventStreamStatus(): EventStreamStatus {
 
 /**
  * How many times the event stream's subscription has been put in place, counted up on each
- * connection, the first one included; the queries are refetched as it counts up, so what a part
- * reads from the next fetch on is read after it.
+ * connection, the first one included. As it counts up, every query already read is refetched, and
+ * one whose read was held is read for the first time, so what a part reads from the next fetch on
+ * is read after it.
  */
 export function useEventStreamSubscriptions(): number {
   const eventStream = useContext(EventStreamContext);
@@ -213,9 +234,10 @@ function createEventStream(
   invalidations: EventInvalidations,
   cacheUpdates: EventCacheUpdates,
   listeners: ReadonlyMap<string, ReadonlySet<EventListener>>,
+  readGate: ReadGate,
   connection: Pick<EventStreamOptions, "onSignedOut" | "openWebSocket">,
 ): EventStream {
-  return new EventStream({
+  const eventStream = new EventStream({
     ...connection,
     url: eventsUrl(window.location),
     eventTypes: [...Object.keys(invalidations), ...Object.keys(cacheUpdates)],
@@ -233,8 +255,20 @@ function createEventStream(
       }
       for (const listener of listeners.get(event.type) ?? []) apart(event, () => listener(event));
     },
-    onSubscribed: () => void queryClient.invalidateQueries(),
+    onSubscribed: () => {
+      void queryClient.invalidateQueries({ predicate: (query) => !readGate.holds(query) });
+      readGate.open();
+    },
   });
+  let status = eventStream.status();
+  eventStream.subscribe(() => {
+    if (eventStream.status() === status) return;
+    status = eventStream.status();
+    // Only a start connects; a lost connection or a failed attempt reconnects.
+    if (status === "connecting") readGate.hold();
+    else if (status !== "connected") readGate.open();
+  });
+  return eventStream;
 }
 
 /** Runs one part's handling of an event, telling the console, never the caller, when it fails. */

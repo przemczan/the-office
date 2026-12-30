@@ -376,12 +376,20 @@ const slowestFiguresSchema = z.object({
   totalMs: z.number().nonnegative(),
 });
 
+/** A route is marked slow once its p95 passes this (spec 2.11.3, Requests). */
+export const SLOW_ROUTE_P95_MS = 500;
+
 /**
  * A route among the slowest: its method and template (`GET`, `/api/tasks/:id`), never the address
  * asked for; `route` null is every request no route answered, "Unmatched".
  */
 export const systemHealthSlowestRouteSchema = slowestFiguresSchema.extend({
   route: z.object({ method: z.string(), template: z.string() }).nullable(),
+  /**
+   * The database queries its requests made on average, each request's own; null when nothing
+   * counted them, as on a longer range from before The Office did.
+   */
+  queriesPerRequest: z.number().nonnegative().nullable(),
 });
 export type SystemHealthSlowestRoute = z.infer<typeof systemHealthSlowestRouteSchema>;
 
@@ -561,7 +569,7 @@ export const SAVE_TELEMETRY_ACTION = officeAction({
   name: "save_telemetry",
   title: "Change telemetry",
   description:
-    "Chooses where The Office exports its traces, metrics and logs from its next start: off, the bundled Grafana, or the user's own OTLP over HTTP endpoint with an export timeout and where Stats reads its Grafana (its read address). Header values and a Grafana read token are the user's alone: never give them, the saved ones stay as they are. Refused while the environment sets telemetry. Answers the telemetry settings saved.",
+    "Chooses where The Office exports its traces, metrics and logs from its next start: off, the bundled Grafana, or the user's own OTLP over HTTP endpoint with an export timeout and where Stats reads its Grafana (its read address). `requestTraces` is how many of the requests' traces it exports: `few` (5 %) or `all`, for an investigation; every Task's trace is always kept. Header values and a Grafana read token are the user's alone: never give them, the saved ones stay as they are. Refused while the environment sets telemetry. Answers the telemetry settings saved.",
   input: saveTelemetrySchema,
   answer: telemetrySettingsSchema,
   route: { method: "PUT", path: "/settings/telemetry" },

@@ -1,10 +1,11 @@
-import { Button, Icon } from "@the-office/ui";
+import { Button, Icon, PlainMark } from "@the-office/ui";
 import { useId, useState, type ReactNode } from "react";
 import {
   countWords,
   durationWords,
   msWords,
   NO_FIGURE,
+  perRequestWords,
   PROJECT_COLUMN,
   SHOW_FIRST_10,
   showAllWords,
@@ -28,7 +29,11 @@ export interface SlowestRow {
   readonly count: number;
   /** How many of `count` failed, in a table with failures. */
   readonly failed?: number;
+  /** In a table with queries per request; null when nothing counted them. */
+  readonly queriesPerRequest?: number | null;
   readonly p95Ms: number;
+  /** Why the p95 is too long, which marks it amber. */
+  readonly slow?: string;
   readonly maxMs: number;
   readonly totalMs: number;
   /** What the row unfolds to, under it; the row's `what` is clamped to 2 lines while folded. */
@@ -37,6 +42,7 @@ export interface SlowestRow {
 
 const SORTS: readonly SlowestSort[] = ["count", "p95", "max", "total"];
 const SORTS_WITH_FAILED: readonly SlowestSort[] = ["count", "failed", "p95", "max", "total"];
+const SORTS_WITH_QUERIES: readonly SlowestSort[] = ["count", "queries", "p95", "max", "total"];
 
 function sortValue(row: SlowestRow, by: SlowestSort): number {
   switch (by) {
@@ -44,6 +50,9 @@ function sortValue(row: SlowestRow, by: SlowestSort): number {
       return row.count;
     case "failed":
       return row.failed ?? 0;
+    case "queries":
+      // Not counted comes after none made.
+      return row.queriesPerRequest ?? -1;
     case "p95":
       return row.p95Ms;
     case "max":
@@ -60,7 +69,8 @@ function sortValue(row: SlowestRow, by: SlowestSort): number {
  * a bar against the longest and its share of all the time; the foot says how many and their time in
  * all. A row with a fold shows its first 2 lines until its fold button unfolds it whole, with the
  * fold under it.
- * `withProjectAndFailed` adds each row's Project and how many of its count failed.
+ * `withProjectAndFailed` adds each row's Project and how many of its count failed;
+ * `withQueriesPerRequest` adds each route's queries per request.
  *
  * Drawn as its own table, as the design system's DataTable has no `aria-sort` and sorts both ways.
  */
@@ -70,6 +80,7 @@ export function SlowestTable({
   whatHead,
   countHead,
   withProjectAndFailed = false,
+  withQueriesPerRequest = false,
   rows,
   one,
   many,
@@ -80,6 +91,7 @@ export function SlowestTable({
   readonly whatHead: string;
   readonly countHead: string;
   readonly withProjectAndFailed?: boolean;
+  readonly withQueriesPerRequest?: boolean;
   readonly rows: readonly SlowestRow[];
   /** What one row is, and many: "route", "routes". */
   readonly one: string;
@@ -92,7 +104,11 @@ export function SlowestTable({
   const shown = all ? sorted : sorted.slice(0, FIRST_ROWS);
   const allTime = rows.reduce((sum, row) => sum + row.totalMs, 0);
   const longest = Math.max(1, ...rows.map(({ totalMs }) => totalMs));
-  const sorts = withProjectAndFailed ? SORTS_WITH_FAILED : SORTS;
+  const sorts = withProjectAndFailed
+    ? SORTS_WITH_FAILED
+    : withQueriesPerRequest
+      ? SORTS_WITH_QUERIES
+      : SORTS;
   const columnName = (sort: SlowestSort): string =>
     sort === "count" ? countHead : SORT_LABELS[sort];
   return (
@@ -140,6 +156,8 @@ export function SlowestTable({
                     key={row.id}
                     row={row}
                     withProjectAndFailed={withProjectAndFailed}
+                    withQueriesPerRequest={withQueriesPerRequest}
+                    columns={1 + (withProjectAndFailed ? 1 : 0) + sorts.length}
                     top={by === "total" && index === 0}
                     longest={longest}
                     allTime={allTime}
@@ -166,12 +184,17 @@ export function SlowestTable({
 function SlowestTableRow({
   row,
   withProjectAndFailed,
+  withQueriesPerRequest,
+  columns,
   top,
   longest,
   allTime,
 }: {
   readonly row: SlowestRow;
   readonly withProjectAndFailed: boolean;
+  readonly withQueriesPerRequest: boolean;
+  /** How many columns the table has, which a fold spans. */
+  readonly columns: number;
   /** The first by total time, its bar marked. */
   readonly top: boolean;
   readonly longest: number;
@@ -180,8 +203,6 @@ function SlowestTableRow({
   const [open, setOpen] = useState(false);
   const foldId = useId();
   const { fold } = row;
-  // What, then the figures, a Project before them.
-  const columns = 1 + (withProjectAndFailed ? 1 + SORTS_WITH_FAILED.length : SORTS.length);
   return (
     <>
       <tr className={top ? "stats-slowest-top" : undefined}>
@@ -213,7 +234,19 @@ function SlowestTableRow({
             {countWords(row.failed ?? 0)}
           </td>
         )}
-        <td>{msWords(row.p95Ms)}</td>
+        {withQueriesPerRequest && <td>{perRequestWords(row.queriesPerRequest ?? null)}</td>}
+        <td>
+          {row.slow === undefined ? (
+            msWords(row.p95Ms)
+          ) : (
+            <span className="stats-slow stats-tone-text-warning">
+              <PlainMark words={row.slow}>
+                <Icon name="triangle-alert" size={12} />
+              </PlainMark>
+              {msWords(row.p95Ms)}
+            </span>
+          )}
+        </td>
         <td>{msWords(row.maxMs)}</td>
         <td className="stats-slowest-total">
           <span className="stats-share">

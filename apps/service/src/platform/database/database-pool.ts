@@ -1,6 +1,7 @@
 import { Logger } from "@nestjs/common";
 import { Pool, type PoolClient } from "pg";
 import { captureCall, captureDrizzleCalls, drizzleCall } from "./drizzle-calls.js";
+import { queryCountOfCaller, type QueryCount } from "./query-count.js";
 
 export const DATABASE_POOL = Symbol("DatabasePool");
 
@@ -10,6 +11,7 @@ export const DATABASE_QUERY_OBSERVER = Symbol("DatabaseQueryObserver");
 /** Told each query the pool ran once it ends, failed or not. */
 export interface DatabaseQueryObserver {
   /**
+   * `durationMs` includes the wait for a connection; a held client's is in its first query's.
    * `waitingCount` is how many queries waited for one of the pool's connections as it started;
    * `callStack` answers the stack of the call that ran it, formatted only when called.
    */
@@ -43,22 +45,32 @@ function queryCall(): Error {
   return drizzleCall() ?? captureCall();
 }
 
+/** Who asked for the query `pool.query` sends from `connect`'s callback, captured at the call. */
+interface CarriedCall {
+  readonly call: Error;
+  readonly count: QueryCount | undefined;
+}
+
 /**
  * Wraps the pool's `connect` so every client it hands out has its `query` timed, once per client.
  * `pool.query` takes a client through `connect` too, so this one place times both its queries and
- * those on a client a transaction holds, each once. A query's time starts when it is sent on its
- * client, so a wait for a connection is told by the waiting count, not in the duration. An
- * observer that throws is logged, never let through: it runs before the query's callback and in
- * its promise's `finally`, where it would leave the pool's client unreleased or fail the query.
+ * those on a client a transaction holds, each once. A query's time includes the wait for its
+ * connection, from the call of `connect`: a client held for more than one query gives its wait to
+ * the first sent on it. An observer that throws is logged, never let through: it runs before the
+ * query's callback and in its promise's `finally`, where it would leave the pool's client
+ * unreleased or fail the query.
  * Each query's call is captured as it is made, its stack formatted only if the observer asks: the
  * call that built a Drizzle query (`drizzle-calls.ts`), else the pool's own caller. `pool.query`
  * sends its query from `connect`'s callback, so its call is captured at `connect` and carried to
- * the client's `query`.
+ * the client's `query`. The caller's query count (`query-count.ts`) is carried with it: a client
+ * another request releases runs that callback in the other request's async context.
  */
 function observeQueries(pool: Pool, observer: DatabaseQueryObserver, logger: Logger): void {
   captureDrizzleCalls(logger);
   const observed = new WeakSet<PoolClient>();
-  const carriedCalls = new WeakMap<PoolClient, Error>();
+  const carriedCalls = new WeakMap<PoolClient, CarriedCall>();
+  /** How long each client handed out was waited for, until its first query takes it. */
+  const waits = new WeakMap<PoolClient, number>();
   const connect = pool.connect.bind(pool) as (
     callback?: (error: Error | undefined, client: PoolClient | undefined, done: unknown) => void,
   ) => Promise<PoolClient> | undefined;
@@ -68,11 +80,22 @@ function observeQueries(pool: Pool, observer: DatabaseQueryObserver, logger: Log
     const query = client.query.bind(client) as Query;
     (client as { query: Query }).query = (...args: unknown[]) => {
       const waitingCount = pool.waitingCount;
-      const call = carriedCalls.get(client) ?? queryCall();
+      const { call, count } = carriedCalls.get(client) ?? {
+        call: queryCall(),
+        count: queryCountOfCaller(),
+      };
       carriedCalls.delete(client);
+      const waitedMs = waits.get(client) ?? 0;
+      waits.delete(client);
+      if (count) count.queries += 1;
       return timed(query, args, (durationMs) => {
         try {
-          observer.recordQuery(textOf(args[0]), durationMs, waitingCount, () => call.stack);
+          observer.recordQuery(
+            textOf(args[0]),
+            waitedMs + durationMs,
+            waitingCount,
+            () => call.stack,
+          );
         } catch (error) {
           logger.warn(`A query's duration wasn't recorded: ${String(error)}`);
         }
@@ -82,11 +105,15 @@ function observeQueries(pool: Pool, observer: DatabaseQueryObserver, logger: Log
   (pool as { connect: unknown }).connect = (
     callback?: (error: Error | undefined, client: PoolClient | undefined, done: unknown) => void,
   ) => {
+    const askedAt = performance.now();
     if (typeof callback === "function") {
-      const call = queryCall();
+      const carried: CarriedCall = { call: queryCall(), count: queryCountOfCaller() };
       return connect((error, client, done) => {
         observe(client);
-        if (client) carriedCalls.set(client, call);
+        if (client) {
+          waits.set(client, performance.now() - askedAt);
+          carriedCalls.set(client, carried);
+        }
         try {
           callback(error, client, done);
         } finally {
@@ -96,6 +123,7 @@ function observeQueries(pool: Pool, observer: DatabaseQueryObserver, logger: Log
     }
     return connect()?.then((client) => {
       observe(client);
+      waits.set(client, performance.now() - askedAt);
       return client;
     });
   };

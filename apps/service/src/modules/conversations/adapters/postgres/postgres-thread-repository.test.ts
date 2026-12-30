@@ -92,6 +92,22 @@ describe("PostgresThreadRepository", () => {
     expect(await repository.listIn({ kind: "task", taskId: experimentId })).toEqual([]);
   });
 
+  it("reads the Threads asked for together, each as it reads one, leaving out those there aren't", async () => {
+    const roleKey = `role-${randomUUID()}`;
+    const started = [aThreadOfItsOwn(roleKey, {}), aThreadOfItsOwn(roleKey, {})];
+    for (const thread of started) await repository.add(thread);
+    await ask(started[0]!.id, AT);
+    const ids = started.map(({ id }) => id);
+
+    const read = await repository.findAll([...ids, randomUUID()]);
+
+    expect(read).toHaveLength(2);
+    for (const id of ids) {
+      expect(read.find((thread) => thread.id === id)).toEqual(await repository.find(id));
+    }
+    expect(await repository.findAll([])).toEqual([]);
+  });
+
   it("reads a person's chat newest first from where a page ends, each Thread once, with the total", async () => {
     const roleKey = `role-${randomUUID()}`;
     const chat = Array.from({ length: 7 }, (_, minute) =>

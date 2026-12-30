@@ -72,7 +72,8 @@ export function ProjectOverviewSection(): ReactNode {
 }
 
 export function ProjectOverview({ project }: { readonly project: Project }): ReactNode {
-  const lanes = lanesOf(project, OVERVIEW_LANES[useLaneCount()]);
+  const laneCount = useLaneCount();
+  const lanes = laneCount === undefined ? [] : lanesOf(project, OVERVIEW_LANES[laneCount]);
   // Held here, above the lanes: crossing a breakpoint re-parents the tiles, which would close them.
   const [running, setRunning] = useState<Action>();
   const [publishing, setPublishing] = useState(false);
@@ -80,7 +81,7 @@ export function ProjectOverview({ project }: { readonly project: Project }): Rea
     <div className="project-overview">
       <div
         className="project-overview-lanes"
-        style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${Math.max(lanes.length, 1)}, minmax(0, 1fr))` }}
       >
         {lanes.map((lane, position) => (
           // By position: a lane's tiles change with a feature switch, which mustn't remount the rest.

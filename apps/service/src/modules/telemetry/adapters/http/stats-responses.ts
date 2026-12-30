@@ -179,13 +179,16 @@ function toHealthReadings(read: HealthReadingsRead): SystemHealthReadResponse {
     requestP95Ms: read.requestP95Ms,
     queries: read.queries,
     queryP95Ms: read.queryP95Ms,
-    slowestRoutes: read.slowestRoutes.map(({ route, count, p95Ms, maxMs, totalMs }) => ({
-      route: route ? { method: route.method, template: route.template } : null,
-      count,
-      p95Ms,
-      maxMs,
-      totalMs,
-    })),
+    slowestRoutes: read.slowestRoutes.map(
+      ({ route, queriesPerRequest, count, p95Ms, maxMs, totalMs }) => ({
+        route: route ? { method: route.method, template: route.template } : null,
+        queriesPerRequest,
+        count,
+        p95Ms,
+        maxMs,
+        totalMs,
+      }),
+    ),
     slowestQueries: read.slowestQueries.map(
       ({ operation, table, shape, calledFrom, count, p95Ms, maxMs, totalMs }) => ({
         operation,

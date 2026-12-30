@@ -12,6 +12,9 @@ export interface ProjectIssueHost {
   readonly host: CodeHost;
 }
 
+/** Where Projects' issues are, for one round of a watch. */
+export type ProjectIssueHostsOfRound = Pick<ProjectIssueHosts, "of">;
+
 /** Told a Project's remote URL as git reads it; undefined for none. */
 export type RemoteReadListener = (project: Project, remoteUrl: string | undefined) => void;
 
@@ -44,6 +47,23 @@ export class ProjectIssueHosts {
     const remoteUrl = await this.remoteUrlOf(project);
     const host = remoteUrl === undefined ? undefined : this.codeHosts.of(remoteUrl);
     return remoteUrl === undefined || host === undefined ? undefined : { remoteUrl, host };
+  }
+
+  /**
+   * The same for one round of a watch, whose Projects share each host's `CodeHost.forRound`, so who
+   * is signed in is read once a round. Made anew each round, never kept.
+   */
+  forRound(): ProjectIssueHostsOfRound {
+    const hosts = new Map<CodeHost, CodeHost>();
+    return {
+      of: async (project) => {
+        const onHost = await this.of(project);
+        if (onHost === undefined) return undefined;
+        const host = hosts.get(onHost.host) ?? onHost.host.forRound();
+        hosts.set(onHost.host, host);
+        return { ...onHost, host };
+      },
+    };
   }
 
   /**

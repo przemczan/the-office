@@ -17,6 +17,7 @@ import { InitiativeService } from "../../application/initiative-service.js";
 import { TaskService } from "../../application/task-service.js";
 import type { Initiative } from "../../domain/initiative.js";
 import { shapingInstructions } from "../../domain/shaping.js";
+import { TaskRepository } from "../../ports/task-repository.js";
 import { defaultWorkPrompts } from "../../domain/work-prompt-templates.fixtures.js";
 import type { Task } from "../../domain/task.js";
 import {
@@ -76,6 +77,11 @@ function call(name: string, input: Record<string, unknown>, sessionId = SESSION)
   if (!tool) throw new Error(`No Office tool ${name}.`);
   // As the engine does, so the schema's defaults are in the input.
   return tool.run(tool.input.parse(input), anOfficeToolCall(sessionId));
+}
+
+/** The Initiative's Tasks as they are kept. */
+function tasksOf(initiativeId: string): Promise<readonly Task[]> {
+  return work.app.get(TaskRepository).inInitiatives([initiativeId]);
 }
 
 function current(): Promise<Initiative> {
@@ -151,8 +157,7 @@ describe("add_task", () => {
       projectId,
     });
 
-    const [task] =
-      (await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id) ?? [];
+    const [task] = await tasksOf(initiative.id);
     expect(task).toMatchObject({
       title: "Queue schema",
       projectId,
@@ -177,8 +182,7 @@ describe("add_task", () => {
       blockedBy: [schema.id],
     });
 
-    const [task] =
-      (await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id) ?? [];
+    const [task] = await tasksOf(initiative.id);
     expect(task?.blockedBy).toEqual([schema.id]);
     expect(result.text).toContain(`waiting for "Queue schema"`);
   });
@@ -195,9 +199,7 @@ describe("add_task", () => {
       `There is no Project "${UNKNOWN_PROJECT}".`,
     );
     expect(tool.text).toContain(`There is no Project "${UNKNOWN_PROJECT}".`);
-    expect((await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id)).toBe(
-      undefined,
-    );
+    expect(await tasksOf(initiative.id)).toEqual([]);
   });
 });
 
@@ -267,7 +269,7 @@ describe("once the Initiative is active", () => {
     );
 
     expect(drafted?.subject).toMatchObject({ kind: "initiative", id: initiative.id });
-    const tasks = (await work.app.get(InitiativeService).tasksByInitiative()).get(initiative.id);
+    const tasks = await tasksOf(initiative.id);
     expect(tasks?.find(({ title }) => title === "Retry")).toMatchObject({
       state: "backlog",
       projectId,

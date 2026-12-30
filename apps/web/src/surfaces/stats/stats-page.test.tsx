@@ -235,7 +235,12 @@ describe("Stats", () => {
     [
       {
         ...OFF,
-        saved: { kind: "own-endpoint", endpoint: "https://otel.example.com", headerNames: [] },
+        saved: {
+          kind: "own-endpoint",
+          requestTraces: "few",
+          endpoint: "https://otel.example.com",
+          headerNames: [],
+        },
       } satisfies TelemetrySettings,
       "Add your Grafana's read address in Settings › Telemetry to see more.",
       "Settings › Telemetry",
@@ -258,13 +263,20 @@ describe("Stats", () => {
   });
 
   it.each([
-    ["Bundled Grafana", { ...OFF, saved: { kind: "bundled-grafana" } } satisfies TelemetrySettings],
+    [
+      "Bundled Grafana",
+      {
+        ...OFF,
+        saved: { kind: "bundled-grafana", requestTraces: "few" },
+      } satisfies TelemetrySettings,
+    ],
     [
       "an own endpoint with a Grafana read address",
       {
         ...OFF,
         saved: {
           kind: "own-endpoint",
+          requestTraces: "few",
           endpoint: "https://otel.example.com",
           headerNames: [],
           grafana: { readAddress: "https://grafana.example.com", hasReadToken: true },

@@ -6,6 +6,8 @@ import type { DecisionWaitingOnTheUser } from "../domain/record-words.js";
 export abstract class TaskDecisions {
   /** How many Decisions on the Task wait on the user. */
   abstract openOn(taskId: string): Promise<number>;
+  /** As `openOn` for each of the Tasks, by its id, from one read; no entry for one with none. */
+  abstract openOnEach(taskIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
   /**
    * How many Decisions on the Task await the answer the user would give, in any of its Threads:
    * those waiting on the user and those put to a person in the user's place in Auto mode (spec

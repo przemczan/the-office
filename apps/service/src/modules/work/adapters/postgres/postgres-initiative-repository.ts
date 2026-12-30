@@ -54,6 +54,7 @@ import {
   holdManualOrder,
   holdShortNames,
   insertTask,
+  isAnyUuid,
   keepAutoModeChanges,
   keepEdits,
   saveTask,
@@ -87,6 +88,18 @@ export class PostgresInitiativeRepository extends InitiativeRepository {
         .from(initiatives)
         .where(eq(initiatives.id, id));
       return row && toInitiative(row);
+    });
+  }
+
+  async findAll(ids: readonly string[]): Promise<readonly Initiative[]> {
+    const rowIds = [...new Set(ids.filter(canBeRowId))].toSorted();
+    if (rowIds.length === 0) return [];
+    return readOnce(readKey("initiatives.findAll", rowIds), async () => {
+      const rows = await this.database
+        .select(initiativeColumns)
+        .from(initiatives)
+        .where(isAnyUuid(initiatives.id, rowIds));
+      return rows.map(toInitiative);
     });
   }
 

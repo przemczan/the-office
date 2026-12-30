@@ -21,7 +21,7 @@ import {
 import { CodeHost, CodeHostRefused, type PullRequestOnHost } from "../ports/code-host.js";
 import { ProjectRepository } from "../ports/project-repository.js";
 import { PullRequestRepository } from "../ports/pull-request-repository.js";
-import { ProjectIssueHosts } from "./project-issue-hosts.js";
+import { ProjectIssueHosts, type ProjectIssueHostsOfRound } from "./project-issue-hosts.js";
 
 export const PULL_REQUEST_WATCH = "pull requests";
 /** How long the watch waits after each round. */
@@ -143,9 +143,10 @@ export class PullRequestWatch implements OnApplicationBootstrap {
     const changed: string[] = [];
     const projects = await this.projects.list();
     this.forgetProjectsGone(projects);
+    const hosts = this.issueHosts.forRound();
     for (const project of projects) {
       try {
-        if (await this.checkProject(project, at)) changed.push(project.id);
+        if (await this.checkProject(project, at, hosts)) changed.push(project.id);
       } catch (error) {
         this.logger.warn(
           `Refreshing the pull requests of ${project.name} failed: ${error instanceof Error ? error.message : String(error)}`,
@@ -156,9 +157,13 @@ export class PullRequestWatch implements OnApplicationBootstrap {
   }
 
   /** Refreshes one Project's pull requests; true when anything the list shows changed. */
-  private async checkProject(project: Project, at: Date): Promise<boolean> {
+  private async checkProject(
+    project: Project,
+    at: Date,
+    hosts: ProjectIssueHostsOfRound,
+  ): Promise<boolean> {
     // None for a Project whose folder is gone or broken; its page says why.
-    const onHost = await this.issueHosts.of(project);
+    const onHost = await hosts.of(project);
     if (onHost === undefined) return this.hold(project.id, undefined);
     const { remoteUrl, host } = onHost;
     const kept = (await this.pullRequests.listOpen(project.id)).filter(

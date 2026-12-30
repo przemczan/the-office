@@ -78,15 +78,15 @@ export class StageResultWords {
     };
   }
 
-  /** One outline for each of `taskIds`, in their order, their runs read at once. */
+  /** One outline for each of `taskIds`, in their order, their runs and Stages each read at once. */
   async outlinesOf(taskIds: readonly string[]): Promise<readonly TaskStageRunsOutline[]> {
     if (taskIds.length === 0) return [];
     const [runs, taskStages] = await Promise.all([
       this.runs.listOfTasks(taskIds),
-      Promise.all(taskIds.map((taskId) => this.taskStages.find(taskId))),
+      this.taskStages.findAll(taskIds),
     ]);
-    return taskIds.map((taskId, index) => {
-      const stages = taskStages[index]?.stages;
+    return taskIds.map((taskId) => {
+      const stages = taskStages.find((each) => each.taskId === taskId)?.stages;
       const nameOf = (key: string) => stages?.find((stage) => stage.key === key)?.name ?? key;
       return {
         taskId,

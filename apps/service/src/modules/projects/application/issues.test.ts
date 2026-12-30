@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DomainEvent } from "../../../platform/events/domain-event.js";
 import { EventBus } from "../../../platform/events/event-bus.js";
 import { ManualSchedule } from "../../../platform/schedule/schedule.fixtures.js";
@@ -215,6 +215,18 @@ describe("importing issues by hand", () => {
 });
 
 describe("the issue watch", () => {
+  it("asks for one round's code host for all its Projects", async () => {
+    const project = setUp();
+    for (const id of ["site", "docs"]) projects.include({ ...project, id, name: id });
+    const forRound = vi.spyOn(host, "forRound");
+
+    await schedule.runRepeating(ISSUE_WATCH);
+    expect(forRound).toHaveBeenCalledTimes(1);
+
+    await schedule.runRepeating(ISSUE_WATCH);
+    expect(forRound).toHaveBeenCalledTimes(2);
+  });
+
   it("imports the open issues with the label every 5 minutes, oldest first, created by The Office", async () => {
     setUp({ autoImportLabel: "Office", autoImportLabelSetBy: BOB });
     host.addIssue({ number: 1, labels: ["office"] });

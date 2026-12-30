@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import { GitHubAccessFailed, NotSignedInWithGitHub } from "../domain/github-repository.js";
 import {
   PullRequestNotOpened,
@@ -35,7 +35,7 @@ import {
   type WorkflowDispatch,
   type WorkflowRunOnGitHub,
 } from "../ports/github-api.js";
-import { failedAccess, GitHubAccess } from "./github-access.js";
+import { failedAccess, GitHubAccess, type SignedInAccess } from "./github-access.js";
 import { gitHubUrl, GitHubUrls } from "./github-urls.js";
 
 /** A pull request asked for by the remote the branch was pushed to, `head` into `base`. */
@@ -139,13 +139,25 @@ export class GitHubPullRequests {
    * Each repository's workflow names by id, as last listed; undefined for an id GitHub's lists left
    * out, so it isn't asked for again.
    */
-  private readonly workflowNames = new Map<string, ReadonlyMap<number, string | undefined>>();
+  private workflowNames = new Map<string, ReadonlyMap<number, string | undefined>>();
 
   constructor(
     private readonly api: GitHubApi,
-    private readonly access: GitHubAccess,
+    @Inject(GitHubAccess) private readonly access: SignedInAccess,
     private readonly urls: GitHubUrls,
   ) {}
+
+  /** The sign-in for one round of a watch, to give `forRound` here and of `GitHubIssues`. */
+  accessForRound(): SignedInAccess {
+    return this.access.forRound();
+  }
+
+  /** These pull requests asked for with `access`, sharing the workflow names known. */
+  forRound(access: SignedInAccess): GitHubPullRequests {
+    const ofRound = new GitHubPullRequests(this.api, access, this.urls);
+    ofRound.workflowNames = this.workflowNames;
+    return ofRound;
+  }
 
   /** Whether the remote is a repository on GitHub's website, asking no one. */
   reaches(remoteUrl: string): boolean {

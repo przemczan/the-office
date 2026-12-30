@@ -130,6 +130,7 @@ describe("the telemetry setting's routes", { timeout: 30_000 }, () => {
     expect(telemetrySettingsSchema.parse(JSON.parse(text))).toEqual({
       saved: {
         kind: "own-endpoint",
+        requestTraces: "few",
         endpoint: "https://otlp.example.com",
         headerNames: ["Authorization"],
         timeoutMilliseconds: 5_000,
@@ -183,6 +184,7 @@ describe("the telemetry setting's routes", { timeout: 30_000 }, () => {
       endpoint: own.endpoint,
       headers: [],
       timeoutMilliseconds: 10_000,
+      requestTraces: "few",
     });
     await put(own);
 
@@ -215,15 +217,37 @@ describe("the telemetry setting's routes", { timeout: 30_000 }, () => {
       endpoint: "http://127.0.0.1:4318",
       headers: [],
       timeoutMilliseconds: 2_000,
+      requestTraces: "few",
     });
 
     const answer = (await (await put({ kind: "bundled-grafana" })).json()) as TelemetrySettings;
 
     expect(answer).toMatchObject({
-      saved: { kind: "bundled-grafana" },
+      saved: { kind: "bundled-grafana", requestTraces: "few" },
       running: { kind: "exporting", endpoint: "http://127.0.0.1:4318" },
       appliesAtNextStart: false,
     });
+  });
+
+  it("saves how many requests' traces are kept for the next start, and keeps it when left out", async () => {
+    await start({
+      kind: "export",
+      endpoint: "http://127.0.0.1:4318",
+      headers: [],
+      timeoutMilliseconds: 2_000,
+      requestTraces: "few",
+    });
+    const save = async (body: unknown) =>
+      telemetrySettingsSchema.parse(await (await put(body)).json());
+
+    const all = { kind: "bundled-grafana", requestTraces: "all" };
+    expect(await save(all)).toMatchObject({ saved: all, appliesAtNextStart: true });
+    expect(await save({ kind: "bundled-grafana" })).toMatchObject({ saved: all });
+    expect(await save({ kind: "bundled-grafana", requestTraces: "few" })).toMatchObject({
+      saved: { requestTraces: "few" },
+      appliesAtNextStart: false,
+    });
+    expect((await put({ kind: "bundled-grafana", requestTraces: "some" })).status).toBe(400);
   });
 
   it.each(["ftp://otlp.example.com", "otlp.example.com", ""])(
@@ -262,6 +286,7 @@ describe("the telemetry setting's routes", { timeout: 30_000 }, () => {
       kind: "environment",
       endpoint: "http://collector:4318",
       timeoutMilliseconds: 2_000,
+      requestTraces: "few",
     });
     await writeFile(filePath(), JSON.stringify({ kind: "bundled-grafana" }));
 
@@ -269,7 +294,7 @@ describe("the telemetry setting's routes", { timeout: 30_000 }, () => {
 
     expect(refused.status).toBe(409);
     expect(await settings()).toEqual({
-      saved: { kind: "bundled-grafana" },
+      saved: { kind: "bundled-grafana", requestTraces: "few" },
       running: { kind: "exporting", endpoint: "http://collector:4318" },
       setByEnvironment: true,
       appliesAtNextStart: false,

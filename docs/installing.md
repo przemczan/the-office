@@ -218,7 +218,7 @@ A setting changed in The Office itself that applies only at its next start, such
 
 ### Telemetry
 
-Telemetry is set in Settings › Telemetry (or First-run setup): Off, Bundled Grafana, or Your own endpoint, an OTLP over HTTP address. A change of where telemetry goes applies at the next start. On a direct install or a checkout, `OTEL_SDK_DISABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_HEADERS` in the configuration wins over the setting ([running-the-office.md](running-the-office.md#telemetry)).
+Telemetry is set in Settings › Telemetry (or First-run setup): Off, Bundled Grafana, or Your own endpoint, an OTLP over HTTP address. A change of where telemetry goes, or of **Request traces** there (how many of the page requests' traces are kept: 5 %, or all while you look into something slow), applies at the next start. On a direct install or a checkout, `OTEL_SDK_DISABLED`, `OTEL_EXPORTER_OTLP_ENDPOINT` or `OTEL_EXPORTER_OTLP_HEADERS` in the configuration wins over the setting ([running-the-office.md](running-the-office.md#telemetry)).
 
 **Choosing Bundled Grafana is enough,** on every install: The Office starts it at once, in Docker, as its own Compose project `the-office-grafana`, at `http://localhost:3300` on this machine alone. Settings › Telemetry shows whether it is running, or why it couldn't start, with **Try again**. It needs the Docker The Office already uses for run environments, and ports `3300`, `4317` and `4318` free on `127.0.0.1`. Its data is kept in the volume `the-office-grafana_data`. Choosing Off or Your own endpoint stops it at the next start, keeping its data.
 

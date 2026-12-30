@@ -27,6 +27,7 @@ import {
   type FoundInVersionChange,
   type NewTask,
   type Readiness,
+  type TaskReadinessList,
   type TaskListQuery,
   type StartCheck,
   type TagsChange,
@@ -47,7 +48,11 @@ import { TaskWaysBack } from "../../application/task-ways-back.js";
 import { reasonsOf } from "../../domain/wait.js";
 import { searchedQuery } from "./searched-query.js";
 import { authorOf } from "./signed-in-author.js";
-import { toHistoryResponse, toUsageEstimateResponse } from "./work-responses.js";
+import {
+  toHistoryResponse,
+  toReadinessResponse,
+  toUsageEstimateResponse,
+} from "./work-responses.js";
 import { TaskResponses } from "./task-responses.js";
 import { WorkRefusalsFilter } from "./work-refusals.filter.js";
 
@@ -99,6 +104,13 @@ export class TasksController {
     );
   }
 
+  /** The "Before Ready" checklist of every Task on the board in Planning or Backlog. */
+  @Get("readiness")
+  async readinessOnTheBoard(): Promise<TaskReadinessList> {
+    const readiness = await this.planning.readinessOnTheBoard();
+    return [...readiness].map(([taskId, lines]) => ({ taskId, ...toReadinessResponse(lines) }));
+  }
+
   @Get(":id")
   async read(@Param("id", ParseUUIDPipe) id: string): Promise<TaskResponse> {
     return this.responses.task(await this.tasks.read(id));
@@ -142,15 +154,7 @@ export class TasksController {
   /** The "Before Ready" checklist: what Mark Ready waits for, and what is met already. */
   @Get(":id/readiness")
   async readiness(@Param("id", ParseUUIDPipe) id: string): Promise<Readiness> {
-    const lines = await this.planning.readiness(id);
-    return {
-      lines: lines.map(({ part, label, problems }) => ({
-        part,
-        label,
-        met: problems.length === 0,
-        problems: [...problems],
-      })),
-    };
+    return toReadinessResponse(await this.planning.readiness(id));
   }
 
   /**

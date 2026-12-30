@@ -35,7 +35,7 @@
 - Hold order: the Initiative's row, dependencies, then Task rows in id order (`updateWithTasks`, `changeDependencies`, `changeTask`); `retriedTransaction` reruns deadlocks.
 - Only `queue-order.ts` orders the queue.
 - `queue_stays` (for the Timeline) is written only beside `queue`'s rows; a stay the release before ended has no `left_at`.
-- Start, releases and queue changes hold Starts (`holdStarts`); the fire alarm is read on that hold's transaction (`heldFireAlarm`, `FOR SHARE`), never a second one.
+- Start, releases and queue changes hold Starts (`holdStarts`); the fire alarm is read on that hold's transaction (`heldFireAlarm`), never a second one.
 - Dependency changes, waits, shaping and `capturePlaced` take one lock, then a Roadmap row, and read every Task (`wait-rows.ts`); never `update`, or two close a cycle. Roadmap swaps ride shaping's transaction.
 - Moves outside `NEXT_STATES` (Shaping→Backlog by Confirm, Ready→Planning by a changing Save) ride on the saved event as `leftReady`.
 - A user's removal of Attachments is `AttachmentService.removeAll` (kept in `attachment_removals`); `remove(id)` is housekeeping: no check, no History.
@@ -48,10 +48,10 @@
 - `WorkPortsForTestsModule` fakes `UsageHistory`, `ModelPrices` and `AccountWindowRatios`, so no test reads `stage_runs`.
 - A Start's weighing (`startReasons`, `startTask`, `releaseQueue`, `StartsSinceReading.record`) uses `usageOnStandIns`; a release, one `UsageEstimates.estimator`; only `saveStarted` sets `usage_estimate_at_start`.
 - A Task of an Initiative with a Pipeline never falls back to the base branch: `taskBranchBase` refuses without the branch. A Publishing Task's branch is the Initiative's; never name `office/<task>` for it. `tasks_open_publishing_task_per_project` catches racing settles.
-- Prompt template texts load at use time (`PromptTemplates.textsOf`), never in a constructor.
-- `find` goes through `readOnce` (shared within a GET: never change them); writes through `forgettingReads`.
+- Prompt template texts load at use (`PromptTemplates.textsOf`), never in a constructor.
+- `find` goes through `readOnce` (shared within a GET: never change them); writes through `forgettingReads`. Sum up Tasks by `countedByInitiative`, not `inInitiatives`.
 - Text a Shelf tool wrote is marked as data for Agents (`tool-written.ts`).
-- Author jsonb may be `{kind:"user"}` with no `user`: read it via `authorOf`/`causeOf` (`author-rows.ts`, `work-rows.ts`). A creator may be a tool: `creatorOf`.
+- Author jsonb may be `{kind:"user"}` with no `user`: read it via `authorOf`/`causeOf`. A creator may be a tool: `creatorOf`.
 - Rollback: the old `planning_*` columns, `tasks.model`, `tasks.auto_mode` and `initiative_planning_threads.auto_mode` are still written for the release before (`toInitiativeRow`, `taskRowUpdate`), never read; it doesn't read `initiatives.auto_mode`, `tasks.own_auto_mode` or `auto_mode_changes`.
 - A Routine's cap (`exceededRoutineCaps`) is apart from `exceededCaps`, whatever is ticked; `routineRun.usageCapLifted` ends it.
 - `AutoStarts` never passes `usageCaps` or `limits`. `queuedBy` may be `auto-mode` or `routine`.
@@ -141,6 +141,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `POST /tasks`: TasksController.create
 - `GET /tasks`: TasksController.list
 - `GET /tasks/archived`: TasksController.archived
+- `GET /tasks/readiness`: TasksController.readinessOnTheBoard
 - `GET /tasks/:id`: TasksController.read
 - `GET /tasks/:id/history`: TasksController.history
 - `PUT /tasks/:id/caused-by`: TasksController.changeCausedBy
@@ -246,7 +247,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `waits.controller.ts`: WaitsController
 - `work-office-actions.controller.ts`: WorkOfficeActionsController
 - `work-refusals.filter.ts`: WorkRefusalsFilter
-- `work-responses.ts`: toIdeaResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, TaskInitiativeSettings, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedDropReasonResponse, toSavedViewResponse, toMovedInQueueResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toCheckYourselfListResponse, toUsageTodayResponse, toHistoryResponse, toFireAlarmResponse
+- `work-responses.ts`: toIdeaResponse, toReadinessResponse, toInitiativeResponse, toArchivedInitiativesPageResponse, TaskInitiativeSettings, toTaskResponse, toTaskSummaryResponse, toPullRequestEndedByResponse, toAttachmentResponse, toSearchResultsResponse, toOwnerResponse, toSavedDropReasonResponse, toSavedViewResponse, toMovedInQueueResponse, toQueueResponse, toUsageEstimateResponse, toUsageSettingsResponse, toCheckYourselfListResponse, toUsageTodayResponse, toHistoryResponse, toFireAlarmResponse
 - `work-settings-office-actions.controller.ts`: WorkSettingsOfficeActionsController
 - Tests: attachments.controller.full.test.ts, attachments.controller.test.ts, auto-starts.full.test.ts, check-yourself.controller.full.test.ts, check-yourself.controller.test.ts, codex-usage.controller.test.ts, days.controller.test.ts, files-space-attachments.controller.full.test.ts, files-space-attachments.controller.test.ts, git-state.controller.test.ts, ideas.controller.full.test.ts, ideas.controller.test.ts, initiatives.controller.full.test.ts, initiatives.controller.test.ts, office-limits.controller.test.ts, person-tasks.controller.test.ts, records-name-the-user.test.ts, roadmaps.controller.test.ts, saved-drop-reasons.controller.test.ts, saved-views.controller.full.test.ts, saved-views.controller.test.ts, search.controller.full.test.ts, search.controller.test.ts, searched-query.test.ts, target-branch.controller.test.ts, task-kinds.controller.test.ts, task-walks.full.test.ts, task-walks.test.ts, task-ways-back.controller.test.ts, tasks.controller.full.test.ts, tasks.controller.test.ts, test-targets-set-ups.controller.test.ts, tool-creations.test.ts, usage-settings.controller.full.test.ts, usage-settings.controller.test.ts, usage-window-pause.controller.test.ts, work-engine.controller.test.ts
 
@@ -489,6 +490,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `initiative-refused.ts`: InitiativeRefused
 - `initiative-section.ts`: LONG_PLAN_CHARACTERS, initiativeSection
 - `initiative-start.ts`: readyTasksToStart
+- `initiative-task-counts.ts`: InitiativeTaskCount, InitiativeTaskId, InitiativePublishingTask, taskCountsByInitiative
 - `initiative.ts`: INITIATIVE_STATES, InitiativeState, Initiative, InitiativePlanningThread, latestPlanningThread, planningThreadOf, InitiativeBranch, InitiativePipeline, pipelineIn, hasAnyPipeline, isPipelineFixed, initiativeProjectIds
 - `linked-records.ts`: TaskLinks, linkedRecordsSection, linkedRecordLines, linkedTaskWords, linkedIdeaWords, whereOf, linkedInitiativeWords
 - `listed-attachments.ts`: ListedFilesSpaceLink, ListedAttachment, linkedName, listedLink, mergedAttachments, filesSpaceLinkWords, notThereWords, uniqueAddresses, sameAddress
@@ -549,7 +551,7 @@ AutoModes, taskAutoMode, AutoModeSource, TaskAutoMode, FileJudgements, FileJudge
 - `task-pull-request.ts`: PullRequestMergeMethod, PullRequestEndedBy, PullRequestEnd, recordPullRequestEnd, clearPullRequestEnd, pullRequestEndWords
 - `task-refused.ts`: TaskRefused
 - `task-start.ts`: StartingStage, DEFAULT_OFFICE_WIDE_LIMIT, LimitsChoice, TaskLimit, StartingPerson, StartingProject, InitiativeBranchProblem, StartConditions, BrokenPipelineAtStart, HeldAtStart, StartReasons, firstAgentStage, startReasons, reasonsBesideUsage, isStartable, startTask, usageOnStandIns, limitWaits, waitsForADesk
-- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, DESK_STATES, OPEN_STATES, ENDED_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG, backToBacklogProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, PARKED_RESUME, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, publishingThisBranchWords, branchHoldProblems, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, PUBLISH_BRANCH_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, PUBLISH_BRANCH_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
+- `task-states.ts`: TASK_STATE_NAMES, CONFIRM_ITS_INITIATIVE, NOT_STARTED_STATES, STARTED_STATES, DESK_STATES, OPEN_STATES, ENDED_STATES, STATES_A_START_WEIGHS, stateChangeProblems, moveProblems, ReadinessLine, readinessLines, ReadinessParts, readinessLinesOf, STATES_MARKED_READY_FROM, CONDITIONS_KEPT_WHEN_CONFIRMING, openDecisionProblems, MADE_BY_THE_OFFICE_NOT_BACK_TO_BACKLOG, backToBacklogProblems, INITIATIVE_PAUSED_RESUME, ALARM_HOLDS_THE_TASK, PARKED_RESUME, ALARM_HOLDS_RESTART, USAGE_WINDOW_HOLDS_THE_TASK, LEFT_THE_WORKSTATION, WayBackHolds, publishingThisBranchWords, branchHoldProblems, restartProblems, PUBLISHING_TASK_NOT_STARTED_OVER, CONFLICT_RESOLUTION_NOT_STARTED_OVER, PUBLISH_BRANCH_NOT_STARTED_OVER, startOverProblems, ReopenTo, StartOverTo, ReopenGrounds, PUBLISHING_TASK_NOT_REOPENED, CONFLICT_RESOLUTION_NOT_REOPENED, PUBLISH_BRANCH_NOT_REOPENED, OFFICE_TASK_NOT_REOPENED, reopenProblems, WayBackOffer, WaysBack, WaysBackGrounds, waysBackOf
 - `task-tags.ts`: MAX_TAGS, MAX_TAG_LENGTH, normalizedTags, tagsProblems, changeTags
 - `task-target-branch.ts`: TargetBranchChoice, pickableBranches, targetBranchProblems, targetBranchOf, changeTargetBranch, restoreTargetBranch
 - `task.ts`: TASK_STATES, TaskState, TASK_MADE_FOR, TaskMadeFor, TASK_HOLDERS, TaskHolder, isPublishingTask, TASK_KINDS, TaskKind, PRIORITIES, Priority, PublishBranchChoices, RoutineRunOfTask, Task, TaskTextField, TaskSummary, TryOfTask, ProjectMove, TaskWithPipeline, hasPipeline, NO_PIPELINE_YET, ProposedPipeline, NewTask, trimmedNewTask, newTaskProblems

@@ -45,6 +45,7 @@ import { FilterBar } from "./filter-bar.tsx";
 import { ReorderBar } from "./board-reorder.tsx";
 import { useDragEdgeScroll } from "./use-drag-edge-scroll.ts";
 import { useMovingInQueue } from "./use-moving-in-queue.ts";
+import { useHoldReadiness } from "./use-planning.ts";
 import { useBoardFilters, useBoardGrouping } from "./use-board-filters.ts";
 import { useCurrentStage, usePeopleWorking } from "./working-mark.tsx";
 
@@ -82,6 +83,7 @@ export function Board(): ReactNode {
   const inProjectFilter = (task: TaskSummary): boolean => projectFilter.shows([task.projectId]);
   const onBoard = tasks.data?.filter(isOnBoard) ?? [];
   const matching = onBoard.filter(shows);
+  useHoldReadiness(onBoard);
   const [dragged, setDragged] = useState<TaskSummary>();
   // The queued cards dragged together in Queued: one card, or a block's by its head.
   const [draggedInQueue, setDraggedInQueue] = useState<readonly TaskSummary[]>();

@@ -12,7 +12,9 @@ import {
   TELEMETRY_OFFICE_ACTIONS,
   type GrafanaCheckAnswer as GrafanaCheckResponse,
   telemetryChoiceSchema,
+  REQUEST_TRACES_KEPT,
   type OfficeAction,
+  type RequestTraces,
   type SaveTelemetry,
   type TelemetryChoice,
   type TelemetrySettings,
@@ -179,9 +181,9 @@ export class TelemetryOfficeActions implements OnModuleInit {
           case "off":
             return "Telemetry is off from the next start.";
           case "bundled-grafana":
-            return "Telemetry goes to the bundled Grafana from the next start.";
+            return `Telemetry goes to the bundled Grafana from the next start, ${tracesWords(saved.requestTraces)}.`;
           case "own-endpoint":
-            return `Telemetry goes to ${saved.endpoint} from the next start.`;
+            return `Telemetry goes to ${saved.endpoint} from the next start, ${tracesWords(saved.requestTraces)}.`;
         }
       },
       draft: async (input) => {
@@ -200,6 +202,7 @@ export class TelemetryOfficeActions implements OnModuleInit {
             decidedBy: {},
             values: {
               kind: saved.kind,
+              requestTraces: saved.kind === "off" ? undefined : saved.requestTraces,
               endpoint: own?.endpoint,
               timeoutMilliseconds: own?.timeoutMilliseconds,
               grafana: own?.grafana ? { readAddress: own.grafana.readAddress } : null,
@@ -271,6 +274,13 @@ async function answered(read: () => Promise<string>): Promise<OfficeToolResult> 
     if (error instanceof HttpException) return { text: error.message, isError: true };
     throw error;
   }
+}
+
+/** How many of the page requests' traces are kept, as a person reads it. */
+function tracesWords(requestTraces: RequestTraces): string {
+  return requestTraces === "all"
+    ? "with every page request's trace kept"
+    : `with ${REQUEST_TRACES_KEPT * 100} % of the page requests' traces kept`;
 }
 
 const withoutTrailingSlashes = (address: string | undefined): string =>

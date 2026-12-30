@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ServerMessage, WebEvent } from "@the-office/contracts";
+import type { WebEvent } from "@the-office/contracts";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -10,29 +10,12 @@ import {
   type EventCacheUpdates,
   type EventInvalidations,
 } from "./event-stream-provider.tsx";
+import { FakeWebSocket } from "./event-stream-provider.fixtures.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-/** A WebSocket the test opens and feeds as the service would. */
-class FakeWebSocket extends EventTarget {
-  readyState: number = WebSocket.CONNECTING;
-
-  send(): void {}
-
-  close(): void {}
-
-  open(): void {
-    this.readyState = WebSocket.OPEN;
-    this.dispatchEvent(new Event("open"));
-  }
-
-  receive(message: ServerMessage): void {
-    this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
-  }
-}
 
 const LAMP_LIT: WebEvent = { type: "lamp.lit", occurredAt: "2026-11-28T09:00:00.000Z" };
 

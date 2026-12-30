@@ -55,6 +55,8 @@ const HEALTH_METRICS = {
   // own (the most waiting in each Health reading) carries none.
   waiting: 'db_client_connection_pending_requests{db_client_connection_pool_name=""}',
   requests: "http_server_request_duration_seconds",
+  // A counter of unit `{query}`: only `_total` is added.
+  requestQueries: "office_http_server_request_db_queries_total",
   queries: "office_db_query_duration_seconds",
   // The longest of each route's requests, of each table's queries and of each External call,
   // observed as gauges, since buckets only bound a longest duration.
@@ -118,6 +120,7 @@ export const REF = {
   routeCount: "routeCount",
   routeTotal: "routeTotal",
   routeMax: "routeMax",
+  routeQueries: "routeQueries",
   queriesPerMinute: "queriesPerMinute",
   queryBuckets: "queryBuckets",
   waiting: "waiting",
@@ -262,6 +265,8 @@ export function costliestBreakdownQueryBody(
  * The totals, and each route's or table's count and total time, are instant queries over the
  * whole range, read at its end from the histograms' `_count` and `_sum`, a few series each.
  *
+ * Each route's queries, over its count, are its queries per request.
+ *
  * External calls are counted by outcome, over the steps and the range alike: calls and failed calls
  * come from one read, so a step of calls with none failed is told from a step nothing was sent in.
  *
@@ -321,6 +326,10 @@ export function systemHealthQueryBodies(
         once(
           REF.routeMax,
           `max by (${routes}) (max_over_time(${HEALTH_METRICS.longestRequest}${whole})) * 1000`,
+        ),
+        once(
+          REF.routeQueries,
+          `sum by (${routes}) (increase(${HEALTH_METRICS.requestQueries}${whole}))`,
         ),
       ],
       ...timeRange(range),

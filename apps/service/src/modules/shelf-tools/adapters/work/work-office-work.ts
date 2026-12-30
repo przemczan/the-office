@@ -54,16 +54,16 @@ export class WorkOfficeWork extends OfficeWork {
   }
 
   async initiatives(): Promise<readonly InitiativeRecord[]> {
-    const [initiatives, tasks] = await Promise.all([
+    const [initiatives, taskIds] = await Promise.all([
       this.initiativeService.list(),
-      this.initiativeService.tasksByInitiative(),
+      this.initiativeService.taskIdsByInitiative(),
     ]);
     return initiatives.map(({ id, name, state, outcome }) => ({
       id,
       name,
       state,
       outcome,
-      tasks: (tasks.get(id) ?? []).map((task) => ({ id: task.id, projectId: task.projectId })),
+      tasks: taskIds.get(id) ?? [],
     }));
   }
 
