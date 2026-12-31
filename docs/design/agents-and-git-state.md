@@ -414,7 +414,7 @@ Made by the build Tasks, in each page's fixed form.
 **[5.4.1 Engine kinds](../spec/5.4.1-engine-kinds.md#office-actions)**
 - Office actions: the new actions in the list of declared actions, if the page lists them by area.
 
-**[screens/task-page.md](../spec/screens/task-page.md#history)**
+**[screens/task-page.md](../spec/screens/task-page.md#history-tab)**
 - History: the lines' words, and the fold showing a discard's paths.
 
 **[screens/project-page.md](../spec/screens/project-page.md)**

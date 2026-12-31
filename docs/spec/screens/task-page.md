@@ -1,13 +1,13 @@
 # Task page
 
-Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine), the record blocks (the Bug section, the GitHub issue, the CI failure, the Devices section with Use a Project device and the Android emulator, with its screen, among them, and History), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
+Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop note, Start and the queue, planning actions, the Needs you card and Before Ready, the Pipeline rail, its rounds and the Pipeline diagram, and Stage history, the record's tabs (Overview, Changes, Attachments, Engine, Devices with Use a Project device and the Android emulator, with its screen, and History), the Overview's blocks (the Bug section, the GitHub issue and the CI failure among them), the Task menu, the Delete branch window, run controls, Gate actions, Conflict resolution, publishing, a Routine's Task (its mark, the Ready to publish card, who found a finding), the mark of a Task made from an Experiment's try, and the Task's conversation.
 
 ## Where it is
 
 - Route: `/tasks/<id>`.
 - Open it from a card on the Work board ([work-board.md](work-board.md)), a link to a Task, or a Notification.
 - The page title and crumb are the Task's title; the parent crumb is "Work", leading to `/work`.
-- Search params: `recordTab` (`changes`, `attachments` or `engine`; none is Overview), `taskThread` (a person's tab by Role key or Thread id, or a Stage run's id to open its Stage history), `decision` (lands on that Decision's card).
+- Search params: `recordTab` (`changes`, `attachments`, `engine`, `devices` or `history`; none is Overview), `taskThread` (a person's tab by Role key or Thread id, or a Stage run's id to open its Stage history), `decision` (lands on that Decision's card).
 - The rail lights Tasks, and on a phone the top bar keeps Back and has no section switcher ([shell.md](shell.md#a-surfaces-sections)).
 - A Task that can't be read shows a missing-record view (see States).
 
@@ -371,14 +371,15 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 
 ## Record tabs
 
-- Tabs **Overview**, **Changes** (count of changed files), **Attachments** (count), **Engine**; kept in the address as `recordTab`.
+- Tabs **Overview**, **Changes** (count of changed files), **Attachments** (count), **Engine**, **Devices** (count of devices not Disconnected), **History**; kept in the address as `recordTab`.
+- The Devices tab shows only while the Project's Run environment is On and its Connected devices are switched on ([Feature switches](../2.1.1-projects.md#feature-switches)); an address naming it otherwise shows Overview.
 - Phone: the tabs are 44px high, scroll as a row and snap; the selected tab scrolls into view without moving the page.
 
 ## Overview
 
-- Blocks, top to bottom: **Description**, **Plan**, **Definition of Done**, **Check yourself** (a Done Task with a list), **Commit message**, **Devices**, **History**.
+- Blocks, top to bottom: **Description**, **Plan**, **Definition of Done**, **Check yourself** (a Done Task with a list), **Commit message**.
 - Each is a fold remembered per Task in this browser; a folded body stays mounted, so an editor keeps what was typed, and **Edit** opens the fold first.
-- Open at the start: Description always; Plan and Definition of Done in Planning; Check yourself; Commit message and History folded.
+- Open at the start: Description always; Plan and Definition of Done in Planning; Check yourself; Commit message folded.
 - Each fold's header has an icon, title, a summary line while folded, and its actions.
 - Phone: a fold's header is at least 52px: the title, then its summary under it while folded; side buttons are 44px.
 
@@ -521,106 +522,6 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - Refusals: "The Check yourself list wasn't read", "The tick wasn't saved", "The Bug Task wasn't opened".
 - Rules: [2.1.3](../2.1.3-tasks.md#check-yourself).
 
-### Devices
-
-- The Devices section (plug icon), shown only while the Project's Run environment is On and its Connected devices are switched on ([Feature switches](../2.1.1-projects.md#feature-switches)); open at the start while the Task has a device not Disconnected.
-- Summary: "<n> connected", or "None connected".
-- A list, one row per device not Disconnected: its name, a badge for its kind (**Android phone over USB**, **Serial board over USB**, **Android phone over wireless debugging**), its state (**Connecting**, **Connected**, **Waiting for the run environment**), "connected by <user> · <when>" (<user> reads "you" for yourself), its endpoint in monospace once Connected (`127.0.0.1:<port>` for an Android phone over USB, the serial path such as `/dev/ttyACM0` for a serial board, then " · " and its RFC 2217 address such as `rfc2217://127.0.0.1:2217`), for a serial board "<baud> baud · round trip <n> ms" once each is known, and **Disconnect**.
-- An Android phone over USB's endpoint reads "adb serial 127.0.0.1:<port>", as `adb devices` lists it.
-- An Android phone over wireless debugging's name is its IP address until adb connects, then its model; its endpoint reads "adb serial <address>:<port>".
-- While a phone waits for the user to let adb in, its row says "Allow USB debugging on the phone, and tick Always allow from this computer."; the line goes once the phone lets adb in.
-- Below it, a fold "Disconnected" lists the Task's earlier devices with why and "disconnected <when>", each as [2.13](../2.13-connected-devices.md#states) names it.
-- **Connect a device** is a menu: the USB kinds this build has a way to reach in the browser, each opening the browser's own device picker (an Android phone with WebUSB, a serial board with Web Serial), then a divider and **Pair over wireless debugging**.
-  - Its USB choices: **Android phone over USB** (WebUSB) and **Serial board over USB** (Web Serial) in this build.
-  - A choice this browser can't reach is greyed, with why under its name: "Needs Chrome or Edge" (no WebUSB, or no Web Serial), or "Needs The Office over HTTPS or localhost" (the page isn't a secure one).
-  - While the phone picker is open, and after it closed with no phone picked, the section says "Don't see the phone? Turn on USB debugging in Developer options."
-  - A serial board the browser can't open shows "This board is open in another tab or program."
-  - The note "Keep this tab open: closing it disconnects the device."
-- **Pair over wireless debugging** is never greyed: it works in every browser.
-  - It opens the window **Pair over wireless debugging**, with the fields, each with its hint:
-    - **IP address** (placeholder "192.168.1.20"; hint "From the phone's Wireless debugging screen, under IP address & Port.");
-    - **Port** ("The number after the colon on the same screen.");
-    - **Pairing port** ("From Wireless debugging › Pair device with pairing code: the number after the colon there.");
-    - **Pairing code** ("From the phone's Wireless debugging › Pair device with pairing code. Used once, never kept.").
-  - The note "Pairing starts the Task's run environment.", and the button **Pair**.
-  - Each field is checked before sending, its words under it: "Enter the phone's IP address.", "Enter an IPv4 or IPv6 address, such as 192.168.1.20.", "Enter the port.", "A port is a number from 1 to 65535.", "Enter the pairing code.", "The pairing code is 6 digits."
-  - **Pair** empties the Pairing code field as it sends, since a code works once.
-  - Once the record is made the window closes with the toast "Pairing with the phone at <address>…"; its row shows Connecting while adb pairs, then Connected, or it moves to the Disconnected fold as error with adb's words.
-  - A refusal shows in the window as the service words it (**The device wasn't connected**), the phone named "The phone at <address>": among them an address the run environment can't reach (loopback, unspecified, multicast, link-local, [6](../6-permissions-and-safety.md#connected-devices)), and a phone this Task holds already, Waiting, which is Disconnected before it is paired again.
-- **Use a Project device**, beside Connect a device, is a menu of the Project's devices ([project-page.md](project-page.md#devices)), each with its name, its kind badge and its state at rest:
-  - a device at rest is a choice; picking one connects it to this Task's run environment with no pairing ([2.13](../2.13-connected-devices.md#lent-to-a-task)), with the toast "<name> connected.";
-  - a device in use elsewhere is listed disabled, naming its holder: "In use by <the Task's title | the Action run or test instance>";
-  - a device over USB opens without the browser's picker when this browser allowed it before, else the picker opens; its choice is greyed in a browser without WebUSB or Web Serial, as Connect a device's are, and the note "Keep this tab open: closing it disconnects the device." applies;
-  - a device picked there that isn't it is let go of and refused, under the section: "<name> isn't plugged into this computer, or the browser can't open it.";
-  - with no Project devices: "<Project> has no devices yet." with a link "Add one under Devices".
-- A lent device's row says "From <Project>'s devices", the Project's Devices section linked; its **Disconnect** gives it back to the Project, at rest again, with the toast "<name> given back to <Project>'s devices."
-- A phone over wireless debugging that didn't answer at a run environment's start shows in the Disconnected fold as "device unplugged: The phone didn't answer at <address>:<port>; pair it again."
-- An Android phone over USB whose run environment has no adb ends Disconnected as error; its why in the Disconnected fold reads "error: adb isn't in this Project's run environment. Add Android's platform-tools to .devcontainer, then try again.", with no warning above the list and no link.
-- A serial board's notices ([2.13](../2.13-connected-devices.md#notices)) show on its row, one line each, in the warning tone unless said:
-  - slow round trip: "Uploads will be slow: each step waits <n> ms for the round trip.";
-  - no answer after a reset: "The board didn't answer after its reset; its bootloader may not wait for the <n> ms round trip. Press its reset button as the upload starts.";
-  - 1200-baud touch: "This board resets into a new USB device to upload (1200-baud touch, as Leonardo and Micro do); that isn't carried through the browser.";
-  - esptool's sync unanswered: "Use --port rfc2217://127.0.0.1:<port> for esptool's automatic reset, or hold BOOT, tap reset and upload with --before no_reset.", with the board's own RFC 2217 address; without one, "esptool's automatic reset isn't carried on this port. Hold BOOT, tap reset, and upload with --before no_reset.";
-  - board busy: "The board is busy: one tool at a time can have it open, at <path> or at <rfc2217 address>. Close the other one first.";
-  - no upload tool, in the info tone: "Neither avrdude nor arduino-cli is in the run environment's image; add the Project's upload tool to .devcontainer."
-  - Before the round trip is measured, the words leave out "<n> ms".
-- A device already connected to another Task is refused with "<device> is connected to <Task>. Disconnect it there first.", the Task linked.
-- Toasts "<name> connected.", "<name> disconnected."; a refusal shows under the section as the service words it (**The device wasn't connected**).
-- The browser's own refusals of an Android phone show the same way:
-  - interface claimed elsewhere: "The phone is in use by adb on this computer (Android Studio or adb). Run adb kill-server, then connect again.";
-  - no serial number: "The phone reports no serial number, so The Office can't tell it from another phone.";
-  - no ADB interface: "The phone doesn't offer USB debugging. Turn on USB debugging in Developer options, then connect again.";
-  - the system denied access: "This computer didn't let the browser open the phone.", then on Linux a udev rule for the phone's vendor id (`SUBSYSTEM=="usb", ATTR{idVendor}=="<vid>", MODE="0660", GROUP="plugdev"` in `/etc/udev/rules.d/51-android.rules`, in the plugdev group), on Windows the WinUSB driver (the Google USB Driver, or the phone maker's), both elsewhere, and "Then unplug the phone and connect again."
-- Rules: [2.13](../2.13-connected-devices.md).
-
-### The Android emulator
-
-- Its rules are [2.13.1](../2.13.1-android-emulator.md).
-- **Start an Android emulator** is the last choice of [Connect a device](#devices), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
-  - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
-- A refused start shows under the list, titled **The Android emulator wasn't started**, with every reason as the service words it, among them what the workstation lacks, whole.
-- The note "Keep this tab open: closing it disconnects the device." isn't shown while an emulator is the only device.
-- One an Agent started shows the same row, live, with nothing to press first.
-- Its row, first in the list, has its Android version as its name ("API 37.2 · Google APIs"), the badge **Android emulator** and its state:
-  - **Waiting for a turn** (warning): "2nd in line. In use by <the Tasks that hold the emulators, linked>.", with a link **Android emulators at once** to [Settings](settings.md#at-once); or "Waiting for memory: it needs 6 GB free, and 3.2 GB is." or "Waiting for disk: it needs 8 GB free, and 5 GB is."; under the fire alarm "Waits for the all clear.";
-  - **Starting** (info, with the loader): "Android is booting, which takes about a minute.";
-  - **Connected** (success): "adb serial 127.0.0.1:<port>", then "Used <when>" or "Not used yet";
-  - **Waiting for the run environment** (warning): "Android is running. Commands reach it once the Task's run environment starts."
-- Under each state "started by <user | person, by Role> · <when>"; while it waits, "asked for by".
-- In its last 5 minutes unused, a warning line: "Shuts down at <time> unless a command uses it. Watching isn't use."
-- At the row's end:
-  - **Watch the screen** (eye icon), from Connected on; it opens the screen under the row and becomes **Hide the screen**;
-  - **Shut down**, or **Leave the line** while it waits. Neither asks first: a new one starts clean in about a minute. Toasts "Android emulator shut down." and "Out of the line."
-- **The screen**, under the row while watched:
-  - the phone's screen, 270 × 600, no wider than the section; it takes no click and no key, and the pointer over it stays an arrow;
-  - beside it, under it on a phone: "Showing the screen as it changes." with a green dot, "To watch only: the Agent's commands work it.", and **What the app reaches**: "The internet, and this Task's run environment. Not the workstation, and not your network.";
-  - before the first picture: the block loader "Waiting for the screen…";
-  - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
-  - once the emulator ended: the last picture dimmed, "The emulator shut down, so its screen ended.", and in its row why; the row stays out of the Disconnected fold until **Hide the screen**;
-  - while an Agent records: a red dot and "Recording, 0:12".
-  - It stays open as the record's tabs change, and is closed again when the page is opened anew. Nothing is read while it isn't in view.
-- The section's summary says what a user would open it for: "Android emulator 2nd in line", "Android emulator starting", else "<n> connected".
-- In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
-- The Agent's screenshots and recordings are the Stage's Attachments, in the Attachments tab by round and on a Gate's card. A recording's thumbnail has a play mark and its length; it plays in the viewer, with the browser's own controls and no sound.
-
-### History
-
-- A fold "History" (history icon), last, starting folded.
-- Summary: "Nothing yet", or "<n> changes · last <when>".
-- One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Tags edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
-- A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-auto-mode)).
-- Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
-- The changes the Task's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
-- A Task's git-state operations on its worktree are rows too, merged by when each started ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)):
-  - "Worktree released by <who>, asked by <user>, allowed by <user>: <why>", and "Uncommitted changes discarded (<n> files) by …: <why>"; the asked and allowed clauses are left out when nobody;
-  - while it runs, "Worktree release by …: <why> — running" (a discard: "Discard of uncommitted changes (<n> files) by …"); failed, "… — failed: <git's words>"; interrupted, "… — didn't finish: The Office stopped while it ran";
-  - names of people and users are resolved when read; a removed user reads "a former user";
-  - a discard's paths are listed under its line, the first 20 shown and the rest under a fold "and <n> more";
-  - `read_task` lists a discard's paths after its line;
-  - the event `project.git-state-operation` with this Task's id refreshes the History.
-- Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
-- Rules: [2.1.3](../2.1.3-tasks.md#history).
-
 ## Changes tab
 
 - A block "Files changed · <n>", read as it opens and after each Stage.
@@ -684,6 +585,104 @@ The Attachments' Files space links ([2.1.2 Files space link](../2.1.2-ideas-and-
 - A person on another engine than the place's own also shows that engine and its level, "<engine>, from the person's engine"; the Model and Effort selects follow that person's engine type.
 - The list is one bordered block per person, a divider between them: the person's avatar and name on the left and "<model> · <effort>" on the right (under the name when they don't fit on one line), then where it came from and each Stage's own effort under the name, as captions.
 - Rules: [2.1.3](../2.1.3-tasks.md#a-tasks-engine), [5.4.5](../5.4.5-engines-and-cascade.md#the-engine-cascade), [5.4.6](../5.4.6-stand-in-engines-and-usage-windows.md#a-forced-engine-has-no-stand-ins).
+
+## Devices tab
+
+- The Devices section (plug icon), its menus **Use a Project device** and **Connect a device** at its head; on a phone they are 44px high.
+- Links from elsewhere to the Task a device is connected to open this tab.
+- A list, one row per device not Disconnected: its name, a badge for its kind (**Android phone over USB**, **Serial board over USB**, **Android phone over wireless debugging**), its state (**Connecting**, **Connected**, **Waiting for the run environment**), "connected by <user> · <when>" (<user> reads "you" for yourself), its endpoint in monospace once Connected (`127.0.0.1:<port>` for an Android phone over USB, the serial path such as `/dev/ttyACM0` for a serial board, then " · " and its RFC 2217 address such as `rfc2217://127.0.0.1:2217`), for a serial board "<baud> baud · round trip <n> ms" once each is known, and **Disconnect**.
+- An Android phone over USB's endpoint reads "adb serial 127.0.0.1:<port>", as `adb devices` lists it.
+- An Android phone over wireless debugging's name is its IP address until adb connects, then its model; its endpoint reads "adb serial <address>:<port>".
+- While a phone waits for the user to let adb in, its row says "Allow USB debugging on the phone, and tick Always allow from this computer."; the line goes once the phone lets adb in.
+- Below it, a fold "Disconnected" lists the Task's earlier devices with why and "disconnected <when>", each as [2.13](../2.13-connected-devices.md#states) names it.
+- **Connect a device** is a menu: the USB kinds this build has a way to reach in the browser, each opening the browser's own device picker (an Android phone with WebUSB, a serial board with Web Serial), then a divider and **Pair over wireless debugging**.
+  - Its USB choices: **Android phone over USB** (WebUSB) and **Serial board over USB** (Web Serial) in this build.
+  - A choice this browser can't reach is greyed, with why under its name: "Needs Chrome or Edge" (no WebUSB, or no Web Serial), or "Needs The Office over HTTPS or localhost" (the page isn't a secure one).
+  - While the phone picker is open, and after it closed with no phone picked, the section says "Don't see the phone? Turn on USB debugging in Developer options."
+  - A serial board the browser can't open shows "This board is open in another tab or program."
+  - The note "Keep this tab open: closing it disconnects the device."
+- **Pair over wireless debugging** is never greyed: it works in every browser.
+  - It opens the window **Pair over wireless debugging**, with the fields, each with its hint:
+    - **IP address** (placeholder "192.168.1.20"; hint "From the phone's Wireless debugging screen, under IP address & Port.");
+    - **Port** ("The number after the colon on the same screen.");
+    - **Pairing port** ("From Wireless debugging › Pair device with pairing code: the number after the colon there.");
+    - **Pairing code** ("From the phone's Wireless debugging › Pair device with pairing code. Used once, never kept.").
+  - The note "Pairing starts the Task's run environment.", and the button **Pair**.
+  - Each field is checked before sending, its words under it: "Enter the phone's IP address.", "Enter an IPv4 or IPv6 address, such as 192.168.1.20.", "Enter the port.", "A port is a number from 1 to 65535.", "Enter the pairing code.", "The pairing code is 6 digits."
+  - **Pair** empties the Pairing code field as it sends, since a code works once.
+  - Once the record is made the window closes with the toast "Pairing with the phone at <address>…"; its row shows Connecting while adb pairs, then Connected, or it moves to the Disconnected fold as error with adb's words.
+  - A refusal shows in the window as the service words it (**The device wasn't connected**), the phone named "The phone at <address>": among them an address the run environment can't reach (loopback, unspecified, multicast, link-local, [6](../6-permissions-and-safety.md#connected-devices)), and a phone this Task holds already, Waiting, which is Disconnected before it is paired again.
+- **Use a Project device**, beside Connect a device, is a menu of the Project's devices ([project-page.md](project-page.md#devices)), each with its name, its kind badge and its state at rest:
+  - a device at rest is a choice; picking one connects it to this Task's run environment with no pairing ([2.13](../2.13-connected-devices.md#lent-to-a-task)), with the toast "<name> connected.";
+  - a device in use elsewhere is listed disabled, naming its holder: "In use by <the Task's title | the Action run or test instance>";
+  - a device over USB opens without the browser's picker when this browser allowed it before, else the picker opens; its choice is greyed in a browser without WebUSB or Web Serial, as Connect a device's are, and the note "Keep this tab open: closing it disconnects the device." applies;
+  - a device picked there that isn't it is let go of and refused, under the section: "<name> isn't plugged into this computer, or the browser can't open it.";
+  - with no Project devices: "<Project> has no devices yet." with a link "Add one under Devices".
+- A lent device's row says "From <Project>'s devices", the Project's Devices section linked; its **Disconnect** gives it back to the Project, at rest again, with the toast "<name> given back to <Project>'s devices."
+- A phone over wireless debugging that didn't answer at a run environment's start shows in the Disconnected fold as "device unplugged: The phone didn't answer at <address>:<port>; pair it again."
+- An Android phone over USB whose run environment has no adb ends Disconnected as error; its why in the Disconnected fold reads "error: adb isn't in this Project's run environment. Add Android's platform-tools to .devcontainer, then try again.", with no warning above the list and no link.
+- A serial board's notices ([2.13](../2.13-connected-devices.md#notices)) show on its row, one line each, in the warning tone unless said:
+  - slow round trip: "Uploads will be slow: each step waits <n> ms for the round trip.";
+  - no answer after a reset: "The board didn't answer after its reset; its bootloader may not wait for the <n> ms round trip. Press its reset button as the upload starts.";
+  - 1200-baud touch: "This board resets into a new USB device to upload (1200-baud touch, as Leonardo and Micro do); that isn't carried through the browser.";
+  - esptool's sync unanswered: "Use --port rfc2217://127.0.0.1:<port> for esptool's automatic reset, or hold BOOT, tap reset and upload with --before no_reset.", with the board's own RFC 2217 address; without one, "esptool's automatic reset isn't carried on this port. Hold BOOT, tap reset, and upload with --before no_reset.";
+  - board busy: "The board is busy: one tool at a time can have it open, at <path> or at <rfc2217 address>. Close the other one first.";
+  - no upload tool, in the info tone: "Neither avrdude nor arduino-cli is in the run environment's image; add the Project's upload tool to .devcontainer."
+  - Before the round trip is measured, the words leave out "<n> ms".
+- A device already connected to another Task is refused with "<device> is connected to <Task>. Disconnect it there first.", the Task linked.
+- Toasts "<name> connected.", "<name> disconnected."; a refusal shows under the section as the service words it (**The device wasn't connected**).
+- The browser's own refusals of an Android phone show the same way:
+  - interface claimed elsewhere: "The phone is in use by adb on this computer (Android Studio or adb). Run adb kill-server, then connect again.";
+  - no serial number: "The phone reports no serial number, so The Office can't tell it from another phone.";
+  - no ADB interface: "The phone doesn't offer USB debugging. Turn on USB debugging in Developer options, then connect again.";
+  - the system denied access: "This computer didn't let the browser open the phone.", then on Linux a udev rule for the phone's vendor id (`SUBSYSTEM=="usb", ATTR{idVendor}=="<vid>", MODE="0660", GROUP="plugdev"` in `/etc/udev/rules.d/51-android.rules`, in the plugdev group), on Windows the WinUSB driver (the Google USB Driver, or the phone maker's), both elsewhere, and "Then unplug the phone and connect again."
+- Rules: [2.13](../2.13-connected-devices.md).
+
+### The Android emulator
+
+- Its rules are [2.13.1](../2.13.1-android-emulator.md).
+- **Start an Android emulator** is the last choice of [Connect a device](#devices-tab), after a divider, "A clean Android phone, run on the workstation for this Task." under its name. It works in every browser and needs no tab kept open.
+  - It is greyed, with why in place of that line: "Reading what the workstation has…" for a moment, "This Task has one.", "The fire alarm is on.", or what the workstation lacks, its first sentence ([2.13.1](../2.13.1-android-emulator.md#what-is-missing)).
+- A refused start shows under the list, titled **The Android emulator wasn't started**, with every reason as the service words it, among them what the workstation lacks, whole.
+- The note "Keep this tab open: closing it disconnects the device." isn't shown while an emulator is the only device.
+- One an Agent started shows the same row, live, with nothing to press first.
+- Its row, first in the list, has its Android version as its name ("API 37.2 · Google APIs"), the badge **Android emulator** and its state:
+  - **Waiting for a turn** (warning): "2nd in line. In use by <the Tasks that hold the emulators, linked>.", with a link **Android emulators at once** to [Settings](settings.md#at-once); or "Waiting for memory: it needs 6 GB free, and 3.2 GB is." or "Waiting for disk: it needs 8 GB free, and 5 GB is."; under the fire alarm "Waits for the all clear.";
+  - **Starting** (info, with the loader): "Android is booting, which takes about a minute.";
+  - **Connected** (success): "adb serial 127.0.0.1:<port>", then "Used <when>" or "Not used yet";
+  - **Waiting for the run environment** (warning): "Android is running. Commands reach it once the Task's run environment starts."
+- Under each state "started by <user | person, by Role> · <when>"; while it waits, "asked for by".
+- In its last 5 minutes unused, a warning line: "Shuts down at <time> unless a command uses it. Watching isn't use."
+- At the row's end:
+  - **Watch the screen** (eye icon), from Connected on; it opens the screen under the row and becomes **Hide the screen**;
+  - **Shut down**, or **Leave the line** while it waits. Neither asks first: a new one starts clean in about a minute. Toasts "Android emulator shut down." and "Out of the line."
+- **The screen**, under the row while watched:
+  - the phone's screen, 270 × 600, no wider than the section; it takes no click and no key, and the pointer over it stays an arrow;
+  - beside it, under it on a phone: "Showing the screen as it changes." with a green dot, "To watch only: the Agent's commands work it.", and **What the app reaches**: "The internet, and this Task's run environment. Not the workstation, and not your network.";
+  - before the first picture: the block loader "Waiting for the screen…";
+  - with the connection lost: the last picture dimmed, "The screen stopped coming. Trying again…";
+  - once the emulator ended: the last picture dimmed, "The emulator shut down, so its screen ended.", and in its row why; the row stays out of the Disconnected fold until **Hide the screen**;
+  - while an Agent records: a red dot and "Recording, 0:12".
+  - It stays open as the record's tabs change, and is closed again when the page is opened anew. Nothing is read while it isn't in view.
+- In the Disconnected fold it reads as [2.13.1](../2.13.1-android-emulator.md#states) names its ends: "shut down by <user>", "not used for 15 minutes", "Task parked", "The Office restarted", "error: Android didn't start within 3 minutes."
+- The Agent's screenshots and recordings are the Stage's Attachments, in the Attachments tab by round and on a Gate's card. A recording's thumbnail has a play mark and its length; it plays in the viewer, with the browser's own controls and no sound.
+
+## History tab
+
+- The block "History" (history icon), read when the tab is opened.
+- One row per entry, oldest first: "Created in Backlog by …", "Moved from Ready to Planning by …", "Moved from Planning to Backlog by …", "Title edited by …", "Tags edited by …", "Reopened to Ready by …", "Started over by …", each with its day and clock.
+- A Decision routed in Auto mode is one entry: when and to whom it was put, each pass-on with its category, and who answered ([2.1.5](../2.1.5-planning-and-start.md#decisions-in-auto-mode)).
+- Who reads as [2.1.3 History](../2.1.3-tasks.md#history) names them: "the user Ann Lee", "the person in the Role planner".
+- The changes the Task's work made in the Files spaces are rows too, one per Stage run or per turn of another Thread, listing each file it changed as a link ([2.17 Changes on the work's History](../2.17-files-space.md#changes-on-the-works-history)).
+- A Task's git-state operations on its worktree are rows too, merged by when each started ([5.5](../5.5-git-and-isolation.md#the-record-of-git-state-operations)):
+  - "Worktree released by <who>, asked by <user>, allowed by <user>: <why>", and "Uncommitted changes discarded (<n> files) by …: <why>"; the asked and allowed clauses are left out when nobody;
+  - while it runs, "Worktree release by …: <why> — running" (a discard: "Discard of uncommitted changes (<n> files) by …"); failed, "… — failed: <git's words>"; interrupted, "… — didn't finish: The Office stopped while it ran";
+  - names of people and users are resolved when read; a removed user reads "a former user";
+  - a discard's paths are listed under its line, the first 20 shown and the rest under a fold "and <n> more";
+  - `read_task` lists a discard's paths after its line;
+  - the event `project.git-state-operation` with this Task's id refreshes the History.
+- Empty: "Nothing has changed yet."; a failed read shows a danger alert "The History wasn't read" with the service's message.
+- Rules: [2.1.3](../2.1.3-tasks.md#history).
 
 ## Conversation
 

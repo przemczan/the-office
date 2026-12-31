@@ -402,7 +402,11 @@ function HolderLink({
   switch (holder.kind) {
     case "task":
       return (
-        <Link to="/tasks/$taskId" params={{ taskId: holder.taskId }}>
+        <Link
+          to="/tasks/$taskId"
+          params={{ taskId: holder.taskId }}
+          search={{ recordTab: "devices" }}
+        >
           {holder.title}
         </Link>
       );

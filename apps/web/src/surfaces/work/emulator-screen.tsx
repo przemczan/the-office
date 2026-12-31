@@ -51,19 +51,13 @@ const NOTES: Readonly<Record<Exclude<ScreenState, "showing">, string>> = {
 };
 
 /** To watch only: the screen takes no click and no key. */
-export function EmulatorScreen({
-  emulator,
-  reads,
-}: {
-  readonly emulator: ConnectedDevice;
-  /** Whether it is in view: nothing is read while it isn't, nor while the page's tab is hidden. */
-  readonly reads: boolean;
-}): ReactNode {
+export function EmulatorScreen({ emulator }: { readonly emulator: ConnectedDevice }): ReactNode {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [connection, setConnection] = useState<ScreenState>("waiting");
   const state = emulator.state === "disconnected" ? "ended" : connection;
   const recordingSince = state === "ended" ? null : (emulator.emulator?.recordingSince ?? null);
-  const watching = useTabVisible() && reads && state !== "ended";
+  // Nothing is read while the page's tab is hidden.
+  const watching = useTabVisible() && state !== "ended";
 
   useEffect(() => {
     if (!watching) return;

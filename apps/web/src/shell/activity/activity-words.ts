@@ -9,6 +9,7 @@ import type {
 import { CI_RUN_STATUS_WORDS } from "../ci-run-status-words.ts";
 import { tokensShort } from "../conversation/context-words.ts";
 import { DEVICE_STATE_TONES, DEVICE_STATE_WORDS, placeInLineWords } from "../device-state-words.ts";
+import type { RecordTab } from "../work/record-tab.ts";
 import { ENVIRONMENT_CHECK_STATE_WORDS } from "../environment-check-words.ts";
 import {
   TEST_INSTANCE_STATE_TONES,
@@ -187,7 +188,12 @@ function offBoardDetailWords(
 
 /** Where an item lives in The Office, and its page on the code host when it has one. */
 export type ActivityPlace =
-  | { readonly kind: "task"; readonly taskId: string }
+  | {
+      readonly kind: "task";
+      readonly taskId: string;
+      /** The tab of its record that shows the item; its Overview without one. */
+      readonly recordTab?: RecordTab;
+    }
   | { readonly kind: "initiative"; readonly initiativeId: string }
   | { readonly kind: "experiment"; readonly experimentId: string }
   | { readonly kind: "test-targets"; readonly projectId: string }
@@ -240,8 +246,9 @@ export function activityPlaceOf(item: ActivityItem): ActivityPlace {
     case "stopped-task":
     case "onboarding":
     case "run-environment-set-up":
-    case "connected-device":
       return { kind: "task", taskId: item.taskId };
+    case "connected-device":
+      return { kind: "task", taskId: item.taskId, recordTab: "devices" };
     case "test-instance":
       return item.initiativeId === null
         ? { kind: "test-targets", projectId: item.projectId }

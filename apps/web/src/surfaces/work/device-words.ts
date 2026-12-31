@@ -4,7 +4,6 @@ import {
   type DeviceNotice,
   type EmulatorTurnWaitsFor,
 } from "@the-office/contracts";
-import { placeInLineWords } from "../../shell/device-state-words.ts";
 import { NOT_USED_YET } from "../../shell/devices/device-words.ts";
 import { clockOf, momentWords } from "../../shell/time.ts";
 
@@ -113,20 +112,6 @@ export function givenBackToastWords(name: string, projectName: string): string {
 /** The phone a refused pairing names, as no name is known before adb reaches it. */
 export function wirelessPhoneWords(address: string): string {
   return `The phone at ${address}`;
-}
-
-/**
- * The folded line: an Android emulator's place in line or its start, else "<n> connected", or "None
- * connected"; Disconnected ones aren't counted.
- */
-export function devicesSummary(devices: readonly ConnectedDevice[] | undefined): string {
-  const open = openDevicesOf(devices ?? []);
-  const emulator = open.find(isEmulator);
-  if (emulator?.state === "starting") return "Android emulator starting";
-  if (emulator?.emulator?.turn) {
-    return `Android emulator ${placeInLineWords(emulator.emulator.turn.place)}`;
-  }
-  return open.length === 0 ? "None connected" : `${open.length} connected`;
 }
 
 /** The devices not Disconnected, the Android emulator first. */

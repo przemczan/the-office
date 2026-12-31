@@ -2298,6 +2298,7 @@ test(
       await expect(phone).toContainText("Not used yet");
 
       await page.goto(`/tasks/${task.id}`);
+      await page.getByRole("tab", { name: "Devices" }).click();
       await page.getByRole("button", { name: "Use a Project device" }).click();
       await page
         .getByRole("menu")
@@ -2354,7 +2355,7 @@ test("an Android emulator started for a second Task waits 1st in line, and leave
     .getByRole("list", { name: "Devices connected" })
     .getByRole("listitem", { name: /^API 37\.2/ });
   const start = async (taskId: string) => {
-    await page.goto(`/tasks/${taskId}`);
+    await page.goto(`/tasks/${taskId}?recordTab=devices`);
     await page.getByRole("button", { name: "Connect a device" }).click();
     await page
       .getByRole("menu")
@@ -2377,7 +2378,7 @@ test("an Android emulator started for a second Task waits 1st in line, and leave
     await expect(emulator).toHaveCount(0);
   } finally {
     // One emulator runs at once in the whole Office: none is left for another test.
-    await page.goto(`/tasks/${first!.id}`);
+    await page.goto(`/tasks/${first!.id}?recordTab=devices`);
     await emulator.getByRole("button", { name: "Shut down" }).click();
     await expect(page.getByText("Android emulator shut down.")).toBeVisible();
     await setState("backlog");
@@ -3161,10 +3162,9 @@ test(
 
     await taskLink.click();
     await expect(page).toHaveURL(`/tasks/${task.id}`);
-    const history = page.getByRole("region", { name: "History" });
-    await history.getByRole("button", { name: /^History/ }).click();
+    await page.getByRole("tab", { name: "History" }).click();
     await expect(
-      history
+      page
         .getByRole("list", { name: "History" })
         .getByRole("listitem")
         .filter({ hasText: /^Worktree released by / }),

@@ -26,7 +26,11 @@ export function ConnectRefused({
       {words.kind === "other-task" ? (
         <p className="devices-refusal">
           {words.before}
-          <Link to="/tasks/$taskId" params={{ taskId: words.task.id }}>
+          <Link
+            to="/tasks/$taskId"
+            params={{ taskId: words.task.id }}
+            search={{ recordTab: "devices" }}
+          >
             {words.task.title}
           </Link>
           {words.after}

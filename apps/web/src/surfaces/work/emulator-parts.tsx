@@ -138,7 +138,11 @@ function TurnLines({ turn: { place, waitsFor } }: { readonly turn: EmulatorTurn 
               return (
                 <Fragment key={index}>
                   {task ? (
-                    <Link to="/tasks/$taskId" params={{ taskId: task.id }}>
+                    <Link
+                      to="/tasks/$taskId"
+                      params={{ taskId: task.id }}
+                      search={{ recordTab: "devices" }}
+                    >
                       {task.title}
                     </Link>
                   ) : (

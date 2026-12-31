@@ -9,7 +9,7 @@ import {
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HistoryBlock, HistoryList } from "./history-block.tsx";
+import { HistoryList, TaskHistory } from "./history-block.tsx";
 import { historyEntryWords, historySummary } from "./history-words.ts";
 
 declare global {
@@ -430,9 +430,9 @@ describe("a record's History", () => {
     const fetched = vi.fn<typeof fetch>(() => Promise.resolve(Response.json(HISTORY)));
     vi.stubGlobal("fetch", fetched);
 
-    const page = render(<HistoryBlock record={{ kind: "task", id: TASK_ID }} />);
+    const page = render(<TaskHistory taskId={TASK_ID} />);
     // The answer is read and parsed over a few ticks, more of them on a busy machine.
-    await act(() => vi.waitFor(() => expect(page.textContent).toContain("3 changes")));
+    await act(() => vi.waitFor(() => expect(page.querySelectorAll("li")).toHaveLength(3)));
 
     expect(String(fetched.mock.calls[0]?.[0])).toBe(`/api/tasks/${TASK_ID}/history`);
     expect(page.querySelector("section")?.getAttribute("aria-label")).toBe("History");

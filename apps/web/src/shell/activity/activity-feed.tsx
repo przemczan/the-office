@@ -372,7 +372,12 @@ function PlaceLink({
   switch (place.kind) {
     case "task":
       return (
-        <Link to="/tasks/$taskId" params={{ taskId: place.taskId }} className={className}>
+        <Link
+          to="/tasks/$taskId"
+          params={{ taskId: place.taskId }}
+          search={place.recordTab && { recordTab: place.recordTab }}
+          className={className}
+        >
           {children}
         </Link>
       );

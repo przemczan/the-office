@@ -6,10 +6,17 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import type { EngineStandIn, ProjectBranches, Task } from "@the-office/contracts";
+import type {
+  ConnectedDevice,
+  EngineStandIn,
+  Project,
+  ProjectBranches,
+  Task,
+} from "@the-office/contracts";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { deviceQueries } from "../../api/devices.ts";
 import { pipelineQueries, projectPipelineQueries } from "../../api/pipelines.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { taskQueries } from "../../api/work.ts";
@@ -149,7 +156,10 @@ function stubService(failing: Readonly<Record<string, string>> = {}): void {
 }
 
 /** The Task page at the Task's address, with what has arrived already in its cache. */
-async function openTaskPage(arrived: (queryClient: QueryClient) => void): Promise<HTMLElement> {
+async function openTaskPage(
+  arrived: (queryClient: QueryClient) => void,
+  search = "",
+): Promise<HTMLElement> {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   });
@@ -162,7 +172,7 @@ async function openTaskPage(arrived: (queryClient: QueryClient) => void): Promis
   });
   const router = createRouter({
     routeTree: rootRoute.addChildren([taskRoute]),
-    history: createMemoryHistory({ initialEntries: [`/tasks/${TASK.id}`] }),
+    history: createMemoryHistory({ initialEntries: [`/tasks/${TASK.id}${search}`] }),
   });
   const page = document.createElement("div");
   document.body.append(page);
@@ -382,5 +392,69 @@ describe("the Task page's head", () => {
     const sheet = document.querySelector('[role="dialog"]');
     expect(sheet?.textContent).toContain("Go to");
     expect(sheet?.textContent).toContain("Browse files");
+  });
+});
+
+function projectArrived(runEnvironment: Project["runEnvironment"]) {
+  return (queryClient: QueryClient): void => {
+    taskAndPipelinesArrived(queryClient);
+    const project = {
+      id: TASK.projectId,
+      name: "Admin panel",
+      runEnvironment,
+      features: { "connected-devices": true },
+    } as Project;
+    queryClient.setQueryData(projectQueries.one(TASK.projectId).queryKey, project);
+    queryClient.setQueryData(deviceQueries.ofTask(TASK.id).queryKey, {
+      devices: [
+        { id: "d1", kind: "android-usb", state: "connected" },
+        { id: "d2", kind: "android-usb", state: "disconnected" },
+      ] as ConnectedDevice[],
+    });
+    queryClient.setQueryData(taskQueries.history(TASK.id).queryKey, []);
+  };
+}
+
+function recordTabsIn(page: HTMLElement): (string | null)[] {
+  return [...page.querySelectorAll('.task-record-tabs [role="tab"]')].map(
+    ({ textContent }) => textContent,
+  );
+}
+
+describe("the Task page's record tabs", () => {
+  it("ends with Devices, counting those not Disconnected, and History", async () => {
+    stubService();
+
+    const page = await openTaskPage(projectArrived("on"));
+
+    expect(recordTabsIn(page)).toEqual([
+      "Overview",
+      "Changes",
+      "Attachments",
+      "Engine",
+      "Devices1",
+      "History",
+    ]);
+    expect(page.querySelector('section[aria-label="Devices"]')).toBeNull();
+    expect(page.querySelector('section[aria-label="History"]')).toBeNull();
+  });
+
+  it("shows the History in its tab", async () => {
+    stubService();
+
+    const page = await openTaskPage(projectArrived("on"), "?recordTab=history");
+
+    expect(page.querySelector('section[aria-label="History"]')?.textContent).toContain(
+      "Nothing has changed yet.",
+    );
+  });
+
+  it("has no Devices tab while the Run environment is Off, and shows Overview at its address", async () => {
+    stubService();
+
+    const page = await openTaskPage(projectArrived("off"), "?recordTab=devices");
+
+    expect(recordTabsIn(page)).toEqual(["Overview", "Changes", "Attachments", "Engine", "History"]);
+    expect(page.querySelector('section[aria-label="Record"]')).not.toBeNull();
   });
 });

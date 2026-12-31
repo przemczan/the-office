@@ -233,15 +233,15 @@ function WatchableDevices(): ReactNode {
   );
 }
 
-/** The Task page's tabs, whose Overview alone has the Devices section. */
+/** The Task page's tabs, whose Devices tab alone has the Devices section. */
 function RecordTabs(): ReactNode {
-  const [overview, setOverview] = useState(true);
+  const [devicesShown, setDevicesShown] = useState(true);
   return (
     <WatchedEmulatorProvider>
-      <button type="button" onClick={() => setOverview(!overview)}>
+      <button type="button" onClick={() => setDevicesShown(!devicesShown)}>
         Change tab
       </button>
-      {overview && <DevicesBlock task={TASK} />}
+      {devicesShown && <DevicesBlock task={TASK} />}
     </WatchedEmulatorProvider>
   );
 }
@@ -293,7 +293,6 @@ describe("the Devices section", () => {
     const board = shownText(page.querySelector('[aria-label="Arduino Uno"]')!);
     expect(board).toContain("Serial board over USB");
     expect(board).toContain("Waiting for the run environment");
-    expect(shownText(page)).toContain("2 connected");
 
     expect(page.querySelector('[aria-label="Old phone"]')).toBeNull();
     act(() => buttonNamed(page, "Disconnected · 2")?.click());
@@ -617,7 +616,7 @@ describe("the Devices section", () => {
       expect(shownText(page)).toContain(
         "Pixel 8 is connected to Flash the bootloader. Disconnect it there first.",
       );
-      expect(page.querySelector('a[href="/tasks/other-task"]')?.textContent).toBe(
+      expect(page.querySelector('a[href="/tasks/other-task?recordTab=devices"]')?.textContent).toBe(
         "Flash the bootloader",
       );
       expect(released).toBe(1);
@@ -985,7 +984,7 @@ describe("the Android emulator", () => {
 
     act(() => choice.click());
 
-    await until(() => expect(shownText(page)).toContain("Android emulator starting"));
+    await until(() => expect(page.querySelector(`[aria-label="${EMULATOR.name}"]`)).not.toBeNull());
     const row = shownText(page.querySelector(`[aria-label="${EMULATOR.name}"]`)!);
     expect(row).toContain("Android emulator");
     expect(row).toContain("Android is booting, which takes about a minute.");
@@ -1034,11 +1033,10 @@ describe("the Android emulator", () => {
       link.getAttribute("href"),
     ]);
     expect(links).toEqual([
-      ["Sign in with a fingerprint", "/tasks/one"],
-      ["Dark theme", "/tasks/two"],
+      ["Sign in with a fingerprint", "/tasks/one?recordTab=devices"],
+      ["Dark theme", "/tasks/two?recordTab=devices"],
       ["Android emulators at once", "/settings/office-limits?tab=at-once"],
     ]);
-    expect(shownText(document.body)).toContain("Android emulator 2nd in line");
   });
 
   it.each([
@@ -1140,7 +1138,6 @@ describe("the Android emulator", () => {
       "Arduino Uno",
     ]);
     expect(shownText(rows[0]!)).toContain("adb serial 127.0.0.1:41873");
-    expect(shownText(page)).toContain("2 connected");
     expect(shownText(page)).toContain(KEEP_TAB_OPEN);
 
     act(() => buttonNamed(page, "Shut down")?.click());

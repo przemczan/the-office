@@ -10,7 +10,7 @@ const WatchedEmulatorContext = createContext<WatchedEmulator | undefined>(undefi
 
 /**
  * Holds which emulator's screen is watched for as long as the Task page is open, as its Devices
- * section goes away with the Overview tab.
+ * section goes away with its tab.
  */
 export function WatchedEmulatorProvider({ children }: { readonly children: ReactNode }): ReactNode {
   const [watchedId, watch] = useState<string>();

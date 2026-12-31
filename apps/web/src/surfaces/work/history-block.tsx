@@ -8,6 +8,7 @@ import { FoldedList } from "../../shell/folded-list.tsx";
 import { CHANGE_ICONS } from "../../shell/files-spaces/files-space-words.ts";
 import { dayAndClockOf } from "../../shell/time.ts";
 import { filesSpaceChangeWords, historyEntryWords, historySummary } from "./history-words.ts";
+import { RecordBlock } from "./record-block.tsx";
 import { RecordFold } from "./record-fold.tsx";
 import { useFold } from "./record-folds.ts";
 
@@ -141,16 +142,20 @@ function HistoryContent({
   return <HistoryList history={history} />;
 }
 
-/** The History as a fold of a Task's Overview or an Initiative's record, folded at first. */
-export function HistoryBlock({
-  record,
-}: {
-  readonly record: { readonly kind: "task" | "initiative"; readonly id: string };
-}): ReactNode {
-  const fold = useFold(record, "history", false);
-  const history = useQuery(
-    record.kind === "task" ? taskQueries.history(record.id) : initiativeQueries.history(record.id),
+/** A Task's History in its tab. */
+export function TaskHistory({ taskId }: { readonly taskId: string }): ReactNode {
+  const history = useQuery(taskQueries.history(taskId));
+  return (
+    <RecordBlock icon="history" title="History">
+      <HistoryContent history={history.data} error={history.error} />
+    </RecordBlock>
   );
+}
+
+/** An Initiative's History, a fold of its record, folded at first. */
+export function InitiativeHistory({ initiativeId }: { readonly initiativeId: string }): ReactNode {
+  const fold = useFold({ kind: "initiative", id: initiativeId }, "history", false);
+  const history = useQuery(initiativeQueries.history(initiativeId));
   return (
     <RecordFold fold={fold} icon="history" title="History" summary={historySummary(history.data)}>
       <HistoryContent history={history.data} error={history.error} />

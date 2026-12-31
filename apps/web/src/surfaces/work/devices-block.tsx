@@ -57,7 +57,6 @@ import {
   connectedToastWords,
   DEVICE_NOTICE_TONES,
   deviceNoticeWords,
-  devicesSummary,
   DISCONNECT_REFUSED,
   disconnectedDevicesOf,
   disconnectedToastWords,
@@ -91,8 +90,7 @@ import {
 } from "./emulator-parts.tsx";
 import { EmulatorScreen, WatchScreenButton } from "./emulator-screen.tsx";
 import { openProjectDeviceOverUsb } from "../../shell/devices/project-device-over-usb.ts";
-import { RecordFold } from "./record-fold.tsx";
-import { useFold } from "./record-folds.ts";
+import { RecordBlock } from "./record-block.tsx";
 import { useWatchedEmulator } from "./watched-emulator.tsx";
 import { WirelessPairingForm } from "./wireless-pairing-form.tsx";
 
@@ -100,21 +98,26 @@ import { WirelessPairingForm } from "./wireless-pairing-form.tsx";
 registerBrowserDeviceTransports();
 
 /**
- * The Task's Devices section (spec screens/task-page.md, "Devices"; 2.13): shown only while the
- * Project's Run environment is On and its Connected devices are switched on. A row per device not
- * Disconnected with Disconnect, the earlier ones below as history, and Connect for each kind this
- * build has a transport for, greyed with why for a kind this browser can't reach, and for pairing a
- * phone over wireless debugging or starting an Android emulator; beside it Use a Project device,
- * lending one of the Project's.
+ * The Task's Devices section, in its tab (spec screens/task-page.md, "Devices tab"; 2.13): shown only
+ * while the Project offers devices. A row per device not Disconnected with Disconnect, the earlier
+ * ones below as history, and Connect for each kind this build has a transport for, greyed with why
+ * for a kind this browser can't reach, and for pairing a phone over wireless debugging or starting
+ * an Android emulator; beside it Use a Project device, lending one of the Project's.
  */
 export function DevicesBlock({ task }: { readonly task: Task }): ReactNode {
-  const project = useQuery(projectQueries.one(task.projectId)).data;
-  return project?.runEnvironment === "on" && project.features["connected-devices"] ? (
-    <DevicesFold task={task} project={project} />
-  ) : null;
+  const query = useQuery(projectQueries.one(task.projectId));
+  if (query.data === undefined) {
+    return <BlockLoaderOrProblem shape="rows" count={1} reads={[query]} />;
+  }
+  return offersDevices(query.data) ? <TaskDevices task={task} project={query.data} /> : null;
 }
 
-function DevicesFold({
+/** Whether the Project's Tasks have a Devices section. */
+export function offersDevices(project: Project): boolean {
+  return project.runEnvironment === "on" && project.features["connected-devices"];
+}
+
+function TaskDevices({
   task,
   project,
 }: {
@@ -129,7 +132,6 @@ function DevicesFold({
   const ended = disconnectedDevicesOf(devices ?? []);
   const disconnected = ended.filter(({ id }) => id !== watchedId);
   const rows = [...ended.filter(({ id }) => id === watchedId), ...open];
-  const fold = useFold({ kind: "task", id: task.id }, "devices", rows.length > 0);
   const [historyShown, setHistoryShown] = useState(false);
   const [pairing, setPairing] = useState(false);
   const providers = useSyncExternalStore(
@@ -147,19 +149,16 @@ function DevicesFold({
   const nameOf = useUserNames();
   return (
     <>
-      <RecordFold
-        fold={fold}
+      <RecordBlock
         icon="plug"
         title="Devices"
-        summary={devicesSummary(devices)}
-        side={
+        actions={
           <span className="devices-actions">
             <UseProjectDeviceMenu
               project={project}
               providers={providers}
               busy={lending.isPending}
               onUse={(device) => {
-                fold.open();
                 connecting.reset();
                 starting.reset();
                 lending.mutate(device);
@@ -171,17 +170,12 @@ function DevicesFold({
               projectId={project.id}
               taskHasEmulator={open.some(isEmulator)}
               onConnect={(provider) => {
-                fold.open();
                 lending.reset();
                 starting.reset();
                 connecting.mutate(provider);
               }}
-              onPairWireless={() => {
-                fold.open();
-                setPairing(true);
-              }}
+              onPairWireless={() => setPairing(true)}
               onStartEmulator={() => {
-                fold.open();
                 connecting.reset();
                 lending.reset();
                 shuttingDown.reset();
@@ -205,11 +199,7 @@ function DevicesFold({
                     device={device}
                     nameOf={nameOf}
                     project={project}
-                    below={
-                      device.id === watchedId && (
-                        <EmulatorScreen emulator={device} reads={fold.isOpen} />
-                      )
-                    }
+                    below={device.id === watchedId && <EmulatorScreen emulator={device} />}
                   >
                     {(device.id === watchedId || hasScreen(device)) && (
                       <WatchScreenButton
@@ -293,7 +283,7 @@ function DevicesFold({
             )}
           </div>
         )}
-      </RecordFold>
+      </RecordBlock>
       {pairing && <WirelessPairingForm taskId={task.id} onClose={() => setPairing(false)} />}
     </>
   );

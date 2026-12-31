@@ -212,7 +212,8 @@
   align-items: start;
 }
 
-/* A section's head with two device menus side by side: Use a Project device, then Connect a device. */
+/* A section's head with two device menus side by side, Use a Project device, then Connect a device,
+   the second under the first where both don't fit. */
 .devices-actions {
   display: inline-flex;
   flex-wrap: wrap;
@@ -221,10 +222,10 @@
   align-items: center;
 }
 
-/* A fold's side keeps its content's width: this one may narrow, so the two menus wrap on a phone. */
-.record-fold-side:has(> .devices-actions) {
-  flex-shrink: 1;
-  min-width: 0;
+@media (max-width: 600px) {
+  .devices-actions button {
+    min-height: 44px !important;
+  }
 }
 
 /* A Project device as a menu's choice: its name, kind and state on one line. */

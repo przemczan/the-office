@@ -215,6 +215,27 @@ test("the tabs set recordTab in the address", async ({ page }) => {
   await expectNoSidewaysScroll(page);
 });
 
+test("a tab past the row's end is whole in view when its address is opened, and as the row narrows", async ({
+  page,
+}) => {
+  const task = await seededTask(page, "Task tab in view");
+  await page.goto(`/tasks/${task.id}?recordTab=history`);
+
+  const history = page.getByRole("tab", { name: "History" });
+  const row = page.getByRole("tablist").filter({ has: history });
+  // Its pixels past either end of the row; the row itself may be below the fold.
+  const cutOff = async (): Promise<number> => {
+    const [tab, shown] = await Promise.all([history.boundingBox(), row.boundingBox()]);
+    if (!tab || !shown) return Infinity;
+    return Math.max(shown.x - tab.x, tab.x + tab.width - (shown.x + shown.width), 0);
+  };
+  await expect(page.getByRole("region", { name: "History" })).toBeVisible();
+  await expect.poll(cutOff).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect.poll(cutOff).toBeLessThan(1);
+});
+
 test("a diff with a long line scrolls inside its own box, and the page doesn't", async ({
   page,
 }) => {

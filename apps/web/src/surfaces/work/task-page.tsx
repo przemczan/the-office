@@ -2,11 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { Pipeline, Project, Task, Thread } from "@the-office/contracts";
 import { Badge, Skeleton, Tabs, Tooltip, usePhone } from "@the-office/ui";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { threadQueries } from "../../api/conversations.ts";
 import { pipelineQueries } from "../../api/pipelines.ts";
 import { BlockLoader, type BlockRead } from "../../shell/block-loader.tsx";
 import { useEveryPipelineRead } from "../../shell/pipelines/use-pipelines.ts";
+import { deviceQueries } from "../../api/devices.ts";
 import { projectQueries } from "../../api/projects.ts";
 import { attachmentQueries, taskQueries, useEveryTask } from "../../api/work.ts";
 import { stoppedAtCurrentStage } from "./stage-rail-words.ts";
@@ -30,6 +31,9 @@ import { useWaitingOnYouInItsState } from "../../shell/work/waiting-on-you.ts";
 import { KIND_NAMES, PRIORITY_NAMES } from "../../shell/work/work-words.ts";
 import { ArchivedBadge } from "./archive-parts.tsx";
 import { AttachmentsBlock } from "./attachments-block.tsx";
+import { openDevicesOf } from "./device-words.ts";
+import { DevicesBlock, offersDevices } from "./devices-block.tsx";
+import { TaskHistory } from "./history-block.tsx";
 import { ConversationDrawerProvider } from "./conversation-drawer.tsx";
 import { MissingRecord } from "./missing-record.tsx";
 import { ExperimentFact } from "./experiment-mark.tsx";
@@ -61,8 +65,7 @@ import { WatchedEmulatorProvider } from "./watched-emulator.tsx";
 
 /**
  * The Task page (prototypes/app/task.js): its head, Pipeline rail and Needs you card across the
- * page, then its record on the left, as Overview, Changes or Attachments, and its conversation on
- * the right.
+ * page, then its record on the left, one of its tabs at a time, and its conversation on the right.
  */
 export function TaskPage(): ReactNode {
   const { taskId } = useParams({ from: "/tasks/$taskId" });
@@ -119,6 +122,10 @@ function TaskBody({
   readonly decisionId: string | undefined;
   readonly recordTab: RecordTab | undefined;
 }): ReactNode {
+  const project = useQuery(projectQueries.one(task.projectId)).data;
+  // An address can still name Devices once the Project stopped offering them: Overview then.
+  const shownTab =
+    recordTab === "devices" && project && !offersDevices(project) ? undefined : recordTab;
   const stageHistory = useStageHistory(task.id, taskThread, decisionId);
   const [diagramOpen, setDiagramOpen] = useState(false);
   const closeDiagram = (): void => {
@@ -167,10 +174,14 @@ function TaskBody({
         <div className="task-record-column">
           <NeedsYouCard task={task} />
           <div id={RECORD_ELEMENT_ID} className="task-record-tabs">
-            <RecordTabs task={task} shown={recordTab} />
+            <RecordTabs
+              task={task}
+              shown={shownTab}
+              devicesOffered={project !== undefined && offersDevices(project)}
+            />
           </div>
           <WatchedEmulatorProvider>
-            <RecordTabContent task={task} shown={recordTab} />
+            <RecordTabContent task={task} shown={shownTab} />
           </WatchedEmulatorProvider>
         </div>
         <TaskConversation
@@ -361,34 +372,38 @@ export function EngineStandInsCaption({ task }: { readonly task: Task }): ReactN
   return <p className="task-head-caption">{engineStandInsReasons(standIns)}</p>;
 }
 
-/** Overview, Changes, Attachments and Engine, with how many files the Task changed and it holds. */
+/**
+ * The record's tabs, with how many files the Task changed, Attachments it holds and devices it has;
+ * Devices only while its Project offers them.
+ */
 function RecordTabs({
   task,
   shown,
+  devicesOffered,
 }: {
   readonly task: Task;
   readonly shown: RecordTab | undefined;
+  readonly devicesOffered: boolean;
 }): ReactNode {
   const navigate = useNavigate({ from: "/tasks/$taskId" });
   const changedFiles = useQuery(projectQueries.taskChanges(task.projectId, task.id)).data?.files;
   const attachments = useQuery(attachmentQueries.of({ kind: "task", taskId: task.id })).data;
+  const devices = useQuery({ ...deviceQueries.ofTask(task.id), enabled: devicesOffered }).data
+    ?.devices;
   const recordTabs = [
     { value: "overview", label: "Overview" },
     { value: "changes", label: "Changes", ...countOf(changedFiles) },
     { value: "attachments", label: "Attachments", ...countOf(attachments) },
     { value: "engine", label: "Engine" },
+    // Opened by its address, it has its tab before the Project is read.
+    ...(devicesOffered || shown === "devices"
+      ? [{ value: "devices", label: "Devices", ...countOf(devices && openDevicesOf(devices)) }]
+      : []),
+    { value: "history", label: "History" },
   ];
   const selectedTab = shown ?? "overview";
   const selectedIndex = recordTabs.findIndex((tab) => tab.value === selectedTab);
-  const tabs = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const list = tabs.current?.querySelector<HTMLElement>('[role="tablist"]');
-    const selected = list?.querySelectorAll<HTMLElement>('[role="tab"]')[selectedIndex];
-    if (!list || !selected) return;
-    // Only the row moves: scrollIntoView would scroll the page too.
-    const before = selected.getBoundingClientRect().left - list.getBoundingClientRect().left;
-    list.scrollLeft += before - (list.clientWidth - selected.offsetWidth) / 2;
-  }, [selectedIndex]);
+  const tabs = useSelectedTabInView(selectedIndex);
   return (
     <div ref={tabs}>
       <Tabs
@@ -400,6 +415,29 @@ function RecordTabs({
       />
     </div>
   );
+}
+
+/**
+ * Keeps the selected tab in the row's view where the tabs don't fit: as it is chosen, and as the row
+ * or a tab changes width, such as when a count arrives. Only the row moves: scrollIntoView would
+ * scroll the page too.
+ */
+function useSelectedTabInView(selectedIndex: number): RefObject<HTMLDivElement | null> {
+  const tabs = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabs.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const everyTab = list?.querySelectorAll<HTMLElement>('[role="tab"]');
+    const selected = everyTab?.[selectedIndex];
+    if (!list || !everyTab || !selected) return;
+    // It reports once on being observed, which is the tab being chosen.
+    const resizing = new ResizeObserver(() => {
+      const before = selected.getBoundingClientRect().left - list.getBoundingClientRect().left;
+      list.scrollLeft += before - (list.clientWidth - selected.offsetWidth) / 2;
+    });
+    for (const element of [list, ...everyTab]) resizing.observe(element);
+    return () => resizing.disconnect();
+  }, [selectedIndex]);
+  return tabs;
 }
 
 /** A tab's count, left out until there is something to count. */
@@ -435,6 +473,18 @@ function RecordTabContent({
       return (
         <div className="task-record">
           <TaskEngineBlock task={task} />
+        </div>
+      );
+    case "devices":
+      return (
+        <div className="task-record">
+          <DevicesBlock task={task} />
+        </div>
+      );
+    case "history":
+      return (
+        <div className="task-record">
+          <TaskHistory taskId={task.id} />
         </div>
       );
     case undefined:

@@ -503,11 +503,11 @@ Covers: a Project's page and its head, the section tabs, Overview (the dashboard
 
 ### Add a device
 
-- **Add a device** is a menu, as the Task page's Connect a device is ([task-page.md](task-page.md#devices)): **Android phone over USB** and **Serial board over USB**, each opening the browser's own device picker, then a divider and **Phone over wireless debugging**.
+- **Add a device** is a menu, as the Task page's Connect a device is ([task-page.md](task-page.md#devices-tab)): **Android phone over USB** and **Serial board over USB**, each opening the browser's own device picker, then a divider and **Phone over wireless debugging**.
 - A USB choice this browser can't reach is greyed with why under its name: "Needs Chrome or Edge", or "Needs The Office over HTTPS or localhost".
 - **Over USB:** the device picked is added by its device key, its name the one the browser reports; the browser lets go of it at once, as nothing is connected at rest; toast "<name> added to <Project>'s devices."
   - The note under the list: "A device over USB works in Chrome and Edge only. A run that uses it starts from a browser it is plugged into, which remembers it, and that tab stays open until the run lets go of it."
-- **Over wireless debugging:** the window **Add a phone over wireless debugging**, with the four fields, hints and checks of the Task page's Pair over wireless debugging ([task-page.md](task-page.md#devices)), the note "Pairing starts a pairing environment from <base branch>'s .devcontainer/ and removes it once done.", and **Pair**.
+- **Over wireless debugging:** the window **Add a phone over wireless debugging**, with the four fields, hints and checks of the Task page's Pair over wireless debugging ([task-page.md](task-page.md#devices-tab)), the note "Pairing starts a pairing environment from <base branch>'s .devcontainer/ and removes it once done.", and **Pair**.
   - **Pair** empties the Pairing code field as it sends; the device is added Not paired and the window shows the pairing's steps as they pass: "Starting the pairing environment…", "Pairing with the phone…", "Reading its model…".
   - Paired: the window closes with the toast "<model> paired with <Project>."
   - A failed pairing stays in the window in the service's or adb's words ([2.13](../2.13-connected-devices.md#android-phone-over-wireless-debugging)); the device stays listed Not paired, and **Pair** tries again with a new code.

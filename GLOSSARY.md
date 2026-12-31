@@ -857,7 +857,7 @@ The state of a Connected device whose Task's run environment isn't running; it c
 _Avoid_: Offline, Paused device
 
 **Devices section**:
-The Task page's Overview block, shown while the Project's Run environment is On, where any signed-in user connects a device over USB or pairs a phone over wireless debugging, sees the Task's Connected devices and disconnects them, and starts an Android emulator and watches its screen; its Use a Project device lends one of the Project's devices at rest to the Task. The Project page has a Devices section of its own, where Project devices are added and paired.
+The Task page's Devices tab, shown while the Project's Run environment is On and its Connected devices are switched on, where any signed-in user connects a device over USB or pairs a phone over wireless debugging, sees the Task's Connected devices and disconnects them, and starts an Android emulator and watches its screen; its Use a Project device lends one of the Project's devices at rest to the Task. The Project page has a Devices section of its own, where Project devices are added and paired.
 _Avoid_: Devices panel, device manager
 
 **Activity**:

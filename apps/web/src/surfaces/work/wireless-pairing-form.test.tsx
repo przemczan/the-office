@@ -298,9 +298,9 @@ describe("pairing a phone over wireless debugging", () => {
         "The phone at 192.168.1.20 is connected to Flash the bootloader. Disconnect it there first.",
       ),
     );
-    expect(document.body.querySelector('a[href="/tasks/other-task"]')?.textContent).toBe(
-      "Flash the bootloader",
-    );
+    expect(
+      document.body.querySelector('a[href="/tasks/other-task?recordTab=devices"]')?.textContent,
+    ).toBe("Flash the bootloader");
   });
 });
 

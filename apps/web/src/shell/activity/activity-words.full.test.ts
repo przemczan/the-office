@@ -184,6 +184,14 @@ describe("where an Activity item leads", () => {
     expect(activityPlaceOf(failedTaskItem())).toEqual({ kind: "task", taskId: TASK_ID });
   });
 
+  it("is its Task's Devices tab, for a Connected device", () => {
+    expect(activityPlaceOf(connectedDeviceItem())).toEqual({
+      kind: "task",
+      taskId: TASK_ID,
+      recordTab: "devices",
+    });
+  });
+
   it("is a test instance's Initiative, else its Project's test targets", () => {
     expect(activityPlaceOf(testInstanceItem({ initiativeId: INITIATIVE_ID }))).toEqual({
       kind: "initiative",
