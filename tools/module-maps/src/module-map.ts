@@ -1,10 +1,14 @@
 import { outlineOf, type SourceOutline } from "./source-outline.ts";
+import type { ImportingPart } from "./used-by.ts";
 
 export interface SourceFile {
   /** Relative to the mapped folder, with forward slashes. */
   readonly path: string;
   readonly text: string;
 }
+
+export const MAP_FILE = "MAP.md";
+export const FILES_FILE = "FILES.md";
 
 /** Everything above this line in a map is written by hand and kept; everything below is generated. */
 export const GENERATED_MARKER =
@@ -20,9 +24,14 @@ const HANDWRITTEN_PLACEHOLDER =
 export const HANDWRITTEN_CHARACTER_CAP = 10_000;
 export const HANDWRITTEN_LINE_CAP = 400;
 
+/** What a map says above its generated part. */
+export function handwrittenPart(text: string): string {
+  return text.split(GENERATED_MARKER)[0]!.trimEnd();
+}
+
 /** Why a map's handwritten part is over its caps, in words; none when it fits. */
 export function handwrittenProblems(text: string): string[] {
-  const handwritten = text.split(GENERATED_MARKER)[0]?.trimEnd() ?? "";
+  const handwritten = handwrittenPart(text);
   const size =
     handwritten.length > HANDWRITTEN_CHARACTER_CAP
       ? [
@@ -44,22 +53,25 @@ export function mapText(
   title: string,
   existing: string | undefined,
   files: readonly SourceFile[],
+  usedBy: readonly ImportingPart[],
 ): string {
   const handwritten =
-    existing?.split(GENERATED_MARKER)[0]?.trimEnd() ?? `# ${title}\n\n${HANDWRITTEN_PLACEHOLDER}`;
-  return `${handwritten}\n\n${GENERATED_MARKER}\n\n${generatedPart(files)}`;
+    existing === undefined ? `# ${title}\n\n${HANDWRITTEN_PLACEHOLDER}` : handwrittenPart(existing);
+  return `${handwritten}\n\n${GENERATED_MARKER}\n\n${generatedPart(files, usedBy)}`;
 }
 
-export function generatedPart(files: readonly SourceFile[]): string {
-  const sorted = files.toSorted((a, b) => byFolderThenName(a.path, b.path));
-  const sources = sorted.filter((file) => !isTest(file.path));
-  const outlines = new Map(sources.map((file) => [file.path, outlineOf(file.text)]));
+export function generatedPart(
+  files: readonly SourceFile[],
+  usedBy: readonly ImportingPart[],
+): string {
+  const outlines = outlinesOf(inMapOrder(files));
   const sections = [
     publicEntry(outlines),
+    usedBySection(usedBy),
     eventsSection(outlines),
     routesSection(outlines),
     tablesSection(outlines),
-    filesSection(sorted, outlines),
+    `## Files\n\n[${FILES_FILE}](${FILES_FILE}) lists every file with what it exports.`,
   ];
   return `${sections.filter((section) => section !== undefined).join("\n\n")}\n`;
 }
@@ -68,6 +80,19 @@ function publicEntry(outlines: ReadonlyMap<string, SourceOutline>): string | und
   const entry = outlines.get("index.ts") ?? outlines.get("index.tsx");
   if (!entry || entry.exports.length === 0) return undefined;
   return `## Public entry (\`index.ts\`)\n\n${entry.exports.join(", ")}`;
+}
+
+function usedBySection(parts: readonly ImportingPart[]): string {
+  const lines = parts.map(({ folder, names }) =>
+    names.length > 0 ? `- \`${folder}\`: ${names.join(", ")}` : `- \`${folder}\``,
+  );
+  return [
+    "## Used by",
+    "",
+    "Imports only, tests left out: not links made while the app runs (domain events, ports bound in `app.module.ts`).",
+    "",
+    ...(lines.length > 0 ? lines : ["No other part imports it."]),
+  ].join("\n");
 }
 
 function eventsSection(outlines: ReadonlyMap<string, SourceOutline>): string | undefined {
@@ -91,13 +116,12 @@ function tablesSection(outlines: ReadonlyMap<string, SourceOutline>): string | u
   return lines.length > 0 ? `## Tables\n\n${lines.join("\n")}` : undefined;
 }
 
-/** Each folder's files with what they export, then its tests by name. */
-function filesSection(
-  files: readonly SourceFile[],
-  outlines: ReadonlyMap<string, SourceOutline>,
-): string {
+/** The file list's text, generated whole: each folder's files with what they export, then its tests by name. */
+export function filesText(mapFolder: string, files: readonly SourceFile[]): string {
+  const sorted = inMapOrder(files);
+  const outlines = outlinesOf(sorted);
   const folders = new Map<string, SourceFile[]>();
-  for (const file of files) {
+  for (const file of sorted) {
     folders.set(folderOf(file.path), [...(folders.get(folderOf(file.path)) ?? []), file]);
   }
   const blocks = [...folders].map(([folder, inFolder]) => {
@@ -112,15 +136,29 @@ function filesSection(
     const testLine = tests.length > 0 ? [`- Tests: ${tests.join(", ")}`] : [];
     const lines = [...sources, ...testLine];
     return lines.length > 0
-      ? [`### ${folder === "" ? "./" : `${folder}/`}`, "", ...lines].join("\n")
+      ? [`## ${folder === "" ? "./" : `${folder}/`}`, "", ...lines].join("\n")
       : undefined;
   });
-  return `## Files\n\n${blocks.filter((block) => block !== undefined).join("\n\n")}`;
+  return `${[
+    `# Files of \`${mapFolder}\``,
+    `Written whole by \`npm run maps\` from the code; never edit it. What the folder is for is in [${MAP_FILE}](${MAP_FILE}).`,
+    ...blocks.filter((block) => block !== undefined),
+  ].join("\n\n")}\n`;
 }
 
-/** The public entry has a section of its own. */
+/** The public entry has a section of its own in the map. */
 function isListedAsEntry(path: string, outlines: ReadonlyMap<string, SourceOutline>): boolean {
   return /^index\.tsx?$/.test(path) && (outlines.get(path)?.exports.length ?? 0) > 0;
+}
+
+function inMapOrder(files: readonly SourceFile[]): SourceFile[] {
+  return files.toSorted((a, b) => byFolderThenName(a.path, b.path));
+}
+
+function outlinesOf(files: readonly SourceFile[]): Map<string, SourceOutline> {
+  return new Map(
+    files.filter((file) => !isTest(file.path)).map((file) => [file.path, outlineOf(file.text)]),
+  );
 }
 
 /** The folder's own files first, then its subfolders; code-point order, the same on every system. */

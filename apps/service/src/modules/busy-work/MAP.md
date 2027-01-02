@@ -25,24 +25,23 @@
 
 BusyWork, EndBusyWork, OFFICE_RESTART_SCHEDULED, OFFICE_UPDATE_SCHEDULED, ScheduledExitHold, ScheduledExitWait, BusyItem, BusyKind, BusyWorkChanged, ScheduledExit, ScheduledExitKind, BusyWorkModule
 
+## Used by
+
+Imports only, tests left out: not links made while the app runs (domain events, ports bound in `app.module.ts`).
+
+- `apps/service/src/modules/actions`: BusyWork, BusyWorkModule
+- `apps/service/src/modules/conversations`: BusyWork, BusyWorkModule, EndBusyWork
+- `apps/service/src/modules/engine`: BusyWork, BusyWorkModule
+- `apps/service/src/modules/office-updates`: BusyItem, BusyWork, BusyWorkChanged, BusyWorkModule, ScheduledExit, ScheduledExitHold, ScheduledExitKind
+- `apps/service/src/modules/pipelines`: BusyWork, BusyWorkModule, ScheduledExitHold
+- `apps/service/src/modules/projects`: BusyWork, BusyWorkModule
+- `apps/service/src/modules/run-environments`: BusyWork, BusyWorkModule
+- `apps/service/src/modules/work`: BusyWorkModule, ScheduledExitHold
+
 ## Domain events
 
 - `domain/busy-work-events.ts`: BusyWorkChanged
 
 ## Files
 
-### ./
-
-- `busy-work.module.ts`: BusyWorkModule
-
-### application/
-
-- `busy-work.ts`: EndBusyWork, BusyWork
-- `scheduled-exit-hold.ts`: OFFICE_UPDATE_SCHEDULED, OFFICE_RESTART_SCHEDULED, ScheduledExitWait, ScheduledExitHold
-- Tests: busy-work.test.ts
-
-### domain/
-
-- `busy-item.ts`: BusyKind, BusyItem
-- `busy-work-events.ts`: BusyWorkChanged
-- `scheduled-exit.ts`: ScheduledExit, ScheduledExitKind
+[FILES.md](FILES.md) lists every file with what it exports.

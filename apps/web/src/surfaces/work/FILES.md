@@ -1,0 +1,252 @@
+# Files of `apps/web/src/surfaces/work`
+
+Written whole by `npm run maps` from the code; never edit it. What the folder is for is in [MAP.md](MAP.md).
+
+## ./
+
+- `add-attachment-dialog.tsx`: AddAttachmentDialog
+- `add-tasks.tsx`: AddTasks
+- `archive-filter-bar.tsx`: ArchiveFilterWords, ArchiveFilterBar
+- `archive-parts.tsx`: ArchivedBadge, RestoreButton, RestoreInitiativeButton, useRestoreAction, useRestoreInitiativeAction
+- `archive-words.ts`: ArchivedSearch, archivedSearchOf, pageOf, monthLineWords, archiveEmptyWords, pageCountOf
+- `archived-initiatives.tsx`: ArchivedInitiatives
+- `archived-page.tsx`: ArchivedPage
+- `archived-roadmaps-fold.ts`: ARCHIVED_ROADMAPS_FOLD_STORAGE_KEY, useArchivedRoadmapsFold
+- `archived-tasks.tsx`: ArchivedTasks
+- `attach-from-files-space.tsx`: AttachFromFilesSpace
+- `attachments-block.tsx`: AttachmentsBlock, InitiativeAttachments
+- `auto-mode-section.tsx`: AutoModeSection, InitiativeAutoModeSection
+- `auto-mode-words.ts`: AutoModeChoice, choiceOf, ownOf, autoModeEditable, autoModeWords
+- `before-ready.tsx`: BeforeReady
+- `board-block.tsx`: InitiativeBlockProps, InitiativeBlock
+- `board-blocks.ts`: ColumnItem, BLOCK_REFUSAL, LOOSE_REFUSAL, columnBlocks, queuedBlocks, cardsOfBlock, blockDropRefusal, blockCount
+- `board-card.tsx`: BoardCardProps, BoardCard
+- `board-column-chips.tsx`: ColumnChip, useChosenColumn, ColumnChips
+- `board-columns.ts`: Column, queuedEntryOf, queuedResumeOf, COLUMNS, isQueued, cardsIn, columnAt
+- `board-filters.ts`: boardFiltersOf, withoutBoardFilters, hasBoardFilters, sameBoardFilters, withBoardFilter, boardFilter
+- `board-group-folds.ts`: BOARD_GROUP_FOLDS_STORAGE_KEY, BoardGroupFoldsStore, createBoardGroupFoldsStore, startsOpen, BoardGroupFolds, useBoardGroupFolds
+- `board-group.tsx`: PhoneColumns, GroupedBoardProps, GroupedBoard
+- `board-grouping.ts`: BoardGrouping, boardGroupingOf, BOARD_GROUPING_STORAGE_KEY, BoardGroupingStore, createBoardGroupingStore
+- `board-groups.ts`: NO_INITIATIVE, BoardGroup, EmptyGroupReason, BoardGroups, BoardGroupsInput, groupKeyOf, hasEnded, boardGroups, emptyGroupWords, groupName, groupProgress, groupCountWords, foldedGroupWords, columnCount, leftOutWords, NOTHING_MATCHES
+- `board-placement.ts`: placementAmong, landsAfter, landingBeforeHovered, placementByStep
+- `board-queue.ts`: QueueTarget, QueuePointer, queueTargetAt, queueTargetByStep, queueAfterMove
+- `board-reorder.tsx`: ReorderBar
+- `board.tsx`: Board
+- `branch-deletion-words.ts`: SHOWN_SUBJECTS, commitsLostWords, moreSubjectsWords
+- `browse-files.tsx`: useBrowseFilesAction, useBrowseInitiativeFilesActions
+- `bug-section.tsx`: BugSection, FoundWhileWorkingOnSection, CausedBugsSections, GitHubIssueSection
+- `bug-words.ts`: FOUND_IN_VERSION_MAX, foundInVersionTags
+- `card-marks.ts`: CardMark, CardFacts, cardMarks
+- `changed-files.tsx`: useUnfoldedFiles, UnfoldAll, ChangedFiles
+- `changes-words.ts`: fileLineWords, TEST_RESULT_WORDS, editorLink, diffsOfFiles
+- `check-yourself-block.tsx`: CheckYourselfBlock
+- `ci-failure-section.tsx`: CiFailureSection
+- `ci-run-words.ts`: CI_FAILURE_OUTCOME_WORDS, NOT_THE_CODES, WHAT_TO_DO, canRerun, startedWords, REFRESH_HINT, OUT_OF_DATE, OUT_OF_DATE_TITLE, NO_CI_RUNS, IN_OTHER_PROJECTS, RERUN_ALL, RERUN_FAILED, problemTitle, START_A_WORKFLOW, START_A_WORKFLOW_HINT, START, START_REFUSED, PROJECT_LABEL, CHOOSE_PROJECT, NO_PROJECT_TO_START_IN, REF_LABEL, REF_HINT, REF_PLACEHOLDER, CLEAR_REF, NO_REF_MATCHES, WORKFLOW_LABEL, CHOOSE_WORKFLOW, LOADING_WORKFLOWS, tagLabel, noWorkflowOn, whyStartDisabled, startedToast
+- `ci-runs-page.tsx`: CiRunsPage
+- `close-pull-request-dialog.tsx`: ClosePullRequestDialog
+- `commit-message-block.tsx`: NO_COMMIT_MESSAGE, COMMIT_MESSAGE_PUBLISHED, CommitMessageBlock, commitMessageSummary
+- `conflict-resolution-parts.tsx`: TaskWithState, ConflictResolutionSection
+- `conflict-resolution-words.ts`: isConflictResolutionTask, conflictResolutionsOf, openConflictResolutionOf, RESOLVE_CONFLICTS_ACTION, RESOLVE_CONFLICTS_TITLE, RESOLVING, CONFLICTS_RESOLVED_BY, RESOLVES_THE_CONFLICTS_OF, resolveRefusedTitle, START_REFUSED_TITLE, START_REFUSED_HINT, queuedWords
+- `connect-refused.tsx`: ConnectRefused
+- `control-bar-words.ts`: taskBarWords, initiativeBarWords
+- `conversation-drawer-address.ts`: DrawerAddress, DrawerMove, drawerMoveOn
+- `conversation-drawer.tsx`: ConversationDrawerProvider, useConversationDrawer, useDrawerFollowsAddress, ConversationPanel, CloseConversation
+- `conversation-fit.ts`: conversationHeight, useConversationFit
+- `conversation-parts.tsx`: TabLabel, ToLineChoice, ToLine
+- `conversation-tabs.ts`: tabAsked, firstTab, stagesWorkedOn, stageRunningFor, tabLine, emptyThreadWords, plannedElsewhereWords
+- `day-picker.tsx`: DayPicker
+- `days-page.tsx`: DaysPage
+- `days-words.ts`: DayGroup, DayCount, isCalendarDay, addDays, dayWords, dayHeading, dayCounts, AlsoGroup, alsoCounts, isEmptyDay, emptyDayWords, initiativeTasksWords, taskDoneWords, failedStageWords
+- `definition-of-done-statements.tsx`: StatementReports, DefinitionOfDoneStatements, ReportedMetBadge
+- `delete-branch-dialog.tsx`: DeleteBranchDialog
+- `dependencies-block.tsx`: useDependencies, DependenciesSection, TaskList, TaskPickerDialog
+- `dependency-words.ts`: waitingFor, dependenciesSummary, blockerCandidates
+- `description-block.tsx`: DescriptionBlock
+- `device-words.ts`: NO_DEVICES, CONNECT_REFUSED, DISCONNECT_REFUSED, CONNECT_DEVICE, START_EMULATOR, START_EMULATOR_ABOUT, TASK_HAS_AN_EMULATOR, FIRE_ALARM_IS_ON, READING_WORKSTATION, SHUT_DOWN_EMULATOR, START_REFUSED, SHUT_DOWN_REFUSED, EMULATOR_SHUT_DOWN, LEAVE_THE_LINE, LEAVE_REFUSED, OUT_OF_THE_LINE, EMULATORS_AT_ONCE, EMULATOR_STARTING, EMULATOR_WAITS_FOR_RUN_ENVIRONMENT, WATCH_SCREEN, HIDE_SCREEN, EMULATOR_SCREEN, SCREEN_WAITS, SCREEN_SHOWS, SCREEN_LOST, SCREEN_ENDED, WATCH_ONLY, APP_REACHES, APP_REACHES_WHAT, recordingWords, lineWaitsForWords, emulatorUsedWords, shutsDownSoonWords, firstSentence, PAIR_WIRELESS, PAIRING_STARTS_RUN_ENVIRONMENT, USE_PROJECT_DEVICE, ADD_ONE_UNDER_DEVICES, noProjectDevicesWords, inUseByWords, lentFromWords, givenBackToastWords, wirelessPhoneWords, openDevicesOf, isEmulator, hasScreen, disconnectedDevicesOf, disconnectedWhy, connectedToastWords, pairingToastWords, disconnectedToastWords, serialLineWords, DEVICE_NOTICE_TONES, deviceNoticeWords
+- `devices-block.tsx`: DevicesBlock, offersDevices
+- `drop-initiative-dialog.tsx`: DropInitiativeDialog
+- `drop-note.tsx`: DropNote
+- `dropped-fold.ts`: DROPPED_FOLD_STORAGE_KEY, DroppedFoldStore, createDroppedFoldStore, DroppedFold, useDroppedFold
+- `edit-idea-dialog.tsx`: EditIdeaDialog
+- `edit-task-stages-dialog.tsx`: EditTaskStagesDialog
+- `emulator-parts.tsx`: useEmulatorChoice, useStartEmulator, useShutDownEmulator, EmulatorLine, EmulatorShutsDownSoon, useActorNames, EmulatorStartedBy
+- `emulator-screen.tsx`: WatchScreenButton, EmulatorScreen
+- `experiment-budget-card.tsx`: ExperimentBudgetCard
+- `experiment-chart-shape.ts`: ScoresChart, scoresChart, chartTicks
+- `experiment-chart.tsx`: ScoresByTry, ScoresInSmall
+- `experiment-control-bar.tsx`: ExperimentControlBar
+- `experiment-draft.ts`: CheckDraft, FinalCheckDraft, ExperimentDraft, FieldErrors, CheckField, checkFieldKey, FINAL_CHECK_TIME_LIMIT, newCheck, newExperimentDraft, experimentDraftOf, inProject, ReadDraft, readDraft, changedSetup, sameFinalCheck, errorsOf
+- `experiment-final-check-card.tsx`: ExperimentFinalCheckCard
+- `experiment-final-check-fields.tsx`: FinalCheckFields, FinalCheckInputs
+- `experiment-final-check-window.tsx`: CorrectFinalCheckWindow
+- `experiment-final-check-words.ts`: ONLY_USERS_SEE_THIS, finalRunOf, runningFinalRun, finalCheckNowWords, whyFinalCheckNotRun, finalCheckFootWords
+- `experiment-final-run-result.tsx`: FinalRunResult
+- `experiment-mark.tsx`: ExperimentFact
+- `experiment-only-users.tsx`: OnlyUsers
+- `experiment-open-try.tsx`: ExperimentOpenTry
+- `experiment-page.tsx`: ExperimentPage
+- `experiment-ranking.ts`: TriesOrder, rankedTries, placesOf, triesInOrder, canBecomeTask, winningTry, firstOpenTry
+- `experiment-reasons.tsx`: ExperimentReasons
+- `experiment-run-output.tsx`: RunOutputFold, RunOutput
+- `experiment-runs-on-fields.tsx`: ExperimentRunsOnFields
+- `experiment-score-card.tsx`: ExperimentScoreCard, StartToBest
+- `experiment-setup-facts.tsx`: ExperimentSetupFacts
+- `experiment-setup-fields.tsx`: SetupFieldsProps, WhatToImproveFields, ScoreFields, ChecksFields, WhatMayChangeFields, BudgetFields, BetterField, FieldError, errorOf
+- `experiment-setup-window.tsx`: NewExperimentWindow, ChangeSetupWindow
+- `experiment-start-card.tsx`: ExperimentStartCard, TimeSoFar, CouldNotStartAlert
+- `experiment-stop-window.tsx`: StopExperimentWindow
+- `experiment-task-window.tsx`: MakeTaskWindow
+- `experiment-thread-tab.tsx`: ExperimentThreadTab
+- `experiment-tries-tab.tsx`: ExperimentTriesTab, useOpenTry
+- `experiment-try-changes.tsx`: ExperimentTryChanges
+- `experiment-try-output.tsx`: ExperimentTryOutput
+- `experiment-try-score.tsx`: ExperimentTryScore
+- `experiment-try-words.ts`: TriedExperiment, triedExperiment, TRY_RESULT_NAMES, tryMark, tryChangeWords, standingWords, differenceWords, isBetter, asSentence, bestBefore, scoreKindWords, scoreLineIn
+- `experiment-words.ts`: EXPERIMENTS_HEAD_LINE, NO_EXPERIMENT_IN_PROJECTS_SHOWN, NEVER_STARTED, COULD_NOT_START, NEXT_IN_TURN, ONLY_USERS_SEE, SAVED_AS_A_DRAFT, STARTED, COPIED_AS_A_DRAFT, STATE_NAMES, STATE_TONES, RESULT_NAMES, RESULT_TONES, BETTER_NAMES, setUpByWords, commandName, checkWords, figureWords, couldNotStartWords, runName, scoringWords, varyingWords, doingWords, triesNowWords, triesSpentWords, triesWords, runsWords, budgetWords, filesNowWords, experimentRefusalOf, experimentReasons
+- `experiment.fixtures.ts`: eid, anExperiment, aFinalCheck, aProjectWithCommands, aStart, aRun, aProgress, aTry, threeTries, tryDetail, aFinalCheckAnswer, aFinalRun
+- `experiments-page.tsx`: ExperimentsPage
+- `filter-bar.tsx`: GroupsFolding, FilterBar
+- `history-block.tsx`: HistoryList, TaskHistory, InitiativeHistory, IdeaHistory
+- `history-words.ts`: EDITED_FIELD_NAMES, historyEntryWords, FilesSpaceChangesEntry, FilesSpaceChangeShown, filesSpaceChangeWords, historySummary
+- `idea-actions.tsx`: useIdeaShapingActions
+- `ideas-page.tsx`: IdeasPage
+- `initiative-actions.tsx`: InitiativeActions, usePlanTheInitiativeAction
+- `initiative-back-to-shaping.tsx`: MovedBack, movedBack, movedBackTasksWords, movedBackBranchesWords, BACK_IN_SHAPING_WORDS, useBackToShapingAction
+- `initiative-columns.ts`: InitiativesFilters, initiativesFiltersOf, hasInitiativesFilters, InitiativeColumn, INITIATIVE_COLUMNS, onTheBoard, inStateInOrder, WhatMovesNow, whatMovesNow, activeEdge, nothingToCountWords, tasksSoFarWords, finalCountWords, endedWords, emptyColumnWords, archivedMatchesWords, archivedCountWords
+- `initiative-conversation-tabs.ts`: InitiativeDuty, InitiativeTab, InitiativeHolders, initiativeTabs, firstInitiativeTab, initiativeTabAsked, threadAsked, initiativeTabLine, unfilledTabName, emptyInitiativeTabWords
+- `initiative-conversation.tsx`: InitiativeConversation
+- `initiative-membership-words.ts`: canJoinAnInitiative, canBeTakenOut, initiativesToJoin, tasksToAdd, tasksToTakeOut, joiningWords, takingOutWords
+- `initiative-membership.tsx`: TaskInitiativeSection, TakeOutDialog, AddExistingTaskDialog
+- `initiative-page.tsx`: InitiativePage
+- `initiative-parts.tsx`: InitiativeStateBadge, InitiativeProjects
+- `initiative-pause.tsx`: isInitiativePaused, canPauseInitiative, pausedWords, resumedWords, InitiativePausedBadge, useInitiativePauseAction
+- `initiative-pipeline-block.tsx`: InitiativePipelineBlock
+- `initiative-pipeline-track.tsx`: InitiativePipelineTrack
+- `initiative-pipeline-words.ts`: NONE_CONFIRMED, STAGE_ACROSS_PX, TrackLayout, trackLayout, hasGate, pipelineShapeWords, ProjectPublishing, BranchesLeft, pipelinesFoldedLine, hasStarted, pipelinesFootWords, pipelinesStartOpen, PipelineShown, NO_BRANCH_WHILE_SHAPING, shortNameFromTitle, shortNameFormProblem, branchNoteWords, BRANCH_DELETED, publishedWords, trackStageWords
+- `initiative-pipelines-editor.tsx`: EditedProject, FIXED_AT_CONFIRM, NONE_FIXED_AT_CONFIRM, PUBLISHING_STARTED, InitiativePipelinesEditor
+- `initiative-plan-with.tsx`: planningThreadRoute, useOpenPlanningThread, useStillPlanningReason, planningWithWords, usePlanWithAction, PlanInitiativeWith
+- `initiative-planning-words.ts`: PlanningStep, PLANNING_STEP_WORDS, planningStepOf, planningStepNoteOf, planningProgressWords, stillPlanningReason, canPlanInitiative
+- `initiative-tab-foot.tsx`: InitiativeTabFoot
+- `initiative-tasks.fixtures.ts`: INITIATIVE_ID, aTask
+- `initiative-test-instances-block.tsx`: InitiativeTestInstancesBlock
+- `initiative-test-instances-words.ts`: NO_INITIATIVE_BRANCH, testInstancesShown, testInstancesReadOnly, shownTargetsOf, FILES_REMOVED_LATER, testInstancesStartOpen, testInstancesSummary, noTestTargetsWords, testInstancesFoot
+- `initiative-words.ts`: INITIATIVE_STATE_TONES, initiativeStateName, tasksOfInitiative, initiativePipelineIn, isPublishingTask, ordinaryTasksOf, publishingTasksOf, publishingWaitWords, DroppedWithIt, droppedWithIt, dropTasksWords, droppedWords, outcomeSummary, attachmentsSummary, tasksFoldSummary, taskGraph, TaskListRow, taskList, waitsForWords, outsideWords
+- `initiatives-board.tsx`: InitiativesBoard
+- `its-initiative-link.tsx`: ItsInitiativeLink
+- `last-ended-first.ts`: Ended, lastEndedFirst
+- `merge-pull-request-dialog.tsx`: MergePullRequestDialog
+- `missing-record.tsx`: MissingRecord
+- `move-task-dialog.tsx`: MoveTaskDialog
+- `needs-you-card.tsx`: NeedsYouCard
+- `needs-you-words.ts`: WAITS_FOR_ITS_INITIATIVE, NEEDS_YOU_ELEMENT_ID, waitingOnYou, needsYouSummary, needsYouClearWords
+- `new-messages.ts`: NewMessages, NO_NEW_MESSAGES, WatchedLog, withArrivals, withNewMessagesRead, NewMessagesByThread, withArrivalsByThread, newMessagesWords, useNewMessagesByThread
+- `off-board-task-note.tsx`: OffBoardTaskNote
+- `off-board-task-words.ts`: OFF_BOARD_TASK_PLACE, OFF_BOARD_NOTE_BEFORE, projectPageWords
+- `origin-block.tsx`: Origin, useOrigin, OriginDetails, OriginBlock
+- `outcome-block.tsx`: OutcomeBlock
+- `page-bar.tsx`: PageBar
+- `park-task-dialog.tsx`: ParkTaskDialog
+- `park-words.ts`: parkedToastWords, UNPARKED_TOAST, waitSummary, parkedWaits, parkedUntilWords
+- `part-editor.tsx`: PartEditor
+- `person-tab.tsx`: TabLog, TabFoot
+- `pipeline-diagram-window.tsx`: PipelineDiagramWindow
+- `pipeline-in-small.tsx`: PipelineInSmall
+- `pipeline-progress.ts`: TakenRoute, WalkWent, WalkStep, ProgressStage, PipelineProgress, StartedOver, pipelineProgress, roundBound, flowProgressOf
+- `pipeline-proposal.tsx`: PIPELINE_PROPOSAL_ELEMENT_ID, PipelineProposal
+- `pipeline-rail.tsx`: OPEN_DIAGRAM_BUTTON_ID, PipelineRail, RailLoader, PublishingWait, NowTag, RoundChip
+- `planning-actions.tsx`: usePlanningActions, MakeAPlan, PlanOnCardButton, planningNoteWords, unconfirmedWords
+- `planning-parts.tsx`: DefinitionOfDoneBlock, PlanBlock, useRecordChange
+- `planning-words.ts`: leavesReadyWords, definitionOfDoneSummary, noDefinitionOfDoneWords, WRITTEN_ONCE_CONFIRMED, NO_DESCRIPTION, descriptionSummary, planSummary
+- `pull-request-button.tsx`: pullRequestAction, PullRequestEndBadge
+- `pull-request-parts.tsx`: PullRequestRefusalAlert
+- `pull-request-words.ts`: TASK_NOT_FOUND, REFRESH_HINT, OUT_OF_DATE, OUT_OF_DATE_TITLE, NO_PULL_REQUESTS, branchWords, problemTitle, IN_OTHER_PROJECTS, MERGE_ACTION, CLOSE_ACTION, MERGE_METHOD_WORDS, mergeTitle, mergeIntoWords, MERGE_BUTTON, MERGE_METHOD_LABEL, MERGE_REFUSED, MERGE_METHODS_UNREAD, branchDeletionWords, mergeCautionTitle, MERGE_CAUTION, closeTitle, closeQuestion, CLOSE_BUTTON, CLOSE_REFUSED, endedToast, PULL_REQUEST_END_BADGE, pullRequestEndWords, endedByWords
+- `pull-requests-page.tsx`: PullRequestsPage
+- `queue-move-words.ts`: queueMoveWords
+- `queue-parts.tsx`: useQueued, QueuedMark, QueuedCardMark, QueueActions, useQueueActions
+- `record-actions.tsx`: ActionTone, ActionZone, RecordActionVariant, RecordAction, GoToAnchor, zoneOf, actionsInZone, RecordActionButton, actionToneClassName, ActionToneIcon, itemOfAction, withActionItems, RecordActions, ControlBarWords, ControlBar
+- `record-block.tsx`: RecordBlock
+- `record-blocks.ts`: PartBlock, recordBlockElementId, bringIntoView, useShowRecordBlock
+- `record-fold.tsx`: RecordFold
+- `record-folds.ts`: RECORD_FOLDS_STORAGE_KEY, FoldedRecord, RecordFoldsStore, createRecordFoldsStore, Fold, openFold, useFold
+- `ref-choices.ts`: RefChoice, RefOption, REF_GROUPS, refOptionsOf, branchChoice
+- `reopen-action.tsx`: useReopenAction
+- `reopen-task-dialog.tsx`: ReopenTaskDialog
+- `restart-task-dialog.tsx`: RestartTaskDialog
+- `resume-words.ts`: ResumeWords, HeldWork, resumeWords, latestRunOf
+- `roadmap-diagram.tsx`: ROADMAP_DIAGRAM_LABEL, RoadmapDiagram
+- `roadmap-item-menu.tsx`: RoadmapItemMenu
+- `roadmap-page.tsx`: RoadmapPage
+- `roadmap-parts.tsx`: RoadmapChip, RecordRoadmapChip, RecordLink, RoadmapProgressLine, RoadmapWindow, useRoadmapAnswer, RoadmapRecord, useRoadmapMenuItem, AddToARoadmapDialog
+- `roadmap-words.ts`: ROADMAPS_HEAD_LINE, NO_ROADMAPS_YET, NO_ROADMAP_IN_PROJECTS_SHOWN, ITEMS_LIST_NAME, ITEMS_LIST_LINE, itemsFoldSummary, NO_ITEM_IN_ROADMAP, roadmapProgressWords, roadmapCountsWords, madeByWords, ItemStateMark, ITEM_STATE_MARKS, itemStateWords, itemTasksWords, waitMarkWords, ROADMAP_LINE_WORDS, RoadmapGraphRecord, roadmapWaitGraph, isNewItem, removeItemTitle, removeItemWords, ITEM_NOT_REMOVED, createdToast, savedToast, archivedToast, restoredToast, addedToast, addedAllToast, notAddedTitle, takenOutToast, RoadmapDraft, draftProblem, firstProjectsFor, projectsChosenFirst, roadmapCandidates, nothingToAddWords, addButtonWords, roadmapsToAddTo
+- `roadmap.fixtures.ts`: rid, aRoadmapSummary, anItem, aRoadmap, summaryOf, anIdea, anInitiative
+- `roadmaps-page.tsx`: RoadmapsPage
+- `routine-mark.tsx`: RoutineCardMark, RoutineFact
+- `run-controls.tsx`: useRunControlActions, offeredOrWhy
+- `run-details.tsx`: RunDetails
+- `saved-views.tsx`: SavedViewsRow
+- `search-box.tsx`: SearchBox
+- `select-attachments.tsx`: SelectButton, SelectableAttachments
+- `stage-history-window.tsx`: StageHistoryWindow
+- `stage-history-words.ts`: RunTab, stageHistoryLine, runTimeWords, runBadge, runResultText, engineSwitchWords, runGist, openingRunTab, runThreadClosedWords, RunPlace, runOfHandoverNote, carriedFailureWords, routeFollowedWords, routeChoiceWords, restartWords, startedOverWords, EARLIER_START_WORDS, gateChoiceWords, commandMarkWords, commandTimeWords
+- `stage-mark.tsx`: StageMark
+- `stage-rail-words.ts`: stagesOnRail, currentStageIndex, stoppedAtCurrentStage, railScrollLeft, railCaption, roundWords, PUBLISH_WORKER, stageWorkerWords, workingRoleKey, stageWaitsForRunEnvironment, railStateWords, railRunsWords
+- `stage-selection.ts`: stageElementId, focusStage
+- `stage-words.ts`: STAGE_STATE_WORDS, WAITING_FOR_RUN_ENVIRONMENT, waitsForRunEnvironment, SESSION_WORDS, engineStandInsShown, engineStandInsWords, engineStandInsReasons, StageNames, REMOVED_PIPELINE, PIPELINE_NOT_CHOSEN, PIPELINE_RAIL_ELEMENT_ID, PIPELINE_NOT_CHOSEN_WORDS, pipelineLabel, stageNamesOf, stageRule, pullRequestUrlOf, scriptCommandLine, timeTaken, budgetWords, gateActionWords, firstLine, withoutMarkdownMarks, taskTokens
+- `stage-worker.tsx`: StageWorker
+- `start-action.tsx`: useStartActions, StartNotes
+- `start-over-dialog.tsx`: StartOverDialog
+- `start-past-limits.tsx`: useStartPastLimitsAction
+- `start-past-usage-caps.tsx`: useStartPastUsageCapsAction, StartPastUsageCapsDialog, engineWords
+- `start-ready-tasks.tsx`: canStartReadyTasks, readyTasksStartedWords, useStartReadyTasksAction, StartReadyTasksNote
+- `start-workflow-dialog.tsx`: StartWorkflowDialog
+- `target-branch-section.tsx`: TargetBranchSection
+- `target-branch-words.ts`: canChooseTargetBranch, targetBranchWords
+- `task-actions.ts`: useTaskActions
+- `task-changes.tsx`: ChangesTab, ChangesView
+- `task-conversation.tsx`: TaskConversation
+- `task-graph.tsx`: TaskGraph
+- `task-list.tsx`: TaskList
+- `task-menu.tsx`: TaskMenu
+- `task-page.tsx`: TaskPage, HeadPipeline, EngineStandInsMark, EngineStandInsCaption
+- `task-record.tsx`: TaskRecord
+- `task-tags.tsx`: TaskTags
+- `task-timeline-words.ts`: FOLDS_OVER_MS, ShownKind, KIND_NAMES, KIND_LOOKS, lengthWords, KindTotal, TimelineTotals, totalsOf, shareWords, wholeWords, sentenceWords, rangeWords, planningWords, startChoiceWords, startNoteWords, ShownStretch, shownStretches, isWait, hasLongWait, foldsByItself, longestIndex, TimelineLane, lanesOf, stretchLengthWords, stretchTimesWords, coversSeveralDays, whereWords, stretchName, alsoWords, alsoKindWords, opensWords
+- `task-timeline.fixtures.ts`: at, READ_AT, IMPLEMENT_RUN, DECISION, DEVELOPERS_THREAD, TIMELINE_STAGES, aStretch, aStart, aTimeline
+- `task-title.tsx`: TaskTitle
+- `threads-seen.ts`: ThreadsSeen, threadsSeen, withThreadSeen
+- `timeline-list.tsx`: TimelineList
+- `timeline-strip.tsx`: OPEN_TIMELINE_BUTTON_ID, TimelineStrip, StretchesStrip
+- `timeline-window.tsx`: TimelineWindowProps, TimelineWindow
+- `timeline-words.ts`: ChapterWork, ChapterFolds, threadsInOrder, withChaptersStarted, withChapterOpen, chapterWork, chapterPlace, foldedLine
+- `to-line.ts`: ToLine, toLinePicked, toLineNow
+- `use-archive-address.ts`: ArchiveAddress, useArchiveAddress, useShowLastPageWhenPast
+- `use-board-filters.ts`: BoardFiltering, useBoardFilters, BoardGroupingSwitch, useBoardGrouping
+- `use-copy-setup.ts`: useCopySetup
+- `use-drag-edge-scroll.ts`: useDragEdgeScroll, scrollStep
+- `use-in-view.ts`: useInView
+- `use-initiative-archive.ts`: useArchivingInitiative, useRestoringInitiative
+- `use-initiative-change.ts`: useInitiativeChange
+- `use-initiatives-filters.ts`: InitiativesFiltering, useInitiativesFilters
+- `use-live-command-output.ts`: useLiveCommandOutput
+- `use-moving-in-queue.ts`: useMovingInQueue
+- `use-planning.ts`: usePlannersThreadOpen, useOpenPlannersTab, useOpenPlanningThread, usePlanning, useMovingBackToBacklog, MakingAPlan, useMakingAPlan, useRememberedAutoMode, useStartingAutoMode, useReadinessLines, useHoldReadiness, isWholeTask, MarkingReady, useMarkingReady
+- `use-shaper.ts`: useShaper
+- `use-shaping.ts`: useShaping, useShapingIntoInitiative
+- `use-stage-history.ts`: ShownStage, StageHistoryShowing, useStageHistory
+- `use-task-archive.ts`: useArchiving, useRestoring
+- `use-timeline-scroll.ts`: TimelineScroll, chapterElementId, useTimelineScroll
+- `wait-graph-highlight.ts`: EdgeHighlight, edgeHighlight
+- `wait-graph-layout.ts`: WaitGraphNode, Wait, WaitGraphLayout, waitGraph, WaitGraphLineKind, waitGraphLineKinds, outsideIdsOf
+- `wait-graph-routes.ts`: NodeBox, RouteEdge, EdgeRoute, EDGE_ROUTING, routeEdges, edgeRoom
+- `wait-graph.tsx`: WaitGraphNodeProps, WaitGraph
+- `waits-section.tsx`: useRecordWaits, WaitingBadge, IdeaWaits, InitiativeWaitsFold, AddWaitDialog
+- `waits-words.ts`: WaitCandidate, RecordWaits, waitsOf, holdingOf, waitingWords, waitsSummary, ideaTakesWaits, initiativeTakesWaits, waitRecordStateName, waitCandidates, candidatesMatching
+- `watched-emulator.tsx`: WatchedEmulatorProvider, useWatchedEmulator
+- `way-back-dialogs.fixtures.tsx`: TASK, aWaysBack, rendered, unmounted, button, choice, written
+- `way-back-parts.tsx`: useWayBack, notResetWhy, resetsBranch, ResetBranchField, EARLIER_RUNS_STAY
+- `wireless-pairing-form.tsx`: WirelessPairingForm
+- `work-engine-block.tsx`: TaskEngineBlock, InitiativeEngineBlock
+- `work-engine-words.ts`: OVERRIDE_THE_ENGINE, TASK_ENGINE_KEPT, OVERRIDE_MODELS_AND_EFFORTS, OVERRIDE_MODELS_HINT, MODELS_REFUSED, MODELS_SET_FOR_THIS_TASK, INITIATIVE_ENGINE_KEPT, RUNNING_STAGE_NOTE, ENGINE_REFUSED, EACH_PROJECTS_ENGINE, NO_ENGINE_LISTED, RUNS_ON_NOTE, TASK_FOLLOWS_INITIATIVE_HINT, INITIATIVE_OFF_HINT, ITS_TASKS_NOTE, FollowedEngine, projectEngineOf, taskFollowedEngine, taskEngineSummary, taskFollowsLine, noStandInsNote, taskEngineToast, taskPersonToast, taskPeopleClearedToast, initiativeEngineSummary, initiativeEngineToast, isOpenTask, InitiativeTaskEngine, initiativeTaskEngine
+- `work-page.tsx`: WorkPage
+- `working-mark.tsx`: PersonWorking, usePeopleWorking, useCurrentStage, WorkingMark
+- Tests: add-attachment-dialog.test.tsx, archive-words.full.test.ts, archived-tasks.test.tsx, attachments-block.test.tsx, auto-mode-section.test.tsx, board-block.full.test.tsx, board-blocks.full.test.ts, board-card.test.tsx, board-column-chips.test.tsx, board-columns.full.test.ts, board-filters.full.test.ts, board-group-folds.full.test.ts, board-group.test.tsx, board-grouping.full.test.ts, board-groups.full.test.ts, board-placement.full.test.ts, board-queue.test.ts, board-reads.test.tsx, broken-project-pipeline.test.tsx, browse-files.full.test.tsx, bug-words.full.test.ts, card-marks.full.test.ts, changes-words.full.test.ts, check-yourself-block.test.tsx, ci-failure-section.test.tsx, ci-runs-page.test.tsx, commit-message-block.test.tsx, control-bar-words.full.test.ts, conversation-drawer-address.full.test.ts, conversation-drawer-back.test.tsx, conversation-fit.full.test.ts, conversation-tabs.full.test.ts, day-picker.test.tsx, days-page.test.tsx, days-words.test.ts, delete-branch-dialog.test.tsx, dependency-words.full.test.ts, description-block.full.test.tsx, devices-block.test.tsx, drop-initiative-dialog.test.tsx, dropped-fold.full.test.ts, edit-idea-dialog.full.test.tsx, edit-task-stages-dialog.test.tsx, experiment-draft.test.ts, experiment-final-check.test.tsx, experiment-ranking.test.ts, experiment-task-window.test.tsx, experiment-tries.test.tsx, experiment-try-words.test.ts, experiments-page.test.tsx, filter-bar.test.tsx, history-block.test.tsx, initiative-actions.test.tsx, initiative-columns.full.test.ts, initiative-conversation-tabs.full.test.ts, initiative-membership.test.tsx, initiative-page.test.tsx, initiative-pause.test.tsx, initiative-pipeline-block.test.tsx, initiative-pipeline-track.test.tsx, initiative-pipeline-words.test.ts, initiative-plan-with.test.tsx, initiative-planning.full.test.tsx, initiative-planning.test.tsx, initiative-tab-foot.test.tsx, initiative-test-instances-block.test.tsx, initiative-test-instances-words.full.test.ts, initiative-words.full.test.ts, initiatives-board.test.tsx, merge-pull-request-dialog.test.tsx, move-task-dialog.full.test.tsx, needs-you-card.full.test.tsx, needs-you-words.full.test.ts, new-messages.full.test.ts, off-board-task.test.tsx, origin-block.full.test.tsx, park-words.full.test.ts, part-editor.full.test.tsx, person-tab.test.tsx, pipeline-not-chosen.test.tsx, pipeline-progress-view.test.tsx, pipeline-progress.test.ts, planning-actions.test.tsx, planning-parts.full.test.tsx, planning-words.full.test.ts, planning-words.test.ts, pull-request-button.full.test.tsx, pull-request-end-badge.test.tsx, pull-request-words.full.test.ts, pull-requests-page.test.tsx, queue-move-words.test.ts, queue-parts.test.tsx, record-actions.test.tsx, record-folds.full.test.ts, ref-choices.test.ts, reopen-task-dialog.test.tsx, restart-task-dialog.test.tsx, resume-words.full.test.ts, roadmap-page.test.tsx, roadmap-parts.test.tsx, roadmap-words.test.ts, roadmaps-page.test.tsx, run-controls.test.tsx, run-details.full.test.tsx, select-attachments.test.tsx, stage-history-words.full.test.ts, stage-rail-words.full.test.ts, stage-words.full.test.ts, start-action.test.tsx, start-over-dialog.test.tsx, start-ready-tasks.test.tsx, start-workflow-dialog.test.tsx, target-branch-section.test.tsx, target-branch-words.test.ts, task-list.test.tsx, task-menu.test.tsx, task-page.test.tsx, task-record.test.tsx, task-timeline-words.test.ts, task-title.test.tsx, threads-seen.full.test.ts, timeline-window.test.tsx, timeline-words.full.test.ts, to-line.full.test.ts, use-drag-edge-scroll.full.test.ts, wait-graph-highlight.test.ts, wait-graph-layout.test.ts, wait-graph-routes.test.ts, wait-graph.test.tsx, waits-section.test.tsx, wireless-pairing-form.test.tsx, work-engine-block.test.tsx, work-engine-words.full.test.ts, working-mark.full.test.tsx

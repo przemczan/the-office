@@ -4,6 +4,7 @@ import {
   GENERATED_MARKER,
   HANDWRITTEN_CHARACTER_CAP,
   HANDWRITTEN_LINE_CAP,
+  filesText,
   generatedPart,
   handwrittenProblems,
   mapText,
@@ -23,13 +24,25 @@ const files = [
   { path: "application/gate-service.ts", text: "export class GateService {}" },
 ];
 
-test("the generated part lists the entry, events, tables, then each folder with the module's root first", () => {
+const usedBy = [
+  { folder: "apps/service/src", names: ["GateService"] },
+  { folder: "apps/service/src/modules/work", names: [] },
+];
+
+test("the generated part lists the entry, who imports it, events and tables, and links to the file list", () => {
   assert.equal(
-    generatedPart(files),
+    generatedPart(files, usedBy),
     [
       "## Public entry (`index.ts`)",
       "",
       "GateService",
+      "",
+      "## Used by",
+      "",
+      "Imports only, tests left out: not links made while the app runs (domain events, ports bound in `app.module.ts`).",
+      "",
+      "- `apps/service/src`: GateService",
+      "- `apps/service/src/modules/work`",
       "",
       "## Domain events",
       "",
@@ -41,15 +54,33 @@ test("the generated part lists the entry, events, tables, then each folder with 
       "",
       "## Files",
       "",
-      "### adapters/postgres/",
+      "[FILES.md](FILES.md) lists every file with what it exports.",
+      "",
+    ].join("\n"),
+  );
+});
+
+test("a folder no other part imports says so", () => {
+  assert.match(generatedPart(files, []), /\n\nNo other part imports it\.\n\n## Domain events/);
+});
+
+test("the file list has each folder's files with what they export, then its tests", () => {
+  assert.equal(
+    filesText("apps/service/src/modules/pipelines", files),
+    [
+      "# Files of `apps/service/src/modules/pipelines`",
+      "",
+      "Written whole by `npm run maps` from the code; never edit it. What the folder is for is in [MAP.md](MAP.md).",
+      "",
+      "## adapters/postgres/",
       "",
       "- `runs.schema.ts`: runs",
       "",
-      "### application/",
+      "## application/",
       "",
       "- `gate-service.ts`: GateService",
       "",
-      "### domain/",
+      "## domain/",
       "",
       "- `gate.ts`: GateReached, afterGate",
       "- Tests: gate.test.ts",
@@ -60,7 +91,7 @@ test("the generated part lists the entry, events, tables, then each folder with 
 
 test("the handwritten part is kept and the generated part replaced", () => {
   const existing = `# Pipelines\n\nTraps written by hand.\n\n${GENERATED_MARKER}\n\nstale`;
-  const text = mapText("Pipelines", existing, files);
+  const text = mapText("Pipelines", existing, files, usedBy);
 
   assert.ok(
     text.startsWith(
@@ -72,7 +103,7 @@ test("the handwritten part is kept and the generated part replaced", () => {
 
 test("a new map starts with its title and a note of what to write by hand", () => {
   assert.match(
-    mapText("Work: module map", undefined, files),
+    mapText("Work: module map", undefined, files, usedBy),
     /^# Work: module map\n\nWhat this part owns/,
   );
 });

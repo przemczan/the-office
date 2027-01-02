@@ -12,4 +12,4 @@ Read when the step needs it:
 
 - [docs/module-template.md](docs/module-template.md): how a module is laid out, the boundary rules lint enforces, what the platform gives a module, and how a business module is written. Read it when adding a module, adding a kind of file a module doesn't have yet, or when a boundary lint error is unclear.
 - [docs/testing.md](docs/testing.md): the test database, port contracts, the scripted engine, and which tests must stay alone. Read it before writing a kind of test the module doesn't have yet, or running a live check.
-- Each module's `MAP.md` (`src/modules/<module>/MAP.md`) and the platform's (`src/platform/MAP.md`): what it owns, what it talks to, its traps, then its routes, events, tables and files, generated from the code.
+- Each module's `MAP.md` (`src/modules/<module>/MAP.md`) and the platform's (`src/platform/MAP.md`): what it owns, what it talks to, its traps, then, generated from the code, its public entry, which other parts import it, its events, routes and tables. Read it before changing the module. The `FILES.md` beside it, generated whole, lists every file with what it exports: open it only to find a file.

@@ -1,0 +1,78 @@
+# Files of `apps/web/src/surfaces/tool-shelf`
+
+Written whole by `npm run maps` from the code; never edit it. What the folder is for is in [MAP.md](MAP.md).
+
+## ./
+
+- `access-group.tsx`: AccessGroup
+- `access-groups.ts`: AccessGroupRows, accessGroupsOf, settingsToGive, settingCountWords
+- `access-row.tsx`: AccessRow
+- `access-rows.tsx`: AccessRows
+- `access-tab.tsx`: AccessTab
+- `ask-for-a-fix.tsx`: AskForAFix
+- `ask-for-a-tool.ts`: NEW_TOOL_DRAFT, AskForATool, useAskForATool, draftAbout
+- `ask-to-create-dialog.tsx`: AskToCreateDialog
+- `background-access.tsx`: WhyItDoesntRun
+- `background-words.ts`: setOffWords, stopWords
+- `badge-of-tool.ts`: BadgedTool, ToolBadgeWords, badgeOf
+- `data-tab.tsx`: DataTab
+- `data-to-start-with.tsx`: StartingData, useStartingData, DataToStartWith
+- `examples.tsx`: Examples
+- `files-card.tsx`: FilesCard
+- `files-dialog.tsx`: filesTitle, FilesDialog, VersionFiles
+- `installed-apps-picker.tsx`: InstalledAppsPicker
+- `look-now.ts`: lookNow
+- `name-and-icon-dialog.tsx`: NameAndIconDialog
+- `named-sites.ts`: isReading, allowedSites, sitesAllowedFor, siteCountWords, sitesWithVersion, sentToWords, openLimits, waysOpenWords
+- `nothing-picked.tsx`: NothingPicked, focusFirstNothingPicked
+- `open-tool-context.ts`: OpenToolContext, useOpenTool
+- `open-tool-page.tsx`: OpenToolPage
+- `open-tool.fixtures.tsx`: PASSES, opensVersionOne, tabOf, tell, frameOf, helloFrom
+- `opened-record.ts`: useOpenRecord
+- `own-choice.ts`: OwnChoice, ownChoiceOf, rowsWithNothingPicked
+- `own-folder-words.ts`: folderSizeWords, filesTroubleTitle
+- `people-picker.tsx`: PeoplePicker
+- `pick-installed-apps-dialog.tsx`: PickInstalledAppsDialog
+- `pick-people-dialog.tsx`: PickPeopleDialog
+- `pick-projects-dialog.tsx`: PickProjectsDialog
+- `projects-picker.tsx`: ProjectsPicker
+- `record-tab.tsx`: ToolRecordTab
+- `record-words.ts`: RECORD_NAMES, WORK_CHANGE_VERBS, entryTitle, questionStart, givenWords, giverName, giverWords, entryLine, fileCountWords, NOT_ANSWERED, answerWords, allowedWords, questionEndWords, timesWords, entryIcon, entriesByDay
+- `remove-tool-dialog.tsx`: RemoveToolDialog
+- `removed-tools-page.tsx`: RemovedToolsPage
+- `review-dialog.tsx`: ReviewInAddress
+- `row-giver.tsx`: RowGiverMark, GivenByPerson
+- `row-installed-apps.ts`: takesInstalledApps, pickedAppsWords, pickingAppsTitle, withAppsThere, closedToAgentsWords
+- `row-people.ts`: PICKING_PEOPLE_TITLE, takesPeople, pickedPeopleWords, withPeopleThere
+- `row-projects.ts`: NOTHING_PICKED, PickTarget, takesProjects, takesOfficeWide, rowsToPickFor, isNothing, pickedWords, pickingTitle, pickedNow
+- `run-details.tsx`: RunDetails
+- `run-words.ts`: runTitle, runLine, runTimeWords, eventName, eventLine, readWords, requestsWords, triesWords, notGivenLines
+- `saved-data-words.ts`: takenBeforeWords, valuesWords
+- `schedule-editor.tsx`: ScheduleEditor
+- `schedule-words.ts`: TimesOfDay, Weekday, EVERY_DAY, TOO_CLOSE, TIME_NOT_ADDED, scheduleProblem, hasTimesTooClose, isSameSchedule, everyWords, scheduleWords, dueWords
+- `secret-dialogs.tsx`: TypeSecretDialog, RemoveSecretDialog
+- `secrets.tsx`: Secrets, SecretsOfVersion, secretCountWords
+- `setting-row.tsx`: SettingRow, ToolSays
+- `site-rows.tsx`: SiteRow, SiteList, OpenLimitList
+- `start-again.tsx`: StartAgain
+- `token-limit-words.ts`: startingLimit, needTokenLimit, limitTyped, startedEarlierWords, tokenUsersWords
+- `token-limit.tsx`: TokenLimitField, DailyTokenLimit
+- `tool-badge.tsx`: ToolBadge
+- `tool-channel.ts`: ToolChannelOptions, ToolChannel, openToolChannel
+- `tool-notice.tsx`: ToolNotice
+- `tool-schedule.tsx`: ToolSchedule, ReviewedSchedule
+- `tool-shelf-page.tsx`: ToolShelfPage
+- `tool-shelf.fixtures.ts`: TOOL_ID, TOOL, toolVersion, projectsNamed, CTO_ROLE
+- `tool-tab.tsx`: ToolTab
+- `use-create-asks.ts`: CreateAsks, useCreateAsks
+- `use-opened-file.ts`: useOpenedFile
+- `use-tool-change.ts`: useToolChange
+- `use-tool-channel.ts`: useToolChannel
+- `use-tool-links.ts`: useToolLinks
+- `use-version-dialog.tsx`: UseVersionDialog
+- `version-review.ts`: startingSetting, startingTimes, allowedAlready, askedBeyond, sitesBeyond, needsReview, waitingVersionOf, stopOf, asksForWords, useOpenReview
+- `versions-tab.tsx`: VersionsTab
+- `waiting-requests.tsx`: WaitingRequests
+- `where-it-can-send.tsx`: WhereItCanSend
+- `where-its-files-are.tsx`: WhereItsFilesAre
+- Tests: access-and-data.test.tsx, ask-people.test.tsx, asked-first.test.tsx, background.test.tsx, installed-apps-access.test.tsx, named-sites.test.tsx, open-link.test.tsx, open-record.test.tsx, open-tool-page.test.tsx, own-files.test.tsx, record-tab.test.tsx, run-details.test.tsx, schedule-words.test.ts, secrets.test.tsx, tool-channel.test.ts, tool-schedule.test.tsx, version-review.test.tsx

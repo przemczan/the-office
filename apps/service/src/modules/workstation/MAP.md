@@ -22,21 +22,16 @@
 
 WorkstationFigureModule
 
+## Used by
+
+Imports only, tests left out: not links made while the app runs (domain events, ports bound in `app.module.ts`).
+
+- `apps/service/src`: WorkstationFigureModule
+
 ## HTTP routes (under `/api`)
 
 - `GET /workstation/load`: WorkstationController.load
 
 ## Files
 
-### ./
-
-- `workstation-figure.module.ts`: WorkstationFigureModule
-
-### adapters/http/
-
-- `workstation.controller.ts`: WorkstationController
-- Tests: workstation.controller.full.test.ts, workstation.controller.test.ts
-
-### adapters/os/
-
-- `workstation-load-reader.ts`: SHORTEST_MEASURE_MS, LONGEST_MEASURE_MS, WorkstationLoadReader
+[FILES.md](FILES.md) lists every file with what it exports.

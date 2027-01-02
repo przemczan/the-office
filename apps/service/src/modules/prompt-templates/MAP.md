@@ -29,6 +29,17 @@
 
 PromptTemplateCatalog, PromptTemplates, promptTemplate, PromptTemplate, PromptTemplateDomain, PromptValues, PromptVariable, PromptVariables, PromptTemplateChanged, PromptTemplateNotFound, PromptTemplateRefused, refusalOf, PromptTemplateState, promptTextProblems, PromptTextProblem, defaultPromptTexts, PromptTexts, flagField, renderedPart, PromptTemplatesModule
 
+## Used by
+
+Imports only, tests left out: not links made while the app runs (domain events, ports bound in `app.module.ts`).
+
+- `apps/service/src`: PromptTemplatesModule
+- `apps/service/src/modules/conversations`: PromptTemplate, PromptTemplateCatalog, PromptTemplateNotFound, PromptTemplateRefused, PromptTemplateState, PromptTemplates, PromptTemplatesModule, PromptTexts, PromptVariable, flagField, promptTemplate, refusalOf, renderedPart
+- `apps/service/src/modules/engine`: PromptTemplate, PromptTemplateCatalog, PromptTemplates, PromptTemplatesModule, PromptTexts, flagField, promptTemplate
+- `apps/service/src/modules/experiments`: PromptTemplate, PromptTemplateCatalog, PromptTemplates, PromptTexts, promptTemplate
+- `apps/service/src/modules/pipelines`: PromptTemplate, PromptTemplateCatalog, PromptTemplateNotFound, PromptTemplateRefused, PromptTemplateState, PromptTemplates, PromptTemplatesModule, PromptTexts, PromptValues, flagField, promptTemplate, renderedPart
+- `apps/service/src/modules/work`: PromptTemplate, PromptTemplateCatalog, PromptTemplates, PromptTemplatesModule, PromptTexts, PromptValues, PromptVariables, promptTemplate
+
 ## Domain events
 
 - `domain/prompt-template-events.ts`: PromptTemplateChanged
@@ -45,51 +56,4 @@ PromptTemplateCatalog, PromptTemplates, promptTemplate, PromptTemplate, PromptTe
 
 ## Files
 
-### ./
-
-- `index.domain.ts`: promptTemplate, PromptTemplate, PromptValues, PromptTexts, flagField, renderedPart
-- `index.fixtures.ts`: promptTemplatesFor, PromptTemplateRepository, PromptTemplateRepositoryForTests
-- `prompt-templates.module.ts`: PromptTemplatesModule
-
-### adapters/http/
-
-- `prompt-template-refusals.filter.ts`: PromptTemplateRefusalsFilter
-- `prompt-templates.controller.ts`: PromptTemplatesController
-- Tests: prompt-templates.controller.test.ts
-
-### adapters/postgres/
-
-- `postgres-prompt-template-repository.ts`: PostgresPromptTemplateRepository
-- `prompt-templates.schema.ts`: promptTemplateVersions
-- Tests: postgres-prompt-template-repository.test.ts
-
-### adapters/websocket/
-
-- `prompt-template-web-events.ts`: PromptTemplateWebEvents
-
-### application/
-
-- `prompt-template-catalog.ts`: PromptTemplateCatalog
-- `prompt-templates.ts`: PromptTemplates
-- Tests: prompt-templates.test.ts
-
-### domain/
-
-- `prompt-template-events.ts`: PromptTemplateChanged
-- `prompt-template-not-found.ts`: PromptTemplateNotFound
-- `prompt-template-refused.ts`: PromptTemplateRefused, refusalOf
-- `prompt-template-state.ts`: PromptTemplateState, promptTemplateState
-- `prompt-template-version.ts`: PromptTemplateChange, PromptTemplateVersion, versionAfter
-- `prompt-template.fixtures.ts`: A_TEMPLATE
-- `prompt-template.ts`: PromptTemplateDomain, PromptVariable, PromptVariables, PromptValues, PromptTemplate, promptTemplate
-- `prompt-text-problems.ts`: PROMPT_TEXT_MAX_CHARACTERS, PromptTextProblem, promptTextProblems
-- `prompt-texts.ts`: PromptTexts, defaultPromptTexts
-- `render-prompt.ts`: renderPrompt
-- `rendered-part.ts`: renderedPart, flagField
-- `user.ts`: UserRef
-- Tests: prompt-text-problems.test.ts, prompt-texts.test.ts
-
-### ports/
-
-- `prompt-template-repository.fixtures.ts`: PromptTemplateRepositoryForTests
-- `prompt-template-repository.ts`: PromptTemplateRepository
+[FILES.md](FILES.md) lists every file with what it exports.
