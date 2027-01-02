@@ -333,7 +333,7 @@ Covers: the Task page's head and actions, Park and Unpark, the Kind, the drop no
 - A Decision with a Consultant is shown and not counted.
 - The count is the Decisions waiting on the user, plus the Gate, plus the Stand-in choice.
 - A `?decision=` link lands on its card; only this card carries the element id.
-- While the card is out of view, a slim bar "Needs you" with the count, the first question and **Show** takes its place, sticky at both edges of the record column.
+- While the card is out of view, a slim bar "Needs you" with the count, the first question, cut to one line, and **Show** takes its place, sticky at both edges of the record column.
 - With nothing waiting the card says where the Task stands: "Nothing needs you right now. You'll see it here first."; "Nothing needs you: this Task is Done."; "This Task was dropped."; Ready's line (see Start and the queue) with the Usage estimate unless queued; in Shaping "Waiting for its Initiative to be confirmed: it can't be planned or started until then." with a link to the Initiative.
 - A Dropped Task's card says it was dropped over anything left open.
 - Rules: [2.4.2](../2.4.2-decisions.md), [2.4.3](../2.4.3-consultations.md).

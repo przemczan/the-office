@@ -1098,10 +1098,13 @@
   color: var(--fg-2);
 }
 
+/* Clamped rather than nowrap: the Markdown text inside sets its own wrapping. */
 .decision-context.first-line {
+  display: -webkit-box;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 
 .decision-reach {

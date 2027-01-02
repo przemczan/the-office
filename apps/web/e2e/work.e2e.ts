@@ -2538,6 +2538,62 @@ async function catchAnswers(
   return answers;
 }
 
+/** How many lines of text an element without padding is tall. */
+async function linesShown(text: Locator): Promise<number> {
+  return text.evaluate((element) => {
+    const { lineHeight, height } = getComputedStyle(element);
+    return Math.round(Number.parseFloat(height) / Number.parseFloat(lineHeight));
+  });
+}
+
+test("a long question stays on one line in the Task page's slim Needs you bar", async ({
+  page,
+}) => {
+  const project = await addedProject(page, "Slim bar", "SB");
+  const task = await createdTask(page, project, "Slim bar export");
+  const step =
+    "Take the shots outdoors on a clear night, resting and hand-held, and keep them all.";
+  await seedDecision(
+    task,
+    `${Array(6).fill(step).join(" ")}\nA. Put the files in a folder.\n\nB. Keep them to yourself.`,
+  );
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.goto(`/tasks/${task.id}`);
+  await expect(page.getByRole("region", { name: "Needs you" })).toContainText("Take the shots");
+  await page.locator(".shell-main").evaluate((scroller) => {
+    scroller.scrollTop = scroller.scrollHeight;
+  });
+
+  const slimBar = page.getByRole("group", { name: "Needs you, out of view" });
+  await expect(slimBar).toBeInViewport();
+  const question = slimBar.locator(".needs-you-bar-question");
+  await expect(question).toContainText("Take the shots outdoors");
+  expect(await linesShown(question)).toBe(1);
+  await page.screenshot({ path: path.join(SCREENSHOTS, "1280-task-slim-needs-you-bar.png") });
+});
+
+test("a long context stays on one line on a Decision's compact card in Now", async ({ page }) => {
+  const project = await addedProject(page, "Long context", "LC");
+  const task = await createdTask(page, project, "Long context export");
+  const { decisionId } = await seedDecision(task, [
+    aChoice("Which long exports go out?", ["Paid ones", "Every one"], 0, "Books close."),
+    aChoice("Zip the long exports?", ["Zip them", "Leave them plain"], 0, "They are big."),
+  ]);
+  const sentence = "Finance reads the export once a month, and both ways of writing it work.";
+  await queryOfficeDatabase("update decisions set context = $2 where id = $1", [
+    decisionId,
+    Array(6).fill(sentence).join(" "),
+  ]);
+  await page.goto("/now");
+  const card = page
+    .getByRole("region", { name: "Needs you" })
+    .getByRole("region", { name: /^Decision: Which long exports go out\?/ });
+  const context = card.locator(".decision-context");
+  await expect(context).toContainText("Finance reads the export");
+  expect(await linesShown(context)).toBe(1);
+  await card.screenshot({ path: path.join(SCREENSHOTS, "1280-decision-compact-long-context.png") });
+});
+
 test("the Project filter narrows Needs you, and the status strip, until Show all projects", async ({
   page,
 }) => {
