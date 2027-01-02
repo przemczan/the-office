@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
@@ -7,6 +8,7 @@ import {
   environmentCheckSchema,
   ideaSchema,
   latestEnvironmentCheckSchema,
+  projectDeviceListSchema,
   projectSchema,
   repositoryCloneSchema,
   taskSchema,
@@ -2325,6 +2327,96 @@ test(
     }
   },
 );
+
+test("a Project device's name, kind and state stay inside the Use a Project device menu", async ({
+  page,
+}) => {
+  const project = await addedProject(page, `Device menu ${Date.now()}`);
+  await switchRunEnvironment(page, project.id, "on");
+  const switched = await page.request.put(`/api/projects/${project.id}/features`, {
+    data: { features: { "connected-devices": true } },
+  });
+  expect(switched.status(), await switched.text()).toBe(200);
+  const created = await page.request.post("/api/tasks", {
+    data: { title: "Pick a phone", projectId: project.id, priority: "normal" },
+  });
+  expect(created.status()).toBe(201);
+  const task = taskSchema.parse(await created.json());
+  const device = {
+    projectId: project.id,
+    kind: "android-wireless",
+    address: "192.168.1.20",
+    port: 37000,
+    state: "paired",
+    inUseBy: null,
+    pairingStep: null,
+    pairingProblem: null,
+    addedBy: { userId: randomUUID(), name: "Ada" },
+    addedAt: new Date().toISOString(),
+    lastUse: null,
+  };
+  const overUsb = { kind: "android-usb", address: null, port: null, state: "over-usb" };
+  const devices = [
+    { ...device, ...overUsb, name: "SAMSUNG_Android" },
+    { ...device, name: "SM-A136B", state: "didnt-answer" },
+    { ...device, name: "The_shop_floor_phone_with_a_name_longer_than_the_menu_is_wide" },
+    {
+      ...device,
+      name: "Bench phone",
+      state: "in-use",
+      inUseBy: {
+        kind: "task",
+        taskId: task.id,
+        title:
+          "Check every screen listed in apps/shop/src/screens/every-screen-of-the-shop-on-a-phone.ts",
+      },
+    },
+  ].map((one) => ({ ...one, id: randomUUID(), deviceKey: one.name }));
+  await page.route(`**/api/projects/${project.id}/devices`, (route) =>
+    route.fulfill({ json: projectDeviceListSchema.parse({ devices }) }),
+  );
+
+  await page.goto(`/tasks/${task.id}`);
+  await page.getByRole("tab", { name: "Devices" }).click();
+  await page.getByRole("button", { name: "Use a Project device" }).click();
+
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("button")).toHaveCount(devices.length);
+  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "use-a-project-device-menu.png") });
+  expect(await partsOutsideTheirChoice(menu)).toEqual([]);
+
+  // Just wider than a phone, the menu keeps clear of the rail.
+  await page.setViewportSize({ width: 601, height: 900 });
+  await page.screenshot({ path: path.join(TASK_SCREENSHOTS, "use-a-project-device-narrow.png") });
+  const rail = (await page.getByRole("navigation", { name: "Surfaces" }).boundingBox())!;
+  expect((await menu.boundingBox())!.x).toBeGreaterThanOrEqual(rail.x + rail.width);
+  expect(await partsOutsideTheirChoice(menu)).toEqual([]);
+
+  // On a phone the open menu becomes a sheet of the same choices.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheet = page.getByRole("dialog", { name: "Use a Project device" }).locator(".sheet-body");
+  await expect(sheet.getByRole("button")).toHaveCount(devices.length);
+  await page.screenshot({
+    path: path.join(TASK_SCREENSHOTS, "use-a-project-device-phone.png"),
+    animations: "disabled",
+  });
+  expect(await partsOutsideTheirChoice(sheet)).toEqual([]);
+});
+
+/** The words of every part of a menu's choices drawn past its own choice's edges. */
+function partsOutsideTheirChoice(choices: Locator): Promise<(string | null)[]> {
+  return choices.evaluate((list) =>
+    [...list.querySelectorAll("button")].flatMap((choice) => {
+      const box = choice.getBoundingClientRect();
+      return [...choice.querySelectorAll("span")]
+        .filter((part) => {
+          const { left, right, top, bottom } = part.getBoundingClientRect();
+          return left < box.left || right > box.right || top < box.top || bottom > box.bottom;
+        })
+        .map((part) => part.textContent);
+    }),
+  );
+}
 
 test("an Android emulator started for a second Task waits 1st in line, and leaves the line", async ({
   page,

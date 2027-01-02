@@ -127,13 +127,19 @@
   font: var(--type-caption);
   line-height: 1.2;
   color: var(--fg-3);
+  overflow-wrap: anywhere;
 }
 
-/* The design system's menu item is one line high: a choice whose why wraps grows to hold it. */
-.devices-actions [role="menu"] button:has(.devices-kind-wraps) {
+/* The design system's menu item is one line high: a choice of more lines grows to hold them. */
+.devices-actions [role="menu"] button:has(.devices-kind-wraps, .devices-choice-head) {
   height: auto !important;
   min-height: 32px;
   padding-block: 6px !important;
+}
+
+/* On a phone the menus are sheets, whose choices have no space of their own above and below. */
+.sheet-action:has(.devices-kind-wraps, .devices-choice-head) {
+  padding-block: 8px;
 }
 
 .devices-kind-wraps {
@@ -228,18 +234,30 @@
   }
 }
 
-/* A Project device as a menu's choice: its name, kind and state on one line. */
+/* Just wider than a phone, Use a Project device's menu would reach under the rail. */
+@media (max-width: 640px) {
+  .devices-actions [role="menu"] {
+    max-width: 320px;
+  }
+}
+
+/* A Project device as a menu's choice: its name, then its kind and state under it, as the three
+   don't fit the menu's width on one line. */
 .devices-choice-head {
   display: flex;
-  gap: 6px;
-  align-items: center;
-  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .devices-choice-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.devices-choice-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 
 /* A pairing window's form: its fields, its note, then the pairing's steps as they pass. */

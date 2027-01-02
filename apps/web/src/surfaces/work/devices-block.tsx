@@ -429,6 +429,7 @@ function ConnectMenu({
       onOpenChange={setOpen}
       align="end"
       width={300}
+      title={CONNECT_DEVICE}
       trigger={
         <Button
           size="sm"
@@ -561,7 +562,8 @@ function UseProjectDeviceMenu({
       open={open}
       onOpenChange={setOpen}
       align="end"
-      width={340}
+      width={360}
+      title={USE_PROJECT_DEVICE}
       trigger={
         <Button
           size="sm"
@@ -586,10 +588,12 @@ function projectDeviceChoice(
   const head = (
     <span className="devices-choice-head">
       <span className="devices-choice-name">{device.name}</span>
-      <Badge size="sm">{DEVICE_KIND_WORDS[device.kind]}</Badge>
-      <Badge size="sm" dot tone={PROJECT_DEVICE_STATE_TONES[device.state]}>
-        {PROJECT_DEVICE_STATE_WORDS[device.state]}
-      </Badge>
+      <span className="devices-choice-badges">
+        <Badge size="sm">{DEVICE_KIND_WORDS[device.kind]}</Badge>
+        <Badge size="sm" dot tone={PROJECT_DEVICE_STATE_TONES[device.state]}>
+          {PROJECT_DEVICE_STATE_WORDS[device.state]}
+        </Badge>
+      </span>
     </span>
   );
   if (device.inUseBy !== null) {
