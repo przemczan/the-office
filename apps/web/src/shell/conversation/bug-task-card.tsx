@@ -32,6 +32,7 @@ import {
   askerName,
   ConsultationNote,
   ContextFirstLine,
+  DecisionWindowTitle,
   stillAnsweringHint,
   TAKE_IT_OVER_FIRST,
   useAnswering,
@@ -209,7 +210,11 @@ function BugTaskWindow({
   return (
     <Dialog
       size="large"
-      title={proposesWords(form.asker)}
+      title={
+        <DecisionWindowTitle decision={decision} taskLead="Found while working on">
+          {proposesWords(form.asker)}
+        </DecisionWindowTitle>
+      }
       onClose={onClose}
       step={
         form.askingAgain

@@ -21,6 +21,7 @@ import {
   DECISION,
   DEVELOPERS_THREAD,
   IMPLEMENT_RUN,
+  READ_AT,
 } from "./task-timeline.fixtures.ts";
 import { TimelineStrip } from "./timeline-strip.tsx";
 import { TimelineWindow } from "./timeline-window.tsx";
@@ -132,9 +133,14 @@ async function press(element: HTMLElement | undefined): Promise<void> {
   await act(async () => element.click());
 }
 
-beforeEach(() => onAPhone(false));
+beforeEach(() => {
+  onAPhone(false);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(READ_AT);
+});
 afterEach(() => {
   document.body.replaceChildren();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 

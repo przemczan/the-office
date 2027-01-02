@@ -1366,6 +1366,13 @@
   gap: 8px;
 }
 
+/* The Task's title, on a line of its own under who asks. */
+.decision-window-task {
+  flex-basis: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* The "to" between the asker and the Consultant: a quiet caption between the two tags. */
 .decision-put-to {
   font: var(--type-caption);

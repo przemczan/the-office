@@ -106,12 +106,12 @@ Covers: the Decision card and its forms (the form in place, the compact card, th
 - Ask me again is a step asking "What should <asker> explain or change?", as on any form.
 - No Dismiss, as on any Stage Thread's Decision.
 - A Create that is refused keeps the card open with its refusal shown.
-- In the shared feed (Now, the Needs you panel): the context's first line, "Bug Task: <title>" and **Open details** (secondary, maximize icon, as on the compact card), which opens a Large window "<asker> proposes a Bug Task" with the same form and its actions in the bar.
+- In the shared feed (Now, the Needs you panel): the context's first line, "Bug Task: <title>" and **Open details** (secondary, maximize icon, as on the compact card), which opens a Large window "<asker> proposes a Bug Task", "Found while working on <Task>" on a line under it, with the same form and its actions in the bar.
 - Answered: "Created the Bug Task <Task>", linked with its state, "Chose to fix it in this Task" for Fix now, or "Didn't create the Bug Task", then the outcome line and "General comment: …".
 
 ## The details window (Open details)
 
-- A Large window, kept at one height when there are several questions, titled with the Decision badge, who asks and "· N questions". Its bar: **Submit** (closes the window once sent), **Ask me again** and, where allowed, **Dismiss**; each of the two is a step: the field, the button and **Cancel**.
+- A Large window, kept at one height when there are several questions, titled with the Decision badge, who asks and "· N questions", and on a line under them the title of the Task it is on (none for a Decision on no Task). Its bar: **Submit** (closes the window once sent), **Ask me again** and, where allowed, **Dismiss**; each of the two is a step: the field, the button and **Cancel**.
 - Closing keeps the draft and asks nothing first.
 - With several questions: the progress line on top; the list "Questions" on the left, each row its number (check once answered), the question and its answer so far ("IndexedDB (recommended)", for a choice of several the picks joined by ", " ("IndexedDB (recommended), Cookies"), "In words: …", "Needs an answer in words", "Needs an answer"); on the right the context and Attachments, "Question N of M", the question, and **Previous** / **Next**; the last question shows **Submit** in Next's place (not while asking again). Under 900px the list is a row of numbers ("Questions by number", each "Question N", answered or missing) above the question.
 - The fold at the top of the details reads **Context** or "Context and N Attachments", open at first, with the context, the passed-on lines, the Consultation note and the Attachment gallery (images and recordings open the viewer).

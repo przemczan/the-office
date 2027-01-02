@@ -16,6 +16,7 @@ import {
   fieldLabelled,
   rendered,
   settle,
+  TASK,
   TASK_THREAD,
   type,
 } from "./decision-card.fixtures.tsx";
@@ -90,6 +91,17 @@ describe("a bug-task Decision", () => {
 
     expect(buttonsNamed("Create the Bug Task")).toHaveLength(0);
     expect(buttonNamed("Open details").style.background).toBe("var(--surface)");
+  });
+
+  it("names the Task it was found while working on in its window's head", async () => {
+    await rendered(card(BUG_TASK, "feed"));
+    await click(buttonNamed("Open details"));
+
+    const head = document.querySelector("[role='dialog'] h2");
+    expect(head?.textContent).toContain("Kai proposes a Bug Task");
+    expect(head?.querySelector(".decision-window-task")?.textContent).toBe(
+      `Found while working on ${TASK.title}`,
+    );
   });
 
   it("offers no Fix now on one opened before it was offered", async () => {

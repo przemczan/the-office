@@ -1,3 +1,4 @@
+import { authorityGroupSchema } from "@the-office/contracts";
 import { describe, expect, it } from "vitest";
 import { OfficeToolRegistry } from "../../../engine/index.js";
 import type { Duties } from "../../application/duties.js";
@@ -101,7 +102,7 @@ describe("read_role", () => {
     expect(rows[0]).toBe(
       "Authority in effect (a row not in authority above stands at the preset's default):",
     );
-    expect(rows).toHaveLength(50);
+    expect(rows).toHaveLength(1 + authorityGroupSchema.options.length);
     expect(rows).toEqual(
       expect.arrayContaining([
         "- Work › Task records (taskRecords): Allowed on own · Never on others' (set)",

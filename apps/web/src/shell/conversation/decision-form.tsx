@@ -41,6 +41,7 @@ import {
   ConsultationNote,
   DecisionDetail,
   DecisionHeading,
+  DecisionWindowTitle,
   FollowUpsHint,
   TAKE_IT_OVER_FIRST,
   useAnswering,
@@ -316,10 +317,10 @@ function FormWindow({
       size="large"
       keepsHeight={count > 1}
       title={
-        <span className="decision-window-title">
+        <DecisionWindowTitle decision={decision}>
           <DecisionHeading decision={decision} personName={personName} />
           {count > 1 && <span className="decision-count">· {count} questions</span>}
-        </span>
+        </DecisionWindowTitle>
       }
       unsavedChanges={false}
       onClose={onClose}

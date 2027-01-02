@@ -276,7 +276,7 @@
 - `task-record.tsx`: TaskRecord
 - `task-tags.tsx`: TaskTags
 - `task-timeline-words.ts`: FOLDS_OVER_MS, ShownKind, KIND_NAMES, KIND_LOOKS, lengthWords, KindTotal, TimelineTotals, totalsOf, shareWords, wholeWords, sentenceWords, rangeWords, planningWords, startChoiceWords, startNoteWords, ShownStretch, shownStretches, isWait, hasLongWait, foldsByItself, longestIndex, TimelineLane, lanesOf, stretchLengthWords, stretchTimesWords, coversSeveralDays, whereWords, stretchName, alsoWords, alsoKindWords, opensWords
-- `task-timeline.fixtures.ts`: at, IMPLEMENT_RUN, DECISION, DEVELOPERS_THREAD, TIMELINE_STAGES, aStretch, aStart, aTimeline
+- `task-timeline.fixtures.ts`: at, READ_AT, IMPLEMENT_RUN, DECISION, DEVELOPERS_THREAD, TIMELINE_STAGES, aStretch, aStart, aTimeline
 - `task-title.tsx`: TaskTitle
 - `threads-seen.ts`: ThreadsSeen, threadsSeen, withThreadSeen
 - `timeline-list.tsx`: TimelineList

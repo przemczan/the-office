@@ -3385,7 +3385,9 @@ test("a Decision of two questions folds in Now, stays in place on its Task, and 
   await screenshotScenario(page, "decision-feed-compact", { inView: card });
   await card.getByRole("button", { name: "Open details" }).click();
   const window = page.getByRole("dialog", { name: /^Decision/ });
+  await expect(window.getByRole("heading", { name: /^Decision/ })).toContainText(task.title);
   await expect(window.getByRole("navigation", { name: "Questions" })).toBeVisible();
+  await screenshotScenario(page, "decision-window-task-title");
   await window.getByRole("button", { name: "Close", exact: true }).click();
 
   // Dismiss is a step with an optional comment, which Cancel leaves.

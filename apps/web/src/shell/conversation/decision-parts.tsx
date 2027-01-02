@@ -18,7 +18,7 @@ import { Badge, Button, Icon, IconButton } from "@the-office/ui";
 import type { ReactNode } from "react";
 import { answerDecision, decisionQueries, threadQueries } from "../../api/conversations.ts";
 import { rowsOf } from "../../api/pages.ts";
-import { attachmentQueries } from "../../api/work.ts";
+import { attachmentQueries, taskQueries } from "../../api/work.ts";
 import { roleQueries } from "../../api/people.ts";
 import { useCopyRecordLink } from "../copy-record-link.ts";
 import { MarkdownText } from "../markdown-text.tsx";
@@ -208,6 +208,35 @@ export function DecisionHeading({
         </>
       )}
     </>
+  );
+}
+
+/**
+ * The head of a Decision's window: `children`, then the title of the Task it is on, since the window
+ * covers the card that stands under it. `taskLead` goes before the title where it alone could be read
+ * as another Task's. A Decision on no Task has the first line alone.
+ */
+export function DecisionWindowTitle({
+  decision,
+  taskLead,
+  children,
+}: {
+  readonly decision: Decision;
+  readonly taskLead?: string;
+  readonly children: ReactNode;
+}): ReactNode {
+  const { taskId } = decision;
+  const task = useQuery({ ...taskQueries.one(taskId ?? ""), enabled: taskId !== null }).data;
+  return (
+    <span className="decision-window-title">
+      {children}
+      {task && (
+        <span className="decision-window-task">
+          {taskLead !== undefined && `${taskLead} `}
+          {task.title}
+        </span>
+      )}
+    </span>
   );
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   alsoKindWords,
   alsoWords,
@@ -19,9 +19,17 @@ import {
   totalsOf,
   wholeWords,
 } from "./task-timeline-words.ts";
-import { aStart, aStretch, at, TIMELINE_STAGES } from "./task-timeline.fixtures.ts";
+import { aStart, aStretch, at, READ_AT, TIMELINE_STAGES } from "./task-timeline.fixtures.ts";
 
 const MINUTE = 60_000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(READ_AT);
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("lengthWords", () => {
   it.each([

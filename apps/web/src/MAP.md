@@ -378,7 +378,7 @@
 - `decision-form-words.ts`: QuestionDraft, DecisionDraft, COMPACT_QUESTIONS, FEED_COMPACT_QUESTIONS, decisionSummary, initialDraft, isAnswered, inWords, missingAnswer, submitBlockedWords, answeredCount, progressWords, allChoices, isCompact, canBeDismissed, draftChanges, draftKeptWords, moreQuestionsWords, draftAnswerWords, severalPicks, submittedAnswer, acceptAnswer, askedAgainAnswer, dismissedAnswer, AnsweredLine, answeredLines, formAnswerWords, EMPTY_QUESTION_DRAFT
 - `decision-form.tsx`: DecisionFormProps, DecisionForm, Dismissal, useDismissal, DismissButton, DismissStep, ProgressLine
 - `decision-on-task.tsx`: DecisionOnTask
-- `decision-parts.tsx`: DecisionAnsweringProps, useDecisionThread, useNamedAttachments, bringDecisionCardIntoView, decisionCardElementId, DecisionFrame, DecisionHeading, DecisionDetail, ContextFirstLine, ConsultationNote, TAKE_IT_OVER_FIRST, FollowUpsHint, AnswerRefused, AnsweringHints, stillAnsweringHint, ClosedLine, LinkToConsultation, useConsultationId, consultantName, askerName, useAnswering
+- `decision-parts.tsx`: DecisionAnsweringProps, useDecisionThread, useNamedAttachments, bringDecisionCardIntoView, decisionCardElementId, DecisionFrame, DecisionHeading, DecisionWindowTitle, DecisionDetail, ContextFirstLine, ConsultationNote, TAKE_IT_OVER_FIRST, FollowUpsHint, AnswerRefused, AnsweringHints, stillAnsweringHint, ClosedLine, LinkToConsultation, useConsultationId, consultantName, askerName, useAnswering
 - `decision-window.tsx`: DecisionWindow, MentionedDecisionWindow
 - `decision-words.ts`: atUsersRequestWords, CLOSED_WORDS, closedWords, namedAttachments, decisionDetailsWords
 - `details-store.ts`: DETAILS_STORAGE_KEY, DetailsStore, createDetailsStore, Details, useDetails

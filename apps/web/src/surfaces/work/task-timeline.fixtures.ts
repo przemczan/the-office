@@ -6,6 +6,9 @@ export function at(clock: string, days = 0): string {
   return new Date(2026, 11, 22 + days, hours, minutes).toISOString();
 }
 
+/** The reader's time, on the fixtures' day: words leave the year out only within the same year. */
+export const READ_AT = at("16:00");
+
 export const IMPLEMENT_RUN = "8f0b1a52-3c1e-4a4e-9d0e-1f5b6c7d8e01";
 export const DECISION = "8f0b1a52-3c1e-4a4e-9d0e-1f5b6c7d8e02";
 export const DEVELOPERS_THREAD = "8f0b1a52-3c1e-4a4e-9d0e-1f5b6c7d8e03";

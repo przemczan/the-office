@@ -15,6 +15,7 @@ import {
   radio,
   rendered,
   settle,
+  TASK,
   TASK_THREAD,
   type,
 } from "./decision-card.fixtures.tsx";
@@ -144,6 +145,17 @@ describe("Open details", () => {
     expect(shown.textContent).toContain("Question 2 of 4");
     expect(radio("Which columns?", "Only totals", shown).checked).toBe(true);
     expect(buttonNamed("Submit", shown).disabled).toBe(false);
+  });
+
+  it("names the Task in the window's head, and nothing for a Decision on no Task", async () => {
+    await rendered(onTask(LONG));
+    await click(buttonNamed("Open details"));
+    expect(windowElement().querySelector("h2 .decision-window-task")?.textContent).toBe(TASK.title);
+    document.body.replaceChildren();
+
+    await rendered(onTask(aDecision({ ...LONG, taskId: null })));
+    await click(buttonNamed("Open details"));
+    expect(windowElement().querySelector(".decision-window-task")).toBeNull();
   });
 
   it("keeps the draft when closed, the card saying so in place of Accept", async () => {
